@@ -6,10 +6,8 @@ import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, AsyncState}
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
-import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
 import it.evadid.util.logging.Logger
-import upickle.default.*
 
 import java.time.Instant
 import scala.collection.mutable

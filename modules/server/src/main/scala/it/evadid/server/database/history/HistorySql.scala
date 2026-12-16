@@ -5,7 +5,7 @@ import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
 import it.evadid.workbook.history.events.EventId
 import java.sql.{Connection, ResultSet}
 

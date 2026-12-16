@@ -24,7 +24,6 @@ import upickle.default.{read, writeJs}
 import java.time.{Duration, Instant}
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.*
-import scala.io.Source
 import scala.util.Using
 
 /** Explicitly invoked against a disposable local MySQL database; never sends mail. */

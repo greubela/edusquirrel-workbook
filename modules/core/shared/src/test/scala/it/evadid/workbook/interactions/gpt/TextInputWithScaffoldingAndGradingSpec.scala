@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.gpt
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
-import scala.concurrent.ExecutionContext
 
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingEvidence
 
@@ -27,7 +26,6 @@ import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.InteractionFormat

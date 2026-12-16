@@ -3,14 +3,14 @@ package it.evadid.homepage.control.info
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.model.*
@@ -25,7 +25,6 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 

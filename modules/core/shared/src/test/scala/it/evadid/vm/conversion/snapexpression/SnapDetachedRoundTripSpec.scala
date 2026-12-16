@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite

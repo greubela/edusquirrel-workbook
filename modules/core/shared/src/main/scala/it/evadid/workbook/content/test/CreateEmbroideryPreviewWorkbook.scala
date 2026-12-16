@@ -4,7 +4,7 @@ import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, Pro
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User

@@ -1,16 +1,11 @@
 package it.evadid.core.util.io.serializer
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
-import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
+import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
-import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
 

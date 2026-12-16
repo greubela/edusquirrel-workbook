@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance.{DEFAULT, MAJOR, MINOR}
-import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
 

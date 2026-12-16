@@ -4,9 +4,7 @@ import fastparse.*
 import fastparse.NoWhitespace.*
 
 private[conversion] object JavaLexer {
-  import it.evadid.vm.conversion.layer.CodeLexer.{
-    LPAR, RPAR, LSQB, RSQB, LBRACE, RBRACE, DOT, COMMA, SEMI, LESS, GREATER, ASSIGN
-  }
+  import it.evadid.vm.conversion.layer.CodeLexer.DOT
 
   def LINE_COMMENT[$: P]: P[Unit] = P("//" ~ CharsWhile(ch => ch != '\n' && ch != '\r', 0))
   def BLOCK_COMMENT[$: P]: P[Unit] = P("/*" ~ (!"*/" ~ AnyChar).rep ~ "*/".?)

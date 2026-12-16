@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
+import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
   SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}

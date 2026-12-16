@@ -2,7 +2,6 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import it.evadid.homepage.control.model.FullInfo
 
-import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement

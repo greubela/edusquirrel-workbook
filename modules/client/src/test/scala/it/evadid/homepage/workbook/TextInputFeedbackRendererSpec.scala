@@ -1,7 +1,6 @@
 package it.evadid.homepage.workbook
 
 
-import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import it.evadid.core.datastructures.chat.MessengerModel
@@ -17,14 +16,12 @@ import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.UpdateImportance
 import java.time.Instant
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 
 
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
-  import com.raquo.laminar.api.L.*
-  import it.evadid.homepage.control.model.*
 
   private def hintExercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
     contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))

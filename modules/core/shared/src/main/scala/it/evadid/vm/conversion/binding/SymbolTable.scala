@@ -3,8 +3,6 @@ package it.evadid.vm.conversion.binding
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.types.BeDataType.AnyType
 
-import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}

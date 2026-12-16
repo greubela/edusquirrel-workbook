@@ -2,7 +2,6 @@ package it.evadid.core.datastructures.vectorShapes.helper
 
 import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
-import upickle.default.{ReadWriter, readwriter}
 
 case class RenderingDimension[T: Fractional](rawDimension: Dimension[T], fullDimension: Dimension[T]) {
   RenderingDimension.validateDimension(rawDimension, "raw dimensions")

@@ -1,14 +1,12 @@
 package it.evadid.core.datastructures.state
 
-import it.evadid.core.datastructures.state.observable.{ObservableValueImpl, ObserverDerivationLogic}
-import it.evadid.util.logging.{Logger, LoggingLevel}
+import it.evadid.core.datastructures.state.observable.ObserverDerivationLogic
 import munit.FunSuite
 
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
 import scala.concurrent.duration.*
-import scala.concurrent.{Await, ExecutionContext, Future, Promise}
-import scala.util.{Failure, Success}
+import scala.concurrent.{Await, ExecutionContext, Future}
 
 class StateObservableValueJvmAsyncTest extends FunSuite {
 

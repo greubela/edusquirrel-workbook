@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -301,7 +301,6 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.interactions.basic.TextInteraction
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
-    import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultBrowserHistory
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val names = Seq("restored", "noValue", "number", "brokenJson", "otherFormat", "otherSchema")
     val interactions = names.map(TextInteraction(_))
@@ -385,7 +384,6 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
     import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
     import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
-    import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultBrowserHistory
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val options = Seq("First", "Second").map(text =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](it.evadid.core.datastructures.language.LanguageMapContent.plain(text))), None))

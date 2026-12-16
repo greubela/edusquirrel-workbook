@@ -2,7 +2,7 @@ package it.evadid.distribution.clients
 
 import com.sun.net.httpserver.{HttpExchange, HttpHandler, HttpServer}
 import it.evadid.distribution.command.{ExecutionCommand}
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 import it.evadid.distribution.formats.ExecutionClientResponse
 import upickle.default.write

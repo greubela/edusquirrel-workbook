@@ -4,8 +4,6 @@ import it.evadid.core.util.InfoUtil
 import it.evadid.util.logging.Logger.DerivedLogger
 import it.evadid.util.logging.{Logger, LoggingLevel}
 
-import java.util
-
 case class TimeAndNamePrefixedLogger(name: Option[String], underlyingLogger: Logger) extends DerivedLogger {
 
   override def log(msg: String, loggingLevel: LoggingLevel): Unit = {

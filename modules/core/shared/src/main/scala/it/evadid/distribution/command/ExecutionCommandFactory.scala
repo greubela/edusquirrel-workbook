@@ -4,7 +4,6 @@ package it.evadid.distribution.command
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.ExecutionInfo.*
-import it.evadid.distribution.formats.ExecutionClientResponse.AdditionalLoggingOutput
 import it.evadid.util.logging.Logger
 import it.evadid.sql.CommandLog
 import it.evadid.distribution.commandTypes.*

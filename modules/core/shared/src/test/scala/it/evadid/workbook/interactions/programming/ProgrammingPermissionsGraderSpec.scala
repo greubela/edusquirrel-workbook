@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.grading.GradingStatus

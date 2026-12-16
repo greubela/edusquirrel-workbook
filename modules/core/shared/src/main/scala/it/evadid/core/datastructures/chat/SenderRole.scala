@@ -2,8 +2,6 @@ package it.evadid.core.datastructures.chat
 
 import upickle.default.*
 
-import it.evadid.workbook.abstractions.WorkbookStructuringType.WORKBOOK
-
 sealed trait SenderRole(val llmName: String, val showName: String) derives ReadWriter {
 
 }

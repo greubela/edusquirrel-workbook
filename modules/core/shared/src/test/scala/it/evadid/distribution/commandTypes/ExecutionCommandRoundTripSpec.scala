@@ -29,7 +29,6 @@ import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*

@@ -4,7 +4,6 @@ package it.evadid.core.datastructures.chat
 import it.evadid.core.datastructures.chat.SenderRole.USER
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.ReadWriter
 
 import java.time.Instant

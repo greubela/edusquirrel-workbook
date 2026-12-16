@@ -2,13 +2,9 @@ package it.evadid.distribution.clients
 
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.distribution.formats.ExecutionClientResponse.*
 import it.evadid.util.logging.Logger
-import upickle.default
 
-import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future}
-import upickle.default.*
+import scala.concurrent.Future
 
 trait RemoteExecutionClient extends ExecutionClient {
 

@@ -2,8 +2,6 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
-
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite

@@ -1,14 +1,10 @@
 package it.evadid.workbook.interactions.sorting.sortingExercise
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.{DefaultSerializer}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.InteractionFormat.SortingInteractionFormat
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
-import it.evadid.workbook.history.InteractionHistory
 import it.evadid.core.datastructures.language.WorkbookContent
 import upickle.default.*
 

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
@@ -9,10 +9,8 @@ import it.evadid.vm.code.usage.{BeCallTarget, BeClassReference, BeFunctionCall, 
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, DictIntrinsics, IntrinsicTheme, ListIntrinsics, SetIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
 

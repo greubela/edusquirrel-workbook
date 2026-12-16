@@ -1,6 +1,5 @@
 package it.evadid.workbook.sync.destination
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -8,7 +7,6 @@ import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryReques
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import upickle.default.*

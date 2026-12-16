@@ -1,7 +1,6 @@
 package it.evadid.homepage.ultrichdemo.config
 
 import it.evadid.homepage.ultrichdemo.ml.RouterMode
-import it.evadid.homepage.ultrichdemo.model.BlockFeedbackMeta
 
 /**
  * Resolves per-exercise configuration based on [[BlockFeedbackMeta.exerciseId]].

@@ -4,7 +4,6 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.abstractions.WorkbookStructuringType.SECTION
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata

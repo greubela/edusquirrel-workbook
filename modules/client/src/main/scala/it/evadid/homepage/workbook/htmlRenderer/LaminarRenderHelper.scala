@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
-import org.scalajs.dom.{File, HTMLInputElement, MouseEvent, html}
+import org.scalajs.dom.{HTMLInputElement, MouseEvent, html}
 
 import scala.concurrent.ExecutionContext
 

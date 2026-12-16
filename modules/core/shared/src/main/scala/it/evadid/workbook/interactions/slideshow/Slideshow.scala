@@ -2,14 +2,10 @@ package it.evadid.workbook.interactions.slideshow
 
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.DefaultSerializer
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.InteractionFormat.SlideshowFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement, *}
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
-import it.evadid.workbook.history.InteractionHistory
 
 case class Slideshow(
                       override val elementId: String,

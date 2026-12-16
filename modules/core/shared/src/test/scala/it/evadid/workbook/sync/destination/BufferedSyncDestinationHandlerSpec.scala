@@ -9,9 +9,8 @@ import it.evadid.workbook.sync.*
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId}
 import munit.FunSuite
-import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
 class BufferedSyncDestinationHandlerSpec extends FunSuite {

@@ -8,7 +8,6 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
-import upickle.default.*
 import it.evadid.core.datastructures.state.State
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js

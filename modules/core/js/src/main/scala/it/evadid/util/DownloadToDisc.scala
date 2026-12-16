@@ -1,12 +1,10 @@
 package it.evadid.util
 
-import it.evadid.core.datastructures.file.{FileDescription, LoadedFile}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
-import org.scalajs.dom.{Blob, File, URL}
+import org.scalajs.dom.{Blob, URL}
 
-import scala.concurrent.Future
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.Uint8Array
 

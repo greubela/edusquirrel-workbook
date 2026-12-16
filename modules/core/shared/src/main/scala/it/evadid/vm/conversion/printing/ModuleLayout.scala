@@ -5,7 +5,6 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.DefinitionOrder
 import it.evadid.vm.naming.NamingStyle

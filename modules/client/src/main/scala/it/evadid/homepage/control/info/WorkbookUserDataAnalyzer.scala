@@ -6,7 +6,6 @@ import it.evadid.workbook.model.InteractionInfo
 import it.evadid.homepage.control.model.*
 import it.evadid.util.DownloadToDisc
 import it.evadid.util.logging.Logger
-import upickle.default.*
 
 object WorkbookUserDataAnalyzer {
 

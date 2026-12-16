@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import munit.FunSuite

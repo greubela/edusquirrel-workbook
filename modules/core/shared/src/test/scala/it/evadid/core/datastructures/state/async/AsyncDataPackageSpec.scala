@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
-import upickle.default.{read, write}
 
 class AsyncDataPackageSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

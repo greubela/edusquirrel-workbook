@@ -1,6 +1,5 @@
 package it.evadid.core.util.io
 
-import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 import upickle.default.*

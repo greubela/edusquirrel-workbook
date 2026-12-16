@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 

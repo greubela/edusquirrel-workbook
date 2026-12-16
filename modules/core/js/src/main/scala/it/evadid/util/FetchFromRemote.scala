@@ -6,7 +6,7 @@ import it.evadid.util.FileFactory.{InternetResourceFileDescription, UploadedReso
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
-import org.scalajs.dom.{File, URL}
+import org.scalajs.dom.File
 
 import java.io.IOException
 import scala.concurrent.{ExecutionContext, Future, Promise}

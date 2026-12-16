@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.model.InteractionEntry
 
 import java.time.Instant
-import upickle.default.*
 
 /** Client identities survive serialization and retries; timestamps never determine identity.
   * Events are immutable, so adding an equal event is a no-op and a different event under a known ID is rejected.

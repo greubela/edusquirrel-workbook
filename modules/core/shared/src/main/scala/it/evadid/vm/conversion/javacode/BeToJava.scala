@@ -2,24 +2,21 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeVisibility, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.writing.{PartRole, WritingPattern, WrittenPart}
-import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
+import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
 import it.evadid.vm.conversion.layer.SourceText.indent
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,
@@ -105,7 +102,7 @@ private[vm] object BeToJava {
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
     private val values = JavaValues(names, humanLanguage, if loose then Set.empty else moduleFunctions, loopCounters, node)
-    import values.{asNumber, assignedNumber, isJavaInt, operand, truthValue, value}
+    import values.{assignedNumber, isJavaInt, operand, truthValue, value}
 
     // Programs
 

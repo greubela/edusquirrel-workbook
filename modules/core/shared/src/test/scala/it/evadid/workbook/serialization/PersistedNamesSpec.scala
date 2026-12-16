@@ -9,8 +9,6 @@ import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 import upickle.default.*
 
-import java.time.Instant
-
 /** Saved histories carry these names; they are fixed literals, so renaming a class or object keeps saved data
   * readable. Changing one of them changes the persisted schema.
   */

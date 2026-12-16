@@ -5,7 +5,6 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.scalajs.js
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 class HomepageWorkerDefaultsSpec extends EditorDomSuite {
   private val created = Var(0)

@@ -1,9 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
-import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import it.evadid.facades.internal.CodeMirrorDiagnostics
 

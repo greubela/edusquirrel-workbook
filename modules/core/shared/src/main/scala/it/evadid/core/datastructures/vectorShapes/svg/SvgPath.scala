@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
-import it.evadid.core.datastructures.geometry.{Bounds, Dimension, RelativeBounds}
+import it.evadid.core.datastructures.geometry.Bounds
 
 sealed trait SvgPath {
   def svgPathDString: String

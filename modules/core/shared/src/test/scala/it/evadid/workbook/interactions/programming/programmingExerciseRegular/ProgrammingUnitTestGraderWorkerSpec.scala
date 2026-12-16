@@ -3,8 +3,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
-import scala.concurrent.ExecutionContext
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
@@ -19,7 +18,6 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic

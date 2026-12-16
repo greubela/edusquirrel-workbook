@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
-import it.evadid.vm.conversion.layer.{Origin, Phase, PhaseRewrite}
+import it.evadid.vm.conversion.layer.{Origin, PhaseRewrite}
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.layer.AppliedPattern
 

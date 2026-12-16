@@ -1,16 +1,9 @@
 package it.evadid.workbook.interactions.compression
 
-import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.{DefaultSerializer}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.history.InteractionHistory
-
-import upickle.default.*
 
 case class CompressionExperimentInteraction(elementId: String, title: LanguageMapContentId, initial: CompressionExperiment)
     extends WorkbookInteractionElement[CompressionExperimentInteractionFormat.type] {

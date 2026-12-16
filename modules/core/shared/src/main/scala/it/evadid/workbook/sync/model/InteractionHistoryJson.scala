@@ -4,7 +4,7 @@ import it.evadid.core.util.io.{JsonText, ParsingContext}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.InteractionHistoryJson.WrittenEvent
 import upickle.default.*
 

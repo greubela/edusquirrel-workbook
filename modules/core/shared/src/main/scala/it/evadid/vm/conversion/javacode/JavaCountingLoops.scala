@@ -5,7 +5,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.layer.{GenericAstElement, PatternInfo}
 import it.evadid.vm.conversion.neutral.NeutralCountingHead
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+import it.evadid.vm.types.BeDataType
 
 /** Java's counting loops, `for (int i = start; i < limit; i = i + 1)` once [[NormalizeJava]] has written out `i++`:
   * which loops the reader counts ([[header]]), how the writer bounds a loop ([[writtenExclusive]]), and where reading

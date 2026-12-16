@@ -11,7 +11,6 @@ import it.evadid.server.events.llm.LlmCompletion.TokenUsage
 import it.evadid.sql.{CommandLog, DatabaseConfigWithCredentials}
 import it.evadid.util.logging.Logger
 
-import java.net.InetAddress
 import java.sql.Connection
 import scala.concurrent.Future
 import scala.util.Try

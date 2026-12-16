@@ -1,6 +1,5 @@
 package it.evadid.core.datastructures.state.async
 
-import it.evadid.distribution.command.SerializedException
 import it.evadid.core.datastructures.state.observable.{ObservableValue, ObservableValueImpl}
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 

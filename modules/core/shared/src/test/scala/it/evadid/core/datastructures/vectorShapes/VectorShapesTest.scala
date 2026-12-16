@@ -2,12 +2,9 @@ package it.evadid.core.datastructures.vectorShapes
 
 import munit.FunSuite
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
-import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppShapeComposition
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
-import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
 import it.evadid.core.datastructures.vectorShapes.TestShapes.*
-import it.evadid.core.datastructures.matrix.Matrix
 
 class VectorShapesTest extends FunSuite {
   private val renderingConfig = AppShapeRenderingConfig.defaultDouble.copy(

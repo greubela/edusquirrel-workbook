@@ -8,7 +8,6 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
-import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
 

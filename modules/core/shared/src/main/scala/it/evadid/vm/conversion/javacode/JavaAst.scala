@@ -1,7 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
 import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}

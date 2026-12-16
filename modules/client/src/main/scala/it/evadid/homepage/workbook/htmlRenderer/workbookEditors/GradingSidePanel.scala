@@ -3,7 +3,6 @@ package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement

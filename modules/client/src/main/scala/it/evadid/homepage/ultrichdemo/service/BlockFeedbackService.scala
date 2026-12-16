@@ -1,6 +1,5 @@
 package it.evadid.homepage.ultrichdemo.service
 
-import it.evadid.homepage.ultrichdemo.ml.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.homepage.ultrichdemo.ai.{LlmClient, PromptTemplates, QualityGate}

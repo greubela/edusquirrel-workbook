@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, Kn
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
-import upickle.default.{read, write}
 
 class SymbolTableSpec extends FunSuite {
   private def name(text: String) = BeEntityName.fromUniversalNameInParts(text)

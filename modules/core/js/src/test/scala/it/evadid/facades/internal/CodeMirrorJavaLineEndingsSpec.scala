@@ -3,7 +3,6 @@ package it.evadid.facades.internal
 import it.evadid.facades.{CodeMirror, CodeMirrorSuite}
 import it.evadid.facades.internal.CodeMirrorJavaLineEndings.*
 import scala.concurrent.Future
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
 class CodeMirrorJavaLineEndingsSpec extends CodeMirrorSuite {

@@ -6,7 +6,6 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 
-import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.diagnosis.{Diagnosis, DiagnosisJson}
 import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer}

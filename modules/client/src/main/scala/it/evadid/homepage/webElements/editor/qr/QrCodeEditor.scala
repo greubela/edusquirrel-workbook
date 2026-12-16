@@ -6,8 +6,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
 
-import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
-
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.qr.QrCodeRequirements

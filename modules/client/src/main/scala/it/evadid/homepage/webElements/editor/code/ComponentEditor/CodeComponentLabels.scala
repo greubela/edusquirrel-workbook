@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.SourceWarningLabels
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 

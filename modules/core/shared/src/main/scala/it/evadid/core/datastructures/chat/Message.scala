@@ -1,8 +1,6 @@
 package it.evadid.core.datastructures.chat
 
 
-import it.evadid.core.datastructures.chat.MessengerModel.*
-
 import java.time.Instant
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 

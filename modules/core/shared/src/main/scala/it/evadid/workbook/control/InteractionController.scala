@@ -15,7 +15,6 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
-import scala.concurrent.ExecutionContext
 import scala.util.Try
 
 /** Every change of the [[InteractionInfo]] held by `store`, and the feedback computed for it.

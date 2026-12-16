@@ -1,7 +1,6 @@
 package it.evadid.workbook.serialization
 
 import it.evadid.core.util.io.Serializer
-import it.evadid.workbook.abstractions.WorkbookElement
 import upickle.ReadWriter
 
 object WorkbookElementReference {

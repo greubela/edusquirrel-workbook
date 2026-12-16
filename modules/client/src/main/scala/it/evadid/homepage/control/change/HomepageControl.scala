@@ -2,9 +2,9 @@ package it.evadid.homepage.control.change
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.language.{LanguageConfig, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserConfig, UserCredentials}
+import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}

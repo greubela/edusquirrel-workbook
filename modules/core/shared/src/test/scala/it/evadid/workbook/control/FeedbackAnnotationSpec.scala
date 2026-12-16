@@ -20,7 +20,7 @@ import it.evadid.workbook.model.InteractionInfo
 import munit.FunSuite
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Promise}
 
 class FeedbackAnnotationSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

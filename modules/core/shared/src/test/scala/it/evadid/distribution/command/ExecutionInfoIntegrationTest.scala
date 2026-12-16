@@ -6,7 +6,6 @@ import it.evadid.util.logging.{BasicLogger, Logger}
 import upickle.default.*
 import munit.FunSuite
 
-import java.time.Instant
 import scala.concurrent.{Future, Promise}
 import scala.concurrent.ExecutionContext.Implicits.global
 

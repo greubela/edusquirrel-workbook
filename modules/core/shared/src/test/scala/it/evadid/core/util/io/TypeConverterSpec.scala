@@ -2,7 +2,6 @@ package it.evadid.core.util.io
 
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
-import upickle.default.*
 
 class TypeConverterSpec extends FunSuite {
   private val converter = new TypeConverter[String, Int] {

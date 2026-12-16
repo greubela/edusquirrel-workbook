@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.info
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -17,7 +17,6 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.homepage.control.RecordingLoggers

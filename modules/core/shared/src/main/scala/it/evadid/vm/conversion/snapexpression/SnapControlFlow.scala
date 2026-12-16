@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
+import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
@@ -11,7 +11,6 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind

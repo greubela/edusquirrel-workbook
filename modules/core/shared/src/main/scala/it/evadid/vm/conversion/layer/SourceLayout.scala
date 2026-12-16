@@ -1,7 +1,5 @@
 package it.evadid.vm.conversion.layer
 
-import scala.collection.Searching.*
-
 /** What formatting shares between languages (`JavaLayout`, `PythonLayout`): a text's tokens, the whitespace between
   * them (the gaps) and the text laid out again. Formatting changes only gaps, so a text keeps its tokens, comments
   * included ([[sameTokens]]); a block comment's later lines move with its first.

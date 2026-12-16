@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.SourceLines

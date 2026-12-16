@@ -1,7 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.layer.{StructureDefinition, StructureType}
 import munit.FunSuite
 
 class JavaProgramParserSpec extends FunSuite {

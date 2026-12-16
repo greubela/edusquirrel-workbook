@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics,
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}

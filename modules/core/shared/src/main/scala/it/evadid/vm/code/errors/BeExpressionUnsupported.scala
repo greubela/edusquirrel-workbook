@@ -6,7 +6,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.tree.BeExpressionNode
 import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
-import it.evadid.vm.naming.{BeEntityName, CodeRepresentationConfig}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 /** Recognised source without a shared form; `reason` says why, when the front end knows. */

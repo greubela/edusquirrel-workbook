@@ -4,9 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 
 import munit.FunSuite
 

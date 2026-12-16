@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.unittest
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured

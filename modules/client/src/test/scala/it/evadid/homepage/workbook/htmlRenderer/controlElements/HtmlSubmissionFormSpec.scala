@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
+import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
@@ -12,7 +12,6 @@ import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata

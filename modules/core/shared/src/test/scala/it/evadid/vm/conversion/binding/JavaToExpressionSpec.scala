@@ -6,8 +6,8 @@ import it.evadid.vm.conversion.ReadText
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
+import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 /** Java read with its entry class as global code ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]). */

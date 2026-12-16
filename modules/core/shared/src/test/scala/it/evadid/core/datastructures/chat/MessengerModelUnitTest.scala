@@ -2,8 +2,6 @@ package it.evadid.core.datastructures.chat
 
 import munit.FunSuite
 
-import java.time.Instant
-
 class MessengerModelUnitTest extends FunSuite {
   test("orderedMessages sorts by timestamp") {
     val user = ChatParticipant("User", "u1", SenderRole.USER, None)

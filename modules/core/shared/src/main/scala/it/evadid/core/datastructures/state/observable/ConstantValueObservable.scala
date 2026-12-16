@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.state.observable
 
-import it.evadid.core.datastructures.state.{ExecutionMethod, Subscription}
+import it.evadid.core.datastructures.state.Subscription
 
 import scala.concurrent.Future
 import scala.util.Success

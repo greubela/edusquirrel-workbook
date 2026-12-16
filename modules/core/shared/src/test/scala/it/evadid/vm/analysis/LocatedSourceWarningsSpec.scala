@@ -1,7 +1,6 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite

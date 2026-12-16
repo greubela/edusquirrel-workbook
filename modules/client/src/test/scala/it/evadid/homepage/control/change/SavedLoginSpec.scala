@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
@@ -9,7 +9,7 @@ import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.control.RecordingLoggers
 import it.evadid.sql.DatabaseConfigWithCredentials
-import it.evadid.workbook.sync.{EventSyncStrategy, SyncInformation}
+import it.evadid.workbook.sync.SyncInformation
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultDatabase
 import org.scalajs.dom
 import upickle.default.write

@@ -1,7 +1,6 @@
 package it.evadid.core.datastructures.chat
 
 import it.evadid.core.datastructures.language.AppLanguage.German
-import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
 

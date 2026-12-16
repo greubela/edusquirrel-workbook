@@ -8,7 +8,6 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
 import org.scalajs.dom.{RequestCredentials, Response}
-import upickle.default.*
 
 import java.time.Instant
 import scala.concurrent.Future

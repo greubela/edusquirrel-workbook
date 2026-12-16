@@ -9,7 +9,6 @@ import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionSta
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite

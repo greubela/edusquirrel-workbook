@@ -145,7 +145,6 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     case v: PreviousAnswer =>
       fullInfo.current.allAvailableInteractions.collectFirst { case e: it.evadid.workbook.interactions.compression.CompressionExperimentInteraction if e.elementId == v.referenceId => e } match {
         case Some(e) =>
-          import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
           val state=fullInfo.interactions.boundVar(e, MAJOR)
           blockQuote(text <-- localized(fullInfo, "comparisonEmpty").combineWith(state.signal).map((empty, a) => { val text=a.asInstanceOf[WrittenAnswer].text; if text.isEmpty then empty else text }))
         case None => p(text <-- localized(fullInfo, "comparisonEmpty"))

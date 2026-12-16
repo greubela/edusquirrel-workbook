@@ -8,14 +8,12 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
-import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 

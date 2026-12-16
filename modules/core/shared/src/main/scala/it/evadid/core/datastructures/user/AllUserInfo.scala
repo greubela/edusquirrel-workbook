@@ -1,6 +1,5 @@
 package it.evadid.core.datastructures.user
 
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import upickle.default.*
 case class AllUserInfo(user: User, credentials: UserCredentials, config: UserConfig) derives ReadWriter{
 

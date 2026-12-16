@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.blockchain
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.blockchain.*
 import munit.FunSuite

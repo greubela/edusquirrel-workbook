@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
+import it.evadid.core.datastructures.geometry.Point
 import org.scalajs.dom
 
 /** The mounted element holding the program drawing, and conversions between client, drawing and workspace

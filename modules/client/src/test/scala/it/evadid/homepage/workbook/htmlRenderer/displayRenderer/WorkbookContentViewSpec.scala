@@ -1,6 +1,5 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
-import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}

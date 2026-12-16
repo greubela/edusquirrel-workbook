@@ -3,7 +3,7 @@ package it.evadid.workbook.abstractions.scaffolding
 
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.distribution.command.SerializedException
-import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.{FeedbackEntity, StateReference}
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.*
 import upickle.default.*
 

@@ -1,12 +1,9 @@
 package it.evadid.workbook.sync.destination
 
-import it.evadid.core.util.io.Serializer
-import it.evadid.distribution.command.SerializedException
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.SyncSuccess
 
 import scala.concurrent.{ExecutionContext, Future}
-import upickle.default.*
 /** Raw key-value destination; results name the affected keys. */
 trait SyncDestinationHandler {
 

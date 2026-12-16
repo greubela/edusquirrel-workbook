@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramMo
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
-import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
+import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}

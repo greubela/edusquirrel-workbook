@@ -2,7 +2,6 @@ package it.evadid.distribution.commandTypes
 
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.user.User
-import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.distribution.command.ExecutionCommandFactory
 
 import upickle.default.*

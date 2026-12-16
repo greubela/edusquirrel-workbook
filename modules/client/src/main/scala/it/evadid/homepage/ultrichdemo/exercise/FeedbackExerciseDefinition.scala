@@ -1,8 +1,6 @@
 package it.evadid.homepage.ultrichdemo.exercise
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 /**
  * Backend-oriented exercise definition for the feedback pipeline.

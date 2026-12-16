@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.matching
 
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory

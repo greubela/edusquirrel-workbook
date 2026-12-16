@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.types.BeDataValueLiteral
 import munit.FunSuite
 

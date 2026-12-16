@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.{Await, ExecutionContext, Future}
-import scala.jdk.CollectionConverters.*
 import scala.util.Try
 
 /** The corpora run by the real languages: a supported program, its printed form in its own language and its Java and

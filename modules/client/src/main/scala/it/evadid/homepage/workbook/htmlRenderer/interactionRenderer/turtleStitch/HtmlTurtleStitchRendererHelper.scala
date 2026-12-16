@@ -3,27 +3,21 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleProjectFormat
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.InfoUtil
-import it.evadid.homepage.webElements.basic.{HtmlButtonElement, HtmlImageElement}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditor
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapPreviewEditor
+import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
-import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import it.evadid.homepage.webElements.basic.FullImage
 
 import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success}

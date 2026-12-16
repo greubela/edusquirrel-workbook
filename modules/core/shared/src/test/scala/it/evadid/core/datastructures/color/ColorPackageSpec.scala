@@ -1,7 +1,6 @@
 package it.evadid.core.datastructures.color
 
 import munit.FunSuite
-import upickle.default.*
 
 class ColorPackageSpec extends FunSuite {
   test("RGB hex encoding pads components and parses them back") {

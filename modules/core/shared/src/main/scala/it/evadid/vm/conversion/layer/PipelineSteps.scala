@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
+import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.{PhaseRewrite, SourceProgram}
 import it.evadid.vm.conversion.layer.{AppliedPattern, SameTypePattern}
 

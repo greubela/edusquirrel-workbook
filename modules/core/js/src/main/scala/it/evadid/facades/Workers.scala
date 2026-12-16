@@ -4,7 +4,6 @@ import com.raquo.airstream.state.Var
 import org.scalajs.dom
 
 import scala.concurrent.Future
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.util.Try
 

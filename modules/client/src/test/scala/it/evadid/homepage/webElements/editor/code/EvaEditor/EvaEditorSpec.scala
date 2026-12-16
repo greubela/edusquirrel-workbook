@@ -1,7 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
-
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*

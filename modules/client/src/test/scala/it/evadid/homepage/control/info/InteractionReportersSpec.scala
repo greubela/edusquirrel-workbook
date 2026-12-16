@@ -23,10 +23,8 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
 import it.evadid.core.datastructures.chat.MessengerModel
-import java.time.Instant
 
 class InteractionReportersSpec extends EditorDomSuite {
   private val at = java.time.LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(java.time.ZoneOffset.UTC)

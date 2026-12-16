@@ -2,7 +2,6 @@ package it.evadid.core.util.io
 
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
-import upickle.default.*
 
 class SerializerFailureSpec extends FunSuite {
   private val failing = new Serializer[Int] {

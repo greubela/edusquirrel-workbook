@@ -4,11 +4,10 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
-import scala.concurrent.ExecutionContext
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
@@ -17,7 +16,7 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.Logger
-import it.evadid.vm.test.{ProgrammingTestSuite, SampleBeTest}
+import it.evadid.vm.test.SampleBeTest
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}

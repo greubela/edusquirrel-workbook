@@ -2,13 +2,7 @@ package it.evadid.core.util.io
 
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 
-import it.evadid.core.datastructures.geometry.{Dimension, Point}
-import it.evadid.core.datastructures.tree.nodeImpl.{NodeBasedTreeNode, NodeBasedTreePosition}
-import it.evadid.core.datastructures.vectorShapes.svg.*
-import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
-import it.evadid.vm.BeProgram
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.interactions.basic.TextInteraction

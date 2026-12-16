@@ -1,6 +1,5 @@
 package it.evadid.workbook.history.events
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingRecord, ScaffoldingStatus}
@@ -8,7 +7,6 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.sync.UpdateImportance
 
 import java.time.Instant
-import upickle.default.*
 import upickle.implicits.key
 
 /** Events are immutable: an [[EventId]] names exactly one content, and a revision is a new event. Saved events

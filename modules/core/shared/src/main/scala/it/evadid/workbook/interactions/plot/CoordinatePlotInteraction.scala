@@ -1,15 +1,10 @@
 package it.evadid.workbook.interactions.plot
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.{DefaultSerializer}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.InteractionFormat.CoordinatePlotInteractionFormat
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, *}
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.plot.*
-import it.evadid.workbook.history.InteractionHistory
-import upickle.default.*
 
 /** A learner-authored graph. Bounds validate the answer; they do not grade a hypothesis. */
 case class CoordinatePlotInteraction(elementId: String, title: LanguageMapContentId,

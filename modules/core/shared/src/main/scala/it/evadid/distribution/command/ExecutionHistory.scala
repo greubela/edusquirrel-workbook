@@ -1,7 +1,5 @@
 package it.evadid.distribution.command
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-
 import java.time.Instant
 
 case class ExecutionHistory(

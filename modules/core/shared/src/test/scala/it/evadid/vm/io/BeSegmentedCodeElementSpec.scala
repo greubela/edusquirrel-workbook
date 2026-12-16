@@ -6,7 +6,6 @@ import it.evadid.vm.controlflow.ControlFlowType.{ControlFlowDown, RepeatBranch}
 import it.evadid.vm.io.BeSegmentedCodeElement.*
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataValueLiteral, BeScope}
 import munit.FunSuite
-import upickle.default.{read, write}
 
 class BeSegmentedCodeElementSpec extends FunSuite {
   private val info = BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope())

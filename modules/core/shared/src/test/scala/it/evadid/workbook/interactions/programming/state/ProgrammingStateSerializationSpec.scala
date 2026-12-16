@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.abstractions.BeExpression
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import munit.FunSuite
 
 /** States persist as their text, Java and Python as their internal representation's Layer 0 program, Snap with its meta

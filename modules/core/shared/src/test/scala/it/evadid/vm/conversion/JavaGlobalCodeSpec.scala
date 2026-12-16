@@ -5,8 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
-import it.evadid.vm.conversion.printing.{EntryFunction, StaticClassModule}
+import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
