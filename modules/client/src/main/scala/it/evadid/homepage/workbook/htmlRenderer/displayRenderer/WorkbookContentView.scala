@@ -10,6 +10,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -22,16 +23,20 @@ object WorkbookContentView {
 
   def apply(fullInfo: FullInfo, contentId: LanguageMapContentId): Element = apply(fullInfo, WorkbookContent(contentId))
 
-  def apply(fullInfo: FullInfo, content: WorkbookContent): Element = content match {
+  /** `content` as a block; with `inline`, text is one line ([[inlineText]]) in a span, so it fits inside an item or control. */
+  def apply(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean = false): Element = content match {
     case WorkbookContent.ProgramContent(label, state) =>
       div(cls := "workbook-content workbook-content--program",
-        div(cls := "workbook-content__label", child.text <-- fullInfo.signals.textSignal(label)), program(fullInfo, state))
+        div(cls := "workbook-content__label", child.text <-- name(fullInfo, label)), program(fullInfo, state))
     case drawingContent @ WorkbookContent.DrawingContent(label, _) =>
-      val name = fullInfo.signals.textSignal(label).distinct
+      val shownName = name(fullInfo, label)
       div(cls := "workbook-content workbook-content--drawing",
-        div(cls := "workbook-content__label", child.text <-- name), drawing(drawingContent, name, "workbook-content__drawing"))
-    case other => languageMapContent(fullInfo, other)
+        div(cls := "workbook-content__label", child.text <-- shownName), drawing(drawingContent, shownName, "workbook-content__drawing"))
+    case other => languageMapContent(fullInfo, other, inline)
   }
+
+  /** The text of a program's or drawing's name. */
+  def name(fullInfo: FullInfo, label: WorkbookContent): Signal[String] = fullInfo.signals.textSignal(label).distinct
 
   /** A read-only program in the selected programming language. */
   def program(fullInfo: FullInfo, state: ProgrammingState): Element =
@@ -45,10 +50,9 @@ object WorkbookContentView {
       child <-- name.map(text => TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), text)))
 
   /** Language-map content: text, code or an image. */
-  private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent): Element = {
+  private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean): Element = {
     val current = fullInfo.signals.contentSignal(content)
-    div(
-      cls := "language-map-content",
+    (if inline then span(cls := "language-map-content") else div(cls := "language-map-content")).amend(
       child <-- current.map(Kind.of).distinct.map {
         case Kind.Code => CodeView(current.map {
           case code: LanguageMapContent.Code => Some(CodeView.authored(code))
@@ -60,6 +64,7 @@ object WorkbookContentView {
           case image: LanguageMapContent.Image => image
           case other => LanguageMapContent.Image(other.asString)
         }).getDomElement()
+        case Kind.Text if inline => span(child <-- current.map(inlineText))
         case Kind.Text => div(child <-- current.map(text))
       }
     )
@@ -83,7 +88,7 @@ object WorkbookContentView {
     case WorkbookContent.IdBasedContent(id) => fullInfo.signals.languageMapSignal(id).map(codeLanguages)
     case WorkbookContent.LanguageMapBasedContent(map) => Val(codeLanguages(map))
     case WorkbookContent.HardcodedContent(_) => Val(Nil)
-    case WorkbookContent.CombinedContent(_) | _: WorkbookContent.ProgramContent | _: WorkbookContent.DrawingContent => Val(Nil)
+    case WorkbookContent.CombinedContent(_) | _: WorkbookContent.NamedContent => Val(Nil)
   }
 
   private def codeLanguages(map: LanguageMap[?]): Seq[ProgrammingLanguage] = {
@@ -95,6 +100,15 @@ object WorkbookContentView {
     case LanguageMapContent.Text(text, TextFormat.Markdown) => html("instruction-content markdown-content", MarkdownToHtml.transform(text))
     case LanguageMapContent.Text(text, TextFormat.Html) => html("instruction-content", text)
     case other => div(cls := "instruction-content", other.asString)
+  }
+
+  /** Text in one line in its declared format: Markdown without its block structure, HTML as authored, other text
+    * literally.
+    */
+  def inlineText(content: LanguageMapContent): Element = content match {
+    case LanguageMapContent.Text(text, TextFormat.Markdown) => InlineMarkdown.element(Val(text))
+    case LanguageMapContent.Text(text, TextFormat.Html) => foreignHtmlElement(DomApi.unsafeParseHtmlString(s"<span>$text</span>"))
+    case other => span(other.asString)
   }
 
   private def html(classes: String, body: String): Element =
