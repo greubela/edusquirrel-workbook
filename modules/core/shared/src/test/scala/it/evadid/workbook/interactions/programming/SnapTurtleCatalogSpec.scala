@@ -1,7 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, KnownBeDefineStructures}
+import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
@@ -54,8 +55,8 @@ class SnapTurtleCatalogSpec extends FunSuite {
     }
   }
 
-  test("catalog turtle arities match KnownBeDefineStructures methods") {
-    val turtleClass = KnownBeDefineStructures.byName("turtle").collectFirst { case cls: BeDefineClass => cls }.get
+  test("catalog turtle arities match the turtle class methods") {
+    val turtleClass = TurtleFunctionality.turtleClass
     turtleClass.methods.foreach { method =>
       val name = method.functionTypeInfo.displayName.getNameIn(English, NamingStyle.SnakeCase)
       SnapTurtleCatalog.primitiveByPythonName.get(name).foreach { primitive =>

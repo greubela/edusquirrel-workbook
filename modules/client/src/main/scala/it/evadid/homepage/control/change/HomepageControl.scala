@@ -28,8 +28,6 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
       next
     }
 
-  def setUser(user: Option[AllUserInfo]): Unit = change(HomepageControl.withUser(user))
-  def setCredentials(credentials: UserCredentials): Unit = change(HomepageControl.withCredentials(credentials))
   def setWorkbook(workbook: Option[AllWorkbookInfo]): Unit = change(HomepageControl.withWorkbook(workbook))
 
   /** The page user's configuration of Eva's structure editors ([[UserConfig.structureEditorConfig]]) as a view of

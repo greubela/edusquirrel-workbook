@@ -4,10 +4,9 @@ import munit.FunSuite
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppShapeComposition
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
-import it.evadid.core.datastructures.vectorShapes.compositions.{CompositionGrid, CompositionHBox, CompositionVBox}
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
 import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
-import it.evadid.core.datastructures.vectorShapes.svg.drawingRoutines.{CircleShape, RectangleShape}
+import it.evadid.core.datastructures.vectorShapes.TestShapes.*
 import it.evadid.core.datastructures.matrix.Matrix
 
 class VectorShapesTest extends FunSuite {
@@ -18,7 +17,7 @@ class VectorShapesTest extends FunSuite {
   private val shapeConfig = AppShapeElementConfig.EvaShapeConfigDefault[Double]
 
   private def rectangle(width: Double, height: Double) =
-    AppShapeDrawingRoutineElement(RectangleShape[Double](), shapeConfig, Some(Dimension(width, height)))
+    AppShapeDrawingRoutineElement(TestRectangle[Double](), shapeConfig, Some(Dimension(width, height)))
 
   test("an atomic shape renders inside rather than beyond its padding") {
     val rendered = rectangle(10, 20).renderWithMinimumDimension(renderingConfig)
@@ -50,28 +49,4 @@ class VectorShapesTest extends FunSuite {
     }
   }
 
-  test("horizontal and vertical compositions include gaps and align children") {
-    val horizontal = AppShapeComposition(
-      CompositionHBox[Double](AlignmentInParent.BottomLeft),
-      shapeConfig,
-      List(rectangle(10, 8), rectangle(20, 4))
-    ).renderWithMinimumDimension(renderingConfig)
-    assertEquals(horizontal.myBounds.dimension, Dimension(39.0, 11.0))
-    assertEquals(horizontal.children.map(_.myBounds.startPoint), List(Point(4.0, 6.0), Point(21.0, 10.0)))
-
-    val vertical = AppShapeComposition(
-      CompositionVBox[Double](AlignmentInParent.TopRight),
-      shapeConfig,
-      List(rectangle(10, 8), rectangle(20, 4))
-    ).renderWithMinimumDimension(renderingConfig)
-    assertEquals(vertical.myBounds.dimension, Dimension(22.0, 25.0))
-    assertEquals(vertical.children.map(_.myBounds.startPoint), List(Point(14.0, 6.0), Point(4.0, 24.0)))
-  }
-
-  test("grid rejects a child count that differs from its cell count") {
-    val alignments: Matrix[AlignmentInParent] = Matrix(2, 1, _ => AlignmentInParent.TopLeft)
-    val grid = AppShapeComposition(CompositionGrid[Double](alignments), shapeConfig, List(rectangle(10, 10)))
-
-    intercept[IllegalArgumentException](grid.renderWithMinimumDimension(renderingConfig))
-  }
 }

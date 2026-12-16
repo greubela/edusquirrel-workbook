@@ -127,13 +127,6 @@ object SnapExpressionSupport {
       .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
   }
 
-  /** Definition spec for a block this module creates from a Python `def`. */
-  def customBlockSemanticSpecOf(defn: BeDefineFunction): String =
-    SnapTurtleCatalog.customBlockSemanticSpec(
-      pythonNameOf(defn),
-      defn.inputs.map(SnapControlFlow.variableName)
-    )
-
   /**
    * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
    *

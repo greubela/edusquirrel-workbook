@@ -37,7 +37,6 @@
   "errorLogin": "Anmeldung fehlgeschlagen. Bitte versuche es später erneut.",
   "insertNamePlaceholder": "Dein Name",
   "enterMail": "E-Mail-Adresse",
-  "uploadFile": "Fortschrittsdatei hochladen",
   "submissionTitle": "Lösung abgeben",
   "submissionExplanation": "Deine Antworten in diesem Arbeitsheft werden mit dem hier eingegebenen Namen und der Adresse zur Bewertung per E-Mail gesendet und im Abgabeprotokoll gespeichert. Es wird kein Konto angelegt. Du erhältst eine Zusammenfassung an diese Adresse.",
   "buttonSubmit": "Abgeben",

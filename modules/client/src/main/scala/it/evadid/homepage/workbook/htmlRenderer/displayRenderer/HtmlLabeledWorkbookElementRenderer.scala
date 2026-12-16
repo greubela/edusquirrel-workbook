@@ -16,10 +16,3 @@ case class HtmlLabeledWorkbookElementRenderer[T <: WorkbookElement](entry: Label
   }
 
 }
-
-/*
-object HtmlInstructionLabeledPairRenderer extends HtmlRenderFactory[LabeledInstructionElement] {
-
-
-
-}*/

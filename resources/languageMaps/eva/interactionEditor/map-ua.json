@@ -94,7 +94,6 @@
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Відтвори фігуру за допомогою програми!"},
   "TurtleStitch-ProvidedProject": "Підготовлений проєкт",
   "TurtleStitch-UploadedProject": "Завантажений проєкт (попередній перегляд коду)",
-  "TurtleStitch-MissingUpload": "Завантажений проєкт (відсутній)",
   "TurtleStitch-Expected": "Очікуваний результат",
   "TurtleStitch-UploadTitle": "Завантажити проєкт",
   "TurtleStitch-UploadButton": "Завантажити проєкт TurtleStitch (XML)",

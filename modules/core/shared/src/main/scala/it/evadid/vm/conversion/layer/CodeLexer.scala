@@ -48,14 +48,6 @@ private[conversion] object CodeLexer {
 
   def PERCENT[ctx: P]: P[Unit] = P("%")
 
-  def EQEQUAL[ctx: P]: P[Unit] = P("==")
-
-  def NOTEQUAL[ctx: P]: P[Unit] = P("!=")
-
-  def LESSEQUAL[ctx: P]: P[Unit] = P("<=")
-
-  def GREATEREQUAL[ctx: P]: P[Unit] = P(">=")
-
   def TILDE[ctx: P]: P[Unit] = P("~")
 
   def CIRCUMFLEX[ctx: P]: P[Unit] = P("^")
@@ -66,43 +58,15 @@ private[conversion] object CodeLexer {
 
   def DOUBLESTAR[ctx: P]: P[Unit] = P("**")
 
-  def PLUSEQUAL[ctx: P]: P[Unit] = P("+=")
-
-  def MINEQUAL[ctx: P]: P[Unit] = P("-=")
-
-  def STAREQUAL[ctx: P]: P[Unit] = P("*=")
-
-  def SLASHEQUAL[ctx: P]: P[Unit] = P("/=")
-
-  def PERCENTEQUAL[ctx: P]: P[Unit] = P("%=")
-
-  def AMPEREQUAL[ctx: P]: P[Unit] = P("&=")
-
-  def VBAREQUAL[ctx: P]: P[Unit] = P("|=")
-
-  def CIRCUMFLEXEQUAL[ctx: P]: P[Unit] = P("^=")
-
-  def LEFTSHIFTEQUAL[ctx: P]: P[Unit] = P("<<=")
-
-  def RIGHTSHIFTEQUAL[ctx: P]: P[Unit] = P(">>=")
-
-  def DOUBLESTAREQUAL[ctx: P]: P[Unit] = P("**=")
-
   def DOUBLESLASH[ctx: P]: P[Unit] = P("//")
 
-  def DOUBLESLASHEQUAL[ctx: P]: P[Unit] = P("//=")
-
   def AT[ctx: P]: P[Unit] = P("@")
-
-  def ATEQUAL[ctx: P]: P[Unit] = P("@=")
 
   def RARROW[ctx: P]: P[Unit] = P("->")
 
   def ELLIPSIS[ctx: P]: P[Unit] = P("...")
 
   def COLONEQUAL[ctx: P]: P[Unit] = P(":=")
-
-  def EXCLAMATION[ctx: P]: P[Unit] = P("!")
 
   def AUGASSIGN[ctx: P]: P[String] = P(
     StringIn("+=", "-=", "*=", "@=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "**=", "//=")
@@ -152,8 +116,6 @@ private[conversion] object CodeLexer {
 
   def FOR[ctx: P]: P[Unit] = P("for" ~~ !ID_CONTINUE)
 
-  def LAMBDA[ctx: P]: P[Unit] = P("lambda" ~~ !ID_CONTINUE)
-
   def TRY[ctx: P]: P[Unit] = P("try" ~~ !ID_CONTINUE)
 
   def AS[ctx: P]: P[Unit] = P("as" ~~ !ID_CONTINUE)
@@ -193,10 +155,6 @@ private[conversion] object CodeLexer {
 
   def NAME_OR_MATCH[ctx: P]: P[Unit] = P("match" ~~ !ID_CONTINUE)
 
-  def NAME_OR_CASE[ctx: P]: P[Unit] = P("case" ~~ !ID_CONTINUE)
-
-  def NAME_OR_WILDCARD[ctx: P]: P[Unit] = P("_" ~~ !ID_CONTINUE)
-
   // ==========================================
   // 4. Identifiers, Structural Spaces & Comments
   // ==========================================
@@ -224,8 +182,6 @@ private[conversion] object CodeLexer {
   def ANYLINE[ctx: P]: P[String] = P(CharsWhile(_ != '\n', 0)).!
 
   def WS[ctx: P]: P[Unit] = P(CharIn(" \t\f").rep(1))
-
-  def EXPLICIT_LINE_JOINING[ctx: P]: P[Unit] = P("\\" ~~ NEWLINE)
 
   def SPACES[ctx: P]: P[Unit] = P((WS | COMMENT).rep)
 

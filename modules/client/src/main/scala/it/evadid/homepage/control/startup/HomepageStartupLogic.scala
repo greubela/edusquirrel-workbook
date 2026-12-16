@@ -33,7 +33,7 @@ object HomepageStartupLogic {
   }
 
   private val tryToLoad: Seq[String] =
-    Seq("landingPage", "loginPage", "plantWorkshopApp", "workbookTest", SubmissionReviewStartup.Root) ++
+    Seq("landingPage", "loginPage", "workbookTest", SubmissionReviewStartup.Root) ++
       DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.containerId))
   /** Known container ids present on the current page. */
   private def canLoad: Seq[String] = tryToLoad.filter(id => dom.document.getElementById(id) != null)

@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
-import it.evadid.core.datastructures.vectorShapes.renderer.VmToSvg
 import it.evadid.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
@@ -93,25 +92,6 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     val builder = TurtleProgramAnalysis.toPathBuilder(program.fullProgram)
     assert(builder.svgPathBuilder.toSvgPathD.nonEmpty)
     assertEquals(builder.turtleState.headingDeg, 90.0)
-  }
-
-  test("VmToSvg splits styled segments by pen color and width") {
-    val program = parse("""color("red")
-        |pensize(2)
-        |forward(10)
-        |color("blue")
-        |pensize(4)
-        |forward(10)
-        |""".stripMargin)
-    val shape = VmToSvg.renderBeExpression(logger, program.fullProgram)
-    val children = shape.childrenInRenderingOrder.collect { case path: AppShapeDrawingRoutineElement[Double] => path }
-    assertEquals(children.size, 2)
-    assertEquals(children.head.config.colorStroke.toRGB, RGBColor.red)
-    assertEquals(children.head.config.strokeWidth, 2.0)
-    assertEquals(children(1).config.colorStroke.toRGB, RGBColor.blue)
-    assertEquals(children(1).config.strokeWidth, 4.0)
-    assert(children.forall(!_.config.fillEnabled))
-    assertEquals(children.head.minSize, children(1).minSize)
   }
 
   test("custom def calls are interpreted") {

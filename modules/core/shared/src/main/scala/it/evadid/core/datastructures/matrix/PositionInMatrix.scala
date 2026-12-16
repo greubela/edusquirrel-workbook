@@ -42,11 +42,4 @@ object PositionInMatrix {
     apply(MatrixPosition(index % dim.cols, index / dim.cols), dim)
   }
 
-  def main(args: Array[String]): Unit = {
-
-    val pim: PositionInMatrix = (0, 1).in(MatrixDimension(2, 5))
-   // print("index: " + pim.asIndex + " --> transposed: " + pim.transposedIndex)
-
-  }
-
 }

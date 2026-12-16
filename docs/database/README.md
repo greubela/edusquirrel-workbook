@@ -37,7 +37,7 @@ patterns) and compares both in a pure, database-free step (`DatabaseSchemaCompar
 [`HistoryDatabase`](../../modules/server/src/main/scala/it/evadid/server/database/history/HistoryDatabase.scala)
 requires the selected layout's schema.
 
-Inspection reads metadata, never application rows. `DatabaseSchemaSetup.setupIfEmpty` needs a dedicated auto-commit
+Inspection reads metadata, never application rows. `DatabaseSchemaSetup.setupIfEmpty` (MySQL integration test sources) needs a dedicated auto-commit
 connection, parses all definitions first and rechecks emptiness under an advisory lock. Startup and deployment never
 initialize or repair a database: the server refuses to start on an incompatible schema and warns when the database is
 unreachable.

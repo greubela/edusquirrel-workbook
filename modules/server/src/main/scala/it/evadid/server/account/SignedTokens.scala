@@ -14,7 +14,6 @@ import scala.util.{Failure, Success}
 /** Issues and verifies the HS256-signed login tokens; `secret` comes from the validated [[it.evadid.server.ServerConfig]]. */
 final class SignedTokens(secret: String) {
   require(secret.trim.nonEmpty, "Login tokens require a non-blank signing secret")
-  private given Clock = Clock.systemUTC
   private val algorithm = JwtAlgorithm.HS256
 
   def isTokenValid(logger: Logger, givenToken: SignedToken): Boolean =

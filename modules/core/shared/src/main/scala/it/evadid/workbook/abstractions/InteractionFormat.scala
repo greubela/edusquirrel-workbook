@@ -19,7 +19,6 @@ import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractio
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
-import it.evadid.workbook.interactions.todo.*
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat

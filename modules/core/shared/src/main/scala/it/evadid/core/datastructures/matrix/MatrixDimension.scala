@@ -14,11 +14,6 @@ case class MatrixDimension(cols: Int, rows: Int, wrapAround: Boolean) derives Re
   val positions: Seq[PositionInMatrix] = (0 until rows).flatMap(rowNr => (0 until cols).map(colNr => MatrixPosition(colNr, rowNr))).map(_.in(this))
   val transposedPositions: Seq[PositionInMatrix] = (0 until cols).flatMap(colNr => (0 until rows).map(rowNr => MatrixPosition(colNr, rowNr))).map(_.in(this))
 
-  def positionsClockwise: Seq[PositionInMatrix] = {
-    ???
-    // Todo: finish (~half: top -> right -> bottom -> left, inc. startAt etc. until ~half)
-  }
-
 
   def getColPositions(colNr: Int, startAtRow: Int = 0, endAtRow: Int = rows): Seq[PositionInMatrix] =
     (startAtRow until endAtRow).map(MatrixPosition(colNr, _).in(this))

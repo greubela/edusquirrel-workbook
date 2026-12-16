@@ -30,15 +30,6 @@ import scala.util.{Failure, Success}
 
 object HtmlTurtleStitchRendererHelper {
 
-  private def laminarHelper(fullInfo: FullInfo): LaminarRenderHelper = LaminarRenderHelper(fullInfo)
-
-  /*
-   * Basic Elements
-   */
-  def renderProjectEmpty(fullInfo: FullInfo): Element = {
-    div(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("MissingUpload")))
-  }
-
   /*
   * Reusable Card Elements
    */
@@ -63,10 +54,6 @@ object HtmlTurtleStitchRendererHelper {
   /** The uploaded project of `answer`, as readers read it ([[ProgrammingState.readable]]); none before an upload. */
   private def uploaded(answer: ProgrammingState, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type]): Option[ProgrammingState] =
     Option.when(answer != workbookInteraction.defaultValue)(ProgrammingState.readable(answer))
-
-  def cardHeadline(fullInfo: FullInfo, label: LanguageMapContentId): Element = h3(
-    text <-- fullInfo.signals.textSignal(label)
-  )
 
   def renderUploadButton(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type], label: LanguageMapContentId = InteractionEditorLabel.TurtleStitch("UploadButton")): Element = {
     HtmlTurtleStitchFileUploadCard(fullInfo, workbookInteraction, label).getDomElement()

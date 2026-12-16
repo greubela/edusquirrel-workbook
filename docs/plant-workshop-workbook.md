@@ -11,10 +11,5 @@ advanced learners. `TODO_*` markers in the templates are deliberate gaps for lea
 `resources/languageMaps/eva/plantWorkshop/`; the workbook uses the shared workbook styles.
 The [Arduino reference sketch](arduino_reference_code.ino) is the subject-matter reference.
 
-The older page [plantWorkshop](../homepage/plantWorkshop/index.html) belongs to the retired standalone
-application and now uses the shared workbook styles; startup registers no factory for it. Before removing
-or redirecting that page, compare content and visuals with the workbook and check the hardware
-instructions on real devices.
-
 `coreJVM/testOnly *WorkbookDefinitionsSpec` checks the workbook's serialization; hardware behavior
 and didactic parity need a manual run.

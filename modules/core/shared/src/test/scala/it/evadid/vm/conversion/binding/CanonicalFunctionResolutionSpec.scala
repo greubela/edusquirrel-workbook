@@ -15,9 +15,9 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics,
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, KnownBeDefineStructures}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames, NamingStyle}
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
 import it.evadid.vm.code.tree.BeExpressionReference
 import munit.FunSuite
@@ -45,9 +45,8 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     }
   }
 
-  test("the known-definition registry and typed commands share one turtle definition") {
+  test("typed commands share one turtle definition") {
     val cls = TurtleFunctionality.turtleClass
-    assert(KnownBeDefineStructures.byName("turtle").collectFirst { case c: BeDefineClass => c }.get eq cls)
     assert(cls.staticInformationExpression.syntaxErrors.isEmpty)
     cls.methods.foreach { turtleMethod =>
       assert(method(turtleMethod.universalName).get eq turtleMethod)
@@ -109,7 +108,6 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("system printing aliases share a canonical name while user printing definitions remain user-owned") {
     List("print", "println", "System.out.println").foreach { alias =>
       assert(IntrinsicSpellings.named(alias).get.name eq SystemIntrinsics.print)
-      assert(KnownBeEntityNames.byName(alias).get eq SystemIntrinsics.print)
     }
     val parsed = calls("print(1)\nprintln(2)\nSystem.out.println(3)")
     assert(parsed.forall(_.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print)))

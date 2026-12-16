@@ -330,7 +330,6 @@
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Programmiere die Figur nach!"},
   "TurtleStitch-ProvidedProject": "Vorgegebenes Projekt",
   "TurtleStitch-UploadedProject": "Vorschau: Hochgeladenes Programm",
-  "TurtleStitch-MissingUpload": "[Kein Projekt hochgeladen]",
   "TurtleStitch-Expected": "Ziel",
   "TurtleStitch-UploadTitle": "Deine Abgabe",
   "TurtleStitch-UploadButton": "Hochladen (XML)",

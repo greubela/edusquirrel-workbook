@@ -7,7 +7,6 @@ import scala.concurrent.{ExecutionContext, Future}
 
 /** Workbook choice and section/configuration changes, independent of account persistence. */
 final class WorkbookNavigationControl(fullInfo: FullInfo) {
-  private given ExecutionContext = ExecutionContext.global
   private val logger = fullInfo.loggerSystemInfo.contentControlLogger
 
   def changeWorkbook(factory: WorkbookFactory): Unit = changeWorkbook(Some(factory.createEverything))

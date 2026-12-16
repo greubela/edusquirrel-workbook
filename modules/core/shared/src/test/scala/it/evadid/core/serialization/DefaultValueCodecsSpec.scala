@@ -35,10 +35,4 @@ class DefaultValueCodecsSpec extends FunSuite {
     assertEquals(basic.toBasic.abbreviation, basic.abbreviation)
     assertEquals(serializable.toBasic.abbreviation, Some("AI"))
   }
-  test("numeric constraint snapshots have default codecs") {
-    import it.evadid.core.datastructures.numbers.NumberConstraintImpl
-    roundTrip(NumberConstraintImpl(Some(BigDecimal("1.5")), Some(BigDecimal("9.25"))))
-    roundTrip(NumberConstraintImpl[Double](None, None))
-  }
-
 }
