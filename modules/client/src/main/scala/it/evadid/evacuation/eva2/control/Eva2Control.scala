@@ -75,7 +75,9 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
   override def reloadMainArea(): Unit = {
     HtmlHelper.clearChildrenFromId("eva-main")
 
-    ctrlFloorMap = new ControllableCanvasFloorMap(ProgramState.instance.spriteMap.currentValue, ProgramState.instance.floorMap.currentValue.floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController)
+    ctrlFloorMap = new ControllableCanvasFloorMap(ProgramState.instance.spriteMap.currentValue,
+      () => ProgramState.instance.floorMap.currentValue.floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController,
+      () => ProgramState.instance.config.showAnimations.getValue.value, () => ProgramState.instance.graphicConfig.animationCounter.getValue.value)
     val mainDiv: Element = document.getElementById("eva-main")
     mainDiv.appendChild(ctrlFloorMap.floorMapElement)
 

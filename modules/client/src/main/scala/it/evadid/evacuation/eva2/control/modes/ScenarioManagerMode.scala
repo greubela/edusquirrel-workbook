@@ -259,7 +259,7 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
 
     def insertAtPosition(pim: PositionInMatrix): Unit = if (floorMapToInsert.isDefined) {
-      val inserted = ProgramState.instance.floorMap.currentValue.replaceIntoMap(floorMapToInsert.get, pim)
+      val inserted = ProgramState.instance.floorMap.currentValue.replaceIntoMap(floorMapToInsert.get, pim, ProgramState.instance.spriteMap.currentValue.defaultEmpty)
       ProgramState.instance.floorMap.setValue(inserted)
     }
 

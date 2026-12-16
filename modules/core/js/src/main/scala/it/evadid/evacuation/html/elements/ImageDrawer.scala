@@ -8,6 +8,7 @@ import org.scalajs.dom.html.Image
 import org.scalajs.dom.{Element, document}
 
 import scala.collection.mutable
+import scala.concurrent.{ExecutionContext, Future, Promise}
 
 object ImageDrawer {
 
@@ -23,13 +24,17 @@ object ImageDrawer {
   private class LoadableWebImage(webImageElement: Image) {
     var isReady: Boolean = false
     private val drawingQueue = new mutable.ListBuffer[DrawCommand]
+    /** Completes once the image has loaded or failed to load. */
+    val settled: Promise[Unit] = Promise()
 
     def getImageElement: Image = webImageElement
 
     webImageElement.onload = (e: dom.Event) => {
       isReady = true
       drawingQueue.foreach(_.execute())
+      settled.trySuccess(())
     }
+    webImageElement.addEventListener("error", (e: dom.Event) => settled.trySuccess(()))
 
     def addToQueue(drawCommand: DrawCommand): Unit = drawingQueue += drawCommand
   }
@@ -53,20 +58,14 @@ object ImageDrawer {
     }
   }
 
-  def drawImage(canvas: EvaWebCanvas, image: EvaImage, x: Double, y: Double, width: Double, height: Double, alpha: Double): Unit = {
-    //println("drawImage(" + canvas.getClass + ", " + image + ", " + x + ", " + y + ", " + width + ", " + height + ", " + alpha + ")")
-    val webImage: LoadableWebImage = {
-      if (cachedImages.contains(image)) {
-        cachedImages(image)
-      }
-      else {
-        val res = createLoadableImage(image)
-        cachedImages.put(image, res)
-        res
-      }
-    }
-    DrawCommand(canvas, webImage, x, y, width, height, alpha).execute()
-  }
+  private def loadable(image: EvaImage): LoadableWebImage = cachedImages.getOrElseUpdate(image, createLoadableImage(image))
+
+  def drawImage(canvas: EvaWebCanvas, image: EvaImage, x: Double, y: Double, width: Double, height: Double, alpha: Double): Unit =
+    DrawCommand(canvas, loadable(image), x, y, width, height, alpha).execute()
+
+  /** Starts loading `images`; completes once each has loaded or failed, so that a redraw then draws in order. */
+  def preload(images: Seq[EvaImage]): Future[Unit] =
+    Future.sequence(images.map(loadable(_).settled.future))(using implicitly, ExecutionContext.global).map(_ => ())(using ExecutionContext.global)
 
 
 }

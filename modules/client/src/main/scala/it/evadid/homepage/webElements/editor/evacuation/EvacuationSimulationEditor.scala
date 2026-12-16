@@ -9,6 +9,8 @@ import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
 import org.scalajs.dom
+import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
+import it.evadid.evacuation.eva2.control.traits.TileMapController
 import scala.util.Try
 
 case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment, locked: Signal[Boolean])
@@ -58,9 +60,10 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         }) })),
       button(typ := "button", text <-- textFor("evacuationEdit"), disabled <-- locked,
         onClick --> (_ => resetPlayback()))),
-    p(cls := "evacuation-error", role := "alert", text <-- LabelSelection(error.signal.combineWith(speedDraft.signal),
+    p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
       Seq("evacuationSpeedInvalid", "evacuationRunLimit"), textFor)((key, draft) =>
-        if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid") else Option.when(key.nonEmpty)(key))),
+        if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
+          Seq("cells" -> EvacuationPlayback.maxCells.toString, "people" -> EvacuationPlayback.maxPeople.toString)))),
     child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor, locked).getDomElement()
       else div(cls := "evacuation-editor evacuation-playback",
         div(cls := "evacuation-tools",
@@ -73,7 +76,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.result.signal),
           "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), textFor)((step, floor, done, result) =>
             Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.outcome}") -> Seq("steps" -> step.toString, "remaining" -> floor.persons.size.toString)))),
-        EvacuationFloorView(fullInfo, playback.floor.signal, Val(true), _ => ()).getDomElement())),
+        child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
+          EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get, playback.floor.signal, Val(Nil), TileMapController.noopController)))),
     div(cls := "evacuation-tools", label(span(text <-- textFor("evacuationRunLabel")),
       input(typ := "text", maxLength := 80, disabled <-- locked, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
       button(typ := "button", text <-- textFor("evacuationRecord"),
@@ -84,7 +88,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- textFor(key))))),
       tbody(value.measurements.zipWithIndex.map((run, index) => tr(td(run.label), td(text <-- textFor("evacuationRunSetup").combineWith(textFor(if (run.settings.neighbourhood == EvacuationNeighbourhood.Four) "evacuationFour" else "evacuationEight"))
           .map((template, neighbours) => template.replace("{cols}", run.floor.cols.toString).replace("{rows}", run.floor.rows.toString)
-            .replace("{people}", run.floor.people.size.toString).replace("{exits}", run.floor.exitCount.toString)
+            .replace("{people}", run.floor.peopleCount.toString).replace("{exits}", run.floor.exitCount.toString)
             .replace("{neighbours}", neighbours).replace("{speed}", run.settings.speedMetresPerSecond.toString))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
         td(run.remainingPeople.toString), td(text <-- textFor(s"evacuation${run.outcome}Name")),
         td(button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRestoreRun"),

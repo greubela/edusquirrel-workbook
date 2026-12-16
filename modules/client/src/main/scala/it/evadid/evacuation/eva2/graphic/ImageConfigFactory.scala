@@ -16,8 +16,8 @@ object ImageConfigFactory {
     WebImageConfig(id, "./img/icons/player/" + name + ".svg", name, Map("click" -> onClick), Map(), Map("class" -> "sim-nav-button"), true)
   }
 
-  def forExtensionButton(id: String, name: String, onClick: MouseEvent => Any): WebImageConfig = {
-    WebImageConfig(id, "./img/icons/" + name + ".svg", name, Map("click" -> onClick), Map(), Map("class" -> "map-editor-control-button"), true)
+  def forExtensionButton(resourceRoot: String, id: String, name: String, onClick: MouseEvent => Any): WebImageConfig = {
+    WebImageConfig(id, resourceRoot + "img/icons/" + name + ".svg", name, Map("click" -> onClick), Map(), Map("class" -> "map-editor-control-button"), true)
   }
 
   /*def forEditorControlSelection(name: String, onClick: MouseEvent => Any): ImageConfig = {

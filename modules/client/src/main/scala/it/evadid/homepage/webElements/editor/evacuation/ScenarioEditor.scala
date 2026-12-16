@@ -1,62 +1,76 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
-
-import it.evadid.homepage.control.model.FullInfo
-
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
-import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
-import it.evadid.evacuation.eva2.model.EvaFloorMap
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
+import it.evadid.evacuation.eva2.model.{DefaultFloors, EvaFloorMap}
+import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.interactions.evacuation.*
-import it.evadid.workbook.interactions.evacuation.EvacuationFloorRequirements
+import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.workbook.elements.display.ResourceLocation
+import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
 
-/** Local EVA2 state; no standalone ProgramState, resource downloads or simulation timers. */
+/** EVA2's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
+  * and the control area adds EVA2's "Scenario as String" with its presets (as in EVA2's scenario manager). */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
     extends HtmlAppElement {
-  val floorMap: Var[EvaFloorMap] = Var(EvacuationFloorAdapter.decode(answer.now()))
-  private val selected = Var(0)
   private val isLocked = Var(false)
+  /** The scenario text box: what Load reads, Store writes and presets fill, as in EVA2. */
+  private val draft = Var(answer.now().scenario)
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
-  private val mode = ScenarioEditorMode(
-    () => floorMap.now(),
-    map => { val normalized = EvacuationFloorAdapter.encode(map)
-      floorMap.set(EvacuationFloorAdapter.decode(normalized))
-      answer.set(normalized)
-    },
-    () => EvacuationFloorAdapter.sprites, () => (), () => !isLocked.now(),
-    Some(EvacuationFloorPlan.maxDimension))
-  mode.selectSprite(EvacuationFloorAdapter.floor)
 
-  private def resize(key: String, horizontal: Boolean, add: Boolean): Element = HtmlButtonElement.withLabel(textFor(key),
-    _ => if (add) mode.handleExtend(false, false, !horizontal, horizontal) else mode.handleShrink(false, false, !horizontal, horizontal),
-    locked.combineWith(floorMap.signal).map((disabled, map) => {
-      val size = if (horizontal) map.floorMatrix.dim.cols else map.floorMatrix.dim.rows
-      ButtonState(enabled = !disabled && (if (add) size < EvacuationFloorPlan.maxDimension else size > 1))
-    })).getDomElement()
+  /** One editor per sprite map, as EVA2 reloads its controls when the sprite map changes. */
+  private def editor(id: SpriteMapResourceIdentifier): HtmlElement = {
+    val spriteMap = EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get
+    val floorMap = Var(answer.now().floorMap)
+    EvaScenarioEditor(spriteMap, floorMap, isLocked.signal, Some(EvacuationFloorPlan.maxDimension),
+      floorMap.signal.changes --> (floor => if (!floor.sameLayout(answer.now().floorMap)) answer.set(EvacuationFloorPlan.of(spriteMap, floor))),
+      answer.signal.changes --> (plan => if (plan.spriteMap.id == id && !plan.floorMap.sameLayout(floorMap.now())) floorMap.set(plan.floorMap)),
+      scenarioPanel)
+  }
 
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),cls := "evacuation-editor",
-    onMountCallback(ctx => {
-      locked.foreach(isLocked.set)(using ctx.owner)
-      answer.signal.changes.foreach(plan => {
-        if (EvacuationFloorAdapter.encode(floorMap.now()) != plan) floorMap.set(EvacuationFloorAdapter.decode(plan))
-      })(using ctx.owner)
-    }),
+  private def scenarioPanel: HtmlElement = {
+    // Decoding a large scenario takes a moment, so the status follows typing after a pause.
+    val parsed = draft.signal.composeChanges(_.debounce(300)).map(EvacuationFloorPlan.fromScenario)
+    div(cls := "eva-scenario-string",
+      label(span(text <-- textFor("evacuationScenarioString")),
+        textArea(rows := 5, spellCheck := false, value <-- draft.signal, onInput.mapToValue --> draft)),
+      p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
+        Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), textFor)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
+          plan => "evacuationScenarioSummary" -> Seq("cols" -> plan.cols.toString, "rows" -> plan.rows.toString,
+            "people" -> plan.peopleCount.toString, "exits" -> plan.exitCount.toString, "spriteMap" -> plan.spriteMap.id.description))))),
+      div(cls := "evacuation-tools",
+        button(typ := "button", text <-- textFor("evacuationScenarioLoad"),
+          disabled <-- locked.combineWith(parsed).map((disabled, plan) => disabled || plan.isFailure),
+          onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => { answer.set(plan); draft.set(plan.scenario) }))),
+        button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
+        button(typ := "button", text <-- textFor("evacuationReset"), disabled <-- locked,
+          onClick --> (_ => { answer.set(initial); draft.set(initial.scenario) }))),
+      p(text <-- textFor("evacuationScenarioPresets")),
+      div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
+        button(typ := "button", text <-- textFor(key), onClick --> (_ => draft.set(scenario))))))
+  }
+
+  override def getDomElement(): Element = div(cls := "evacuation-editor",
+    onMountCallback(ctx => locked.foreach(isLocked.set)(using ctx.owner)),
     h2(text <-- textFor("evacuationTitle")), p(text <-- textFor("evacuationTask").map(_.replace("{minPeople}", requirements.minPeople.toString)
       .replace("{minExits}", requirements.minExits.toString))),
-    div(cls := "evacuation-tools", EvacuationFloorAdapter.sprites.sprites.zipWithIndex.map((sprite, index) =>
-      button(typ := "button", disabled <-- locked, text <-- textFor(s"evacuation${List("Floor", "Wall", "Exit", "Person")(index)}"),
-        aria.pressed <-- selected.signal.map(i => (i == index).toString), onClick --> (_ => {
-          selected.set(index); mode.selectSprite(sprite)
-        })))),
-    div(cls := "evacuation-tools", resize("evacuationAddRow", false, true), resize("evacuationRemoveRow", false, false),
-      resize("evacuationAddColumn", true, true), resize("evacuationRemoveColumn", true, false),
-      button(typ := "button", disabled <-- locked, text <-- textFor("evacuationReset"), onClick --> (_ => {
-        floorMap.set(EvacuationFloorAdapter.decode(initial)); answer.set(initial)
-      }))),
-    EvacuationFloorView(fullInfo, floorMap.signal, locked, pos => mode.mainAreaTileMapController.onMouseClickingOnTile(pos)).getDomElement())
-  private def unmount(): Unit = mode.onLeavingMode()
+    child <-- answer.signal.map(_.spriteMap.id).distinct.map(editor))
+
   override def dismissOnOutsideClick: Boolean = false
+}
+
+object ScenarioEditor {
+
+  /** Where the workbook serves EVA2's images (`img/tiles`, `img/icons`). */
+  def resourceRoot(fullInfo: FullInfo): String =
+    fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, "evacuation/eva2/").asUrlString
+
+  /** EVA2's scenario manager presets that fit the workbook's floor size, by their label's text key. */
+  val presets: Seq[(String, String)] = List(
+    "evacuationPresetDefault" -> DefaultFloors.default,
+    "evacuationPresetSportsHallTopdown" -> DefaultFloors.tdSportsHall40,
+    "evacuationPresetSportsHallDefault" -> DefaultFloors.dfSportsHall120)
+
 }

@@ -4,7 +4,7 @@ import it.evadid.evacuation.core.datastructures.utility.ObservableVar
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.eva2.configuration.{Eva2Config, Eva2GraphicConfig}
 import it.evadid.evacuation.eva2.control.Eva2Control
-import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache, ServerResourceReader}
+import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache}
 
 import scala.concurrent.ExecutionContextExecutor
 
@@ -43,6 +43,6 @@ case class ProgramState(cache: ScenarioCache, spriteMap: ObservableVar[EvaSprite
 
 object ProgramState {
 
-  val instance: ProgramState = new ProgramState(new ScenarioCache(ServerResourceReader), new ObservableVar[EvaSpriteMap](), new ObservableVar[EvaFloorMap](), new Eva2Config(), new Eva2GraphicConfig())
+  val instance: ProgramState = new ProgramState(ScenarioCache.instance, new ObservableVar[EvaSpriteMap](), new ObservableVar[EvaFloorMap](), new Eva2Config(), new Eva2GraphicConfig())
 
 }

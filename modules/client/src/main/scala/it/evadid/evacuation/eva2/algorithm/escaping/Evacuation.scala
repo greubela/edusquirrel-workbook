@@ -97,7 +97,7 @@ object Evacuation {
 
     //  ProgramState.instance.config.strategy.setValue("cgro") // STRATEGY! names: cgro taro30 taro50 mgro30
 
-    val (sid, spriteMapF, floorMapF) = ScenarioCache.localInstance.loadScenario(DefaultFloors.dfSportsHall40)
+    val (sid, spriteMapF, floorMapF) = ScenarioCache.instance.loadScenario(DefaultFloors.dfSportsHall40)
 
     spriteMapF.onComplete(sm => floorMapF.onComplete(fm => {
       val spriteMap = sm.get
