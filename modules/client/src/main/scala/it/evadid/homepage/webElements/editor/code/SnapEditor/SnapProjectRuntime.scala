@@ -76,6 +76,21 @@ private[SnapEditor] object SnapProjectRuntime:
   /** Our additions to Snap's primitive table, installed before a new IDE builds it (its `IDE_Morph.init` rebuilds the
     * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
     */
+  /** A new IDE opened in `world`, with the options every embedded editor shares (no user settings, autofill, cloud or
+    * exit warning; the page title stays) plus `options`, which may add or override some. */
+  def openEditorIn(world: WorldMorph, options: js.Object = js.Dynamic.literal()): IDEMorph =
+    installPrimitiveTableAdditions()
+    val shared = js.Dynamic.literal(
+      noUserSettings = true,
+      noAutoFill = true,
+      noCloud = true,
+      noExitWarning = true,
+      preserveTitle = true
+    )
+    val ide = it.evadid.facades.Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
+    ide.openIn(world)
+    ide
+
   def installPrimitiveTableAdditions(): Unit =
     SnapHyperZipDefinition.install()
     SnapExtraPrimitives.install()
