@@ -11,18 +11,21 @@ import it.evadid.workbook.interactions.matching.MatchingContent
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
 import org.scalajs.dom
 
-/** Non-editable content inside a matching item; the surrounding button owns selection and dragging.
+/** Non-editable content inside a matching or sorting item; the surrounding item owns selection and dragging.
   *
   * Drawings and programs show a preview of at most a fixed size. The whole content appears over the preview while its
   * item is hovered, and in a large dialog opened by the enlarge button beside the item. A program gets both only when
   * its preview cuts it off.
   */
-private[matching] object MatchingContentView {
+private[interactionRenderer] object MatchingContentView {
 
   /** The item's `content` and, for content that can be enlarged, the enlarge button that lies beside the item: a click
     * on the item itself selects it for matching, and a button inside the item's button would not be allowed.
     */
-  final case class View(content: Element, enlarge: Option[Element])
+  final case class View(content: Element, enlarge: Option[Element]) {
+    /** The `item` holding `content`; with an enlarge button, both share a cell and the button lies over the item's corner. */
+    def withEnlarge(item: Element): Element = enlarge.fold(item)(button => div(cls := "matching-cell", item, button))
+  }
 
   def apply(fullInfo: FullInfo, content: MatchingContent): View = content match {
     case MatchingContent.Text(label) => View(InlineMarkdown.element(fullInfo.signals.textSignal(label)), None)

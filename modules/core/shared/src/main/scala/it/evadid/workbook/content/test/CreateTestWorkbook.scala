@@ -27,19 +27,36 @@ import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.workbook.interactions.matching.MatchingContent
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = {
     workbook(
       "testWorkbook/WorkbookTitle",
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10),
       User.AndreGreubel
     )
   }
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
+
+  /** A sorting exercise whose items are a program, drawings and text, shown like matching items. */
+  lazy val section10: WorkbookSection = {
+    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+    def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
+    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    section("sorting-content-demo", "testWorkbook/sortingContentSection", List(
+      SortingInteraction("sorting-content", Seq(MatchingContent.Text(key("sortingFieldSquare")), MatchingContent.Text(key("sortingFieldTriangle"))), Seq(
+        SortingItem(MatchingContent.Program(key("sortingItemProgram"), squareProgram), 0, key("sortingWrongSquare")),
+        SortingItem(MatchingContent.Drawing(key("sortingItemDrawingA"), polygon(3)), 1, key("sortingWrongTriangle")),
+        SortingItem(MatchingContent.Text(key("sortingItemText")), 1, key("sortingWrongTriangle")),
+        SortingItem(MatchingContent.Drawing(key("sortingItemDrawingB"), polygon(4)), 0, key("sortingWrongSquare"))))))
+  }
 
   /** Language-map code in the selected programming language. */
   lazy val section9: WorkbookSection = section("code-display-demo", "testWorkbook/codeDisplaySection", List(

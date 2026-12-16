@@ -72,7 +72,7 @@ case class HtmlSortingReasonExerciseFullscreenElement(
   private val board = SortingBoard(
     fullInfo, stateVar,
     interaction.fields,
-    interaction.items.map(item => SortingBoard.Item(item.label, item.correctFieldIndex, item.wrongFeedback)),
+    interaction.items.map(item => SortingBoard.Item(item.content, item.correctFieldIndex, item.wrongFeedback)),
     rootClass = "sorting-exercise-fullscreen sorting-reason-exercise-fullscreen",
     canDragActive = (state, index) => state.isReasonConfirmed(index, itemCount, fieldCount),
     markWaitingItems = true,

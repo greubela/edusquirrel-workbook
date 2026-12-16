@@ -413,10 +413,15 @@ textarea.workbook-interaction {
     font-size: 0.9em;
 }
 
-.matching-board {
-    /* A preview's largest height and its label's line, which also places the enlarge button. */
+/* A preview's largest height and its label's line, which also places the enlarge button (MatchingContentView,
+   shown in matching and sorting items). */
+.matching-board,
+.sorting-exercise-fullscreen {
     --matching-preview-height: min(280px, var(--overview-max-height));
     --matching-label-line: 1.5rem;
+}
+
+.matching-board {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(40px, 12%, 120px) minmax(0, 1fr);
@@ -893,6 +898,44 @@ textarea.workbook-interaction {
     border-style: dashed;
     border-color: var(--color-accent-active);
     background: var(--color-surface-base);
+}
+
+/* Programs and drawings in sorting items (MatchingContentView): the items still to come show smaller previews, and the
+   item as a whole is dragged, so its preview takes no pointer events. */
+.sorting-item--upcoming { --matching-preview-height: min(140px, var(--overview-max-height)); }
+
+.sorting-item .matching-content {
+    max-width: 100%;
+}
+
+.sorting-item .matching-content,
+.sorting-item .matching-content *,
+.sorting-field-card__title .matching-content,
+.sorting-field-card__title .matching-content * {
+    pointer-events: none !important;
+}
+
+.sorting-item .matching-drawing,
+.sorting-field-card__title .matching-drawing {
+    width: calc(var(--matching-preview-height) * 1.25);
+    max-width: 100%;
+}
+
+.sorting-source__items .matching-cell {
+    flex: 0 1 auto;
+}
+
+/* A placed item keeps its own width, so its enlarge button lies over its corner. */
+.sorting-field-card__drop .matching-cell {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+@media (hover: hover) {
+    .sorting-item:hover .matching-zoom,
+    .sorting-field-card__title:hover .matching-zoom {
+        visibility: visible;
+    }
 }
 
 .sorting-item--correct {

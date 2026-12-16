@@ -9,6 +9,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.user.User
 import it.evadid.workbook.abstractions.*
+import it.evadid.workbook.interactions.matching.MatchingContent
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
@@ -202,9 +203,9 @@ trait WorkbookFactory {
                                ): SortingInteraction = {
     SortingInteraction(
       elementId = id,
-      fields = fieldKeys.map(LanguageMapContentId.apply),
+      fields = fieldKeys.map(key => MatchingContent.Text(LanguageMapContentId(key))),
       items = items.map { case (labelKey, correctFieldIndex, errorKey) =>
-        SortingItem(LanguageMapContentId(labelKey), correctFieldIndex, LanguageMapContentId(errorKey))
+        SortingItem(MatchingContent.Text(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))
       }
     )
   }
@@ -216,10 +217,10 @@ trait WorkbookFactory {
                                      ): SortingReasonInteraction = {
     SortingReasonInteraction(
       elementId = id,
-      fields = fieldKeys.map(LanguageMapContentId.apply),
+      fields = fieldKeys.map(key => MatchingContent.Text(LanguageMapContentId(key))),
       items = items.map { case (labelKey, correctFieldIndex, errorKey, reasonPromptKey) =>
         SortingReasonItem(
-          LanguageMapContentId(labelKey),
+          MatchingContent.Text(LanguageMapContentId(labelKey)),
           correctFieldIndex,
           LanguageMapContentId(errorKey),
           LanguageMapContentId(reasonPromptKey)
