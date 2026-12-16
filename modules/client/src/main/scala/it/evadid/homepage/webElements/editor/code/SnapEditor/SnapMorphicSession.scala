@@ -146,13 +146,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
   private def createEditor(world: WorldMorph, xml: String, config: SnapCodeEditorConfig): IDEMorph =
     val hasLibraryTabs = config.libraryTabs.nonEmpty
-    installPrimitiveTableAdditions()
-    val ide = Snap.editor(js.Dynamic.literal(
-      noUserSettings = true,
-      noAutoFill = true,
-      noCloud = true,
-      noExitWarning = true,
-      preserveTitle = true,
+    val ide = openEditorIn(world, js.Dynamic.literal(
       hideControls = !config.parts.headline,
       hideCategories = !config.parts.libraryCategories,
       noSprites = !config.parts.stage,
@@ -162,8 +156,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       // Hide built-in categories; exercise tabs via customCategories in installLibraries.
       noDefaultCat = hasLibraryTabs,
       eduLibraryTabs = config.libraryTabs.map(_.name).toJSArray
-    )).createLoadedInstance()
-    ide.openIn(world)
+    ))
     if hasLibraryTabs then
       palette.registerCustomCategoryTabs(config.libraryTabs)
     val project = canonicalXml(xml)
