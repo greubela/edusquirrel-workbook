@@ -148,10 +148,6 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         }
       })
 
-    /** An item whose content can be enlarged shares a cell with its enlarge button, which lies over the item's corner. */
-    def withEnlarge(view: MatchingContentView.View, item: Element): Element =
-      view.enlarge.fold(item)(enlarge => div(cls := "matching-cell", item, enlarge))
-
     val leftItems = e.left.zipWithIndex.map { (content, index) =>
       val view = MatchingContentView(fullInfo, content)
       div(cls := "matching-row",
@@ -164,7 +160,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           title <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
           onClick --> (_ => connect(index, None)),
           "×"),
-        withEnlarge(view, button(typ := "button", cls := "matching-item matching-item--left",
+        view.withEnlarge(button(typ := "button", cls := "matching-item matching-item--left",
           itemControls(End(Side.Left, index)),
           cls("matching-item--connected") <-- connectionOf(index).map(_.nonEmpty),
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
@@ -181,7 +177,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
 
     val rightItems = e.right.zipWithIndex.map { (content, index) =>
       val view = MatchingContentView(fullInfo, content)
-      withEnlarge(view, button(typ := "button", cls := "matching-item matching-item--right",
+      view.withEnlarge(button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),
         span(cls := "matching-dot", aria.hidden := true),
         view.content))

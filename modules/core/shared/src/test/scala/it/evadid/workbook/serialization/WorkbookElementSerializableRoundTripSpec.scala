@@ -135,8 +135,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
-      SortingInteraction("sorting-1", List(content("field/one")), List(SortingItem(content("item/one"), 0, content("feedback/wrong"))), content("button/open")),
-      SortingReasonInteraction("sorting-reason-1", List(content("field/one")), List(SortingReasonItem(content("item/one"), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      SortingInteraction("sorting-1", List(MatchingContent.Text(content("field/one"))), List(SortingItem(MatchingContent.Drawing(content("item/one"), lineGraphic), 0, content("feedback/wrong"))), content("button/open")),
+      SortingReasonInteraction("sorting-reason-1", List(MatchingContent.Text(content("field/one"))), List(SortingReasonItem(MatchingContent.Text(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )
   }
 

@@ -6,6 +6,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.MatchingContentView
+import it.evadid.workbook.interactions.matching.MatchingContent
 import it.evadid.workbook.interactions.sorting.SortingAttempt
 import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 import org.scalajs.dom.DragEvent
@@ -20,7 +22,7 @@ import org.scalajs.dom.DragEvent
 final class SortingBoard[S <: SortingAttempt[S]](
     fullInfo: FullInfo,
     stateVar: Var[S],
-    fields: Seq[LanguageMapContentId],
+    fields: Seq[MatchingContent],
     items: Seq[SortingBoard.Item],
     rootClass: String = "sorting-exercise-fullscreen",
     canDragActive: (S, Int) => Boolean = (_: S, _: Int) => true,
@@ -72,42 +74,47 @@ final class SortingBoard[S <: SortingAttempt[S]](
     ev.stopPropagation()
   }
 
-  private def renderItemChip(itemIndex: Int, isDraggable: Boolean, extraClass: String = ""): Element = div(
-    cls := (if extraClass.nonEmpty then s"sorting-item $extraClass" else "sorting-item"),
-    cls("sorting-item--active") := isDraggable,
-    cls("sorting-item--upcoming") := !isDraggable,
-    cls("sorting-item--waiting-reason") := markWaitingItems && !isDraggable && extraClass.isEmpty,
-    draggable := isDraggable,
-    onDragStart --> SortingExerciseDragDropHelper.onDragStart(draggingItemIndex, itemIndex),
-    onDragEnd --> (_ => SortingExerciseDragDropHelper.scheduleDragEndClear(draggingItemIndex)),
-    span(child.text <-- contentIdSignal(items(itemIndex).label))
-  )
+  /** An item shows its content like a matching item: a preview, its whole content on hover and an enlarge button. */
+  private def renderItemChip(itemIndex: Int, isDraggable: Boolean, extraClass: String = ""): Element = {
+    val view = MatchingContentView(fullInfo, items(itemIndex).content)
+    view.withEnlarge(div(
+      cls := (if extraClass.nonEmpty then s"sorting-item $extraClass" else "sorting-item"),
+      cls("sorting-item--active") := isDraggable,
+      cls("sorting-item--upcoming") := !isDraggable,
+      cls("sorting-item--waiting-reason") := markWaitingItems && !isDraggable && extraClass.isEmpty,
+      draggable := isDraggable,
+      onDragStart --> SortingExerciseDragDropHelper.onDragStart(draggingItemIndex, itemIndex),
+      onDragEnd --> (_ => SortingExerciseDragDropHelper.scheduleDragEndClear(draggingItemIndex)),
+      view.content))
+  }
 
   /** Items placed in the field, followed by a wrong drop previewed there. */
   private def fieldItemIndices(state: S, fieldIndex: Int): Seq[Int] =
     state.placedFieldIndexByItem.zipWithIndex.collect { case (Some(`fieldIndex`), itemIndex) => itemIndex } ++
       state.wrongPlacementPreview.collect { case (itemIndex, `fieldIndex`) => itemIndex }
 
-  private def renderFieldCard(fieldIndex: Int): Element = div(
-    cls := "sorting-field-card",
-    cls("sorting-field-card--full-width") := SortingFieldLayoutHelper.isFullWidthField(fieldIndex, fieldCount),
-    onDragEnter --> preventDragDefault,
-    onDragOver --> preventDragDefault,
-    onDrop --> handleDropOnField(fieldIndex),
-    div(cls := "sorting-field-card__title", child.text <-- contentIdSignal(fields(fieldIndex))),
+  private def renderFieldCard(fieldIndex: Int): Element = {
+    val title = MatchingContentView(fullInfo, fields(fieldIndex))
     div(
-      cls := "sorting-field-card__drop",
-      onDragEnter.preventDefault --> preventDragDefault,
-      onDragOver.preventDefault --> preventDragDefault,
+      cls := "sorting-field-card",
+      cls("sorting-field-card--full-width") := SortingFieldLayoutHelper.isFullWidthField(fieldIndex, fieldCount),
+      onDragEnter --> preventDragDefault,
+      onDragOver --> preventDragDefault,
       onDrop --> handleDropOnField(fieldIndex),
-      children <-- current.map { state =>
-        fieldItemIndices(state, fieldIndex).map { itemIndex =>
-          val wrong = state.wrongPlacementPreview.contains((itemIndex, fieldIndex))
-          renderItemChip(itemIndex, isDraggable = false, extraClass = if wrong then "sorting-item--wrong" else "sorting-item--correct")
+      title.withEnlarge(div(cls := "sorting-field-card__title", title.content)),
+      div(
+        cls := "sorting-field-card__drop",
+        onDragEnter.preventDefault --> preventDragDefault,
+        onDragOver.preventDefault --> preventDragDefault,
+        onDrop --> handleDropOnField(fieldIndex),
+        children <-- current.map { state =>
+          fieldItemIndices(state, fieldIndex).map { itemIndex =>
+            val wrong = state.wrongPlacementPreview.contains((itemIndex, fieldIndex))
+            renderItemChip(itemIndex, isDraggable = false, extraClass = if wrong then "sorting-item--wrong" else "sorting-item--correct")
+          }
         }
-      }
-    )
-  )
+      ))
+  }
 
   /** The active item, then the items still to come; an item previewed in a field is shown there instead. */
   private def renderSourceItems(state: S): Seq[Element] = {
@@ -169,5 +176,5 @@ final class SortingBoard[S <: SortingAttempt[S]](
 
 object SortingBoard {
   /** What the board needs to know about one item. */
-  final case class Item(label: LanguageMapContentId, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId)
+  final case class Item(content: MatchingContent, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId)
 }

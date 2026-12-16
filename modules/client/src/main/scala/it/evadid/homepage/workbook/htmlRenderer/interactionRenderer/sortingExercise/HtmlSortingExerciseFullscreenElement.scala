@@ -14,7 +14,7 @@ case class HtmlSortingExerciseFullscreenElement(fullInfo: FullInfo, interaction:
   private val board = SortingBoard(
     fullInfo, fullInfo.interactions.boundVar(interaction, MINOR),
     interaction.fields,
-    interaction.items.map(item => SortingBoard.Item(item.label, item.correctFieldIndex, item.wrongFeedback)))
+    interaction.items.map(item => SortingBoard.Item(item.content, item.correctFieldIndex, item.wrongFeedback)))
 
   override def getDomElement(): Element = board.element
 }

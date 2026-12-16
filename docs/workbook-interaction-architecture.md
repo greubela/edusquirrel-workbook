@@ -98,6 +98,9 @@ drawings carry a `TurtleGraphic` and use the shared `TurtleJsxGraphRenderer` pan
 labels. The surrounding item owns selection and dragging. Several programs can match the
 same drawing, and unused right-hand items act as distractors. Histories still store only
 connection indices; adding graphical content changes no answer format.
+The sorting exercises (`SortingInteraction`, `SortingReasonInteraction`) hold the same `MatchingContent`
+in their fields and items and show it through the same `MatchingContentView` (preview, hover zoom, enlarge
+button); their answers store only field indices.
 
 ## Grading and scaffolding
 
