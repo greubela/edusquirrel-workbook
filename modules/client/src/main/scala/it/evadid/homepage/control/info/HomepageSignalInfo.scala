@@ -80,8 +80,7 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
     */
   def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = content match {
     case WorkbookContent.IdBasedContent(id) => contentSignal(id)
-    case WorkbookContent.ProgramContent(label, _) => contentSignal(label)
-    case WorkbookContent.DrawingContent(label, _) => contentSignal(label)
+    case named: WorkbookContent.NamedContent => contentSignal(named.label)
     case WorkbookContent.LanguageMapBasedContent(map) =>
       languageSelection.map(selection => map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))).distinct
     case WorkbookContent.HardcodedContent(text) => Val(LanguageMapContent.plain(text))

@@ -4,14 +4,13 @@ import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
-import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.core.datastructures.language.{LanguageMapContent, WorkbookContent}
+import it.evadid.core.datastructures.language.WorkbookContent
 import org.scalajs.dom
 
 /** [[WorkbookContent]] as a preview inside an item that owns selection and dragging, such as a matching or sorting item.
   *
-  * Text is shown inline; other language-map content (code, images) as [[WorkbookContentView]] shows it. Drawings and
+  * Language-map content is [[WorkbookContentView]]'s inline form. Drawings and
   * programs show a preview of at most a fixed size. The whole content appears over the preview while its
   * item is hovered, and in a large dialog opened by the enlarge button beside the item. A program gets both only when
   * its preview cuts it off.
@@ -28,7 +27,7 @@ object WorkbookContentPreview {
 
   def apply(fullInfo: FullInfo, content: WorkbookContent): View = content match {
     case WorkbookContent.ProgramContent(label, state) =>
-      val name = fullInfo.signals.textSignal(label).distinct
+      val name = WorkbookContentView.name(fullInfo, label)
       def program(): Element = WorkbookContentView.program(fullInfo, state)
       // Whether the preview cuts the program off, read from the laid-out preview.
       val clipped = Var(false)
@@ -42,7 +41,7 @@ object WorkbookContentPreview {
               div(cls := "content-preview__zoom content-preview__program-zoom", aria.hidden := true, program()))))),
         Some(enlarge(fullInfo, name, clipped.signal, () => div(cls := "content-enlarged__program", program()))))
     case drawing @ WorkbookContent.DrawingContent(label, _) =>
-      val name = fullInfo.signals.textSignal(label).distinct
+      val name = WorkbookContentView.name(fullInfo, label)
       // A resized board would keep its zoomed-out bounding box, so the zoom is a second board at full size.
       View(
         div(cls := "content-preview content-preview--drawing",
@@ -50,10 +49,7 @@ object WorkbookContentPreview {
           div(cls := "content-preview__frame", WorkbookContentView.drawing(drawing, name, "content-preview__drawing"),
             WorkbookContentView.drawing(drawing, name, "content-preview__zoom content-preview__drawing-zoom").amend(aria.hidden := true))),
         Some(enlarge(fullInfo, name, Val(true), () => WorkbookContentView.drawing(drawing, name, "content-enlarged__drawing"))))
-    case other =>
-      val isText = fullInfo.signals.contentSignal(other).map(_.isInstanceOf[LanguageMapContent.Text]).distinct
-      View(span(cls := "content-preview content-preview--text", child <-- isText.map(text =>
-        if text then InlineMarkdown.element(fullInfo.signals.textSignal(other)) else WorkbookContentView(fullInfo, other))), None)
+    case other => View(WorkbookContentView(fullInfo, other, inline = true), None)
   }
 
   /** Sets `clipped` whenever the preview or its content changes size; the content arrives after mounting. */
