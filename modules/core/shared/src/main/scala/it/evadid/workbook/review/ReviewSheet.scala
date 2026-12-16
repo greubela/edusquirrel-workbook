@@ -1,5 +1,6 @@
 package it.evadid.workbook.review
 
+import it.evadid.core.util.Markup
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.InfoUtil
 import it.evadid.core.util.io.zip.ZipArchive
@@ -92,14 +93,8 @@ object ReviewSheet {
   /** The column's letters: `A`..`Z`, `AA`, ... */
   def columnName(index: Int): String = if index < 26 then ('A' + index).toChar.toString else columnName(index / 26 - 1) + columnName(index % 26)
 
-  private def xml(text: String): String = text.flatMap {
-    case '&' => "&amp;"
-    case '<' => "&lt;"
-    case '>' => "&gt;"
-    case '"' => "&quot;"
-    case c if c < ' ' && c != '\n' && c != '\t' => ""
-    case c => c.toString
-  }
+  /** XML text without the control characters XML forbids (line breaks and tabs stay). */
+  private def xml(text: String): String = Markup.escape(text.filter(c => c >= ' ' || c == '\n' || c == '\t'))
 
   /** An OpenDocument spreadsheet of `rows`: the totals are formulas, so changed points add up; the header rows are
     * bold.

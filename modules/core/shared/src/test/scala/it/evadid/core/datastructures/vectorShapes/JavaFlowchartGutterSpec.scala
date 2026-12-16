@@ -3,11 +3,11 @@ package it.evadid.core.datastructures.vectorShapes
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.core.datastructures.vectorShapes.renderer.{FlowchartGutter, JavaFlowchartGutter}
+import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import munit.FunSuite
 
 class JavaFlowchartGutterSpec extends FunSuite {
-  private def chart(source: String) = JavaFlowchartGutter.fromJava(source)
+  private def chart(source: String) = FlowchartGutter.of(Java, source)
 
   private val program =
     """class Main {

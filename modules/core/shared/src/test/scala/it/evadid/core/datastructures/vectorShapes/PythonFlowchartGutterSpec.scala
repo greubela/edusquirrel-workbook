@@ -1,10 +1,11 @@
 package it.evadid.core.datastructures.vectorShapes
 
-import it.evadid.core.datastructures.vectorShapes.renderer.{FlowchartGutter, PythonFlowchartGutter}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import munit.FunSuite
 
 class PythonFlowchartGutterSpec extends FunSuite {
-  private def chart(source: String) = PythonFlowchartGutter.fromPython(source)
+  private def chart(source: String) = FlowchartGutter.of(AppLanguage.Python, source)
 
   test("physical rows survive blank lines, inline comments, pass and normalized assignments") {
     val result = chart("# heading\nx = 1 # value\n\npass\nx += 2\nprint(x)\n")

@@ -7,7 +7,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
-import it.evadid.vm.conversion.snapxml.SnapXmlText
+import it.evadid.core.util.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariablePosition}
@@ -88,7 +88,7 @@ object SnapMetaHeader {
 
   /** `document` with `meta`'s libraries, variables and blocks as its scenes' header entry, replacing an earlier one. */
   def withMeta(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapScalaModel.Document = {
-    val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(SnapXmlText.escape(JsonText.write(meta))))))
+    val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(Markup.escape(JsonText.write(meta))))))
     def headers(existing: Vector[SnapScalaModel.Node]) = SnapScalaModel.classify(SnapScalaModel.Element("headers",
       children = existing.filterNot {
         case child: SnapScalaModel.SnapElement => child.element.tag == Key

@@ -524,14 +524,6 @@ object FeedbackDemoElement:
 
     loadSession()
 
-    def hasCodeMirrorFacade: Boolean =
-      try {
-        val v = js.Dynamic.global.selectDynamic("EduSquirrelCodeMirror")
-        !js.isUndefined(v) && v != null
-      } catch {
-        case NonFatal(_) => false
-      }
-
     def statementFor(exerciseId: String, lang: HumanLanguage): String =
       exercises
         .find(_.id == exerciseId)

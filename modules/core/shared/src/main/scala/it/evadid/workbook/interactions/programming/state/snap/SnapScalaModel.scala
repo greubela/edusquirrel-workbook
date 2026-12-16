@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.state.snap
 
 import upickle.default.ReadWriter
+import it.evadid.core.util.Markup.escape
 import it.evadid.vm.conversion.snapxml.SnapXmlText.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.*
 

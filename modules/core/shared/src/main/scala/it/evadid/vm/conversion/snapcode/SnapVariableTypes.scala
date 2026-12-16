@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -41,7 +42,7 @@ private[vm] object SnapVariableTypes {
 
   /** A function's parameters and the locals it declares, with their types. */
   private def locals(function: S.FunctionDef): Seq[(String, BeDataType)] = {
-    def typed(hint: Option[NeutralType]) = hint.fold(BeDataType.AnyType)(SnapValueTypes.dataType)
+    def typed(hint: Option[NeutralType]) = hint.fold(BeDataType.AnyType)(ParsedProgramBuilder.dataType)
     val globals = function.body.collect { case S.Global(names) => names }.flatten.map(key).toSet
     function.parameters.map(parameter => parameter.name -> typed(parameter.typeHint)) ++ function.body.flatMap(_.subtree).collect {
       case S.Declare(name, hint, _, _) => name -> typed(Some(hint))

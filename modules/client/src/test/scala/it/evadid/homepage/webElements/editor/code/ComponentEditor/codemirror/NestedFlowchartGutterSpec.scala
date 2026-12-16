@@ -2,7 +2,8 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-import it.evadid.core.datastructures.vectorShapes.renderer.{FlowchartGutter, JavaFlowchartGutter, PythonFlowchartGutter}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import scala.scalajs.js.URIUtils.decodeURIComponent
 import org.scalajs.dom
 
@@ -20,7 +21,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   private def lines(source: String, height: Double = 20.0, header: Double = 0.0) =
     header :: List.fill(source.count(_ == '\n') + 1)(height)
   private def python(source: String, heights: Seq[Double] = Nil) =
-    CodeMirrorFlowchartGutter.render(PythonFlowchartGutter.fromPython(source), if heights.isEmpty then lines(source) else heights)
+    CodeMirrorFlowchartGutter.render(FlowchartGutter.of(AppLanguage.Python, source), if heights.isEmpty then lines(source) else heights)
 
   test("Python gutter draws flow paths without expression text") {
     val rendered = python("if True:\n    print(1)\nelse:\n    print(2)")
@@ -34,7 +35,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
 
   test("a return ends its path like the method's end; the path goes on hidden, so later rows keep their shapes") {
     val source = "def f(x):\n    if x > 3:\n        return 1\n    return 2\n\nf(3)"
-    val chart = PythonFlowchartGutter.fromPython(source)
+    val chart = FlowchartGutter.of(AppLanguage.Python, source)
     assertEquals(chart.flow.head.map(row => row.line -> row.kind),
       List(1 -> "start", 2 -> "if", 3 -> "return", 3 -> "endif", 4 -> "return", 4 -> "stop"))
     val rendered = python(source)
@@ -76,7 +77,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
                    |        }
                    |    }
                    |}""".stripMargin
-    val chart = JavaFlowchartGutter.fromJava(source)
+    val chart = FlowchartGutter.of(AppLanguage.Java, source)
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
     // Only decisions with an else cross; the first else if crosses and splits on its own line, the next splits again,
     // and the chain ends in one union. Ends lie on their closing braces, even after an empty body.
@@ -93,7 +94,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
 
   test("closing rows move onto the closing-brace lines that follow them") {
     val source = "void main() {\n    if (x > y) {\n        a();\n    } else {\n        b();\n    }\n}"
-    val rendered = CodeMirrorFlowchartGutter.render(JavaFlowchartGutter.fromJava(source), lines(source))
+    val rendered = CodeMirrorFlowchartGutter.render(FlowchartGutter.of(AppLanguage.Java, source), lines(source))
     assertEquals(rendered.rows.keySet, (1 to 7).toSet)
     rendered.rows.foreach { (line, row) =>
       assertEquals(row.slices.head.span, math.max(20.0, rendered.minLineHeights.getOrElse(line, 0.0)), s"line $line")
@@ -127,7 +128,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
 
   test("a start alone on its line, such as a method signature, stays there") {
     val source = "void main() {\n    a();\n}"
-    val rendered = CodeMirrorFlowchartGutter.render(JavaFlowchartGutter.fromJava(source), lines(source, header = 20.0))
+    val rendered = CodeMirrorFlowchartGutter.render(FlowchartGutter.of(AppLanguage.Java, source), lines(source, header = 20.0))
     assert(!rendered.rows.contains(0), rendered.rows.keySet)
   }
 }

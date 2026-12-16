@@ -1,9 +1,6 @@
 package it.evadid.vm.conversion.snapxml
 
 object SnapXmlText {
-  def escape(value: String): String = value.replace("&", "&amp;")
-    .replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
-
   /** Unknown DTD entities stay opaque. No network access or entity expansion is performed. */
   def decode(raw: String): String = {
     val entity = "&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);".r
