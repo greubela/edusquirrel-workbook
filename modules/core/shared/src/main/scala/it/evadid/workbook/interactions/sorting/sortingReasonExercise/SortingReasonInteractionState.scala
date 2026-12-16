@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.sorting.sortingReasonExercise
 
 import it.evadid.workbook.interactions.sorting.SortingAttempt
-import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 import upickle.default.*
 
 case class SortingReasonInteractionState(
@@ -14,57 +13,37 @@ case class SortingReasonInteractionState(
   wrongPlacementPreview: Option[(Int, Int)] = None
 ) extends SortingAttempt[SortingReasonInteractionState] derives ReadWriter {
 
-  def sanitized(itemCount: Int, fieldCount: Int): SortingReasonInteractionState = {
-    val paddedPlacements = placedFieldIndexByItem.take(itemCount).padTo(itemCount, None)
-    val paddedReasons = reasonsByItem.take(itemCount).padTo(itemCount, "")
-    val paddedConfirmed = reasonConfirmedByItem.take(itemCount).padTo(itemCount, false)
+  override protected def withAttempt(
+    placedFieldIndexByItem: Seq[Option[Int]],
+    sessionErrorCount: Int,
+    lastSessionErrorCount: Int,
+    wrongPlacementPreview: Option[(Int, Int)]
+  ): SortingReasonInteractionState =
     copy(
-      placedFieldIndexByItem = paddedPlacements.map(_.filter(index => index >= 0 && index < fieldCount)),
-      reasonsByItem = paddedReasons,
-      reasonConfirmedByItem = paddedConfirmed,
-      sessionErrorCount = sessionErrorCount.max(0),
-      lastSessionErrorCount = lastSessionErrorCount.max(0)
+      placedFieldIndexByItem = placedFieldIndexByItem,
+      sessionErrorCount = sessionErrorCount,
+      lastSessionErrorCount = lastSessionErrorCount,
+      wrongPlacementPreview = wrongPlacementPreview
     )
-  }
 
-  def activeItemIndex(itemCount: Int, fieldCount: Int): Option[Int] =
-    sanitized(itemCount, fieldCount).placedFieldIndexByItem.zipWithIndex.collectFirst {
-      case (None, index) => index
-    }
+  override protected def sanitizedExtras(itemCount: Int): SortingReasonInteractionState =
+    copy(
+      reasonsByItem = reasonsByItem.take(itemCount).padTo(itemCount, ""),
+      reasonConfirmedByItem = reasonConfirmedByItem.take(itemCount).padTo(itemCount, false)
+    )
 
-  def isComplete(itemCount: Int, fieldCount: Int): Boolean =
-    sanitized(itemCount, fieldCount).placedFieldIndexByItem.forall(_.nonEmpty)
+  override protected def resetExtras(itemCount: Int): SortingReasonInteractionState =
+    copy(reasonsByItem = List.fill(itemCount)(""), reasonConfirmedByItem = List.fill(itemCount)(false))
+
+  /** An item can only be dropped once its reason is confirmed. */
+  override protected def canPlace(itemIndex: Int, itemCount: Int, fieldCount: Int): Boolean =
+    isReasonConfirmed(itemIndex, itemCount, fieldCount)
 
   def isReasonConfirmed(itemIndex: Int, itemCount: Int, fieldCount: Int): Boolean =
     sanitized(itemCount, fieldCount).reasonConfirmedByItem.lift(itemIndex).contains(true)
 
   def canDragActiveItem(itemCount: Int, fieldCount: Int): Boolean =
     activeItemIndex(itemCount, fieldCount).exists(isReasonConfirmed(_, itemCount, fieldCount))
-
-  def finalizeAttempt(): SortingReasonInteractionState =
-    copy(
-      lastSessionErrorCount = sessionErrorCount.max(0),
-      sessionErrorCount = 0,
-      wrongPlacementPreview = None
-    )
-
-  def resetAttempt(itemCount: Int): SortingReasonInteractionState =
-    copy(
-      placedFieldIndexByItem = List.fill(itemCount)(None),
-      reasonsByItem = List.fill(itemCount)(""),
-      reasonConfirmedByItem = List.fill(itemCount)(false),
-      sessionErrorCount = 0,
-      wrongPlacementPreview = None
-    )
-
-  def recordWrongAttempt(): SortingReasonInteractionState =
-    copy(sessionErrorCount = sessionErrorCount + 1)
-
-  def recordWrongPlacement(itemIndex: Int, fieldIndex: Int): SortingReasonInteractionState =
-    recordWrongAttempt().copy(wrongPlacementPreview = Some((itemIndex, fieldIndex)))
-
-  def clearWrongPlacementPreview(): SortingReasonInteractionState =
-    copy(wrongPlacementPreview = None)
 
   def withReasonDraft(itemIndex: Int, reason: String, itemCount: Int, fieldCount: Int): SortingReasonInteractionState = {
     val clean = sanitized(itemCount, fieldCount)
@@ -77,30 +56,6 @@ case class SortingReasonInteractionState(
     if itemIndex < 0 || itemIndex >= itemCount then clean
     else if clean.reasonsByItem(itemIndex).trim.isEmpty then clean
     else clean.copy(reasonConfirmedByItem = clean.reasonConfirmedByItem.updated(itemIndex, true))
-  }
-
-  def tryAssign(
-    itemIndex: Int,
-    fieldIndex: Int,
-    itemCount: Int,
-    fieldCount: Int,
-    correctFieldIndex: Int
-  ): (SortingReasonInteractionState, AssignmentResult) = {
-    val clean = sanitized(itemCount, fieldCount)
-    if itemIndex < 0 || itemIndex >= itemCount || fieldIndex < 0 || fieldIndex >= fieldCount then
-      (clean, AssignmentResult.Wrong)
-    else if !clean.isReasonConfirmed(itemIndex, itemCount, fieldCount) then
-      (clean, AssignmentResult.Wrong)
-    else if clean.activeItemIndex(itemCount, fieldCount).contains(itemIndex) then
-      if fieldIndex == correctFieldIndex then
-        (
-          clean.copy(placedFieldIndexByItem = clean.placedFieldIndexByItem.updated(itemIndex, Some(fieldIndex))),
-          AssignmentResult.Correct
-        )
-      else
-        (clean, AssignmentResult.Wrong)
-    else
-      (clean, AssignmentResult.Wrong)
   }
 }
 
