@@ -2,8 +2,6 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import it.evadid.workbook.abstractions.WorkbookLabel
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
-
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.SyncReporter
 import it.evadid.homepage.control.model.FullInfo

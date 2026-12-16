@@ -1,14 +1,12 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.SnapElement
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasScript
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
@@ -25,8 +23,7 @@ import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionExcep
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.ListFunctionality
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 
 /**

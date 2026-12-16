@@ -6,7 +6,6 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.tree.BeExpressionNode
 import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
-import it.evadid.vm.naming.CodeRepresentationConfig
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 case class BeExpressionUnparsable(originalSource: String, message: String, parsedFromLanguage: Option[ProgrammingLanguage] = None) extends BeSourcePlaceholder{

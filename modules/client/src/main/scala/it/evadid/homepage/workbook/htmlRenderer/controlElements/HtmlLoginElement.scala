@@ -7,7 +7,7 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.user.User.SingleAccessToken
-import it.evadid.core.datastructures.user.{AllUserInfo, User}
+import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.commandTypes.UserCommands
 import it.evadid.distribution.commandTypes.UserCommands.AuthMailRequest
 import it.evadid.homepage.control.change.AuthenticationFailure
@@ -16,7 +16,7 @@ import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.util.logging.Logger
 import org.scalajs.dom.HTMLInputElement
 
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Future}
 
 case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 

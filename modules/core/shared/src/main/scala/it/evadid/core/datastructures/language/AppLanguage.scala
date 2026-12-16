@@ -1,7 +1,6 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.distribution.command.SerializedException
 import upickle.default.*
 

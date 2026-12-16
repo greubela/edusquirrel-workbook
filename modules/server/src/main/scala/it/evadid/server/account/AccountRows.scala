@@ -9,7 +9,6 @@ import it.evadid.util.logging.Logger
 import java.sql.{Connection, ResultSet}
 import java.time.Instant
 import scala.util.Try
-import upickle.default.*
 
 /** Reads and writes user accounts and login codes on one caller-owned connection. Mail addresses are unique and
   * stored in lower case.

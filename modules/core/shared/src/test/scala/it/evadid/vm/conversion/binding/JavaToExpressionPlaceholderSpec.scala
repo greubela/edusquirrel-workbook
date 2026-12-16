@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import munit.FunSuite
 
 class JavaToExpressionPlaceholderSpec extends FunSuite {

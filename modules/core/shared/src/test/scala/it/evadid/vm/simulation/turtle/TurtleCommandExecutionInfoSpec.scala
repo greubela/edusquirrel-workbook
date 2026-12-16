@@ -3,7 +3,7 @@ package it.evadid.vm.simulation.turtle
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}

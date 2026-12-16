@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
-import scala.concurrent.{Future, Promise}
+import scala.concurrent.Future
 import scala.scalajs.js
 
 /** DOM queries and user actions for editor suites: elements are found by what a learner sees and driven by real events. */

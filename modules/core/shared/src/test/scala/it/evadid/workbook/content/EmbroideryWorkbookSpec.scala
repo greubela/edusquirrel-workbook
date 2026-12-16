@@ -147,7 +147,6 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   test("tower geometry retains five squares, the fan's common origin, gaps and the parallel 99-degree offset") {
-    import it.evadid.core.datastructures.language.WorkbookContent
     val graphics = towerPrograms.map { state =>
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
         state.toBeExpression.turtleCommandExecutionInfo.completedCommands)

@@ -1,18 +1,14 @@
 package it.evadid.workbook.elements.structure
 
 import it.evadid.core.datastructures.language.LanguageConfig
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
-import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.WorkbookStructuringType.WORKBOOK
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.*
-import it.evadid.workbook.sync.SyncContext
-import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import ujson.Value
 import upickle.default

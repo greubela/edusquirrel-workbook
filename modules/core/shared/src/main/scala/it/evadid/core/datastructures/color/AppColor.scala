@@ -1,7 +1,5 @@
 package it.evadid.core.datastructures.color
 
-import scala.annotation.tailrec
-
 trait AppColor {
   def toRGB: RGBColor
 

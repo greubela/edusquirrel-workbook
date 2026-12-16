@@ -1,6 +1,5 @@
 package it.evadid.homepage.ultrichdemo.ml
 
-import scala.concurrent.ExecutionContext
 import scala.scalajs.js
 import scala.util.control.NonFatal
 

@@ -3,7 +3,6 @@ package it.evadid.facades
 import it.evadid.facades.BrowserScripts.*
 import it.evadid.util.JsDomSuite
 import org.scalajs.dom
-import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 

@@ -7,7 +7,6 @@ import scala.util.control.NonFatal
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
 import upickle.ReadWriter
-import upickle.core.LinkedHashMap
 import upickle.default.*
 
 object WorkbookElementSerializable {

@@ -4,7 +4,6 @@ import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
 import upickle.default.*

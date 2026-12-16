@@ -2,22 +2,17 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
-import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
+import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
-
-import scala.collection.immutable.VectorMap
 
 /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
   * written once) and the static attributes of the class being written (annotated `ClassVar[T]`).

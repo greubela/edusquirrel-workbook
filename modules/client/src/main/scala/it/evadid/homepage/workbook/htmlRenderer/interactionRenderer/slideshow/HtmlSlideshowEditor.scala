@@ -7,12 +7,10 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.{child, *}
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.workbook.interactions.slideshow.*
-import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
 /** Navigation records visits; completion is evaluated by the shared slideshow grader. */

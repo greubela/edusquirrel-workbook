@@ -2,7 +2,6 @@ package it.evadid.facades.internal
 
 import it.evadid.facades.CodeMirrorSuite
 import it.evadid.facades.internal.CodeMirrorDiagnostics.*
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
 class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {

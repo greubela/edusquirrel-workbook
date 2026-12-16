@@ -1,14 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
-import it.evadid.util.logging.LoggingLevel
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
-import it.evadid.vm.BeProgram
 import it.evadid.workbook.abstractions.WorkbookStructuringType
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.{NumberType, NumberInteractionConfig}
 import it.evadid.workbook.abstractions.grading.GradingStatus
-import it.evadid.workbook.interactions.emailSimulator.MailDraft
 import munit.FunSuite
 import upickle.default.*
 

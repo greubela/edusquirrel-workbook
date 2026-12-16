@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.vm.editing.commits.{CodeComponentEditorState, UncommittedChanges}
+import it.evadid.vm.editing.commits.UncommittedChanges
 
 /** What a [[CodeComponentEditor]] shows over its shown program text, in that text's positions
   * ([[CodeComponentEditorState.written]]): diagnostics, the drafts' changes, gutter notes, green flags, which names

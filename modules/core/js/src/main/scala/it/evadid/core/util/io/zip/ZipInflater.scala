@@ -2,7 +2,6 @@ package it.evadid.core.util.io.zip
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
-import scala.scalajs.js.JSConverters.*
 import scala.scalajs.js.typedarray.Uint8Array
 
 /** Browser/worker and modern Node runtimes supply raw DEFLATE without an extra JavaScript bundle. */

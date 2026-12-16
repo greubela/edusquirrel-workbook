@@ -5,18 +5,16 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency}
+import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.LayoutStyle
-import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
-import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
 
 /** The one writer of Python: a `BeExpression` as Python text in the normalized form the reading patterns produce

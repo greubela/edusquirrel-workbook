@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog

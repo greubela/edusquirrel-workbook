@@ -21,7 +21,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.history.events.{AnnotationGeneratedEvent, AnnotationRequestedEvent}
+import it.evadid.workbook.history.events.AnnotationRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.*

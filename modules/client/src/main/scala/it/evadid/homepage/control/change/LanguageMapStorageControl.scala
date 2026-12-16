@@ -2,7 +2,7 @@ package it.evadid.homepage.control.change
 
 import it.evadid.core.datastructures.language.LanguageScope
 
-import it.evadid.core.datastructures.language.AppLanguage.{Danish, German, HumanLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Danish, German}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.{EvaDirectorySource, LanguageMapFileBasedSourceInfo}
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
 import it.evadid.core.datastructures.language.serialization.{LanguageMapCollectionSource, LanguageMapInputSource, LanguageMapSourceFileBased}
@@ -11,7 +11,6 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.SyncLogger
-import it.evadid.workbook.sync.destination.*
 import it.evadid.workbook.sync.destination.SyncDestinationForKey
 import upickle.default.*
 

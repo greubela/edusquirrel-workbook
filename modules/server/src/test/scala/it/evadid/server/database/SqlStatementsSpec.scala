@@ -3,8 +3,7 @@ package it.evadid.server.database
 import it.evadid.core.datastructures.state.State
 import it.evadid.util.logging.BasicLogger
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
-import java.sql.{Connection, PreparedStatement, ResultSet, SQLException, Timestamp}
-import java.time.Instant
+import java.sql.{Connection, PreparedStatement, ResultSet, SQLException}
 import munit.FunSuite
 
 class SqlStatementsSpec extends FunSuite {

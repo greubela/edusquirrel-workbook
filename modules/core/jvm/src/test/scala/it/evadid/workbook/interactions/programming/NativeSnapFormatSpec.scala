@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*

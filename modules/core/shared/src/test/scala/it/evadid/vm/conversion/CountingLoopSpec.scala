@@ -5,8 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeWhile}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
-import it.evadid.vm.conversion.printing.ModuleLayout
+import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite

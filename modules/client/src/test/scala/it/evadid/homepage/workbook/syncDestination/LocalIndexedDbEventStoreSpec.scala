@@ -5,7 +5,6 @@ import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
-import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}

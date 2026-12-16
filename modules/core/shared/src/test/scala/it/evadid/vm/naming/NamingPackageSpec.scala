@@ -2,7 +2,6 @@ package it.evadid.vm.naming
 
 import it.evadid.core.datastructures.language.AppLanguage.*
 import munit.FunSuite
-import upickle.default.*
 
 class NamingPackageSpec extends FunSuite {
   test("all naming styles handle empty names") {

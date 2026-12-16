@@ -4,7 +4,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.homepage.control.model.*
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.HtmlWorkbookDomElement
 
 /** Composition root of the page: the one place that creates the page's FullInfo and passes it down. */

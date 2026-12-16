@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.model.FullInfo
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*

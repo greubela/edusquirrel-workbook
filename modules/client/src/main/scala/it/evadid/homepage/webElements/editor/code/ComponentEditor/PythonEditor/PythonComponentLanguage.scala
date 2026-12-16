@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode

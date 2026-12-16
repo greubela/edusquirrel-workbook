@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST

@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.DefinitionOrder
 import it.evadid.vm.conversion.DefinitionOrder.{Kind, Statement}
 import it.evadid.vm.conversion.layer.{GenericAstElement, Phase, SourceSpan}
 

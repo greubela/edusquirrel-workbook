@@ -18,7 +18,6 @@ import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, 
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
-import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
 import upickle.default.*
@@ -51,11 +50,10 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer}
   import it.evadid.workbook.interactions.slideshow.Slideshow
   import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-  import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
   import it.evadid.workbook.interactions.emailSimulator.*
   import it.evadid.workbook.interactions.qr.*
   import it.evadid.workbook.interactions.qr.QrCode
-  import it.evadid.vm.test.{ProgrammingTestSuite, SampleBeTest}
+  import it.evadid.vm.test.SampleBeTest
   import it.evadid.vm.conversion.dependencies.KnownDependencies
 
   private def content(id: String) = LanguageMapContentId(id)

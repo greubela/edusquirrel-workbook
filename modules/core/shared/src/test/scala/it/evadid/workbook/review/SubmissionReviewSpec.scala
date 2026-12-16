@@ -21,7 +21,6 @@ import it.evadid.workbook.sync.{SyncContext, UpdateImportance}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.Instant
 import scala.concurrent.ExecutionContext.Implicits.global
 
 /** A submitted session under review: what its answers tell, how a scheme and the reviewer's marks decide its points,

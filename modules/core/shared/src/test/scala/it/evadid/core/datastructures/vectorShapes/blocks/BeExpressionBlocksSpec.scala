@@ -162,7 +162,6 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   test("typed references, unit values and source errors remain drawable and addressable") {
-    import it.evadid.vm.code.abstractions.BeExpression
     import it.evadid.vm.code.controlStructures.BeSequence
     import it.evadid.vm.code.defining.BeDefineVariable
     import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}

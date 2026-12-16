@@ -1,6 +1,6 @@
 package it.evadid.workbook.serialization
 
-import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -14,7 +14,6 @@ import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import munit.FunSuite
 import upickle.default.*
@@ -96,7 +95,6 @@ class WorkbookSerializerSpec extends FunSuite {
 
   test("populated workbooks round-trip repeatedly with native metadata and registry JSON") {
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
-    import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
     val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction("text")))
     val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)),
       List(ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery)))

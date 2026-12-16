@@ -1,7 +1,5 @@
 package it.evadid.core.serialization
 
-import it.evadid.core.datastructures.geometry.*
-import it.evadid.core.datastructures.matrix.*
 import it.evadid.workbook.sync.*
 import munit.FunSuite
 import upickle.default.*

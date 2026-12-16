@@ -1,7 +1,5 @@
 package it.evadid.core.datastructures.matrix
 
-import MatrixPosition._
-
 case class PositionInMatrix(cPos: MatrixPosition, dim: MatrixDimension, unused: Boolean) {
 
   override val hashCode: Int = {

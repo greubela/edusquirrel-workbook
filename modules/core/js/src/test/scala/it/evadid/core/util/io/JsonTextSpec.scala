@@ -71,7 +71,7 @@ class JsonTextSpec extends FunSuite {
     import it.evadid.workbook.history.events.AnswerChangedEvent
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import it.evadid.workbook.sync.UpdateImportance
-    import upickle.default.{ReadWriter, read as upickleRead, write as upickleWrite}
+    import upickle.default.{ReadWriter, write as upickleWrite}
 
     def same[T: ReadWriter](value: T)(using munit.Location): Unit = {
       val text = upickleWrite(value)

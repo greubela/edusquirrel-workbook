@@ -2,17 +2,12 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-import it.evadid.workbook.control.InteractionSignals.*
-
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.webElements.editor.TextDraftEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 
 

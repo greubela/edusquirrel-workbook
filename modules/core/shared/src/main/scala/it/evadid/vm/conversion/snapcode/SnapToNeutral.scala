@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement}

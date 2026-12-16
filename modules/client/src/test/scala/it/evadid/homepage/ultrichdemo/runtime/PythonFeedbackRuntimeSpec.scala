@@ -3,7 +3,7 @@ package it.evadid.homepage.ultrichdemo.runtime
 import munit.FunSuite
 
 import scala.collection.mutable
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Future}
 
 final class PythonFeedbackRuntimeSpec extends FunSuite:
 

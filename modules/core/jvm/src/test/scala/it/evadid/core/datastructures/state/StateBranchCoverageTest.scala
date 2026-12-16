@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.state.observable.ObservableValueImpl
 import munit.FunSuite
 
 import scala.collection.mutable.ListBuffer
-import scala.util.{Failure, Success, Try}
+import scala.util.{Failure, Success}
 
 class StateBranchCoverageTest extends FunSuite {
 

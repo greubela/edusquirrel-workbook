@@ -3,7 +3,7 @@ package it.evadid.vm.editing.tree
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
+import it.evadid.vm.code.tree.BeExtensionPoint
 import it.evadid.vm.types.BeChildRole.ExpressionInSequence
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeChildRole, BeDataType}

@@ -2,7 +2,6 @@ package it.evadid.distribution.clients
 
 
 import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
-import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.util.logging.Logger

@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels, JavaFunctionEditor}

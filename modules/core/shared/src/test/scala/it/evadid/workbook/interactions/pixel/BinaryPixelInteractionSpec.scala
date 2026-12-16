@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.pixel
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.interactions.pixel.*
 import munit.FunSuite

@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeUnknownDependency}
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.conversion.dependencies.UnknownDependencies.UnknownCall
 import it.evadid.vm.types.BeDataType

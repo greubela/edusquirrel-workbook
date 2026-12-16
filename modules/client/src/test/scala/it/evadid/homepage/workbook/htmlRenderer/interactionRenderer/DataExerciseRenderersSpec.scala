@@ -13,7 +13,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.{HtmlProgrammingExerciseRenderer, ProgramDataPreview}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.workbook.abstractions.WorkbookElement

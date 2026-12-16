@@ -11,7 +11,6 @@ import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.Workbook

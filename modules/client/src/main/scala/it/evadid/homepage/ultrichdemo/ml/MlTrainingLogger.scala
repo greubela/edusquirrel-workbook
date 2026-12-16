@@ -1,6 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ml
 
-import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackMeta, BlockFeedbackRequest}
+import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
 import scala.scalajs.js
 import scala.util.control.NonFatal
 

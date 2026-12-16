@@ -1,8 +1,7 @@
 package it.evadid.vm.test
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
@@ -11,7 +10,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation.Scalar
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}

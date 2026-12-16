@@ -6,7 +6,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr

@@ -9,7 +9,6 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
-import scala.scalajs.js.Thenable.Implicits.*
 import upickle.default.*
 
 /** Replaces the browser's `fetch` with an in-memory backend. Commands with a registered answer get a regular

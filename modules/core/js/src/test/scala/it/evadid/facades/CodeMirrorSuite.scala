@@ -1,7 +1,7 @@
 package it.evadid.facades
 
 import org.scalajs.dom
-import scala.concurrent.{Future, Promise}
+import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 

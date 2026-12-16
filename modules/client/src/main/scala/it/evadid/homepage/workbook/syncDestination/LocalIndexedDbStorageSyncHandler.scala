@@ -9,7 +9,7 @@ import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransact
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
-import scala.util.{Failure, Success, Try}
+import scala.util.Try
 
 /** An object store of the browser's IndexedDB. */
 final case class IndexedDbLocation(dbName: String, storeName: String, dbVersion: Int)

@@ -10,10 +10,9 @@ import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, 
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
-import upickle.default.*
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success, Try}
+import scala.util.Try
 
 /** Message-based counterpart of BackendServer, using the ExecutionClient wire format. */
 object WebWorkerBackendServer {

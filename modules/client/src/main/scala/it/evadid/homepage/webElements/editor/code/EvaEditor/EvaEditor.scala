@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
-import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState, PseudoProgrammingState}

@@ -1,13 +1,10 @@
 package it.evadid.core.datastructures.state.async
 
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-
 import it.evadid.distribution.command.SerializedException
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 
 import java.time.Instant
-import scala.util.Try
 
 
 sealed trait AsyncDataState[F, S] {

@@ -3,8 +3,6 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
-import it.evadid.vm.editing.text.ProgramEntryPoint
-
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
@@ -18,7 +16,6 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger

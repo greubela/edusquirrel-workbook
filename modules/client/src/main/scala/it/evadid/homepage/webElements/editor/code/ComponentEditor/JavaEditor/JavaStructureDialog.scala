@@ -14,8 +14,6 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
-import scala.collection.immutable.VectorMap
-
 /** The modal dialogs that add a class or a member to a structured Java answer or edit an attribute, and the deletion
   * of a selected method.
   *

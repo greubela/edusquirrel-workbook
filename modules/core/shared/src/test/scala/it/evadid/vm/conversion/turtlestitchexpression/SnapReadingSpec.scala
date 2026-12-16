@@ -12,7 +12,6 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.conversion.snapcode.BeToSnap
-import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 

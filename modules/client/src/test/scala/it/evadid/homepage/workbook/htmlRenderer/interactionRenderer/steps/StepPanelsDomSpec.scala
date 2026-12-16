@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
-import upickle.default.*
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.*

@@ -2,7 +2,7 @@ package it.evadid.homepage.control.change
 
 import it.evadid.core.datastructures.storage.remote.HistoryQuery
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -16,14 +16,11 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, AppLanguage
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig, UserCredentials, UserTokenInfo}
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.core.datastructures.user.User.SingleAccessToken
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.homepage.control.model.*
-import it.evadid.homepage.control.info.interaction.SyncReporter
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.syncDestination.InMemoryHistoryDatabase
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
@@ -38,7 +35,6 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId}
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*

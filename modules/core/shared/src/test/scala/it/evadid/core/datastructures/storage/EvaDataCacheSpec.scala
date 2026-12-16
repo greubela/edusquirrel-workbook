@@ -12,7 +12,7 @@ import munit.FunSuite
 import java.time.Instant
 import scala.collection.mutable.ListBuffer
 import scala.concurrent.{ExecutionContext, Future, Promise}
-import scala.util.{Failure, Success}
+import scala.util.Success
 
 private final case class LoggedOutput(content: String)
 

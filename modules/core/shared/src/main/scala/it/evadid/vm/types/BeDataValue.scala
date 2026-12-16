@@ -1,10 +1,6 @@
 package it.evadid.vm.types
 
-import it.evadid.core.datastructures.language.AppLanguage
-
 import scala.util.Try
-import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.defining.BeDefineVariable
 import upickle.ReadWriter
 

@@ -1,13 +1,10 @@
 package it.evadid.util
 
-import com.raquo.laminar.api.L.i
 import org.scalajs.dom
 
-import scala.collection.mutable
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.{ArrayBuffer, DataView}
-import scala.util.{Failure, Success}
 
 object JsHelpers {
 

@@ -1,9 +1,6 @@
 package it.evadid.core.datastructures.geometry
 
 
-import scala.math.Fractional.Implicits.infixFractionalOps
-import scala.math.Integral.Implicits.infixIntegralOps
-import scala.math.Numeric.Implicits.infixNumericOps
 
 case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) {
 

@@ -8,7 +8,6 @@ import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecu
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.workbook.interactions.programming.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommand

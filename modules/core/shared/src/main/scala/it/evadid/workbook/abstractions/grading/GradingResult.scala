@@ -3,7 +3,6 @@ package it.evadid.workbook.abstractions.grading
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.grading.GradingStatus.*
 import it.evadid.workbook.abstractions.{GraderReference, StateReference}
 import upickle.default.*

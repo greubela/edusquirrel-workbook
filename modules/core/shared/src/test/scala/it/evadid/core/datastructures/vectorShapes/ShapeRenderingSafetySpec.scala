@@ -3,7 +3,6 @@ package it.evadid.core.datastructures.vectorShapes
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.{AspectRatio, Bounds, Dimension, Point}
-import it.evadid.core.datastructures.matrix.Matrix
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeCompositeControl
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.{AppElementRendered, AppShapeComposition}
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement

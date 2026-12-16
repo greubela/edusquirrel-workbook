@@ -1,17 +1,10 @@
 package it.evadid.workbook.interactions.neuron
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.{DefaultSerializer}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, *}
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.history.InteractionHistory
 import upickle.default.*
 
-import it.evadid.workbook.abstractions.*
-import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 case class NeuronParameters(weights: Seq[Double], threshold: Double) derives ReadWriter {
   require(weights.nonEmpty && weights.forall(_.isFinite) && threshold.isFinite, "Neuron parameters must be finite")

@@ -1,6 +1,5 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.user.User
 import upickle.default.*
 

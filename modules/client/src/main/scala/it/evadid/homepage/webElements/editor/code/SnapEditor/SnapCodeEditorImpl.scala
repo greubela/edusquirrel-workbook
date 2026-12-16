@@ -3,10 +3,6 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.workbook.interactions.programming.*
-import it.evadid.workbook.interactions.programming.state.snap.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom.html.Canvas
 

@@ -1,12 +1,10 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.sql.DatabaseConfiguration
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.CommandLog
-import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.core.datastructures.storage.remote.HistoryRequest

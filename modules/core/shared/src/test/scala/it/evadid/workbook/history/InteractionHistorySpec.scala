@@ -11,7 +11,6 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.Co
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
-import java.time.Instant
 import munit.FunSuite
 import upickle.default.{read, write}
 

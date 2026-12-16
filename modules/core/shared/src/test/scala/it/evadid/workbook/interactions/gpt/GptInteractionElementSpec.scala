@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.gpt
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
-import scala.concurrent.ExecutionContext
 
 import java.time.Instant
 
@@ -20,7 +19,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
-import it.evadid.workbook.interactions.basic.{MessagingInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite

@@ -1,6 +1,5 @@
 package it.evadid.server.events.submission
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -18,11 +17,9 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase
 import it.evadid.workbook.sync.model.InteractionHistoryJson
-import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncInformation, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.{SyncContext, SyncInformation, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
-
-import java.time.Instant
 
 /** A submitted session with a revised text answer, a graded choice, an unanswered task holding only its DEFAULT answer, a foreign-workbook history and
   * destination credentials that must never leave the backend. */

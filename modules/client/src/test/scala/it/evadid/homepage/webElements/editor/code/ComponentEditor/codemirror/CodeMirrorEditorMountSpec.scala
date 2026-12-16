@@ -6,7 +6,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import org.scalajs.dom
 
 import scala.concurrent.Promise
 import scala.scalajs.js

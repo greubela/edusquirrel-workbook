@@ -11,9 +11,6 @@ import it.evadid.distribution.commandTypes.UserCommands
 import it.evadid.distribution.commandTypes.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, UpdateAccountRequest}
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.control.model.*
-import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import upickle.default.*
 
 import com.raquo.laminar.api.L.{EventStream, Var}
 import scala.concurrent.*

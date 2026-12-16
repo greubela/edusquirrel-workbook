@@ -1,6 +1,6 @@
 package it.evadid.workbook.reports
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import munit.FunSuite
 import it.evadid.workbook.abstractions.grading.*
 import GradingStatus.*

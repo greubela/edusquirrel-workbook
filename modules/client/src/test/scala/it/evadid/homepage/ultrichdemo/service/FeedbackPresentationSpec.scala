@@ -11,7 +11,6 @@ import it.evadid.homepage.ultrichdemo.rules.{RuleResult, RuleSeverity}
 import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.service.{BlockFeedbackFeedbackBuilder, BlockFeedbackTestPlan}
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
-import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
 
 final class FeedbackPresentationSpec extends FunSuite:

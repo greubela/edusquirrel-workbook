@@ -8,7 +8,7 @@ import it.evadid.util.logging.Logger
 import pdi.jwt.*
 import play.api.mvc.{Cookies, Headers}
 
-import java.time.{Clock, Instant, ZoneOffset}
+import java.time.{Instant, ZoneOffset}
 import scala.util.{Failure, Success}
 
 /** Issues and verifies the HS256-signed login tokens; `secret` comes from the validated [[it.evadid.server.ServerConfig]]. */

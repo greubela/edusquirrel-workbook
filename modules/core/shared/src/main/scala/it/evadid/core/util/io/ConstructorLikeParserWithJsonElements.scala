@@ -1,10 +1,9 @@
 package it.evadid.core.util.io
 
-import it.evadid.distribution.command.SerializedException
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import upickle.default.*
 
-import scala.util.{Success, Try}
+import scala.util.Try
 
 object ConstructorLikeParserWithJsonElements {
 

@@ -2,8 +2,6 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.elements.display.ResourceLocation
 
-import it.evadid.core.datastructures.language.LanguageConfig
-
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}

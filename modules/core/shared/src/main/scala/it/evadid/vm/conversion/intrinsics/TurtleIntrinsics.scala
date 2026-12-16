@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
-import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.modules.{TurtleFunctionality, TurtleOperation}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog

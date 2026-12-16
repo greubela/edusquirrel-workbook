@@ -1,7 +1,5 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
-
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies

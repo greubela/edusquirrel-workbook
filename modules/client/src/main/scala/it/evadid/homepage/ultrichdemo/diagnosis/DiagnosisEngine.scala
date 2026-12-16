@@ -2,7 +2,6 @@ package it.evadid.homepage.ultrichdemo.diagnosis
 
 import it.evadid.core.datastructures.language.AppLanguage
 
-import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer}
 import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackRequest, PythonTestResult}

@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
@@ -11,7 +10,6 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
 /** A shape to recreate in TurtleStitch, outside the workbook: the answer is the uploaded project, a Snap state read by the
   * convert pipeline ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]) with every library an exercise can
   * give ([[dependencies]]); nothing grades it.

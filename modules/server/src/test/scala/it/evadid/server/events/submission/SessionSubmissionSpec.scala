@@ -16,7 +16,6 @@ import upickle.default.*
 
 import java.net.InetAddress
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.Instant
 import java.io.ByteArrayInputStream
 import java.util.Properties
 import java.util.zip.ZipInputStream

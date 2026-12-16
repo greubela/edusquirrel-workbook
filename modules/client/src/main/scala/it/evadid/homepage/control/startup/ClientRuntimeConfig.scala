@@ -9,7 +9,6 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
-import scala.scalajs.js.Thenable.Implicits.*
 import scala.scalajs.js.timers.{clearTimeout, setTimeout}
 import scala.util.Try
 

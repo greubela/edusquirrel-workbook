@@ -2,7 +2,6 @@ package it.evadid.core.datastructures.user
 
 
 import it.evadid.core.util.io.JsonText
-import java.net.InetAddress
 import java.time.Instant
 
 import upickle.default.*

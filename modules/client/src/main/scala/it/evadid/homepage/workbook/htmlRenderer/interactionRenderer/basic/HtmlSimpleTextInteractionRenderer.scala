@@ -1,11 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.workbook.control.InteractionSignals.*
-
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.Val
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.webElements.editor.TextDraftEditor
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory

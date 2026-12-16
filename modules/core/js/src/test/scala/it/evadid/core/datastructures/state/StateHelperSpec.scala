@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.state.async.AsyncDataState.{AsyncDataLoadin
 import it.evadid.core.datastructures.state.async.AsyncValue
 import it.evadid.core.datastructures.state.observable.ObservableValueImpl
 import it.evadid.util.JsDomSuite
-import scala.concurrent.{Future, Promise}
+import scala.concurrent.Promise
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success, Try}
 

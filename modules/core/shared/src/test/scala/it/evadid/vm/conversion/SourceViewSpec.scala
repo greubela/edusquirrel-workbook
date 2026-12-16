@@ -5,7 +5,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, ProgrammingConversionEx
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 /** What editors read through [[ProgrammingStateConverter]]: texts as written ([[SourceView]]), states read from

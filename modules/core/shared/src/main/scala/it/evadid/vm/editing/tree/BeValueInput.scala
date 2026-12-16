@@ -1,6 +1,6 @@
 package it.evadid.vm.editing.tree
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeRepeatNr

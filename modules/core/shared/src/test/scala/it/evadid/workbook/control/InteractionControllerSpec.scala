@@ -13,17 +13,15 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.UpdateImportance.*
-import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHandlerBasic}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, InteractionEvent, InteractionEvents}
-import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.support.GatedHistoryStore
 import munit.FunSuite
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Promise}
 
 /** The answers of one sync context: edits, restored records, sessions and connections. */
 class InteractionControllerSpec extends FunSuite {

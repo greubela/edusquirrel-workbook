@@ -1,9 +1,6 @@
 package it.evadid.core.datastructures.geometry
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import upickle.default.*
 
 final case class Point[T: Fractional](x: T, y: T) {

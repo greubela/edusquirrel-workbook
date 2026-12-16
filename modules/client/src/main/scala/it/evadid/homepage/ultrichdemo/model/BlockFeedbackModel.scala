@@ -1,7 +1,6 @@
 package it.evadid.homepage.ultrichdemo.model
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
-import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 import it.evadid.vm.code.abstractions.BeExpression

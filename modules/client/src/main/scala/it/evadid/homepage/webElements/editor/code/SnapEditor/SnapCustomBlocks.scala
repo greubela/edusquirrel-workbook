@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.snap.*
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 

@@ -92,7 +92,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("full resets use an explicit current command and reject ambiguous scopes") {
-    import it.evadid.sql.{DatabaseConfig, DatabaseHistoryFormat}
+    import it.evadid.sql.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.DeleteInDbRequest(UsageContext("program", "workbook", "user"), None,
       BackendDatabase, DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true)
@@ -102,7 +102,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {
-    import it.evadid.sql.{DatabaseConfig, DatabaseHistoryFormat}
+    import it.evadid.sql.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.FetchHistoryInformationRequest(it.evadid.core.datastructures.storage.remote.HistoryRequest(
       Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
@@ -113,7 +113,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {
-    import it.evadid.sql.{DatabaseConfiguration, DatabaseConfig, DatabaseConfigWithCredentials, DatabaseHistoryFormat}
+    import it.evadid.sql.{DatabaseConfiguration, DatabaseConfigWithCredentials, DatabaseHistoryFormat}
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val context = UsageContext("program", "scenario", "user")

@@ -34,7 +34,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
 
   override def whenReady(render: () => Unit, onError: Throwable => Unit): Unit =
-    import scala.scalajs.js.Thenable.Implicits.*
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     Snap.load()
       .map(_ => render()).failed.foreach(onError)

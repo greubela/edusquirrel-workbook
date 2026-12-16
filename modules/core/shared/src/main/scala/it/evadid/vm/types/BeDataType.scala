@@ -4,7 +4,6 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
 import upickle.ReadWriter
 import upickle.default.*

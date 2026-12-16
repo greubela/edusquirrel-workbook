@@ -1,7 +1,5 @@
 package it.evadid.vm.editing.text
 
-import it.evadid.vm.conversion.layer.*
-
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 

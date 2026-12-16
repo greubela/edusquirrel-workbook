@@ -366,7 +366,6 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   test("received scaffolding lifecycle events expose pending and completed states without executing feedback") {
-    import it.evadid.workbook.history.events.*
     type F = TextInputWithLlmGradingAndScaffoldingFormat.type
     val value = variable(Nil)
     val timestamp = java.time.LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(java.time.ZoneOffset.UTC)

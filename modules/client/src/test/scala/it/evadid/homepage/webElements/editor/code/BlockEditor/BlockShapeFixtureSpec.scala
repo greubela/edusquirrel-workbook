@@ -2,8 +2,6 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
 import it.evadid.core.datastructures.vectorShapes.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer

@@ -2,11 +2,9 @@ package it.evadid.homepage.control.change
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.*
-import it.evadid.homepage.control.model.*
 import it.evadid.homepage.workbook.syncDestination.{LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.SyncLogger
-import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success}
 

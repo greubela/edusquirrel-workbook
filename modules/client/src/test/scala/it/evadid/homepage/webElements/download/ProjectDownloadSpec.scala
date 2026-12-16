@@ -10,7 +10,6 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import org.scalajs.dom
 
-import java.time.Instant
 import scala.scalajs.js
 
 class ProjectDownloadSpec extends EditorDomSuite {

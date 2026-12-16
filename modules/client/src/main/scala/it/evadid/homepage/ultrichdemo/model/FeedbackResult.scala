@@ -1,6 +1,5 @@
 package it.evadid.homepage.ultrichdemo.model
 
-import java.time.{Instant, LocalDateTime, ZoneOffset}
 import scala.scalajs.js
 
 trait FeedbackResult {

@@ -13,7 +13,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

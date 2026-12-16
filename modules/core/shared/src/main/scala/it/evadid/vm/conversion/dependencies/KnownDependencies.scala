@@ -8,8 +8,6 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.layer.SourceText
-import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.javacode.JavaProgramParser
 
 /** The libraries programs may depend on, and how printers and parsers treat their definitions.

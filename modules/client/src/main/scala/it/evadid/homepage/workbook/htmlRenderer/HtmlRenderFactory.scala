@@ -42,7 +42,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
-import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup}
 import org.scalajs.dom.HTMLDivElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction

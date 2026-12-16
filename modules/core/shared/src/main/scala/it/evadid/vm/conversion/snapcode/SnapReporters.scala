@@ -1,33 +1,24 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasScript
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
-import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 
-import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
+import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
