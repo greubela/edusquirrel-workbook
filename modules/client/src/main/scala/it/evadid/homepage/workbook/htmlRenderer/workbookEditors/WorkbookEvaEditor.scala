@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import it.evadid.workbook.history.AnswerNavigation
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -43,5 +45,5 @@ object WorkbookEvaEditor {
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(fullInfo.homepage.programmingLanguage))
 
   /** The exercise text shown in the editor's side panel. */
-  def instruction(elementId: String, text: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId + "-sidebar-instruction", text)
+  def instruction(elementId: String, text: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId + "-sidebar-instruction", WorkbookContent(text))
 }

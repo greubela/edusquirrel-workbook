@@ -46,5 +46,15 @@
   "codeDisplaySection": "Code in mehreren Programmiersprachen",
   "caesarIntro": {"markdown": "Die **Caesar-Verschlüsselung** verschiebt jeden Buchstaben um eine feste Anzahl Stellen."},
   "caesarCipher": {"code": {"Python": ["# Verschiebt einen Großbuchstaben um shift Stellen im Alphabet.", "def shift_character(char, shift):", "    if \"A\" <= char <= \"Z\":", "        new_position = ord(char) + shift", "        return chr(new_position)", "    else:", "        return char", "", "", "# Verschlüsselt den ganzen Text Zeichen für Zeichen.", "def caesar_encrypt(text, shift):", "    result = \"\"", "    text = text.upper()", "    for char in text:", "        result = result + shift_character(char, shift)", "    return result", "", "", "message = \"Hello, World!\"", "shift = 3", "encrypted = caesar_encrypt(message, shift)", "print(encrypted)"]}},
-  "qrTask": {"markdown": "Erstelle einen QR-Code, der mindestens 32 Bytes speichert. Probiere verschiedene Masken und Fehlerkorrekturstufen aus. Scanne den fertigen Code mit deinem Handy."}
+  "qrTask": {"markdown": "Erstelle einen QR-Code, der mindestens 32 Bytes speichert. Probiere verschiedene Masken und Fehlerkorrekturstufen aus. Scanne den fertigen Code mit deinem Handy."},
+  "sortingContentSection": "Sortieren mit Programmen und Zeichnungen",
+  "sortingFieldSquare": "Quadrat",
+  "sortingFieldTriangle": "Dreieck",
+  "sortingItemProgram": "Programm 1",
+  "sortingItemDrawingA": "Zeichnung A",
+  "sortingItemDrawingB": "Zeichnung B",
+  "sortingItemText": "Dreimal: 60 Schritte vor, 120° nach links",
+  "sortingWrongSquare": "Zähle die Ecken: Es sind vier.",
+  "sortingWrongTriangle": "Zähle die Ecken: Es sind drei.",
+  "sortingExampleDrawing": "Beispiel: ein Sechseck"
 }

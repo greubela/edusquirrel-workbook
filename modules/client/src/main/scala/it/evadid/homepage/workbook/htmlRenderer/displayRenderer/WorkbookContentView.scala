@@ -10,16 +10,42 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-/** The one rendering of authored content for the current languages, wherever a block of content is shown (content
- * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]]
- * and code in a [[CodeView]]. Renderers call this instead of converting content themselves.
+/** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
+ * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
+ * code in a [[CodeView]], programs in the selected programming language and turtle drawings on a board, each under its
+ * name. Renderers call this instead of converting content themselves; items show it as a [[WorkbookContentPreview]].
  */
-object LanguageMapContentView {
+object WorkbookContentView {
 
   def apply(fullInfo: FullInfo, contentId: LanguageMapContentId): Element = apply(fullInfo, WorkbookContent(contentId))
 
-  def apply(fullInfo: FullInfo, content: WorkbookContent): Element = {
+  def apply(fullInfo: FullInfo, content: WorkbookContent): Element = content match {
+    case WorkbookContent.ProgramContent(label, state) =>
+      div(cls := "workbook-content workbook-content--program",
+        div(cls := "workbook-content__label", child.text <-- fullInfo.signals.textSignal(label)), program(fullInfo, state))
+    case drawingContent @ WorkbookContent.DrawingContent(label, _) =>
+      val name = fullInfo.signals.textSignal(label).distinct
+      div(cls := "workbook-content workbook-content--drawing",
+        div(cls := "workbook-content__label", child.text <-- name), drawing(drawingContent, name, "workbook-content__drawing"))
+    case other => languageMapContent(fullInfo, other)
+  }
+
+  /** A read-only program in the selected programming language. */
+  def program(fullInfo: FullInfo, state: ProgrammingState): Element =
+    CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage,
+      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)),
+      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
+
+  /** A drawing's board in a container of class `css`, redrawn when its `name` changes. */
+  def drawing(content: WorkbookContent.DrawingContent, name: Signal[String], css: String): Element =
+    div(cls := css,
+      child <-- name.map(text => TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), text)))
+
+  /** Language-map content: text, code or an image. */
+  private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent): Element = {
     val current = fullInfo.signals.contentSignal(content)
     div(
       cls := "language-map-content",
@@ -57,7 +83,7 @@ object LanguageMapContentView {
     case WorkbookContent.IdBasedContent(id) => fullInfo.signals.languageMapSignal(id).map(codeLanguages)
     case WorkbookContent.LanguageMapBasedContent(map) => Val(codeLanguages(map))
     case WorkbookContent.HardcodedContent(_) => Val(Nil)
-    case WorkbookContent.CombinedContent(_) => Val(Nil)
+    case WorkbookContent.CombinedContent(_) | _: WorkbookContent.ProgramContent | _: WorkbookContent.DrawingContent => Val(Nil)
   }
 
   private def codeLanguages(map: LanguageMap[?]): Seq[ProgrammingLanguage] = {

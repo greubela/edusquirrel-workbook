@@ -10,7 +10,8 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.matching.{MatchingInteraction, MatchingInteractionState}
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedFixtures, ProgrammingState}
@@ -30,8 +31,8 @@ class SubmissionReviewSpec extends FunSuite {
   private def id(key: String) = LanguageMapContentId(s"test/$key")
   private def at(minute: Int) = java.time.LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(java.time.ZoneOffset.UTC)
 
-  private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(MatchingContent.Text.apply),
-    Seq(id("x"), id("y")).map(MatchingContent.Text.apply), Some(Seq(0, 1)))
+  private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
+    Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
   private val program = ProgrammingExercise.recreateTurtleShape("monks-e1", ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]]))
   private val workbook = Workbook("MonksWorkbook", WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
     List(WorkbookSection("section", WorkbookSectionMetadata(id("section")), List(matching, program))))

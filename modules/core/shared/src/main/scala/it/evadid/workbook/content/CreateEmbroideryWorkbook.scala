@@ -5,7 +5,8 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -90,10 +91,10 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val overlap = ProgrammingState.fromRaw(tower(moveUp(12.5)), Python, Set(KnownDependencies.turtle))
     // Each matching numbers its programs 1, 2, 3 and letters its drawings A, B, C in display order.
     def matchingPrograms(indices: Seq[Int]) = indices.zipWithIndex.map { (index, position) =>
-      MatchingContent.Program(label(s"towerProgram${position + 1}"), programs(index))
+      WorkbookContent.ProgramContent(WorkbookContent(label(s"towerProgram${position + 1}")), programs(index))
     }
     def drawings(states: Seq[ProgrammingState]) = states.zip(Seq("A", "B", "C")).map { (state, letter) =>
-      MatchingContent.Drawing(label("towerDrawing" + letter), drawing(state))
+      WorkbookContent.DrawingContent(WorkbookContent(label("towerDrawing" + letter)), drawing(state))
     }
     Seq(
       MatchingInteraction("embroidery-tower-spacing", Some(label("towerMatchingInstruction")),

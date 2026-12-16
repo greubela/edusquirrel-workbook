@@ -45,5 +45,15 @@
   "sec7ex1grade1resp2": "The stopping condition is indeed satisfied at that point. But what exactly is the stopping condition, and when does it change from unsatisfied to satisfied?\nPARTIALL_CORRECT",
   "codeDisplaySection": "Code in several programming languages",
   "caesarIntro": {"markdown": "The **Caesar cipher** shifts every letter by a fixed number of places."},
-  "qrTask": {"markdown": "Create a QR code storing at least 32 bytes. Try different masks and error-correction levels. Scan the finished code with your phone."}
+  "qrTask": {"markdown": "Create a QR code storing at least 32 bytes. Try different masks and error-correction levels. Scan the finished code with your phone."},
+  "sortingContentSection": "Sorting programs and drawings",
+  "sortingFieldSquare": "Square",
+  "sortingFieldTriangle": "Triangle",
+  "sortingItemProgram": "Program 1",
+  "sortingItemDrawingA": "Drawing A",
+  "sortingItemDrawingB": "Drawing B",
+  "sortingItemText": "Three times: 60 steps forward, 120° left",
+  "sortingWrongSquare": "Count the corners: there are four.",
+  "sortingWrongTriangle": "Count the corners: there are three.",
+  "sortingExampleDrawing": "Example: a hexagon"
 }

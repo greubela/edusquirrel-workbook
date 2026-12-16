@@ -7,7 +7,7 @@ import {chromium} from 'playwright';
 
 // What code views need a real browser for: the page's scroll position while Snap! previews are drawn. Which code a
 // view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
-// human and programming language) and LanguageMapContentViewSpec.
+// human and programming language) and WorkbookContentViewSpec.
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';

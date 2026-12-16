@@ -9,10 +9,12 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, Work
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import it.evadid.workbook.history.InteractionHistory
+import it.evadid.core.datastructures.language.WorkbookContent
 import upickle.default.*
 
+/** Sorts items into fields one at a time. Fields and items hold any matching content (text, program or drawing). */
 case class SortingInteraction(
-                               override val elementId: String, fields: Seq[LanguageMapContentId], items: Seq[SortingItem],
+                               override val elementId: String, fields: Seq[WorkbookContent], items: Seq[SortingItem],
                                openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")
                              ) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
 
@@ -22,7 +24,7 @@ case class SortingInteraction(
 
 }
 
-case class SortingItem(label: LanguageMapContentId, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId) derives ReadWriter
+case class SortingItem(content: WorkbookContent, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId) derives ReadWriter
 
 object SortingInteraction {
 
@@ -32,7 +34,7 @@ object SortingInteraction {
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: SortingInteraction): WorkbookElementSerializable = {
       baseElement
-        .withElementsAddedAs[LanguageMapContentId]("fields", infoElement.fields)
+        .withElementsAddedAs[WorkbookContent]("fields", infoElement.fields)
         .withElementsAddedAs("items", infoElement.items)
         .withElementAddedAs[LanguageMapContentId]("openButtonLabel", infoElement.openButtonLabel)
     }
@@ -40,7 +42,7 @@ object SortingInteraction {
     override def finishDeserialization(f: WorkbookElementSerializable): SortingInteraction = {
       SortingInteraction(
         f.elementId,
-        f.getElementsAs[LanguageMapContentId]("fields"),
+        f.getElementsAs[WorkbookContent]("fields"),
         f.getElementsAs[SortingItem]("items"),
         f.getElementAs[LanguageMapContentId]("openButtonLabel"))
 

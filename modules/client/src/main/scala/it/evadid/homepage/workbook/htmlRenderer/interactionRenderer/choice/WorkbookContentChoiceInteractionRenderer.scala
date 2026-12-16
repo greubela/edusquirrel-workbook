@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.LanguageMapContentView
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentView
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -26,7 +26,7 @@ case object WorkbookContentChoiceInteractionRenderer extends LineBasedRenderingF
           checked <-- state.signal.map(_.selectedOptions.contains(option)),
           disabled <-- e.isDisabledState.toAirstreamVar.signal,
           onChange.mapToChecked --> (selected => state.update(e.select(_, index, selected)))),
-        LanguageMapContentView(fullInfo, option.content)) }
+        WorkbookContentView(fullInfo, option.content)) }
     )
     AtomarLineRendering.basicLine(fullInfo, e, controls)
   }

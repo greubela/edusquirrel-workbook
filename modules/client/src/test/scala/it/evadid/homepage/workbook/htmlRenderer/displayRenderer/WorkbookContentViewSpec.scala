@@ -1,21 +1,25 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, WorkbookContent}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 
-/** [[LanguageMapContentView]] is the one content pipeline: each content kind is shown in its own way. */
-class LanguageMapContentViewSpec extends EditorDomSuite {
+/** [[WorkbookContentView]] is the one content pipeline: each content kind is shown in its own way. */
+class WorkbookContentViewSpec extends EditorDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals ++ List("HTMLDivElement", "HTMLSpanElement",
     "HTMLImageElement", "SVGElement", "Text", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent", "DOMParser",
     "MutationObserver", "getComputedStyle")
 
   /** The view of `content` for every language, mounted while `check` reads it. */
-  private def shown(content: LanguageMapContent)(check: dom.Element => Unit): Unit = {
-    val view = LanguageMapContentView(pageInfo, WorkbookContent(LanguageMap.universal[HumanLanguage](content)))
+  private def shown(content: LanguageMapContent)(check: dom.Element => Unit): Unit =
+    shownContent(WorkbookContent(LanguageMap.universal[HumanLanguage](content)))(check)
+
+  private def shownContent(content: WorkbookContent)(check: dom.Element => Unit): Unit = {
+    val view = WorkbookContentView(pageInfo, content)
     val close = mount(view)
     try check(view.ref) finally close()
   }
@@ -49,6 +53,14 @@ class LanguageMapContentViewSpec extends EditorDomSuite {
     shown(Code(Java, "class A {}")) { view =>
       assert(view.querySelector(".code-view") != null, view.innerHTML)
       assertEquals(view.querySelectorAll("[role=tab]").length, 0)
+    }
+  }
+
+  test("a program is shown under its name in a code view") {
+    val program = ProgrammingState.fromRaw("print(1)\n", Python)
+    shownContent(WorkbookContent.ProgramContent(WorkbookContent(LanguageMap.universal[HumanLanguage](Text("Program 1", TextFormat.Plain))), program)) { view =>
+      assertEquals(view.querySelector(".workbook-content__label").textContent, "Program 1")
+      assert(view.querySelector(".code-view") != null, view.innerHTML)
     }
   }
 }

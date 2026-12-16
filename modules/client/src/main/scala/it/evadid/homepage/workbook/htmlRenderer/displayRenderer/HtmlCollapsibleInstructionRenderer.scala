@@ -12,7 +12,7 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineR
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
 /** An instruction whose title expands and collapses its text ([[Collapsible]]). Both keep their declared format: the
-  * text as any authored content ([[LanguageMapContentView]]), the one-line title as inline Markdown when it is Markdown.
+  * text as any authored content ([[WorkbookContentView]]), the one-line title as inline Markdown when it is Markdown.
   */
 object HtmlCollapsibleInstructionRenderer extends LineBasedRenderingFactory[CollapsibleInstructionElement] {
 
@@ -23,7 +23,7 @@ object HtmlCollapsibleInstructionRenderer extends LineBasedRenderingFactory[Coll
         case LanguageMapContent.Text(text, TextFormat.Markdown) => InlineMarkdown.element(Val(text))
         case other => span(other.asString)
       }),
-      LanguageMapContentView(fullInfo, workbookElement.bodyContent))
+      WorkbookContentView(fullInfo, workbookElement.bodyContent))
     dom.amend(cls := "collapsible-instruction")
     AtomarLineRendering.basicLine(fullInfo, workbookElement, dom, "collapsible-instruction")
   }

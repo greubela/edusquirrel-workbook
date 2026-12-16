@@ -9,5 +9,5 @@ import it.evadid.workbook.elements.display.ContentDisplay
 /** Shows a [[ContentDisplay]] as its entry declares: text in its format, code in the selected programming language. */
 object HtmlContentDisplayRenderer extends LineBasedRenderingFactory[ContentDisplay] {
   override protected def createRendering(fullInfo: FullInfo, workbookElement: ContentDisplay): AtomarLineRendering =
-    AtomarLineRendering.basicLine(fullInfo, workbookElement, Val(List(LanguageMapContentView(fullInfo, workbookElement.content))))
+    AtomarLineRendering.basicLine(fullInfo, workbookElement, Val(List(WorkbookContentView(fullInfo, workbookElement.content))))
 }
