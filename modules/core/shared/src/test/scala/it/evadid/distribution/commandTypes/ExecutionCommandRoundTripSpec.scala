@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.core.datastructures.vectorShapes.renderer.PythonFlowchartGutter
+import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.llm.LlmConfiguration
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
@@ -111,7 +111,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(WorkerCommands.health, WorkerCommands.HealthRequest(), WorkerCommands.HealthResult("edusquirrel-worker", Seq("worker.health"))),
     Sample(WorkerCommands.parseSnapXml, WorkerCommands.ParseSnapXmlRequest("<project name=\"demo\"/>", "project"), Seq(snapElement)),
     Sample(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(AppLanguage.Python, "if x:\n    y = 1\n"),
-      PythonFlowchartGutter.fromPython("if x:\n    y = 1\nelse:\n    y = 2\n")),
+      FlowchartGutter.of(AppLanguage.Python, "if x:\n    y = 1\nelse:\n    y = 2\n")),
     Sample(WorkerCommands.programAnalysis, WorkerCommands.ProgramAnalysisRequest(pythonProgram),
       ProgramAnalysis.of(pythonProgram)),
     Sample(WorkerCommands.conversionAnalysis, WorkerCommands.ConversionAnalysisRequest(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python)),

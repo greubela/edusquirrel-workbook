@@ -106,22 +106,6 @@ object SnapValueTypes {
     case _ => BeDataType.AnyType
   }
 
-  /** A declared type of the neutral layer, as the binder reads it. */
-  def dataType(declared: NeutralType): BeDataType = declared match {
-    case NeutralType.AnyValue => BeDataType.AnyType
-    case NeutralType.Integer => BeDataType.Int
-    case NeutralType.Numeric => BeDataType.Numeric
-    case NeutralType.Boolean => BeDataType.Boolean
-    case NeutralType.Text => BeDataType.String
-    case NeutralType.Date => BeDataType.Date
-    case NeutralType.Unit => BeDataType.Unit
-    case NeutralType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
-    case NeutralType.Union(options) => BeDataType.BeUnionAllowedTypes(options.map(dataType).toSet)
-    case NeutralType.ListOf(element) => BeDataType.ListType(dataType(element))
-    case NeutralType.SetOf(element) => BeDataType.SetType(dataType(element))
-    case NeutralType.DictOf(key, value) => BeDataType.DictType(dataType(key), dataType(value))
-  }
-
   /** A type as the neutral layer declares it. */
   def neutral(dataType: BeDataType): NeutralType = dataType match {
     case BeDataType.Int => NeutralType.Integer

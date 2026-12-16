@@ -66,19 +66,6 @@ object BlockFeedbackService:
     }
   }
 
-  def withExerciseId(
-      exerciseId: String,
-      request: BlockFeedbackRequest
-  ): BlockFeedbackRequest =
-    request.copy(meta = request.meta.copy(exerciseId = Some(exerciseId)))
-
-  def generateFeedbackForExercise(
-      exerciseId: String,
-      request: BlockFeedbackRequest,
-      llmClient: LlmClient
-  )(using ExecutionContext): Future[BlockFeedbackResult] =
-    generateFeedback(withExerciseId(exerciseId, request), llmClient)
-
   def requestForExerciseId(
       exerciseId: String,
       studentProgram: BeExpression,
@@ -106,15 +93,6 @@ object BlockFeedbackService:
       meta = BlockFeedbackMeta(exerciseId = Some(exerciseId)),
       humanLanguage = humanLanguage
     )
-
-  def generateFeedbackForExerciseId(
-      exerciseId: String,
-      studentProgram: BeExpression,
-      submissionNr: Int,
-      humanLanguage: HumanLanguage = AppLanguage.default(),
-      llmClient: LlmClient
-  )(using ExecutionContext): Future[BlockFeedbackResult] =
-    generateFeedback(requestForExerciseId(exerciseId, studentProgram, submissionNr, humanLanguage), llmClient)
 
   def generateFeedback(
     request: BlockFeedbackRequest,

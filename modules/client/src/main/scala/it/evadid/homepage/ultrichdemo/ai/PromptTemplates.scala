@@ -345,20 +345,6 @@ object PromptTemplates {
 
     val constraints = adaptiveConstraints(baseConstraints, humanLanguage, decision.primaryIssue)
 
-    val testsSection =
-      if testNames.isEmpty then "<no failing tests available>"
-      else
-        failedTests
-          .take(5)
-          .map { t =>
-            val exp = t.expected.replace("\r\n", "\n")
-            val expShort = if exp.length <= 120 then exp else exp.take(120) + "…"
-            val act = t.actual.replace("\r\n", "\n")
-            val actShort = if act.length <= 80 then act else act.take(80) + "…"
-            s"- ${t.name}: expected=${expShort} actual=${actShort}"
-          }
-          .mkString("\n")
-
     val behaviorExamples =
       if failedTests.isEmpty then "<no failing cases available>"
       else

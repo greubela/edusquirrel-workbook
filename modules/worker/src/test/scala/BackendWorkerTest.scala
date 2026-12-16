@@ -4,7 +4,8 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.vectorShapes.renderer.{FlowchartGutter, PythonFlowchartGutter}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import munit.FunSuite
 import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
@@ -46,7 +47,7 @@ class BackendWorkerTest extends FunSuite {
     val request = FlowchartRequest(Python, source)
     assertEquals(read[FlowchartRequest](write(request)), request)
     assertEquals(readBinary[FlowchartRequest](writeBinary(request)), request)
-    val expected = PythonFlowchartGutter.fromPython(source)
+    val expected = FlowchartGutter.of(AppLanguage.Python, source)
     assertEquals(expected.nodes.map(_.line), List(2, 3, 4, 5))
     send("flowchart", flowchart.name, writeJs(request)).map { reply =>
       assertEquals(reply.requestId, "flowchart")

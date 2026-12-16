@@ -2,13 +2,19 @@ package it.evadid.core.datastructures.vectorShapes.renderer
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.FlowStatement
+import it.evadid.vm.conversion.{FlowStatement, ProgrammingStateConverter}
 
 import scala.collection.mutable
 
-/** A line-addressed flowchart for an editor gutter, independent of the source language: the statements reading places
-  * on source lines ([[it.evadid.vm.conversion.ProgrammingStateConverter.controlFlow]], per language
-  * [[PythonFlowchartGutter]], [[JavaFlowchartGutter]]) as a graph; source is never rewritten.
+/** A line-addressed flowchart for an editor gutter, independent of the source language: the statements
+  * [[ProgrammingStateConverter.controlFlow]] places on source lines, as a graph; source is never rewritten. The chart
+  * stays empty unless it describes the source exactly: every statement is supported and no two charted statements share
+  * a line. Library definitions are not charted.
+  *
+  * Python is read with its program's dependencies, since reading to the shared tree decides support (a library's typed
+  * results make calls on them supported); the Parsed tree supplies the statements, their lines and their code as written
+  * (comments aside). Java decides support by its syntax alone (try, break, continue and unparsable syntax are not
+  * supported), so dependencies do not change it; each method is its own graph.
   */
 object FlowchartGutter {
   case class Node(line: Int, kind: String, depth: Int, label: String) derives upickle.default.ReadWriter
@@ -23,8 +29,8 @@ object FlowchartGutter {
     * gutter or the source is unsupported.
     */
   def of(language: ProgrammingLanguage, source: String, dependencies: Set[BeDependency] = Set.empty): Chart = language match {
-    case Python => PythonFlowchartGutter.fromPython(source, dependencies)
-    case Java => JavaFlowchartGutter.fromJava(source)
+    case Python => chart(ProgrammingStateConverter.controlFlow(source, Python, dependencies))
+    case Java => chart(ProgrammingStateConverter.controlFlow(source, Java))
     case _ => empty
   }
 

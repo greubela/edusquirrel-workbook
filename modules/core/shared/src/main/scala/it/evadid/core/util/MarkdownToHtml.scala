@@ -155,13 +155,7 @@ final class MarkdownToHtml {
     withEm
   }
 
-  private def escapeHtml(raw: String): String =
-    raw
-      .replace("&", "&amp;")
-      .replace("<", "&lt;")
-      .replace(">", "&gt;")
-      .replace("\"", "&quot;")
-      .replace("'", "&#39;")
+  private def escapeHtml(raw: String): String = Markup.escape(raw, apostrophe = "&#39;")
 
   private def isHeading(trimmed: String): Boolean = headingRegex.pattern.matcher(trimmed).matches()
 

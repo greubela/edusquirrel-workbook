@@ -39,24 +39,6 @@ object BlockFeedbackFeedbackBuilder:
       .replaceAll("[ \\t]{2,}", " ")
       .trim
 
-  private def looksSmallBounded(exerciseText: String): Boolean =
-    val text = Option(exerciseText).getOrElse("").trim
-    if text.isEmpty then false
-    else
-      // Heuristic: if the statement mentions an explicit numeric range with a small upper bound,
-      // performance warnings are usually confusing.
-      val rangeRe = "(?s).*?(\\d{1,6})\\s*\\.\\.\\s*(\\d{1,6}).*".r
-      val leRe = "(?s).*?(<=|≤)\\s*(\\d{1,6}).*".r
-      val maxRe = "(?is).*?\\b(max|maximum|at most|höchstens|maximal)\\b[^\\d]{0,20}(\\d{1,6}).*".r
-
-      def smallUpperBound(n: Int): Boolean = n > 0 && n <= 10000
-
-      text match
-        case rangeRe(_, hi) => hi.toIntOption.exists(smallUpperBound)
-        case leRe(_, hi)    => hi.toIntOption.exists(smallUpperBound)
-        case maxRe(_, hi)   => hi.toIntOption.exists(smallUpperBound)
-        case _              => false
-
   private def isRedundantTestMessage(msg: String): Boolean =
     val lower = msg.trim.toLowerCase
     lower == "assertion failed" || lower.startsWith("assertion failed")
