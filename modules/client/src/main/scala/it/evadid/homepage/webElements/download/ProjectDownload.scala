@@ -8,11 +8,9 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{PipelineMessage, PipelineResult}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import org.scalajs.dom
+import it.evadid.util.DownloadToDisc
 
 import java.time.Instant
-import scala.scalajs.js
-import scala.scalajs.js.typedarray.*
 
 /**
  * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
@@ -25,23 +23,10 @@ object ProjectDownload {
     def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit
   }
 
-  /** Blob URL plus a temporary `<a download>` link, the standard browser download path. */
+  /** The browser's download, through [[DownloadToDisc]]. */
   object BrowserSaver extends Saver {
-    override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = {
-      val blob = new dom.Blob(js.Array(bytes.toTypedArray.buffer), new dom.BlobPropertyBag { `type` = mimeType })
-      val url = dom.URL.createObjectURL(blob)
-      val link = dom.document.createElement("a").asInstanceOf[dom.HTMLAnchorElement]
-      link.href = url
-      link.setAttribute("download", fileName)
-      link.style.display = "none"
-      dom.document.body.appendChild(link)
-      try link.click()
-      finally {
-        link.remove()
-        // Revoke after the click has been handled, so the download can still read the blob.
-        js.timers.setTimeout(0)(dom.URL.revokeObjectURL(url))
-      }
-    }
+    override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit =
+      DownloadToDisc.instance.downloadFile(fileName, bytes, mimeType)
   }
 
   /** The project format of a download in `language` named `title`, if `language` has one. */
