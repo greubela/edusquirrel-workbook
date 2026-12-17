@@ -266,7 +266,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,
       ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
-    val trace = ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
+    val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat,
+      Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -274,7 +275,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
     def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")
 
-    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run in Pyodide")
 
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
 

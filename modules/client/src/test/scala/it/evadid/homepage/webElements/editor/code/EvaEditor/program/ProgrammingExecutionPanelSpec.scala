@@ -18,12 +18,12 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{PyodideTraceFormat, StaticTraceFormat}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.history.events.AnnotationRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator, StaticTraceAnnotator}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
@@ -41,7 +41,7 @@ import scala.concurrent.duration.FiniteDuration
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run statically"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
 
@@ -50,10 +50,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator()) {
+      annotators: List[ProgramTraceAnnotator] = List(PyodideTraceAnnotator())) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(StaticTraceAnnotator.run(request.state, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
         requests.update(_ :+ request);
         python(request, progress)
@@ -77,7 +78,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       override val defaultValue = program
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
-      override val annotationElements = List(annotator)
+      override val annotationElements = annotators
     }
     val interactions: InteractionController = InteractionController(State(InteractionInfo.empty(usage)))
     interactions.bind(InteractionScope(usage, Seq(interaction), SyncConnection.offline.copy(execution = execution)))
@@ -143,7 +144,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         }
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
-        assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+        assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
         assertEquals(state(panel.ref), "finished")
         eventually(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
       }.flatMap { _ =>
@@ -155,6 +156,31 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
           "the unchanged program's recorded run answers")
       }.andThen(_ => close())
     }
+  }
+
+  test("each kind of run has its own Run and records its own trace; the console shows the kind run last") {
+    val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
+    val fixture = Fixture(program, annotators = ProgramTraceAnnotator.all)
+    val panel = fixture.panel()
+    val close = mount(panel)
+    val static = button(panel.ref, "run statically")
+    eventually(!static.disabled && !run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
+      static.click()
+      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
+    }.flatMap { _ =>
+      assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
+      assertEquals(fixture.history.completedAnnotation(StaticTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program), None)
+      run(panel.ref).click()
+      eventually(fixture.history.completedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
+    }.flatMap { _ =>
+      assertEquals(fixture.requests.now().size, 1)
+      static.click()
+      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
+    }.map { _ =>
+      assertEquals(fixture.history.completedAnnotation(StaticTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed),
+        "both kinds keep their traces of the answer")
+    }.andThen(_ => close())
   }
 
   test("entries appear while the program runs; Stop records them as stopped and terminates its worker") {
@@ -177,7 +203,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
       assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled, "the program can run again")
-      assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
+      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
         Some(AnnotationStatus.Stopped))
     }.andThen(_ => close())
   }
@@ -187,7 +213,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "tick\n")))
       Promise[RunPythonResult]().future
-    }, ProgramTraceAnnotator(200.millis))
+    }, List(PyodideTraceAnnotator(200.millis)))
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
@@ -245,7 +271,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
       earlier.success(RunPythonResult(ujson.Null, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
-      eventually(fixture.history.completedAnnotation(ProgramTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
+      eventually(fixture.history.completedAnnotation(PyodideTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>
       assertEquals(log(panel.ref), "2\n", "the console shows the current answer's trace")
@@ -272,11 +298,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val revealed = Var(Vector.empty[StructurePath])
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
-    ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).run(AnnotationRequest.RunMain(second))
+    ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).runShown(AnnotationRequest.RunMain(second))
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
-      assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
+      assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(Some(second)))
       val main = panel.ref.querySelector(".programming-execution__main")
       assertEquals(main.textContent, "executed: Second.main()")
       // Its class and method are links selecting them in the editor.

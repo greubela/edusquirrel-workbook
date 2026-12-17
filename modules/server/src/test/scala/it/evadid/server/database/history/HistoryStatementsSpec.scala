@@ -12,7 +12,7 @@ import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRecord, AnnotationStatus}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.history.*
@@ -329,14 +329,14 @@ class HistoryStatementsSpec extends FunSuite {
     val program = ProgrammingState.fromRaw("print('学校')\n", Python)
     val trace = ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n")), 1, None)
     val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
-      .addAnnotationRequest(program, ProgramTraceFormat, time.plusSeconds(1))
-      .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), ProgramTraceFormat,
+      .addAnnotationRequest(program, PyodideTraceFormat, time.plusSeconds(1))
+      .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), PyodideTraceFormat,
         AnnotationStatus.Stopped, trace, time.plusSeconds(2)))
     val db = Scripted(relationalContext(programs.name))
     storage(RelationalFormat, db).store(StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(programs, stored), BackendDatabase, RelationalFormat))
     val annotations = db.matching("INSERT INTO annotation_event")
     assertEquals(annotations.size, 2)
-    assert(annotations.forall(_.values.last == ProgramTraceFormat.name), annotations.toString)
+    assert(annotations.forall(_.values.last == PyodideTraceFormat.name), annotations.toString)
     // Read back, a row naming another format is discarded and the other events still load.
     val rows = eventRows(programs, stored)
     val tampered = rows.updated("annotation_event", rows("annotation_event").zipWithIndex.map((row, index) =>

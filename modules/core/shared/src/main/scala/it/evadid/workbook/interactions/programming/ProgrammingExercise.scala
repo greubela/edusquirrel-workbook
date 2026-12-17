@@ -39,7 +39,7 @@ final case class ProgrammingExercise(
       ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions") :++
       Option.when(editorConfig.allowedChanges.restricts)(
         ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId + "-protected"))
-  override val annotationElements = List(ProgramTraceAnnotator())
+  override val annotationElements = ProgramTraceAnnotator.all
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
   override val scaffoldingElement = graders.copy(availableGraders = gradingElements.filterNot {
     case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true

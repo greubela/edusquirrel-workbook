@@ -120,7 +120,7 @@ class GdpDeployedDataSpec extends FunSuite {
         val reference = history.stateOf(event)
         assert(history.gradingRecords.contains(reference) == history.gradingEvents.nonEmpty, s"$format $name: grading")
         assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
-        history.annotationForState(AnnotationFormat.ProgramTraceFormat, event.newState) match {
+        history.annotationForState(AnnotationFormat.PyodideTraceFormat, event.newState) match {
           case Some(AnnotationState.Generated(status, trace, _)) =>
             // That version did not record the main method; its run started at the program's start.
             assertEquals(trace.main, ProgramTraceAnnotator.startMain(event.newState), s"$format $name: main")
@@ -164,7 +164,7 @@ class GdpDeployedDataSpec extends FunSuite {
     val main = ProgramTraceAnnotator.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
     val runs = State(0)
     val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
-      val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.ProgramTraceFormat
+      val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.PyodideTraceFormat
 
       def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
           partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
@@ -186,8 +186,8 @@ class GdpDeployedDataSpec extends FunSuite {
 
     given ExecutionContext = ExecutionContext.global
 
-    feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat).zip(
-      feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main))).map { (plain, chosen) =>
+    feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat).zip(
+      feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat, force = true, AnnotationRequest.RunMain(main))).map { (plain, chosen) =>
       assertEquals(runs.now(), 0, "the deployed run is reused")
       assertEquals(plain.value.main, Some(main))
       assert(plain.value.entries.nonEmpty, "the deployed run's log")
@@ -199,10 +199,10 @@ class GdpDeployedDataSpec extends FunSuite {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     val (history, saved) = sample("ProgrammingExerciseFormat")
     val event = saved("java")._1
-    assertEquals(history.completedAnnotation(AnnotationFormat.ProgramTraceFormat, event.newState).map(_.status), Some(AnnotationStatus.Completed))
+    assertEquals(history.completedAnnotation(AnnotationFormat.PyodideTraceFormat, event.newState).map(_.status), Some(AnnotationStatus.Completed))
     val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
 
-    def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.ProgramTraceFormat,
+    def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.PyodideTraceFormat,
       AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, main), time)
 
     // That version did not record the main method; its run started at the program's start.

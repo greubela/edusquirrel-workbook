@@ -13,7 +13,7 @@ after(() => browser?.close());
 /** Runs the open program from the program output tab and returns the error the console shows in red. */
 async function runToError(page, panel, error) {
   await panel.getByRole('tab', {name: 'Output', exact: true}).click();
-  await panel.getByRole('button', {name: 'Run', exact: true}).click();
+  await panel.getByRole('button', {name: 'Run in Pyodide', exact: true}).click();
   await page.waitForFunction(error => [...document.querySelectorAll('dialog[open] .program-console__error')]
     .some(line => line.textContent.includes(error)), error, {timeout: 120000});
   return (await panel.locator('.program-console__error').last().textContent()).replace(/^\n/, '');
