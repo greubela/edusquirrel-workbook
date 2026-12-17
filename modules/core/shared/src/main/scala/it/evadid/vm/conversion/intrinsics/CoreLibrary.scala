@@ -148,11 +148,6 @@ private[vm] object CoreLibrary {
 
   val operatorDefinitions: List[BeDefineFunction] = operatorDefinitionsWithSymbols.map(_._2)
 
-  lazy val operatorDefinitionsBySymbolAndArity: Map[(String, Int), BeDefineFunction] =
-    operatorDefinitionsWithSymbols.foldLeft(Map.empty[(String, Int), BeDefineFunction]) { case (acc, (symbol, function)) =>
-      acc.updated(symbol -> function.inputs.length, function)
-    }
-
   lazy val builtinFunctionsByName: Map[String, BeDefineFunction] =
     builtinFunctionDefinitions.foldLeft(Map.empty[String, BeDefineFunction]) { case (acc, (name, function)) =>
       acc.updated(name, function)

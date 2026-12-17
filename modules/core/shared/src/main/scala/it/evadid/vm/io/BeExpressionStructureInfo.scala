@@ -2,31 +2,15 @@ package it.evadid.vm.io
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType
-import it.evadid.vm.io.BeSegmentedCodeElement.BeExpressionLine
-import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeScope}
-
-object BeExpressionStructureInfo {
-
-}
+import it.evadid.vm.types.{BeChildRole, BeScope}
 
 /** Pure IO-facing expression representation. Rendering is intentionally handled by client-side factories. */
 trait BeExpressionStructureInfo[T <: BeExpression](expression: T) {
 
-  protected final def asExpressionLine(cf: ControlFlowType, myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = {
-    List(BeExpressionLine(cf, BeExpressionReference(myInfo, expression)))
-  }
-
   def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): T
 
-  def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement]
-
-  final def getChildrenAsReference(myScope: BeScope): Seq[BeExpressionReference] = {
-    getChildrenAndExtension(myScope).flatMap {
-      case n@BeExpressionReference(childInfo, expr) => Some(n)
-      case _ => None
-    }
-  }
+  final def getChildrenAsReference(myScope: BeScope): Seq[BeExpressionReference] =
+    getChildrenAndExtension(myScope).collect { case reference: BeExpressionReference => reference }
 
   def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode]
 

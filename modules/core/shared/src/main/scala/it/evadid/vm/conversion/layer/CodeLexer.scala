@@ -163,7 +163,6 @@ private[conversion] object CodeLexer {
 
   def ID_CONTINUE[ctx: P]: P[Unit] = P(CharPred(c => c.isLetterOrDigit || c == '_'))
 
-  //  def KEYWORD[ctx: P]: P[String] = (P(IMPORT | FROM | IF | ELSE | ASYNC | OR | YIELD | AND |AWAIT| NOT | GLOBAL | DEL | ASSERT | WHILE | FOR | AS | TRY | LAMBDA | CONTINUE | CLASS | DEF | RETURN | FINALLY | IS | NONE | RAISE ) ~~ !ID_CONTINUE).! // todo
   def KEYWORD[ctx: P]: P[Unit] = P(
     StringIn(
       "import", "from", "if", "else", "async", "or", "yield", "and",
