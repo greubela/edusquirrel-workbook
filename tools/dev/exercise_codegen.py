@@ -20,7 +20,7 @@ JSON schema (see tools/dev/exercises/example.json):
       timeoutMs              (int, default 4000)
       visibleTests: [{name, code, hint?, hintDE?, weight?}]
       hiddenTests:  [{name, code, hint?, hintDE?, weight?}]
-      fixtures:     []   (usually empty)
+      isScriptExercise       (bool, default false)
       packages:     []   (usually empty)
 
 What the script does:
@@ -28,7 +28,7 @@ What the script does:
     2. Patches BlockFeedbackExerciseRegistry.scala:
          a. Inserts/updates the exercise ID constant in the @ids block.
          b. Inserts or replaces the exercise val definition.
-         c. Inserts/updates the byExerciseId map entry.
+         c. Adds the exercise to the `all` list (byExerciseId is derived from it).
 
 Python escape sequences in test code:
     Store them as JSON escape sequences, e.g. \\t for a literal backslash-t.
@@ -49,8 +49,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT   = SCRIPT_DIR.parent.parent
 
 REGISTRY_PATH = REPO_ROOT / (
-    "src/main/scala/interactionPlugins/blockEnvironment"
-    "/feedback/config/BlockFeedbackExerciseRegistry.scala"
+    "modules/client/src/main/scala/it/evadid/homepage/ultrichdemo"
+    "/config/BlockFeedbackExerciseRegistry.scala"
 )
 EXERCISES_DIR = SCRIPT_DIR / "exercises"
 
@@ -147,21 +147,26 @@ def generate_scala_block(ex: dict) -> str:
     hidden   = cfg.get("hiddenTests",  [])
     packages = cfg.get("packages", [])
 
-    # Config booleans
-    def b(k: str, default: bool = True) -> str:
-        return bool_lit(cfg.get(k, default))
-
-    # Test sequences (indented to BlockFeedbackConfig level = 10 spaces)
+    # Test sequences (indented to the tested(...) argument level = 10 spaces)
     test_indent = INDENT * 5
-    visible_scala  = render_test_seq(visible,  "visibleTests",  test_indent)
-    hidden_scala   = render_test_seq(hidden,   "hiddenTests",   test_indent)
-    fixtures_scala = f"{test_indent}fixtures = Nil,"
+    visible_scala = render_test_seq(visible, "visibleTests", test_indent)
+    hidden_scala  = render_test_seq(hidden,  "hiddenTests",  test_indent)
 
+    # tested(...) holds the shared configuration; only deviations are written out.
+    extra_args = []
+    if timeout != 4000:
+        extra_args.append(f"timeoutMs = {timeout}")
+    if cfg.get("isScriptExercise", False):
+        extra_args.append("isScriptExercise = true")
+    overrides = [f"{k} = false" for k in
+                 ("enableVmStaticChecks", "enablePythonStaticChecks", "enableUnitTests", "enableAiSummary")
+                 if bool_lit(cfg.get(k, True)) == "false"]
     if packages:
-        pkg_list = ", ".join(scala_string(p) for p in packages)
-        packages_scala = f"{test_indent}packages = Seq({pkg_list}),"
-    else:
-        packages_scala = f"{test_indent}packages = Nil,"
+        overrides.append("packages = Seq(" + ", ".join(scala_string(p) for p in packages) + ")")
+
+    test_args = [visible_scala, hidden_scala] + [f"{test_indent}{a}," for a in extra_args]
+    test_args[-1] = test_args[-1].rstrip(",")
+    closing = f"{INDENT}      )" + (f".copy({', '.join(overrides)})" if overrides else "")
 
     lines = [
         f"{INDENT}// @exercise val={scala_name} id={exercise_id}",
@@ -180,17 +185,9 @@ def generate_scala_block(ex: dict) -> str:
         f"{INDENT}      german -> {scala_string(stmt_de)}",
         f"{INDENT}    ),",
         f"{INDENT}    config =",
-        f"{INDENT}      BlockFeedbackConfig(",
-        f"{INDENT}        enableVmStaticChecks = {b('enableVmStaticChecks')},",
-        f"{INDENT}        enablePythonStaticChecks = {b('enablePythonStaticChecks')},",
-        f"{INDENT}        enableUnitTests = {b('enableUnitTests')},",
-        f"{INDENT}        enableAiSummary = {b('enableAiSummary')},",
-        visible_scala,
-        hidden_scala,
-        fixtures_scala,
-        packages_scala,
-        f"{INDENT}        timeoutMs = {timeout}",
-        f"{INDENT}      )",
+        f"{INDENT}      tested(",
+        *test_args,
+        closing,
         f"{INDENT}  )",
         f"{INDENT}// @end {scala_name}",
     ]
@@ -249,38 +246,17 @@ def patch_exercise_block(content: str, scala_name: str, scala_block: str) -> tup
     return content, f"⚠  Could not find insertion point for {scala_name}; append manually."
 
 
-def patch_by_exercise_id(content: str, scala_name: str) -> tuple[str, str]:
-    """Add the exerciseId → val mapping to byExerciseId if not already present."""
-    entry_pattern = re.compile(
-        rf'\s+{re.escape(scala_name)}ExerciseId\s*->\s*{re.escape(scala_name)}\b'
-    )
-    if entry_pattern.search(content):
-        return content, f"✓ byExerciseId entry already present for {scala_name}"
-
-    # Find the last entry in the Map and insert after it (adding a trailing comma)
-    last_entry = re.search(
-        r'(      \w+ExerciseId -> \w+)(,?\n    \))',
-        content
-    )
-    if not last_entry:
-        return content, f"⚠  Could not patch byExerciseId; add manually: {scala_name}ExerciseId -> {scala_name}"
-
-    before_close = last_entry.start(2)
-    # Ensure existing last entry has a comma
-    if not last_entry.group(1).rstrip().endswith(","):
-        content = (
-            content[: last_entry.start(2)]
-            + ",\n"
-            + f"      {scala_name}ExerciseId -> {scala_name}"
-            + content[last_entry.start(2):]
-        )
-    else:
-        content = (
-            content[: before_close]
-            + f",\n      {scala_name}ExerciseId -> {scala_name}"
-            + content[before_close:]
-        )
-    return content, f"✓ Added {scala_name} to byExerciseId"
+def patch_all_list(content: str, scala_name: str) -> tuple[str, str]:
+    """Add the exercise val to the `all` list if not already present."""
+    m = re.search(r'(  val all: Seq\[FeedbackExerciseDefinition\] =\n    Seq\(\n)(.*?)(\n    \))', content, re.DOTALL)
+    if not m:
+        return content, f"⚠  Could not patch `all`; add manually: {scala_name}"
+    entries = [e.strip() for e in m.group(2).split(",") if e.strip()]
+    if scala_name in entries:
+        return content, f"✓ `all` already lists {scala_name}"
+    body = m.group(2) + f",\n      {scala_name}"
+    content = content[: m.start(2)] + body + content[m.end(2):]
+    return content, f"✓ Added {scala_name} to `all`"
 
 
 def patch_registry(ex: dict, dry_run: bool = False) -> None:
@@ -302,7 +278,7 @@ def patch_registry(ex: dict, dry_run: bool = False) -> None:
     content, msg = patch_exercise_block(content, scala_name, scala_block)
     messages.append(msg)
 
-    content, msg = patch_by_exercise_id(content, scala_name)
+    content, msg = patch_all_list(content, scala_name)
     messages.append(msg)
 
     for m in messages:
