@@ -7,23 +7,11 @@ import scala.scalajs.js
   * `chosen`), drawn as the line class `cm-edusquirrel-statement--<kind>` on each of its lines. A set replaces the
   * previous marks; a document change removes them until the next set arrives.
   */
-private[evadid] final class CodeMirrorStatementMarks {
+private[evadid] final class CodeMirrorStatementMarks extends CodeMirrorEffectDecorations[js.Array[js.Object]](movesWithText = false) {
 
   import CodeMirrorApi.*
 
-  val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
-
-  val field: Field[DecorationSet] = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
-    create = ((_: State) => Libraries.Decoration.none): js.Function1[State, DecorationSet],
-    update = ((marks: DecorationSet, transaction: Transaction) =>
-      transaction.effects.toSeq.filter(_.is(effect)).lastOption
-        .fold(if transaction.docChanged then Libraries.Decoration.none else marks)(current =>
-          build(transaction.state, current.value.asInstanceOf[js.Array[js.Object]]))
-      ): js.Function2[DecorationSet, Transaction, DecorationSet],
-    provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
-  ))
-
-  private def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
+  protected def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
     val lines = state.doc.lines
     val ranges = js.Array[js.Object]()
     raw.foreach { item =>
