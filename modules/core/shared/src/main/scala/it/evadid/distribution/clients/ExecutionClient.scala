@@ -40,8 +40,9 @@ trait ExecutionClient {
   }
 
   def handleCommand[T: ReadWriter](executionCommand: ExecutionCommand): Future[ExecutionInfo[T]] = {
-    println("[WARN] creating new logger for Execution of command: " + executionCommand.name + " with body: " + JsonText.write(executionCommand.stripPrivacySensitiveInformation().json))
-    handleCommand(defaultLogger, executionCommand)
+    val logger = defaultLogger
+    logger.logWarn("Creating a new logger for command " + executionCommand.name + " with body: " + JsonText.write(executionCommand.stripPrivacySensitiveInformation().json))
+    handleCommand(logger, executionCommand)
   }
 
   def allUnderlyingClients: Seq[ExecutionClient] = List(this)
