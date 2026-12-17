@@ -10,8 +10,6 @@ trait SimpleWebEditor[T, C <: WebEditorConfig] extends HtmlAppElement {
 
   def config: Var[C]
 
-  def editorId: String = this.getClass.getSimpleName.toLowerCase
-
   /** Tabs this editor adds to its side panel, such as Eva's settings and console; none by default. */
   def sideTabs: Seq[HtmlTabElement[Any]] = Nil
 
