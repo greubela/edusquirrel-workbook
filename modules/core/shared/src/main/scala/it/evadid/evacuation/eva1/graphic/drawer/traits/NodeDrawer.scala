@@ -1,6 +1,7 @@
 package it.evadid.evacuation.eva1.graphic.drawer.traits
 
-import it.evadid.evacuation.core.graphic.model.{EvaColor, EvaFont}
+import it.evadid.core.datastructures.color.RGBColor
+import it.evadid.evacuation.core.graphic.model.EvaFont
 import it.evadid.evacuation.eva1.model.evagraph.Router
 import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 
@@ -13,7 +14,7 @@ trait NodeDrawer {
 
 object NodeDrawer{
 
-  def drawLabel(canvas: EvaCanvas[?], node: Router, labelFill: EvaColor, labelStroke: EvaColor, textColor: EvaColor, font: EvaFont, text: String): Unit = {
+  def drawLabel(canvas: EvaCanvas[?], node: Router, labelFill: RGBColor, labelStroke: RGBColor, textColor: RGBColor, font: EvaFont, text: String): Unit = {
 
     canvas.setFont(font)
 

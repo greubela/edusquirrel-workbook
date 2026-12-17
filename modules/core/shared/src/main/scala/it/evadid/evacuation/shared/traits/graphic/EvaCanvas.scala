@@ -1,6 +1,7 @@
 package it.evadid.evacuation.shared.traits.graphic
 
-import it.evadid.evacuation.core.graphic.model.{EvaColor, EvaFont, EvaImage}
+import it.evadid.core.datastructures.color.RGBColor
+import it.evadid.evacuation.core.graphic.model.{EvaFont, EvaImage}
 
 trait EvaCanvas[C] {
 
@@ -11,19 +12,19 @@ trait EvaCanvas[C] {
   def getDrawingHeight: Double
 
 
-  def setColor(color: EvaColor) = {
+  def setColor(color: RGBColor) = {
     setFillColor(color)
     setStrokeColor(color)
   }
 
-  def setFillColor(color: EvaColor): EvaColor
+  def setFillColor(color: RGBColor): RGBColor
 
-  def getFillColor: EvaColor
+  def getFillColor: RGBColor
 
-  def getStrokeColor: EvaColor
+  def getStrokeColor: RGBColor
 
 
-  def setStrokeColor(color: EvaColor): EvaColor
+  def setStrokeColor(color: RGBColor): RGBColor
 
 
   def drawRect(x: Double, y: Double, width: Double, height: Double): Unit
@@ -87,7 +88,7 @@ trait EvaCanvas[C] {
 
   def clear(): Unit = {
     val oldColor = getFillColor
-    setFillColor(EvaColor(255, 255, 255, 255))
+    setFillColor(RGBColor(255, 255, 255, 255))
     fillRect(0, 0, getDrawingWidth, getDrawingHeight)
     setFillColor(oldColor)
   }

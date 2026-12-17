@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import upickle.default.*
 
 import scala.annotation.tailrec
+import scala.collection.immutable.ArraySeq
 
 /** Persisted experiment settings; computed results and browser resources are not learner state. */
 sealed trait CompressionExperiment derives ReadWriter
@@ -122,26 +123,40 @@ object CompressionAlgorithms {
   }
 
   /** Average one row-major channel, retaining partial edge blocks. */
-  def averageBlocks(channel: Vector[Double], width: Int, height: Int, block: Int): Vector[Double] = {
+  def averageBlocks(channel: IndexedSeq[Double], width: Int, height: Int, block: Int): IndexedSeq[Double] = {
     require(width > 0 && height > 0 && channel.size == width * height && blockSizes.contains(block))
     val blocksPerRow = (width + block - 1) / block
     val blockRows = (height + block - 1) / block
-    // Row-major means of the blocks; sums run row by row, as the pixels are stored.
-    val means = Vector.tabulate(blockRows * blocksPerRow) { index =>
+    val means = ArraySeq.tabulate(blockRows * blocksPerRow) { index =>
       val top = index / blocksPerRow * block; val left = index % blocksPerRow * block
       val bottom = math.min(top + block, height); val right = math.min(left + block, width)
       val total = (top until bottom).foldLeft(0.0)((rows, y) => (left until right).foldLeft(rows)((sum, x) => sum + channel(y * width + x)))
       total / ((bottom - top) * (right - left))
     }
-    Vector.tabulate(width * height)(index => means(index / width / block * blocksPerRow + index % width / block))
+    ArraySeq.tabulate(width * height)(index => means(index / width / block * blocksPerRow + index % width / block))
   }
-  def imageBlocks(rgb: Vector[(Int, Int, Int)], width: Int, height: Int, yBlock: Int, cBlock: Int): Vector[(Int, Int, Int)] = {
-    val y = averageBlocks(rgb.map((r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b), width, height, yBlock)
-    val cb = averageBlocks(rgb.map((r, g, b) => 128 - 0.168736 * r - 0.331264 * g + 0.5 * b), width, height, cBlock)
-    val cr = averageBlocks(rgb.map((r, g, b) => 128 + 0.5 * r - 0.418688 * g - 0.081312 * b), width, height, cBlock)
+
+  /** The row-major RGB pixels as the image-blocks experiment shows them: with `separateChannels`, brightness averaged in
+    * `yBlock`×`yBlock` blocks and colour in `cBlock`×`cBlock` blocks (YCbCr, as JPEG subsamples); otherwise red, green
+    * and blue alike in `yBlock` blocks.
+    */
+  def imageBlocks(rgb: IndexedSeq[(Int, Int, Int)], width: Int, height: Int, yBlock: Int, cBlock: Int,
+      separateChannels: Boolean = true): IndexedSeq[(Int, Int, Int)] = {
+    def averaged(block: Int)(component: ((Int, Int, Int)) => Double) =
+      averageBlocks(ArraySeq.tabulate(rgb.size)(i => component(rgb(i))), width, height, block)
     def clip(value: Double): Int = math.max(0, math.min(255, math.round(value).toInt))
-    rgb.indices.map(i => (clip(y(i) + 1.402 * (cr(i) - 128)),
-      clip(y(i) - 0.344136 * (cb(i) - 128) - 0.714136 * (cr(i) - 128)), clip(y(i) + 1.772 * (cb(i) - 128)))).toVector
+    if separateChannels then {
+      val y = averaged(yBlock)((r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b)
+      val cb = averaged(cBlock)((r, g, b) => 128 - 0.168736 * r - 0.331264 * g + 0.5 * b)
+      val cr = averaged(cBlock)((r, g, b) => 128 + 0.5 * r - 0.418688 * g - 0.081312 * b)
+      ArraySeq.tabulate(rgb.size)(i => (clip(y(i) + 1.402 * (cr(i) - 128)),
+        clip(y(i) - 0.344136 * (cb(i) - 128) - 0.714136 * (cr(i) - 128)), clip(y(i) + 1.772 * (cb(i) - 128))))
+    } else {
+      val red = averaged(yBlock)(_._1)
+      val green = averaged(yBlock)(_._2)
+      val blue = averaged(yBlock)(_._3)
+      ArraySeq.tabulate(rgb.size)(i => (clip(red(i)), clip(green(i)), clip(blue(i))))
+    }
   }
 }
 

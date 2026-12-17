@@ -32,7 +32,7 @@ test; a sealed hierarchy gets them for all members or none.
 
 | Model/boundary | Contract that tests must preserve |
 | --- | --- |
-| Numeric geometry and SVG builders | Reconstruct numeric evidence; mutable builders resume from current geometry, not the constructor seed |
+| Numeric geometry and SVG builders | Reconstruct numeric evidence; builders resume from their commands, not the constructor seed |
 | Programming expressions and data types | Preserve the active representation and literal/type descriptors; reject unsupported tags instead of reconstructing executable serializer callbacks |
 | Workbook elements | `ReadWriter[WorkbookElement]` writes a flat `SerializedWorkbook` listing each element once; single-element text formats embed referenced elements |
 | Interaction history | `InteractionFormat` owns typed event/history codecs; transport uses `InteractionHistoryJson` |
