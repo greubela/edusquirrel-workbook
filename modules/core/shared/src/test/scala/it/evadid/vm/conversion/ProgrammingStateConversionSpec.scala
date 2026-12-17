@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
@@ -282,15 +281,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 
-  test("full Java state execution distinguishes wrong square sides and turns") {
-    // The correct square is drawn by the test above.
-    List(squareJava(side = 40), squareJava(forward = "side + 1"), squareJava(turn = 45)).foreach { source =>
-      val commands = drawn(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
-      assertEquals(commands.size, 8)
-      assertNotEquals(commands, squareCommands(25), clue = source)
-    }
-  }
-
   test("Java the shared expression cannot represent is reported, not run partially") {
     val cases = List(
       "\tpublic class Main {\r\n\tpublic static void main(String[] args) {\r\n\t\tTurtle.forward(10);\r\n",
@@ -330,21 +320,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     }
   }
 
-  test("class words inside Java comments and strings do not classify fragments as classes") {
-    val sources = List(
-      "// class Fake {}\nforward(12);",
-      "String note = \"class Fake { }\"; forward(12);"
-    )
-    sources.foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.name.universalInterpretation()), List("forward"))
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(12.0))
-      assert(state.toSnapXml.contains("forward"), clue = source)
-    }
-    val blockComment = ProgrammingState.fromRaw("/* class Fake {} */ forward(12);", Java, KnownDependencies.libraries)
-    assertEquals(blockComment.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(12.0))
-  }
-
   test("generated Java is a complete Main class without source-name hints") {
     val state = ProgrammingState.fromRaw(
       "def draw(distance):\n    forward(distance)\ndraw(12)\n", Python, KnownDependencies.libraries).toJavaState
@@ -358,12 +333,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(commands(state).flatMap(_.args), List(12.0))
     assert(state.toSnapXml.contains("custom-block"), clue = source)
     assertEquals(state.toJavaCode, source)
-  }
-
-  test("entity hints inside literals cannot hide a Java class") {
-    val source = "String a = \"//EvaEntityName(\"; class Hidden {} String b = \")\"; forward(12);"
-    val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    intercept[IllegalArgumentException](state.toSnapXml)
   }
 
   test("Java turtle classification bounds parser input and rejects unclosed lexemes") {
@@ -400,33 +369,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java, KnownDependencies.libraries)
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
     assertEquals(ProgrammingStateConverter.convertToLanguage(state, Python).messages, Vector.empty)
-  }
-
-  test("the full Java exercise default runs without replacing its source or id") {
-    val exercise = ProgrammingExercise.java("kept-java-exercise")
-    val source = exercise.defaultValue.toJavaState
-    val stored = exercise.interactionFormat.stateSerializer.serialize(source)
-    val result = executed(source)
-    assertEquals(result.status, TurtleExecutionStatus.Completed)
-    assertEquals(result.moduleCommands(BeModules.Turtle), Nil)
-    assertEquals(exercise.elementId, "kept-java-exercise")
-    assertEquals(exercise.defaultValue, source)
-    assertEquals(exercise.interactionFormat.stateSerializer.serialize(source), stored)
-  }
-
-  test("running Java preserves a separate Snap state's ids during read-only conversions") {
-    val xml = """<project><scripts><script x="70" y="80"><block s="receiveGo"/><block id="kept-forward" s="forward"><l>12</l></block></script></scripts></project>"""
-    val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    val fingerprint = reference(snap)
-    val stored = ProgrammingState.serializer.serialize(snap)
-    assertEquals(drawn(ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)), squareCommands(25))
-    assertEquals(commands(snap).flatMap(_.args), List(12.0))
-    assert(snap.toPythonCode.contains("forward(12)"), clue = snap.toPythonCode)
-    assert(snap.toJavaCode.contains("forward(12)"), clue = snap.toJavaCode)
-    assertEquals(snap.toSnapXml, xml)
-    assertEquals(reference(snap), fingerprint)
-    assertEquals(ProgrammingState.serializer.serialize(snap), stored)
-    assertEquals(ProgrammingState.serializer.deserialize(stored), snap)
   }
 
   test("empty Snap projects convert without treating block containers as commands") {

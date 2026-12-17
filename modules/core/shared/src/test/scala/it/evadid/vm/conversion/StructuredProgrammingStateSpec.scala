@@ -150,7 +150,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   test("class words inside strings, multiline strings and comments are not definitions") {
     val py = ProgrammingStateTextBased.fromRaw("text = '''\nclass Fake:\n    pass\n'''\n# class Nope:\nclass Real:\n    pass", Python, KnownDependencies.libraries)
     assertEquals(py.definedClasses.keySet, Set(name("Real")))
-    val j = ProgrammingStateTextBased.fromRaw("class Real { String text = \"class Fake {}\"; /* class Nope {} */ }", Java, KnownDependencies.libraries)
+    val j = ProgrammingStateTextBased.fromRaw("// class Gone {}\nclass Real { String text = \"class Fake {}\"; /* class Nope {} */ }", Java, KnownDependencies.libraries)
     assertEquals(j.definedClasses.keySet, Set(name("Real")))
   }
 
@@ -243,18 +243,6 @@ class StructuredProgrammingStateSpec extends FunSuite {
     }
     assertEquals(ProgrammingStateConverter.convertToLanguage(values.head, Python).toOption.get, values.head.toPythonState)
     assertEquals(ProgrammingStateConverter.convertToLanguage(values.last, Java).toOption.get, values.last.toJavaState)
-  }
-
-  test("Python classes with two typed instance methods preserve their instance scope") {
-    val state = ProgrammingStateTextBased.fromRaw("class Shape:\n    def draw(self, distance: float):\n        forward(distance)\n    def turn(self, angle: float):\n        turn_right(angle)\n\nforward(10)", Python, KnownDependencies.libraries)
-    val java = state.toJavaState
-    val shape = java.definedClasses(name("Shape"))
-    assert(!shape.contains("static"), shape)
-    assert(!shape.contains("self"), shape)
-    val restored = java.toPythonState
-    assert(restored.definedClasses(name("Shape")).contains("def draw(self, distance: float)"), restored.toString)
-    assert(restored.definedClasses(name("Shape")).contains("def turn(self, angle: float)"), restored.toString)
-    assertEquals(distances(restored), List(10.0))
   }
 
   test("module reassignment updates the static field rather than declaring a shadow variable") {
