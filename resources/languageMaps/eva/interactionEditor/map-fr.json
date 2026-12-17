@@ -171,7 +171,7 @@
   "BlockEditor-InvalidText": "Saisis un texte.",
   "BlockEditor-InvalidDate": "Saisis une date au format AAAA-MM-JJ.",
   "BlockEditor-InvalidAnyValue": "Saisis une valeur valide.",
-  "ClassDiagram-PrivateMembers": "Membres privés",
+  "ClassDiagram-PrivateMembers": "Membres privés dans le diagramme de classes",
   "ClassDiagram-StructureButtons": "Boutons pour ajouter et supprimer des classes et des membres",
   "JavaEditor-Navigation": "Classes et membres Java",
   "ClassDiagram-Title": "Diagramme de classes",
