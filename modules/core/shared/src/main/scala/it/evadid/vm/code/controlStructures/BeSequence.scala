@@ -2,7 +2,7 @@ package it.evadid.vm.code.controlStructures
 
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference, BeExtensionPoint}
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.ExpressionInSequence
@@ -41,10 +41,6 @@ case class BeSequence(body: Seq[BeExpression], sequenceInfo: BeSequenceInfo) ext
         val newBody = 0.to(maxPos.get).toList.flatMap(lookupChild)
         BeSequence.this.copy(body = newBody)
       }
-    }
-
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = {
-      getChildrenAsReference(myInfo.myScope).map(_.toSegment(None))
     }
 
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = {

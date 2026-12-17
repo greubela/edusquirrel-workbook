@@ -5,8 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
@@ -57,8 +56,6 @@ case class BeDefineClass(
       )
     )
 
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, myInfo)
-
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] =
       attributes.zipWithIndex.map((attribute, index) =>
         BeExpressionReference(BeChildInfo(BeChildRole.AttributeInClass(index), myScope), attribute)
@@ -76,10 +73,8 @@ object BeDefineClass {
   case class MethodSignature(name: BeEntityName, inputs: List[BeDefineVariable], output: Option[BeDefineVariable]) derives upickle.default.ReadWriter
 
   def apply(name: LanguageMap[HumanLanguage], attributes: List[BeDefineVariable], methods: List[BeDefineFunction]): BeDefineClass =
-    BeDefineClass(BeEntityName.fromMapInCodeNotation(name.asInstanceOf[LanguageMap[HumanLanguage]]), attributes, methods)
+    BeDefineClass(BeEntityName.fromMapInCodeNotation(name), attributes, methods)
 
-  def fromLanguageMap(name: LanguageMap[HumanLanguage], attributes: List[BeDefineVariable], methods: List[BeDefineFunction]): BeDefineClass =
-    apply(name, attributes, methods)
 
   def withMethods(name: BeEntityName, attributes: List[BeDefineVariable], methodSignatures: List[MethodSignature]): BeDefineClass = {
     val ownerInfoClass = BeDefineClass(name, attributes, Nil)

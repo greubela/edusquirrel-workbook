@@ -13,7 +13,3 @@ trait BeDefineStructure extends BeExpression {
   def allDefinedStructures: List[BeDefineStructure] = definedClasses ++ definedFunctions ++ definedVariables
 
 }
-
-object BeDefineStructure {
-
-}

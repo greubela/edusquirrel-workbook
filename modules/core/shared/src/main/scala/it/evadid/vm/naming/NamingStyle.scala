@@ -2,8 +2,6 @@ package it.evadid.vm.naming
 
 sealed trait NamingStyle {
   def applyStyle(parts: List[String]): String
-
-  def stringToParts(string: String): List[String]
 }
 
 object NamingStyle {
@@ -46,29 +44,11 @@ object NamingStyle {
     def applyStyle(parts: List[String]): String = {
       parts.headOption.map(_.toLowerCase).getOrElse("") + parts.drop(1).map(_.toLowerCase.capitalize).mkString
     }
-
-    def stringToParts(string: String): List[String] = {
-      splitOnUppercase(string)
-    }
   }
 
   case object SnakeCase extends NamingStyle {
     def applyStyle(parts: List[String]): String = {
       parts.map(_.toLowerCase).mkString("_")
-    }
-
-    def stringToParts(string: String): List[String] = {
-      splitOnUnderscore(string.toLowerCase)
-    }
-  }
-
-  case object AllcapsSchool extends NamingStyle {
-    def applyStyle(parts: List[String]): String = {
-      parts.map(_.toUpperCase).mkString("_")
-    }
-
-    def stringToParts(string: String): List[String] = {
-      splitOnUnderscore(string.toLowerCase)
     }
   }
 

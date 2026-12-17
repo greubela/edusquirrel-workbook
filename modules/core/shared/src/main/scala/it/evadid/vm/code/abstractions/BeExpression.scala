@@ -96,10 +96,8 @@ object BeExpression {
 
 trait BeExpression {
 
-  lazy val staticInformationExpression: BeExpressionStaticInformation = {
-    println("[WARN] No static information implemented for " + getClass.getSimpleName)
-    new BeExpressionStaticInformation() {}
-  }
+  /** What is known about this expression without running it; nothing beyond the defaults unless a kind says more. */
+  lazy val staticInformationExpression: BeExpressionStaticInformation = BeExpressionStaticInformation.empty
 
   lazy val structureInfo: BeExpressionStructureInfo[?]
 
@@ -143,23 +141,8 @@ trait BeExpression {
 
     override def hasSideEffects: Boolean = staticInformationExpression.hasSideEffects || allExprChildren.exists(_.staticInformationExpression.hasSideEffects)
 
-    /*
-    override def getDefinitions: BeDefineStructure = new BeDefineStructure() {
-
-      private lazy val myDefs: BeDefineStructure = staticInformationExpression.getDefinitions
-
-      override lazy val definedClasses: List[BeDefineClass] = myDefs.definedClasses ++ allExprChildren.flatMap(_.staticInformationExpression.getDefinitions.definedClasses)
-
-      override lazy val definedFunctions: List[BeDefineFunction] = myDefs.definedFunctions ++ allExprChildren.flatMap(_.staticInformationExpression.getDefinitions.definedFunctions)
-
-      override lazy val definedVariables: List[BeDefineVariable] = myDefs.definedVariables ++ allExprChildren.flatMap(_.staticInformationExpression.getDefinitions.definedVariables)
-
-      override lazy val allDefinedStructures: List[BeDefineStructure] = myDefs.allDefinedStructures ++ allExprChildren.flatMap(_.staticInformationExpression.getDefinitions.allDefinedStructures)
-    }*/
 
   }
-
-  //def withReplacedChildren(newChildren: List[(BeChildRole, BeExpression)]): BeExpression = this
 
 
 }
