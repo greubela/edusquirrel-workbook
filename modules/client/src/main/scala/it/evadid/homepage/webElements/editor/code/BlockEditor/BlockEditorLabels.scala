@@ -4,11 +4,11 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, ControlFlowDisplay}
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockKeywords, BlockLook, ControlFlowDisplay}
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.editing.tree.BeValueInput.Kind
 
-/** UI strings of the block editor; supply them with [[fromContent]] from a workbook renderer. */
+/** UI strings of the block editor and the header texts of its blocks; supply them with [[fromContent]] from a workbook renderer. */
 final case class BlockEditorLabels(
     tab: Signal[String],
     library: Signal[String],
@@ -34,7 +34,8 @@ final case class BlockEditorLabels(
     dataType: Signal[String],
     create: Signal[String],
     nameInvalid: Signal[String],
-    nameTaken: Signal[String]
+    nameTaken: Signal[String],
+    keywords: Signal[BlockKeywords]
 )
 
 object BlockEditorLabels {
@@ -92,7 +93,9 @@ object BlockEditorLabels {
       dataType = text(InteractionEditorLabel.BlockEditor("Type")),
       create = text(InteractionEditorLabel.BlockEditor("Create")),
       nameInvalid = text(InteractionEditorLabel.BlockEditor("NameInvalid")),
-      nameTaken = text(InteractionEditorLabel.BlockEditor("NameTaken"))
+      nameTaken = text(InteractionEditorLabel.BlockEditor("NameTaken")),
+      keywords = Signal.combineSeq(BlockKeywords.Keyword.values.toSeq.map(keyword => text(keyword.id).map(keyword -> _)))
+        .map(templates => BlockKeywords(templates.toMap))
     )
   }
 }

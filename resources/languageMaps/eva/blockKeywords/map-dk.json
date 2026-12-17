@@ -1,0 +1,9 @@
+{
+  "BlockKeyword-IfThen": "hvis _",
+  "BlockKeyword-Else": "ellers",
+  "BlockKeyword-RepeatTimes": "gentag _ gange",
+  "BlockKeyword-RepeatWhile": "gentag mens _",
+  "BlockKeyword-SetTo": "sæt _ til _",
+  "BlockKeyword-WhenFlagClicked": "når _ klikkes",
+  "BlockKeyword-ForEachIn": "for hver _ i _"
+}

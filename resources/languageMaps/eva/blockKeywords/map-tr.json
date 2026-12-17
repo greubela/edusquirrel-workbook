@@ -1,0 +1,9 @@
+{
+  "BlockKeyword-IfThen": "eğer _ ise",
+  "BlockKeyword-Else": "değilse",
+  "BlockKeyword-RepeatTimes": "_ kez tekrarla",
+  "BlockKeyword-RepeatWhile": "_ olduğu sürece tekrarla",
+  "BlockKeyword-SetTo": "_ ayarını _ yap",
+  "BlockKeyword-WhenFlagClicked": "_ tıklanınca",
+  "BlockKeyword-ForEachIn": "her _ için _ içinde"
+}
