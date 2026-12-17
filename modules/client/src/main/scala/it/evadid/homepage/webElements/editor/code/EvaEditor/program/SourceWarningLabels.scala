@@ -19,10 +19,27 @@ final class SourceWarningLabels(text: LanguageMapContentId => Signal[String]) {
   }
 
   private val reasons: Signal[Map[UnsupportedReason, String]] = Signal.combineSeq(UnsupportedReason.values.toSeq.map(reason =>
-    text(InteractionEditorLabel.SourceWarning("Reason-" + reason.id)).map(reason -> _))).map(_.toMap)
+    text(label(reason)).map(reason -> _))).map(_.toMap)
 
-  val all: Signal[SourceWarningLabels.Texts] = kinds.combineWith(reasons, text(InteractionEditorLabel.SourceWarning("Reason-Unknown")))
+  val all: Signal[SourceWarningLabels.Texts] = kinds.combineWith(reasons, text(InteractionEditorLabel.SourceWarning("ReasonUnknown")))
     .map(SourceWarningLabels.Texts.apply)
+
+  /** The entry translating `reason`, `SourceWarning-Reason<id>`, named literally so that the label check finds it. */
+  private def label(reason: UnsupportedReason): LanguageMapContentId = reason match {
+    case UnsupportedReason.Inheritance => InteractionEditorLabel.SourceWarning("ReasonInheritance")
+    case UnsupportedReason.SpecialMethods => InteractionEditorLabel.SourceWarning("ReasonSpecialMethods")
+    case UnsupportedReason.ObjectMethods => InteractionEditorLabel.SourceWarning("ReasonObjectMethods")
+    case UnsupportedReason.ConstructorSelf => InteractionEditorLabel.SourceWarning("ReasonConstructorSelf")
+    case UnsupportedReason.PythonClassBody => InteractionEditorLabel.SourceWarning("ReasonPythonClassBody")
+    case UnsupportedReason.JavaClassBody => InteractionEditorLabel.SourceWarning("ReasonJavaClassBody")
+    case UnsupportedReason.ClassMember => InteractionEditorLabel.SourceWarning("ReasonClassMember")
+    case UnsupportedReason.AbstractClass => InteractionEditorLabel.SourceWarning("ReasonAbstractClass")
+    case UnsupportedReason.ClassDecorators => InteractionEditorLabel.SourceWarning("ReasonClassDecorators")
+    case UnsupportedReason.FunctionDecorators => InteractionEditorLabel.SourceWarning("ReasonFunctionDecorators")
+    case UnsupportedReason.NestedFunctions => InteractionEditorLabel.SourceWarning("ReasonNestedFunctions")
+    case UnsupportedReason.NoSharedStatement => InteractionEditorLabel.SourceWarning("ReasonNoSharedStatement")
+    case UnsupportedReason.NoSharedExpression => InteractionEditorLabel.SourceWarning("ReasonNoSharedExpression")
+  }
 }
 
 object SourceWarningLabels {

@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 /** Reasons reading gives for code without a shared form that the editors show translated: each is stated in English
   * where reading finds it (`english`, as [[UnsupportedPart.reason]] carries it) and translated in the editor's language
-  * maps under `SourceWarning-Reason-<id>`, `id` being the case's name. Other reasons are shown as stated.
+  * maps under `SourceWarning-Reason<id>`, `id` being the case's name. Other reasons are shown as stated.
   */
 enum UnsupportedReason(val english: String) {
   case Inheritance extends UnsupportedReason("Inheritance")
