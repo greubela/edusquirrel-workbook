@@ -27,7 +27,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java without a shared form becomes an unsupported part with its reason.",
-    "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
+    "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.", "Le Java sans forme commune devient une partie non prise en charge, avec sa raison.")
 
   override def patterns: Vector[PatternInfo] = Vector(AdjustJavaUnsupported.unsupportedStatement, AdjustJavaUnsupported.unsupportedExpression)
 
@@ -36,13 +36,13 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
     val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary, elsewhere).map(overload => overload.method.origin -> overload).toMap
     val adjusted = read.program.map(Adjusting(overloads).unit)
 
-    def reported(pattern: PatternInfo, origin: Origin, english: String, german: String) =
-      AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $english", s"Nicht unterstützt: $german"), PipelineLocation.of(origin))
+    def reported(pattern: PatternInfo, origin: Origin, english: String, german: String, french: String) =
+      AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $english", s"Nicht unterstützt: $german", s"Non pris en charge : $french"), PipelineLocation.of(origin))
 
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, node.reason, node.reason))(
-        overload => reported(unsupportedStatement, node.origin, overload.english, overload.german))
-      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason, node.reason)
+      case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, node.reason, node.reason, node.reason))(
+        overload => reported(unsupportedStatement, node.origin, overload.english, overload.german, overload.french))
+      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason, node.reason, node.reason)
     })
   }
 
@@ -132,8 +132,8 @@ private[conversion] object AdjustJavaUnsupported extends AdjustJavaUnsupported(S
     */
   val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement", relevant = true,
     "A declaration or statement without a shared form becomes an unsupported part.",
-    "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.")
+    "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une déclaration ou instruction sans forme commune devient une partie non prise en charge.")
   val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression", relevant = true,
-    "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.")
+    "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une expression sans forme commune devient une partie non prise en charge.")
 
 }

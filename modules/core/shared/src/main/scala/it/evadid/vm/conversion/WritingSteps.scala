@@ -28,8 +28,8 @@ private[conversion] object WritingSteps {
         case "" if language == AppLanguage.Python => emptyPythonModule
         case text => text
       })
-      case None => Pipeline.syncFromFunction(PipelineStepInfo("text-module", PipelineLayer.Writing, "Write a text module", "Ein Textmodul schreiben"))(_ =>
-        StepResult.Failed(PipelineDiagnostic(PipelineMessage(s"$language has no text module.", s"$language hat kein Textmodul."))))
+      case None => Pipeline.syncFromFunction(PipelineStepInfo("text-module", PipelineLayer.Writing, "Write a text module", "Ein Textmodul schreiben", "Écrire un module texte"))(_ =>
+        StepResult.Failed(PipelineDiagnostic(PipelineMessage(s"$language has no text module.", s"$language hat kein Textmodul.", s"$language n’a pas de module texte."))))
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */
@@ -38,13 +38,13 @@ private[conversion] object WritingSteps {
 
   /** One statement or value as Java ([[BeToJava.fragment]]). */
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[BeExpression, String] =
-    step("be-to-java-fragment", PipelineLayer.Writing, "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
+    step("be-to-java-fragment", PipelineLayer.Writing, "Write Java", "Java schreiben", "Écrire en Java")(BeToJava.fragment(_, humanLanguage))
 
   /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
   val pythonForExecution: SyncPipeline[BeExpression, String] =
-    step("be-to-python-script", PipelineLayer.Writing, "Write Python to run", "Python zum Ausführen schreiben")(BeToPython.script(_, English))
+    step("be-to-python-script", PipelineLayer.Writing, "Write Python to run", "Python zum Ausführen schreiben", "Écrire en Python pour l’exécution")(BeToPython.script(_, English))
 
   /** One statement or value as Python ([[BeToPython.fragment]]); `withoutUnparsable` leaves unparsable source out. */
   def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[BeExpression, String] =
-    step("be-to-python-fragment", PipelineLayer.Writing, "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage, withoutUnparsable))
+    step("be-to-python-fragment", PipelineLayer.Writing, "Write Python", "Python schreiben", "Écrire en Python")(BeToPython.fragment(_, humanLanguage, withoutUnparsable))
 }

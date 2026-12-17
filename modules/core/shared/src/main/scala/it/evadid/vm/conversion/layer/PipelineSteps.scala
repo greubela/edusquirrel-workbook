@@ -9,8 +9,8 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, SameTypePattern}
   */
 private[conversion] object PipelineSteps {
   /** A function of `layer` that always succeeds, as a step. */
-  def step[I, O](id: String, layer: PipelineLayer, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
-    Pipeline.syncFromFunction(PipelineStepInfo(id, layer, english, german))(input => StepResult.Succeeded(function(input)))
+  def step[I, O](id: String, layer: PipelineLayer, english: String, german: String, french: String)(function: I => O): SyncPipeline[I, O] =
+    Pipeline.syncFromFunction(PipelineStepInfo(id, layer, english, german, french))(input => StepResult.Succeeded(function(input)))
 
   /** The step info of a pattern applied in `layer`. */
   private def patternInfo(pattern: PatternInfo, layer: PipelineLayer): PipelineStepInfo =

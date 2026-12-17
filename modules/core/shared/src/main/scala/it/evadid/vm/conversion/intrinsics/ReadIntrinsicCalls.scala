@@ -22,7 +22,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
     s"$language's spellings of built-in and library calls become their shared meaning.",
-    s"Die $language-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.")
+    s"Die $language-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.", s"Les écritures $language des appels intégrés et de bibliothèque prennent leur signification commune.")
 
   override def matchesPattern(ast: NeutralProgram): Boolean = replaced(ast) != ast
 

@@ -46,12 +46,12 @@ private[vm] object AdjustSnapUnsupported {
     val blocks = SnapUnsupported.selectors(input.project, input.document).toVector
     val reasons = if blocks.isEmpty then SnapUnsupported.reasons(input.project, input.meta) else Vector.empty
 
-    def notSupported(reason: String) = PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason")
+    def notSupported(reason: String) = PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason", s"Non pris en charge : $reason")
 
     val (failure, reported) =
       if blocks.nonEmpty then (PipelineMessage(s"Unsupported Snap blocks: ${blocks.mkString(", ")}",
-        s"Nicht unterstützte Snap-Blöcke: ${blocks.mkString(", ")}"),
-        blocks.map(block => PipelineMessage(s"Unsupported Snap block: $block", s"Nicht unterstützter Snap-Block: $block")))
+        s"Nicht unterstützte Snap-Blöcke: ${blocks.mkString(", ")}", s"Blocs Snap non pris en charge : ${blocks.mkString(", ")}"),
+        blocks.map(block => PipelineMessage(s"Unsupported Snap block: $block", s"Nicht unterstützter Snap-Block: $block", s"Bloc Snap non pris en charge : $block")))
       else (notSupported(reasons.mkString(" ")), reasons.map(notSupported))
     if reported.isEmpty then StepResult.Succeeded(input.withProject(input.project))
     else StepResult.Failed(PipelineDiagnostic(failure, conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))),

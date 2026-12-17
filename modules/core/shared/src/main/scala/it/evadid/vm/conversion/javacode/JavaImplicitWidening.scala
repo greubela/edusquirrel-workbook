@@ -32,7 +32,7 @@ private[conversion] object JavaImplicitWidening {
   /** Relevant: written back, `double x = (double) n` reads `double x = n`. */
   val castDropped: PatternInfo = PatternInfo("java-widening-cast-left-out", relevant = true,
     "Java widens a whole number to a decimal by itself in a double variable or result: double x = (double) n is written back as double x = n.",
-    "Java macht eine ganze Zahl in einer double-Variable oder einem double-Ergebnis selbst zur Dezimalzahl: double x = (double) n wird als double x = n zurückgeschrieben.")
+    "Java macht eine ganze Zahl in einer double-Variable oder einem double-Ergebnis selbst zur Dezimalzahl: double x = (double) n wird als double x = n zurückgeschrieben.", "Java convertit de lui-même un nombre entier en décimal dans une variable ou un résultat double : double x = (double) n est réécrit en double x = n.")
 
   /** Whether `value`, put where a `wanted` value is taken, converts a whole number to a decimal explicitly and is
     * written back without the conversion ([[widened]]).

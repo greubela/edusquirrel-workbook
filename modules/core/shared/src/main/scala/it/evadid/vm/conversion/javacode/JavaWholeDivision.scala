@@ -46,5 +46,5 @@ private[conversion] object JavaWholeDivision {
   /** Relevant: written back, `(double) n / 2` reads `n / 2.0`. */
   val spelledOtherwise: PatternInfo = PatternInfo("java-whole-division-written-otherwise", relevant = true,
     "Java writes the true division of two whole numbers as 7.0 / n, n / 2.0 or (double) n / m: (double) n / 2 is written back as n / 2.0.",
-    "Java schreibt die echte Division zweier ganzer Zahlen als 7.0 / n, n / 2.0 oder (double) n / m: (double) n / 2 wird als n / 2.0 zurückgeschrieben.")
+    "Java schreibt die echte Division zweier ganzer Zahlen als 7.0 / n, n / 2.0 oder (double) n / m: (double) n / 2 wird als n / 2.0 zurückgeschrieben.", "Java écrit la vraie division de deux nombres entiers sous la forme 7.0 / n, n / 2.0 ou (double) n / m : (double) n / 2 est réécrit en n / 2.0.")
 }

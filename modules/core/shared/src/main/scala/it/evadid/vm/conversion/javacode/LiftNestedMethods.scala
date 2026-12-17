@@ -42,7 +42,7 @@ private[conversion] object LiftNestedMethods {
   /** Relevant: written back, the nested method stands as a method of its own under its new name. */
   val info: PatternInfo = PatternInfo("java-lift-nested-methods", relevant = true,
     "A method declared inside a method becomes a method of its own, named after both (outer_inner), before the outer method.",
-    "Eine Methode, die in einer Methode deklariert ist, wird eine eigene Methode mit beiden Namen (außen_innen) vor der äußeren Methode.")
+    "Eine Methode, die in einer Methode deklariert ist, wird eine eigene Methode mit beiden Namen (außen_innen) vor der äußeren Methode.", "Une méthode déclarée dans une méthode devient une méthode à part entière, nommée d’après les deux (outer_inner), placée avant la méthode extérieure.")
 
   private def origin(of: Origin): Origin = of.replacedBy(info.id)
 

@@ -26,7 +26,7 @@ private[conversion] object SnapWritingPatterns {
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
       "Snap shows a comment on the block after it: comments without one are not converted.",
-      "Snap zeigt einen Kommentar am Block nach ihm: Kommentare ohne einen solchen werden nicht übernommen.")
+      "Snap zeigt einen Kommentar am Block nach ihm: Kommentare ohne einen solchen werden nicht übernommen.", "Snap affiche un commentaire sur le bloc qui le suit : les commentaires sans bloc ne sont pas convertis.")
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
       val entryCall = expression match {
@@ -56,7 +56,7 @@ private[conversion] object SnapWritingPatterns {
         val text = comment.commentStr.getInLanguage(humanLanguage).trim
         val shown = if text.length > 40 then text.take(39) + "…" else text
         PipelineMessage(s"Snap shows a comment on the block after it: the comment \"$shown\" has none and is not converted.",
-          s"Snap zeigt einen Kommentar am Block nach ihm: Der Kommentar „$shown“ hat keinen und wird nicht übernommen.")
+          s"Snap zeigt einen Kommentar am Block nach ihm: Der Kommentar „$shown“ hat keinen und wird nicht übernommen.", s"Snap affiche un commentaire sur le bloc qui le suit : le commentaire \"$shown\" n’en a pas et n’est pas converti.")
       })
     }
   }
@@ -73,7 +73,7 @@ private[conversion] object SnapWritingPatterns {
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
       "Snap's project variables always hold a value: program variables declared without one start with their type's default value.",
-      "Snaps Projektvariablen haben immer einen Wert: Programmvariablen, die ohne einen deklariert sind, beginnen mit dem Standardwert ihres Typs.")
+      "Snaps Projektvariablen haben immer einen Wert: Programmvariablen, die ohne einen deklariert sind, beginnen mit dem Standardwert ihres Typs.", "Les variables de projet de Snap ont toujours une valeur : les variables du programme déclarées sans valeur commencent avec la valeur par défaut de leur type.")
 
     /** The types whose default value Snap shows; a variable of another type stays as it is. */
     private val valued = Set[BeDataType](BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean, BeDataType.String)
@@ -124,7 +124,7 @@ private[conversion] object SnapWritingPatterns {
           case other => other.toString
         }
         PipelineMessage(s"Snap's project variables always hold a value: $name starts with $value.",
-          s"Snaps Projektvariablen haben immer einen Wert: $name beginnt mit $value.")
+          s"Snaps Projektvariablen haben immer einen Wert: $name beginnt mit $value.", s"Les variables de projet de Snap ont toujours une valeur : $name commence avec $value.")
       })
     }
   }

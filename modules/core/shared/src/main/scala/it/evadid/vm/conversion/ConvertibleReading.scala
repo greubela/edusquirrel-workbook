@@ -32,16 +32,16 @@ final case class ConvertedState(state: ProgrammingState, added: Set[BeDependency
 private[conversion] object ConvertibleReading {
   type Input = (ConvertibleToProgrammingState, ProgrammingLanguage, Set[BeDependency])
 
-  private val rawInfo = PipelineStepInfo("convertible-raw-text", PipelineLayer.Raw, "Read the text's modules", "Die Module des Texts lesen")
+  private val rawInfo = PipelineStepInfo("convertible-raw-text", PipelineLayer.Raw, "Read the text's modules", "Die Module des Texts lesen", "Lire les modules du texte")
   private val legacyInfo = PipelineStepInfo("convertible-gdp-deployed", PipelineLayer.Raw,
-    "Read an answer of the version deployed for the GdP course", "Eine Antwort der für den GdP-Kurs eingesetzten Version lesen")
+    "Read an answer of the version deployed for the GdP course", "Eine Antwort der für den GdP-Kurs eingesetzten Version lesen", "Lire une réponse de la version déployée pour le cours GdP")
   private val editorInfo = PipelineStepInfo("convertible-editor-commit", PipelineLayer.Raw,
-    "Commit the editor's drafts", "Die Entwürfe des Editors übernehmen")
+    "Commit the editor's drafts", "Die Entwürfe des Editors übernehmen", "Valider les brouillons de l’éditeur")
   private val dependenciesInfo = PipelineStepInfo("convertible-dependencies", PipelineLayer.BeExpression,
-    "Find the dependencies the program yields", "Die Abhängigkeiten des Programms finden")
+    "Find the dependencies the program yields", "Die Abhängigkeiten des Programms finden", "Trouver les dépendances du programme")
 
-  private def failed(english: String, german: String): PipelineResult.Failed =
-    PipelineResult.Failed(rawInfo, PipelineDiagnostic(PipelineMessage(english, german)))
+  private def failed(english: String, german: String, french: String): PipelineResult.Failed =
+    PipelineResult.Failed(rawInfo, PipelineDiagnostic(PipelineMessage(english, german, french)))
 
   /** The kinds converter 1 reads as a program's only module; loose Java statements (`.jsh`) stay as written. */
   private val singlyRead: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule)
@@ -62,12 +62,12 @@ private[conversion] object ConvertibleReading {
     raw.modules match {
       case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
         ProgrammingState.serializer.tryDeserialize(module.text) match {
-          case Left(error) => failed(s"The Eva program cannot be read: ${error.msg}", s"Das Eva-Programm lässt sich nicht lesen: ${error.msg}")
-          case Right(_: PseudoProgrammingState) => failed("The Eva program holds no state.", "Das Eva-Programm enthält keinen Zustand.")
+          case Left(error) => failed(s"The Eva program cannot be read: ${error.msg}", s"Das Eva-Programm lässt sich nicht lesen: ${error.msg}", s"Le programme Eva ne peut pas être lu : ${error.msg}")
+          case Right(_: PseudoProgrammingState) => failed("The Eva program holds no state.", "Das Eva-Programm enthält keinen Zustand.", "Le programme Eva ne contient aucun état.")
           case Right(state) => PipelineResult.Succeeded(state.updateDependencies(_ ++ libraries))
         }
       case modules if modules.exists(_.format.kind == SourceKind.EvaExpression) =>
-        failed("An Eva program (.evacode) is read on its own.", "Ein Eva-Programm (.evacode) wird nur allein gelesen.")
+        failed("An Eva program (.evacode) is read on its own.", "Ein Eva-Programm (.evacode) wird nur allein gelesen.", "Un programme Eva (.evacode) est lu seul.")
       case Vector(module) if module.format.kind != SourceKind.JavaStatements =>
         ProgrammingStateConverter.readState(module.text, module.format.kind.language, libraries)
       case modules if modules.size > 1 && modules.exists(blank) =>
@@ -80,11 +80,11 @@ private[conversion] object ConvertibleReading {
             case failure: PipelineResult.Failed => failure
             case _ => PipelineResult.Succeeded(state)
           }
-        } else RawProgram.fromModules(read, libraries ++ held).fold[PipelineResult[ProgrammingState]](failed("The text holds no program.", "Der Text enthält kein Programm.")) { program =>
+        } else RawProgram.fromModules(read, libraries ++ held).fold[PipelineResult[ProgrammingState]](failed("The text holds no program.", "Der Text enthält kein Programm.", "Le texte ne contient aucun programme.")) { program =>
           Pipelines.rawToBe(program).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
             Vector(PipelineDiagnostic(PipelineMessage(
               "Snap projects among modules are read to the shared tree.",
-              "Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
+              "Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen.", "Les projets Snap parmi les modules sont lus dans l’arbre commun."))))))
         }
       }
     }
@@ -123,7 +123,7 @@ private[conversion] object ConvertibleReading {
       case LegacySource.Tree(expression) => PipelineResult.Succeeded(ProgrammingStateBeExpression.of(expression, dependencies))
     }).afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(PipelineDiagnostic(PipelineMessage(
       "The answer was saved by an earlier version; it is stored in the current format, its program text is kept.",
-      "Die Antwort wurde von einer früheren Version gespeichert; sie wird im aktuellen Format gespeichert, ihr Programmtext bleibt erhalten."))))))
+      "Die Antwort wurde von einer früheren Version gespeichert; sie wird im aktuellen Format gespeichert, ihr Programmtext bleibt erhalten.", "La réponse a été enregistrée par une version antérieure ; elle est enregistrée au format actuel, son texte de programme est conservé."))))))
 
   /** An editor's state: its drafts committed as a forced commit commits them ([[ProgramCommits.forced]]); what reading
     * them rewrites is reported, drafts that cannot commit are dropped with a warning.
@@ -136,7 +136,7 @@ private[conversion] object ConvertibleReading {
       val dropped = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toVector.sortBy(_.label)
       val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(PipelineMessage(
         s"Changes that do not read are dropped: ${dropped.map(_.label).mkString(", ")}.",
-        s"Änderungen, die sich nicht lesen lassen, werden verworfen: ${dropped.map(_.label).mkString(", ")}."), kind = PipelineDiagnosticKind.Loss))
+        s"Änderungen, die sich nicht lesen lassen, werden verworfen: ${dropped.map(_.label).mkString(", ")}.", s"Les modifications illisibles sont abandonnées : ${dropped.map(_.label).mkString(", ")}."), kind = PipelineDiagnosticKind.Loss))
       // The focused module is written back among the others.
       PipelineResult.of(editorInfo, StepResult.Succeeded(editor.committed(commit).fullProgram.updateDependencies(_ => dependencies), rewritten ++ lost))
   }

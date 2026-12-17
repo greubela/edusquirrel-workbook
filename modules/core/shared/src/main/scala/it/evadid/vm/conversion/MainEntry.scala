@@ -26,7 +26,7 @@ final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSp
 }
 
 object MainEntry {
-  private val info = PipelineStepInfo("main-entries", PipelineLayer.Normalized, "Find the main methods", "Die main-Methoden finden")
+  private val info = PipelineStepInfo("main-entries", PipelineLayer.Normalized, "Find the main methods", "Die main-Methoden finden", "Trouver les méthodes main")
 
   /** The main methods of a program of Java or of Python modules, in the order the program has them; a run starts at the
     * first one.
@@ -68,7 +68,7 @@ object MainEntry {
   }.cached(Some(32))
 
   private val startInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
-    "Bei der gewählten main-Methode starten")
+    "Bei der gewählten main-Methode starten", "Démarrer à la méthode main choisie")
 
   /** A state of Java or Python modules as the shared tree ([[StateConversion.reading]]) started at its main method
     * `main` ([[step]]) instead of its first one ([[EntryFunction.startingAt]]); fails for a main the program does not
@@ -82,7 +82,7 @@ object MainEntry {
         val (state, main) = input
         Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
           Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-            s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
+            s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}.", s"Le programme n’a pas de méthode main ${main.label}."))))(StepResult.Succeeded(_))))(index =>
           StateConversion.reading(state).map(_.program).map(program => program.expression match {
             case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),
               JavaToNeutral.firstStartNames.map(BeEntityName.fromCodeString)))

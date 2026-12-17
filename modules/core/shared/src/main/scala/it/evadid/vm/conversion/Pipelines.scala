@@ -41,7 +41,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
   * one step ([[bind]]).
   */
 private[conversion] object Pipelines {
-  private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
+  private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden", "Lier le programme à l’arbre commun")
 
   /** A read text and the declarations its syntax tree holds, which the class diagram steps draw. */
   final case class Declared(source: String, declarations: ProgramDeclarations)
@@ -83,7 +83,7 @@ private[conversion] object Pipelines {
       * compare them.
       */
     val comparable: SyncPipeline[Vector[TextBasedProgramModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, s"Compare $name",
-      s"$name vergleichen")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
+      s"$name vergleichen", s"Comparer $name")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
 
     /** Layer 1: modules as written, the frontend's parse step (each module's tree is kept per text). */
     val parsed: SyncPipeline[Vector[TextBasedProgramModule], ParsedProgram] = frontend.parse.map(asParsed)
@@ -92,7 +92,7 @@ private[conversion] object Pipelines {
       * show; kept per text.
       */
     val declarations: SyncPipeline[SourceProgram[frontend.Node[Parsed]], Declared] = step(s"$id-declarations", PipelineLayer.Parsed,
-      s"Read the $name declarations", s"$name-Deklarationen lesen") { (read: SourceProgram[frontend.Node[Parsed]]) =>
+      s"Read the $name declarations", s"$name-Deklarationen lesen", s"Lire les déclarations $name") { (read: SourceProgram[frontend.Node[Parsed]]) =>
       val tree = read.program.children.head
       Declared(read.textOf(tree), Declarations.of(read.textOf(tree), tree))
     }.cachedBy(_.texts, Some(64))
@@ -102,7 +102,7 @@ private[conversion] object Pipelines {
       */
     val sourceView: SyncPipeline[String, SourceView] = {
       val viewing = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed, s"View the $name text as written",
-        s"Den $name-Text wie geschrieben ansehen")((read: SourceProgram[frontend.Node[Parsed]]) =>
+        s"Den $name-Text wie geschrieben ansehen", s"Afficher le texte $name tel qu’il est écrit")((read: SourceProgram[frontend.Node[Parsed]]) =>
         SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
       new SyncPipeline[String, SourceView] {
         override val steps: Vector[PipelineStepInfo] = viewing.steps ++ declarations.steps
@@ -135,7 +135,7 @@ private[conversion] object Pipelines {
     val scopes: Scopes[frontend.Node[Parsed]] = summon[Scopes[frontend.Node[Parsed]]]
 
     private val scopeInfo = PipelineStepInfo(s"$id-scope", PipelineLayer.Parsed, s"Find the $name locals in scope",
-      s"Die $name-Variablen im Gültigkeitsbereich finden")
+      s"Die $name-Variablen im Gültigkeitsbereich finden", s"Trouver les variables locales $name visibles")
 
     /** The locals in scope at an offset of a text as written, innermost last, with their declared types
       * ([[Scopes.locals]]), from the text's Parsed layer.
@@ -152,7 +152,7 @@ private[conversion] object Pipelines {
       }
     }
 
-    private val formatInfo = PipelineStepInfo(s"$id-format", PipelineLayer.Raw, s"Format $name", s"$name formatieren")
+    private val formatInfo = PipelineStepInfo(s"$id-format", PipelineLayer.Raw, s"Format $name", s"$name formatieren", s"Formater $name")
 
     /** A module's text with only the whitespace between its tokens laid out in the language's style
       * ([[TextFrontend.laidOut]]): within the definition at a path ([[definitionPaths]]), whose first line stays where it
@@ -168,7 +168,7 @@ private[conversion] object Pipelines {
 
         def read(text: String) = frontend.parse(Vector(module.copy(text = text)))
 
-        def failed(english: String, german: String) = PipelineResult.Failed(formatInfo, PipelineDiagnostic(PipelineMessage(english, german)))
+        def failed(english: String, german: String, french: String) = PipelineResult.Failed(formatInfo, PipelineDiagnostic(PipelineMessage(english, german, french)))
 
         def same(before: SourceProgram[frontend.Node[Parsed]], after: SourceProgram[frontend.Node[Parsed]], text: String) =
           SourceLayout.sameTokens(SourceLayout.Tokens(module.text, frontend.tokens(module.text)), SourceLayout.Tokens(text, frontend.tokens(text))) &&
@@ -180,20 +180,20 @@ private[conversion] object Pipelines {
             case node: UnparsableAstElement => within.forall(span => node.span.start < span.end && span.start < node.span.end)
             case _ => false
           }
-          if unreadable then failed("Only readable code can be formatted.", "Nur lesbarer Code kann formatiert werden.")
+          if unreadable then failed("Only readable code can be formatted.", "Nur lesbarer Code kann formatiert werden.", "Seul du code lisible peut être formaté.")
           else frontend.laidOut(module.text, tree, within).fold(failed("The indentation cannot be read as blocks.",
-            "Die Einrückung lässt sich nicht als Blöcke lesen.")) { text =>
+            "Die Einrückung lässt sich nicht als Blöcke lesen.", "L’indentation ne peut pas être lue comme des blocs.")) { text =>
             Pipeline.continue(read(text))(after =>
               if same(before, after, text) then PipelineResult.Succeeded(text)
               else failed("Formatting would change the program, so it is left as written.",
-                "Das Formatieren würde das Programm ändern, daher bleibt es, wie es ist."))
+                "Das Formatieren würde das Programm ändern, daher bleibt es, wie es ist.", "Le formatage modifierait le programme, il reste donc tel qu’il est écrit."))
           }
         }
 
         if at.isProgram then laidOut(None)
         else Pipeline.continue(definitionPaths(Vector(module)))(found =>
           found.get(module.id).flatMap(_._2.find(_.path == at)).fold(failed("The module has no such definition.",
-            "Das Modul hat keine solche Definition."))(defined => laidOut(Some(defined.span))))
+            "Das Modul hat keine solche Definition.", "Le module n’a pas de telle définition."))(defined => laidOut(Some(defined.span))))
       }
     }.cached(Some(32))
   }
@@ -218,7 +218,7 @@ private[conversion] object Pipelines {
   def textReading(language: ProgrammingLanguage): Option[TextReading[?, ?]] = textReadings.find(_.frontend.language == language)
 
   private val completionInfo = PipelineStepInfo("member-completion", PipelineLayer.Parsed, "List the names that can be written at the cursor",
-    "Die Namen auflisten, die an der Schreibmarke geschrieben werden können")
+    "Die Namen auflisten, die an der Schreibmarke geschrieben werden können", "Lister les noms qui peuvent être écrits au curseur")
 
   /** The names that can be written at an offset of a module of a text-based state, read as written
     * ([[MemberCompletion]]): after a receiver and a dot its members, elsewhere the names in scope and the language's
@@ -239,7 +239,7 @@ private[conversion] object Pipelines {
 
         state.modules.find(_.id == id).flatMap(module => textReading(module.format.kind.language).map(module -> _)) match {
           case None => PipelineResult.Failed(completionInfo, PipelineDiagnostic(PipelineMessage("The program has no such text module.",
-            "Das Programm hat kein solches Textmodul.")))
+            "Das Programm hat kein solches Textmodul.", "Le programme n’a pas de tel module texte.")))
           case Some((module, reading)) =>
             val at = offset.max(0).min(module.text.length)
             val before = module.text.substring(0, at)
@@ -283,7 +283,7 @@ private[conversion] object Pipelines {
     * libraries the program calls ([[ReadProgram.calledLibraries]]).
     */
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
-    case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
+    case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.", "Le programme n’a pas de modules.")))
     case parts =>
       val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
         read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
@@ -297,7 +297,7 @@ private[conversion] object Pipelines {
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
         program.patternReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
           s"The program calls $name, which neither it nor its libraries define: the call is kept as written.",
-          s"Das Programm ruft $name auf, das weder es selbst noch seine Bibliotheken definieren: Der Aufruf bleibt, wie er geschrieben ist."))))
+          s"Das Programm ruft $name auf, das weder es selbst noch seine Bibliotheken definieren: Der Aufruf bleibt, wie er geschrieben ist.", s"Le programme appelle $name, que ni lui ni ses bibliothèques ne définissent : l’appel reste tel qu’il est écrit."))))
   })
 
   /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after
@@ -356,7 +356,7 @@ private[conversion] object Pipelines {
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[TextBasedProgramModule], NeutralProgram])] =
     textReadings.map(reading => reading.frontend -> reading.toNeutral) :+ (SnapFrontend -> SnapFrontend.fromModules.andThen(snapFromParsed))
 
-  private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen")
+  private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen", "Fusionner les modules")
 
   /** Layer 4: a program's modules, each language's modules read by its frontend (module-local steps kept per module,
     * the language's whole-program stage after them), merged into one neutral program, the languages in the order they first
@@ -371,7 +371,7 @@ private[conversion] object Pipelines {
       groups.get(-1) match {
         case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(PipelineMessage(
           s"No reader reads ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")} modules.",
-          s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
+          s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.", s"Aucun lecteur ne lit les modules ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
@@ -396,13 +396,13 @@ private[conversion] object Pipelines {
     */
   val rawToBe: SyncPipeline[RawProgram, ReadProgram] = recordingPatterns(rawToNeutral.andThen(bound)).cached(Some(32))
 
-  private val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
+  private val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen", "Prendre les modules texte")
 
   /** The reading of a program in one text language with its modules, or why it is not one. */
   private def textModules(raw: RawProgram): StepResult[(TextReading[?, ?], Vector[TextBasedProgramModule])] =
     textReadings.find(reading => raw.modules.nonEmpty && raw.modules.forall(module => reading.frontend.kinds(module.format.kind)))
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
-        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene."))))(reading => StepResult.Succeeded(reading -> raw.modules))
+        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.", "Seuls les programmes de modules Java ou Python d’un même langage ont une couche texte."))))(reading => StepResult.Succeeded(reading -> raw.modules))
 
   /** A program of one text language read by its reading's `route` ([[textModules]] picks the reading), listing every
     * reading's steps.

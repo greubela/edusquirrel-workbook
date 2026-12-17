@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, French, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
@@ -111,7 +111,7 @@ case class ProgramDataTestGrader(
     recorded.unrunnable match {
       case Some(problem) =>
         (GradingStatus.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
-          s"The program cannot be run yet: $problem")))
+          s"The program cannot be run yet: $problem", s"Le programme ne peut pas encore être exécuté : $problem")))
       case None => recorded.status match {
         case TurtleExecutionStatus.Completed =>
           expectations.iterator.flatMap(check(recorded, _)).nextOption() match {
@@ -119,11 +119,11 @@ case class ProgramDataTestGrader(
             case None => (GradingStatus.Correct, None)
           }
         case TurtleExecutionStatus.Failed(problem) =>
-          (GradingStatus.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem")))
+          (GradingStatus.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem", s"L’exécution du programme a échoué : $problem")))
         case TurtleExecutionStatus.LimitExceeded =>
           (GradingStatus.Incorrect, Some(text(
             "Das Programm wurde nach zu vielen Schritten angehalten. Gibt es eine Endlosschleife oder eine Rekursion ohne Abbruch?",
-            "The program was stopped after too many steps. Is there an endless loop or a recursion without a base case?")))
+            "The program was stopped after too many steps. Is there an endless loop or a recursion without a base case?", "Le programme a été arrêté après trop d’étapes. Y a-t-il une boucle infinie ou une récursion sans cas de base ?")))
         case TurtleExecutionStatus.Cancelled => (GradingStatus.NotFinished, None)
       }
     }
@@ -145,32 +145,34 @@ case class ProgramDataTestGrader(
     expectation match {
       case ListEquals(values) => Option.when(after != values.toVector)(text(
         s"Erwartet war die Liste ${list(values)}, am Ende war sie ${list(after)}.",
-        s"The list should be ${list(values)}, but ended as ${list(after)}."))
+        s"The list should be ${list(values)}, but ended as ${list(after)}.", s"La liste devrait être ${list(values)}, mais elle est devenue ${list(after)}."))
       case SudokuSolved => Option.when(after.size != 81 || !sudoku(after).solves(sudoku(initial)))(text(
         if sudoku(after).isComplete then "Alle Felder sind gefüllt, aber eine Zeile, Spalte oder ein 3×3-Block enthält eine Zahl doppelt, oder eine vorgegebene Zahl wurde geändert."
         else s"Am Ende sind noch ${after.count(_ == 0)} Felder leer.",
         if sudoku(after).isComplete then "Every cell is filled, but a row, column or 3×3 block repeats a number, or a given number changed."
-        else s"${after.count(_ == 0)} cells are still empty at the end."))
+        else s"${after.count(_ == 0)} cells are still empty at the end.",
+        if sudoku(after).isComplete then "Toutes les cases sont remplies, mais une ligne, une colonne ou un bloc 3×3 contient un nombre en double, ou un nombre donné a été modifié."
+        else s"Il reste ${after.count(_ == 0)} cases vides à la fin."))
       case SudokuUnchanged => Option.when(after != initial.toVector)(text(
         "Für dieses unlösbare Sudoku müssen am Ende alle eingetragenen Zahlen wieder entfernt sein.",
-        "For this unsolvable sudoku, every number you placed must be removed again at the end."))
+        "For this unsolvable sudoku, every number you placed must be removed again at the end.", "Pour ce sudoku insoluble, chaque nombre que tu as placé doit être retiré à la fin."))
       case Returns(value) => Option.when(run.returnValue.map(_ != 0.0) != Some(value))(text(
         s"Erwartet war der Rückgabewert $value, erhalten: ${run.returnValue.fold("kein Wert")(v => (v != 0.0).toString)}.",
-        s"Expected the return value $value, got ${run.returnValue.fold("no value")(v => (v != 0.0).toString)}."))
+        s"Expected the return value $value, got ${run.returnValue.fold("no value")(v => (v != 0.0).toString)}.", s"Valeur de retour attendue : $value, obtenue : ${run.returnValue.fold("aucune valeur")(v => (v != 0.0).toString)}."))
       case UsesListOperation(operation) => Option.when(!used(operation))(text(
-        s"Nutze hier die Operation ${ProgramDataTestGrader.name(operation)}.", s"Use the operation ${ProgramDataTestGrader.name(operation)} here."))
+        s"Nutze hier die Operation ${ProgramDataTestGrader.name(operation)}.", s"Use the operation ${ProgramDataTestGrader.name(operation)} here.", s"Utilise ici l’opération ${ProgramDataTestGrader.name(operation)}."))
       case AvoidsListOperation(operation) => Option.when(used(operation))(text(
         s"Löse diese Aufgabe ohne die Operation ${ProgramDataTestGrader.name(operation)}.",
-        s"Solve this task without the operation ${ProgramDataTestGrader.name(operation)}."))
+        s"Solve this task without the operation ${ProgramDataTestGrader.name(operation)}.", s"Résous cette tâche sans l’opération ${ProgramDataTestGrader.name(operation)}."))
       case OnlyAdjacentSwaps => swaps.find(swap => (swap.first - swap.second).abs != 1).map(swap => text(
         s"Bubble Sort vertauscht nur benachbarte Werte, hier wurden die Positionen ${swap.first} und ${swap.second} vertauscht.",
-        s"Bubble sort only swaps neighbouring values, but positions ${swap.first} and ${swap.second} were swapped."))
+        s"Bubble sort only swaps neighbouring values, but positions ${swap.first} and ${swap.second} were swapped.", s"Le tri à bulles n’échange que des valeurs voisines, mais les positions ${swap.first} et ${swap.second} ont été échangées."))
       case SwapCount(count) => Option.when(swaps.size != count)(text(
         s"Bubble Sort braucht für diese Liste genau $count Vertauschungen, dein Programm hat ${swaps.size} durchgeführt.",
-        s"Bubble sort needs exactly $count swaps for this list, your program made ${swaps.size}."))
+        s"Bubble sort needs exactly $count swaps for this list, your program made ${swaps.size}.", s"Le tri à bulles a besoin d’exactement $count échanges pour cette liste, ton programme en a fait ${swaps.size}."))
       case OnlySwapChanges => commands.collectFirst { case ListCommand.Set(index, value) => (index, value) }.map((index, value) => text(
         s"Werte dürfen hier nur durch Vertauschen wandern; an Position $index wurde $value gesetzt, ohne zu tauschen.",
-        s"Values may only move by swapping here, but $value was set at position $index without a swap."))
+        s"Values may only move by swapping here, but $value was set at position $index without a swap.", s"Ici, les valeurs ne peuvent se déplacer que par échange, mais $value a été placé à la position $index sans échange."))
     }
   }
 }
@@ -180,8 +182,8 @@ object ProgramDataTestGrader {
   /** Room for a naive backtracking solver on the workbook's puzzles. */
   val defaultLimits: TurtleExecutionLimits = TurtleExecutionLimits(maxSteps = 2000000, maxCallDepth = 128, maxDataCommands = 2000000)
 
-  private def text(german: String, english: String): LanguageMap[HumanLanguage] =
-    LanguageMap.mapBasedLanguageMapWithFallback[HumanLanguage](Map(German -> german, English -> english), english)
+  private def text(german: String, english: String, french: String): LanguageMap[HumanLanguage] =
+    LanguageMap.mapBasedLanguageMapWithFallback[HumanLanguage](Map(German -> german, English -> english, French -> french), english)
 
   private def name(operation: ListOperation): String = operation match {
     case ListOperation.Get => "get"

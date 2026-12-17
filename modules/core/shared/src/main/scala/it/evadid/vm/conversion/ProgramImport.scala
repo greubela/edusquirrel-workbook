@@ -78,7 +78,7 @@ object ProgramImport {
     ProgrammingProjectFormat.forFileName(name) match {
       case None => Future.successful(Left(Unreadable.Reason(PipelineMessage(
         s"$name cannot be imported: only .java, .py, Snap .xml, .evacode, .zip and .tar.gz projects (BlueJ or downloaded) can.",
-        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode-, .zip- und .tar.gz-Projekte (BlueJ oder heruntergeladen)."))))
+        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode-, .zip- und .tar.gz-Projekte (BlueJ oder heruntergeladen).", s"$name ne peut pas être importé : seuls les projets .java, .py, Snap .xml, .evacode, .zip et .tar.gz (BlueJ ou téléchargés) peuvent l’être."))))
       case Some(format) =>
         val reading = format match {
           case _: ProgrammingProjectFormat.Archive => ProgrammingProjectFormat.BlueJ(name)
@@ -86,7 +86,7 @@ object ProgramImport {
         }
         ProgrammingStateConverter.readProject(bytes, reading).map(_.left.map {
           case ProjectError.NoProgram => Unreadable.NoProgram
-          case error => Unreadable.Reason(PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}"))
+          case error => Unreadable.Reason(PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}", s"$name ne peut pas être lu : ${error.message}"))
         })
     }
 
