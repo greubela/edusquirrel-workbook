@@ -13,7 +13,7 @@ Programs are handled in two ways, independently of the editor language:
   `ProgramAnalysis.turtle` (`completedCommands`, as graders compare them); no client component executes a program to
   draw.
 - **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`): the
-  static run (`ProgramRunFormat`, the interpreter on the BeExpression, `worker.staticRun`; a `ProgramRun` records the
+  static run (`ProgramRunFormat`, the interpreter on the BeExpression, run on the page as its limits end every run; a `ProgramRun` records the
   calls of predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), as a drawing may hold thousands, so its log holds what the program printed and its turtle commands as calls,
   `ProgramRunAnnotator.console`) and the dynamic run (`PyodideTraceFormat`, persisted as `ProgramTrace`). The static
   run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
@@ -28,9 +28,11 @@ Programs are handled in two ways, independently of the editor language:
 ## Runs
 
 A run may not end, so it is an [annotation](interaction-format.md#annotations) of the answer, one format per kind of
-run: [`ProgramRunAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
-and [`PyodideTraceAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
-(programming exercises have both, `ProgramTraceAnnotator.all`) run the program on an isolated worker (`ExecutionContextInformation.isolatedExecution(timeout)`), which
+run (programming exercises have both, `ProgramTraceAnnotator.all`):
+[`ProgramRunAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
+runs it statically on the page, where the interpreter's limits end it, and
+[`PyodideTraceAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
+runs it on an isolated worker (`ExecutionContextInformation.isolatedExecution(timeout)`), which
 Stop or the `timeout` (default two minutes, recorded as a failure) terminates — Pyodide blocks its worker, so nothing
 else can stop it.
 

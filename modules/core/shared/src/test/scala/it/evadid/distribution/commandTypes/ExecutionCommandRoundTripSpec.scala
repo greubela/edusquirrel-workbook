@@ -16,7 +16,7 @@ import it.evadid.llm.LlmConfiguration
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{ProgrammingStateConverter}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls, ProgramTrace}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
@@ -29,11 +29,6 @@ import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
-import it.evadid.vm.simulation.data.ProgramArgument
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
@@ -133,10 +128,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
-      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
-    Sample(WorkerCommands.staticRun, WorkerCommands.StaticRunRequest(pythonProgram, ProgramRunConfig(ProgramEntry.Call("sort",
-      Seq(ProgramArgument.NumberList(Seq(2, 1)))))), ProgramRun(ProgramRunConfig(), None, TurtleExecutionStatus.Failed("Error"),
-      recorded = List(ModuleCommand.System(SystemCommand.PrintToOut("ok\n")), ModuleCommand.Turtle(TurtleCommand.Forward(10.0)))))
+      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)"))))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

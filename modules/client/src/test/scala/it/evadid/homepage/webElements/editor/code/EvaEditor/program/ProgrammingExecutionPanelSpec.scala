@@ -56,7 +56,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(ProgramRun.of(request.state, request.run))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
         requests.update(_ :+ request);
         python(request, progress)

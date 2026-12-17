@@ -35,7 +35,6 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val timeouts = State(Vector.empty[FiniteDuration])
     private val client = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(ProgramRun.of(request.state, request.run))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
         requests.update(_ :+ request)
         python(request, progress.send(_))
@@ -180,7 +179,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     }
   }
 
-  test("a static run executes the shared BeExpression without Pyodide: its output and turtle calls in order, from the requested main method") {
+  test("a static run executes the shared BeExpression here, without Pyodide: its output and turtle calls in order, from the requested main method") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("a static run does not run Python")))
     val program = ProgrammingState.fromRaw(
       """class First {
@@ -221,15 +220,13 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         ProgramLogKind.Call -> "Turtle -> forward(10.5)", ProgramLogKind.Call -> "Turtle -> left(90)",
         ProgramLogKind.Call -> "Turtle -> color('red')",
         ProgramLogKind.Error -> "done\n")))
-      assert(isolated.requests.now().isEmpty)
-      assertEquals(isolated.closed.now(), 1)
+      assertEquals((isolated.requests.now(), isolated.timeouts.now()), (Vector.empty, Vector.empty), "a static run needs no worker")
       run(AnnotationRequest.RunMain(mainOf("Second")))
     }.map { failed =>
       val (status, main, _) = logged(failed)
       assert(failed.failure.exists(_.nonEmpty), "a failing run records the interpreter's reason")
       assertEquals(status, AnnotationStatus.Failed(failed.failure.get), "the console shows it as failed")
       assertEquals(main, Some(mainOf("Second")))
-      assertEquals(isolated.closed.now(), 2)
     }
   }
 }

@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -54,15 +53,10 @@ object WorkerCommands {
     def stderr: String = ProgramLogEvent.text(log, ProgramLogKind.Error)
   }
 
-  /** A static run of `state` as `run` configures it ([[it.evadid.vm.simulation.ProgramRun.of]]). */
-  case class StaticRunRequest(state: ProgrammingState, run: ProgramRunConfig) derives ReadWriter
-
   lazy val health = ExecutionCommandFactory[HealthRequest, HealthResult]("worker.health")
   lazy val parseSnapXml = ExecutionCommandFactory[ParseSnapXmlRequest, Seq[SnapScalaModel.Element]]("worker.parseSnapXml")
   /** Static analysis of a program through the shared BeExpression, off the page thread. */
   lazy val programAnalysis = ExecutionCommandFactory[ProgramAnalysisRequest, ProgramAnalysis]("worker.programAnalysis")
-  /** A run of a program by the shared interpreter, without Pyodide. */
-  lazy val staticRun = ExecutionCommandFactory[StaticRunRequest, ProgramRun]("worker.staticRun")
   /** What converting a program to other languages changes ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]),
     * off the page thread.
     */
@@ -80,5 +74,5 @@ object WorkerCommands {
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
   lazy val supportedCommands: Set[String] = Set(health.name, parseSnapXml.name, flowchart.name, programAnalysis.name,
-    conversionAnalysis.name, calculateQrCode.name, runPython.name, staticRun.name)
+    conversionAnalysis.name, calculateQrCode.name, runPython.name)
 }
