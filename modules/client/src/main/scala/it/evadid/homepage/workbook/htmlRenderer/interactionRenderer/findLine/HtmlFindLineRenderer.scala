@@ -58,7 +58,6 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
     val program = div(cls := "find-line-program",
-      p(cls := "find-line-hint", text <-- label(InteractionEditorLabel.FindLineEditor("Hint"))),
       CodeView(shown, Val(e.languages), choice, fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage,
         SnapCodeEditorConfig(), picking, Some(blockPicking)),
       p(cls := "find-line-choice", aria.live := "polite",
