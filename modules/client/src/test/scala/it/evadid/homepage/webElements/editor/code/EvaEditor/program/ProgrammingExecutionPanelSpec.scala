@@ -18,12 +18,14 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{PyodideTraceFormat, StaticTraceFormat}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{ProgramRunFormat, PyodideTraceFormat}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.history.events.AnnotationRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator, StaticTraceAnnotator}
+import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
+import it.evadid.vm.simulation.ProgramRun
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
@@ -50,11 +52,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      own: List[ProgramTraceAnnotator] = List(PyodideTraceAnnotator())) {
+      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(PyodideTraceAnnotator())) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(StaticTraceAnnotator.run(request.state, request.main))),
+      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(ProgramRun.of(request.state, request.run))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
         requests.update(_ :+ request);
         python(request, progress)
@@ -169,7 +171,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
-      assertEquals(fixture.history.completedAnnotation(StaticTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+      assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed))
       assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program), None)
       run(panel.ref).click()
       eventually(fixture.history.completedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
@@ -178,7 +180,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       static.click()
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>
-      assertEquals(fixture.history.completedAnnotation(StaticTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed),
+      assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed),
         "both kinds keep their traces of the answer")
     }.andThen(_ => close())
   }

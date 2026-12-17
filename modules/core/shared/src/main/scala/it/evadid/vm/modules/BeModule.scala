@@ -3,11 +3,13 @@ package it.evadid.vm.modules
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** One call of a predefined module's function, recorded while a program runs, in program order. */
-enum ModuleCommand {
-  case System(command: SystemCommand)
-  case Turtle(command: TurtleCommand[Double])
+enum ModuleCommand derives ReadWriter {
+  @key("System") case System(command: SystemCommand)
+  @key("Turtle") case Turtle(command: TurtleCommand[Double])
 }
 
 /**

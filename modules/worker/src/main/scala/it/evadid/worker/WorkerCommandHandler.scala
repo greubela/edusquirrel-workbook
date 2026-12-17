@@ -7,7 +7,7 @@ import it.evadid.workbook.interactions.qr.QrCode
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.workbook.interactions.programming.StaticTraceAnnotator
+import it.evadid.vm.simulation.ProgramRun
 
 /** Runs only inside worker.js; jobs never access DOM or server credentials. */
 object WorkerCommandHandler {
@@ -23,7 +23,7 @@ object WorkerCommandHandler {
     }),
     flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
     programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-    staticRun.toLocalExecutionClient((request, _) => Future(StaticTraceAnnotator.run(request.state, request.main))),
+    staticRun.toLocalExecutionClient((request, _) => Future(ProgramRun.of(request.state, request.run))),
     conversionAnalysis.toLocalExecutionClient((request, _) =>
       Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets))),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),

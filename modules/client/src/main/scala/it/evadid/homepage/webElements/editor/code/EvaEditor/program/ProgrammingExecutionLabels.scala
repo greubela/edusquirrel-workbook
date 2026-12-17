@@ -5,13 +5,13 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
     console: Signal[String],
 
-    /** Run of each kind of run ([[ProgramTraceFormat]]): statically and in Pyodide. */
+    /** Run of each kind of run ([[AnnotationFormat.programRuns]]): statically and in Pyodide. */
     runStatic: Signal[String],
     runPyodide: Signal[String],
     stop: Signal[String],
@@ -37,10 +37,8 @@ final case class ProgrammingExecutionLabels(
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
 ) {
-  def run(format: ProgramTraceFormat): Signal[String] = format match {
-    case AnnotationFormat.StaticTraceFormat => runStatic
-    case AnnotationFormat.PyodideTraceFormat => runPyodide
-  }
+  def run(format: AnnotationFormat[ProgrammingState, ?]): Signal[String] =
+    if format == AnnotationFormat.PyodideTraceFormat then runPyodide else runStatic
 }
 
 object ProgrammingExecutionLabels {

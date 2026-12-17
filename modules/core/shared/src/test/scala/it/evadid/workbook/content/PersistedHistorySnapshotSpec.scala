@@ -13,6 +13,7 @@ import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
@@ -81,13 +82,14 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
-    case _: AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
+    case AnnotationFormat.PyodideTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
-    case AnnotationFormat.ProgramRunFormat => ProgramRun(ProgramRunConfig(ProgramEntry.Call("sort", Seq(ProgramArgument.NumberList(Seq(2, 1))))).key,
+    case AnnotationFormat.ProgramRunFormat => ProgramRun(ProgramRunConfig(ProgramEntry.Call("sort", Seq(ProgramArgument.NumberList(Seq(2, 1))))),
       None, TurtleExecutionStatus.Completed, Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
-      Map(BeCallableReference.turtle("forward") -> 1), List(TurtleCommand.Forward(100)))
+      Map(BeCallableReference.turtle("forward") -> 1), List(ModuleCommand.System(SystemCommand.PrintToOut("Output\n")),
+        ModuleCommand.Turtle(TurtleCommand.Forward(100))))
   }
 
   test("published formats are covered") {
