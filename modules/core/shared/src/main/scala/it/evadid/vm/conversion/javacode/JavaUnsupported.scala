@@ -114,10 +114,10 @@ private[conversion] object JavaUnsupported {
   }
 
   /** A method without a shared form for overloading another of its class or global script with as many parameters, or
-    * a constructor overloading another, with the reason in English and German: the shared form tells functions of one
+    * a constructor overloading another, with the reason in English, German and French: the shared form tells functions of one
     * name apart by their number of parameters, and a class has one constructor, as in Python.
     */
-  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, german: String)
+  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, german: String, french: String)
 
   /** The methods of a program's classes (library classes excepted), its loose code and its global scripts that overload
     * another with as many parameters, and the constructors that overload another. A global script's start ([[MoveMainMethodsToGlobalCode.startOf]]) is no function,
@@ -158,8 +158,8 @@ private[conversion] object JavaUnsupported {
   private def overloaded(method: JavaMethodDef[?]): Overload =
     if method.isConstructor then Overload(method,
       s"The constructor ${signature(method)} is overloaded; a class of the shared form has one constructor, as in Python.",
-      s"Der Konstruktor ${signature(method)} ist überladen; eine Klasse der gemeinsamen Form hat einen Konstruktor, wie in Python.")
+      s"Der Konstruktor ${signature(method)} ist überladen; eine Klasse der gemeinsamen Form hat einen Konstruktor, wie in Python.", s"Le constructeur ${signature(method)} est surchargé ; une classe de la forme commune a un seul constructeur, comme en Python.")
     else Overload(method,
       s"The method ${signature(method)} has an overload with as many parameters; the shared form tells overloads apart by their number of parameters alone.",
-      s"Die Methode ${signature(method)} hat eine Überladung mit ebenso vielen Parametern; die gemeinsame Form unterscheidet Überladungen allein an der Zahl ihrer Parameter.")
+      s"Die Methode ${signature(method)} hat eine Überladung mit ebenso vielen Parametern; die gemeinsame Form unterscheidet Überladungen allein an der Zahl ihrer Parameter.", s"La méthode ${signature(method)} a une surcharge avec autant de paramètres ; la forme commune ne distingue les surcharges que par leur nombre de paramètres.")
 }

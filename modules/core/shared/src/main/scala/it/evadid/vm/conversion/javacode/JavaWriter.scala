@@ -13,7 +13,7 @@ import scala.collection.immutable.VectorMap
 private[conversion] sealed abstract class JavaKindWriter(override val kind: SourceKind) extends LanguageWriter {
   override val splittable: Boolean = true
   /** One step for both kinds: they write the same Java. */
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben", "Écrire en Java")
 
   override private[conversion] val patterns: Vector[WritingPattern] = JavaWritingPatterns.all
 

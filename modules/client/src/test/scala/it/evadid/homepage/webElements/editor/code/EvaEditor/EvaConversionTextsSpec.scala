@@ -22,7 +22,7 @@ class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",
     "Der Wechsel ändert:", "Beim Ausführen wird umgewandelt:")
 
-  private val whileElse = PipelineMessage("Not supported: while-else", "Nicht unterstützt: while-else")
+  private val whileElse = PipelineMessage("Not supported: while-else", "Nicht unterstützt: while-else", "Non pris en charge : while-else")
 
   test("a failure reads as the localized cause, its line and the converter's message in the page language") {
     assertEquals(german.describe(EvaConversionFailure(ProgrammingConversionError(ProgrammingConversionKind.Unparsable, Some(3)),

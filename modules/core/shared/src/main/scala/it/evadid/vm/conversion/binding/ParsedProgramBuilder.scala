@@ -708,7 +708,7 @@ private[conversion] object ParsedProgramBuilder {
     */
   val sameTypeConversion: PatternInfo = PatternInfo("conversion-to-own-type-left-out", relevant = true,
     "A conversion of a value to the type it already has is left out: float(d) of a decimal d becomes d.",
-    "Eine Umwandlung eines Werts in den Typ, den er schon hat, entfällt: Aus float(d) einer Dezimalzahl d wird d.")
+    "Eine Umwandlung eines Werts in den Typ, den er schon hat, entfällt: Aus float(d) einer Dezimalzahl d wird d.", "Une conversion d’une valeur vers le type qu’elle a déjà est omise : float(d) d’un décimal d devient d.")
 
   /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
     * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
@@ -716,7 +716,7 @@ private[conversion] object ParsedProgramBuilder {
     */
   val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true,
     "A whole-number literal where a decimal is expected is replaced by a decimal literal: 3 becomes 3.0.",
-    "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.")
+    "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.", "Un littéral entier là où un décimal est attendu est remplacé par un littéral décimal : 3 devient 3.0.")
 
   /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
     * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in

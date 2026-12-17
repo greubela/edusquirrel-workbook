@@ -48,7 +48,7 @@ private[conversion] object JavaCountingLoops {
   /** Relevant: written back, `i <= 9` reads `i < 10`. Reported by binding ([[writtenOtherwise]]), which knows the types. */
   val boundRewritten: PatternInfo = PatternInfo("java-counting-loop-bound", relevant = true,
     "A counting loop keeps the values it counts, not the form of its head: Java writes it back in its usual form (i <= 9 as i < 10, i < n + 1 as i <= n).",
-    "Eine Zählschleife behält die Werte, die sie zählt, nicht die Form ihres Kopfes: Java schreibt sie in ihrer üblichen Form zurück (i <= 9 als i < 10, i < n + 1 als i <= n).")
+    "Eine Zählschleife behält die Werte, die sie zählt, nicht die Form ihres Kopfes: Java schreibt sie in ihrer üblichen Form zurück (i <= 9 als i < 10, i < n + 1 als i <= n).", "Une boucle de comptage garde les valeurs qu’elle compte, pas la forme de son en-tête : Java la réécrit sous sa forme habituelle (i <= 9 devient i < 10, i < n + 1 devient i <= n).")
 
   /** The shape of a loop's last value: a whole number, a whole-number expression `base` with a whole number added
     * (`n - 1` adds -1), or another expression.

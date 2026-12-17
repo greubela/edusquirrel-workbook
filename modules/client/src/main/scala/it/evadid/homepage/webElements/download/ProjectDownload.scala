@@ -43,7 +43,7 @@ object ProjectDownload {
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
     format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
-        s"${language.name}-Projekte können nicht heruntergeladen werden."))
+        s"${language.name}-Projekte können nicht heruntergeladen werden.", s"Le téléchargement de projets ${language.name} n’est pas pris en charge."))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>

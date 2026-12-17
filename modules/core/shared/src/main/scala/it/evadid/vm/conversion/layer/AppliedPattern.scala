@@ -24,9 +24,9 @@ object PatternId {
 final case class PatternInfo(id: PatternId, description: LanguageMap[HumanLanguage], relevant: Boolean)
 
 object PatternInfo {
-  /** A pattern with its relevance and its English and German description (other languages fall back to English). */
-  def apply(id: String, relevant: Boolean, english: String, german: String): PatternInfo =
-    PatternInfo(PatternId(id), PipelineMessage(english, german), relevant)
+  /** A pattern with its relevance and its English, German and French description (other languages fall back to English). */
+  def apply(id: String, relevant: Boolean, english: String, german: String, french: String): PatternInfo =
+    PatternInfo(PatternId(id), PipelineMessage(english, german, french), relevant)
 }
 
 /** The patterns one layer of a pipeline may apply, in the order it applies them. */
