@@ -6,6 +6,8 @@
   "squareParameterTitle": "Ein Herz für Vierecke",
   "squareParameterTask": "Zeichne das Herz nach, ohne „main“ zu ändern.",
   "callsIntro": "Bei Funktionen kommt es auf das richtige Zusammenspiel von Definition und Aufruf an!",
+  "findLineTitle": "Verständnis: die Anweisung finden, die eine Linie zeichnet",
+  "findLineInstruction": {"markdown": "Welche Anweisung zeichnet die **hervorgehobene Linie** der Zeichnung? Zeige auf die Blöcke oder Zeilen des Programms und klicke die Anweisung an. Prüfe dann deine Wahl. Du kannst zwischen Snap!, Python und Java wechseln."},
   "squaresAndDotsTitle": "Quadrate und Achtecke",
   "squaresAndDotsTask": "Schreibe „main“ so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Die Achtecke und Quadrate sind jeweils 60 Schritte von der vorherigen Figur entfernt.",
   "yourTurnIntro": "Jetzt bist du dran!",
