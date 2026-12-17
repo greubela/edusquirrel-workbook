@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.language.serialization
 
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile}
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -51,19 +52,19 @@ class LanguageSerializationSpec extends FunSuite {
   }
 
   test("JSON files decode UTF-8 translations with content identifiers") {
-    val loader = LanguageMapSourceFileBased.forEvaFile(info(file("map.JSON", "{\"hello\":\"Grüße 🌳\"}"), German)).get
+    val loader = LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.JSON", "{\"hello\":\"Grüße 🌳\"}"), German)).get
     loader.loadAllTriples(BasicLogger()).map { result =>
       assertEquals(result, ParsedTriples(Set(text(LanguageScope.Only(German), "Grüße 🌳"))))
     }
   }
   test("universal files produce language-independent entries") {
-    LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "{\"hello\":\"fallback\"}"), LanguageScope.AllLanguages)).get
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{\"hello\":\"fallback\"}"), LanguageScope.AllLanguages)).get
       .loadAllTriples(BasicLogger()).map(result => assertEquals(result, ParsedTriples(Set(universal))))
   }
   test("structured values produce typed entries and malformed values are skipped with their key") {
     val json = """{"md": {"markdown": "**a**"}, "code": {"code": {"Python": ["a", "b"], "Java": "c"}}, "bad": {"bold": "x"}}"""
     val logger = BasicLogger()
-    LanguageMapSourceFileBased.forEvaFile(info(file("map.json", json), English)).get.loadAllTriples(logger).map { result =>
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", json), English)).get.loadAllTriples(logger).map { result =>
       assertEquals(result.entries.map(_.content), Set[LanguageMapContent](
         LanguageMapContent.Text("**a**", LanguageMapContent.TextFormat.Markdown),
         LanguageMapContent.Code(Python, "a\nb"), LanguageMapContent.Code(Java, "c")))
@@ -76,7 +77,7 @@ class LanguageSerializationSpec extends FunSuite {
   }
   test("malformed JSON returns no triples and logs the parse failure") {
     val logger = BasicLogger()
-    LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "{bad"), English)).get.loadAllTriples(logger).map { result =>
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{bad"), English)).get.loadAllTriples(logger).map { result =>
       assertEquals(result, empty)
       assert(logger.getOut().contains("Exception"))
     }
@@ -84,19 +85,19 @@ class LanguageSerializationSpec extends FunSuite {
   test("failed file loads recover ordinary and serialized exceptions as IO errors") {
     Future.traverse(List(new IllegalArgumentException("missing"), SerializedException("missing"))) { error =>
       val logger = BasicLogger()
-      LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "", Some(error)), English)).get.loadAllTriples(logger).map { result =>
+      LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "", Some(error)), English)).get.loadAllTriples(logger).map { result =>
         assertEquals(result, empty)
         assert(logger.getOut().contains("IO Error: missing"))
       }
     }
   }
   test("synchronous file loader exceptions are recovered through the returned future") {
-    LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "", Some(SerializedException("missing")), true), English)).get
+    LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "", Some(SerializedException("missing")), true), English)).get
       .loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
   }
   test("synchronous fatal loader errors are not converted into missing translations") {
     val fatal = new LinkageError("fatal dependency error")
-    val loader = LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "", Some(fatal), synchronous = true), English)).get
+    val loader = LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "", Some(fatal), synchronous = true), English)).get
 
     def thrownBy(action: => Any): Option[LinkageError] =
       try {
@@ -125,7 +126,7 @@ class LanguageSerializationSpec extends FunSuite {
 
   test("successful file loads log counts instead of translation contents") {
     val logger = BasicLogger()
-    val loader = LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "{\"hello\":\"private translation text\"}"), English)).get
+    val loader = LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.json", "{\"hello\":\"private translation text\"}"), English)).get
     loader.loadAllTriples(logger).map { result =>
       assertEquals(result.entries.head.content.asString, "private translation text")
       assert(!logger.getOut().contains("private translation text"))
@@ -151,8 +152,8 @@ class LanguageSerializationSpec extends FunSuite {
   }
 
   test("directory factories request only declared language files") {
-    assertEquals(LanguageMapSourceFileBased.forEvaFile(info(file("map.txt", ""), English)), None)
-    val collection = forEvaLanguageMapFiles(Set(EvaDirectorySource("lesson", file("translations", "{}"), Set("en", "universal"))))
+    assertEquals(LanguageMapSourceFileBased.forEvaFile(ConsoleLogger("LanguageSerializationSpec"), info(file("map.txt", ""), English)), None)
+    val collection = forEvaLanguageMapFiles(ConsoleLogger("LanguageSerializationSpec"), Set(EvaDirectorySource("lesson", file("translations", "{}"), Set("en", "universal"))))
     assertEquals(collection.inputSources.size, 2)
     assertEquals(collection.inputSources.collect { case f: LanguageMapSourceFileBased => f.language },
       Set[LanguageScope[HumanLanguage]](LanguageScope.Only(English), LanguageScope.AllLanguages))

@@ -25,8 +25,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
     List(title) ++ rest
   } catch case NonFatal(err) => {
-    val errMsg = "Error at drawing HtmlExerciseContainer: " + err.getLocalizedMessage
-    println("err: " + errMsg)
+    fullInfo.loggerSystemInfo.workbookElementLogger.logExceptionWarn(s"Could not draw the exercise container ${container.elementId}", err)
     List(div("err"))
   }
 

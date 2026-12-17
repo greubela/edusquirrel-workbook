@@ -72,12 +72,12 @@ object LanguageMapSourceFileBased {
       override def parseValues(logger: Logger, loadedFile: LoadedFile): Seq[(String, ujson.Value)] = parser(logger, loadedFile)
     }
 
-  def forEvaFile(info: LanguageMapFileBasedSourceInfo): Option[LanguageMapSourceFileBased] = {
+  def forEvaFile(logger: Logger, info: LanguageMapFileBasedSourceInfo): Option[LanguageMapSourceFileBased] = {
     val extension = info.fileDescription.structure.extensionOrEmpty.toLowerCase
     extension match {
       case "json" => Some(apply(info, (_, file) => parseJson(file.fileDataAsUtf8String)))
       case _ =>
-        println(s"Unsupported language-map extension '$extension'; expected JSON")
+        logger.logWarn(s"Unsupported language-map extension '$extension'; expected JSON")
         None
     }
   }

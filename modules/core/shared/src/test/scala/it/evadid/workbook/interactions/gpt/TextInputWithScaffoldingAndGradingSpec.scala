@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 
@@ -55,7 +56,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val resolutions = State(Vector.empty[LanguageMapContentId])
     val remaining = State(replies)
     val language = State[HumanLanguage](German)
-    val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
+    val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
 
@@ -237,7 +238,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val f = new Fixture
     val pending = Promise[LanguageMap[HumanLanguage]]()
     val started = Promise[Unit]()
-    val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python))) {
+    val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
       override def resolveMap(id: LanguageMapContentId) = {
         started.trySuccess(());
         pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
