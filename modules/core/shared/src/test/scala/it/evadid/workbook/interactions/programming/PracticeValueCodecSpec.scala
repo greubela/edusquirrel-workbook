@@ -4,17 +4,11 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.workbook.abstractions.WorkbookStructuringType
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.{NumberType, NumberInteractionConfig}
 import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
 import upickle.default.*
 
 class PracticeValueCodecSpec extends FunSuite {
-  private def roundTrip[T: ReadWriter](value: T): T = {
-    val restored = read[T](write(value))
-    assertEquals(restored, value)
-    assertEquals(readBinary[T](writeBinary(value)), value)
-    restored
-  }
-
   test("grading status codecs preserve each refactored status variant") {
     import GradingStatus.*
     import it.evadid.distribution.command.SerializedException
@@ -26,16 +20,16 @@ class PracticeValueCodecSpec extends FunSuite {
         assertEquals(writeJs(decoded), writeJs(value))
       }
     }
-    roundTrip(Correct)
-    roundTrip(Incorrect)
+    assertRoundTrips(Correct)
+    assertRoundTrips(Incorrect)
   }
   test("workbook structure kinds round trip") {
-    WorkbookStructuringType.values.foreach(roundTrip(_))
+    WorkbookStructuringType.values.foreach(assertRoundTrips(_))
   }
   test("number interaction configurations preserve every numeric policy") {
     NumberType.values.foreach { kind =>
-      roundTrip(kind)
-      roundTrip(NumberInteractionConfig(kind))
+      assertRoundTrips(kind)
+      assertRoundTrips(NumberInteractionConfig(kind))
     }
   }
 }

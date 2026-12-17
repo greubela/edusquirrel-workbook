@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
+import it.evadid.vm.conversion.layer.SyntaxShape
 import it.evadid.vm.conversion.layer.Program
 import munit.FunSuite
 
@@ -9,20 +9,11 @@ class PythonSourcePatternsSpec extends FunSuite {
 
   /** The module's statements after `pattern`, without positions. */
   private def applied(pattern: PythonTreePattern, source: String): String =
-    pattern.applyTo(program(source).map(NormalizePython.module))._1.globalCode.head.statements.map(shape).mkString("; ")
+    pattern.applyTo(program(source).map(NormalizePython.module))._1.globalCode.head.statements.map(SyntaxShape.of).mkString("; ")
 
   /** The module's statements after normalizing, without positions. */
   private def normalized(source: String): String =
-    NormalizePython.module(program(source).globalCode.head).statements.map(shape).mkString("; ")
-
-  private def shape(value: Any): String = value match {
-    case product: Product if product.productArity == 0 => product.productPrefix
-    case Some(inner) => s"Some(${shape(inner)})"
-    case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
-    case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
-    case other => other.toString
-  }
+    NormalizePython.module(program(source).globalCode.head).statements.map(SyntaxShape.of).mkString("; ")
 
   test("the module-level main guard becomes module code; one with else stays") {
     assertEquals(applied(RemoveMainGuard, "if __name__ == \"__main__\":\n    main()\n"),

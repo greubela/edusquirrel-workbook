@@ -10,7 +10,7 @@ import scala.concurrent.{Future, Promise}
 import scala.concurrent.ExecutionContext.Implicits.global
 import java.time.Instant
 
-class ExecutionInfoIntegrationTest extends FunSuite {
+class ExecutionInfoIntegrationSpec extends FunSuite {
 
   test("fixTime adds explicit timeline when no meta exists") {
     val requested = Instant.parse("2026-01-01T08:00:00Z")

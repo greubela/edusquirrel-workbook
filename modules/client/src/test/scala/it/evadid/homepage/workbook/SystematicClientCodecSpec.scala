@@ -4,19 +4,15 @@ import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineToRender
+import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
 import upickle.default.*
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import java.time.{LocalDateTime, ZoneOffset}
 
 class SystematicClientCodecSpec extends FunSuite {
-  private def roundTrip[T: ReadWriter](value: T): Unit = {
-    assertEquals(read[T](write(value)), value)
-    assertEquals(readBinary[T](writeBinary(value)), value)
-  }
-
   test("line geometry supplies its numeric context on decode") {
-    roundTrip(LineToRender(Point(1.0, 2.0), Point(3.0, 4.0), jump = true))
+    assertRoundTrips(LineToRender(Point(1.0, 2.0), Point(3.0, 4.0), jump = true))
   }
 
   test("session export records expose their default codec without eager initialization cycles") {
@@ -33,7 +29,7 @@ class SystematicClientCodecSpec extends FunSuite {
 
     val value = SessionData(LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC), Map.empty[SyncContext, InteractionHistoryJson], user, Some(UserConfig(Nil, isOnlineAccount = false)),
       AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
-    roundTrip(value)
+    assertRoundTrips(value)
     assertEquals(read[SessionData](write(value)).timestampStorage, value.timestampStorage)
   }
 }
