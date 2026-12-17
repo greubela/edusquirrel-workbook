@@ -15,7 +15,7 @@ case class LanguageMapContentId(val languageMapId: String, val entryKey: String)
 
 object LanguageMapContentId {
 
-  val serializerLangMapId: Serializer[LanguageMapContentId] = Serializer.constructorLikeSerializer("LangMapId", new Serializer[LanguageMapContentId]() {
+  val serializerLangMapId: Serializer[LanguageMapContentId] = Serializer.wrapped("LangMapId", new Serializer[LanguageMapContentId]() {
     override def serialize(obj: LanguageMapContentId): String = obj.fullId
 
     override def deserialize(str: String): LanguageMapContentId = LanguageMapContentId(str)

@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -40,15 +41,15 @@ trait WorkbookFactory {
     AllWorkbookInfo(workbook, config, estimatedDurations)
   }
 
-  private var id = 0
+  /** How many ids [[nextId]] has generated. */
+  private val generatedIds = State(0)
 
   /** A generated element ID, prefixed with [[workbookId]]: answers are stored by element ID, so two workbooks must never
     * generate the same ID for different exercises.
     */
   protected def nextId(prefix: String = "auto-id"): String = {
     require(workbookId != null, "workbookId must be initialized before elements are created")
-    id = id + 1
-    s"$workbookId-$prefix-$id"
+    s"$workbookId-$prefix-${generatedIds.update(_ + 1).now()}"
   }
 
   def createWorkbook: Workbook
