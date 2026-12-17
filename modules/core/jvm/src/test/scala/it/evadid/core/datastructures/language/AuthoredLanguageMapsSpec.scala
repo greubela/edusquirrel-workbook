@@ -34,7 +34,9 @@ class AuthoredLanguageMapsSpec extends FunSuite {
       if Files.exists(file) then ujson.read(Files.readString(file)).obj.toMap.map((key, value) => key.toLowerCase -> value.str)
       else Map.empty
     }
+
     def places(template: String) = "_+".r.findAllIn(template).size
+
     val english = keywords(AppLanguage.English)
     val problems = for {
       language <- AppLanguage.humanLanguages
