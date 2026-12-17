@@ -324,5 +324,27 @@ describe('account session', {concurrency:true}, () => {
       await page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, 'Typed right before closing.');
       assert.deepEqual(errors, []);
     });
+
+    test('keeps the line typed last in the code editor when the page is reloaded at once', async () => {
+      const openCodeEditor = async () => {
+        await page.locator('.section-block').first().click();
+        await page.getByRole('button', {name:/Open editor/i}).last().click();
+        const code = page.locator('dialog[open] .eva-editor .cm-content');
+        await code.waitFor();
+        return code;
+      };
+      const code = await openCodeEditor();
+      // The new line goes below the last statement of the program's start.
+      await code.click();
+      await page.keyboard.press('ControlOrMeta+End');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('End');
+      await page.keyboard.type('\nsquare(47);');
+      await page.reload();
+      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      const reopened = await openCodeEditor();
+      await page.waitForFunction(element => element.textContent.includes('square(47);'), await reopened.elementHandle());
+      assert.deepEqual(errors, []);
+    });
   });
 });

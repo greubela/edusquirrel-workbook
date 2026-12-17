@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.commits
 
 import com.raquo.laminar.api.L.*
+import com.raquo.laminar.keys.EventProp
 import org.scalajs.dom
 
 /** When an editor that keeps drafts outside its answer commits them, shared by the structure editors
@@ -37,6 +38,17 @@ object DraftCommits {
   enum Leaving {
     case Hidden, Unmounted
   }
+
+  /** `visibilitychange`, as the window sees it: it is fired at the document and passes the window first in the capture
+    * phase and last when it bubbles.
+    */
+  val visibilityChange: EventProp[dom.Event] = new EventProp[dom.Event]("visibilitychange")
+
+  /** The page being hidden, before any listener of the document sees it (on the window, capturing). Editors that buffer
+    * typed text outside their drafts write it here, so that leaving the editor commits it whatever order the listeners
+    * were added in: the commits run in Futures, between two listeners of the same event.
+    */
+  def pageHiding: EventStream[dom.Event] = windowEvents(_ => visibilityChange.useCapture).filter(_ => dom.document.hidden)
 
   /** Ctrl+S, or Cmd+S on macOS: editors with drafts commit them. */
   def isSaveShortcut(event: dom.KeyboardEvent): Boolean =
