@@ -1,9 +1,6 @@
 package it.evadid.core.datastructures.storage
 
 
-import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.state.async.AsyncDataState.*
-import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, AsyncState}
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
 import it.evadid.distribution.command.SerializedException
@@ -15,7 +12,7 @@ import scala.concurrent.*
 import scala.util.{Failure, Success, Try}
 
 /** The shared cache of outputs per input, computed by `function`: concurrent requests share one load, failures are
-  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]]. It is
+  * retried on the next request (`retryFailedOnNextFetch`). It is
   * either an [[EvaDataCache]] or an [[EvaDataCacheWithContext]], whose loads may give its function the request's
   * context.
   * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
@@ -46,52 +43,18 @@ abstract class EvaDataCacheBase[I, O] private[storage](
   private[storage] var cache_hits: Long = 0
   private[storage] var cache_misses: Long = 0
 
-  private[storage] def emptyAsyncState: State[AsyncDataState[Nothing, O]] = syncLock.synchronized {
-    State(AsyncDataLoading[Nothing, O]())
-  }
-
   def statusSnapshot: Map[I, CacheElementStatus] = syncLock.synchronized {
     cachedRequests.iterator.map((input, request) => input -> request.associatedStatus).toMap
-  }
-
-  def getCurrentElementStatus(input: I, loadIfNotPresent: Boolean = false): CacheElementStatus = syncLock.synchronized {
-    cachedRequests.get(input).map(_.associatedStatus).getOrElse(UNKNOWN())
-  }
-
-  def getSyncIfInCache(input: I, loadIfNotPresent: Boolean): Option[O] = syncLock.synchronized {
-    val res: Option[O] = cachedRequests.get(input).match {
-      case Some(finished: SucceededRequest[I, O]) => Some(finished.output)
-      case _ => None
-    }
-    if (res.isEmpty && loadIfNotPresent) ensureCache(input)
-    res
-  }
-
-  def informAboutExistingFuture(input: I, outFuture: Future[O], replaceIfExist: Boolean = false): Unit = syncLock.synchronized {
-    cacheLogger.logInfo("informed about existence of future for " + formatInputForLogging(input))
-
-    def startRequest(asyncState: State[AsyncDataState[Nothing, O]]): Unit = {
-      cacheLogger.logInfo("future is registered to deliver result (input: " + formatInputForLogging(input) + ")")
-      registerRequest(input, asyncState)(outFuture)
-    }
-
-    getCurrentElementStatus(input).match {
-      case UNKNOWN() => startRequest(emptyAsyncState)
-
-      case PRESENT() | STARTED() => if (replaceIfExist) startRequest(cachedRequests(input).getVariable)
-
-      case FAILED(_) | DELETED() => startRequest(cachedRequests(input).getVariable)
-    }
   }
 
   private def ensureCache(input: I, forceReloading: CachedRequest[I, O] => Boolean = _ => false): CachedRequest[I, O] = syncLock.synchronized {
     cachedRequests.get(input) match {
       case None =>
         cache_misses += 1
-        startExecution(input, emptyAsyncState)
+        startExecution(input)
       case Some(request) if forceReloading(request) || request.isInstanceOf[DeletedRequest[?, ?]] =>
         cacheLogger.logInfo(s"Forced reloading of input ${formatInputForLogging(input)} (element in cache: $request)")
-        startExecution(input, request.getVariable)
+        startExecution(input)
       case Some(request) =>
         cacheLogger.logInfo(s"Cache hit for ${formatInputForLogging(input)} with age of element: ${request.requestCompletedAt}")
         cache_hits += 1
@@ -99,13 +62,13 @@ abstract class EvaDataCacheBase[I, O] private[storage](
     }
   }
 
-  private def startExecution(input: I, outputVar: State[AsyncDataState[Nothing, O]]): CachedRequest[I, O] = syncLock.synchronized {
+  private[storage] def startExecution(input: I): CachedRequest[I, O] = syncLock.synchronized {
     cacheLogger.logInfo("requested execution for " + formatInputForLogging(input))
-    registerRequest(input, outputVar)(function.executeAsync(input)(using ExecutionContext.global))
+    registerRequest(input)(function.executeAsync(input)(using ExecutionContext.global))
   }
 
-  private def registerRequest(input: I, outputVar: State[AsyncDataState[Nothing, O]])(loading: => Future[O]): CachedRequest[I, O] = {
-    val request = StartedRequest(this, input, outputVar)
+  private def registerRequest(input: I)(loading: => Future[O]): CachedRequest[I, O] = {
+    val request = StartedRequest(this, input)
     // Install before invoking the loader, which may synchronously reenter the cache.
     cachedRequests.put(input, request)
     evictBeyondCapacity(input)
@@ -162,11 +125,9 @@ abstract class EvaDataCacheBase[I, O] private[storage](
   def informAboutResult(input: I, output: O): Unit = syncLock.synchronized {
     cachedRequests.get(input) match {
       case Some(started: StartedRequest[I, O]) => started.succeeded(output)
-      case existing =>
-        val state = existing.fold(emptyAsyncState)(_.getVariable)
-        cachedRequests.put(input, SucceededRequest(this, state, output))
+      case _ =>
+        cachedRequests.put(input, SucceededRequest(this, output))
         evictBeyondCapacity(input)
-        state.set(AsyncDataSuccess(output))
     }
   }
 
@@ -174,62 +135,28 @@ abstract class EvaDataCacheBase[I, O] private[storage](
   private def informAboutFailure(input: I, cause: Throwable): Unit = syncLock.synchronized {
     cachedRequests.get(input) match {
       case Some(started: StartedRequest[I, O]) => started.failed(input, cause)
-      case existing =>
-        val state = existing.fold(emptyAsyncState)(_.getVariable)
-        cachedRequests.put(input, FailedRequest(this, input, state, cause))
+      case _ =>
+        cachedRequests.put(input, FailedRequest(this, input, cause))
         evictBeyondCapacity(input)
         cacheLogger.logExceptionWarn(s"Computing failed for input '${formatInputForLogging(input)}'", cause)
-        state.set(AsyncDataFailed(SerializedException(cause), None))
     }
   }
 
   def removeFromCache(toDelete: Seq[I] = List()): Unit = syncLock.synchronized {
-    cachedRequests.synchronized {
-      toDelete.foreach(curInput =>
-        cachedRequests.get(curInput).foreach(curRequest =>
-          cachedRequests.put(curInput, DeletedRequest(this, curInput, curRequest.getVariable))))
-    }
+    toDelete.foreach(curInput =>
+      if cachedRequests.contains(curInput) then cachedRequests.put(curInput, DeletedRequest(this, curInput)))
   }
 
   def cacheCopy(): Map[I, O] = syncLock.synchronized {
     cachedRequests.iterator.flatMap((input, request) => request.outputIfPresent.map(input -> _)).toMap
   }
 
-  def loadAllAsFuture(inputs: IterableOnce[I])(implicit ec: ExecutionContext): Future[Map[I, Either[Throwable, O]]] = syncLock.synchronized {
-    loadEach(inputs)(input => loadAsFuture(input))
-  }
-
-  def loadAllAsFuture(inputs: IterableOnce[I], maximumAge: Instant)(implicit ec: ExecutionContext): Future[Map[I, Either[Throwable, O]]] = syncLock.synchronized {
-    loadEach(inputs)(input => loadAsFuture(input, maximumAge))
-  }
-
-  private def loadEach(inputs: IterableOnce[I])(load: I => Future[O])(implicit ec: ExecutionContext): Future[Map[I, Either[Throwable, O]]] = {
-
-    def handleInput(input: I): Future[(I, Either[Throwable, O])] =
-      load(input)
-        .map(res => input -> Right(res))
-        .recover { case e: Throwable => input -> Left(e) }
-
-    Future.traverse(inputs.iterator.toList)(handleInput).map(_.toMap)
-  }
-
   def loadAsFuture(input: I, maximumAge: Instant)(implicit ec: ExecutionContext): Future[O] = syncLock.synchronized {
-    cachedRequests.synchronized {
-      ensureCache(input, (cache: CachedRequest[I, O]) => cache.requestCompletedAt.forall(_.isBefore(maximumAge)))
-    }.createFuture
+    ensureCache(input, (cache: CachedRequest[I, O]) => cache.requestCompletedAt.forall(_.isBefore(maximumAge))).createFuture
   }
 
   def loadAsFuture(input: I, forceReloading: Boolean = false)(implicit ec: ExecutionContext): Future[O] = syncLock.synchronized {
-    cachedRequests.synchronized {
-      ensureCache(input, _ => forceReloading).createFuture
-    }
-  }
-
-  def loadIntoVariable(input: I, forceReloading: Boolean = false)(implicit ec: ExecutionContext): AsyncData[Nothing, O] = syncLock.synchronized {
-    cachedRequests.synchronized {
-      val state: State[AsyncDataState[Nothing, O]] = ensureCache(input, _ => forceReloading).getVariable
-      AsyncState(state.observable)
-    }
+    ensureCache(input, _ => forceReloading).createFuture
   }
 
   // logging
@@ -284,61 +211,51 @@ object EvaDataCacheBase {
 
     def createFuture: Future[O]
 
-    def getVariable: State[AsyncDataState[Nothing, O]]
-
     def requestCompletedAt: Option[Instant] = None
 
     def associatedStatus: CacheElementStatus
 
   }
 
-  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, O], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = Some(output)
 
     def createFuture: Future[O] = Future.successful(output)
-
-    def getVariable: State[AsyncDataState[Nothing, O]] = outputVar
 
     override def requestCompletedAt: Option[Instant] = Some(timestamp)
 
     override def associatedStatus: CacheElementStatus = PRESENT()
   }
 
-  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
     def createFuture: Future[O] = {
       if (!associatedStore.retryFailedOnNextFetch) Future.failed(cause)
-      else associatedStore.startExecution(input, outputVar).createFuture
+      else associatedStore.startExecution(input).createFuture
     }
-
-    def getVariable: State[AsyncDataState[Nothing, O]] = outputVar
 
     override def requestCompletedAt: Option[Instant] = Some(timestamp)
 
     override def associatedStatus: CacheElementStatus = FAILED(SerializedException(cause))
   }
 
-  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
-    def createFuture: Future[O] = associatedStore.startExecution(input, outputVar).createFuture
-
-    def getVariable: State[AsyncDataState[Nothing, O]] = outputVar
+    def createFuture: Future[O] = associatedStore.startExecution(input).createFuture
 
     override def associatedStatus: CacheElementStatus = DELETED()
   }
 
-  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
     private val completion = Promise[O]()
-
-    def getVariable: State[AsyncDataState[Nothing, O]] = outputVar
 
     def createFuture: Future[O] = completion.future
 
@@ -354,26 +271,20 @@ object EvaDataCacheBase {
     }
 
     def succeeded(output: O): Unit = {
-      val publish = replaceIfCurrent(input, SucceededRequest(associatedStore, outputVar, output))
-      if publish then {
+      if replaceIfCurrent(input, SucceededRequest(associatedStore, output)) then
         associatedStore.cacheLogger.logInfo(s"Successfully calculated output: '${associatedStore.formatInputForLogging(input)}' -> '${associatedStore.formatOutputForLogging(output)}'")
-        outputVar.set(AsyncDataSuccess(output))
-      }
       completion.trySuccess(output)
     }
 
     def failed(input: I, cause: Throwable): Unit = {
-      val publish = replaceIfCurrent(input, FailedRequest(associatedStore, input, outputVar, cause))
-      if publish then {
-        associatedStore.cacheLogger.logExceptionWarn(s"Ignoring since fetching failed for input '${associatedStore.formatInputForLogging(input)}", cause)
-        outputVar.set(AsyncDataFailed(SerializedException(cause), None))
-      }
+      if replaceIfCurrent(input, FailedRequest(associatedStore, input, cause)) then
+        associatedStore.cacheLogger.logExceptionWarn(s"Ignoring since fetching failed for input '${associatedStore.formatInputForLogging(input)}'", cause)
       completion.tryFailure(cause)
     }
 
     /** Fails the callers but keeps `previous` as the output ([[EvaDataCacheWithContext.loadWithContext]]). */
     def failedKeeping(previous: O, cause: Throwable): Unit = {
-      if replaceIfCurrent(input, SucceededRequest(associatedStore, outputVar, previous)) then
+      if replaceIfCurrent(input, SucceededRequest(associatedStore, previous)) then
         associatedStore.cacheLogger.logExceptionWarn(s"Kept the earlier output since loading failed for input '${associatedStore.formatInputForLogging(input)}'", cause)
       completion.tryFailure(cause)
     }

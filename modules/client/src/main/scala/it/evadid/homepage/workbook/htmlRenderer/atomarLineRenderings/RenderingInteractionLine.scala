@@ -18,8 +18,6 @@ case class RenderingInteractionLine[F <: InteractionFormat](
   lazy val gradingReporter: GradingReporter = fullInfo.reporters.reportersFor(interactionElement).grading
   lazy val interactionInfoPanel: InteractionInfoPanel[F] = InteractionInfoPanel(fullInfo, interactionElement, gradingReporter)
 
-  protected val lineCssStr: String = getCssString(interactionElement)
-
   override lazy val elementsWithoutContainer: DomElementCollection = createElementsWithoutContainer
 
   /** Every interaction with grading or hints shows the shared feedback panel below its content. */

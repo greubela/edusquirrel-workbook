@@ -58,12 +58,10 @@ object WorkbookContentChoiceInteraction {
 
   case class ChoiceState(selectionEvents: Seq[ChoiceSelectedEvent]) derives ReadWriter {
     private lazy val ordered = selectionEvents.zipWithIndex.sortBy((event, index) => (event.timestamp, index)).map(_._1)
-    lazy val lastEvent: Option[ChoiceSelectedEvent] = ordered.lastOption
     lazy val selectedOptions: Seq[ChoiceOptionWorkbookContent] = ordered.foldLeft(Vector.empty[ChoiceOptionWorkbookContent]) { (selected, event) =>
       val remaining = selected.filterNot(_ == event.selected)
       if event.isSelected then remaining :+ event.selected else remaining
     }
-    lazy val currentlySelected: Option[ChoiceOptionWorkbookContent] = selectedOptions.lastOption
     lazy val isAnswered: Boolean = selectedOptions.nonEmpty
   }
 

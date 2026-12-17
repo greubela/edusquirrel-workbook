@@ -1,7 +1,7 @@
 package it.evadid.homepage.ultrichdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection}
 import it.evadid.homepage.ultrichdemo.ai.{LlmClient, PromptTemplates, QualityGate}
 import it.evadid.homepage.ultrichdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
 import it.evadid.homepage.ultrichdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
@@ -70,7 +70,7 @@ object BlockFeedbackService:
       exerciseId: String,
       studentProgram: BeExpression,
       submissionNr: Int,
-      humanLanguage: HumanLanguage = AppLanguage.default()
+      humanLanguage: HumanLanguage = LanguageSelection.defaultHuman
   ): BlockFeedbackRequest =
     val definitionOpt = BlockFeedbackExerciseRegistry.byExerciseId.get(exerciseId)
     val exerciseText = definitionOpt

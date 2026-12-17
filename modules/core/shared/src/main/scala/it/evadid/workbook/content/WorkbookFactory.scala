@@ -36,7 +36,6 @@ trait WorkbookFactory {
   def createEverything: AllWorkbookInfo = {
     val workbook = createWorkbook
     val section: Option[WorkbookSection] = workbook.sections.lift(defaultSectionActiveNr)
-    //println("section active: " + section + "(" + workbook.sections.size + ")")
     val config = WorkbookConfig(section)
     AllWorkbookInfo(workbook, config, estimatedDurations)
   }
@@ -85,7 +84,6 @@ trait WorkbookFactory {
   }
 
   protected def container(langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
-    //WorkbookElementGroup(List(containerTitle) ++ elements, Some(WorkbookGroupType.EXERCISE_CONTAINER))
     ExerciseContainer(nextId("container"), LanguageMapContentId(langIdContainerLabel), elements)
   }
 
@@ -126,9 +124,6 @@ trait WorkbookFactory {
     val instruction: WorkbookElement = contentDisplay(bodyMapId)
     LabeledWorkbookElement(nextId(), instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
   }
-
-  protected def instructionLabeledPair(titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
-    labeledInstruction(titleMapId, bodyMapId, labelType)
 
   protected def instructionCollapsibleHint(titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
     CollapsibleInstructionElement(nextId(), LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)

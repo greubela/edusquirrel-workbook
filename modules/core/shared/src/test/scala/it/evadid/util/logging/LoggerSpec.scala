@@ -40,7 +40,7 @@ class LoggerSpec extends FunSuite {
     val logger = new Recording
     logger.logException(IllegalStateException("boom"))
     logger.logExceptionWarn("used default", IllegalStateException("bad value"))
-    logger.logExceptionInfo("skipped", "expected", IllegalStateException("gone"))
+    logger.logExceptionInfo("skipped", IllegalStateException("gone"))
     val Vector((plain, LoggingLevel.ERROR), (warn, LoggingLevel.WARN), (info, LoggingLevel.INFO)) = logger.entries.now(): @unchecked
     assert(plain.contains("Logging Exception: boom"), plain)
     assert(warn.contains("Recovered from exception by: used default") && warn.contains("bad value"), warn)
@@ -55,7 +55,7 @@ class LoggerSpec extends FunSuite {
     assertEquals(derived.getErr(), "")
     assertEquals(derived.underlyingLogger, underlying)
     assertEquals(Logger.formatPerformance("cache", 1, 4, "hits", "requests"),
-      "cache performance (hits / requests): 1 / 4 (= requests succeeded so far (=0.25%)")
+      "cache performance (hits / requests): 1 / 4 (25.00%)")
   }
 
   test("sync loggers mark direction, level and destination") {
@@ -73,7 +73,7 @@ class LoggerSpec extends FunSuite {
     logger.logException("ignored", IllegalStateException("bad"), Some(true), LoggingLevel.ERROR)
     val arrows = underlying.entries.now().map(_._1).map(_.split(" ").find(_.matches("[-<>?|]{5}")).getOrElse(""))
     assertEquals(arrows, Vector("--->>", "<<---", "-?->>", "<<-?-", "-|->>", "<<-|-", "-----", "--?--", "--|--", "-|->>"))
-    assert(underlying.entries.now().forall(_._1.contains("Sync to 'backend''")))
+    assert(underlying.entries.now().forall(_._1.contains("Sync to 'backend'")))
     assert(underlying.entries.now().last._1.contains("Recovered from exception by: ignored"))
   }
 

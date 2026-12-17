@@ -350,30 +350,5 @@ object BeDataType {
   val Error = BeDataTypeAtomic(LanguageMap.universalMap("Error"),
     str => LanguageMap.universalMap(str.toString), str => false, Set()) // todo
 
-
-  /*
-    def getShape(possibleTypes: Set[BeDataType]): BeShapeContainerable = {
-      if (possibleTypes.size == 1) possibleTypes.head.associatedShape
-      else DuckShape
-    }
-  
-    def validForType(possibleTypes: Set[BeDataType], actualType: BeDataType): Boolean = {
-      if (possibleTypes.contains(actualType)) true
-      else if (possibleTypes.contains(Unit) && actualType != Error) true // will be ignored
-      else false
-    }
-  */
 }
 
-/*
-sealed trait BeBlockType {
-  def color: AppColor
-  def shapeFactory: (Double, Double, Seq[L.Modifier[L.SvgElement]]) => L.SvgElement
-}
-enum BeFunctionTypes(val color: AppColor, val shapeFactory: (Double, Double, Seq[L.Modifier[L.SvgElement]]) => L.SvgElement)
-  extends BeBlockType {
-  case ExistingFunction extends BeFunctionTypes(RGBColor.yellow, ShapeFactory.buildTurtleUnitShape)
-  case StartBlock extends BeFunctionTypes(RGBColor.black, ShapeFactory.buildStarterShape)
-  case Cus tomFunction extends BeFunctionTypes(RGBColor.black, ShapeFactory.buildStarterShape)
-}
-*/

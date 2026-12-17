@@ -48,21 +48,18 @@ object Point {
     Point[T](intToT(x), intToT(y))
   }
 
-  def fromDoublePoint[T: Fractional](x: Double, y: Int): Point[T] = {
-    Point[T](doubleToT(x), doubleToT(y))
-  }
-
   def intToT[T: Fractional](intValue: Int): T = {
     val N = summon[Fractional[T]]
     import N.*
     fromInt(intValue)
   }
 
-  def doubleToT[T: Fractional](doubleValue: Double, divideBy: Int = 1, maxDiv: Int = 10000000): T = {
+  /** `doubleValue` as a `T`: parsed from its text, else rounded to millionths. */
+  def doubleToT[T: Fractional](doubleValue: Double): T = {
     val N = summon[Fractional[T]]
     import N.*
     N.parseString(doubleValue.toString).getOrElse {
-      val scale = math.min(maxDiv, 1000000)
+      val scale = 1000000
       fromInt((doubleValue * scale).round.toInt) / fromInt(scale)
     }
   }

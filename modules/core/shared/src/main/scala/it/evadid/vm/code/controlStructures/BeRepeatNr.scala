@@ -4,9 +4,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
 import it.evadid.vm.code.usage.BeUseValue
-import it.evadid.vm.controlflow.ControlFlowType.{ControlFlowUp, RepeatBranch, RepeatUnion}
-import it.evadid.vm.io.BeSegmentedCodeElement.BeControlFlowLine
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeScope.InSequenceScope
@@ -41,14 +39,6 @@ case class BeRepeatNr(amount: BeExpression, body: BeSequence) extends BeControlS
         case (BeChildRole.BodySequence(0), seq: BeSequence) => seq
       }.getOrElse(body)
       copy(amount = newAmount, body = newBody)
-    }
-
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = {
-      List(
-        BeControlFlowLine(RepeatBranch),
-        getChildrenAsReference(myInfo.myScope).last.toSegment(Some(ControlFlowUp)),
-        BeControlFlowLine(RepeatUnion)
-      )
     }
 
   }

@@ -46,8 +46,6 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
 
   def visibleCount(group: Group): Int = visibleIn(group).size
 
-  def hiddenCount(group: Group): Int = in(group).size - visibleCount(group)
-
   lazy val correct: Int = in(Group.Correct).size
   lazy val total: Int = entries.size
   lazy val unavailable: Int = entries.count(entry => Set(Group.Pending, Group.Error, Group.NotRequested)(entry.group))

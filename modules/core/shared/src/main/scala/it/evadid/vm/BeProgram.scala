@@ -33,20 +33,6 @@ object BeProgram {
 
   lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
 
-  def createSimpleFunc(functionName: LanguageMap[HumanLanguage], parNames: List[LanguageMap[HumanLanguage]], parTypes: List[BeDataType], parValues: List[String], output: Option[BeDataType]): BeProgram = {
-    val parVariables = defineParameters(parNames, parTypes)
-    createFunctionCallProgram(functionName, parVariables, parValues, output)
-  }
-
-  def createSimpleFunc(functionName: String, parNames: List[String], parTypes: List[BeDataType], parValues: List[String], output: Option[BeDataType]): BeProgram = {
-    val funcNameMap: LanguageMap[HumanLanguage] = LanguageMap.universalMap(functionName)
-    val parNameMaps: List[LanguageMap[HumanLanguage]] = parNames.map(LanguageMap.universalMap)
-    createSimpleFunc(funcNameMap, parNameMaps, parTypes, parValues, output)
-  }
-
-  def createOneParFunc(functionName: String, parName: String, parType: BeDataType, valueString: String): BeProgram =
-    createSimpleFunc(functionName, List(parName), List(parType), List(valueString), None)
-
   def miniProgramExpression(): BeExpression = {
     val forwardName: BeEntityName = BeEntityName.fromMapInCodeNotation(Map(AppLanguage.German -> "vorwärts", AppLanguage.English -> "forward"))
 
@@ -76,25 +62,5 @@ object BeProgram {
 
   def miniProgram(): BeProgram =
     BeProgram(miniProgramExpression())
-
-  private def defineParameters(parNames: List[LanguageMap[HumanLanguage]], parTypes: List[BeDataType]): List[BeDefineVariable] =
-    parNames.zip(parTypes).map((curName, curType) => BeDefineVariable(BeEntityName.fromMapInCodeNotation(curName), curType))
-
-  private def createFunctionCallProgram(functionName: LanguageMap[HumanLanguage], parVariables: List[BeDefineVariable], parValues: List[String], output: Option[BeDataType]): BeProgram = {
-    val outputVar = output.map(typeSet => BeDefineVariable(BeEntityName.fromCodeString("output"), typeSet))
-    val parValueMap = parVariables.zip(parValues).map((parVar, parVal) => {
-      parVar -> BeUseValue(BeDataValueLiteral(parVal), Some(parVar))
-    }).toMap
-
-    val expression: BeExpression =
-      BeFunctionCall.fromDefinition(
-        BeDefineFunction(
-          parVariables, outputVar, BeExpression.pass, BeDefineFunction.functionInfo(BeEntityName.fromMapInCodeNotation(functionName))
-        ),
-        parValueMap
-      )
-
-    BeProgram(expression)
-  }
 
 }

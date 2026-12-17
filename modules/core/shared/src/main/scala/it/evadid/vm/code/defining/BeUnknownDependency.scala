@@ -2,9 +2,7 @@ package it.evadid.vm.code.defining
 
 import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
-import it.evadid.vm.static.BeExpressionStaticInformation
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.types.*
 
 import scala.reflect.ClassTag
@@ -24,7 +22,6 @@ final case class BeUnknownDependency(
 ) extends BeDefineStructure derives upickle.default.ReadWriter {
   override def definedClasses: List[BeDefineClass] = rootClasses ++ memberClasses
 
-  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeUnknownDependency](this) {
     override def withReplacedChildren(children: Map[BeChildRole, BeExpression]): BeUnknownDependency = {
       def replaced[T <: BeDefineStructure : ClassTag](values: List[T], offset: Int): List[T] = values.zipWithIndex.map((value, index) =>
@@ -33,8 +30,6 @@ final case class BeUnknownDependency(
       BeUnknownDependency(replaced(rootClasses, 0), replaced(memberClasses, rootClasses.size),
         replaced(definedFunctions, rootClasses.size + memberClasses.size))
     }
-
-    override def toJavaStyleLines(info: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, info)
 
     override def getChildrenAndExtension(scope: BeScope): Seq[BeExpressionNode] =
       allDefinedStructures.zipWithIndex.map((value, index) => BeExpressionReference(BeChildInfo(BeChildRole.ExpressionInSequence(index), scope), value))

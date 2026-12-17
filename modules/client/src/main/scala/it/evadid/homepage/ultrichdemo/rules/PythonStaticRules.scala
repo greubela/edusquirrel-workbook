@@ -2,7 +2,7 @@ package it.evadid.homepage.ultrichdemo.rules
 
 import it.evadid.vm.analysis.PythonSourceFacts
 
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.conversion.layer.LayoutStyle
 
@@ -20,7 +20,7 @@ object PythonStaticRules {
   private def t(lang: HumanLanguage)(de: String, en: String): String =
     if lang == AppLanguage.German then de else en
 
-  def runAll(rawCode: String, humanLanguage: HumanLanguage = AppLanguage.default()): Seq[RuleResult] = {
+  def runAll(rawCode: String, humanLanguage: HumanLanguage = LanguageSelection.defaultHuman): Seq[RuleResult] = {
     val normalized = Option(rawCode).getOrElse("").replace("\r\n", "\n")
 
     if normalized.trim.isEmpty then List(emptyCodeRule(humanLanguage))

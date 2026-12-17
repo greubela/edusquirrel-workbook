@@ -30,7 +30,7 @@ final class EvaDataCacheWithContext[I, C, O](
           (running, None, false)
         case existing =>
           cache_misses += 1
-          val started = StartedRequest(this, input, existing.fold(emptyAsyncState)(_.getVariable))
+          val started = StartedRequest(this, input)
           cachedRequests.put(input, started)
           evictBeyondCapacity(input)
           (started, existing.flatMap(_.outputIfPresent), true)

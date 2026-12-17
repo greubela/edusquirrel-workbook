@@ -140,8 +140,7 @@ case class SvgPathBuilderImmutable[T: Fractional](
   }
 
   lazy val toSvgPathD: String = {
-    val head = s"M ${num(startCommand.absoluteStartPos.x.toDouble)} ${num(startCommand.absoluteStartPos.y.toDouble)}"
-    head + furtherCommands.map(_.getPathDString()).mkString
+    startCommand.getPathDString() + furtherCommands.map(_.getPathDString()).mkString
   }
 
   lazy val current: Point[T] = absoluteCommands.lastOption.map(_.positionAfterCommand).getOrElse(absStartPoint)
@@ -168,6 +167,4 @@ case class SvgPathBuilderImmutable[T: Fractional](
     )
   }
 
-  private def num(x: Double): String =
-    BigDecimal(x).bigDecimal.stripTrailingZeros.toPlainString
 }

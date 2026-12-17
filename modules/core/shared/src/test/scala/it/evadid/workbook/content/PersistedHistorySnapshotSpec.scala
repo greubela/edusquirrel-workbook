@@ -76,7 +76,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
-    case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
+    case _: AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))

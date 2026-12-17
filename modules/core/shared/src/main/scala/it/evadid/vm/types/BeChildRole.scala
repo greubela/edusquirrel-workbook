@@ -13,11 +13,6 @@ object BeChildRole {
 
   case object NoRole extends BeChildRole
 
-  /* CONTROL FLOW ROLES */
-  // sealed trait BeChildControlFlowRole extends BeChildRole
-
-  // case object IfElseBranch extends BeChildControlFlowRole
-
   /* SEQUENCE ROLES */
   sealed trait BeChildSequenceRole extends BeChildRole
 

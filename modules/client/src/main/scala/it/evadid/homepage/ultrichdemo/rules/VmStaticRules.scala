@@ -2,7 +2,7 @@ package it.evadid.homepage.ultrichdemo.rules
 
 import it.evadid.vm.types.BeChildRole.ConditionInControlStructure
 import it.evadid.vm.types.BeScope.GlobalScope
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -27,7 +27,7 @@ object VmStaticRules {
     if lang == AppLanguage.German then de else en
 
   /** Executes all VM-based rules and returns a list of RuleResult. */
-  def runAll(root: BeExpression, humanLanguage: HumanLanguage = AppLanguage.default()): Seq[RuleResult] = {
+  def runAll(root: BeExpression, humanLanguage: HumanLanguage = LanguageSelection.defaultHuman): Seq[RuleResult] = {
     val allExprs: Seq[BeExpression] = root.subtree
 
     (checkEmptyProgram(root, humanLanguage) ++

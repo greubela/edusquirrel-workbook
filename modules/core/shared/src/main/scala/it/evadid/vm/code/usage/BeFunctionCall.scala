@@ -5,8 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction.Operator
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.BeChildRole.FunctionParameter
 import it.evadid.vm.types.*
@@ -55,8 +54,6 @@ case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineV
       }
       copy(target = updatedTarget, parameterValueMap = updatedMap)
     }
-
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, myInfo)
 
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = target.receiver.toSeq.map(receiver => BeExpressionReference(BeChildInfo(BeChildRole.Receiver, myScope), receiver)) ++ parameterWithValues.zipWithIndex.collect {
       case ((_, Some(value)), index) => BeExpressionReference(BeChildInfo(FunctionParameter(index), myScope), value)

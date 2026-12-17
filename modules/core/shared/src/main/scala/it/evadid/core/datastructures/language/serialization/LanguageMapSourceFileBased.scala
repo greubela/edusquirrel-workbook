@@ -35,9 +35,9 @@ trait LanguageMapSourceFileBased(
 
   private def loadFile(logger: Logger): Future[Option[LoadedFile]] =
     Try(fileDescription.loadData()).fold(Future.failed, identity).map(file => Some(file)).recover {
+      // A language-map source does not need to exist.
       case NonFatal(error) =>
-        logger.logExceptionInfo(s"Could not fetch $logName because of IO Error: ${error.getMessage}",
-          "A language-map source does not need to exist", error)
+        logger.logExceptionInfo(s"Could not fetch $logName because of IO Error: ${error.getMessage}", error)
         None
     }
 

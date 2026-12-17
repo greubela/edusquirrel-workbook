@@ -163,9 +163,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
         container(
           "testWorkbook/sec2cont1",
           List(
-            instructionLabeledPair("testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
-            instructionLabeledPair("testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
-            instructionLabeledPair("testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
+            labeledInstruction("testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
+            labeledInstruction("testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
+            labeledInstruction("testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
           )
         )
       )
@@ -174,7 +174,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   lazy val section3: WorkbookSection = section("qr-summary", InteractionEditorLabel.QrEditor("Title").fullId, List(
     container("interactionEditor/QrEditor-Title", List(
-      instructionLabeledPair("interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
+      labeledInstruction("interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
       CreateQrCodeInteraction("qr-summary-create", QrCodeRequirements(minBytes = 32))
     ))
   ))

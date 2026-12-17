@@ -374,8 +374,6 @@ object SnapScalaModel {
 
     def receiver: Option[Receiver] = element.named("receiver").collectFirst { case r: Receiver => r }
 
-    def outerContext: Option[Context] = element.named("context").collectFirst { case c: Context => c }
-
     def expression: Option[SnapElement] = element.elements.find {
       case _: Script | _: BlockLike | _: Autolambda => true
       case _ => false

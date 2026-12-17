@@ -103,9 +103,9 @@ stores.
 An annotation describes an answer rather than judging it (e.g. a program run's console log).
 
 - An [`AnnotationFormat`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
-  is a sealed singleton with a stable name (`ProgramTrace`), the codec of its value `A` and how parts build it
+  is a sealed singleton with a stable name (`StaticTrace`, `ProgramTrace`), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. `ProgramTrace` for the four program formats), others are rejected.
+  histories may hold (`annotationFormats`, e.g. both program runs, `StaticTrace` and `ProgramTrace`, for the four program formats), others are rejected.
 - An interaction configures at most one
   [`WorkbookInteractionAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format in `annotationElements`. Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a

@@ -67,6 +67,7 @@ object Bounds {
     Bounds[T](startPoint, startPoint.dimensionBetweenThisAnd(endPoint))
   }
 
+  /** The smallest bounds around `points`; empty bounds at the origin when there are none. */
   def thatContainsAll[T: Fractional](points: Seq[Point[T]]): Bounds[T] = {
     if (points.nonEmpty) {
       val minX: T = points.minBy(_.x).x
@@ -77,7 +78,6 @@ object Bounds {
     } else {
       val N = summon[Fractional[T]]
       import N.*
-      println("Warn: Bounds::thatContainsAll with empty points list!?!")
       fromPoints(Point(fromInt(0), fromInt(0)), Point(fromInt(0), fromInt(0)))
     }
   }

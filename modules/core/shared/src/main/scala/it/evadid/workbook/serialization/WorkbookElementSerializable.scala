@@ -18,8 +18,6 @@ object WorkbookElementSerializable {
     val elementId = fields.getOrElse("elementId", throw new IllegalArgumentException("Missing elementId")).str
     WorkbookElementSerializable(elementId, read.elementType, fields - "elementId")
   }
-
-  //val knownSubtypeSerializer: Map[String, Serializer[WorkbookElement]] = Map()
 }
 
 
