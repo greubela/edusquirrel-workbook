@@ -508,52 +508,229 @@
           "$type": "AnnotationRequestedEvent",
           "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "format": "StaticTrace",
+          "format": "ProgramRun",
           "eventId": "00000000-0000-4000-8000-000000000005"
         },
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
             "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-            "format": "StaticTrace",
+            "format": "ProgramRun",
             "status": {
               "$type": "Failed",
               "message": "Error"
             },
             "value": {
-              "entries": [
+              "run": {
+                "entry": {
+                  "$type": "Call",
+                  "function": "sort",
+                  "arguments": [
+                    {
+                      "$type": "NumberList",
+                      "values": [
+                        2,
+                        1
+                      ]
+                    }
+                  ]
+                }
+              },
+              "status": "Completed",
+              "argumentLists": [
+                [
+                  1,
+                  2
+                ]
+              ],
+              "listCommands": [
                 {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Output",
-                  "message": "Output\n"
+                  "$type": "Get",
+                  "index": 0,
+                  "value": 2
                 },
                 {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Call",
-                  "message": "Turtle -> forward(100)"
-                },
-                {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Error",
-                  "message": "Error\n"
+                  "$type": "Set",
+                  "index": 0,
+                  "value": 1
                 }
               ],
-              "omitted": 1,
-              "main": {
-                "definitions": [
+              "returnValue": 1,
+              "executedCalls": [
+                [
                   {
-                    "typeToDefine": "class",
-                    "identifierGiven": "Main"
-                  },
-                  {
-                    "typeToDefine": "function",
-                    "identifierGiven": "main",
+                    "owner": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "turtle"
+                        ]
+                      ]
+                    },
+                    "name": {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "forward"
+                        ]
+                      ]
+                    },
                     "parameterTypes": [
-                      "String[]"
-                    ]
-                  }
+                      "Numeric"
+                    ],
+                    "intrinsic": "Turtle"
+                  },
+                  1
                 ]
-              }
+              ],
+              "recorded": [
+                [
+                  "Out",
+                  "Output\n"
+                ],
+                [
+                  "Err",
+                  "Error\n"
+                ],
+                [
+                  "Forward",
+                  100
+                ],
+                [
+                  "Backward",
+                  1.5
+                ],
+                [
+                  "Left",
+                  90
+                ],
+                [
+                  "Right",
+                  45
+                ],
+                [
+                  "SetHeading",
+                  0
+                ],
+                [
+                  "SetX",
+                  1
+                ],
+                [
+                  "SetY",
+                  2
+                ],
+                [
+                  "Dot",
+                  3
+                ],
+                [
+                  "PenSize",
+                  4
+                ],
+                [
+                  "Speed",
+                  5
+                ],
+                [
+                  "Goto",
+                  1,
+                  2
+                ],
+                [
+                  "Towards",
+                  3,
+                  4
+                ],
+                [
+                  "ArcLeft",
+                  10,
+                  90
+                ],
+                [
+                  "ArcRight",
+                  10,
+                  180
+                ],
+                [
+                  "PenUp"
+                ],
+                [
+                  "PenDown"
+                ],
+                [
+                  "ShowTurtle"
+                ],
+                [
+                  "HideTurtle"
+                ],
+                [
+                  "Home"
+                ],
+                [
+                  "Reset"
+                ],
+                [
+                  "Clear"
+                ],
+                [
+                  "Circle",
+                  50,
+                  null,
+                  null
+                ],
+                [
+                  "Circle",
+                  50,
+                  null,
+                  6
+                ],
+                [
+                  "Circle",
+                  50,
+                  180,
+                  6
+                ],
+                [
+                  "Color",
+                  "red"
+                ],
+                [
+                  "Write",
+                  "Hi 'there'"
+                ],
+                [
+                  "Stitch",
+                  "Satin",
+                  [
+                    2,
+                    3
+                  ],
+                  [
+                    "a"
+                  ]
+                ],
+                [
+                  "Unsupported",
+                  {
+                    "$type": "BeEntityNamePartsBased",
+                    "languageMapWithPartsString": [
+                      [
+                        "AllLanguages",
+                        "wobble"
+                      ]
+                    ]
+                  },
+                  [
+                    1
+                  ],
+                  [
+                    "b"
+                  ]
+                ]
+              ]
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },
@@ -613,84 +790,6 @@
             "time": "2026-11-28T12:00:00.123456794Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000008"
-        },
-        {
-          "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-          "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "format": "ProgramRun",
-          "eventId": "00000000-0000-4000-8000-000000000009"
-        },
-        {
-          "$type": "AnnotationGeneratedEvent",
-          "record": {
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-            "format": "ProgramRun",
-            "status": {
-              "$type": "Failed",
-              "message": "Error"
-            },
-            "value": {
-              "run": "sha256:3b5b6a992df7d101a4a30b69f944181262a1a9d1e85d82e3946af30607397908",
-              "status": "Completed",
-              "argumentLists": [
-                [
-                  1,
-                  2
-                ]
-              ],
-              "listCommands": [
-                {
-                  "$type": "Get",
-                  "index": 0,
-                  "value": 2
-                },
-                {
-                  "$type": "Set",
-                  "index": 0,
-                  "value": 1
-                }
-              ],
-              "returnValue": 1,
-              "executedCalls": [
-                [
-                  {
-                    "owner": {
-                      "$type": "BeEntityNamePartsBased",
-                      "languageMapWithPartsString": [
-                        [
-                          "AllLanguages",
-                          "turtle"
-                        ]
-                      ]
-                    },
-                    "name": {
-                      "$type": "BeEntityNamePartsBased",
-                      "languageMapWithPartsString": [
-                        [
-                          "AllLanguages",
-                          "forward"
-                        ]
-                      ]
-                    },
-                    "parameterTypes": [
-                      "Numeric"
-                    ],
-                    "intrinsic": "Turtle"
-                  },
-                  1
-                ]
-              ],
-              "turtleCommands": [
-                {
-                  "$type": "Forward",
-                  "distance": 100
-                }
-              ]
-            },
-            "time": "2026-11-28T12:00:00.123456794Z"
-          },
-          "eventId": "00000000-0000-4000-8000-000000000010"
         }
       ]
     }

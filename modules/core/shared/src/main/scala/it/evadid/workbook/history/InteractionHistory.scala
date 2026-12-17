@@ -241,12 +241,19 @@ case class InteractionHistory[F <: InteractionFormat](
   }
 
   /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie, a
-    * completed one over others ([[completedAnnotation]]).
+    * completed one over others ([[completedAnnotation]]). Of a format whose requests run side by side, the latest one
+    * generated for `request` ([[AnnotationFormat.answers]]).
     */
   def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
-      state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {
+      state: InteractionFormat.State[F], request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[AnnotationState[A]] = {
     val answer = referenceOf(state)
-    val latest = InteractionEvents.latestTies(annotationEvents.filter(event => stateOf(event) == answer && event.format == format))
+    // Requests that run side by side record one annotation each; a request names none, so only generated ones tell.
+    val answering = annotationEvents.filter(event => stateOf(event) == answer && event.format == format).filter {
+      case event: AnnotationGeneratedEvent[F] => !format.concurrentRequests ||
+        format.answers(state, annotationRecord(event).value.asInstanceOf[A], request)
+      case _ => !format.concurrentRequests
+    }
+    val latest = InteractionEvents.latestTies(answering)
     latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(InteractionHistory.recency) match {
       // The format determines the value's type.
       case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))

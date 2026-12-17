@@ -37,6 +37,11 @@ sealed trait AnnotationFormat[-S, A] {
     * otherwise a request stops the running one of another request, as the answer shows one run of a program.
     */
   def concurrentRequests: Boolean = false
+
+  /** The one form of all requests that ask `state` for the same annotation (a Run and the startup run graders ask for),
+    * so they join one run; by default the request itself.
+    */
+  def canonical(state: S, request: AnnotationRequest): AnnotationRequest = request
 }
 
 object AnnotationFormat {
@@ -44,43 +49,32 @@ object AnnotationFormat {
     final def codec: ReadWriter[A] = rw
   }
 
-  /** The console log of a run of the program: output, errors and traced calls. Parts are the entries logged since the
-    * previous part. Each kind of run is a format of its own, so an answer keeps the latest trace of each
-    * ([[ProgramTraceFormat.all]]).
+  /** The console log of a run of the program's Python form in Pyodide
+    * ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]): output, errors and traced calls. Parts are
+    * the entries logged since the previous part. Its persisted name stays `ProgramTrace`, which the version deployed for
+    * the GdP course wrote.
     */
-  sealed abstract class ProgramTraceFormat(name: String) extends Typed[ProgrammingState, ProgramTrace](name) {
+  case object PyodideTraceFormat extends Typed[ProgrammingState, ProgramTrace]("ProgramTrace") {
     /** A run names the main method it starts at from its start, so that a run stopped or failed before its first entry
       * also answers its request; none where it cannot start at the requested one.
       */
-    final def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
       ProgramTrace.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
 
-    final def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
+    def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
     /** A run answers a request that starts the program at the main method it ran
       * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun]]).
       */
-    final def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
+    def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
       ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
 
     /** Runs of the same main method. */
-    final override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
+    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
   }
 
-  object ProgramTraceFormat {
-    /** The kinds of run, in the order the console offers them. */
-    lazy val all: Seq[ProgramTraceFormat] = List(StaticTraceFormat, PyodideTraceFormat)
-  }
-
-  /** A run of the shared BeExpression by the interpreter ([[it.evadid.workbook.interactions.programming.StaticTraceAnnotator]]),
-    * without Pyodide.
-    */
-  case object StaticTraceFormat extends ProgramTraceFormat("StaticTrace")
-
-  /** A run of the program's Python form in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]).
-    * Its persisted name stays `ProgramTrace`, which the version deployed for the GdP course wrote.
-    */
-  case object PyodideTraceFormat extends ProgramTraceFormat("ProgramTrace")
+  /** The ways Eva runs a program with a console, in the order it offers them: statically and in Pyodide. */
+  lazy val programRuns: Seq[AnnotationFormat[ProgrammingState, ?]] = List(ProgramRunFormat, PyodideTraceFormat)
 
   /** How a flow evacuation scenario evacuates with one strategy; each strategy's result is an annotation of its own,
     * which a request for that strategy reuses. The result arrives as one part.
@@ -118,29 +112,39 @@ object AnnotationFormat {
     }
   }
 
-  /** A static run of the program on the shared interpreter, one per run configuration
-    * ([[AnnotationRequest.RunProgram]]), which the graders judging the program's behaviour read, e.g. its calls or
-    * drawing.
+  /** A static run of the program on the shared interpreter
+    * ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), one per run configuration
+    * ([[AnnotationRequest.RunProgram]]): Eva's static Run (the startup run, from a chosen main method for a green flag)
+    * and the runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
     */
   case object ProgramRunFormat extends Typed[ProgrammingState, ProgramRun]("ProgramRun") {
-    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRun = ProgramRun(runOf(request).fold("")(_.key))
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRun =
+      ProgramRun(runOf(state, request).getOrElse(ProgramRunConfig()))
 
     def append(current: ProgramRun, part: ProgramRun): ProgramRun = part
 
     def answers(state: ProgrammingState, value: ProgramRun, request: AnnotationRequest): Boolean =
-      runOf(request).exists(_.key == value.run)
+      runOf(state, request).contains(value.run)
 
     override def sameRequest(first: ProgramRun, second: ProgramRun): Boolean = first.run == second.run
 
     override def concurrentRequests: Boolean = true
 
-    private def runOf(request: AnnotationRequest): Option[ProgramRunConfig] = request match {
+    override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
+      runOf(state, request).fold(request)(AnnotationRequest.RunProgram(_))
+
+    /** The run `request` asks for, as `state`'s runs record it ([[ProgramRunConfig.normalized]]): the startup run for the
+      * answer (Run) or from a chosen main method (a green flag), else the configured one; none for a unit test.
+      */
+    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunConfig] = (request match {
+      case AnnotationRequest.OfAnswer => Some(ProgramRunConfig())
+      case AnnotationRequest.RunMain(main) => Some(ProgramRunConfig(main = Some(main)))
       case AnnotationRequest.RunProgram(run) => Some(run)
-      case _ => None
-    }
+      case AnnotationRequest.RunTest(_) => None
+    }).map(_.normalized(state))
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all ++ List(ProgramTestRunFormat, ProgramRunFormat, EvacuationFlowResultFormat)
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramTestRunFormat, EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

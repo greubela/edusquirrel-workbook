@@ -11,7 +11,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonProgramErrorSpec, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -34,7 +35,6 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val timeouts = State(Vector.empty[FiniteDuration])
     private val client = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.staticRun.toLocalExecutionClient((request, _) => Future(StaticTraceAnnotator.run(request.state, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
         requests.update(_ :+ request)
         python(request, progress.send(_))
@@ -179,7 +179,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     }
   }
 
-  test("a static run executes the shared BeExpression without Pyodide: its output and turtle calls in order, from the requested main method") {
+  test("a static run executes the shared BeExpression here, without Pyodide: its output and turtle calls in order, from the requested main method") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("a static run does not run Python")))
     val program = ProgrammingState.fromRaw(
       """class First {
@@ -199,31 +199,34 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         |        System.out.println(1 / 0);
         |    }
         |}""".stripMargin, Java, KnownDependencies.libraries)
-    val static = StaticTraceAnnotator()
-    val parts = State(Vector.empty[ProgramTrace])
+    val static = ProgramTraceAnnotator.all.collectFirst { case run: ProgramRunAnnotator => run }.get
 
-    def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, part => parts.update(_ :+ part)).result
+    def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, _ => ()).result
 
-    def logged(trace: ProgramTrace) = trace.entries.map(event => event.kind -> event.message)
+    def logged(run: ProgramRun) = ProgramRunAnnotator.console(program, AnnotationState.Generated(AnnotationStatus.Completed, run, Instant.EPOCH)) match {
+      case AnnotationState.Generated(status, trace, _) => (status, trace.main, trace.entries.map(event => event.kind -> event.message))
+      case other => fail(s"a recorded run shows as recorded: $other")
+    }
 
-    run(AnnotationRequest.OfAnswer).flatMap { trace =>
-      assertEquals(static.format, AnnotationFormat.StaticTraceFormat)
-      assertEquals(ProgramTraceAnnotator.all.map(_.format), AnnotationFormat.ProgramTraceFormat.all, "exercises offer each kind of run")
-      assertEquals(trace.main, Some(mainOf("First")))
-      assertEquals(logged(trace), Vector(
+    assertEquals(ProgramTraceAnnotator.all.map(_.format), AnnotationFormat.programRuns, "exercises offer each kind of run")
+    assertEquals(AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.RunMain(mainOf("First"))),
+      AnnotationRequest.RunProgram(ProgramRunConfig()), "Run, the first main method's green flag and the startup run graders read are one run")
+    run(AnnotationRequest.OfAnswer).flatMap { ran =>
+      assertEquals(ran.run, ProgramRunConfig())
+      assertEquals(logged(ran), (AnnotationStatus.Completed, Some(mainOf("First")), Vector(
         ProgramLogKind.Warning -> "Several main methods were found (in First, Second); only First.main was run.\n",
         ProgramLogKind.Output -> "square\n",
         ProgramLogKind.Call -> "Turtle -> forward(10.5)", ProgramLogKind.Call -> "Turtle -> left(90)",
         ProgramLogKind.Call -> "Turtle -> forward(10.5)", ProgramLogKind.Call -> "Turtle -> left(90)",
         ProgramLogKind.Call -> "Turtle -> color('red')",
-        ProgramLogKind.Error -> "done\n"))
-      assert(isolated.requests.now().isEmpty)
-      assertEquals(isolated.closed.now(), 1)
-      run(AnnotationRequest.RunMain(mainOf("Second"))).failed
-    }.map { error =>
-      assert(error.getMessage.nonEmpty, "a failing run records the interpreter's reason")
-      assertEquals(parts.now().lastOption.flatMap(_.main), Some(mainOf("Second")), "what ran before the failure stays recorded with it")
-      assertEquals(isolated.closed.now(), 2)
+        ProgramLogKind.Error -> "done\n")))
+      assertEquals((isolated.requests.now(), isolated.timeouts.now()), (Vector.empty, Vector.empty), "a static run needs no worker")
+      run(AnnotationRequest.RunMain(mainOf("Second")))
+    }.map { failed =>
+      val (status, main, _) = logged(failed)
+      assert(failed.failure.exists(_.nonEmpty), "a failing run records the interpreter's reason")
+      assertEquals(status, AnnotationStatus.Failed(failed.failure.get), "the console shows it as failed")
+      assertEquals(main, Some(mainOf("Second")))
     }
   }
 }

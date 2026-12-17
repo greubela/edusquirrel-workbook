@@ -103,9 +103,9 @@ stores.
 An annotation describes an answer rather than judging it (e.g. a program run's console log).
 
 - An [`AnnotationFormat`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
-  is a sealed singleton with a stable name (`StaticTrace`, `ProgramTrace`, `ProgramTestRun`, `ProgramRun`), the codec of its value `A` and how parts build it
+  is a sealed singleton with a stable name (`ProgramRun`, `ProgramTrace`, `ProgramTestRun`), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. both program runs, `StaticTrace` and `ProgramTrace`, unit-test runs, `ProgramTestRun`, and static runs graders judge, `ProgramRun`, for the four program formats), others are rejected.
+  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide, and unit-test runs, `ProgramTestRun`, for the four program formats), others are rejected.
 - An interaction has at most one
   [`WorkbookInteractionAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
@@ -123,7 +123,8 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   `None` only for programs without one: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test, a `ProgramRun` that of its configuration), and
   the latest record that answers it is reused. An unanswered request generates anew and stops a running annotation of
   the same answer for another request, unless the format's requests run side by side (`concurrentRequests`: the
-  unit-test runs of different tests, static runs of different configurations). Graders read annotations through `GradingEvidence.annotations`. `cleanedHistory` drops stopped/failed records
+  unit-test runs of different tests, static runs of different configurations; `AnnotationFormat.canonical` makes requests
+  for the same run one, e.g. Run and the startup run graders read). Graders read annotations through `GradingEvidence.annotations`. `cleanedHistory` drops stopped/failed records
   superseded by a completed one for the same request (`AnnotationFormat.sameRequest`).
 
 ## Verification
