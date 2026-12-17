@@ -1,14 +1,14 @@
 package it.evadid.workbook.interactions.evacuation
 
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMaps, SpriteMapResourceIdentifier}
-import it.evadid.evacuation.eva2.io.FloorMapIO
+import it.evadid.evacuation.evacuationGrid.io.FloorMapIO
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
 import scala.util.Try
 import upickle.default.*
 
 class EvacuationFloorPlanSpec extends FunSuite {
-  test("scenarios must decode in a supported sprite map, within bounds and in EVA2's canonical form") {
+  test("scenarios must decode in a supported sprite map, within bounds and in evacuationGrid's canonical form") {
     for (scenario <- List("", "default16", "default16:x:null", "unknown16:AAAA:null"))
       intercept[IllegalArgumentException](EvacuationFloorPlan(scenario))
     intercept[IllegalArgumentException](EvacuationFloorPlan.empty(EvacuationFloorPlan.maxDimension + 1, 2))

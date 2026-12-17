@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
 import org.scalajs.dom
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
-import it.evadid.evacuation.eva2.control.traits.TileMapController
+import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
 import scala.util.Try
 
 case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment, locked: Signal[Boolean])

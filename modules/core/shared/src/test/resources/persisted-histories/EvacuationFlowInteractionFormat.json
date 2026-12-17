@@ -1,0 +1,828 @@
+{
+  "format": "EvacuationFlowInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "nodesList": [
+              {
+                "pos": {
+                  "x": 75,
+                  "y": 120
+                },
+                "initCapacity": 4,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 165,
+                  "y": 120
+                },
+                "initCapacity": 4,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 255,
+                  "y": 120
+                },
+                "initCapacity": 4,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 345,
+                  "y": 120
+                },
+                "initCapacity": 0,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 435,
+                  "y": 120
+                },
+                "initCapacity": 0,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 525,
+                  "y": 120
+                },
+                "initCapacity": 0,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 615,
+                  "y": 120
+                },
+                "initCapacity": 0,
+                "maxCapacity": 10000,
+                "isExit": true
+              },
+              {
+                "pos": {
+                  "x": 345,
+                  "y": 30
+                },
+                "initCapacity": 5,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 345,
+                  "y": 210
+                },
+                "initCapacity": 5,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 75,
+                  "y": 30
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 75,
+                  "y": 210
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 165,
+                  "y": 30
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 165,
+                  "y": 210
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 255,
+                  "y": 30
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              },
+              {
+                "pos": {
+                  "x": 255,
+                  "y": 210
+                },
+                "initCapacity": 3,
+                "maxCapacity": 10000,
+                "isExit": false
+              }
+            ],
+            "edgesList": [
+              {
+                "start": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 435,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 435,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 435,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 525,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 525,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 435,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 525,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 615,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": true
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 615,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": true
+                },
+                "dest": {
+                  "pos": {
+                    "x": 525,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 8,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 30
+                  },
+                  "initCapacity": 5,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 2,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 30
+                  },
+                  "initCapacity": 5,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 2,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 210
+                  },
+                  "initCapacity": 5,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 2,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 345,
+                    "y": 120
+                  },
+                  "initCapacity": 0,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 345,
+                    "y": 210
+                  },
+                  "initCapacity": 5,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 2,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 75,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 75,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 75,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 75,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 75,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 165,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 165,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 30
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              },
+              {
+                "start": {
+                  "pos": {
+                    "x": 255,
+                    "y": 120
+                  },
+                  "initCapacity": 4,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "dest": {
+                  "pos": {
+                    "x": 255,
+                    "y": 210
+                  },
+                  "initCapacity": 3,
+                  "maxCapacity": 10000,
+                  "isExit": false
+                },
+                "content": {
+                  "maxParallelism": 10,
+                  "delayInMs": 1800
+                }
+              }
+            ]
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  }
+}

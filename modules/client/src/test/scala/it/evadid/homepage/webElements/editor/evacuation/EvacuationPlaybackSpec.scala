@@ -1,10 +1,10 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.core.datastructures.matrix.{MatrixPosition, Neighbourhood}
-import it.evadid.evacuation.eva2.algorithm.escaping.*
-import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy
-import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
-import it.evadid.evacuation.eva2.control.modes.ScenarioPlayerMode
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.*
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
+import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioPlayerMode
 import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite
 
@@ -51,7 +51,7 @@ class EvacuationPlaybackSpec extends FunSuite {
     }
     assertEquals(observed, List(8, 4))
   }
-  test("EVA2 evacuates a corridor in physical movement steps without an extra exit-removal step") {
+  test("evacuationGrid evacuates a corridor in physical movement steps without an extra exit-removal step") {
     val simulation = simulate(corridor)
     assertEquals(simulation.steps.distinct.count(_ > 0), 3)
     assert(simulation.states.last.persons.isEmpty)
@@ -148,7 +148,7 @@ class EvacuationPlaybackSpec extends FunSuite {
     assertEquals(player.step.now(), 0)
     assert(!player.running.now())
   }
-  test("four versus eight neighbours reuse EVA2 routing and preserve separate measurements") {
+  test("four versus eight neighbours reuse evacuationGrid routing and preserve separate measurements") {
     val plan = EvacuationFloorPlan.sketched("P.", ".E")
     val results = List(EvacuationNeighbourhood.Four, EvacuationNeighbourhood.Eight).map(neighbours => {
       val player = controller
