@@ -118,12 +118,27 @@ object TurtleJsxGraphRenderer:
 
   final case class RenderedAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int)
 
-  /** `marker` shows the turtle's position, e.g. after the current step of a replay. `frame` lists points that
-    * stay visible whatever is drawn (e.g. the target drawing), so a partial or empty program does not zoom in.
-    * `texts` are what the turtle wrote.
+  /** `marker` shows the turtle's position, e.g. after the current step of a replay, and `heading` (degrees,
+    * 0 pointing right, counterclockwise) adds an arrow from it in the direction the turtle looks. `frame` lists
+    * points that stay visible whatever is drawn (e.g. the target drawing), so a partial or empty program does not
+    * zoom in. `texts` are what the turtle wrote.
     */
   final case class Scene(lines: Seq[RenderedLine], angles: Seq[RenderedAngle], marker: Option[Point[Double]] = None,
-      frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil)
+      frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil, heading: Option[Double] = None)
+
+  /** The turtle's heading arrow in JSXGraph coordinates: a shaft from the turtle to the base of a filled head. */
+  private[turtleStitch] final case class HeadingArrow(shaft: (Point[Double], Point[Double]), head: List[Point[Double]])
+
+  /** An arrow of `length` from `position` (JSXGraph coordinates) towards `heading` (degrees, counterclockwise). */
+  private[turtleStitch] def headingArrow(position: Point[Double], heading: Double, length: Double): HeadingArrow =
+    val radians = math.toRadians(heading)
+    val (dx, dy) = (math.cos(radians), math.sin(radians))
+    val tip = Point(position.x + dx * length, position.y + dy * length)
+    val base = Point(tip.x - dx * length * 0.45, tip.y - dy * length * 0.45)
+    val halfWidth = length * 0.28
+    val left = Point(base.x - dy * halfWidth, base.y + dx * halfWidth)
+    val right = Point(base.x + dy * halfWidth, base.y - dx * halfWidth)
+    HeadingArrow((position, base), List(tip, left, right, tip))
 
   private[turtleStitch] final case class AngleSector(first: Point[Double], last: Point[Double], degrees: Double)
 
@@ -217,8 +232,10 @@ object TurtleJsxGraphRenderer:
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions, y = axisOptions),
       keepaspectratio = true, showCopyright = false,
-      // The mouse wheel zooms without a modifier key; dragging pans as by default.
-      zoom = js.Dynamic.literal(wheel = true, needShift = false)
+      // The mouse wheel zooms and dragging the board pans, both without a modifier key (JSXGraph pans only with
+      // Shift by default). Drawn objects are fixed, so a drag on them pans as well.
+      zoom = js.Dynamic.literal(wheel = true, needShift = false),
+      pan = js.Dynamic.literal(enabled = true, needShift = false, needTwoFingers = false)
     )).createLoadedInstance()
     try {
       draw(board, scene, bounds)
@@ -314,6 +331,16 @@ object TurtleJsxGraphRenderer:
         // Hovering anywhere inside the sector, not only on its outline.
         cssClass = "turtle-angle", highlightCssClass = "turtle-angle", fixed = true, withLabel = false, hasInnerPoints = true)), sector, radius)
     }.toMap
+
+    for (position <- scene.marker; heading <- scene.heading) {
+      // Below the marker, which stays on top at the turtle's position.
+      val arrow = headingArrow(toBoard(position), heading, (bounds(2) - bounds(0)) / 12.0)
+      board.create("segment", js.Array(js.Array(arrow.shaft._1.x, arrow.shaft._1.y), js.Array(arrow.shaft._2.x, arrow.shaft._2.y)),
+        js.Dynamic.literal(fixed = true, withLabel = false, cssClass = "turtle-heading", highlightCssClass = "turtle-heading",
+          point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
+      board.create("curve", js.Array(arrow.head.map(_.x).toJSArray, arrow.head.map(_.y).toJSArray), js.Dynamic.literal(
+        fixed = true, withLabel = false, cssClass = "turtle-heading-head", highlightCssClass = "turtle-heading-head"))
+    }
 
     scene.marker.foreach { position =>
       board.create("point", js.Array(position.x, -position.y), js.Dynamic.literal(

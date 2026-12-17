@@ -152,6 +152,14 @@ object TurtleGraphic {
     (traced.movements.toList, traced.angles.toList, traced.labels.toList)
   }
 
+  /** Where the turtle stands after `program`, in SVG coordinates (y down), and its heading in degrees
+    * (0 points right, counterclockwise as in turtle coordinates).
+    */
+  def pose(program: Seq[TurtleCommand[Double]]): (Point[Double], Double) = {
+    val traced = program.foldLeft(TraceState())(_.execute(_))
+    (traced.position, traced.heading)
+  }
+
   /** For each line `program` draws, in the order of [[TurtleGraphic.renderLines]], the index of the command that drew
     * it: the lines of an arc or a dot all belong to its one command.
     */
