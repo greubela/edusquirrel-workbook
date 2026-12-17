@@ -165,7 +165,7 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    assert(parse("class Box:\n    def grow(size):\n        pass\n").exists(_.isInstanceOf[S.Unsupported]))
+    assert(parse("class Box:\n    def __init__(size):\n        pass\n").exists(_.isInstanceOf[S.Unsupported]))
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
