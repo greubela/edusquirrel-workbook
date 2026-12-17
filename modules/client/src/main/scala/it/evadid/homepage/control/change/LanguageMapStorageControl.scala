@@ -87,7 +87,7 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
       EvaDirectorySource(dirName, fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"/languageMaps/eva/${dirName}"), suffixes)
 
     val defaultEvaFiles: Set[LanguageMapInputSource] = Set(
-      LanguageMapInputSource.forEvaLanguageMapFiles(AvailableLanguageMaps.suffixesByDirectory.map((name, suffixes) => evaLangDir(name, suffixes)).toSet)
+      LanguageMapInputSource.forEvaLanguageMapFiles(contentControlLogger, AvailableLanguageMaps.suffixesByDirectory.map((name, suffixes) => evaLangDir(name, suffixes)).toSet)
     )
     ensureLanguageSourcesLoaded(snapFiles ++ defaultEvaFiles)
   }
