@@ -160,7 +160,7 @@ case class CodeMirrorEditor(
       onBlur.useCapture --> (_ => writeTypedText()),
       // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
       onKeyDown.filter(event => DraftCommits.isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
-      documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
+      DraftCommits.pageHiding --> (_ => writeTypedText()),
       child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
         val flowchart = flowchartSource(language).filter(_ => showFlowchart)
         nativeEditor(flowchart,
