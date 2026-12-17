@@ -1,5 +1,7 @@
 {
   "ProgrammingEditor-HintNoChange": "Для цієї версії я не маю іншої підказки.",
+  "ProgrammingEditor-HintAllChecksPassed": "Твій розв’язок уже проходить усі перевірки. Для цієї версії я не маю іншої підказки.",
+  "ProgrammingEditor-HintDrawingDiffers": "Твій малюнок ще не збігається із шаблоном. Кольорові лінії на зображенні показують, де він відрізняється.",
   "CodeTaskToggle-BeginnerMode": "Початківець",
   "CodeTaskToggle-AdvancedMode": "Просунутий",
   "Editor-OpenEditor": "Відкрити редактор",

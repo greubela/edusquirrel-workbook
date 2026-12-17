@@ -2,6 +2,8 @@
   "ProgrammingEditor-ProjectLoading": "Loading project …",
   "ProgrammingEditor-ProjectLoadError": "The provided project could not be loaded.",
   "ProgrammingEditor-HintNoChange": "I don’t have another hint for this version.",
+  "ProgrammingEditor-HintAllChecksPassed": "Your solution already passes all checks. I don’t have another hint for this version.",
+  "ProgrammingEditor-HintDrawingDiffers": "Your drawing does not match the template yet. The colored lines in the picture show where it differs.",
   "CodeTaskToggle-BeginnerMode": "Beginner",
   "CodeTaskToggle-AdvancedMode": "Advanced",
   "CodeTaskToggle-Check": "Check code",

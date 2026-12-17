@@ -2,6 +2,8 @@
   "ProgrammingEditor-ProjectLoading": "Projekt wird geladen …",
   "ProgrammingEditor-ProjectLoadError": "Das bereitgestellte Projekt konnte nicht geladen werden.",
   "ProgrammingEditor-HintNoChange": "Zu diesem Stand habe ich keinen weiteren Hinweis.",
+  "ProgrammingEditor-HintAllChecksPassed": "Deine Lösung besteht bereits alle Prüfungen. Zu diesem Stand habe ich keinen weiteren Hinweis.",
+  "ProgrammingEditor-HintDrawingDiffers": "Deine Zeichnung stimmt noch nicht mit der Vorlage überein. Die farbig markierten Linien in der Grafik zeigen, wo sie abweicht.",
   "CodeTaskToggle-BeginnerMode": "Anfänger",
   "CodeTaskToggle-AdvancedMode": "Fortgeschritten",
   "CodeTaskToggle-Check": "Code prüfen",
