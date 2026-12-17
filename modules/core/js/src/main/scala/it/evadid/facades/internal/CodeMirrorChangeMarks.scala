@@ -8,22 +8,11 @@ import scala.scalajs.js
   * marker where characters were removed (`removed`, an empty range). Each mark is `{from, to, kind}` in document
   * offsets; a document change moves them until the next set arrives.
   */
-private[evadid] final class CodeMirrorChangeMarks {
+private[evadid] final class CodeMirrorChangeMarks extends CodeMirrorEffectDecorations[js.Array[js.Object]](movesWithText = true) {
 
   import CodeMirrorApi.*
 
-  val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
-
-  val field: Field[DecorationSet] = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
-    create = ((_: State) => Libraries.Decoration.none): js.Function1[State, DecorationSet],
-    update = ((marks: DecorationSet, transaction: Transaction) =>
-      transaction.effects.toSeq.filter(_.is(effect)).lastOption
-        .fold(marks.map(transaction.changes))(current => build(transaction.state, current.value.asInstanceOf[js.Array[js.Object]]))
-      ): js.Function2[DecorationSet, Transaction, DecorationSet],
-    provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
-  ))
-
-  def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
+  protected def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
     val length = state.doc.length
     val ranges = js.Array[js.Object]()
     raw.foreach { item =>

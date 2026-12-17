@@ -4,21 +4,19 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
-import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.ReadWriter
 
 import java.time.Instant
 import scala.concurrent.Future
-import scala.util.control.NonFatal
-import it.evadid.vm.code.errors.BeSourcePlaceholder
 import upickle.implicits.key
 
 /** Operations on the list a test passes, for expectations about which ones a method uses. */
@@ -87,38 +85,36 @@ case class ProgramDataTestGrader(
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
+  /** The call this test makes, run statically as an annotation of the answer ([[ProgramRunAnnotator]]). */
+  lazy val run: ProgramRunConfig = ProgramRunConfig(ProgramEntry.Call(function, arguments), limits)
+
+  override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
+
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val (status, message) = evaluate(state)
-    val res: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = if (message.nonEmpty && importance != GradingImportance.HIDDEN_TEST) {
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, message.map(WorkbookContent(_)), None, Instant.now())
-    } else {
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, None, Instant.now())
-    }
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    handleGrading(state, GradingEvidence.none[ProgrammingState], context)
 
-    res
-  }(using context.futureExecutionContext)
+  override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
+      context: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    ProgramRunAnnotator.read(evidence, run).map { recorded =>
+      val (status, message) = evaluate(recorded)
+      val shown = message.filter(_ => importance != GradingImportance.HIDDEN_TEST).map(WorkbookContent(_))
+      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, shown, None, Instant.now())
+    }(using context.futureExecutionContext)
 
-  /** Status plus an optional explanation; exposed for authoring checks. */
-  def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
+  /** Status plus an optional explanation of `state`'s run, generated here; exposed for authoring checks. */
+  def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = evaluate(ProgramRun.of(state, run))
+
+  /** Status plus an optional explanation of this test's run `recorded`. */
+  def evaluate(recorded: ProgramRun): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    val execution = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(_.getMessage).flatMap { program =>
-      try {
-        if program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
-          Left("The program contains unsupported or unfinished source.")
-        else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
-      }
-      catch {
-        case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
-      }
-    }
-    execution match {
-      case Left(problem) =>
+    recorded.unrunnable match {
+      case Some(problem) =>
         (GradingStatus.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
           s"The program cannot be run yet: $problem")))
-      case Right(run) => run.status match {
+      case None => recorded.status match {
         case TurtleExecutionStatus.Completed =>
-          expectations.iterator.flatMap(check(run, _)).nextOption() match {
+          expectations.iterator.flatMap(check(recorded, _)).nextOption() match {
             case Some(problem) => (GradingStatus.Incorrect, Some(problem))
             case None => (GradingStatus.Correct, None)
           }
@@ -133,7 +129,7 @@ case class ProgramDataTestGrader(
     }
   }
 
-  private def check(run: ProgramExecution, expectation: DataExpectation): Option[LanguageMap[HumanLanguage]] = {
+  private def check(run: ProgramRun, expectation: DataExpectation): Option[LanguageMap[HumanLanguage]] = {
     import DataExpectation.*
     import ProgramDataTestGrader.text
     def list(values: Seq[Int]) = values.mkString("[", ", ", "]")

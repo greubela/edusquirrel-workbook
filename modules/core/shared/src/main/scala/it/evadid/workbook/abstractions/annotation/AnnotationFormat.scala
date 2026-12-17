@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -117,7 +118,29 @@ object AnnotationFormat {
     }
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all :+ ProgramTestRunFormat :+ EvacuationFlowResultFormat
+  /** A static run of the program on the shared interpreter, one per run configuration
+    * ([[AnnotationRequest.RunProgram]]), which the graders judging the program's behaviour read, e.g. its calls or
+    * drawing.
+    */
+  case object ProgramRunFormat extends Typed[ProgrammingState, ProgramRun]("ProgramRun") {
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRun = ProgramRun(runOf(request).fold("")(_.key))
+
+    def append(current: ProgramRun, part: ProgramRun): ProgramRun = part
+
+    def answers(state: ProgrammingState, value: ProgramRun, request: AnnotationRequest): Boolean =
+      runOf(request).exists(_.key == value.run)
+
+    override def sameRequest(first: ProgramRun, second: ProgramRun): Boolean = first.run == second.run
+
+    override def concurrentRequests: Boolean = true
+
+    private def runOf(request: AnnotationRequest): Option[ProgramRunConfig] = request match {
+      case AnnotationRequest.RunProgram(run) => Some(run)
+      case _ => None
+    }
+  }
+
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all ++ List(ProgramTestRunFormat, ProgramRunFormat, EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

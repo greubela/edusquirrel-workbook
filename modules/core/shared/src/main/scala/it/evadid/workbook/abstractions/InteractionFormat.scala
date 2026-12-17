@@ -195,10 +195,10 @@ object InteractionFormat {
   }
 
   /** Programs can be run, statically and in Pyodide, each with its console log as annotation, and tested, each test run
-    * an annotation that unit-test graders read.
+    * an annotation that unit-test graders read, as other graders read the static runs they judge.
     */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
-    AnnotationFormat.ProgramTraceFormat.all :+ AnnotationFormat.ProgramTestRunFormat
+    AnnotationFormat.ProgramTraceFormat.all ++ List(AnnotationFormat.ProgramTestRunFormat, AnnotationFormat.ProgramRunFormat)
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
 

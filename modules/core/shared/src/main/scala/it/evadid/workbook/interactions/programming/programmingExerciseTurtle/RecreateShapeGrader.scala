@@ -1,6 +1,8 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
+import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -23,14 +25,21 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
   require(comparisonPolicy != null, "A shape comparison needs a drawing policy.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
 
+  /** The drawing is compared from the startup run, an annotation of the answer ([[ProgramRunAnnotator]]). */
+  override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
+
   override protected def handleGrading(
       state: ProgrammingState,
       contextInformation: ExecutionContextInformation
-  ): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  ): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
 
-    val comparison = state.toBeExpression.turtleComparison(desiredResult, comparisonPolicy)
-    GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, comparison.gradingStatus)
-  }(using contextInformation.futureExecutionContext)
+  override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
+      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
+      val comparison = TurtleGradingLogic.compare(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy)
+      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, comparison.gradingStatus)
+    }(using contextInformation.futureExecutionContext)
 
   /** Runs the program and records the target with each result, so it grades on request, not on every edit. */
   override def runningBehavior: FeedbackRunningBehavior = RUN_ONLY_MANUALLY

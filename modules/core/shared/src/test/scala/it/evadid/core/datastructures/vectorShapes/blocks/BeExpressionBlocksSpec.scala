@@ -10,7 +10,6 @@ import it.evadid.core.datastructures.vectorShapes.atomar.{AppShapeDrawingRoutine
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeNodePath, BeProgramEditing}
 import munit.FunSuite
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.types.BeChildRole
 
 class BeExpressionBlocksSpec extends FunSuite {
@@ -105,17 +104,17 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   test("C-block headers place their expression where the language's template puts it") {
-    import it.evadid.core.datastructures.language.AppLanguage.{English, Turkish}
-    def texts(language: AppLanguage.HumanLanguage) = {
+    def texts(template: String) = {
+      val keywords = BlockKeywords(Map(BlockKeywords.Keyword.RepeatTimes -> template))
       val rendered = BlockElements.layout(BeExpressionBlocks.template(BeBlockLibrary.turtle.templates(6).statement,
-        BlockRenderingConfig(language = language)))
+        BlockRenderingConfig(keywords = keywords)))
       leaves(rendered).collect { case leaf if leaf.baseElement.isInstanceOf[AppShapeTextElement[?]] =>
         leaf.baseElement.asInstanceOf[AppShapeTextElement[?]].text -> leaf.myBounds.startX
       }.sortBy(_._2).map(_._1)
     }
 
-    assertEquals(texts(English), List("repeat", "4", "times"))
-    assertEquals(texts(Turkish), List("4", "kez tekrarla"))
+    assertEquals(texts("repeat _ times"), List("repeat", "4", "times"))
+    assertEquals(texts("_ kez tekrarla"), List("4", "kez tekrarla"))
   }
 
   test("the only slot of an empty body keeps one row open, also while dragging") {

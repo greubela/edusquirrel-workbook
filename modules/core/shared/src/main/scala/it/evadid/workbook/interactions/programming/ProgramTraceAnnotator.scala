@@ -159,6 +159,7 @@ object ProgramTraceAnnotator {
     case AnnotationRequest.RunMain(main) => Either.cond(ProgramAnalysis.mainsOf(state).exists(_.path == main), Some(main),
       s"The program has no main method ${main.label}.")
     case AnnotationRequest.RunTest(_) => Left("A program run starts at a main method, not at a test.")
+    case AnnotationRequest.RunProgram(_) => Left("A traced run starts at a main method, not at a configured static run.")
     case AnnotationRequest.SimulateFlow(_) => Left("A program is run, not simulated as an evacuation.")
   }
 
