@@ -59,7 +59,7 @@ object EvaGraphModel {
   private def distanceToSegment(pos: Point[Double], start: Point[Double], end: Point[Double]): Double = {
     val lengthSquared = start.distanceToSquared(end)
     val t = if (lengthSquared == 0) 0.0
-      else (((pos.x - start.x) * (end.x - start.x) + (pos.y - start.y) * (end.y - start.y)) / lengthSquared).max(0).min(1)
+    else (((pos.x - start.x) * (end.x - start.x) + (pos.y - start.y) * (end.y - start.y)) / lengthSquared).max(0).min(1)
     pos.distanceTo(start.between(end, t))
   }
 

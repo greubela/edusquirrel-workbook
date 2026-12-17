@@ -4,11 +4,12 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
+import it.evadid.workbook.serialization.WorkbookElementReference
 import scala.collection.immutable.ListMap
 import upickle.default.*
 
 class GraderKeySpec extends munit.FunSuite {
-  private val slide = it.evadid.workbook.serialization.WorkbookElementReference("slide", Some("ContentDisplay"))
+  private val slide = WorkbookElementReference("slide", Some("ContentDisplay"))
 
   test("identical content has the same key regardless of instance, variable or list position") {
     val first = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("test/first"), Map.empty)

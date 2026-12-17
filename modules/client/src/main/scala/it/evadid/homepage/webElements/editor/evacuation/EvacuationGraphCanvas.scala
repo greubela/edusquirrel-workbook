@@ -17,12 +17,17 @@ object EvacuationGraphCanvas {
     val canvas = new EvaWebCanvas(EvacuationGraphInteraction.width, EvacuationGraphInteraction.height)
     onClickAt.foreach(click => canvas.addMouseListener(new EvaMouseListener {
       override def onMouseEntered(x: Double, y: Double): Unit = ()
+
       override def onMouseExited(x: Double, y: Double): Unit = ()
+
       override def onMouseMoved(x: Double, y: Double): Unit = ()
+
       override def onMouseClicked(x: Double, y: Double, primaryButton: Boolean): Unit = if (primaryButton) click(Point(x, y))
     }))
     foreignHtmlElement(canvas.getCanvasElement).amend(cls := "evacuation-graph-canvas",
-      value --> (current => { canvas.clear(); draw(canvas, current) }))
+      value --> (current => {
+        canvas.clear(); draw(canvas, current)
+      }))
   }
 
   /** The scenario as EVA1 shows it before the evacuation: routers with their people, exits and connections. */

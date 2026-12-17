@@ -34,7 +34,7 @@ import scala.scalajs.js
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
-import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.vm.conversion.layer.StructurePath
 
@@ -709,7 +709,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
     val state = Var[ProgrammingState](read(mainClass))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
-      it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 1,
       "without a way to run the answer, Eva has no program output tab")
@@ -775,7 +775,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("Eva's language tabs warn of what converting a draft changes; a language switch commits the drafts first") {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
-      it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -799,7 +799,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](read(broken))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
-      it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
+      AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -866,7 +866,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val annotation = Var(Option.empty[AnnotationState[ProgramTrace]])
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
-      it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat, annotation.signal, request => requests.update(_ :+ request), () => ())))
+      AnnotationFormat.PyodideTraceFormat, annotation.signal, request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val owner = ManualOwner()

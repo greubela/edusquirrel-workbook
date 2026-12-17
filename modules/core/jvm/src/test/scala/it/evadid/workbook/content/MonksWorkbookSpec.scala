@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
-import it.evadid.core.util.io.{Snapshots, TestFiles}
+import it.evadid.core.util.io.{JsonText, Snapshots, TestFiles}
 import it.evadid.vm.test.CPythonRuntime
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.workbook.sync.UpdateImportance
@@ -25,6 +25,7 @@ import java.time.Instant
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.simulation.ProgramExecution
+import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
 class MonksWorkbookSpec extends FunSuite {
   private def shapeGrader(exercise: ProgrammingExercise): RecreateShapeGrader =
@@ -83,8 +84,8 @@ class MonksWorkbookSpec extends FunSuite {
     val ids = workbook.allInteractionsInThisInstance.flatMap { interaction =>
       val default = InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionEntry.defaultHistory(interaction)).serialized
       // A slideshow's answer names the slide it shows; its grader names all slides an answer may show.
-      val graders = interaction.gradingElements.map(grader => it.evadid.core.util.io.JsonText.write(
-        grader.asInstanceOf[it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader[Any, Any]])).mkString
+      val graders = interaction.gradingElements.map(grader => JsonText.write(
+        grader.asInstanceOf[WorkbookInteractionGrader[Any, Any]])).mkString
       interaction.keyForSerialization +: (references.findAllIn(default) ++ references.findAllIn(graders)).toSeq.distinct.map("  " + _)
     }.mkString("", "\n", "\n")
     assert(Snapshots.matches("modules/core/shared/src/test/resources/monks-workbook-ids.txt", ids), ids)

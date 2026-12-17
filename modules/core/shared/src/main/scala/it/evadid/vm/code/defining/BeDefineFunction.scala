@@ -47,8 +47,6 @@ case class BeDefineFunction(
   }
 
 
-
-
 }
 
 object BeDefineFunction {

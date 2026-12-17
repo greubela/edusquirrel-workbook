@@ -46,14 +46,18 @@ case class EvacuationGraphPlayer(fullInfo: FullInfo, graph: EvaGraphModel) exten
         disabled <-- simulation.signal.combineWith(running.signal).map((run, isRunning) => run.isEmpty || isRunning), onClick --> (_ => play())),
       button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- running.signal.map(!_), onClick --> (_ => running.set(false))),
       button(typ := "button", text <-- textFor("evacuationRestart"), disabled <-- simulation.signal.map(_.isEmpty),
-        onClick --> (_ => { running.set(false); time.set(0) })),
+        onClick --> (_ => {
+          running.set(false); time.set(0)
+        })),
       label(span(text <-- textFor("evacuationGraphPlaybackSpeed")), select(value <-- speed.signal.map(_.toString),
         EvacuationGraphPlayer.speeds.map(factor => option(value := factor.toString, s"$factor×")),
         onChange.mapToValue --> (value => value.toIntOption.foreach(speed.set))))),
     label(cls := "evacuation-graph-time", span(text <-- textFor("evacuationGraphTime")),
       input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- simulation.signal.map(_.isEmpty),
         maxAttr <-- simulation.signal.map(_.fold("0")(_.durationInMs.toString)), value <-- time.signal.map(_.toString),
-        onInput.mapToValue --> (value => value.toLongOption.foreach(ms => { running.set(false); time.set(ms) })))),
+        onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
+          running.set(false); time.set(ms)
+        })))),
     p(role := "status", aria.live := "polite", text <-- simulation.signal.flatMapSwitch {
       case None => textFor("evacuationGraphComputing")
       case Some(run) => textFor("evacuationGraphStatus").combineWith(time.signal).map((template, ms) => template

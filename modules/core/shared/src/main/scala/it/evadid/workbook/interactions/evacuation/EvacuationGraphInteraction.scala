@@ -8,7 +8,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 /** EVA1's graph scenario: routers holding people, exits and the connections between them. The answer is the scenario;
   * simulating it is the player's concern and is not saved. */
 case class EvacuationGraphInteraction(elementId: String, initial: EvaGraphModel = EvacuationGraphInteraction.sportsHall)
-    extends WorkbookInteractionElement[EvacuationGraphInteractionFormat.type] {
+  extends WorkbookInteractionElement[EvacuationGraphInteractionFormat.type] {
 
   EvacuationGraphInteraction.validate(initial)
 
