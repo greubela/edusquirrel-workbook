@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.ProgramFixtures.pythonProgram
 
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
 import it.evadid.core.datastructures.vectorShapes.blocks.*
@@ -19,14 +19,9 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 import scala.scalajs.js.URIUtils.decodeURIComponent
-import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {
-  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateTextBased.single(AppLanguage.Python, source,
-      Set.empty)).orThrow.expression)
-
   override def beforeAll(): Unit = {
     super.beforeAll()
     // Deterministic text metrics: jsdom has no canvas implementation.
@@ -69,10 +64,10 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
   private def drawing(element: AppShapeElement[Double]): List[String] =
     drawn(SvgLaminarRenderer.renderElementAsSvg(logger, BlockElements.layout(element)).ref)
 
-  private val nested = python("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n")
+  private val nested = pythonProgram("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n")
 
   test("commands draw the legacy outlines, text and colours") {
-    val forward = python("forward(100)\n")
+    val forward = pythonProgram("forward(100)\n")
     val call = BeProgramEditing.find(forward, BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)).get.asInstanceOf[BeFunctionCall]
     assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library)), legacy("forward-command"))
   }

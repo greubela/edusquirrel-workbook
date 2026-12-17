@@ -2,6 +2,7 @@ package it.evadid.vm.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.{Assertions, Location}
@@ -15,6 +16,10 @@ object ProgramFixtures extends Assertions {
 
   /** `source` read as Java with the known libraries. */
   def java(source: String): ProgrammingState = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+
+  /** The block tree of the Python `source`, read without libraries. */
+  def pythonProgram(source: String): BeProgram =
+    BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(Python, source, Set.empty)).orThrow.expression)
 
   /** `state` written in `language` from its shared tree (so also its own language is written anew), without losing anything; fails the test with the conversion's messages otherwise. */
   def converted(state: ProgrammingState, language: ProgrammingLanguage)(using Location): ProgrammingState = {

@@ -1,7 +1,6 @@
 package it.evadid.homepage.ultrichdemo.service
 
-import it.evadid.vm.BeProgram
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.ProgramFixtures.pythonProgram
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -12,13 +11,8 @@ import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.service.{BlockFeedbackFeedbackBuilder, BlockFeedbackTestPlan}
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 import munit.FunSuite
-import it.evadid.vm.state.ProgrammingStateTextBased
 
 final class FeedbackPresentationSpec extends FunSuite:
-  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateTextBased.single(AppLanguage.Python, source,
-      Set.empty)).orThrow.expression)
-
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]
@@ -34,7 +28,7 @@ final class FeedbackPresentationSpec extends FunSuite:
         AppLanguage.English -> "Return the maximum value in the list.",
         AppLanguage.German -> "Gib den größten Wert der Liste zurück."
       )),
-      studentCodePython = python(maximumSource).fullProgram,
+      studentCodePython = pythonProgram(maximumSource).fullProgram,
       pythonSourceOverride = Some(maximumSource),
       submissionNr = 1,
       config = BlockFeedbackConfig(enableUnitTests = true),
@@ -68,7 +62,7 @@ final class FeedbackPresentationSpec extends FunSuite:
 
   test("native block programs keep their block-model warnings") {
     val nativeRequest = request().copy(
-      studentCodePython = python("print(1)").fullProgram,
+      studentCodePython = pythonProgram("print(1)").fullProgram,
       pythonSourceOverride = None
     )
     val warning = vmWarnings.head
