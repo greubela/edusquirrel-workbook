@@ -84,6 +84,7 @@ object ProgramRun {
   /** Runs `state` as `config` asks ([[ProgramRunConfig.normalized]]); `isCancelled` stops the interpreter. */
   def of(state: ProgrammingState, config: ProgramRunConfig, isCancelled: () => Boolean = () => false): ProgramRun = {
     val run = config.normalized(state)
+
     def unrunnable(reason: String) = ProgramRun(run, Some(reason), TurtleExecutionStatus.Failed(reason))
 
     ProgramAnalysis.expression(state, run.main) match {

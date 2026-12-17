@@ -14,6 +14,7 @@ enum ModuleCommand {
 }
 
 object ModuleCommand {
+
   import TurtleCommand.*
 
   /** Saved compactly, as a run records up to thousands of them
@@ -27,7 +28,9 @@ object ModuleCommand {
 
   private def written(command: ModuleCommand): ujson.Value = {
     def array(name: String, values: ujson.Value*) = ujson.Arr.from(ujson.Str(name) +: values)
+
     def optional(value: Option[Double]): ujson.Value = value.fold(ujson.Null)(ujson.Num(_))
+
     command match {
       case System(SystemCommand.PrintToOut(text)) => array("Out", text)
       case System(SystemCommand.PrintToErr(text)) => array("Err", text)
@@ -66,14 +69,20 @@ object ModuleCommand {
 
   private def read(json: ujson.Value): ModuleCommand = {
     val values = json.arr.toVector
+
     def number(index: Int) = values(index).num
+
     def optional(index: Int) = values(index) match {
       case ujson.Null => None
       case value => Some(value.num)
     }
+
     def texts(index: Int) = values(index).arr.toSeq.map(_.str)
+
     def doubles(index: Int) = values(index).arr.toSeq.map(_.num)
+
     def turtle(command: TurtleCommand[Double]) = Turtle(command)
+
     values.head.str match {
       case "Out" => System(SystemCommand.PrintToOut(values(1).str))
       case "Err" => System(SystemCommand.PrintToErr(values(1).str))

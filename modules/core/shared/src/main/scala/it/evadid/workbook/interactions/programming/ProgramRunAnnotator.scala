@@ -35,6 +35,7 @@ final case class ProgramRunAnnotator(timeout: FiniteDuration = ProgramTraceAnnot
     case None => AnnotationRun(Future.failed(SerializedException("A static program run needs its configuration")), () => ())
     case Some(run) =>
       given ExecutionContext = execution.futureExecutionContext
+
       execution.isolatedExecution(timeout) match {
         case Some(isolated) =>
           val result = WorkerCommands.staticRun.sendCommandTo(isolated.client, StaticRunRequest(state, run)).map(_.result).transform { outcome =>
@@ -61,6 +62,7 @@ object ProgramRunAnnotator {
       val main = value.run.main.orElse(ProgramTraceAnnotator.startMain(state))
       ProgramTrace.of(ProgramTraceAnnotator.startNotes(state, main) ++ value.log(at), main)
     }
+
     run match {
       case AnnotationState.Requested(since) => AnnotationState.Requested(since)
       case AnnotationState.Running(partial, since) => AnnotationState.Running(trace(partial, since), since)
