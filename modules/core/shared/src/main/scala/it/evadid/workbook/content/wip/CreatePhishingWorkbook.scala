@@ -49,7 +49,7 @@ object CreatePhishingWorkbook {
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
 
   private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction(elementId, id(title), rows.map(id), columns.map(id), rows.map(_ => columns.map(_ => EditableTableCell())))
+    AnswerTableInteraction.editable(elementId, id(title), rows.map(id), columns.map(id))
 
   val warningEvidence = reflectionTable("phishing-warning-evidence", "phishingWarningTable",
     List("phishingAppearance", "phishingDisplayName", "phishingLink", "phishingDomain"),

@@ -23,7 +23,6 @@ object WorkbookElement {
 
 sealed trait WorkbookElement {
   val elementId: String
-  //  assert(elementId.matches("[a-zA-Z0-9.-]+"))
   lazy val asRef = WorkbookElementReference(elementId, Some(WorkbookElementFactory.persistedTypeOf(this)))
 
   lazy val childrenOfThisElement: Seq[WorkbookElement]

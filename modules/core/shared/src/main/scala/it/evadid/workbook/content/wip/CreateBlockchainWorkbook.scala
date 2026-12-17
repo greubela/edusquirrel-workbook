@@ -146,8 +146,7 @@ object CreateBlockchainWorkbook {
     participants.map(name => List(EditableTableCell(Some(List(sourceBalances(name).toString))))))
 
   private def reflectionTable(elementId: String, caption: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction(elementId, id(caption), rows.map(id), columns.map(id),
-      rows.map(_ => columns.map(_ => EditableTableCell())))
+    AnswerTableInteraction.editable(elementId, id(caption), rows.map(id), columns.map(id))
 
   val paymentComparison = reflectionTable("blockchain-payment-comparison", "paymentComparisonTitle",
     List("cash", "onlinePayment"), List("advantages", "disadvantages"))

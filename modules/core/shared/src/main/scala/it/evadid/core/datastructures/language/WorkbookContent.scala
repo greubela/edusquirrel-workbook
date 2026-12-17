@@ -29,11 +29,6 @@ object WorkbookContent {
     LanguageMapBasedContent(languageMap)
   }
 
-  def apply(str: String): WorkbookContent = {
-    println("[UGLY WARN] LanguageMapContent: Hardcoded string!")
-    HardcodedContent(str)
-  }
-
   def apply(id: LanguageMapContentId): WorkbookContent = {
     IdBasedContent(id)
   }

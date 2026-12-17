@@ -51,10 +51,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   }
 
   private def createRecreateShapeUploadInteraction(imageName: String): WorkbookElement = {
-    //val fileDesc = fullInfo.contentControl.fileFactory.relativeToResourceFolder("workbookresources/embroidery/desiredShapes/" + imageName + ".png")
     val nameRelToResources = "workbookresources/embroidery/desiredShapes/" + imageName + ".png"
-    //val imgElement = HtmlImageElement(fileDesc, fullInfo)
-    //TurtleStitchRecreateShapeExercise.createInteractionElement(fullInfo, nextId("recreateShape"), imgElement)
     TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape"), nameRelToResources)
   }
 
