@@ -4,7 +4,7 @@ import it.evadid.core.util.io.Serializer
 import upickle.ReadWriter
 
 object WorkbookElementReference {
-  val serializer: Serializer[WorkbookElementReference] = Serializer.constructorLikeSerializer("ElementRef", new Serializer[WorkbookElementReference]() {
+  val serializer: Serializer[WorkbookElementReference] = Serializer.wrapped("ElementRef", new Serializer[WorkbookElementReference]() {
     override def serialize(obj: WorkbookElementReference): String = {
       obj.referencedType.map(value => value + "/").getOrElse("") + obj.referencedId
     }

@@ -9,7 +9,7 @@ import upickle.default.ReadWriter
 final case class GraderReference(key: String)
 
 object GraderReference {
-  given ReadWriter[GraderReference] = Serializer.constructorLikeSerializer[GraderReference]("GraderReference")(_.key)(GraderReference(_))
+  given ReadWriter[GraderReference] = Serializer.wrapped[GraderReference]("GraderReference")(_.key)(GraderReference(_))
     .uPickleReadWrite
 }
 
@@ -19,6 +19,6 @@ object GraderReference {
 final case class StateReference(fingerprint: String)
 
 object StateReference {
-  given ReadWriter[StateReference] = Serializer.constructorLikeSerializer[StateReference]("StateReference")(_.fingerprint)(StateReference(_))
+  given ReadWriter[StateReference] = Serializer.wrapped[StateReference]("StateReference")(_.fingerprint)(StateReference(_))
     .uPickleReadWrite
 }
