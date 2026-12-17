@@ -261,7 +261,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`), `class-name-capitalized` (`class math` → `class Math`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
 the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The

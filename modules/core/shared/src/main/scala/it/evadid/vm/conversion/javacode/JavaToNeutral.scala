@@ -338,7 +338,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
           visibility = visibility(field.modifiers), origin = Some(field.span)))
-        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
+        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.span))
       }
     }
   }
