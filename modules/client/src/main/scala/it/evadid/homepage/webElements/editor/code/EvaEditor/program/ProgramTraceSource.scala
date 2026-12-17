@@ -50,7 +50,7 @@ object ProgramTraceSource {
   /** The runs of `exercise`, one per trace annotator it has, in the feedback control of `interactions`' current session. */
   def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger)
     (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
-    val offered: Set[AnnotationFormat[?, ?]] = exercise.annotationElements.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
+    val offered: Set[AnnotationFormat[?, ?]] = exercise.annotators.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
     ProgramTraceSource(ProgramTraceFormat.all.filter(kind => offered.contains(kind)).map(kind => runOf(interactions, exercise, kind, logger)))
   }
 

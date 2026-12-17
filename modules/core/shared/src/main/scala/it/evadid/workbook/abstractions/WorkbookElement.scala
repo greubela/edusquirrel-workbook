@@ -79,8 +79,14 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   val scaffoldingElement: Option[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = None
-  /** The annotations this interaction can generate for its answers, at most one per format. */
+  /** The annotations this interaction generates for its answers on its own, e.g. a program's runs. */
   val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
+
+  /** Every annotator of this interaction's answers, at most one per format: its own ([[annotationElements]]) and those
+    * of the annotations its graders read ([[WorkbookInteractionGrader.annotators]]).
+    */
+  final lazy val annotators: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] =
+    (annotationElements ++ gradingElements.flatMap(_.annotators)).distinctBy(_.format)
 
 }
 

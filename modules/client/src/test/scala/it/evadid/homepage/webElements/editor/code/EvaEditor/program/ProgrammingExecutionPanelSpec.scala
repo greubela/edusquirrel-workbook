@@ -50,7 +50,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      annotators: List[ProgramTraceAnnotator] = List(PyodideTraceAnnotator())) {
+      own: List[ProgramTraceAnnotator] = List(PyodideTraceAnnotator())) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
@@ -78,7 +78,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       override val defaultValue = program
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
-      override val annotationElements = annotators
+      override val annotationElements = own
     }
     val interactions: InteractionController = InteractionController(State(InteractionInfo.empty(usage)))
     interactions.bind(InteractionScope(usage, Seq(interaction), SyncConnection.offline.copy(execution = execution)))
@@ -160,7 +160,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("each kind of run has its own Run and records its own trace; the console shows the kind run last") {
     val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
-    val fixture = Fixture(program, annotators = ProgramTraceAnnotator.all)
+    val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     val panel = fixture.panel()
     val close = mount(panel)
     val static = button(panel.ref, "run statically")

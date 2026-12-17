@@ -60,7 +60,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       feedback(entry.interaction).gradeAutomatically()
     // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
     // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
-    if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
+    if before.currentState != current && entry.interaction.annotators.nonEmpty then
       feedback(entry.interaction).annotateAutomatically(current.updateImportance)
   }
 

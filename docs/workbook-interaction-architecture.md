@@ -117,8 +117,13 @@ automatically.
 
 Answers hold the raw data; what happened over time is read from the history. A grader that reads it
 (`readsHistory`, e.g. `AnswersInHistoryGrader`: "was there an answer that …" per condition) receives the learner's
-recorded answers as `GradingHistory` and is graded again on every request, as its result holds only for the history it
-read (`FeedbackControl`). A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
+recorded answers in its `GradingEvidence` and is graded again on every request, as its result holds only for the history it
+read (`FeedbackControl`). Runs a grader judges are annotations of the answer, which it reads through
+`GradingEvidence.annotations` (`AnnotationReader.annotation(format, request, force)`): a recorded one that answers the
+request, else one generated now and recorded. A unit-test grader requests its test's run (`ProgramTestRunFormat`,
+`AnnotationRequest.RunTest(grader.test)`) and grades its result. Graders name the annotators of what they read
+(`WorkbookInteractionGrader.annotators`); an interaction holds them beside its own (`WorkbookInteractionElement.annotators`),
+and grading outside a session (a review) generates them unrecorded. A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. Programming exercises share `ProgrammingHintScaffolder`. The check button is offered only while
 `GradingReporter.Report.gradingRequestable`: for a changed answer without a result (failed runs may be retried).

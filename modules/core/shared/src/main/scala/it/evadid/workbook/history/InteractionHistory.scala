@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, Stat
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
@@ -226,14 +226,18 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** The latest generated annotation of `format` for `state`; completion wins a timestamp tie (a coarse clock, as
-    * Scala.js's, can give a run the time of the run of another main method stopped for it).
+  /** The latest generated annotation of `format` for `state`, of those that answer `request` where one is given
+    * ([[AnnotationFormat.answers]]: formats whose requests run side by side record one per request, a unit-test run per
+    * test); completion wins a timestamp tie (a coarse clock, as Scala.js's, can give a run the time of the run of
+    * another main method stopped for it).
     */
-  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
+  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+      request: Option[AnnotationRequest] = None): Option[AnnotationRecord[A]] = {
     val answer = referenceOf(state)
     // The format determines the value's type.
     annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
-      .maxByOption(InteractionHistory.recency).map(_.asInstanceOf[AnnotationRecord[A]])
+      .map(_.asInstanceOf[AnnotationRecord[A]]).filter(record => request.forall(format.answers(state, record.value, _)))
+      .maxByOption(InteractionHistory.recency)
   }
 
   /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie, a

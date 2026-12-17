@@ -3,19 +3,20 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.SerializedException
-import it.evadid.vm.test.{BeTestResult, ProgrammingTestRunner}
+import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramTestAnnotator, ProgrammingTestGrader}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTestRunFormat
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 
@@ -49,62 +50,75 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
-
-    if (contextInformation.languageMapIdResolver.isEmpty) {
-      gradeState(state, contextInformation.availableExecutionClients)
-    } else {
-      gradeState(state, contextInformation.availableExecutionClients, contextInformation.languageMapIdResolver.get)
-    }
-
+  /** The test run this grader grades: its code, and what the run observes as far as the grader publishes it. */
+  lazy val test: ProgramTest = {
+    val published = importance != GradingImportance.HIDDEN_TEST
+    ProgramTest(pythonTestCode, sharedProgram, observeProgram = publishProgramObservation && published,
+      observeInvocation = publishInvocationArguments && published, observeComparison = publishCommandComparison && published,
+      collectDrawing = drawingTest.isDefined,
+      checkDrawingUsesRecursion = drawingTest.exists {
+        case DrawingTest.Matches(_, true) => true
+        case _ => false
+      },
+      drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name })
   }
 
-  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
-    val evaluation = Future {
-      if sharedProgram then ProgramForUnitTestExecution.fromSharedExpression(state) else ProgramForUnitTestExecution.fromState(state)
-    }.flatMap {
-      case Right(program) => ProgrammingTestRunner.execute(program, pythonTestCode, clients,
-        observeProgram = publishProgramObservation && importance != GradingImportance.HIDDEN_TEST,
-        observeInvocation = publishInvocationArguments && importance != GradingImportance.HIDDEN_TEST,
-        observeComparison = publishCommandComparison && importance != GradingImportance.HIDDEN_TEST,
-        collectDrawing = drawingTest.isDefined,
-        checkDrawingUsesRecursion = drawingTest.exists {
-          case DrawingTest.Matches(_, true) => true
-          case _ => false
-        },
-        drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name })
-      case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error.message)))
+  /** The test runs as an annotation of the answer ([[ProgramTestAnnotator]]), which the answer's session records. */
+  override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramTestAnnotator())
+
+  override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
+
+  /** Grades the answer's run of [[test]]: recorded, else requested now (also anew after a failed run). */
+  override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
+      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+    val run = evidence.annotations.fold(Future.failed[ProgramTestRun](SerializedException("The test run cannot be read here"))) {
+      _.annotation(ProgramTestRunFormat, AnnotationRequest.RunTest(test), force = true)
     }
-    evaluation.map { result =>
-      val status = result.result match {
-        case BeTestResult.Passed => drawingTest.fold[GradingStatus](GradingStatus.Correct)(_.grade(result))
-        case BeTestResult.Failed => GradingStatus.Incorrect
-        case BeTestResult.Error(message) => GradingStatus.TestError(SerializedException(message))
-      }
-      val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
-      val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
-        AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation))
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
+    val graded = run.flatMap(recorded => recorded.result.fold(Future.failed(SerializedException("The test run has no result")))(result =>
+      Future.successful(gradeResult(state, result))))
+    contextInformation.languageMapIdResolver.fold(graded)(resolver => graded.flatMap(described(_, resolver)))
+  }
+
+  /** Runs [[test]] on `state` with `clients` and grades it, without recording the run. */
+  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    test.run(state, clients).map(gradeResult(state, _))
+
+  /** The grading of `result`, a run of [[test]] on `state`. */
+  private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = {
+    val status = result.result match {
+      case BeTestResult.Passed => drawingTest.fold[GradingStatus](GradingStatus.Correct)(_.grade(result))
+      case BeTestResult.Failed => GradingStatus.Incorrect
+      case BeTestResult.Error(message) => GradingStatus.TestError(SerializedException(message))
     }
+    val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
+    val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
+      AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation))
+    GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
   }
 
   def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient], resolver: LanguageMapIdResolver):
   Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    gradeState(state, clients).flatMap { result =>
-      val described = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST &&
-        Set[GradingStatus](GradingStatus.Correct, GradingStatus.Incorrect, GradingStatus.PartiallyCorrect).contains(result.gradingStatus))
-      described.fold(Future.successful(result)) { id =>
-        val resolution = Try(Option(resolver).flatMap(value => Option(value.resolveTranslations(id)))).toOption.flatten
-        resolution.fold(Future.successful(result))(_.map { description =>
-          val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
-            described.copy(programObservation = result.additionalData.flatMap(_.programObservation),
-              testInvocation = result.additionalData.flatMap(_.testInvocation))
-          }.orElse(result.additionalData)
-          result.copy(additionalData = info)
-        }.recover { case NonFatal(_) => result })
-      }
-    }
+    gradeState(state, clients).flatMap(described(_, resolver))
 
+  /** `result` with the test's public description, where it shows one: not for hidden tests, and only for a result that
+    * passed or failed.
+    */
+  private def described(result: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo], resolver: LanguageMapIdResolver):
+  Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+    val description = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST &&
+      Set[GradingStatus](GradingStatus.Correct, GradingStatus.Incorrect, GradingStatus.PartiallyCorrect).contains(result.gradingStatus))
+    description.fold(Future.successful(result)) { id =>
+      val resolution = Try(Option(resolver).flatMap(value => Option(value.resolveTranslations(id)))).toOption.flatten
+      resolution.fold(Future.successful(result))(_.map { description =>
+        val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
+          described.copy(programObservation = result.additionalData.flatMap(_.programObservation),
+            testInvocation = result.additionalData.flatMap(_.testInvocation))
+        }.orElse(result.additionalData)
+        result.copy(additionalData = info)
+      }.recover { case NonFatal(_) => result })
+    }
+  }
 }
 
 object ProgrammingUnitTestGrader {

@@ -59,7 +59,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
         ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(English -> "Hint"))), scaffolder.scaffoldingEntity, None,
         time.plusNanos(3)).record(reference), eventId = id(4)))
     }
-    val annotated = interaction.annotationElements.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
+    val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
       history.addEvent(AnnotationRequestedEvent[F](reference, time.plusNanos(4), annotator.format, eventId = id(5 + 2 * index)))
         .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
           sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6 + 2 * index)))
@@ -85,7 +85,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   test("published formats are covered") {
     assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
     val published = factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance)
-    published.foreach(interaction => interaction.annotationElements.foreach(annotator =>
+    published.foreach(interaction => interaction.annotators.foreach(annotator =>
       assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
         s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
   }

@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import upickle.default.*
@@ -29,6 +30,11 @@ sealed trait AnnotationFormat[-S, A] {
     * supersedes the other when it stopped or failed; by default every value answers every request alike.
     */
   def sameRequest(first: A, second: A): Boolean = true
+
+  /** Whether annotations of one answer for different requests run side by side (unit-test runs of different tests);
+    * otherwise a request stops the running one of another request, as the answer shows one run of a program.
+    */
+  def concurrentRequests: Boolean = false
 }
 
 object AnnotationFormat {
@@ -74,7 +80,28 @@ object AnnotationFormat {
     */
   case object PyodideTraceFormat extends ProgramTraceFormat("ProgramTrace")
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all
+  /** A unit-test run of the program ([[it.evadid.workbook.interactions.programming.ProgramTestAnnotator]]), one per
+    * test ([[AnnotationRequest.RunTest]]), which the graders of that test read.
+    */
+  case object ProgramTestRunFormat extends Typed[ProgrammingState, ProgramTestRun]("ProgramTestRun") {
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTestRun = ProgramTestRun(testOf(request).fold("")(_.key), None)
+
+    def append(current: ProgramTestRun, part: ProgramTestRun): ProgramTestRun = part
+
+    def answers(state: ProgrammingState, value: ProgramTestRun, request: AnnotationRequest): Boolean =
+      testOf(request).exists(_.key == value.test)
+
+    override def sameRequest(first: ProgramTestRun, second: ProgramTestRun): Boolean = first.test == second.test
+
+    override def concurrentRequests: Boolean = true
+
+    private def testOf(request: AnnotationRequest): Option[ProgramTest] = request match {
+      case AnnotationRequest.RunTest(test) => Some(test)
+      case _ => None
+    }
+  }
+
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all :+ ProgramTestRunFormat
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

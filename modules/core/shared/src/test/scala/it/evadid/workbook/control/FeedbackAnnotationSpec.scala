@@ -60,13 +60,13 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  private final case class Exercise(annotators: List[WorkbookInteractionAnnotator[ProgrammingState, ?]]) {
+  private final case class Exercise(own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]]) {
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
       override val elementId = "program"
       override val defaultValue = first
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
-      override val annotationElements = annotators
+      override val annotationElements = own
     }
     /** Where the answers report what they ignored. */
     val logger: SyncLogger = SyncLogger(BasicLogger())

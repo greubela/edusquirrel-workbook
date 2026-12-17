@@ -8,6 +8,7 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.Future
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.test.ProgramTest
 import upickle.implicits.key
 
 /** How the generation of an annotation ended. */
@@ -63,6 +64,8 @@ enum AnnotationRequest {
   case OfAnswer
   /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
   case RunMain(main: StructurePath)
+  /** A run of the unit test `test` ([[it.evadid.vm.test.ProgramTest]]), which a unit-test grader grades. */
+  case RunTest(test: ProgramTest)
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
@@ -83,3 +86,25 @@ trait WorkbookInteractionAnnotator[S, A] {
 
 /** A started generation: its complete result, and how to stop it. Once stopped, `result` may never complete. */
 final case class AnnotationRun[A](result: Future[A], cancel: () => Unit)
+
+/** How a grader reads an annotation of the answer it grades ([[it.evadid.workbook.abstractions.grading.GradingEvidence]]). */
+trait AnnotationReader[S] {
+  /** The value of the completed annotation of `format` that answers `request`: recorded, joined while it runs, or
+    * generated now; `force` generates anew one whose status asks for it ([[AnnotationStatus.shouldRetry]]). Fails with
+    * the reason of an annotation that did not complete.
+    */
+  def annotation[A](format: AnnotationFormat[S, A], request: AnnotationRequest, force: Boolean): Future[A]
+}
+
+object AnnotationReader {
+  /** Generates the annotations of `state` with `annotators`, one per format, without recording them: grading outside a
+    * session.
+    */
+  def unrecorded[S](state: S, annotators: Seq[WorkbookInteractionAnnotator[S, ?]], execution: ExecutionContextInformation): AnnotationReader[S] =
+    new AnnotationReader[S] {
+      def annotation[A](format: AnnotationFormat[S, A], request: AnnotationRequest, force: Boolean): Future[A] =
+        annotators.find(_.format == format).fold(Future.failed(new IllegalArgumentException(s"No annotator of ${format.name}"))) { annotator =>
+          annotator.asInstanceOf[WorkbookInteractionAnnotator[S, A]].annotate(state, request, execution, _ => ()).result
+        }
+    }
+}
