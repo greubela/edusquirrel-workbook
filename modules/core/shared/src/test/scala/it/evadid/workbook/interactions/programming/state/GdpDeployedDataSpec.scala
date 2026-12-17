@@ -222,8 +222,10 @@ class GdpDeployedDataSpec extends FunSuite {
     import it.evadid.workbook.interactions.slideshow.SlideshowState
     val format = InteractionFormat.SlideshowFormat
     val panels = (1 to 3).map(index => s"ElementRef(ExerciseGroup/panel-$index)")
+
     def event(from: Int, to: Int, second: Int) =
       ujson.Obj("oldPanel" -> panels(from), "newPanel" -> panels(to), "proceededAt" -> s"2026-11-28T12:00:0${second}.000000000Z")
+
     // Written in the order that version kept them: not in time order.
     val written = Seq(ujson.Arr(), ujson.Arr(event(0, 0, 1)), ujson.Arr(event(0, 1, 2), event(0, 0, 1)), ujson.Arr(event(1, 2, 3), event(0, 0, 1), event(0, 1, 2)))
       .map(events => ujson.Obj("allPanels" -> ujson.Arr.from(panels.map(ujson.Str(_))), "events" -> events))
@@ -233,9 +235,9 @@ class GdpDeployedDataSpec extends FunSuite {
       written.zipWithIndex.map((answer, index) => ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer,
         "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
         "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
-      ujson.Obj("$type" -> "GradingCompletedEvent", "record" -> ujson.Obj("grader" -> "GraderReference(sha256:any)",
-        "state" -> s"StateReference($graded)", "gradingStatus" -> "PartiallyCorrect", "feedbackInformation" -> ujson.Null,
-        "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
+        ujson.Obj("$type" -> "GradingCompletedEvent", "record" -> ujson.Obj("grader" -> "GraderReference(sha256:any)",
+          "state" -> s"StateReference($graded)", "gradingStatus" -> "PartiallyCorrect", "feedbackInformation" -> ujson.Null,
+          "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
     val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
     val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
     assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3"))

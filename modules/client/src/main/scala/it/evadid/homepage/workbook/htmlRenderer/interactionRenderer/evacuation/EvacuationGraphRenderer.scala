@@ -17,7 +17,9 @@ import it.evadid.workbook.sync.UpdateImportance.MAJOR
 case object EvacuationGraphRenderer extends LineBasedRenderingFactory[EvacuationGraphInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationGraphInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, MAJOR)
+
     def key(name: String) = LanguageMapContentId(s"digitalWorkbooks/$name")
+
     val actions = ElementCard(fullInfo, key("evacuationGraphActions"), div(cls := "editor-actions",
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationGraphOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
         EvacuationGraphEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),

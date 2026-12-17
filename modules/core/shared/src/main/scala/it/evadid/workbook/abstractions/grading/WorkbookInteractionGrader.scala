@@ -66,7 +66,7 @@ trait WorkbookInteractionGrader[T, GA] {
       evidence: GradingEvidence[T] = GradingEvidence.none[T]): Future[GradingResult[T, GA]] =
     try {
       val readable = if evidence.annotations.nonEmpty || annotators.isEmpty then evidence
-        else evidence.copy(annotations = Some(AnnotationReader.unrecorded(state, annotators, contextInformation)))
+      else evidence.copy(annotations = Some(AnnotationReader.unrecorded(state, annotators, contextInformation)))
       if (shouldRunGrader(forceGrading, importance)) handleGrading(state, readable, contextInformation).recoverWith {
         case err: Throwable => failWith(state, Right(err))
       }

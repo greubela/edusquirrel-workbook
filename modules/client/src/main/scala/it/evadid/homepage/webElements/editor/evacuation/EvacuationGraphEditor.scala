@@ -13,7 +13,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationGraphInteraction
 /** EVA1's scenario editor on the answer: a tool decides what a click on the drawing area does, and the side panel edits or
   * deletes the selected router or connection. Each change is a valid scenario ([[EvacuationGraphInteraction.isValid]]). */
 case class EvacuationGraphEditor(fullInfo: FullInfo, answer: Var[EvaGraphModel], initial: EvaGraphModel, locked: Signal[Boolean])
-    extends HtmlAppElement {
+  extends HtmlAppElement {
 
   import EvacuationGraphEditor.*
 
@@ -71,8 +71,10 @@ case class EvacuationGraphEditor(fullInfo: FullInfo, answer: Var[EvaGraphModel],
 
   private def connectionPanel(a: Router, b: Router): HtmlElement = {
     val info = answer.signal.map(_.allEdgesBetween(a, b).headOption.map(_.content))
+
     def update(changed: ConnectionInfo => ConnectionInfo): Unit =
       answer.now().allEdgesBetween(a, b).headOption.foreach(edge => change(_.withConnection(a, b, changed(edge.content))))
+
     div(cls := "evacuation-graph-selection",
       p(text <-- textFor("evacuationGraphConnection").map(_.replace("{length}", a.distTo(b).round.toString))),
       label(span(text <-- textFor("evacuationGraphWidth")), numberInput(info.map(_.fold(1)(_.maxParallelism)), 1, EvacuationGraphInteraction.maxParallelism,
@@ -97,7 +99,9 @@ case class EvacuationGraphEditor(fullInfo: FullInfo, answer: Var[EvaGraphModel],
     h2(text <-- textFor("evacuationGraphEditorTitle")), p(text <-- textFor("evacuationGraphEditorHelp")),
     div(cls := "evacuation-tools", role := "group", aria.label <-- textFor("evacuationGraphTool"),
       Tool.values.toSeq.map(option => button(typ := "button", disabled <-- locked, text <-- textFor(s"evacuationGraphTool$option"),
-        aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => { tool.set(option); chosen.set(None) })))),
+        aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => {
+          tool.set(option); chosen.set(None)
+        })))),
     div(cls := "evacuation-graph-workspace",
       div(cls := "evacuation-graph-main", cls("evacuation-graph-main--locked") <-- locked,
         EvacuationGraphCanvas(answer.signal.combineWith(selection), drawWithSelection, Some(click))),
@@ -109,11 +113,17 @@ case class EvacuationGraphEditor(fullInfo: FullInfo, answer: Var[EvaGraphModel],
         },
         p(text <-- textFor("evacuationGraphPresets")),
         div(cls := "evacuation-tools", EvacuationGraphInteraction.presets.map((key, graph) =>
-          button(typ := "button", disabled <-- locked, text <-- textFor(key), onClick --> (_ => { chosen.set(None); change(_ => graph) })))),
+          button(typ := "button", disabled <-- locked, text <-- textFor(key), onClick --> (_ => {
+            chosen.set(None); change(_ => graph)
+          })))),
         div(cls := "evacuation-tools",
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationGraphReset"), onClick --> (_ => { chosen.set(None); change(_ => initial) })),
+          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationGraphReset"), onClick --> (_ => {
+            chosen.set(None); change(_ => initial)
+          })),
           button(typ := "button", disabled <-- locked, text <-- textFor("evacuationGraphClear"),
-            onClick --> (_ => { chosen.set(None); change(_ => EvaGraphModel.emptyGraph()) }))))))
+            onClick --> (_ => {
+              chosen.set(None); change(_ => EvaGraphModel.emptyGraph())
+            }))))))
 
   override def dismissOnOutsideClick: Boolean = false
 }

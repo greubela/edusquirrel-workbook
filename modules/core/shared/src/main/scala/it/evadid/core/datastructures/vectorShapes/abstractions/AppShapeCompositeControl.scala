@@ -42,7 +42,6 @@ object AppShapeCompositeControl {
     child.withOffset(offset)
 
 
-
   def calculateRelativeBounds[T: Fractional](targetDimension: Dimension[T], desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)]): RelativeBounds[T] = {
     val useDimension: Dimension[T] = calculateAdjustedDimension(targetDimension, desiredAspectRatioAndAlignment)
     val offset: Point[T] = calculateOffset(targetDimension, useDimension, desiredAspectRatioAndAlignment.map(_._2).getOrElse(DistortionAlignment))
