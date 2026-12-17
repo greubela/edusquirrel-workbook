@@ -65,7 +65,7 @@ case class TurtlePathBuilder[T: Fractional](
 
   private def wrapHeading(degrees: T): T = {
     val wrapped = ((degrees.toDouble % 360) + 360) % 360
-    SvgPathBuilder.fromDouble[T](wrapped)
+    Point.doubleToT[T](wrapped)
   }
 
   def forward(distance: T): TurtlePathBuilder[T] = {
@@ -73,7 +73,7 @@ case class TurtlePathBuilder[T: Fractional](
     val nextX = snapNearZero(turtleState.x.toDouble + (Math.cos(headingRad) * distance.toDouble))
     // SVG y-axis grows downward, while turtle math usually grows upward.
     val nextY = snapNearZero(turtleState.y.toDouble - (Math.sin(headingRad) * distance.toDouble))
-    val endPoint = Point[T](SvgPathBuilder.fromDouble[T](nextX), SvgPathBuilder.fromDouble[T](nextY))
+    val endPoint = Point[T](Point.doubleToT[T](nextX), Point.doubleToT[T](nextY))
     appendGeometry(endPoint, turtleState.penDown)
   }
 
@@ -85,7 +85,7 @@ case class TurtlePathBuilder[T: Fractional](
   def backward(distance: T): TurtlePathBuilder[T] = forward(-distance)
 
   /** The turtle's y coordinate, pointing up as in Python and Snap; the SVG geometry stores it negated. */
-  def getY(): T = SvgPathBuilder.fromDouble[T](snapNearZero(-turtleState.y.toDouble))
+  def getY(): T = Point.doubleToT[T](snapNearZero(-turtleState.y.toDouble))
 
   def heading(): T = turtleState.headingDeg
 
@@ -93,7 +93,7 @@ case class TurtlePathBuilder[T: Fractional](
     val dx = x.toDouble - turtleState.x.toDouble
     val dy = y.toDouble - getY().toDouble
     val angleDeg = Math.toDegrees(Math.atan2(dy, dx))
-    SvgPathBuilder.fromDouble[T](angleDeg)
+    Point.doubleToT[T](angleDeg)
   }
 
   def setHeading(degrees: T): TurtlePathBuilder[T] =
@@ -101,7 +101,7 @@ case class TurtlePathBuilder[T: Fractional](
 
   /** Moves to turtle coordinates (y up), like `forward`, which draws in the SVG geometry with y down. */
   def goto(x: T, y: T): TurtlePathBuilder[T] = {
-    val endPoint = Point[T](x, SvgPathBuilder.fromDouble[T](snapNearZero(-y.toDouble)))
+    val endPoint = Point[T](x, Point.doubleToT[T](snapNearZero(-y.toDouble)))
     appendGeometry(endPoint, turtleState.penDown)
   }
 
@@ -160,9 +160,9 @@ case class TurtlePathBuilder[T: Fractional](
     */
   private def drawArc(radius: T, extentDeg: T, turnLeft: Boolean, explicitSteps: Option[Int] = None): TurtlePathBuilder[T] = {
     val (steps, length, turn) = TurtlePathBuilder.arcSteps(radius.toDouble, extentDeg.toDouble, turnLeft, explicitSteps)
-    val halfTurn = SvgPathBuilder.fromDouble[T](turn / 2)
-    val stepTurn = SvgPathBuilder.fromDouble[T](turn)
-    val stepLength = SvgPathBuilder.fromDouble[T](length)
+    val halfTurn = Point.doubleToT[T](turn / 2)
+    val stepTurn = Point.doubleToT[T](turn)
+    val stepLength = Point.doubleToT[T](length)
     (0 until steps).foldLeft(left(halfTurn))((builder, _) => builder.forward(stepLength).left(stepTurn)).left(-halfTurn)
   }
 
@@ -280,10 +280,8 @@ object TurtlePathBuilder {
   }
 
   def apply[T: Fractional](): TurtlePathBuilder[T] = {
-    lazy val zero: T = summon[Fractional[T]].fromInt(0)
-    val start = Point[T](zero, zero)
-    val initialPath = SvgPathBuilderImmutable[T](start)
-    TurtlePathBuilder[T](start, TurtleState.initial(zero, zero, zero), List(), initialPath, Nil, initialPath)
+    val zero: T = summon[Fractional[T]].fromInt(0)
+    apply(Point[T](zero, zero), Nil)
   }
 
 }

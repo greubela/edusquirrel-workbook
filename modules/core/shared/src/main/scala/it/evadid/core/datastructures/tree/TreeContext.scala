@@ -3,7 +3,6 @@ package it.evadid.core.datastructures.tree
 trait TreeStructureAndExecutionContext[P <: TreePosition, D, O] extends TreeStructureContext[P, D] with TreeFunctorExecutionContext[P, D, O] {
   def accessChildrenResults: List[O]
 
-  def accessParentResult: Option[O]
 }
 
 case class TreeStructureAndExecutionContextImpl[P <: TreePosition, D, O](structureContext: TreeStructureContext[P, D], executionContext: TreeFunctorExecutionContext[P, D, O]) extends TreeStructureAndExecutionContext[P, D, O] {
@@ -26,7 +25,6 @@ case class TreeStructureAndExecutionContextImpl[P <: TreePosition, D, O](structu
 
   override def accessChildrenResults: List[O] = structureContext.traversalInfoForChildren.map(executionContext.accessOtherResult)
 
-  override def accessParentResult: Option[O] = structureContext.traversalInfoForParent.map(executionContext.accessOtherResult)
 
   override def traversalInfoForSiblingsInParent: List[TreeStructureContext[P, D]] = structureContext.traversalInfoForSiblingsInParent
 }

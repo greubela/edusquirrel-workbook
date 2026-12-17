@@ -9,8 +9,10 @@ import it.evadid.vm.naming.BeEntityName
   */
 final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelation] = Nil) {
   def entity(key: UmlEntityKey): Option[UmlSelectedEntity] =
-    classes.find(_.name == key.className).flatMap(umlClass =>
+    classOf(key).flatMap(umlClass =>
       key.member.fold(Some(umlClass.entity))(member => umlClass.members.find(_.key.member.contains(member)).map(_.entity)))
+
+  private def classOf(key: UmlEntityKey): Option[UmlClass] = classes.find(_.name == key.className)
 
   /** The program's own classes, which the editors can open. */
   def editable: UmlClassDiagram = copy(classes = classes.filter(_.origin.editable))
@@ -29,15 +31,15 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
       .filter((at, _) => path.startsWith(at)).maxByOption(_._1.definitions.size).map(_._2)
 
   /** The definition path of the entry `key`: its class's, or its member's. */
-  def pathOf(key: UmlEntityKey): Option[StructurePath] = classes.find(_.name == key.className).flatMap(umlClass =>
+  def pathOf(key: UmlEntityKey): Option[StructurePath] = classOf(key).flatMap(umlClass =>
     key.member.fold(umlClass.path)(member => umlClass.members.find(_.key.member.contains(member)).flatMap(_.path)))
 
   /** The structured-state entry of the class of `key`. */
-  def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classes.find(_.name == key.className).map(_.sourceKey)
+  def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classOf(key).map(_.sourceKey)
 
   /** The module defining the program class of `key`. */
   def moduleOf(key: UmlEntityKey): Option[ModuleId] =
-    classes.find(_.name == key.className).flatMap(_.module)
+    classOf(key).flatMap(_.module)
 
   /** The entry of the class stored under `sourceKey`, or of its function declared by `functionCode`. */
   def key(sourceKey: BeEntityName, functionCode: Option[String] = None): Option[UmlEntityKey] =

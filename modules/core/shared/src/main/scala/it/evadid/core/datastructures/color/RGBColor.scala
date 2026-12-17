@@ -1,49 +1,33 @@
 package it.evadid.core.datastructures.color
 
+import it.evadid.core.util.Hex
+
 case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends AppColor {
 
   def toRGB: RGBColor = this
 
   def toHex(prefix: String = "#"): String =
-    prefix + (red / 16).toHexString + (red % 16).toHexString + (green / 16).toHexString + (green % 16).toHexString + (blue / 16).toHexString + (blue % 16).toHexString
+    prefix + Hex.lower(Array(red, green, blue).map(_.toByte))
 
   override def toWebColor: WebColor = WebColorHexString(toHex(""))
 
+  /** After the conversion of `java.awt.Color.RGBtoHSB` (https://developer.classpath.org/doc/java/awt/Color-source.html). */
   def toHSB: HSBColor = {
-    // SOURCE: https://developer.classpath.org/doc/java/awt/Color-source.html
-
-    // BRIGTHNESS
-    var min: Int = -1
-    var max: Int = -1
-    if (red < green) {
-      min = red;
-      max = green;
-    }
-    else {
-      min = green;
-      max = red;
-    }
-    if (blue > max) max = blue;
-    else if (blue < min) min = blue;
-
-    val b = max / 255.0;
-    //SATURATION
-
-    val s =
-      if (max == 0) 0.0
-      else ((max - min) * 1.0) / (max * 1.0)
-
-    // HUE
-    var h: Double = if (s == 0.0) 0.0;
-    else {
-      val delta = (max - min) * 6.0;
-      if (red == max) (green - blue) / delta;
-      else if (green == max) 1.0 / 3 + (blue - red) / delta;
-      else 2.0 / 3 + (red - green) / delta;
-    }
-    if (h < 0) h = h + 1
-
-    HSBColor(h, s, b)
+    val max = red max green max blue
+    val min = red min green min blue
+    val brightness = max / 255.0
+    val saturation = if (max == 0) 0.0 else (max - min).toDouble / max
+    val hue =
+      if (saturation == 0.0) 0.0
+      else {
+        val delta = (max - min) * 6.0
+        val raw =
+          if (red == max) (green - blue) / delta
+          else if (green == max) 1.0 / 3 + (blue - red) / delta
+          else 2.0 / 3 + (red - green) / delta
+        if (raw < 0) raw + 1 else raw
+      }
+    HSBColor(hue, saturation, brightness)
   }
 
 }
@@ -85,12 +69,9 @@ object RGBColor {
     val curBri: Double = startColor.brightness + savePercent * brightDiff
 
     HSBColor(curHue, curSat, curBri)
-    //val converted = java.awt.Color.getHSBColor(curHue, curSat, curBri)
-    //RGBColor(converted.getRed, converted.getGreen, converted.getBlue, converted.getAlpha)
   }
 
   def getColorGradientRGB(startColor: RGBColor, destColor: RGBColor, percent: Double, incHue: Boolean = true): RGBColor = {
-    // val savePercent = ensureRange(percent, 0, 1)
     val res = getColorGradientHSB(startColor.toHSB, destColor.toHSB, percent, incHue)
     res.toRGB
   }

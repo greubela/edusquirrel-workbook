@@ -20,15 +20,8 @@ object TimeAndNamePrefixedLogger {
 
   def prefixTime: String = InfoUtil.datetimeFormattedForLog()
 
-  def prefixLevel(loggingLevel: LoggingLevel): String = loggingLevel match {
-    case LoggingLevel.INFO => "INFO"
-    case LoggingLevel.WARN => "WARN"
-    case LoggingLevel.ERROR => "ERROR"
-  }
-
   def prefixLine(name: Option[String], msg: String, loggingLevel: LoggingLevel): String = {
-    s"[${prefixTime}|${prefixLevel(loggingLevel)}] ${prefixName(name).trim}:    ${msg}"
-    //"[PREFIX] " + msg + "\n"
+    s"[${prefixTime}|$loggingLevel] ${prefixName(name).trim}:    ${msg}"
   }
 
 

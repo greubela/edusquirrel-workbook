@@ -18,6 +18,7 @@ import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.BeProgram
 
 class PythonParserSpec extends FunSuite {
 
@@ -58,37 +59,6 @@ class PythonParserSpec extends FunSuite {
 
   private def topLevelComments(details: Details): Seq[BeSingleLineComment] =
     details.codeExpression.body.collect { case comment: BeSingleLineComment => comment }
-
-  private def miniProgramExpression(): BeExpression = {
-    val forwardName: BeEntityName = BeEntityName.fromMapInCodeNotation(Map(
-      German -> "vorwärts",
-      English -> "forward"
-    ))
-
-    val parameter = BeDefineVariable(
-      BeEntityName.fromMapInCodeNotation(Map(
-        German -> "distanz",
-        English -> "distance"
-      )),
-      BeDataType.Numeric
-    )
-
-    val forwardFunc = BeDefineFunction(
-      List(parameter),
-      None,
-      BeExpression.pass,
-      BeDefineFunction.functionInfo(forwardName)
-    )
-
-    BeStartProgram(
-      BeSequence.optionalBody(
-        List(
-          BeFunctionCall.fromDefinition(forwardFunc, Map(parameter -> BeUseValue(BeDataValueLiteral("100"), Some(parameter)))),
-          BeFunctionCall.fromDefinition(forwardFunc, Map(parameter -> BeUseValue(BeDataValueLiteral("100"), Some(parameter))))
-        )
-      )
-    )
-  }
 
   private case class TypeHintKey(kind: String, identifier: String)
 
@@ -589,7 +559,7 @@ class PythonParserSpec extends FunSuite {
   }
 
   test("round trip from mini program expression") {
-    val sourceExpression = miniProgramExpression()
+    val sourceExpression = BeProgram.miniProgramExpression()
     val generated = renderedPython(sourceExpression)
 
     val parsed = parsedPython(generated)

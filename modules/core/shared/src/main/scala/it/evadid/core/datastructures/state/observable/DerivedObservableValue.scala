@@ -11,12 +11,12 @@ private case class DerivedObservableValue[I, O](
     deriveFunc: Either[I => O, I => Future[O]],
     executeDerivateFunctionWith: ExecutionMethod,
     deriveLogic: ObserverDerivationLogic
-) extends ObservableValue[O] {
+) extends ForwardingObservableValue[O] {
 
   private val inputQueue: mutable.Queue[Try[I]] = mutable.Queue()
 
   private var runningExecution: Option[Promise[O]] = None
-  private val outObs: ObservableValueImpl[O] = ObservableValueImpl[O](None)
+  protected val outObs: ObservableValueImpl[O] = ObservableValueImpl[O](None)
 
   private def takeNextInput(): Try[I] = deriveLogic match {
     case ObserverDerivationLogic.DeriveOnlyLastValues => inputQueue.dequeueAll(_ => true).last
@@ -63,11 +63,5 @@ private case class DerivedObservableValue[I, O](
   override def addObserver(observer: Observer[O]): Subscription[O] = syncLock.synchronized {
     outObs.addObserver(observer)
   }
-
-  override private[state] def removeObserver(observer: Observer[O]): Unit = outObs.removeObserver(observer)
-
-  override def now(): Option[O] = outObs.now()
-
-  override def addNextChangeObserver(observer: Observer[O]): Unit = outObs.addNextChangeObserver(observer)
 
 }

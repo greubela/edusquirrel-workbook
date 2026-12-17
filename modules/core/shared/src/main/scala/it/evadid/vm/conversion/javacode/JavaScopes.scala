@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.conversion.layer.{FunctionDeclaration, Scopes}
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -21,7 +21,7 @@ private[conversion] object JavaScopes extends Scopes[JavaAstElement[Parsed]] {
   override val implicitMembers: Boolean = true
 
   /** The writer's spellings ([[JavaNames]]); the shared tree's names in the default human language. */
-  private val names = JavaNames(AppLanguage.default())
+  private val names = JavaNames(LanguageSelection.defaultHuman)
 
   override def typeName(dataType: BeDataType): String = names.typeName(dataType)
 

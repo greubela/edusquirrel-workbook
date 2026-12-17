@@ -174,18 +174,6 @@ object Snap {
 
   def preload(): Future[Unit] = load()
 
-  /** Locale names belong to the bundled Snap distribution, not ISO abbreviations. */
-  def languageCode(language: HumanLanguage): String = language match {
-    case English => "en"
-    case German => "de"
-    case French => "fr"
-    case Ukrainian => "ua"
-    case Russian => "ru"
-    case Turkish => "tr"
-    case Danish => "dk"
-    case Spanish => "es"
-  }
-
   @js.native
   @JSGlobal("SnapTranslator")
   private object Translator extends js.Object {
@@ -203,14 +191,14 @@ object Snap {
     * asynchronously reopens projects, which races with independent previews.
     */
   def preloadLanguage(language: HumanLanguage): Future[Unit] = load().flatMap { _ =>
-    val code = languageCode(language)
+    val code = language.localeCode
     if code == "en" then Future.unit
     else BrowserLoading.load(BrowserLoading.resource(s"programs/20260212TurtleStitch/adjusted/lang-$code.js"))
   }
 
   /** Called synchronously at the drawing boundary after preloadLanguage. */
   def useLanguage(language: HumanLanguage): Unit = {
-    val code = languageCode(language)
+    val code = language.localeCode
     require(Translator.dict.contains(code), s"Snap language '$code' has not been loaded")
     if Translator.language != code then {
       Translator.language = code
@@ -221,7 +209,7 @@ object Snap {
   /** Refresh the existing IDE using a dictionary already loaded by the facade. */
   def changeLanguage(ide: IDEMorph, language: HumanLanguage, completed: js.Function0[Unit]): Unit = {
     ide.loadNewProject = false
-    ide.reflectLanguage(languageCode(language), completed, true)
+    ide.reflectLanguage(language.localeCode, completed, true)
   }
 
   /** Guard the serializer itself, including Snap's internal language-refresh export.

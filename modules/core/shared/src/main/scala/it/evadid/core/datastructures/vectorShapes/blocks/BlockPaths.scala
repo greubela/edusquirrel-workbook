@@ -216,7 +216,6 @@ object BlockPaths {
     val bounds = pBounds
 
     val missingWidth = bounds.width - segmentWidth * fromInt(FlowShape.columnSegments)
-    println("buildControlFlowShapeDown: " + pBounds + " segmentWidth: " + segmentWidth + " missingWidth: " + missingWidth)
 
     SvgPathBuilder(bounds.startPoint)
       .addControlFlowConnector(segmentWidth)
@@ -255,7 +254,7 @@ object BlockPaths {
     val bounds = pBounds.ensureAtLeastAsBigAs(Dimension(minLength, minLength))
 
     def segScaledDim(width: Double, height: Double): Dimension[T] =
-      Dimension(SvgPathBuilder.fromDouble(width), SvgPathBuilder.fromDouble(height))
+      Dimension(Point.doubleToT(width), Point.doubleToT(height))
 
     SvgPathBuilder(bounds.startPoint)
       .moveToRel(segScaledDim(10, 0))
