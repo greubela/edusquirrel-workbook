@@ -13,7 +13,7 @@ import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransact
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
-import scala.util.Try
+import scala.util.{Success, Try}
 
 /** The browser's store of the answers ([[LocalIndexedDbSyncDefinition]]): one record per event, so that a write adds
   * or removes the events it names without reading or rewriting the rest of the history.
@@ -22,6 +22,9 @@ import scala.util.Try
   * it. Events are immutable: one stored under an ID is kept, and a context whose stored events conflict with the
   * sent ones keeps them all and confirms none. A context keeps one format; events of another are ignored. The
   * synchronization decides what is kept ([[LocalIndexedDbSyncDefinition.retention]]) and names the events to remove.
+  *
+  * Events whose write has not committed are also kept synchronously in `localStorage` until it has, so that closing
+  * or reloading the page right after a change loses nothing ([[LocalIndexedDbEventStore.Unconfirmed]]).
   *
   * The store replaces the one record per context of earlier versions: opening it imports their events and deletes
   * that store ([[LocalIndexedDbEventStore.previousStore]]).
@@ -40,12 +43,21 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         syncLogger.logExceptionWarn(s"Could not store the history of ${key.keyForSerialisation}; the others were stored", error)
         None
       }, texts => Some(key -> (history -> texts))))
-      inTransaction(IDBTransactionMode.readwrite, "IndexedDB event store transaction aborted") { (_, store) =>
-        Future.sequence(keys.toSeq.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key))) { found =>
-          write(store, key, readRows(found), sent.get(key), removed.getOrElse(key, Set.empty))
-        })).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
-      }
+      val database = openDatabase()
+      // Opening read the unconfirmed events of earlier writes; these join them only now, so that it does not write them twice.
+      val unconfirmed = sent.toSeq.flatMap((key, written) => written._2.map((id, text) => Row(key, id, written._1.format.name, text)))
+      Unconfirmed.add(unconfirmed, syncLogger)
+      writeAll(database, keys, sent, removed).andThen { case Success(_) => Unconfirmed.remove(unconfirmed) }
   }
+
+  /** Writes `sent` and removes `removed` for each of `keys` in one transaction. */
+  private def writeAll(database: Future[IDBDatabase], keys: Set[SyncContext], sent: Map[SyncContext, (InteractionHistoryJson, Seq[(EventId, String)])],
+      removed: Map[SyncContext, Set[EventId]])(using ExecutionContext): Future[SyncSuccess[EventId]] =
+    IndexedDbAccess.inTransaction(database, storeName, IDBTransactionMode.readwrite, "IndexedDB event store transaction aborted") { (_, store) =>
+      Future.sequence(keys.toSeq.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key))) { found =>
+        write(store, key, readRows(found), sent.get(key), removed.getOrElse(key, Set.empty))
+      })).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
+    }
 
   /** Writes one context's events in the transaction of `store`, with `stored` its records. */
   private def write(store: IDBObjectStore, key: SyncContext, stored: Seq[Row], sent: Option[(InteractionHistoryJson, Seq[(EventId, String)])],
@@ -135,7 +147,31 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
     IndexedDbAccess.inTransaction(openDatabase(), storeName, mode, abortMessage)(start)
 
-  private def openDatabase(): Future[IDBDatabase] =
+  /** Opens the database once the [[Unconfirmed]] events of earlier writes are written, so that every read and write
+    * sees them. A write of them that fails is reported and retried at the next opening.
+    */
+  private def openDatabase()(using ExecutionContext): Future[IDBDatabase] = {
+    val unconfirmed = Unconfirmed.all(syncLogger)
+    if unconfirmed.isEmpty then openConnection() else {
+      val sent = unconfirmed.groupBy(row => (row.context, row.format)).toSeq.flatMap { case ((context, format), rows) =>
+        Try {
+          val key = SyncContext.serializer.tryDeserialize(context).toOption.getOrElse(throw IllegalArgumentException(s"Unreadable context $context"))
+          key -> InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), rows.map(_.event))
+        }.fold(error => {
+          syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error)
+          Unconfirmed.remove(rows)
+          None
+        }, (key, history) => Some(key -> (history -> rows.map(row => row.eventId -> row.event))))
+      }.toMap[SyncContext, (InteractionHistoryJson, Seq[(EventId, String)])]
+      writeAll(openConnection(), sent.keySet, sent, Map.empty).transformWith { outcome =>
+        outcome.fold(syncLogger.logExceptionWarn("Could not write the unconfirmed events of an earlier page; they are kept", _),
+          _ => Unconfirmed.remove(unconfirmed))
+        openConnection()
+      }
+    }
+  }
+
+  private def openConnection(): Future[IDBDatabase] =
     IndexedDbAccess.open(dbName, dbVersion) { (db, upgrade, _) =>
       if !db.objectStoreNames.contains(storeName) then db.createObjectStore(storeName, IndexedDbAccess.keyPath("id"))
       if db.objectStoreNames.contains(previousStore) then importPrevious(db, upgrade)
@@ -188,6 +224,33 @@ object LocalIndexedDbEventStore {
   private def text(value: js.Any, name: String): String =
     if js.typeOf(value) == "string" then value.asInstanceOf[String]
     else throw new IllegalArgumentException(s"IndexedDB record field '$name' is ${js.typeOf(value)}, not a string")
+
+  /** The events of writes not yet committed, kept in the browser's `localStorage` (one item per record, under
+    * [[unconfirmedPrefix]]): it is written synchronously, so it holds the last events when the page is closed while
+    * their write is still under way (opening the database and the transaction take several tasks, which a closed page
+    * no longer runs). The next opening writes them ([[openDatabase]]); a committed write removes its own.
+    */
+  private object Unconfirmed {
+    private def storage: Option[dom.Storage] = Try(Option(dom.window.localStorage)).toOption.flatten
+
+    def add(rows: Seq[Row], logger: SyncLogger): Unit = storage.foreach(storage => rows.foreach(row =>
+      Try(storage.setItem(unconfirmedPrefix + row.id, js.JSON.stringify(row.toJs))).failed
+        .foreach(logger.logExceptionWarn("Could not keep an event until its write has committed", _))))
+
+    def remove(rows: Seq[Row]): Unit = storage.foreach(storage => rows.foreach(row => Try(storage.removeItem(unconfirmedPrefix + row.id))))
+
+    /** The kept events; an unreadable item is removed with a warning. */
+    def all(logger: SyncLogger): Seq[Row] = storage.toSeq.flatMap { storage =>
+      val keys = (0 until storage.length).flatMap(index => Option(storage.key(index))).filter(_.startsWith(unconfirmedPrefix))
+      keys.flatMap(key => Try(Row.of(js.JSON.parse(storage.getItem(key)))).flatten.fold(error => {
+        logger.logExceptionWarn("Dropped an unreadable unconfirmed event", error)
+        Try(storage.removeItem(key))
+        None
+      }, Some(_)))
+    }
+  }
+
+  private val unconfirmedPrefix = s"$dbName.unconfirmed$separator"
 
   private final case class Row(context: String, eventId: EventId, format: String, event: String) {
     def id: String = context + separator + eventId.value

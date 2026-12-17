@@ -58,7 +58,11 @@ The browser's IndexedDB store
 `EvaDidInteractionDB` version 2, store `events`) holds one record per event (context, event ID, format, event JSON), so
 a write adds or deletes only the events it names, in one transaction. Opening it imports the per-context records of
 the earlier store `variableHistoryStore` event by event (their JSON is unchanged) and deletes that store; unreadable
-records are dropped with a warning. Stores keep one format per context and reject different content under a stored
+records are dropped with a warning. A write takes several tasks (opening, reading, writing), which a page that is
+reloaded or closed no longer runs, so until it commits its events are also kept synchronously in `localStorage`
+(`EvaDidInteractionDB.unconfirmed…`, one item per record); the next opening writes them first. The editors commit
+their drafts when the page is hidden, and the page runs its pending stores then (`FullInfo`), so what was typed last
+survives. Stores keep one format per context and reject different content under a stored
 ID, like the backend layouts. Malformed local records are excluded individually; malformed backend requests or stored
 events fail explicitly.
 

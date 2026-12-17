@@ -15,10 +15,13 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import java.time.Instant
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
+import org.scalajs.dom
+
 import scala.scalajs.js
 
 /** The browser's answer store keeps one record per event: it stores and removes the events it is told, keeps a
-  * context's format and its events unchanged, and takes over the histories of the store of earlier versions.
+  * context's format and its events unchanged, takes over the histories of the store of earlier versions and writes
+  * the events of a write that leaving the page cut off when it is next opened.
   */
 class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -118,6 +121,37 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         assertEquals(more, Seq("a", "b", "c"))
         assertEquals((first, latest), (Seq("b"), Seq("c")), "the older answers are removed at once")
       }
+    }
+  }
+
+  /** The browser's `localStorage`, by key. */
+  private def localItems(): Map[String, String] = {
+    val storage = dom.window.localStorage
+    (0 until storage.length).map(storage.key).map(key => key -> storage.getItem(key)).toMap
+  }
+
+  test("the events of a write cut off by leaving the page are written when the store is next opened") {
+    dom.window.localStorage.clear()
+    val logger = SyncLogger(BasicLogger())
+    val key = usage.toSyncContext("answer")
+    for {
+      left <- InMemoryIndexedDb.installedDuring { _ =>
+        val writing = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger).storeHistories(Map(key -> json(answer("a", 1), answer("b", 2))), Map.empty)
+        // What the browser holds if the page is closed now, before the write can open the database.
+        val left = localItems()
+        writing.map { _ =>
+          assertEquals(localItems(), Map.empty, "a committed write keeps nothing")
+          left
+        }
+      }
+      // A new page: the write never reached the database, only what was kept synchronously remains.
+      reopened <- InMemoryIndexedDb.installedDuring { _ =>
+        left.foreach(dom.window.localStorage.setItem)
+        stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key)
+      }
+    } yield {
+      assertEquals(values(reopened(key)), Seq("a", "b"))
+      assertEquals(localItems(), Map.empty, "the written events are no longer kept")
     }
   }
 }

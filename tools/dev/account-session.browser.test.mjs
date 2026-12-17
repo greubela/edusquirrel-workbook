@@ -30,13 +30,13 @@ function envelope(command, value) {
     additionalOutput:{loggerOut:'',loggerError:''}});
 }
 
-// Opens a page in a fresh context that serves the repository, an empty `/seed` page and, through `execute`, backend commands.
+// Opens a page in a fresh context, whose pages are served the repository, an empty `/seed` page and, through `execute`, backend commands.
 async function openPage({execute, onMissing = () => {}} = {}) {
   const context = await browser.newContext();
-  const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', async route => {
+  context.on('page', next => next.on('pageerror', error => errors.push(error.message)));
+  const page = await context.newPage();
+  await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/executeCommand' && execute) {
       if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers:corsHeaders});
@@ -52,7 +52,7 @@ async function openPage({execute, onMissing = () => {}} = {}) {
     try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
     catch { onMissing(url.pathname); await route.fulfill({status:404,body:'Not found'}); }
   });
-  await routeCodeMirrorBundle(page);
+  await routeCodeMirrorBundle(context);
   return {page, errors, close: () => context.close()};
 }
 
@@ -287,6 +287,41 @@ describe('account session', {concurrency:true}, () => {
       await textarea('');
       assert.equal(navigations, before, 'resetting does not reload');
       assert.equal(await page.locator('.container-login').count(), 0, 'reset preserves cached authentication');
+      assert.deepEqual(errors, []);
+    });
+  });
+
+  // What leaving the page needs a real browser for: a reload or a closed tab ends the page before the browser's
+  // asynchronous IndexedDB write can run. Without a server, only the browser itself keeps the answer.
+  describe('leaving the page right after typing', {concurrency:false}, () => {
+    let page, errors, close;
+    const input = () => page.locator('.text-input-feedback textarea');
+    const openFeedbackSection = async () => {
+      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
+    };
+    before(async () => {
+      ({page, errors, close} = await openPage());
+      await page.goto(origin + '/homepage/workbookDesign/');
+      // Start local usage explicitly: there is no default user.
+      await page.locator('.section-register .login-area').nth(1).locator('button').click();
+      await openFeedbackSection();
+    });
+    after(() => close?.());
+
+    test('keeps what was typed last when the page is reloaded or closed at once', async () => {
+      await input().fill('Typed right before reloading.');
+      await page.reload();
+      await openFeedbackSection();
+      await page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, 'Typed right before reloading.');
+      await input().fill('Typed right before closing.');
+      const context = page.context();
+      // Like closing the tab: the page is hidden and left, as a tab is.
+      await page.close({runBeforeUnload:true});
+      page = await context.newPage();
+      await page.goto(origin + '/homepage/workbookDesign/');
+      await openFeedbackSection();
+      await page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, 'Typed right before closing.');
       assert.deepEqual(errors, []);
     });
   });
