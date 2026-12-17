@@ -13,32 +13,22 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
-/** Navigation records visits; completion is evaluated by the shared slideshow grader. */
+/** The answer is the shown slide; which slides were seen is read from its history by the shared slideshow grader. */
 object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
 
   /**
     * Creates the slideshow DOM with localized navigation buttons and a reactive current-panel view.
-    * When navigation succeeds, the method updates the bound interaction state through the model-level transition recorder instead of constructing event data directly.
+    * Navigating records the newly shown slide as the answer.
     */
   override protected def createRendering(fullInfo: FullInfo, workbookElement: Slideshow): AtomarLineRendering = {
     val stateVar = fullInfo.interactions.boundVar(workbookElement, MAJOR)
     val totalSlides = workbookElement.panelSize
 
-    def safeIndex(state: SlideshowState): Int = {
-      state.events.toList.sortBy(_.proceededAt).lastOption
-        .flatMap(event => workbookElement.indexOf(event.newPanel)).filter(_ >= 0).getOrElse(0)
-    }
-
-    val currentIndex: Signal[Int] = stateVar.signal.map(safeIndex).distinct
+    val currentIndex: Signal[Int] = stateVar.signal.map(state => workbookElement.indexOf(state.shownPanel).getOrElse(0)).distinct
 
     def navigateBy(offset: Int): Unit = {
-      if (totalSlides > 0) {
-        val oldIndex = safeIndex(stateVar.now())
-        val newIndex = (oldIndex + offset).max(0).min(totalSlides - 1)
-        if (newIndex != oldIndex) {
-          stateVar.update(_.recordTransitionByIndex(oldIndex, newIndex))
-        }
-      }
+      val oldIndex = workbookElement.indexOf(stateVar.now().shownPanel).getOrElse(0)
+      workbookElement.showing((oldIndex + offset).max(0).min(totalSlides - 1)).foreach(stateVar.set)
     }
 
     def navigation(): Element =
@@ -62,9 +52,10 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
 
     val dom = div(
       cls := "slide-deck-container",
+      // The first slide shown counts as seen: the default answer is recorded as the learner's.
       onMountCallback { _ =>
-        if totalSlides > 0 && stateVar.now().events.isEmpty then
-          stateVar.update(_.recordTransitionByIndex(0, 0))
+        if !fullInfo.interactions.currentHistory(workbookElement).interacted then
+          fullInfo.interactions.setStateFromUserInteraction(workbookElement, stateVar.now(), MAJOR)
       },
       div(
         cls := "slide-deck-content slide-deck-image",

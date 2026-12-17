@@ -57,10 +57,13 @@ trait WorkbookInteractionGrader[T, GA] {
   def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean =
     forceGrading || runningBehavior.runsAutomatically(importance)
 
-  /** `importance` is the update importance the answer was recorded with. */
-  def gradeStateSafe(state: T, forceGrading: Boolean, importance: UpdateImportance, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]] =
+  /** `importance` is the update importance the answer was recorded with; `history` the answers recorded with it, which
+    * only graders that read the history use ([[readsHistory]]).
+    */
+  def gradeStateSafe(state: T, forceGrading: Boolean, importance: UpdateImportance, contextInformation: ExecutionContextInformation,
+      history: GradingHistory[T] = GradingHistory.none[T]): Future[GradingResult[T, GA]] =
     try {
-      if (shouldRunGrader(forceGrading, importance)) handleGrading(state, contextInformation).recoverWith {
+      if (shouldRunGrader(forceGrading, importance)) handleGrading(state, history, contextInformation).recoverWith {
         case err: Throwable => failWith(state, Right(err))
       }
       else Future.successful(GradingResult[T, GA](this, state, NotRequested))
@@ -70,6 +73,18 @@ trait WorkbookInteractionGrader[T, GA] {
     }
 
   protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]]
+
+  /** Grades `state` with the answers its history recorded; only graders that read the history
+    * ([[AnswersInHistoryGrader]]) use them.
+    */
+  protected def handleGrading(state: T, history: GradingHistory[T], contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]] =
+    handleGrading(state, contextInformation)
+
+  /** Whether the result depends on the answers recorded besides the graded one ([[AnswersInHistoryGrader]]): such a
+    * result holds for the history it read, so a grading request grades again although a result is recorded
+    * ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateGrading]]).
+    */
+  def readsHistory: Boolean = false
 
   def importance: GradingImportance
 

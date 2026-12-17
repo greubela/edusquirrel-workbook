@@ -62,11 +62,10 @@ class FeedbackReferencesSpec extends FunSuite {
   }
 
   // Pinned keys, alike on the JVM and in the browser: the SHA-256 of the state's JSON with sorted members, sets in one
-  // order and numbers in ECMAScript notation. The events are a set of more than four, in hash order.
+  // order and numbers in ECMAScript notation. A floor's people are a set of more than four, in hash order.
   test("an answer's reference is the key of its canonical state JSON, alike on every platform and in every run") {
     val panels = (1 to 6).map(index => WorkbookElementReference(s"panel-$index", Some("ExerciseGroup")))
-    val slides = SlideshowState(panels, (0 to 4).map(index => SlideshowState.SlideshowProceededEvent(panels(index), panels(index + 1),
-      Instant.parse("2026-11-28T12:00:00Z").plusMillis(1234567L * index))).toSet)
+    val slides = SlideshowState(panels(4))
     val floor = EvacuationFloorPlan.sketched("PPP.", ".PPE")
     val neuron = NeuronParameters(Seq(1e-7, 0.1, 12345678.5, -2.5e21, 1.0 / 3), 0.3)
     val program = ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n",
@@ -75,7 +74,7 @@ class FeedbackReferencesSpec extends FunSuite {
     def key[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state).fingerprint
 
     assertEquals(key(format, "a"), "sha256:ac8d8342bbb2362d13f0a559a3621bb407011368895164b628a54f7fc33fc43c")
-    assertEquals(key(SlideshowFormat, slides), "sha256:dc556108375020daecb4d84c8ac57c7ae7d56a724653ba299ecaf9451f5b265a")
+    assertEquals(key(SlideshowFormat, slides), "sha256:3feca43a0e67b200020467ef0f09bf6e328367dea32f6f4cc80f8d4ee5dc1964")
     assertEquals(key(EvacuationConstructFloorInteractionFormat, floor), "sha256:e9faf6d06ce3e2bf7422c6412e5cbff96ca18f82b4e8ab9dc17fe81c256a3832")
     assertEquals(key(ThresholdNeuronInteractionFormat, neuron), "sha256:8e31174670fc32e7fe1946edee9b6aeae470e3ab2951f0f418283af376c43934")
     assertEquals(ContentIdentity.text(upickle.default.writeJs(neuron)),
@@ -84,9 +83,6 @@ class FeedbackReferencesSpec extends FunSuite {
   }
 
   test("equal answers built separately are written alike and have equal references") {
-    val panels = (1 to 3).map(index => WorkbookElementReference(s"panel-$index", None))
-    val slides = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, Instant.EPOCH).recordTransitionByIndex(1, 2, Instant.EPOCH)
-    val reordered = SlideshowState(panels, Set.empty).recordTransitionByIndex(1, 2, Instant.EPOCH).recordTransitionByIndex(0, 1, Instant.EPOCH)
     val floor = EvacuationFloorPlan.sketched("PP.", "P.E", "PPP")
     // The same people, numbered and collected the other way round.
     val reorderedFloor = EvacuationFloorPlan.of(floor.spriteMap, floor.floorMap.copy(persons = floor.floorMap.persons.toList
@@ -108,7 +104,6 @@ class FeedbackReferencesSpec extends FunSuite {
       assertEquals(InteractionFormat.referenceOf(f, one), InteractionFormat.referenceOf(f, other))
     }
 
-    same(SlideshowFormat, slides, reordered)
     same(EvacuationConstructFloorInteractionFormat, floor, reorderedFloor)
     same(ProgrammingExerciseFormat, python, ProgrammingState.fromRaw(source, Python, Set(KnownDependencies.system, KnownDependencies.turtle)))
     same(ProgrammingExerciseFormat, blocks, reversedCall)

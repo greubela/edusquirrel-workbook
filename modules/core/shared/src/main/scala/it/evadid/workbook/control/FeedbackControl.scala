@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, Eva
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingHistory, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.annotation.{
   AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationState, AnnotationStatus,
@@ -81,7 +81,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   def getOrCalculateGrading(forceGrading: Boolean = false): Future[Graded] = currentAnswer.fold(noAnswer)(getOrCalculateGrading(forceGrading, _))
 
   /** Joins a pending grading of `forState`. Otherwise grades the graders without a completed result that run for
-    * this request, and, when forced, also retries those whose result asks for it; the other results are kept.
+    * this request, and, when forced, also retries those whose result asks for it; the other results are kept. Graders
+    * that read the history ([[WorkbookInteractionGrader.readsHistory]]) grade again whenever they run for the request:
+    * their result holds for the history they read, which may have grown since (a slideshow returning to a slide).
     */
   def getOrCalculateGrading(forceGrading: Boolean, forState: InteractionStateType): Future[Graded] =
     shared(gradings, forState)(FeedbackControl.Request(forceGrading, _))
@@ -94,7 +96,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     val completed = completedGrading(forState, computed)
     val selected = graders.filter(grader => completed.graderResultMap.get(grader) match {
       case None => grader.shouldRunGrader(forceGrading, importance)
-      case Some(result) => forceGrading && result.gradingStatus.shouldRetryExecution
+      case Some(result) => grader.readsHistory && grader.shouldRunGrader(forceGrading, importance) ||
+        forceGrading && result.gradingStatus.shouldRetryExecution
     })
     val grading = if selected.isEmpty then Future.successful(completed) else {
       recordGradingStart(selected, forState)
@@ -118,11 +121,12 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     GradedState(forState, reused ++ recorded)
   }
 
-  /** Runs `selected` graders on `state`, each once, and collects their results. */
+  /** Runs `selected` graders on `state`, each once, with the answers the history recorded, and collects their results. */
   private def grade(selected: Seq[Grader], state: InteractionStateType, forceGrading: Boolean, importance: UpdateImportance): Future[Graded] = {
     given ExecutionContext = target.execution.futureExecutionContext
 
-    Future.traverse(selected.distinctBy(_.key))(grader => Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution))
+    val answers = GradingHistory.of(history)
+    Future.traverse(selected.distinctBy(_.key))(grader => Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution, answers))
         .fold(Future.failed, identity).transform(outcome => Success(checked(grader, state, outcome))))
       .map(results => GradedState(state, results.map(result => result.grader -> result).toMap))
   }

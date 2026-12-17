@@ -12,6 +12,8 @@ case class Slideshow(
     private val panels: Seq[WorkbookDisplayElement]
 ) extends WorkbookInteractionElement[SlideshowFormat.type] {
 
+  require(panels.nonEmpty, s"The slideshow $elementId has no slides")
+
   val panelSize: Int = panels.length
 
   def indexOf(element: WorkbookElement): Option[Int] = {
@@ -28,17 +30,18 @@ case class Slideshow(
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = panels
 
-  override val defaultValue = SlideshowState(panels.map(_.asRef), Set.empty)
+  /** The answer showing the slide at `index`; `None` outside the slideshow. */
+  def showing(index: Int): Option[SlideshowState] = panels.lift(index).map(panel => SlideshowState(panel.asRef))
 
-  override def validateState(state: SlideshowState): Unit = {
-    require(state.allPanels == panels.map(_.asRef), "Stored slideshow panels do not match the exercise")
-    require(state.events.forall(event => state.allPanels.contains(event.oldPanel) && state.allPanels.contains(event.newPanel)),
-      "Slideshow event refers to an unknown panel")
-  }
+  /** The first slide. */
+  override val defaultValue: SlideshowState = SlideshowState(panels.head.asRef)
 
-  private val allFinishedGrader = SlideshowGrader(isRequired = true)
+  override def validateState(state: SlideshowState): Unit =
+    require(indexOf(state.shownPanel).nonEmpty, "The slideshow shows a slide it does not hold")
 
-  override val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List(allFinishedGrader)
+  private val allSeenGrader = SlideshowGrader(panels.map(_.asRef), isRequired = true)
+
+  override val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List(allSeenGrader)
 
 }
 

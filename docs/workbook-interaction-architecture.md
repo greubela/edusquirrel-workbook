@@ -113,7 +113,13 @@ feedback only where the task has a defensible grading contract.
 grading was requested (the check button) or when its `runningBehavior` (`RUN_ALWAYS`,
 `RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
-automatically. LLM grading and hints run only on explicit request; each LLM grader assesses
+automatically.
+
+Answers hold the raw data; what happened over time is read from the history. A grader that reads it
+(`readsHistory`, e.g. `AnswersInHistoryGrader`: "was there an answer that …" per condition) receives the learner's
+recorded answers as `GradingHistory` and is graded again on every request, as its result holds only for the history it
+read (`FeedbackControl`). A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
+by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. Programming exercises share `ProgrammingHintScaffolder`. The check button is offered only while
 `GradingReporter.Report.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
