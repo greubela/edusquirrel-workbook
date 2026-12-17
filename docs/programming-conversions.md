@@ -253,7 +253,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-redundant-parentheses-left-out`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
