@@ -1,6 +1,5 @@
 package it.evadid.evacuation.core.io.instances.eva.eva1
 
-import it.evadid.evacuation.core.datastructures.graphs.Position
 import it.evadid.evacuation.core.io.instances.basic.{ByteBooleanIO, ByteFixedLengthShortIO}
 import it.evadid.evacuation.core.io.traits.encoder.IO.ByteIO
 import it.evadid.evacuation.eva1.model.evagraph.Router
@@ -22,17 +21,20 @@ object RouterByteConverter extends ByteIO[Router] {
     val max = ByteFixedLengthShortIO.decode(out.slice(6, 8))
     val exit = ByteBooleanIO.decode(Array(out(8)))
 
-    Router(Position(x, y), init, max, exit)
+    Router.at(x, y, init, max, exit)
   }
 
   override def encode(node: Router): Array[Byte] = {
-    assert(node.pos.x <= Short.MaxValue && node.pos.y <= Short.MaxValue, "Position needs to be in short range for conversion!")
+    // The format stores whole pixels.
+    val x = math.round(node.pos.x)
+    val y = math.round(node.pos.y)
+    assert(x.isValidShort && y.isValidShort, "Position needs to be in short range for conversion!")
     assert(node.initCapacity <= Short.MaxValue && node.initCapacity <= Short.MaxValue, "Capacity needs to be in short range for conversion!")
 
     val buf = new ListBuffer[Byte]()
 
-    buf addAll ByteFixedLengthShortIO.encode(node.pos.x.toShort)
-    buf addAll ByteFixedLengthShortIO.encode(node.pos.y.toShort)
+    buf addAll ByteFixedLengthShortIO.encode(x.toShort)
+    buf addAll ByteFixedLengthShortIO.encode(y.toShort)
     buf addAll ByteFixedLengthShortIO.encode(node.initCapacity.toShort)
     buf addAll ByteFixedLengthShortIO.encode(node.maxCapacity.toShort)
     buf addAll ByteBooleanIO.encode(node.isExit)
@@ -41,7 +43,7 @@ object RouterByteConverter extends ByteIO[Router] {
   }
 
   def main(args: Array[String]): Unit = {
-    val router = Router(Short.MinValue, -1)
+    val router = Router.at(Short.MinValue, -1)
     val bytes = encode(router)
 
     println("encoded: " + bytes.mkString(","))

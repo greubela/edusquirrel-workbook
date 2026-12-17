@@ -19,13 +19,13 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
 
   def adjustSpriteSize(): Unit = {
 
-    val sameSpritemaps = SpriteMapResourceIdentifier.availableSpriteMaps.filter(id => id.layout == ProgramState.instance.spriteMap.currentValue.id.layout)
-    val dest: Option[SpriteMapResourceIdentifier] = sameSpritemaps.filter(_.size * ProgramState.instance.floorMap.currentValue.floorMatrix.dim.cols < window.innerWidth * 0.7).filter(_.size * ProgramState.instance.floorMap.currentValue.floorMatrix.dim.rows < window.innerHeight * 0.8).maxByOption(_.size)
+    val sameSpritemaps = SpriteMapResourceIdentifier.availableSpriteMaps.filter(id => id.layout == ProgramState.instance.spriteMap.now().id.layout)
+    val dest: Option[SpriteMapResourceIdentifier] = sameSpritemaps.filter(_.size * ProgramState.instance.floorMap.now().floorMatrix.dim.cols < window.innerWidth * 0.7).filter(_.size * ProgramState.instance.floorMap.now().floorMatrix.dim.rows < window.innerHeight * 0.8).maxByOption(_.size)
 
-    if(dest.isDefined && dest.get != ProgramState.instance.spriteMap.currentValue.id){
+    if(dest.isDefined && dest.get != ProgramState.instance.spriteMap.now().id){
       ProgramState.instance.cache.loadSpriteMap(dest.get)
-      /*val newSpriteOp = SpriteMapResourceLoader.loadWithSize(ProgramState.instance.spriteMap.currentValue, destSize.get)
-      newSpriteOp.foreach(_.foreach(newSpriteMap => ProgramState.instance.spriteMap.setValue(newSpriteMap)))*/
+      /*val newSpriteOp = SpriteMapResourceLoader.loadWithSize(ProgramState.instance.spriteMap.now(), destSize.get)
+      newSpriteOp.foreach(_.foreach(newSpriteMap => ProgramState.instance.spriteMap.set(newSpriteMap)))*/
     }
 
   }
@@ -42,10 +42,10 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
       // assert(ctrlFloorMap != null, "Error: Called ctrlFloorMap before initialization!!")
       redrawMainArea()
     } else {
-      //  val overlaysPersons = ProgramState.instance.floorMap.currentValue.persons.map(person => (person.pos, person.sprite)).toList
+      //  val overlaysPersons = ProgramState.instance.floorMap.now().persons.map(person => (person.pos, person.sprite)).toList
       val overlaysControl = controlMode.getOverlays().filter(_._1.isInRange)
 
-      ctrlFloorMap.redraw(overlaysControl, ProgramState.instance.floorMap.currentValue.persons, controlMode.getDrawingInformation())
+      ctrlFloorMap.redraw(overlaysControl, ProgramState.instance.floorMap.now().persons, controlMode.getDrawingInformation())
 
     }
     val diff = (System.currentTimeMillis() - timeStart) / 1000.0
@@ -55,7 +55,7 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
 
   def redrawMainArea(): Unit = {
 
-    //ctrlFloorMap = new ControllableHtmlFloorMap(ProgramState.instance.spriteMap.currentValue, ProgramState.instance.floorMap.currentValue.floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController)
+    //ctrlFloorMap = new ControllableHtmlFloorMap(ProgramState.instance.spriteMap.now(), ProgramState.instance.floorMap.now().floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController)
 
     redrawTiles()
   }
@@ -75,9 +75,9 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
   override def reloadMainArea(): Unit = {
     HtmlHelper.clearChildrenFromId("eva-main")
 
-    ctrlFloorMap = new ControllableCanvasFloorMap(ProgramState.instance.spriteMap.currentValue,
-      () => ProgramState.instance.floorMap.currentValue.floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController,
-      () => ProgramState.instance.config.showAnimations.getValue.value, () => ProgramState.instance.graphicConfig.animationCounter.getValue.value)
+    ctrlFloorMap = new ControllableCanvasFloorMap(ProgramState.instance.spriteMap.now(),
+      () => ProgramState.instance.floorMap.now().floorMatrix.mapTiles(_.asInstanceOf[Sprite]), controlMode.mainAreaTileMapController,
+      () => ProgramState.instance.config.showAnimations.value, () => ProgramState.instance.graphicConfig.animationCounter.now())
     val mainDiv: Element = document.getElementById("eva-main")
     mainDiv.appendChild(ctrlFloorMap.floorMapElement)
 

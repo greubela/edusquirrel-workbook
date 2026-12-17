@@ -2,7 +2,7 @@ package it.evadid.evacuation.eva1.algorithm.routing
 
 import it.evadid.core.datastructures.graph.PositionableEdge
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
-import it.evadid.evacuation.core.datastructures.graphs.Position
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
 import it.evadid.evacuation.eva1.model.evagraph.*
 import it.evadid.evacuation.eva1.model.evagraph.EvaGraphTypes.*
@@ -11,9 +11,9 @@ import it.evadid.evacuation.eva1.algorithm.strategy.*
 import munit.FunSuite
 
 class EvaCapacitySpec extends FunSuite {
-  private val a = Router(Position(0, 0))
-  private val b = Router(Position(10, 0))
-  private val exit = Router(Position(20, 0), isExit = true)
+  private val a = Router.at(0, 0)
+  private val b = Router.at(10, 0)
+  private val exit = Router.at(20, 0, isExit = true)
   private val forward = new PositionableEdge(a, b, ConnectionInfo(1, 100))
   private val backward = new PositionableEdge(b, a, ConnectionInfo(1, 100))
   private val graph = EvaGraphModel(List(a, b), List(forward, backward))

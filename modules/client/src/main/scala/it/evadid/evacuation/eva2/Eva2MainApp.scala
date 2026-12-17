@@ -3,6 +3,7 @@ package it.evadid.evacuation.eva2
 import it.evadid.evacuation.eva2.control.Eva2Control
 import it.evadid.evacuation.eva2.control.modes._
 import it.evadid.evacuation.eva2.io.ServerResourceReader
+import it.evadid.core.datastructures.state.State
 import it.evadid.evacuation.eva2.model.{DefaultFloors, ProgramState}
 import it.evadid.evacuation.html.EvaHtmlFactory
 import org.scalajs.dom
@@ -29,12 +30,12 @@ object Eva2MainApp {
     document.addEventListener("DOMContentLoaded", { (e: dom.Event) =>
       setupEva()
       window.setInterval(() => {
-        ProgramState.instance.graphicConfig.vwWidth.setValue(window.innerWidth.toInt)
-        ProgramState.instance.graphicConfig.vwHeight.setValue(window.innerHeight.toInt)
+        ProgramState.instance.graphicConfig.vwWidth.set(window.innerWidth.toInt)
+        ProgramState.instance.graphicConfig.vwHeight.set(window.innerHeight.toInt)
         ProgramState.instance.graphicConfig.updateCSSVariables()
 
-        ProgramState.instance.graphicConfig.animationCounter.setValue(ProgramState.instance.graphicConfig.animationCounter.getValue.value + 1)
-        if (ProgramState.instance.config.showAnimations.getValue.value) Eva2Control.requestRedrawTiles()
+        ProgramState.instance.graphicConfig.animationCounter.update(_ + 1)
+        if (ProgramState.instance.config.showAnimations.value) Eva2Control.requestRedrawTiles()
 
       }, 250)
     })
@@ -74,16 +75,19 @@ object Eva2MainApp {
   }
 
   def registerAllListener(): Unit = {
-    // Redraw on Changed floor
-    ProgramState.instance.floorMap.addListener((oldVal, newVal) => {
-      if (oldVal.floorMatrix.dim == newVal.floorMatrix.dim) {
-        Eva2Control.redrawMainArea()
-      } else {
+    val state = ProgramState.instance
+    // Redraw on changed floor; a new size needs a full reload.
+    val shownDimension = State(state.floorMap.now().floorMatrix.dim)
+    state.floorMap.observable.addChangeObserver(newVal => {
+      if (shownDimension.now() == newVal.floorMatrix.dim) Eva2Control.redrawMainArea()
+      else {
+        shownDimension.set(newVal.floorMatrix.dim)
         Eva2Control.reload()
       }
     })
-    ProgramState.instance.spriteMap.addListener((oldVal, newVal) => Eva2Control.reload())
-
+    state.spriteMap.observable.addChangeObserver(_ => Eva2Control.reload())
+    state.config.showMovementOption.state.observable.addChangeObserver(_ => Eva2Control.requestRedrawTiles())
+    state.graphicConfig.spriteMapProperty.state.observable.addChangeObserver(selected => state.changeSpriteMap(selected.value))
   }
 
 

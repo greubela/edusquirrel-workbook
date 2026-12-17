@@ -2,7 +2,7 @@ package it.evadid.evacuation.eva1.algorithm.routing
 
 import it.evadid.core.datastructures.graph.PositionableEdge
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
-import it.evadid.evacuation.core.datastructures.graphs.Position
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.evacuation.eva1.model.evagraph.*
 import it.evadid.evacuation.eva1.algorithm.events.eventtypes.*
 import it.evadid.evacuation.eva1.algorithm.strategy.*
@@ -11,18 +11,18 @@ import munit.FunSuite
 import upickle.default.*
 
 class EvaRoutingSpec extends FunSuite {
-  private val start = Router(Position(0, 0), 2, 10, false)
-  private val exit = Router(Position(3, 4), 0, 10, true)
+  private val start = Router.at(0, 0, 2, 10, false)
+  private val exit = Router.at(3, 4, 0, 10, true)
   private val edge = new PositionableEdge(start, exit, ConnectionInfo(2, 100))
   private val graph = EvaGraphModel(List(start, exit), List(edge))
   private val person = EvaPerson(7, Seq(exit))
   test("router edits preserve unrelated fields and do not mutate the original") {
-    assertEquals(start.changeX(8), start.copy(pos = Position(8, 0)))
-    assertEquals(start.changeY(9), start.copy(pos = Position(0, 9)))
+    assertEquals(start.changeX(8), start.copy(pos = Point(8.0, 0.0)))
+    assertEquals(start.changeY(9), start.copy(pos = Point(0.0, 9.0)))
     assertEquals(start.changeInit(3), start.copy(initCapacity = 3))
     assertEquals(start.changeMax(11), start.copy(maxCapacity = 11))
     assertEquals(start.setExit(true), start.copy(isExit = true))
-    assertEquals(start.pos, Position(0, 0))
+    assertEquals(start.pos, Point(0.0, 0.0))
   }
   test("connection metrics and edits preserve capacity and delay semantics") {
     val connection = ConnectionInfo(2, 1000)

@@ -37,14 +37,14 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
   }
 
   override def getOverlays(): List[(PositionInMatrix, OverlaySprite)] = {
-    if (managerModeTabPane.getCurrentTab == managerModeTabPane.tabInsert && insertControl.floorMapToInsert.isDefined && ProgramState.instance.config.previewInsertion.getValue.value) {
+    if (managerModeTabPane.getCurrentTab == managerModeTabPane.tabInsert && insertControl.floorMapToInsert.isDefined && ProgramState.instance.config.previewInsertion.value) {
       println("show inserts overlay!")
       insertControl.getInsertOverlays
     } else if (managerModeTabPane.getCurrentTab == managerModeTabPane.tabInsert && insertControl.floorMapToInsert.isDefined) {
       System.out.println("highlight pos!")
-      List((insertControl.insertAtPosition.in(ProgramState.instance.floorMap.currentValue.floorMatrix.dim), BasicOverlaySprite.yellowOverlay(225)))
+      List((insertControl.insertAtPosition.in(ProgramState.instance.floorMap.now().floorMatrix.dim), BasicOverlaySprite.yellowOverlay(225)))
     } else {
-      println("show preview: " + ProgramState.instance.config.previewInsertion.getValue.value + " current tab: " + managerModeTabPane.getCurrentTab + " defined?: " + insertControl.floorMapToInsert.isDefined)
+      println("show preview: " + ProgramState.instance.config.previewInsertion.value + " current tab: " + managerModeTabPane.getCurrentTab + " defined?: " + insertControl.floorMapToInsert.isDefined)
       List()
     }
   }
@@ -73,7 +73,7 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
 
   private def storeScenario(): Unit = {
-    val encoded = FloorMapIO(ProgramState.instance.spriteMap.currentValue).encode(ProgramState.instance.floorMap.currentValue)
+    val encoded = FloorMapIO(ProgramState.instance.spriteMap.now()).encode(ProgramState.instance.floorMap.now())
     println("Storing Scenario at " + new Date() + " (" + encoded.length + " chars): " + encoded)
     setInputBoxText(encoded)
   }
@@ -183,8 +183,8 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
         val h = Integer.parseInt(heightField.value)
 
         if (w > 0 && h > 0) {
-          val matrix: Matrix[FloorSprite] = Matrix(w, h, pos => ProgramState.instance.spriteMap.currentValue.defaultEmpty)
-          ProgramState.instance.floorMap.setValue(EvaFloorMap(matrix, immutable.HashSet[Person]()))
+          val matrix: Matrix[FloorSprite] = Matrix(w, h, pos => ProgramState.instance.spriteMap.now().defaultEmpty)
+          ProgramState.instance.floorMap.set(EvaFloorMap(matrix, immutable.HashSet[Person]()))
         }
 
       } catch {
@@ -208,7 +208,7 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
     val tabPaneModel: TabPaneModel = TabPaneModel(List(tabLoad, tabInsert, tabStore, tabNew))
 
-    def getCurrentTab: TabProperty = tabPaneModel.currentTab.currentValue
+    def getCurrentTab: TabProperty = tabPaneModel.currentTab.now()
 
     val tabsPaneElement: Element = EvaHtmlFactory.getStandardTabPane(tabPaneModel, Map(
       tabLoad -> (() => getLoadElement),
@@ -240,8 +240,8 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
     def createPositionRow(): Element = {
 
-      val curMaxX = ProgramState.instance.floorMap.currentValue.floorMatrix.dim.cols
-      val curMaxY = ProgramState.instance.floorMap.currentValue.floorMatrix.dim.rows
+      val curMaxX = ProgramState.instance.floorMap.now().floorMatrix.dim.cols
+      val curMaxY = ProgramState.instance.floorMap.now().floorMatrix.dim.rows
 
       val div = document.createElement("div")
       div.setAttribute("id", "position-pane")
@@ -259,8 +259,8 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
 
     def insertAtPosition(pim: PositionInMatrix): Unit = if (floorMapToInsert.isDefined) {
-      val inserted = ProgramState.instance.floorMap.currentValue.replaceIntoMap(floorMapToInsert.get, pim, ProgramState.instance.spriteMap.currentValue.defaultEmpty)
-      ProgramState.instance.floorMap.setValue(inserted)
+      val inserted = ProgramState.instance.floorMap.now().replaceIntoMap(floorMapToInsert.get, pim, ProgramState.instance.spriteMap.now().defaultEmpty)
+      ProgramState.instance.floorMap.set(inserted)
     }
 
     val buttonInsert: Element = EvaHtmlFactory.createButton("insert-at-pos", "Insert at Position", e => {
@@ -270,7 +270,7 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
         val x = Integer.parseInt(xField.value)
         val y = Integer.parseInt(yField.value)
 
-        val pim = MatrixPosition(x, y).in(ProgramState.instance.floorMap.currentValue.floorMatrix.dim)
+        val pim = MatrixPosition(x, y).in(ProgramState.instance.floorMap.now().floorMatrix.dim)
         if (pim.isInRange) {
           println("inserting at: " + pim)
           insertAtPosition(pim)
@@ -282,7 +282,7 @@ case class ScenarioManagerMode() extends Eva2ControlMode {
 
     def getInsertOverlays: List[(PositionInMatrix, OverlaySprite)] = {
 
-      val currentMap = ProgramState.instance.floorMap.currentValue
+      val currentMap = ProgramState.instance.floorMap.now()
 
       val buf: mutable.ListBuffer[(PositionInMatrix, OverlaySprite)] = mutable.ListBuffer()
 

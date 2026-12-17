@@ -44,6 +44,12 @@ trait ObservableValue[T] {
     addNextChangeObserver(Observer(derivedFunc, informObserverWith, observerPriority))
   }
 
+  /** Calls `handleOnUpdate` with every value that arrives after this call, but not with the current one. */
+  def addChangeObserver(handleOnUpdate: T => Any): Unit = addNextChangeObserver(value => {
+    addChangeObserver(handleOnUpdate)
+    handleOnUpdate(value)
+  })
+
   private[state] def removeObserver(observer: Observer[T]): Unit
 
   /** Derive sequentially; queued inputs follow deriveLogic until the current Future completes. */
