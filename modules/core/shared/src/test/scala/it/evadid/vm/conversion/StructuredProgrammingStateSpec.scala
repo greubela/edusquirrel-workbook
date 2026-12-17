@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
-import it.evadid.vm.conversion.dependencies.{KnownDependencies}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapcode.SourceParsing
@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.workbook.abstractions.InteractionFormat
 
 class StructuredProgrammingStateSpec extends FunSuite {
-  private def reference(state: it.evadid.vm.state.ProgrammingState) =
+  private def reference(state: ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def name(value: String) = BeEntityName.fromCodeString(value)
@@ -241,12 +241,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.convertToLanguage(values.last, Java).toOption.get, values.last.toJavaState)
   }
 
-  test("module reassignment updates the static field rather than declaring a shadow variable") {
-    val state = ProgrammingStateTextBased.fromRaw("x = 100\nforward(x)\nx = 200\nforward(x)", Python, KnownDependencies.libraries)
+  test("module assignments stay executable statements: Java updates the static field, Snap keeps each value") {
+    val state = ProgrammingStateTextBased.fromRaw("x = 1\nx = 100\nforward(x)\nx = 200\nforward(x)", Python, KnownDependencies.libraries)
     val java = state.toJavaState
     assert(java.toString.contains("x = 200;"), java.toString)
     assert(!java.toString.contains("double x = 200"), java.toString)
     assertEquals(distances(java), List(100.0, 200.0))
+    assertEquals(distances(state.toSnapStructured), List(100.0, 200.0))
   }
 
   test("a plain Python main wrapper survives expression conversion without recursive wrapping") {
@@ -259,11 +260,6 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val state = ProgrammingStateTextBased.fromRaw("if (true) { forward(12); }", Java, KnownDependencies.libraries)
     assert(!state.toString.contains("static if"), state.toString)
     assertEquals(distances(state), List(12.0))
-  }
-
-  test("repeated module assignments stay executable instead of overwriting saved defaults") {
-    val state = ProgrammingStateTextBased.fromRaw("x = 1\nx = 2\nforward(x)", Python, KnownDependencies.libraries)
-    assertEquals(distances(state.toSnapStructured), List(2.0))
   }
 
   test("Java package declarations, imports and comments remain source preamble") {

@@ -13,63 +13,18 @@ class TurtleGraphicSpec extends FunSuite {
   private def named(commands: Seq[TurtleCommand[Double]], names: String*): Seq[TurtleCommand[Double]] =
     commands.filter(command => names.contains(command.name.universalInterpretation()))
 
-  test("TurtleLineBasedProgram converts to turtle program") {
-    val line = Line(Point(0.0, 0.0), Point(10.0, 0.0))
-    val graphic = TurtleGraphic.TurtleLineBasedProgram(List(line))
-    val commands = graphic.toTurtleProgram
-
-    // Should have penUp to start, then forward
-    assert(commands.nonEmpty)
-    val penCommands = named(commands, "pen_up")
-    assert(penCommands.nonEmpty)
-  }
-
-  test("TurtleLineBasedProgram handles empty list") {
-    val graphic = TurtleGraphic.TurtleLineBasedProgram(List())
-    val svg = graphic.toSvgPathDString
-    assertEquals(svg, "")
-  }
-
-  test("TurtleLineBasedProgram handles pen state correctly") {
-    val lines = List(
-      Line(Point(0.0, 0.0), Point(10.0, 0.0)),
-      Line(Point(20.0, 0.0), Point(30.0, 0.0)) // Gap, needs jump
-    )
-    val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
-    val commands = graphic.toTurtleProgram
-
-    val penUps = named(commands, "pen_up")
-    val penDowns = named(commands, "pen_down")
-
-    // Should have penUp before the gap and penDown after
-    assert(penUps.nonEmpty)
-    assert(penDowns.nonEmpty)
-  }
-
-  test("TurtleLineBasedProgram uses shortest turns (no rotation > 180°)") {
-    val lines = List(
-      Line(Point(0.0, 0.0), Point(10.0, 0.0)),
-      Line(Point(10.0, 0.0), Point(0.0, 1.0)) // Sharp turn back
-    )
-    val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
-    val commands = graphic.toTurtleProgram
-
-    val turns = named(commands, "left", "right").flatMap(_.args)
-
-    assert(turns.forall(angle => angle >= 0 && angle <= 180))
-  }
-
-  test("TurtleLineBasedProgram draws closed triangle") {
+  test("a line drawing becomes a turtle program that redraws its lines with shortest turns and travels over gaps") {
     val lines = List(
       Line(Point(0.0, 0.0), Point(10.0, 0.0)),
       Line(Point(10.0, 0.0), Point(5.0, 8.66)),
-      Line(Point(5.0, 8.66), Point(0.0, 0.0))
-    )
-    val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
-    val commands = graphic.toTurtleProgram
-
-    val forwards = named(commands, "forward")
-    assertEquals(forwards.size, 3)
+      Line(Point(5.0, 8.66), Point(0.0, 0.0)),
+      Line(Point(20.0, 0.0), Point(30.0, 0.0)))
+    val commands = TurtleGraphic.TurtleLineBasedProgram(lines).toTurtleProgram
+    val redrawn = TurtleGraphic.TurtleGraphicProgram(commands)
+    assertEquals(redrawn.renderLines.size, lines.size)
+    assertSameLines(redrawn.renderLines, lines)
+    assert(named(commands, "left", "right").flatMap(_.args).forall(angle => angle >= 0 && angle <= 180))
+    assertEquals(TurtleGraphic.TurtleLineBasedProgram(Nil).toSvgPathDString, "")
   }
 
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
