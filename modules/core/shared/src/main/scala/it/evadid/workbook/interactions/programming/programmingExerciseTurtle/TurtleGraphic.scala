@@ -80,6 +80,8 @@ object TurtleGraphic {
         case Goto(x, y) => move(Point(x, svgY(y)), isForward = false)
         case SetX(x) => move(Point(x, position.y), isForward = false)
         case SetY(y) => move(Point(position.x, svgY(y)), isForward = false)
+        case ChangeX(dx) => move(Point(position.x + dx, position.y), isForward = false)
+        case ChangeY(dy) => move(Point(position.x, position.y - dy), isForward = false)
         case SetHeading(degrees) => copy(heading = normal(degrees)).withoutAngleReference
         case PenUp => copy(penDown = false)
         case PenDown => copy(penDown = true)

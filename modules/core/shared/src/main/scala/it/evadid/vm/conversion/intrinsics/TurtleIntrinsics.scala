@@ -32,6 +32,8 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
     "pensize" -> aliases("setsize", "width"),
     "setx" -> aliases("set_x", "setxposition"),
     "sety" -> aliases("set_y", "setyposition"),
+    "change_x" -> aliases("changex", "changexposition"),
+    "change_y" -> aliases("changey", "changeyposition"),
     "showturtle" -> aliases("st", "show_turtle"),
     "hideturtle" -> aliases("ht", "hide_turtle"),
     "clear" -> aliases("clearscreen", "clear_screen"),

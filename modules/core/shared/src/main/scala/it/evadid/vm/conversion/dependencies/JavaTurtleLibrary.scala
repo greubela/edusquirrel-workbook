@@ -36,6 +36,8 @@ private[vm] object JavaTurtleLibrary {
       case "goto" => s"moveTo(${inputs(0)}, ${inputs(1)});"
       case "setx" => s"moveTo(${inputs.head}, posY);"
       case "sety" => s"moveTo(posX, ${inputs.head});"
+      case "change_x" => s"moveTo(posX + ${inputs.head}, posY);"
+      case "change_y" => s"moveTo(posX, posY + ${inputs.head});"
       case "setheading" => s"heading = ${inputs.head};"
       case "home" => "moveTo(0, 0);\n    heading = 0;"
       case "circle" => s"circle(${inputs.head}, 360);"

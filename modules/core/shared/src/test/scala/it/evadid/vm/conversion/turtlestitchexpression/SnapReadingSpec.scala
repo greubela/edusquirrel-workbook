@@ -15,6 +15,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapTestReading}
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 
@@ -254,6 +255,20 @@ class SnapReadingSpec extends FunSuite {
     assertContainsNone(python, "set_color", "set_x_position", "set_y_position", "set_size")
     val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """s="setColor"""", "<color>", """s="setXPosition"""", """s="setYPosition"""", """s="setSize"""")
+  }
+
+  test("changeXPosition and changeYPosition run and roundtrip to canonical python names") {
+    val xml =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="changeXPosition"><l>10</l></block><block s="changeYPosition"><l>-20</l></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val project = parse(xml)
+    assertSupported(project)
+    val python = printed(project)
+    assertContainsAll(python, "turtle.change_x(10)", "turtle.change_y(-20)")
+    val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
+    assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.asDouble),
+      List(TurtleCommand.ChangeX(10.0), TurtleCommand.ChangeY(-20.0)))
+    val reXml = appliedXml(snapOf(python))
+    assertContainsAll(reXml, """s="changeXPosition"""", """s="changeYPosition"""")
   }
 
   test("python aliases roundtrip through Snap XML") {

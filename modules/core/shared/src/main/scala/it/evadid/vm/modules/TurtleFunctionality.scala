@@ -71,6 +71,8 @@ object TurtleFunctionality {
     TurtleOperation("home", method(), none(Home)),
     TurtleOperation("setx", method("x" -> Numeric), one([T] => (value: T) => SetX(value))),
     TurtleOperation("sety", method("y" -> Numeric), one([T] => (value: T) => SetY(value))),
+    TurtleOperation("change_x", method("dx" -> Numeric), one([T] => (value: T) => ChangeX(value))),
+    TurtleOperation("change_y", method("dy" -> Numeric), one([T] => (value: T) => ChangeY(value))),
     TurtleOperation("dot", method("size" -> Numeric), one([T] => (value: T) => Dot(value))),
     TurtleOperation("showturtle", method(), none(ShowTurtle)),
     TurtleOperation("hideturtle", method(), none(HideTurtle)),
