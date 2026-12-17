@@ -127,7 +127,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       finally host.remove()
     }
 
-  test("scene renderer preserves neutral lines and uses a nonempty accessible title") {
+  test("scene renderer preserves neutral lines and uses a nonempty accessible title; a new title keeps the board") {
     val graph = new Graph
     val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
     graph.renderScene(scene, "square(25): your drawing")
@@ -135,6 +135,20 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     assertEquals(graph.ofKind("segment").head.attrs.cssClass.asInstanceOf[String], "turtle-line turtle-line--neutral")
     graph.renderScene(Scene(Nil, Nil), "  ")
     assert(graph.title.trim.nonEmpty, "a blank caption falls back to a default title")
+
+    // A title in another language (the user switched it) relabels the board instead of building a new one.
+    val relabelled = new Graph
+    withHost(relabelled) { host =>
+      val title = Var("Zielfigur")
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, title.signal))
+      try
+        assertEquals(relabelled.title, "Zielfigur")
+        title.set("Target shape")
+        assertEquals(relabelled.initialized.size, 1)
+        assertEquals(relabelled.freed.toList, Nil)
+        assertEquals(host.querySelector(".turtle-gradig-panel").getAttribute("aria-label"), "Target shape")
+      finally mounted.unmount()
+    }
   }
 
   test("texts the turtle wrote are shown where it wrote them") {

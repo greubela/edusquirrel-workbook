@@ -44,10 +44,15 @@ object TurtleJsxGraphRenderer:
     child <-- scenes.distinct.map(scene => render(scene, title))
 
   /** A panel drawing `scene` on its own board, created once the library is loaded and released on unmount. */
-  def render(scene: Scene, title: String): Element = {
+  def render(scene: Scene, title: String): Element = render(scene, Val(title))
+
+  /** As above, with a title that may change (e.g. with the user's language): a new title only relabels the board,
+    * which keeps its drawing, zoom and bounds.
+    */
+  def render(scene: Scene, title: Signal[String]): Element = {
     val board = Var(Option.empty[JSXGraph.Board])
 
-    def show(container: dom.html.Div): Unit =
+    def show(container: dom.html.Div, title: String): Unit =
       Try(render(container, scene, title)) match {
         case Success(created) =>
           board.set(Some(created))
@@ -59,10 +64,12 @@ object TurtleJsxGraphRenderer:
     div(
       cls := "turtle-gradig-panel",
       aria.busy := true,
-      onMountBind(context => libraryLoaded --> {
-        case Some(Success(_)) => if board.now().isEmpty then show(context.thisNode.ref)
-        case Some(Failure(error)) => showError(context.thisNode.ref, error)
-        case None => ()
+      onMountBind(context => libraryLoaded.combineWith(title.map(boardTitle).distinct) --> {
+        case (Some(Success(_)), text) =>
+          // JSXGraph shows the board's title only as the container's label.
+          if board.now().isEmpty then show(context.thisNode.ref, text) else context.thisNode.ref.setAttribute("aria-label", text)
+        case (Some(Failure(error)), _) => showError(context.thisNode.ref, error)
+        case (None, _) => ()
       }),
       onUnmountCallback { _ =>
         board.now().foreach(JSXGraph.free)
@@ -70,6 +77,8 @@ object TurtleJsxGraphRenderer:
       }
     )
   }
+
+  private def boardTitle(title: String): String = Option(title).map(_.trim).filter(_.nonEmpty).getOrElse("Turtle drawing")
 
   /** Loads JSXGraph on demand; the signal completes with the loading outcome. */
   private def libraryLoaded: Signal[Option[Try[Unit]]] = {
@@ -204,7 +213,7 @@ object TurtleJsxGraphRenderer:
     // SVG tick labels avoid a forced HTML layout for each label on every board update.
     val axisOptions = js.Dynamic.literal(ticks = js.Dynamic.literal(label = js.Dynamic.literal(display = "internal")))
     val board = JSXGraph.board(container, js.Dynamic.literal(
-      title = Option(title).map(_.trim).filter(_.nonEmpty).getOrElse("Turtle drawing"),
+      title = boardTitle(title),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions, y = axisOptions),
       keepaspectratio = true, showCopyright = false,
