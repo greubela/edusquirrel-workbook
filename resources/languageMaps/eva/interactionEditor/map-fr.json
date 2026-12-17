@@ -237,6 +237,7 @@
   "ProgramExecution-FinishedWithoutOutput": "Terminé sans sortie.",
   "ProgramExecution-Unchanged": "Le programme n’a pas changé : sa dernière exécution est affichée à nouveau.",
   "ProgramExecution-ExecutedMethod": "Méthode exécutée :",
+  "ProgramExecution-NoMainMethod": "Aucune méthode main trouvée : seul le code hors des fonctions et des classes a été exécuté.",
   "ProgramExecution-DraftsLeft": "Tes modifications ne peuvent pas être validées et exécutées ainsi, car elles changent la lecture du code qui les suit (par ex. une parenthèse, une chaîne ou un commentaire non fermé) :",
   "EvaEditor-ConversionUnparsable": "Une partie de ce programme ne peut pas être lue",
   "EvaEditor-ConversionUnsupported": "Cette construction ne peut pas être convertie dans l’autre langage",

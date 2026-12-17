@@ -45,7 +45,7 @@ import scala.concurrent.duration.FiniteDuration
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run statically"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
-    Val("executed:"), Val("drafts left:"))
+    Val("executed:"), Val("no main found"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -193,10 +193,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       run(panel.ref).click()
       eventually(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
     }.flatMap { _ =>
-      assertEquals(text(panel.ref, "[role=status]"), "running")
+      assertEquals(state(panel.ref), "running")
       assert(!stop(panel.ref).hasAttribute("hidden") && !stop(panel.ref).disabled, "the running program can be stopped")
       stop(panel.ref).click()
-      eventually(text(panel.ref, "[role=status]") == "stopped", panel.ref.textContent)
+      eventually(state(panel.ref) == "stopped", panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
@@ -283,6 +283,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").flatMap { _ =>
         fixture.setAnswer(ProgrammingState.fromRaw("x = 1\n", Python))
         eventually(state(again.ref) == "finished silently", "a run without output says so: " + again.ref.textContent)
+      }.map { _ =>
+        assertEquals(again.ref.querySelector(".programming-execution__main").textContent, "no main found", "a run without main says so")
       }.andThen(_ => closeAgain())
     }
   }

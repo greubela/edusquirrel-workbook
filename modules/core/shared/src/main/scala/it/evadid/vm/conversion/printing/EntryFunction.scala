@@ -81,6 +81,14 @@ private[conversion] object EntryFunction {
       BeStartProgram(Some(sequence.copy(body = rest ++ started.map(BeFunctionCall.fromDefinition(_, Map.empty)))))
     }
 
+  /** `program` whose startup ends with a call of its function `name` (its last definition of that name): a main
+    * method the program itself does not call ([[it.evadid.vm.conversion.MainEntry.called]]); unchanged without one.
+    */
+  def calling(program: BeStartProgram, name: BeEntityName): BeStartProgram = program.startSequence.fold(program) { sequence =>
+    sequence.body.collect { case definition: BeDefineFunction if definition.universalName == name.universalInterpretation() => definition }
+      .lastOption.fold(program)(main => BeStartProgram(Some(sequence.copy(body = sequence.body :+ BeFunctionCall.fromDefinition(main, Map.empty)))))
+  }
+
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
     * with an entry point of their own (Java's `main(String[] args)`) run startup's other statements, then that body.
     */
