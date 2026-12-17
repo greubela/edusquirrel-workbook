@@ -6,6 +6,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.content.test.CreateTestWorkbook
+import scala.scalajs.js
 import scala.util.Try
 
 /** Every section of every catalogue workbook mounts as the page shows it, opened in the page's own state:
@@ -20,6 +21,27 @@ class WorkbookRenderingSpec extends EditorDomSuite {
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
     ("design" -> (() => CreateTestWorkbook()))
   private val placeholders = List("Cannot render Element", "cannot yet render")
+
+  // jsdom has no 2D canvas; previews that draw (EVA1's graph) get a context whose settings keep their values and whose
+  // methods draw nothing.
+  private val canvasPrototype = EditorDomSuite.window.HTMLCanvasElement.prototype
+  private val savedGetContext = js.Object.getOwnPropertyDescriptor(canvasPrototype.asInstanceOf[js.Object], "getContext")
+  private val drawingNothing: js.Dynamic = js.Dynamic.newInstance(js.Dynamic.global.Proxy)(
+    js.Dynamic.literal(lineWidth = 1, globalAlpha = 1, font = "", textAlign = "", fillStyle = "", strokeStyle = ""),
+    js.Dynamic.literal(get = ((target: js.Dynamic, name: js.Any) =>
+      if js.Object.hasProperty(target.asInstanceOf[js.Object], name.toString) then target.selectDynamic(name.toString)
+      else ((_: js.Any) => js.Dynamic.literal(width = 0)): js.Function1[js.Any, js.Dynamic]): js.Function2[js.Dynamic, js.Any, js.Any]))
+
+  override def beforeAll(): Unit = {
+    super.beforeAll()
+    canvasPrototype.updateDynamic("getContext")(((_: js.Any) => drawingNothing): js.Function1[js.Any, js.Dynamic])
+  }
+
+  override def afterAll(): Unit = {
+    if js.isUndefined(savedGetContext) then js.special.delete(canvasPrototype, "getContext")
+    else js.Object.defineProperty(canvasPrototype.asInstanceOf[js.Object], "getContext", savedGetContext)
+    super.afterAll()
+  }
 
   factories.foreach { (name, factory) =>
     test(s"$name: every section renders all of its elements") {

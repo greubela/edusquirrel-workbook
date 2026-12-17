@@ -9,6 +9,8 @@ import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteractio
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationSimulationRenderer
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationConstructFloorRenderer
+import it.evadid.workbook.interactions.evacuation.EvacuationGraphInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationGraphRenderer
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.homepage.control.model.*
@@ -129,6 +131,7 @@ object HtmlRenderFactory {
       case h: BlockchainInteraction => BlockchainRenderer.renderWorkbookElement(fullInfo, h)
       case e: EvacuationSimulationInteraction => EvacuationSimulationRenderer.renderWorkbookElement(fullInfo, e)
       case e: EvacuationConstructFloorInteraction => EvacuationConstructFloorRenderer.renderWorkbookElement(fullInfo, e)
+      case e: EvacuationGraphInteraction => EvacuationGraphRenderer.renderWorkbookElement(fullInfo, e)
       case h: UnicodeComparisonInteraction => UnicodeComparisonRenderer.renderWorkbookElement(fullInfo, h)
       case p: BinaryPixelInteraction => BinaryPixelRenderer.renderWorkbookElement(fullInfo, p)
       case t: AnswerTableInteraction => AnswerTableRenderer.renderWorkbookElement(fullInfo, t)

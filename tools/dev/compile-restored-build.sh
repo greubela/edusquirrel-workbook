@@ -3,6 +3,8 @@
 # cache. Classes of sources deleted since can outlive Zinc's invalidation and break the compile, and after large changes
 # the restored build can compile but lack classes the Scala.js linker then misses; either way every project
 # (dependencies such as core included) is cleaned once and the tasks run from scratch, so only a real error fails.
+# The restored build definition can lack classes in the same way, and then sbt cannot even load the projects to clean
+# them (NoClassDefFoundError: Settings$), so its compiled output is removed too and sbt compiles it again.
 # Usage: tools/dev/compile-restored-build.sh coreJVM/Test/compile server/Test/compile
 set -u
 sbt="sbt --server -batch -J-Xmx4G -Dsbt.supershell=false"
@@ -13,4 +15,5 @@ tasks=$(printf ' ; %s' "$@")
 tasks=${tasks# ; }
 $sbt "$tasks" && exit 0
 echo "::warning::Compiling on the restored build failed; cleaning and compiling again."
+rm -rf project/target project/project/target target/out/jvm/scala-*/edusquirrel-workbook-build
 exec $sbt "coreJVM/clean ; coreJS/clean ; server/clean ; client/clean ; worker/clean ; $tasks"
