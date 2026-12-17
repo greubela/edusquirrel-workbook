@@ -20,7 +20,7 @@ object ExecutionCommandFactory {
     SQLCommands.StoreToDbCommand, SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand, SQLCommands.deleteHistoryEventsCommand, SQLCommands.clearValuesDbCommand, SQLCommands.resetUserHistoriesDbCommand,
     MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.completeLLMCommandFactory, LLMCommands.feedbackLlmCommandFactory,
     SqlEditorCommands.execute, WorkerCommands.health, WorkerCommands.parseSnapXml, WorkerCommands.flowchart, WorkerCommands.programAnalysis,
-    WorkerCommands.conversionAnalysis, WorkerCommands.calculateQrCode, WorkerCommands.runPython)
+    WorkerCommands.conversionAnalysis, WorkerCommands.calculateQrCode, WorkerCommands.runPython, WorkerCommands.staticRun)
 
   def forName(name: String): Option[ExecutionCommandFactory[?, ?]] = knownCommands.find(_.name == name)
 }

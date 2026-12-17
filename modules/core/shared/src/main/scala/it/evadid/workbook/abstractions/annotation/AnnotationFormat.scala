@@ -37,28 +37,44 @@ object AnnotationFormat {
   }
 
   /** The console log of a run of the program: output, errors and traced calls. Parts are the entries logged since the
-    * previous part.
+    * previous part. Each kind of run is a format of its own, so an answer keeps the latest trace of each
+    * ([[ProgramTraceFormat.all]]).
     */
-  case object ProgramTraceFormat extends Typed[ProgrammingState, ProgramTrace]("ProgramTrace") {
+  sealed abstract class ProgramTraceFormat(name: String) extends Typed[ProgrammingState, ProgramTrace](name) {
     /** A run names the main method it starts at from its start, so that a run stopped or failed before its first entry
       * also answers its request; none where it cannot start at the requested one.
       */
-    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
+    final def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
       ProgramTrace.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
 
-    def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
+    final def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
     /** A run answers a request that starts the program at the main method it ran
       * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun]]).
       */
-    def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
+    final def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
       ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
 
     /** Runs of the same main method. */
-    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
+    final override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat)
+  object ProgramTraceFormat {
+    /** The kinds of run, in the order the console offers them. */
+    lazy val all: Seq[ProgramTraceFormat] = List(StaticTraceFormat, PyodideTraceFormat)
+  }
+
+  /** A run of the shared BeExpression by the interpreter ([[it.evadid.workbook.interactions.programming.StaticTraceAnnotator]]),
+    * without Pyodide.
+    */
+  case object StaticTraceFormat extends ProgramTraceFormat("StaticTrace")
+
+  /** A run of the program's Python form in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]).
+    * Its persisted name stays `ProgramTrace`, which the version deployed for the GdP course wrote.
+    */
+  case object PyodideTraceFormat extends ProgramTraceFormat("ProgramTrace")
+
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

@@ -4,11 +4,16 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
     console: Signal[String],
-    run: Signal[String],
+
+    /** Run of each kind of run ([[ProgramTraceFormat]]): statically and in Pyodide. */
+    runStatic: Signal[String],
+    runPyodide: Signal[String],
     stop: Signal[String],
 
     /** The debugging button, which has no function yet, and its tooltip saying so. */
@@ -31,12 +36,18 @@ final case class ProgrammingExecutionLabels(
 
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
-)
+) {
+  def run(format: ProgramTraceFormat): Signal[String] = format match {
+    case AnnotationFormat.StaticTraceFormat => runStatic
+    case AnnotationFormat.PyodideTraceFormat => runPyodide
+  }
+}
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
     console = text(InteractionEditorLabel.ProgramExecution("Console")),
-    run = text(InteractionEditorLabel.ProgramExecution("Run")),
+    runStatic = text(InteractionEditorLabel.ProgramExecution("RunStatic")),
+    runPyodide = text(InteractionEditorLabel.ProgramExecution("RunPyodide")),
     stop = text(InteractionEditorLabel.ProgramExecution("Stop")),
     debug = text(InteractionEditorLabel.ProgramExecution("Debug")),
     debugUnavailable = text(InteractionEditorLabel.ProgramExecution("DebugUnavailable")),
