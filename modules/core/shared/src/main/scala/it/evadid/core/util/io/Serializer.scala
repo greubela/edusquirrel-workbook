@@ -76,8 +76,12 @@ object Serializer {
     override def deserialize(value: String): String = value
   }
 
-  def constructorLikeSerializer[T](constructorName: String)(forward: T => String)(backward: String => T): Serializer[T] = {
-    constructorLikeSerializer(constructorName, new Serializer[T]() {
+  /** `Name(text)`: one value's text wrapped in a type name, e.g. `ElementRef(...)`. Unlike
+    * [[it.evadid.core.util.io.serializer.ConstructorLikeSerializer]], which writes a value's JSON fields as arguments,
+    * this wraps a single text.
+    */
+  def wrapped[T](constructorName: String)(forward: T => String)(backward: String => T): Serializer[T] = {
+    wrapped(constructorName, new Serializer[T]() {
       override def serialize(obj: T) = forward(obj)
 
       override def deserialize(str: String): T = backward(str)
@@ -85,7 +89,8 @@ object Serializer {
   }
 
 
-  def constructorLikeSerializer[T](constructorName: String, base: Serializer[T]): Serializer[T] = new Serializer[T] {
+  /** `Name(text)` around the text `base` writes; see the overload above. */
+  def wrapped[T](constructorName: String, base: Serializer[T]): Serializer[T] = new Serializer[T] {
     override def serialize(obj: T): String = {
       constructorName + "(" + base.serialize(obj) + ")"
     }
@@ -98,7 +103,7 @@ object Serializer {
           val cleaned = withoutEnd.substring(constructorName.length + 1, withoutEnd.length)
           base.deserialize(cleaned)
         } else {
-          throw new IllegalArgumentException(s"ConstructorLikeSerializer for '${constructorName} cannot deserialize ${str}")
+          throw new IllegalArgumentException(s"Serializer.wrapped('$constructorName') cannot read $str")
         }
       } catch case NonFatal(err) => {
         throw SerializedException(s"ConstructorLikeSerializer cannot deserialize ${str}", err)
