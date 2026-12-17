@@ -157,12 +157,18 @@ binds it to the answer and adds evacuationGrid's "Scenario as String" with its p
 workbook ships evacuationGrid's images for the `default16` and `topdown32` sprite maps in
 `resources/workbookresources/evacuation/evacuationGrid/`.
 
-evacuationFlow's graph model (routers holding people, exits, connections with a width and a
-travel time; `modules/core/shared/.../evacuation/eva1/`) is the
-`EvacuationFlowInteraction`, whose answer is the immutable `EvaGraphModel`. Its line
-opens `EvacuationFlowEditor` and `EvacuationFlowPlayer` beside a preview; the player
-simulates with evacuationFlow's flow simulation and its playback is not saved. It is in the test
-workbook only.
+The flow network (`evacuationFlow`, the original EVA1: routers holding people, exits,
+connections with a width and a travel time; `modules/core/shared/.../evacuation/evacuationFlow/`)
+is the `EvacuationFlowInteraction`. Its answer is an `EvacuationFlowScenario`: the graph, the
+size of its drawing area and an optional background image. How it evacuates is not part of the
+answer: each strategy (closest goal, multiple goals 30 %/50 %) is its own
+`EvacuationFlowResult` annotation (`EvacuationFlowAnnotator`, request
+`AnnotationRequest.SimulateFlow`), which the player shows for the chosen strategy and requests
+when none is recorded; a grader can ask whether a result of a strategy exists. Its line opens
+`EvacuationFlowEditor` and `EvacuationFlowPlayer` beside a preview. It is in the test workbook
+only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorithm, strategies,
+configuration and scenario cache in core; only its standalone page and canvas controls stay in
+the client.
 
 The partial workbook includes construction, local playback, immutable saved run
 comparisons, locker/door experiments, coordinate graphs, budget proposals and
