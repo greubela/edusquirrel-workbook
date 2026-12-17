@@ -166,8 +166,8 @@ jobs:
       # Scala.js DOM suites require jsdom while constructing their fixtures.
       - name: Install Node test dependencies
         run: npm ci
-      - name: Compile on the restored build, cleaning it once if stale
-        run: tools/dev/compile-restored-build.sh coreJS/Test/compile client/Test/compile worker/Test/compile
+      - name: Compile and link on the restored build, cleaning it once if stale
+        run: tools/dev/compile-restored-build.sh coreJS/Test/fastLinkJS client/Test/fastLinkJS worker/Test/fastLinkJS
       # coreJS runs only its platform suites (modules/core/js); the JVM-only updates complete the dependency cache
       # this job saves.
       - name: Test the Scala.js modules
@@ -206,10 +206,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
             ${{ runner.os }}-scala-js-build-
-      - name: Compile on the restored build, cleaning it once if stale
-        run: tools/dev/compile-restored-build.sh client/compile worker/compile
-      - name: Build browser artifacts
-        run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'buildClientDev ; buildWorkerDev'
+      - name: Compile and link on the restored build, cleaning it once if stale
+        run: tools/dev/compile-restored-build.sh client/compile worker/compile buildClientDev buildWorkerDev
       - name: Upload browser bundles
         uses: actions/upload-artifact@v7
         with:

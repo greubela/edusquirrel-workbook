@@ -16,6 +16,7 @@ import scala.util.Try
   */
 final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) {
   def now(): HomepageInfo = homepageInfoVar.now()
+
   def signal: StrictSignal[HomepageInfo] = homepageInfoVar.signal
 
   /** Applies `transition` and passes the changed page to `andThen` in the same step, so it sees exactly that page even
@@ -58,8 +59,10 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
 
 object HomepageControl {
   def withUser(user: Option[AllUserInfo]): HomepageInfo => HomepageInfo = _.copy(userInfo = user)
+
   def withCredentials(credentials: UserCredentials): HomepageInfo => HomepageInfo =
     info => info.copy(userInfo = info.userInfo.map(_.copy(credentials = credentials)))
+
   def withWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = _.copy(workbookInfo = workbook)
 
   /** Another workbook opens in its languages ([[LanguageConfig.selectionOpening]]). */

@@ -14,11 +14,15 @@ import com.raquo.laminar.nodes.RootNode
 import org.scalajs.dom
 import scala.scalajs.js
 import scala.util.control.NonFatal
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
+import scala.util.Try
+import scala.concurrent.{ExecutionContext, Future, Promise}
 
 /** Real mount ownership for editor tests, including unmount cleanup. */
 trait EditorDomSuite extends FunSuite {
   /** UI elements under test belong to the page's state, as on a page. */
-  protected def pageInfo: it.evadid.homepage.control.model.FullInfo = it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
+  protected def pageInfo: FullInfo = HtmlFullWorkbookApp.fullInfo
 
   /** Opens a one-section workbook holding `interactions` in the page's own state while `body` runs. */
   protected def inOpenWorkbook[T](interactions: WorkbookElement*)(body: => T): T = {
@@ -27,12 +31,12 @@ trait EditorDomSuite extends FunSuite {
   }
 
   /** Opens the workbook of [[inOpenWorkbook]] until `body`'s future completes. */
-  protected def inOpenWorkbookAsync[T](interactions: WorkbookElement*)(body: => scala.concurrent.Future[T]): scala.concurrent.Future[T] = {
+  protected def inOpenWorkbookAsync[T](interactions: WorkbookElement*)(body: => Future[T]): Future[T] = {
     openWorkbook(interactions)
-    scala.util.Try(body).fold(scala.concurrent.Future.failed, identity).transform { outcome =>
+    Try(body).fold(Future.failed, identity).transform { outcome =>
       pageInfo.workbookNavigationControl.changeWorkbook(None)
       outcome
-    }(using scala.concurrent.ExecutionContext.global)
+    }(using ExecutionContext.global)
   }
 
   private def openWorkbook(interactions: Seq[WorkbookElement]): Unit = {
@@ -43,28 +47,36 @@ trait EditorDomSuite extends FunSuite {
   }
 
   private val globals = js.Dynamic.global.globalThis
+
   /** jsdom window properties installed as globals for the suite; a suite may add the ones its components use. */
   protected def jsdomGlobals: List[String] = List("window", "document", "Element", "HTMLElement", "Node", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLButtonElement", "ResizeObserver")
+
   private lazy val names = jsdomGlobals.distinct
   private val previous = Var(List.empty[(String, js.Dynamic)])
+
   private def window = EditorDomSuite.window
+
   override def beforeAll(): Unit = {
     previous.set(names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name)))
     names.foreach(name => globals.updateDynamic(name)(if name == "window" then window else window.selectDynamic(name)))
   }
+
   override def afterAll(): Unit = {
     previous.now().foreach { (name, descriptor) =>
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
       else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
     }
   }
+
   /** Polls until `condition` holds, for views that compute in Futures or after a debounce. */
-  protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): scala.concurrent.Future[Unit] = {
-    val promise = scala.concurrent.Promise[Unit]()
+  protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): Future[Unit] = {
+    val promise = Promise[Unit]()
+
     def poll(remaining: Int): Unit =
-      if scala.util.Try(condition).getOrElse(false) then promise.success(())
+      if Try(condition).getOrElse(false) then promise.success(())
       else if remaining <= 0 then promise.failure(AssertionError(s"Condition not reached. $clue"))
       else scala.scalajs.js.timers.setTimeout(10)(poll(remaining - 1))
+
     poll(attempts)
     promise.future
   }
@@ -103,7 +115,9 @@ trait EditorDomSuite extends FunSuite {
     if mounts.now().exists(_ eq mounted) then {
       mounts.update(_.filterNot(_ eq mounted))
       try mounted._2.unmount()
-      catch { case NonFatal(failure) => unmountFailures.update(_ :+ failure); throw failure }
+      catch {
+        case NonFatal(failure) => unmountFailures.update(_ :+ failure); throw failure
+      }
       finally mounted._1.remove()
     }
 
@@ -113,7 +127,7 @@ trait EditorDomSuite extends FunSuite {
   override def afterEach(context: AfterEach): Unit = {
     val body = EditorDomSuite.window.document.body.asInstanceOf[dom.Element]
     try {
-      mounts.now().foreach(mounted => scala.util.Try(release(mounted)))
+      mounts.now().foreach(mounted => Try(release(mounted)))
       val failed = unmountFailures.now()
       assert(failed.isEmpty, s"unmounting failed: ${failed.mkString("; ")}")
       val left = (0 until body.children.length).map(index => body.children(index).outerHTML.take(200))
@@ -149,7 +163,7 @@ object EditorDomSuite {
     if js.isUndefined(window.requestAnimationFrame) then {
       window.updateDynamic("requestAnimationFrame")(((callback: js.Function1[Double, Any]) =>
         window.setTimeout((() => callback(window.performance.now().asInstanceOf[Double])): js.Function0[Any], 0)
-      ): js.Function1[js.Function1[Double, Any], js.Dynamic])
+        ): js.Function1[js.Function1[Double, Any], js.Dynamic])
       window.updateDynamic("cancelAnimationFrame")(((handle: js.Any) => window.clearTimeout(handle)): js.Function1[js.Any, js.Dynamic])
     }
     val dialogs = window.HTMLDialogElement.prototype
@@ -161,7 +175,9 @@ object EditorDomSuite {
 
   private final class NoLayoutResizeObserver(callback: js.Any) extends js.Object {
     def observe(target: js.Any): Unit = ()
+
     def unobserve(target: js.Any): Unit = ()
+
     def disconnect(): Unit = ()
   }
 }

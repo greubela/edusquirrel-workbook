@@ -14,7 +14,7 @@ import it.evadid.vm.types.BeScope.InSequenceScope
 /** Repeats `body` `amount` times, where the amount is any numeric expression: Snap's `repeat (n)`,
   * Python's `for _ in range(n)` and a Java counting `for` whose body does not use the counter.
   */
-case class BeRepeatNr(amount: BeExpression, body: BeSequence) extends BeControlStructure{
+case class BeRepeatNr(amount: BeExpression, body: BeSequence) extends BeControlStructure {
 
   /** The amount when it is a whole-number literal. */
   def fixedAmount: Option[Int] = BeUseValue.wholeNumber(amount)

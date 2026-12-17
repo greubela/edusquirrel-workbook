@@ -26,6 +26,8 @@ import scala.scalajs.js.JSON
 import scala.scalajs.js.timers.{SetIntervalHandle, clearInterval, setInterval}
 import scala.util.{Failure, Success}
 import scala.util.control.NonFatal
+import scala.collection.mutable.{ArrayBuffer, LinkedHashMap}
+import scala.util.matching.Regex
 
 object FeedbackDemoElement:
 
@@ -259,14 +261,14 @@ object FeedbackDemoElement:
   )
 
   /** Extracts identifiers from Python source and classifies them.
-   *  - Function name after `def`: "fd-token-def"  (yellowish, like cm-def)
-   *  - Parameters, assigned vars, for-targets: "fd-token-var"  (light blue, like cm-variableName)
-   *    Only non-keyword, multi-char names are included to avoid noise.
-   */
+    *  - Function name after `def`: "fd-token-def"  (yellowish, like cm-def)
+    *  - Parameters, assigned vars, for-targets: "fd-token-var"  (light blue, like cm-variableName)
+    *    Only non-keyword, multi-char names are included to avoid noise.
+    */
   private def extractCodeSymbols(python: String): Map[String, String] =
     if python == null || python.trim.isEmpty then Map.empty
     else
-      val result = scala.collection.mutable.LinkedHashMap.empty[String, String]
+      val result = LinkedHashMap.empty[String, String]
       val defRe = """def\s+([A-Za-z_]\w+)""".r
       for m <- defRe.findAllMatchIn(python) do
         val n = m.group(1)
@@ -295,15 +297,15 @@ object FeedbackDemoElement:
       result.toMap
 
   /** Splits `text` into a sequence of spans. Tokens matching a code symbol get
-   * a highlight class; the rest are plain unstyled spans. */
+    * a highlight class; the rest are plain unstyled spans. */
   private def highlightText(text: String, symbols: Map[String, String]): Seq[HtmlElement] =
     if symbols.isEmpty then Seq(span(text))
     else
       // Sort longest-first so "rotate_list" matches before "rotate"
       val sorted = symbols.keys.toSeq.sortBy(-_.length)
-      val pattern = sorted.map(k => "\\b" + scala.util.matching.Regex.quote(k) + "\\b").mkString("|")
+      val pattern = sorted.map(k => "\\b" + Regex.quote(k) + "\\b").mkString("|")
       val regex = pattern.r
-      val result = scala.collection.mutable.ArrayBuffer.empty[HtmlElement]
+      val result = ArrayBuffer.empty[HtmlElement]
       var last = 0
       for m <- regex.findAllMatchIn(text) do
         if m.start > last then result += span(text.substring(last, m.start))

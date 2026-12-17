@@ -39,6 +39,7 @@ object ClientRuntimeConfig {
         None
       }
     }.toMap
+
   def current: Map[String, String] = defaults ++ supplied
 
   private[startup] def parseEnv(text: String): Map[String, String] = text.linesIterator.flatMap { line =>
@@ -58,7 +59,9 @@ object ClientRuntimeConfig {
     if explicit.nonEmpty then result.success(defaults ++ explicit)
     else {
       val url = new dom.URL("deployment/client/.env", BrowserLoading.siteRoot).href
-      val timeout = setTimeout(1500) { result.trySuccess(defaults) }
+      val timeout = setTimeout(1500) {
+        result.trySuccess(defaults)
+      }
       Try(dom.fetch(url).toFuture.flatMap(response =>
         if response.ok then response.text().toFuture.map(text => defaults ++ parseEnv(text))
         else Future.successful(defaults))).fold(Future.failed, identity)
@@ -69,7 +72,7 @@ object ClientRuntimeConfig {
       result.future.onComplete(_ => clearTimeout(timeout))
     }
     result.future.map { config =>
-      dom.window.asInstanceOf[js.Dynamic].updateDynamic("EDUSQUIRREL_CLIENT_CONFIG")(js.Dictionary(config.toSeq*))
+      dom.window.asInstanceOf[js.Dynamic].updateDynamic("EDUSQUIRREL_CLIENT_CONFIG")(js.Dictionary(config.toSeq *))
       config
     }
   }

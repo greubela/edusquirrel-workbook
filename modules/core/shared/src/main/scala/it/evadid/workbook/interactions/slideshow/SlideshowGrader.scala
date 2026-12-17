@@ -28,7 +28,7 @@ case class SlideshowGrader(isRequired: Boolean) extends WorkbookInteractionGrade
   override protected def handleGrading(state: SlideshowState, contextInformation: ExecutionContextInformation): Future[GradingResult[SlideshowState, Unit]] = Future {
 
     val gradingStatus: GradingStatus = if (state.unseenPanels.isEmpty) GradingStatus.Correct
-      else if state.seenPanels.isEmpty then GradingStatus.Incorrect else GradingStatus.PartiallyCorrect
+    else if state.seenPanels.isEmpty then GradingStatus.Incorrect else GradingStatus.PartiallyCorrect
     val feedbackInformation: LanguageMap[HumanLanguage] = gradingStatus.match {
       case Correct => LanguageMap.mapBasedLanguageMap(Map(AppLanguage.English -> "All slides viewed.",
         AppLanguage.German -> "Alle Folien angesehen."))

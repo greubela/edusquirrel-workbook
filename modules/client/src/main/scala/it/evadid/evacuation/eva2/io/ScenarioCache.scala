@@ -6,7 +6,7 @@ import it.evadid.evacuation.eva2.model.EvaFloorMap
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 /** Decoded floor maps of evacuation scenarios, each loaded once by an [[EvaDataCache]]; sprite maps come from [[EvaSpriteMaps]]. */
 class ScenarioCache(resourceRoot: String) {
@@ -16,12 +16,12 @@ class ScenarioCache(resourceRoot: String) {
 
   def loadScenario(str: String): (Option[SpriteMapResourceIdentifier], Future[EvaSpriteMap], Future[EvaFloorMap]) = {
     val spriteMap = FloorMapIO.spriteMapOf(str, resourceRoot)
-    (spriteMap.toOption.map(_.id), Future.fromTry(spriteMap), Future.fromTry(spriteMap).flatMap(loadFloorMap(str, _))(using scala.concurrent.ExecutionContext.global))
+    (spriteMap.toOption.map(_.id), Future.fromTry(spriteMap), Future.fromTry(spriteMap).flatMap(loadFloorMap(str, _))(using ExecutionContext.global))
   }
 
   def loadSpriteMap(id: SpriteMapResourceIdentifier): Future[EvaSpriteMap] = Future.fromTry(EvaSpriteMaps.load(id, resourceRoot))
 
-  def loadFloorMap(str: String, spriteMap: EvaSpriteMap): Future[EvaFloorMap] = floorMaps.loadAsFuture((str, spriteMap))(using scala.concurrent.ExecutionContext.global)
+  def loadFloorMap(str: String, spriteMap: EvaSpriteMap): Future[EvaFloorMap] = floorMaps.loadAsFuture((str, spriteMap))(using ExecutionContext.global)
 
   def loadSpriteMapByName(str: String, size: Int): Future[EvaSpriteMap] = loadSpriteMap(SpriteMapResourceIdentifier.getFrom(str, size).get)
 

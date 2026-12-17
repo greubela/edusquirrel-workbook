@@ -4,6 +4,7 @@ import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.SyncSuccess
 
 import scala.concurrent.{ExecutionContext, Future}
+
 /** Raw key-value destination; results name the affected keys. */
 trait SyncDestinationHandler {
 

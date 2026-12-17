@@ -12,6 +12,7 @@ class EvacuationGraphicSpec extends FunSuite {
     assertEquals(read[T](write(value)), value)
     assertEquals(readBinary[T](writeBinary(value)), value)
   }
+
   test("font CSS supports every style combination") {
     for ((bold, italic, prefix) <- List((false, false, ""), (true, false, "bold "), (false, true, "italic "), (true, true, "italic bold "))) {
       assertEquals(EvaFont(12.5, "School", bold, italic).toCSSString, prefix + "12.5px \"School\"")
@@ -26,7 +27,7 @@ class EvacuationGraphicSpec extends FunSuite {
   }
   test("every floor flag enables its corresponding neighboring cell") {
     val origin = MatrixPosition(10, 20)
-    val deltas = List((0,-1), (-1,-1), (-1,0), (-1,1), (0,1), (1,1), (1,0), (1,-1))
+    val deltas = List((0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1))
     deltas.zipWithIndex.foreach { (delta, index) =>
       val flags = List.tabulate(8)(i => if (i == index) '1' else '0').mkString
       val properties = FloorSpriteProperties(flags).get

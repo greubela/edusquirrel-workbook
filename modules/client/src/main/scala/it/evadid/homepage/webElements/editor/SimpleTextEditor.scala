@@ -7,10 +7,10 @@ import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 
 case class SimpleTextEditor(
-                             fullInfo: FullInfo,
-                             underlyingVar: Var[String],
-                             config: Var[TextEditorConfig] = Var(TextEditorConfig.defaultConfig),
-                           ) extends SimpleWebEditor[String, TextEditorConfig] {
+    fullInfo: FullInfo,
+    underlyingVar: Var[String],
+    config: Var[TextEditorConfig] = Var(TextEditorConfig.defaultConfig),
+) extends SimpleWebEditor[String, TextEditorConfig] {
 
   override def getDomElement(): Element = domElement
 

@@ -8,14 +8,15 @@ import it.evadid.homepage.ultrichdemo.runtime.{PythonFeedbackRuntime, PythonFixt
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+
 /**
- * Executes the Python unit tests that belong to a derived test plan.
- */
+  * Executes the Python unit tests that belong to a derived test plan.
+  */
 object BlockFeedbackTestRunner:
 
   def execute(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan
   )(using ExecutionContext): Future[PythonRuntimeOutcome] =
     executeWithRuntime(
       request,
@@ -24,21 +25,21 @@ object BlockFeedbackTestRunner:
     )
 
   /**
-   * Test hook: same behavior as [[execute]], but with an injected runtime function.
-   * This makes it possible to assert whether hidden tests are skipped and whether
-   * the isolatePerTest flag is forwarded.
-   */
+    * Test hook: same behavior as [[execute]], but with an injected runtime function.
+    * This makes it possible to assert whether hidden tests are skipped and whether
+    * the isolatePerTest flag is forwarded.
+    */
   private[ultrichdemo] def executeWithRuntime(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    runPython: (PythonRunRequest, Boolean) => Future[PythonRunResult]
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan,
+      runPython: (PythonRunRequest, Boolean) => Future[PythonRunResult]
   )(using ExecutionContext): Future[PythonRuntimeOutcome] =
     val rawPython = request.pythonSource
     val runtimeFixtures = plan.fixtures.map(toRuntimeFixture)
 
     def mkRequest(
-      visible: Seq[BlockFeedbackPythonTest],
-      hidden: Seq[BlockFeedbackPythonTest]
+        visible: Seq[BlockFeedbackPythonTest],
+        hidden: Seq[BlockFeedbackPythonTest]
     ): PythonRunRequest =
       PythonRunRequest(
         code = rawPython,
@@ -57,9 +58,9 @@ object BlockFeedbackTestRunner:
       }
 
     def combineScore(
-      visibleResults: Seq[RuntimeTestResult],
-      hiddenResults: Seq[RuntimeTestResult],
-      hiddenExecuted: Boolean
+        visibleResults: Seq[RuntimeTestResult],
+        hiddenResults: Seq[RuntimeTestResult],
+        hiddenExecuted: Boolean
     ): Double =
       val weights: Map[(String, Boolean), Double] =
         (plan.visibleTests.map(t => (t.name, false) -> t.weight) ++
@@ -143,8 +144,8 @@ object BlockFeedbackTestRunner:
     val expected = parsed.map(_._1).getOrElse("Test should pass")
     val actual = parsed.map(_._2).getOrElse(
       entry.status match
-        case PythonTestStatus.Passed  => "OK"
-        case PythonTestStatus.Failed  => entry.message.getOrElse("Assertion failed")
+        case PythonTestStatus.Passed => "OK"
+        case PythonTestStatus.Failed => entry.message.getOrElse("Assertion failed")
         case PythonTestStatus.Errored => entry.message.getOrElse("Runtime error")
     )
 

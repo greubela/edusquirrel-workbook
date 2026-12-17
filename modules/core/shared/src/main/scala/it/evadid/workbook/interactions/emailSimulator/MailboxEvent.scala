@@ -9,6 +9,7 @@ import java.time.Instant
 /** One action of the learner in the mailbox. Events refer to messages by ID and are saved under fixed `@key` tags. */
 sealed trait MailboxEvent derives ReadWriter {
   def mailId: String
+
   def timestamp: Instant
 }
 

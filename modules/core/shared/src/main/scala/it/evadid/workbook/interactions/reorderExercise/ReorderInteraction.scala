@@ -19,6 +19,7 @@ object ReorderInteraction {
     require(orderConstraints.forall((first, second) => lines.indices.contains(first) && lines.indices.contains(second) && first != second),
       "Order constraints must reference distinct existing lines")
     override val gradingElements = Seq(ReorderCodeGrader(lines, orderConstraints))
+
     override def validateState(state: ReorderInteractionState[String]): Unit =
       require(state.elements == lines && state.correctOrder == lines.indices && state.elementType == ReorderType.CODELINES(programmingLanguage),
         "Stored reorder content does not match the exercise")
@@ -31,9 +32,9 @@ object ReorderInteraction {
 
     override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 
-   }
+  }
 
-  object ReorderCodeInteraction  {
+  object ReorderCodeInteraction {
 
     val factory: SimpleWorkbookElementFactory[ReorderCodeInteraction] = new SimpleWorkbookElementFactory[ReorderCodeInteraction]() {
       override protected val constructorFieldOrder = List("elementId", "stringLines", "programmingLanguage", "seed", "hints", "orderConstraints")
@@ -65,11 +66,12 @@ object ReorderInteraction {
 
     override val associatedFactory = ReorderMapIdInteraction.factory
     override val gradingElements = Seq(ReorderMapIdGrader(ids))
+
     override def validateState(state: ReorderInteractionState[LanguageMapContentId]): Unit =
       require(state.elements == ids && state.correctOrder == ids.indices && state.elementType == ReorderType.LANGUAGE_MAP_IDS,
         "Stored reorder content does not match the exercise")
 
-    override val defaultValue = ReorderInteractionState.initStateFromElementsAndSeed(ids, seed,ReorderType.LANGUAGE_MAP_IDS)
+    override val defaultValue = ReorderInteractionState.initStateFromElementsAndSeed(ids, seed, ReorderType.LANGUAGE_MAP_IDS)
 
     /** Indices of the items to move, see [[ReorderGrading.misplaced]]. */
     override def wrongParts(state: ReorderInteractionState[LanguageMapContentId]): Set[Int] =
@@ -79,7 +81,7 @@ object ReorderInteraction {
 
   }
 
-  object ReorderMapIdInteraction  {
+  object ReorderMapIdInteraction {
 
     val factory: SimpleWorkbookElementFactory[ReorderMapIdInteraction] = new SimpleWorkbookElementFactory[ReorderMapIdInteraction]() {
       override protected val constructorFieldOrder = List("elementId", "contentToReorder", "seed")

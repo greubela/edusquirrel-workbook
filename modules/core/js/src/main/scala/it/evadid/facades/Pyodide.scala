@@ -8,12 +8,19 @@ import scala.util.Try
 
 @js.native trait PyodideRuntime extends js.Object {
   def registerJsModule(name: String, module: js.Dictionary[js.Any]): Unit = js.native
+
   def setStdout(options: js.Object): Unit = js.native
+
   def setStderr(options: js.Object): Unit = js.native
+
   def runPython(code: String): js.Any = js.native
+
   def runPythonAsync(code: String, options: js.Object): js.Promise[js.Any] = js.native
+
   def toPy(value: js.Any): js.Dynamic = js.native
+
   def loadPackage(packages: js.Array[String]): js.Promise[js.Any] = js.native
+
   def loadPackagesFromImports(code: String): js.Promise[js.Any] = js.native
 }
 

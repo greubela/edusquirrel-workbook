@@ -10,13 +10,18 @@ import munit.FunSuite
 
 class ProgramCommitsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
+
   private def java(source: String) = SingleModule.of(Java, source, Set.empty)
+
   private def python(source: String) = SingleModule.of(Python, source, Set.empty)
+
   private def drafts(program: SingleModule, source: String) =
     ProgramCommits.drafts(program, Vector(main -> source))
 
   private val mainClass = ProgramCommits.ownerPath(main)
+
   private def method(name: String) = mainClass / StructureDefinition(StructureType.Function, name, Some(Vector.empty))
+
   private val original = "class Main {\n  void a() {\n    int x = 1;\n  }\n\n  void b() {\n    int y = 2;\n  }\n}"
   private val program = java(original)
 
@@ -108,8 +113,10 @@ class ProgramCommitsSpec extends FunSuite {
     val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
     val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
       "  static void step() {\n    count = count + 1;\n  }\n}"
+
     def moved(program: SingleModule) = ProgrammingStateConverter.read(program.state).orThrow.appliedPatterns
       .count(_.patternId.value == "java-move-main-methods-to-global-code")
+
     val found = drafts(start, edited)
     assertEquals(found.keySet, Set(mainClass))
     val automatic = ProgramCommits.automatic(start, found)
@@ -217,6 +224,7 @@ class ProgramCommitsSpec extends FunSuite {
       val automatic = ProgramCommits.automatic(program, found)
       assertEquals((automatic.rewritten, automatic.drafts, automatic.program.text), (Map.empty, Map.empty, text), clue)
     }
+
     val javaProgram = java("class Main {\n  void a() {\n  }\n}")
     typedAs(javaProgram, inserted(javaProgram.text, "void a()", "int z = 0;\n\n  "), mainClass, "a field before the only method")
     typedAs(javaProgram, inserted(javaProgram.text, "class Main", "class Box {\n}\n\n"), StructurePath.program, "a class before a class")
@@ -243,7 +251,9 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(ProgramCommits.sizes(old, found), Map(StructurePath.moduleCode -> CommitSize.Easy))
     val automatic = ProgramCommits.automatic(old, found)
     assertEquals((automatic.program.text, automatic.drafts, automatic.rewritten), (read, Map.empty, Map.empty), "it commits after the pause")
+
     def code(text: String) = text.filterNot(_.isWhitespace)
+
     // Every prefix ending a line, before and after each line's first word: where a typed block is unfinished.
     val ends = (0 to typed.length).filter(at => at == typed.length || typed(at) == '\n' || (at > 0 && typed(at - 1) == '\n')) ++
       typed.indices.filter(at => at > 0 && typed(at) == ' ' && typed(at - 1) != ' ')
@@ -291,7 +301,9 @@ class ProgramCommitsSpec extends FunSuite {
     val written = "import turtle\n\nSIZE = 50\n\n\nclass Box:\n    size = SIZE\n\n    def draw(self):\n        turtle.forward(self.size)\n\n\nBox().draw()"
     val state = python(written)
     assertEquals(state.owners.map(_._1), Vector(box, module))
+
     def commit(owners: ProgramOwners.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
+
     val method = state.owners.map((owner, text) => owner -> (if owner == box then text.replace("forward", "backward") else text))
     assertEquals(commit(method), written.replace("forward", "backward"), "a method draft")
     val constant = state.owners.map((owner, text) => owner -> (if owner == module then text.replace("SIZE = 50", "SIZE = 60") else text))

@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** An authored occurrence. Paths identify occurrences within this expression tree,
   * including identical blocks, unused definitions and both conditional branches.
@@ -57,10 +58,10 @@ case class TurtleCommandExecutionInfo[T](
 }
 
 enum TurtleExecutionStatus derives ReadWriter {
-  @upickle.implicits.key("Completed") case Completed
-  @upickle.implicits.key("LimitExceeded") case LimitExceeded
-  @upickle.implicits.key("Cancelled") case Cancelled
-  @upickle.implicits.key("Failed")
+  @key("Completed") case Completed
+  @key("LimitExceeded") case LimitExceeded
+  @key("Cancelled") case Cancelled
+  @key("Failed")
   case Failed(message: String)
 }
 

@@ -46,7 +46,7 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
 
 object InteractionEntry {
   def create[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], syncContext: SyncContext,
-      connection: SyncConnection): InteractionEntry[F] =
+                                        connection: SyncConnection): InteractionEntry[F] =
     InteractionEntry(interaction, syncContext,
       CacheState.empty[SyncContext, F, FormattedSyncDestination[F]](Set.empty).withHistory(syncContext, defaultHistory(interaction)))
       .connectedTo(connection)

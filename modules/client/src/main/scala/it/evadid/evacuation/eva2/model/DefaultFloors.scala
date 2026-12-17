@@ -5,7 +5,7 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResou
 import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
 import it.evadid.evacuation.eva2.io.{FloorMapIO, ScenarioCache}
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 object DefaultFloors {
 
@@ -44,14 +44,14 @@ object DefaultFloors {
 
 
   def main(args: Array[String]): Unit = {
-    val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+    val context: ExecutionContextExecutor = ExecutionContext.global
 
     ScenarioCache.instance.loadScenario("topdown48f:AQMAAQwDAAEIAwABYAEBYIU=:AA==")
 
     val cache = ScenarioCache.instance
     val spriteMapF = cache.loadSpriteMap(SpriteMapResourceIdentifier.getFrom("topdown", 8).get)
     spriteMapF.onComplete(sm => {
-      val floorMap = createEmptyExample(sm.get, MatrixDimension(12,8))
+      val floorMap = createEmptyExample(sm.get, MatrixDimension(12, 8))
       val str = FloorMapIO(sm.get).encode(EvaFloorMap(floorMap, Set[Person]()))
       println("Result:\n" + str)
     })(using context)
@@ -60,12 +60,6 @@ object DefaultFloors {
     println("---")
 
   }
-
-
-
-
-
-
 
 
 }

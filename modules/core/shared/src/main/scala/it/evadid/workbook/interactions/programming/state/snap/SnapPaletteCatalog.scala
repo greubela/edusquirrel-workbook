@@ -5,10 +5,10 @@ import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
 
 /**
- * Composes turtle primitives with Snap control/operator/variable language blocks
- * for the Python-compatible editor palette. Turtle catalog provides motion and pen blocks;
- * control-flow selectors live in [[SnapControlFlow]].
- */
+  * Composes turtle primitives with Snap control/operator/variable language blocks
+  * for the Python-compatible editor palette. Turtle catalog provides motion and pen blocks;
+  * control-flow selectors live in [[SnapControlFlow]].
+  */
 object SnapPaletteCatalog {
 
   val TabOrder: Seq[PaletteTab] = List(

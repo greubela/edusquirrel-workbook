@@ -34,5 +34,6 @@ private[conversion] trait Scopes[-T] {
 
 private[conversion] object Scopes {
   given Scopes[JavaAstElement[Phase.Parsed]] = JavaScopes
+
   given Scopes[PythonAstElement[Phase.Parsed]] = PythonScopes
 }

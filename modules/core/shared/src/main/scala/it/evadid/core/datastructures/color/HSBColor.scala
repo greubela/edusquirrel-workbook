@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.color
 case class HSBColor(hue: Double, saturation: Double, brightness: Double) extends AppColor {
 
   override def toWebColor: WebColor = toRGB.toWebColor
-  
+
   def toRGB: RGBColor = {
 
     require(hue.isFinite && saturation >= 0 && saturation <= 1 && brightness >= 0 && brightness <= 1,
@@ -20,11 +20,11 @@ case class HSBColor(hue: Double, saturation: Double, brightness: Double) extends
       val q = brightness * (1 - saturation * f);
       val t = brightness * (1 - saturation * (1 - f));
 
-      if (i == 0) convert(brightness, t, p )
-      else if (i == 1) convert(q, brightness, p )
+      if (i == 0) convert(brightness, t, p)
+      else if (i == 1) convert(q, brightness, p)
       else if (i == 2) convert(p, brightness, t)
       else if (i == 3) convert(p, q, brightness)
-      else if (i == 4) convert(t, p, brightness )
+      else if (i == 4) convert(t, p, brightness)
       else convert(brightness, p, q)
 
     }

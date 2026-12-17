@@ -5,7 +5,8 @@ package it.evadid.evacuation.core.io.instances.eva.config
 object SpriteMapDefinitions {
 
   /** `defs/2022-04-15-NewDefaultTilemap.txt` */
-  val default: String = """
+  val default: String =
+    """
 //types= [t]ile, [s]ave, [p]erson
 //format t: t <col> <row> <freeTop><freeTopLeft><freeLeft><freeBottomLeft><freeBottom><freeBottomRight><freeRight><freeTopRight> <name>
 //format s: s <col> <row> <name>
@@ -123,7 +124,8 @@ o 7 8 arrow_top_right
 """
 
   /** `defs/2022-04-26-TopdownTilemap.txt` */
-  val topdown: String = """//types= [t]ile, [s]ave, [p]erson, [a]nimation
+  val topdown: String =
+    """//types= [t]ile, [s]ave, [p]erson, [a]nimation
 //format t: t <col> <row> <Top><TopLeft><Left><BottomLeft><Bottom><BottomRight><Right><TopRight> <name>
 //format s: s <col> <row> <name>
 //format p: p <col> <row> <name> <direction> <framenr>

@@ -5,7 +5,9 @@ import it.evadid.vm.conversion.project.*
 class AtomarModulesSpec extends munit.FunSuite {
   private val java = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
+
   private def module(path: String, format: ModuleFormat, text: String) = TextBasedProgramModule(ModuleIdPathBased(path), format, text)
+
   private def atoms(found: Vector[TextBasedProgramModule]): Vector[(String, String)] = found.map(atom => atom.id.name -> atom.text)
 
   test("Java: one module per class, each with the package and all imports and the comments directly before it") {

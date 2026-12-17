@@ -12,18 +12,19 @@ import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.BodySequence
 import it.evadid.vm.types.BeScope.InSequenceScope
 import upickle.default.*
-
+import upickle.implicits.key
 
 
 case class BeDefineFunction(
-                             inputs: List[BeDefineVariable],
-                             outputs: Option[BeDefineVariable],
-                             body: BeSequence,
-                             functionTypeInfo: BeFunctionTypeInfo,
-                             intrinsic: Option[BeIntrinsic] = None,
-                             /** Meaningful for methods and constructors; other functions are public. */
-                             visibility: BeVisibility = BeVisibility.Public
-                           ) extends BeDefineStructure derives upickle.default.ReadWriter{
+    inputs: List[BeDefineVariable],
+    outputs: Option[BeDefineVariable],
+    body: BeSequence,
+    functionTypeInfo: BeFunctionTypeInfo,
+    intrinsic: Option[BeIntrinsic] = None,
+
+    /** Meaningful for methods and constructors; other functions are public. */
+    visibility: BeVisibility = BeVisibility.Public
+) extends BeDefineStructure derives upickle.default.ReadWriter {
 
   /*
   toSnapPattern
@@ -89,6 +90,7 @@ case class BeDefineFunction(
 object BeDefineFunction {
 
   import BeExpression.given
+
   case class BeFunctionTypeInfo(isMethodInClass: Option[BeDefineClass], isNamed: Option[BeEntityName], funcType: BeFunctionType) derives ReadWriter {
 
     def displayName: BeEntityName = isNamed.getOrElse(BeEntityName.fromUniversalNameInParts("λ"))
@@ -102,22 +104,22 @@ object BeDefineFunction {
 
   sealed trait BeFunctionType derives ReadWriter
 
-  @upickle.implicits.key("Lambda")
+  @key("Lambda")
   case object Lambda extends BeFunctionType
 
-  @upickle.implicits.key("Method")
+  @key("Method")
   case object Method extends BeFunctionType
 
-  @upickle.implicits.key("StaticMethod")
+  @key("StaticMethod")
   case object StaticMethod extends BeFunctionType
 
-  @upickle.implicits.key("Constructor")
+  @key("Constructor")
   case object Constructor extends BeFunctionType
 
-  @upickle.implicits.key("Function")
+  @key("Function")
   case object Function extends BeFunctionType
 
-  @upickle.implicits.key("Operator")
+  @key("Operator")
   case class Operator(nameBeforeChildNr: Int) extends BeFunctionType derives upickle.default.ReadWriter
 
   def methodFunctionInfo(methodInClass: BeDefineClass, name: BeEntityName): BeFunctionTypeInfo = {

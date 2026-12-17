@@ -10,14 +10,19 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.BeProgram
+import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
+import it.evadid.vm.code.errors.BeSingleLineComment
+import it.evadid.vm.modules.{DictFunctionality, SetFunctionality}
+import it.evadid.vm.types.BeDataType
 
 /**
- * Turtle-subset Python ↔ Snap XML bridge for dual-mode editing.
- *
- * Python uses snake_case (`goto_x_y`); Snap selectors stay camelCase (`gotoXY`).
- * Successful apply writes Snap project XML. Layout is preserved when the caller
- * supplies matching previous script partitions.
- */
+  * Turtle-subset Python ↔ Snap XML bridge for dual-mode editing.
+  *
+  * Python uses snake_case (`goto_x_y`); Snap selectors stay camelCase (`gotoXY`).
+  * Successful apply writes Snap project XML. Layout is preserved when the caller
+  * supplies matching previous script partitions.
+  */
 object SnapExpressionSupport {
 
   val AllowedSnapSelectors: Set[String] =
@@ -47,7 +52,7 @@ object SnapExpressionSupport {
       case _: BeDefineFunction => false
       case variable: BeDefineVariable => variable.initValue.nonEmpty || declaredInPlace.exists(_ eq variable)
       // Snap shows comments on blocks ([[holdsComments]]), not as statements of their own.
-      case _: it.evadid.vm.code.errors.BeSingleLineComment => false
+      case _: BeSingleLineComment => false
       // The green-flag hat is Snap execution metadata, not Python source.
       case call: BeFunctionCall => snapSelectorOf(call) != "receiveGo"
       case _ => true
@@ -57,17 +62,18 @@ object SnapExpressionSupport {
     * variables, which hold a value from the start.
     */
   def declaredInPlace(program: BeExpression): Seq[BeDefineVariable] =
-    program.subtree.collect { case function: BeDefineFunction if !it.evadid.vm.BeProgram.isUnusedCode(function) => function }.toSeq
-      .flatMap(_.body.subtree.collect { case sequence: it.evadid.vm.code.controlStructures.BeSequence => sequence.body.collect {
+    program.subtree.collect { case function: BeDefineFunction if !BeProgram.isUnusedCode(function) => function }.toSeq
+      .flatMap(_.body.subtree.collect { case sequence: BeSequence => sequence.body.collect {
         case variable: BeDefineVariable if variable.initValue.isEmpty => variable
-      } }.flatten)
+      }
+      }.flatten)
       .foldLeft(Vector.empty[BeDefineVariable])((found, variable) => if found.exists(_ eq variable) then found else found :+ variable)
 
   /** Whether Snap shows the comments before `statement`: on its first block, or on its block definition (the entry
     * function's on the green flag). Uncalled code is a script of its own and the entry function's call has no block.
     */
   def holdsComments(statement: BeExpression, declaredInPlace: Seq[BeDefineVariable]): Boolean = statement match
-    case function: BeDefineFunction => !it.evadid.vm.BeProgram.isUnusedCode(function)
+    case function: BeDefineFunction => !BeProgram.isUnusedCode(function)
     case other => isScriptStatement(other, declaredInPlace)
 
   /** The arity of each user function by its Python name, of overloads the largest: a call passes as many arguments as
@@ -78,15 +84,14 @@ object SnapExpressionSupport {
       .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
-   * Everything in `xml` that Python cannot represent, named so the message is actionable.
-   *
-   * Besides unknown primitive selectors this covers custom blocks: reporters, predicates,
-   * hats, sprite-local definitions and script/upvar/variadic slots have no Python form,
-   * and a call without a matching definition is already an `Undefined!` block in Snap.
-   */
+    * Everything in `xml` that Python cannot represent, named so the message is actionable.
+    *
+    * Besides unknown primitive selectors this covers custom blocks: reporters, predicates,
+    * hats, sprite-local definitions and script/upvar/variadic slots have no Python form,
+    * and a call without a matching definition is already an `Undefined!` block in Snap.
+    */
   def unsupportedSnapSelectors(xml: String): List[String] =
     SourceParsing.snap(xml).unsupportedSelectors.toTry.get
-
 
 
   def isPythonCompatibleXml(xml: String): Boolean =
@@ -125,11 +130,11 @@ object SnapExpressionSupport {
   }
 
   /**
-   * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
-   *
-   * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
-   * into one block and silently swallow the other's body; overloads differ in their inputs.
-   */
+    * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
+    *
+    * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
+    * into one block and silently swallow the other's body; overloads differ in their inputs.
+    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
     BeToSnap
       .collectFunctionDefs(expression)
@@ -140,9 +145,11 @@ object SnapExpressionSupport {
       .sorted
 
   /**
-   * Accept only allow-listed top-level statements (comments / unsupported rejected).
-   * @return Right(statements) in program order, or Left(error)
-   */
+    * Accept only allow-listed top-level statements (comments / unsupported rejected).
+    *
+    * @return Right(statements) in program order, or Left(error)
+    */
+
   /** Whether `expression`, its static-only classes flattened ([[SnapStaticMembers]]), has a Snap form. */
   def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
     val expression = SnapStaticMembers.flattened(original)
@@ -156,14 +163,15 @@ object SnapExpressionSupport {
 
   /** Whether `expression` makes, changes or declares a set or a dictionary, which Snap has no blocks or types for. */
   private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {
-    def isSetOrDictionary(dataType: it.evadid.vm.types.BeDataType) =
-      dataType.isInstanceOf[it.evadid.vm.types.BeDataType.SetType] || dataType.isInstanceOf[it.evadid.vm.types.BeDataType.DictType]
+    def isSetOrDictionary(dataType: BeDataType) =
+      dataType.isInstanceOf[BeDataType.SetType] || dataType.isInstanceOf[BeDataType.DictType]
+
     expression.subtree.exists {
-      case call: BeFunctionCall => it.evadid.vm.modules.SetFunctionality.isSetOperation(call.funcDef) ||
-        it.evadid.vm.modules.DictFunctionality.isDictOperation(call.funcDef)
+      case call: BeFunctionCall => SetFunctionality.isSetOperation(call.funcDef) ||
+        DictFunctionality.isDictOperation(call.funcDef)
       case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
       case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
-      case loop: it.evadid.vm.code.controlStructures.BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
+      case loop: BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
       case _ => false
     }
   }

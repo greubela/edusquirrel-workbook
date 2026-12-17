@@ -11,6 +11,7 @@ import it.evadid.vm.types.BeDataType
   * values of different types stays untyped, and a value that reads a variable still untyped gives no evidence yet.
   */
 private[vm] object SnapVariableTypes {
+
   import SnapValueTypes.key
 
   /** The types `program` (lowered from `project` with `types`) gives the project's variables without a type in `typed`
@@ -20,6 +21,7 @@ private[vm] object SnapVariableTypes {
       types: SnapValueTypes): Map[String, BeDataType] = {
     val names = project.variables.map(_.name.trim).filter(_.nonEmpty).distinct
     val untyped = names.filterNot(typed.contains).map(key).toSet
+
     def evidence(statements: Seq[NeutralStatement], scope: SnapValueTypes): Seq[(String, BeDataType)] = statements.flatMap {
       case function: S.FunctionDef => evidence(function.body, scope.withVariables(locals(function)))
       case assignment: S.Assign =>
@@ -31,6 +33,7 @@ private[vm] object SnapVariableTypes {
       case loop: S.Repeat => evidence(loop.body, scope)
       case _ => Nil
     }
+
     val found = evidence(program.statements, types).groupMap(_._1)(_._2)
     names.filterNot(typed.contains).flatMap { name =>
       found.get(key(name)).map(_.distinct).collect {
@@ -43,10 +46,11 @@ private[vm] object SnapVariableTypes {
   /** A function's parameters and the locals it declares, with their types. */
   private def locals(function: S.FunctionDef): Seq[(String, BeDataType)] = {
     def typed(hint: Option[NeutralType]) = hint.fold(BeDataType.AnyType)(ParsedProgramBuilder.dataType)
+
     val globals = function.body.collect { case S.Global(names) => names }.flatten.map(key).toSet
     function.parameters.map(parameter => parameter.name -> typed(parameter.typeHint)) ++ function.body.flatMap(_.subtree).collect {
       case S.Declare(name, hint, _, _) => name -> typed(Some(hint))
-      case S.Assign(name, hint @ Some(_), _, _) if !globals(key(name)) => name -> typed(hint)
+      case S.Assign(name, hint@Some(_), _, _) if !globals(key(name)) => name -> typed(hint)
     }
   }
 }

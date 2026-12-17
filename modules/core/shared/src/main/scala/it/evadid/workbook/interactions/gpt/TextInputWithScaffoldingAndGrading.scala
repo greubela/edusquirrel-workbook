@@ -10,12 +10,12 @@ import upickle.default.*
 
 /** One saved answer and its task, hint configuration and independent grading criteria. */
 case class TextInputWithScaffoldingAndGrading(
-                                               elementId: String,
-                                               instructionText: LanguageMapContentId,
-                                               sampleSolution: Option[LanguageMapContentId] = None,
-                                               contentScaffolding: Option[ContentForLlmInteraction] = None,
-                                               contentGrading: Seq[ContentForLlmInteraction] = List(),
-                                             ) extends WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type] {
+    elementId: String,
+    instructionText: LanguageMapContentId,
+    sampleSolution: Option[LanguageMapContentId] = None,
+    contentScaffolding: Option[ContentForLlmInteraction] = None,
+    contentGrading: Seq[ContentForLlmInteraction] = List(),
+) extends WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type] {
   override val associatedFactory: WorkbookElementFactory.SimpleWorkbookElementFactory[TextInputWithScaffoldingAndGrading] = TextInputWithScaffoldingAndGrading.factory
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
@@ -47,9 +47,9 @@ object TextInputWithScaffoldingAndGrading {
   }
 
   case class ContentForLlmInteraction(
-                                       instructionForLlm: LanguageMapContentId,
-                                       goodExampleInteractions: Map[LanguageMapContentId, LanguageMapContentId]
-                                     ) derives ReadWriter {
+      instructionForLlm: LanguageMapContentId,
+      goodExampleInteractions: Map[LanguageMapContentId, LanguageMapContentId]
+  ) derives ReadWriter {
 
   }
 

@@ -14,10 +14,11 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, Evacuati
   * and the control area adds EVA2's "Scenario as String" with its presets (as in EVA2's scenario manager). */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
-    extends HtmlAppElement {
+  extends HtmlAppElement {
   private val isLocked = Var(false)
   /** The scenario text box: what Load reads, Store writes and presets fill, as in EVA2. */
   private val draft = Var(answer.now().scenario)
+
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   /** One editor per sprite map, as EVA2 reloads its controls when the sprite map changes. */
@@ -38,15 +39,21 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
         textArea(rows := 5, spellCheck := false, value <-- draft.signal, onInput.mapToValue --> draft)),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
         Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), textFor)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
-          plan => "evacuationScenarioSummary" -> Seq("cols" -> plan.cols.toString, "rows" -> plan.rows.toString,
-            "people" -> plan.peopleCount.toString, "exits" -> plan.exitCount.toString, "spriteMap" -> plan.spriteMap.id.description))))),
+        plan => "evacuationScenarioSummary" -> Seq("cols" -> plan.cols.toString, "rows" -> plan.rows.toString,
+          "people" -> plan.peopleCount.toString, "exits" -> plan.exitCount.toString, "spriteMap" -> plan.spriteMap.id.description))))),
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- textFor("evacuationScenarioLoad"),
           disabled <-- locked.combineWith(parsed).map((disabled, plan) => disabled || plan.isFailure),
-          onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => { answer.set(plan); draft.set(plan.scenario) }))),
+          onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
+            answer.set(plan);
+            draft.set(plan.scenario)
+          }))),
         button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
         button(typ := "button", text <-- textFor("evacuationReset"), disabled <-- locked,
-          onClick --> (_ => { answer.set(initial); draft.set(initial.scenario) }))),
+          onClick --> (_ => {
+            answer.set(initial);
+            draft.set(initial.scenario)
+          }))),
       p(text <-- textFor("evacuationScenarioPresets")),
       div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
         button(typ := "button", text <-- textFor(key), onClick --> (_ => draft.set(scenario))))))

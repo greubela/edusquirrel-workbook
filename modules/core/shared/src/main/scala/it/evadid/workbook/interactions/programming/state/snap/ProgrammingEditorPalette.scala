@@ -2,17 +2,18 @@ package it.evadid.workbook.interactions.programming.state.snap
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
 import upickle.default.*
+import upickle.implicits.key
 
 /** How a programming palette is built from the catalogs. */
 enum PaletteLayout derives ReadWriter:
   /** Snap's native categories (all blocks per category). */
-  @upickle.implicits.key("NativeSnap")
+  @key("NativeSnap")
   case NativeSnap
   /** An ordered subset of [[SnapPaletteCatalog]] tabs. */
-  @upickle.implicits.key("CatalogTabs")
+  @key("CatalogTabs")
   case CatalogTabs(tabs: Seq[PaletteTab])
   /** One mixed tab of Snap selectors, in the given order. */
-  @upickle.implicits.key("Mixed")
+  @key("Mixed")
   case Mixed(selectors: Seq[String], allowCustomBlocks: Boolean = false, allowVariables: Boolean = false)
 
   def pythonCompatible: Boolean = {
@@ -46,28 +47,28 @@ object PaletteLayout {
 /** Which Snap block palette to show in the programming exercise editor. */
 enum ProgrammingEditorPalette(val layout: PaletteLayout) derives ReadWriter:
   /** Snap's native categories (all blocks per category). */
-  @upickle.implicits.key("Default")
+  @key("Default")
   case Default extends ProgrammingEditorPalette(PaletteLayout.NativeSnap)
   /** Explicit allow-list aligned with Snap ↔ Python roundtrip support. */
-  @upickle.implicits.key("PythonCompatibleSnap")
+  @key("PythonCompatibleSnap")
   case PythonCompatibleSnap extends ProgrammingEditorPalette(PaletteLayout.CatalogTabs(SnapPaletteCatalog.TabOrder))
   /** Beginner turtle subset: start, repeat, motion, and pen only. */
-  @upickle.implicits.key("BeginnerTurtle")
+  @key("BeginnerTurtle")
   case BeginnerTurtle extends ProgrammingEditorPalette(PaletteLayout.Mixed(List(
     "receiveGo", "doRepeat", "forward", "turn", "gotoXY", "setHeading", "clear", "up", "down"
   )))
   /** Embroidery workbook palette: motion, pen and control structures. */
-  @upickle.implicits.key("Embroidery")
+  @key("Embroidery")
   case Embroidery extends ProgrammingEditorPalette(PaletteLayout.CatalogTabs(List(
     PaletteTab.Motion, PaletteTab.Pen, PaletteTab.Control
   )))
   /** List exercises: control, operators, variables, lists and own blocks. */
-  @upickle.implicits.key("Lists")
+  @key("Lists")
   case Lists extends ProgrammingEditorPalette(PaletteLayout.Mixed(
     SnapPaletteCatalog.ControlLanguageSelectors ++ SnapPaletteCatalog.OperatorSelectors ++ SnapPaletteCatalog.VariableSelectors ++
       SnapPaletteCatalog.ListSelectors, allowCustomBlocks = true, allowVariables = true))
   /** Exercise-specific layout, serialized with the exercise rather than defined in the client. */
-  @upickle.implicits.key("Custom")
+  @key("Custom")
   case Custom(customLayout: PaletteLayout) extends ProgrammingEditorPalette(PaletteLayout.validated(customLayout))
 
   /** Native palettes include blocks that Python cannot represent. */

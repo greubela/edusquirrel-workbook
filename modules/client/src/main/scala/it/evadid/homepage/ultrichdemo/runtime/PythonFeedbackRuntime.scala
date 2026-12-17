@@ -5,9 +5,9 @@ import scala.scalajs.js.timers.{SetTimeoutHandle, clearTimeout, setTimeout}
 import java.util.concurrent.TimeoutException
 
 /**
- * Feedback-facing runtime wrapper that adds timeout, optional per-test isolation,
- * and shields the feedback pipeline from the underlying runtime details.
- */
+  * Feedback-facing runtime wrapper that adds timeout, optional per-test isolation,
+  * and shields the feedback pipeline from the underlying runtime details.
+  */
 object PythonFeedbackRuntime:
 
   private[ultrichdemo] type Runner = PythonRunRequest => Future[PythonRunResult]
@@ -15,20 +15,20 @@ object PythonFeedbackRuntime:
   private val defaultRunner: Runner = (request: PythonRunRequest) => PythonRuntimeService.run(request)
 
   /**
-   * Execute the given Python run request with optional per-test isolation and timeout guard.
-   * Per-test isolation re-executes user code for each test to avoid shared state between tests.
-   */
+    * Execute the given Python run request with optional per-test isolation and timeout guard.
+    * Per-test isolation re-executes user code for each test to avoid shared state between tests.
+    */
   def run(
-    request: PythonRunRequest,
-    isolatePerTest: Boolean = true
+      request: PythonRunRequest,
+      isolatePerTest: Boolean = true
   )(using ExecutionContext): Future[PythonRunResult] =
     runWith(request, isolatePerTest, defaultRunner)
 
   /** Test hook: same as [[run]], but with an injected runner function. */
   private[ultrichdemo] def runWith(
-    request: PythonRunRequest,
-    isolatePerTest: Boolean,
-    runner: Runner
+      request: PythonRunRequest,
+      isolatePerTest: Boolean,
+      runner: Runner
   )(using ExecutionContext): Future[PythonRunResult] =
     // When Pyodide hasn't loaded yet (cold start) we must allow far more time
     // than the user-configured execution timeout.  Once Pyodide is warm the

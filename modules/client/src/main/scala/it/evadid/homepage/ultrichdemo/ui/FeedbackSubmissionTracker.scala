@@ -26,4 +26,4 @@ private[ultrichdemo] final class FeedbackSubmissionTracker:
     active = None
 
 private[ultrichdemo] object FeedbackSubmissionTracker:
-  final case class Submission private[ui] (id: Long, revision: Long)
+  final case class Submission private[ui](id: Long, revision: Long)

@@ -14,7 +14,9 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 private[evadid] object CodeMirrorRuntime {
+
   import CodeMirrorApi.*
+
   private val indent = "    "
   private lazy val diagnostics = new CodeMirrorDiagnostics
   private lazy val changeMarks = new CodeMirrorChangeMarks
@@ -31,7 +33,7 @@ private[evadid] object CodeMirrorRuntime {
       onDocChange = value => config.onDocChange.toOption.filter(_ != null).foreach(_(value)),
       firstLineNumber = config.firstLineNumber.toOption.filter(_ > 0).getOrElse(1),
       flowchart = config.flowchart.toOption.filter(_ != null).map(callback => (source, heights) =>
-        Future(callback(source, js.Array(heights*))).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
+        Future(callback(source, js.Array(heights *))).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
           .map(chart => JsonText.read[Flowchart](js.JSON.stringify(chart))))
     ))): js.Function1[JavaScriptEditorConfig, CodeMirrorHandle])
 
@@ -161,25 +163,33 @@ private[evadid] object CodeMirrorRuntime {
     private val editorLanguage = new Compartment
     private val lineNumbers = new Compartment
     private val access = new Compartment
+
     private def accessOf(readOnly: Boolean): Extension =
       if readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
       else js.Array[Extension]()
+
     private def numberGutter(firstLine: Int): Extension = {
       val start = math.max(1, firstLine)
       Libraries.lineNumbers(js.Dynamic.literal(
         formatNumber = ((number: Int) => (number.toLong + start - 1).toString): js.Function1[Int, String]))
     }
+
     private val editorTheme = Option(config.parent.closest("[data-editor-theme]"))
     private val followsPageTheme = config.parent.closest(".fd-page") != null
     private val themeTarget = editorTheme.orElse(Option.when(followsPageTheme)(dom.document.documentElement))
     private val themeAttribute = if editorTheme.nonEmpty then "data-editor-theme" else "data-theme"
+
     private def currentTheme(): Extension =
       if themeTarget.exists(_.getAttribute(themeAttribute) == "light") then js.Array[Extension]()
       else Libraries.oneDark
+
     private def prepare(source: String): String = if isJava then source else source.replace("\t", indent)
+
     private def text(source: String): js.Any = if isJava then CodeMirrorJavaLineEndings.text(source) else prepare(source)
+
     /** The document's source: Java's with its line endings as written. */
     private def source(state: State): String = if isJava then CodeMirrorJavaLineEndings.source(state) else state.doc.toString()
+
     private val flowchart: Extension =
       if config.flowchart.nonEmpty then
         CodeMirrorFlowchartRendering.extension(config.flowchart.get)
@@ -213,11 +223,17 @@ private[evadid] object CodeMirrorRuntime {
     private val themeObserver = if themeTarget.nonEmpty then Some(new dom.MutationObserver((_, _) =>
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None
     themeObserver.foreach(_.observe(themeTarget.get,
-      new dom.MutationObserverInit { attributes = true; attributeFilter = js.Array(themeAttribute) }))
+      new dom.MutationObserverInit {
+        attributes = true;
+        attributeFilter = js.Array(themeAttribute)
+      }))
     private val fontObserver = new dom.MutationObserver((_, _) =>
       if !destroyed then view.requestMeasure())
     fontObserver.observe(config.parent,
-      new dom.MutationObserverInit { attributes = true; attributeFilter = js.Array("style", "class") })
+      new dom.MutationObserverInit {
+        attributes = true;
+        attributeFilter = js.Array("style", "class")
+      })
 
     def setDoc(value: String): Unit = {
       val next = prepare(value.asInstanceOf[js.UndefOr[String]].toOption.filter(_ != null).getOrElse(""))
@@ -247,39 +263,56 @@ private[evadid] object CodeMirrorRuntime {
     }
 
     def getDoc(): String = if isJava then javaSource else view.state.doc.toString()
+
     /** The entries of a list passed from JavaScript, none for `null` or `undefined`. */
     private def entries(value: js.Array[js.Object]): js.Array[js.Object] =
       if value == null || js.isUndefined(value) then js.Array[js.Object]() else value
+
     /** Dispatches `effect`, outside the undo history, while the editor exists. */
     private def dispatchOutsideHistory(effect: js.Any): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = effect, annotations = Libraries.Transaction.addToHistory.of(false)))
 
     def setDiagnostics(value: js.Array[js.Object]): Unit =
       view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(entries(value))))
+
     def setChangeMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(changeMarks.effect.of(entries(value)))
+
     def setLockedRanges(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lockedRanges.effect.of(entries(value)))
+
     def setLineNotes(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.notesEffect.of(entries(value)))
+
     def setRunFlags(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.flagsEffect.of(entries(value)))
+
     def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else
       Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(_.asInstanceOf[Int])
         .flatMap(position => Option(view.state.wordAt(position)).map(_.asInstanceOf[SelectionRange]))
         .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
         .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
+
     def setLink(from: Int, to: Int): Unit = dispatchOutsideHistory(linkMark.effect.of(js.Array(from, to)))
+
     def lineAt(x: Double, y: Double): js.UndefOr[Int] = if destroyed then js.undefined else
       Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(position => view.state.doc.lineAt(position.asInstanceOf[Int]).number)
         .fold[js.UndefOr[Int]](js.undefined)(found => found)
+
     def setStatementMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(statementMarks.effect.of(entries(value)))
+
     def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
+
     def setReadOnly(readOnly: Boolean): Unit = dispatchOutsideHistory(access.reconfigure(accessOf(readOnly)))
+
     def focus(): Unit = view.focus()
+
     def hasFocus(): Boolean = view.hasFocus
+
     def cursor(): Int = view.state.selection.main.head
+
     def placeCursor(offset: Int): Unit = if !destroyed then {
       view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = offset.max(0).min(view.state.doc.length)),
         scrollIntoView = true))
       view.focus()
     }
+
     def destroy(): Unit = if !destroyed then {
       destroyed = true
       themeObserver.foreach(_.disconnect())

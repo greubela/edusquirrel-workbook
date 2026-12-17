@@ -58,9 +58,9 @@ class BufferedExecution(execute: () => Unit, timeBetweenExecution: Long = 200, m
       execute()
       executions += 1
 
-      val diff = (System.currentTimeMillis() - lastRequestExecuted)/1000.0
+      val diff = (System.currentTimeMillis() - lastRequestExecuted) / 1000.0
 
-    //  println("FINISHED: " + new Date() + ". Executed: " + executions + "/" + requests + ", diff: " + diff + "s, current time: " + System.currentTimeMillis())
+      //  println("FINISHED: " + new Date() + ". Executed: " + executions + "/" + requests + ", diff: " + diff + "s, current time: " + System.currentTimeMillis())
 
       if (lastRequest > lastRequestExecuted) {
         tryExecutionIn(minDelay)

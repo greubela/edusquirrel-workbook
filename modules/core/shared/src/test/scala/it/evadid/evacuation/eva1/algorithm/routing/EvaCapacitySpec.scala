@@ -9,6 +9,7 @@ import it.evadid.evacuation.eva1.model.evagraph.EvaGraphTypes.*
 import it.evadid.evacuation.eva1.algorithm.events.eventtypes.*
 import it.evadid.evacuation.eva1.algorithm.strategy.*
 import munit.FunSuite
+import it.evadid.evacuation.eva1.algorithm.events.traits.PersonEvent
 
 class EvaCapacitySpec extends FunSuite {
   private val a = Router.at(0, 0)
@@ -18,11 +19,13 @@ class EvaCapacitySpec extends FunSuite {
   private val backward = new PositionableEdge(b, a, ConnectionInfo(1, 100))
   private val graph = EvaGraphModel(List(a, b), List(forward, backward))
   private val person = EvaPerson(1, Seq(exit))
+
   private def routes(options: RoutingOption[Router]*): FlowRoutingMap.FlowRoutingMap = {
     val map = new MultiHashMapList[Router, RoutingOption[Router]]
     options.foreach(o => map.addElement(o.curPos, o))
     new FlowRoutingMap.FlowRoutingMap(map)
   }
+
   test("opposite directions share corridor capacity while directed maps remain separate") {
     val state = PositionStateMap.getEmpty(graph).handleEventMovement(PersonSentEvent(person, forward, graph, 0, 0))
     assertEquals(state.capacityMap()(backward).onPosition.toList, List(person))
@@ -60,7 +63,7 @@ class EvaCapacitySpec extends FunSuite {
     val edge = new PositionableEdge(a, exit, ConnectionInfo(1, 100))
     val model = EvaGraphModel(List(a, exit), List(edge))
     val persons = (1 to 3).map(n => EvaPerson(n, Seq(exit))).toSet
-    val pending = persons.map(p => PersonInsertedEvent(p, a, model, 0, 0): it.evadid.evacuation.eva1.algorithm.events.traits.PersonEvent)
+    val pending = persons.map(p => PersonInsertedEvent(p, a, model, 0, 0): PersonEvent)
     val initial = EvacuationState(PositionStateMap.getEmpty(model), persons, routes(RoutingOption(a, Some(exit), exit, 100)), 0, Nil, pending)
     val states = List.newBuilder[EvacuationState]
     var current = Option(initial)

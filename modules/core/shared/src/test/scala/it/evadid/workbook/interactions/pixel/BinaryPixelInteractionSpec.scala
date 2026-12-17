@@ -8,6 +8,7 @@ import upickle.default.*
 
 class BinaryPixelInteractionSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
+
   private val seven = BinaryPixelImage.fromRows(List("111", "001", "001", "001", "001"))
   private val top = PixelThresholdProbe(id("top"), List(PixelPosition(0, 0), PixelPosition(0, 1), PixelPosition(0, 2)), 3)
   private val exercise = BinaryPixelInteraction("pixels", id("title"), BinaryPixelImage.blank(5, 3),
@@ -26,7 +27,8 @@ class BinaryPixelInteractionSpec extends FunSuite {
   test("binary rows preserve rectangular non-square images and zeros") {
     val rows = List("010", "100")
     val image = BinaryPixelImage.fromRows(rows)
-    assertEquals(image.rows, 2); assertEquals(image.columns, 3)
+    assertEquals(image.rows, 2);
+    assertEquals(image.columns, 3)
     assertEquals(image.binaryRows, rows)
     assertEquals(BinaryPixelImage.blank(1, 1).binaryRows, List("0"))
   }
@@ -47,7 +49,8 @@ class BinaryPixelInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](seven.matchingPixels(BinaryPixelImage.blank(3, 5)))
   }
   test("unit-weight probes activate at the exact threshold and ignore unrelated pixels") {
-    assertEquals(top.activeCount(seven), 3); assert(top.activates(seven))
+    assertEquals(top.activeCount(seven), 3);
+    assert(top.activates(seven))
     assert(!top.activates(seven.toggle(PixelPosition(0, 1))))
     assert(top.activates(seven.toggle(PixelPosition(4, 0))))
     assert(top.copy(threshold = 0).activates(BinaryPixelImage.blank(5, 3)))

@@ -155,8 +155,9 @@ private[conversion] final case class JavaUnparsable[P](origin: Origin, reason: S
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
   */
 private[conversion] final case class JavaUnsupportedStatement(origin: Origin, reason: String, original: JavaStatement[Phase.Normalized])
-    extends JavaStatement[Phase.Adjusted] with UnsupportedAstElement {
+  extends JavaStatement[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
+
   override def asDefinition: Option[StructureDefinition] = original.asDefinition
 }
 
@@ -278,8 +279,11 @@ private[conversion] final case class JavaClassDef[P](origin: Origin, name: Strin
     components: Vector[JavaVariableDeclaration[P]] = Vector.empty, constants: Vector[JavaEnumConstant[P]] = Vector.empty,
     annotations: Vector[JavaAnnotation[P]] = Vector.empty) extends JavaStatement[P] {
   override def children: Seq[GenericAstElement] = (annotations ++ components ++ constants) :+ body
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
+
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
+
   def members: Vector[JavaStatement[P]] = body.statements
 }
 
@@ -295,9 +299,13 @@ private[conversion] final case class JavaMethodDef[P](origin: Origin, name: Stri
     throws: Vector[JavaType] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, bracketsAfterName: Int = 0,
     defaultValue: Option[JavaExpression[P]] = None, compact: Boolean = false) extends JavaStatement[P] {
   override def children: Seq[GenericAstElement] = (annotations ++ parameters ++ defaultValue) ++ body
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
+
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
+
   def isConstructor: Boolean = returnType.isEmpty
+
   /** The statements of the body; none without one. */
   def statements: Vector[JavaStatement[P]] = body.fold(Vector.empty)(_.statements)
 }
@@ -309,7 +317,9 @@ private[conversion] final case class JavaVariableDeclaration[P](origin: Origin, 
     modifiers: Vector[JavaModifier] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, varargs: Boolean = false,
     bracketsAfterName: Int = 0) extends JavaStatement[P] {
   override def children: Seq[GenericAstElement] = annotations ++ value.toSeq
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
+
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
 }
 
@@ -335,7 +345,7 @@ private[conversion] sealed trait JavaExpression[P] extends JavaAstElement[P]
 
 /** Adjusted only: an expression without a shared form, with the reason and the `original` node; a leaf. */
 private[conversion] final case class JavaUnsupportedExpression(origin: Origin, reason: String, original: JavaExpression[Phase.Normalized])
-    extends JavaExpression[Phase.Adjusted] with UnsupportedAstElement {
+  extends JavaExpression[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -389,7 +399,7 @@ private[conversion] final case class JavaSubscript[P](origin: Origin, receiver: 
 
 /** `new Walker(…)`, `new ArrayList<>(…)`, or an anonymous class `new Runnable() { … }` with its `body`. */
 private[conversion] final case class JavaNew[P](origin: Origin, javaType: JavaType, arguments: Vector[JavaExpression[P]], body: Option[JavaBlock[P]] = None)
-    extends JavaExpression[P] {
+  extends JavaExpression[P] {
   override def children: Seq[GenericAstElement] = arguments ++ body
 }
 
@@ -478,7 +488,7 @@ private[conversion] final case class JavaMethodReference[P <: UpToNormalized](or
 }
 
 private[conversion] final case class JavaConditional[P <: UpToNormalized](origin: Origin, condition: JavaExpression[P], whenTrue: JavaExpression[P], whenFalse: JavaExpression[P])
-    extends JavaExpression[P] {
+  extends JavaExpression[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, whenTrue, whenFalse)
 }
 

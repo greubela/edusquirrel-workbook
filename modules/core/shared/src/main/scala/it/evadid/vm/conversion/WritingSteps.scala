@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.BeProgram
+import it.evadid.vm.code.abstractions.BeExpression
 
 /** The steps that write the shared tree as source: a program as one Java or Python module, one statement or value as
   * Java or Python, and a program as Python as execution runs it. Projects are laid out by
@@ -32,17 +34,17 @@ private[conversion] object WritingSteps {
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */
   private lazy val emptyPythonModule: String = LanguageWriter.forLanguage(AppLanguage.Python).get
-    .written(English)(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram)).orThrow.globalCode.fold("")(_.text).trim
+    .written(English)(ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram)).orThrow.globalCode.fold("")(_.text).trim
 
   /** One statement or value as Java ([[BeToJava.fragment]]). */
-  def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+  def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[BeExpression, String] =
     step("be-to-java-fragment", PipelineLayer.Writing, "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
 
   /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
-  val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+  val pythonForExecution: SyncPipeline[BeExpression, String] =
     step("be-to-python-script", PipelineLayer.Writing, "Write Python to run", "Python zum Ausführen schreiben")(BeToPython.script(_, English))
 
   /** One statement or value as Python ([[BeToPython.fragment]]); `withoutUnparsable` leaves unparsable source out. */
-  def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+  def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[BeExpression, String] =
     step("be-to-python-fragment", PipelineLayer.Writing, "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage, withoutUnparsable))
 }

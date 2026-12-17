@@ -6,6 +6,7 @@ import it.evadid.workbook.interactions.basic.MessagingInteraction.*
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoContentElementFactory
 import it.evadid.workbook.abstractions.InteractionFormat.MessagingInteractionFormat
 import upickle.ReadWriter
+
 case class MessagingInteraction(override val elementId: String) extends WorkbookInteractionElement[MessagingInteractionFormat.type] {
 
   override val associatedFactory: NoContentElementFactory[MessagingInteraction] = MessagingInteraction.factory
@@ -16,7 +17,7 @@ case class MessagingInteraction(override val elementId: String) extends Workbook
 
 }
 
-object MessagingInteraction  {
+object MessagingInteraction {
 
 
   val factory: NoContentElementFactory[MessagingInteraction] = new NoContentElementFactory[MessagingInteraction]() {

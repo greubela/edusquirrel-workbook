@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 import munit.FunSuite
@@ -53,7 +54,7 @@ class ProgrammingStateSnapXmlCleanupSpec extends FunSuite {
     val original = ProgrammingStateSnapStructured.mini.toSnapXml
     val cleaned = SnapGeneratedImages.remove(original.replace("</project>", "<thumbnail>preview</thumbnail></project>"))
     assertEquals(cleaned, original)
-    assertEquals(ProgrammingState.fromRaw(cleaned, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toPythonCode,
+    assertEquals(ProgrammingState.fromRaw(cleaned, AppLanguage.SnapLanguage).toPythonCode,
       ProgrammingStateSnapStructured.mini.toPythonCode)
   }
 }

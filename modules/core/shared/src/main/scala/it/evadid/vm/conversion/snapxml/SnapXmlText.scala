@@ -27,4 +27,5 @@ object SnapXmlText {
       previous = m.end
     }
     out.append(raw.substring(previous)).toString
-  }}
+  }
+}

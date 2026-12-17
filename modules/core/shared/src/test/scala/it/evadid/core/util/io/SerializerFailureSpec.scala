@@ -6,6 +6,7 @@ import munit.FunSuite
 class SerializerFailureSpec extends FunSuite {
   private val failing = new Serializer[Int] {
     def serialize(value: Int): String = if value < 0 then throw IllegalStateException("negative") else value.toString
+
     def deserialize(text: String): Int = text.toInt
   }
 

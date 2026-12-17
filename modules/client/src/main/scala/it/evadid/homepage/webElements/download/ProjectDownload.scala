@@ -13,14 +13,15 @@ import it.evadid.util.{DownloadTo, DownloadToDisc}
 import java.time.Instant
 
 /**
- * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
- * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
- * tree's JSON for Eva. The download is injectable so the flow can be tested without a real download.
- */
+  * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
+  * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
+  * tree's JSON for Eva. The download is injectable so the flow can be tested without a real download.
+  */
 object ProjectDownload {
   /** The project format of a download in `language` named `title`, if `language` has one. */
   def format(language: ProgrammingLanguage, title: String): Option[ProgrammingProjectFormat] = {
     def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
+
     language match {
       case Java => Some(ProgrammingProjectFormat.BlueJ(title))
       case Python => Some(file(SourceKind.PythonModule))
@@ -42,7 +43,7 @@ object ProjectDownload {
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
     format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
-      s"${language.name}-Projekte können nicht heruntergeladen werden."))
+        s"${language.name}-Projekte können nicht heruntergeladen werden."))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>

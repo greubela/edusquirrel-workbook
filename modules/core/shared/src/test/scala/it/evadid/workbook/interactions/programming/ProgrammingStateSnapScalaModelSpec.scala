@@ -8,10 +8,12 @@ import upickle.default.*
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 
 class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.
-  private val fullProject = """<?xml version="1.0"?>
+  private val fullProject =
+    """<?xml version="1.0"?>
 <project name='Unicode &#x1F422; &amp; &quot;project&quot;' app="Snap!" version="2" temp="true" xmlns:ext="urn:test">
 <notes>hello &lt;stage&gt; &#10; &amp;lt;<![CDATA[<literal>]]></notes><thumbnail>data:image/png;base64,AA==</thumbnail>
 <scenes select="2"><scene name="First" role="tutorial" strict="true" palette="single" buttons="false">
@@ -154,7 +156,7 @@ two</options></input></inputs>
   test("newly authored typed trees serialize, and editing a self-closing node creates a closing tag") {
     val empty = Project(Element("project", selfClosing = true))
     val withNotes = Project(empty.element.copy(children = Vector(Notes(Element("notes", children = Vector(Text("new story")))))))
-    val state = ProgrammingStateSnapStructured(Document(Vector(withNotes)), it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
+    val state = ProgrammingStateSnapStructured(Document(Vector(withNotes)), SnapStateMetaInformation(Set.empty))
     assertEquals(state.toSnapXml, "<project><notes>new story</notes></project>")
     assertRoundTrip(state.toSnapXml)
   }

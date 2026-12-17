@@ -14,7 +14,7 @@ import upickle.default.*
   * ([[TextAnswerGrader]]); without one it is ungraded.
   */
 case class TextInteraction(override val elementId: String, check: Option[TextInteraction.TextCheck] = None)
-    extends WorkbookInteractionElement[TextInteractionFormat.type] {
+  extends WorkbookInteractionElement[TextInteractionFormat.type] {
   override val associatedFactory = TextInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val defaultValue: String = ""

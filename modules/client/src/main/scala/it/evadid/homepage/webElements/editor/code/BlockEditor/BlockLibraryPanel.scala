@@ -14,6 +14,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** The template library and the variable blocks, in Snap's look by Snap's categories ([[SnapPalette]]). Entries
   * start a drag in `drag`; Enter or Space on a focused entry
@@ -21,13 +22,17 @@ import it.evadid.vm.types.BeDataType
   * dropped on the library are removed (see [[BlockDragController]]).
   */
 final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
-                              rendering: Signal[BlockRenderingConfig], focus: Signal[BeFocus], drag: BlockDragController,
-                              declare: Observer[(VariableBlock, Placement, Point[Double])], logger: Logger) extends HtmlAppElement {
+    rendering: Signal[BlockRenderingConfig], focus: Signal[BeFocus], drag: BlockDragController,
+    declare: Observer[(VariableBlock, Placement, Point[Double])], logger: Logger) extends HtmlAppElement {
+
   import BlockLibraryPanel.*
 
   /** The variable blocks' captions. */
   val captions: Signal[VariableBlock => String] = labels.newVariable.combineWith(labels.setVariable)
-    .map((created, set) => { case VariableBlock.New => created; case VariableBlock.Set => set })
+    .map((created, set) => {
+      case VariableBlock.New => created;
+      case VariableBlock.Set => set
+    })
 
   /** How a dragged statement looks: as in the library, the block that is inserted. */
   def preview(source: DragSource, config: BlockRenderingConfig, caption: VariableBlock => String): AppElementRendered[Double] = source match {
@@ -47,12 +52,12 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
   /** Every entry with the Snap category it is offered in. */
   private def offered(config: BlockRenderingConfig, caption: VariableBlock => String): Seq[(BlockCategory, Element)] =
     library.templates.map(template => SnapPalette.offeredIn(template.statement) -> entry(DragSource.Template(template.statement),
-      it.evadid.vm.conversion.ProgrammingStateConverter.fragment(template.statement, Python, config.language),
+      ProgrammingStateConverter.fragment(template.statement, Python, config.language),
       BlockDrawing.template(template.statement, config),
       Observer(at => BlockDragging.appended(program.now(), template.statement, at).foreach(program.set)))) ++
-    VariableBlock.values.toSeq.map(kind => BlockCategory.Variables -> entry(DragSource.Declaring(kind, standIn), caption(kind),
-      BlockDrawing.labelled(caption(kind), config),
-      Observer(at => BlockDragging.end(program.now(), at).foreach(slot => declare.onNext((kind, Placement.At(slot), Point(0.0, 0.0)))))))
+      VariableBlock.values.toSeq.map(kind => BlockCategory.Variables -> entry(DragSource.Declaring(kind, standIn), caption(kind),
+        BlockDrawing.labelled(caption(kind), config),
+        Observer(at => BlockDragging.end(program.now(), at).foreach(slot => declare.onNext((kind, Placement.At(slot), Point(0.0, 0.0)))))))
 
   /** Snap's palette: a button per category with blocks, and the chosen category's blocks. */
   private def categorized(entries: Seq[(BlockCategory, Element)], choice: Option[BlockCategory]): (Option[Element], Seq[Element]) = {

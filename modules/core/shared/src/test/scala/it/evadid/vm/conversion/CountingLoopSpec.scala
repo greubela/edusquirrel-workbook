@@ -36,6 +36,7 @@ class CountingLoopSpec extends FunSuite {
     state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+
   private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java, KnownDependencies.libraries)
 
   test("Python counting loops whose counter is never read are fixed repetitions") {
@@ -49,7 +50,7 @@ class CountingLoopSpec extends FunSuite {
 
   test("Java counting for loops whose counter is not used in the body are fixed repetitions") {
     Seq("int i = 0; i < 4; i++", "int i = 0; i < 4; ++i", "int i = 1; i <= 4; i++", "int i = 4; i > 0; i--",
-        "int i = 4; i >= 1; i -= 1", "int i = 0; i < 8; i += 2", "int i = 0; i < 4; i = i + 1").foreach { header =>
+      "int i = 4; i >= 1; i -= 1", "int i = 0; i < 8; i += 2", "int i = 0; i < 4; i = i + 1").foreach { header =>
       val state = java(s"for ($header) {\n    Turtle.forward(10);\n}")
       assertEquals(loops(state), Vector(Loop.Repeat(4)), header)
       assertEquals(distances(state), Seq.fill(4)(10.0), header)
@@ -85,7 +86,7 @@ class CountingLoopSpec extends FunSuite {
 
   test("counts from computed bounds are repetitions too, and a zero count repeats nothing") {
     Seq(python("n = 3\nfor _ in range(n):\n    forward(1)\n"),
-        java("double n = 3;\nfor (int i = 0; i < n; i++) {\n    Turtle.forward(1);\n}")).foreach { state =>
+      java("double n = 3;\nfor (int i = 0; i < n; i++) {\n    Turtle.forward(1);\n}")).foreach { state =>
       assert(loops(state).forall(_.isInstanceOf[Loop.RepeatComputed]), loops(state).toString)
       assertEquals(distances(state), Seq(1.0, 1.0, 1.0))
     }

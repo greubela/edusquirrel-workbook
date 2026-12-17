@@ -24,7 +24,8 @@ class UtilitySpec extends FunSuite {
     val counter = new Counter
     assertEquals(counter.getNext.intValue, 0)
     assertEquals(counter.getNext.intValue, 1)
-    counter.reset(); assertEquals(counter.getNext.intValue, 0)
+    counter.reset();
+    assertEquals(counter.getNext.intValue, 0)
   }
   test("factory adapters return failures as values and preserve successful results") {
     val factory = GeneralUtility.factoryToEitherFactory((s: String) => s.toInt)

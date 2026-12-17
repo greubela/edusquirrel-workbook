@@ -118,11 +118,13 @@ private[conversion] object MemberCompletion {
     /** A class and the classes it extends and implements, nearest first, each once. */
     private def lineage(owner: Owner): Vector[Owner] = {
       def bases(of: Owner): List[Owner] = of.declaration.supertypes.toList.collect { case NeutralType.Named(name) => name }.flatMap(named)
+
       @tailrec def walk(pending: List[Owner], seen: Vector[Owner]): Vector[Owner] = pending match {
         case Nil => seen
         case next :: rest if seen.exists(_.declaration.name == next.declaration.name) => walk(rest, seen)
         case next :: rest => walk(rest ++ bases(next), seen :+ next)
       }
+
       walk(List(owner), Vector.empty)
     }
 
@@ -133,6 +135,7 @@ private[conversion] object MemberCompletion {
           case Some(outer) => up(outer)
           case None => current
         }
+
       up(owner.declaration)
     }
 
@@ -231,6 +234,7 @@ private[conversion] object MemberCompletion {
     def names: Vector[CodeCompletion] = {
       import CodeCompletion.Kind
       def typeText(declared: Option[NeutralType]) = typed(declared).fold("")(here.scopes.typeName)
+
       val locals = place.locals.reverse.map((name, declared) => CodeCompletion(name, Kind.Variable, typeText(declared)))
       val members = ofEnclosing(owner => listed(fields(owner, static = false), methods(owner, static = false)))
       val program = global(_.functions).filterNot(_._2.isConstructor).map((reach, found) => CodeCompletion(found.name, Kind.Function, signature(reach, found))) ++

@@ -1,13 +1,13 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.ReadText
+import it.evadid.vm.conversion.{Pipelines, ReadText}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.vm.conversion.binding.SymbolTable.KnownStructure
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeIfElse, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -17,6 +17,7 @@ import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class PythonParserSpec extends FunSuite {
 
@@ -24,22 +25,26 @@ class PythonParserSpec extends FunSuite {
   private object normalizer {
     def normalizePython(source: String): String =
       BeToPython.script(ReadText.pythonProgram(source).fullProgram, English)
+
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   /** What binding `source` defines and the code its program starts with. */
   private final case class Details(context: SymbolTable.ParseContext, codeExpression: BeSequence) {
     def definedClasses: List[BeDefineClass] = context.definedClasses
+
     def definedFunctions: List[BeDefineFunction] = context.definedFunctions
+
     def definedVariables: List[BeDefineVariable] = context.definedVariables
+
     def currentlyKnownStructures: SymbolTable.CurrentlyKnownStructures = context.structures
   }
 
   /** The binder's details for `source`: its neutral program, read like a program's ([[it.evadid.vm.conversion.Pipelines.neutralReading]]), bound. */
   private def parsedPython(source: String): Details = {
-    val neutral = it.evadid.vm.conversion.Pipelines.neutralReading(
-      it.evadid.vm.conversion.Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).orThrow).orThrow
-    val dependencies = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val neutral = Pipelines.neutralReading(
+      Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow).orThrow
+    val dependencies = KnownDependencies.libraries
     val built = ParsedProgramBuilder(Python).build(neutral, dependencies)
     Details(built.context, built.expression)
   }
@@ -132,6 +137,7 @@ class PythonParserSpec extends FunSuite {
 
   private def assertPythonEquivalentAllowingAdditionalTypeHints(original: String, regenerated: String): Unit = {
     def hints(source: String) = collectTypeHints(canonicalizeNumericTypeHints(normalizer.normalizePython(source)))
+
     val regeneratedHints = hints(regenerated)
     hints(original).foreach { case (key, hint) =>
       regeneratedHints.get(key).foreach { regeneratedHint =>
@@ -604,7 +610,7 @@ class PythonParserSpec extends FunSuite {
         |    forward(i)
         |""".stripMargin
     val namedForExpressions = parsedPython(namedForSource).codeExpression.body
-    assert(namedForExpressions.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeFor]))
+    assert(namedForExpressions.exists(_.isInstanceOf[BeFor]))
 
     val supportedIfSource =
       """if True:
@@ -685,7 +691,7 @@ class PythonParserSpec extends FunSuite {
     val outerFunction = functionNamed(parsedPython(pythonSource), "outer")
       .getOrElse(fail("expected to find outer function definition"))
 
-    val innerFunction = outerFunction.body.body.collectFirst { case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part }
+    val innerFunction = outerFunction.body.body.collectFirst { case part: BeExpressionUnsupported => part }
       .getOrElse(fail("expected nested inner function placeholder"))
 
     val renderedInner = renderedPython(innerFunction)

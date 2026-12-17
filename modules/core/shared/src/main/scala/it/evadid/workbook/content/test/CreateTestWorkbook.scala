@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageConfig
-import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
@@ -30,6 +30,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
+import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 
@@ -47,7 +48,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   /** A drawing shown on its own, then a sorting exercise whose items are a program, drawings and text. */
   lazy val section10: WorkbookSection = {
     def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
+
     val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
     section("sorting-content-demo", "testWorkbook/sortingContentSection", List(
       ContentDisplay("sorting-content-example", WorkbookContent.DrawingContent(WorkbookContent(key("sortingExampleDrawing")), polygon(6))),
@@ -203,7 +206,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   /** Hands in this workbook's answers by e-mail without creating an account. */
   lazy val section8: WorkbookSection = section("submission-demo", "login/submissionTitle", List(
     container("login/submissionTitle", List(
-      it.evadid.workbook.elements.display.WorkbookSubmissionElement("submission-demo-form")
+      WorkbookSubmissionElement("submission-demo-form")
     ))
   ))
 
@@ -212,7 +215,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   lazy val section5: WorkbookSection = section("evacuation-construction", "digitalWorkbooks/evacuationTitle", List(
     container("digitalWorkbooks/evacuationTitle", List(
       contentDisplay("digitalWorkbooks/evacuationExampleTask"),
-      it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction("evacuation-construct-floor")
+      EvacuationConstructFloorInteraction("evacuation-construct-floor")
     ))
   ))
 

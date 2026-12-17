@@ -8,7 +8,7 @@ import it.evadid.evacuation.core.io.traits.converter.Converter
 
 case class DeflateConverter() extends Converter[Array[Byte]] {
 
-// Todo: Not working in ScalaJS???
+  // Todo: Not working in ScalaJS???
 
   override def convert(in: Array[Byte]): Array[Byte] = {
     val deflater = new Deflater()

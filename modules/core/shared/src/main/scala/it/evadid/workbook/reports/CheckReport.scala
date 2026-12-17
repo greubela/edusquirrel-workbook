@@ -9,16 +9,16 @@ import it.evadid.workbook.history.InteractionHistory
 import java.time.Instant
 
 /** Checks requested by the learner, derived from the grading history of an interaction.
- *
- * A check is an answer that every grader assessed. Only interactions with a grader that runs on request only are
- * checked: their complete assessments stem from the check button, whereas automatically graded interactions
- * assess every edit. Assessments with execution errors are no checks, as the learner made no mistake.
- *
- * @param tracked       whether the interaction is checked on request
- * @param failedChecks  failed checks before the first passed one (all failed checks while none passed)
- * @param wrongParts    the parts that a failed check found wrong in the current answer, see
- *                     [[WorkbookInteractionElement.wrongParts]]; empty as soon as the answer changed
- */
+  *
+  * A check is an answer that every grader assessed. Only interactions with a grader that runs on request only are
+  * checked: their complete assessments stem from the check button, whereas automatically graded interactions
+  * assess every edit. Assessments with execution errors are no checks, as the learner made no mistake.
+  *
+  * @param tracked      whether the interaction is checked on request
+  * @param failedChecks failed checks before the first passed one (all failed checks while none passed)
+  * @param wrongParts   the parts that a failed check found wrong in the current answer, see
+  *                     [[WorkbookInteractionElement.wrongParts]]; empty as soon as the answer changed
+  */
 final case class CheckReport(tracked: Boolean, failedChecks: Int, wrongParts: Set[Int])
 
 object CheckReport {

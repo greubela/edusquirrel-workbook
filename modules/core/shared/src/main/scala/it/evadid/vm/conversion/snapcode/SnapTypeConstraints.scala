@@ -7,11 +7,14 @@ import it.evadid.vm.types.BeDataType
 
 /** Snap's source type constraints, checked at binding after project-variable inference has settled. */
 private[vm] object SnapTypeConstraints {
+
   import SnapValueTypes.key
+
   final case class Definition(function: S.FunctionDef, locals: Seq[(String, BeDataType)],
       declaredTypes: Map[String, BeDataType], scope: SnapValueTypes) {
     def validate(): Unit = SnapTypeConstraints.validate(function.body, locals, declaredTypes, scope)
   }
+
   /** A declared `int` takes only whole numbers: values Snap computes as whole, or loop counters with whole bounds; an
     * inferred type must fit every assignment.
     */
@@ -31,7 +34,7 @@ private[vm] object SnapTypeConstraints {
       case S.Assign(target, _, value, _) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' needs a whole-number value.")
       case S.Assign(target, _, value, _) if localKeys(key(target)) && !headerTypes.contains(target) &&
-          (scope.variable(target) == BeDataType.AnyType || !scope.variable(target).canTakeValuesFrom(scope.reported(value)).possibleWithoutSyntaxErrors) =>
+        (scope.variable(target) == BeDataType.AnyType || !scope.variable(target).canTakeValuesFrom(scope.reported(value)).possibleWithoutSyntaxErrors) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' has no single supported type.")
       case _ => ()
     }

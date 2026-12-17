@@ -31,7 +31,9 @@ case class DownloadToDisc(logger: Logger) extends DownloadTo {
   }
 
   override def downloadFile(desiredFilename: String, bytes: Array[Byte], mimeType: String): Unit = {
-    val url = URL.createObjectURL(new Blob(js.Array(bytes.toTypedArray.buffer), new dom.BlobPropertyBag { `type` = mimeType }))
+    val url = URL.createObjectURL(new Blob(js.Array(bytes.toTypedArray.buffer), new dom.BlobPropertyBag {
+      `type` = mimeType
+    }))
     // Revoked after the click has been handled, so the download can still read the blob.
     try triggerDownload(url, desiredFilename)
     finally js.timers.setTimeout(0)(URL.revokeObjectURL(url))

@@ -5,6 +5,10 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.javacode.{JavaStatementsWriter, JavaWriter}
+import it.evadid.vm.conversion.pythoncode.PythonWriter
+import it.evadid.vm.conversion.snapcode.SnapWriter
 
 /** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
   * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), its global code,
@@ -29,8 +33,11 @@ final case class WrittenPart(role: PartRole, spelled: BeEntityName, fileStem: St
 final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart],
     classesAt: Map[BeEntityName, Int] = Map.empty) {
   def classes: Vector[WrittenPart] = parts.filter(_.role.isInstanceOf[PartRole.ClassDefinition])
+
   def globalCode: Option[WrittenPart] = parts.find(_.role == PartRole.GlobalCode)
+
   def unusedCode: Option[WrittenPart] = parts.find(_.role == PartRole.UnusedCode)
+
   def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }
 }
 
@@ -66,6 +73,7 @@ trait LanguageWriter {
     * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]). A writer whose module holds the whole program
     * (Snap's detached scripts) keeps it in place. The result reports the changes the writer made as it wrote
     * ([[WritingPattern.applied]]).
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
   protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram]
@@ -78,6 +86,7 @@ trait LanguageWriter {
       writePrepared(program, humanLanguage, unusedCodeApart)))
 
   /** `program` as this writer's parts ([[written]]), names spelled in `humanLanguage`.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
   final def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram =
@@ -95,12 +104,12 @@ trait LanguageWriter {
 }
 
 object LanguageWriter {
-  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.javacode.JavaStatementsWriter,
-    it.evadid.vm.conversion.pythoncode.PythonWriter, it.evadid.vm.conversion.snapcode.SnapWriter)
+  val all: Vector[LanguageWriter] = Vector(JavaWriter, JavaStatementsWriter,
+    PythonWriter, SnapWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
 
   /** The writer of a whole program in `language`: Java's compilation units, Python's modules, Snap's projects. */
-  def forLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
+  def forLanguage(language: AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
     all.find(_.kind.language == language)
 }

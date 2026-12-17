@@ -46,6 +46,7 @@ enum SnapMenuItem:
   */
 sealed trait SnapMenuNames:
   def labels: Seq[String]
+
   def hints: Seq[String]
 
   def names(entry: SnapMenuItem.Entry, localize: String => String): Boolean =

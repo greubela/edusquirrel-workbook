@@ -15,6 +15,7 @@ object ReviewChecks {
     ProgrammingUnitTestGrader("review-" + id, test, sharedProgram = true, drawingTest = drawing)
 
   private def command(pythonName: String): String = "\"" + SnapTurtleCatalog.turtleCommandByPythonName(pythonName) + "\""
+
   private def literal(value: Double): String = if value.isWhole then value.toLong.toString else value.toString
 
   /** `method(arguments)` moves the turtle only with the pen up. The pen state before a move is the last pen command

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
+import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.{SnapExtraPrimitives, SnapHyperZipDefinition}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -76,6 +77,7 @@ private[SnapEditor] object SnapProjectRuntime:
   /** Our additions to Snap's primitive table, installed before a new IDE builds it (its `IDE_Morph.init` rebuilds the
     * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
     */
+
   /** A new IDE opened in `world`, with the options every embedded editor shares (no user settings, autofill, cloud or
     * exit warning; the page title stays) plus `options`, which may add or override some. */
   def openEditorIn(world: WorldMorph, options: js.Object = js.Dynamic.literal()): IDEMorph =
@@ -87,7 +89,7 @@ private[SnapEditor] object SnapProjectRuntime:
       noExitWarning = true,
       preserveTitle = true
     )
-    val ide = it.evadid.facades.Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
+    val ide = Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
     ide.openIn(world)
     ide
 
@@ -109,9 +111,9 @@ private[SnapEditor] object SnapProjectRuntime:
       .flatMap(_.variables.flatMap(_.name)).filter(_.nonEmpty)
 
   /**
-   * Snap shows a set-block name even when the global frame has no such variable.
-   * Register any scene variable the loader skipped, without resetting one that already exists.
-   */
+    * Snap shows a set-block name even when the global frame has no such variable.
+    * Register any scene variable the loader skipped, without resetting one that already exists.
+    */
   def ensureMissingGlobalVariables(ide: IDEMorph, xml: String, refreshPalette: Boolean): Unit =
     val names = sceneGlobalVariableNames(xml)
     if names.isEmpty then return
@@ -156,4 +158,4 @@ private[SnapEditor] object SnapProjectRuntime:
     world.doOneCycle()
     world.doOneCycle()
 
-  /** @return true when the canvas bitmap size changed (which clears pixels). */
+/** @return true when the canvas bitmap size changed (which clears pixels). */

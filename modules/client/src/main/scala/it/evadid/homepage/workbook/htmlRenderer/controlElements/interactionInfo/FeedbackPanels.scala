@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement}
-import com.raquo.laminar.codecs.BooleanAsIsCodec
+import com.raquo.laminar.codecs.{BooleanAsIsCodec, StringAsIsCodec}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.{FeedbackIcon, createFeedbackIcon}
@@ -14,10 +14,10 @@ import it.evadid.core.util.InfoUtil
 import java.time.format.DateTimeFormatter
 
 /**
- * Grading and hint presentation shared by the workbook overview and the fullscreen editor sidebar.
- * Both placements render the same parts from one [[InteractionFeedbackView]] (and thus one
- * `GradingReporter`); they differ only in how the results are disclosed and when the hint card shows.
- */
+  * Grading and hint presentation shared by the workbook overview and the fullscreen editor sidebar.
+  * Both placements render the same parts from one [[InteractionFeedbackView]] (and thus one
+  * `GradingReporter`); they differ only in how the results are disclosed and when the hint card shows.
+  */
 object FeedbackPanels {
   enum Placement(val css: String) {
     /** Below an exercise: only the request buttons show until the reader expands the results; hint card once a hint exists. */
@@ -58,9 +58,9 @@ object FeedbackPanels {
   private val barCss = "interaction-feedback feedback-bar grading-info-line"
 
   /**
-   * Overview of a graded exercise: the status line and results stay hidden until the reader opens them
-   * with the details toggle or asks for a grading with Check; arriving results never expand them on their own.
-   */
+    * Overview of a graded exercise: the status line and results stay hidden until the reader opens them
+    * with the details toggle or asks for a grading with Check; arriving results never expand them on their own.
+    */
   private def collapsedOverview[F <: InteractionFormat](view: InteractionFeedbackView[F]): Seq[Element] = {
     val details = Collapsible(initiallyExpanded = false)
     val toggle = details.toggle(cls := "feedback-action feedback-details-toggle",
@@ -87,29 +87,32 @@ object FeedbackPanels {
 
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
-      val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
-        ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
-      HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => { onGrading(); view.requestGrading() },
-        cls := "feedback-action feedback-action--primary",
-        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
-        span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")))).getDomElement()
+    val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
+      ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
+    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => {
+      onGrading();
+      view.requestGrading()
+    },
+      cls := "feedback-action feedback-action--primary",
+      title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
+      span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")))).getDomElement()
   }
 
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
-        val status = view.scaffolding.map(_.status).distinct
-        val actionText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
-          case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
-          case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
-          case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
-        }
-        val state = status.combineWith(view.disabled).map((current, disabled) => ButtonState(
-          Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
-          enabled = !disabled, loading = current == ScaffoldingReport.Status.Pending))
-        HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
-          tone(status.map(_.tone), "feedback-action scaffolding-info"),
-          title <-- view.scaffoldingText,
-          span(cls := "feedback-button-label", aria.live := "polite", child.text <-- actionText),
-          dataAttr("tooltip") <-- view.scaffoldingText).getDomElement()
+    val status = view.scaffolding.map(_.status).distinct
+    val actionText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
+      case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
+      case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
+      case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
+    }
+    val state = status.combineWith(view.disabled).map((current, disabled) => ButtonState(
+      Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
+      enabled = !disabled, loading = current == ScaffoldingReport.Status.Pending))
+    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
+      tone(status.map(_.tone), "feedback-action scaffolding-info"),
+      title <-- view.scaffoldingText,
+      span(cls := "feedback-button-label", aria.live := "polite", child.text <-- actionText),
+      dataAttr("tooltip") <-- view.scaffoldingText).getDomElement()
   }
 
   /** Overall result with progress, and the hint state. */
@@ -127,13 +130,13 @@ object FeedbackPanels {
       template.replace("{correct}", state.correct.toString).replace("{total}", state.total.toString)
     }
     Seq(span(tone(view.grading.map(_.tone), "feedback-chip feedback-score-chip"),
-        title <-- scoreText, aria.label <-- scoreText,
-        toneIcon(view.grading.map(_.tone)),
-        span(cls := "feedback-chip__text", child.text <-- view.grading.combineWith(view.label(WorkbookLabel.GradingStatus("NotRun"))).map { (state, notRun) =>
-          if state.notRequested == state.total then notRun else s"${state.correct}/${state.total}"
-        }),
-        progressTag(cls := "feedback-progress", aria.hidden := true,
-          maxAttr <-- view.grading.map(_.total.max(1).toString), value <-- view.grading.map(_.correct.toString))),
+      title <-- scoreText, aria.label <-- scoreText,
+      toneIcon(view.grading.map(_.tone)),
+      span(cls := "feedback-chip__text", child.text <-- view.grading.combineWith(view.label(WorkbookLabel.GradingStatus("NotRun"))).map { (state, notRun) =>
+        if state.notRequested == state.total then notRun else s"${state.correct}/${state.total}"
+      }),
+      progressTag(cls := "feedback-progress", aria.hidden := true,
+        maxAttr <-- view.grading.map(_.total.max(1).toString), value <-- view.grading.map(_.correct.toString))),
       child.maybe <-- view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactUnavailable"))).map { (state, template) =>
         Option.when(state.unavailable > 0 && state.unavailable < state.total) {
           val text = template.replace("{count}", state.unavailable.toString)
@@ -177,7 +180,7 @@ object FeedbackPanels {
           span(cls := "feedback-test-description", child.text <-- view.title(entry)),
           span(cls := "feedback-entry__meta",
             span(cls := "feedback-entry__status", child.text <-- view.label(entry.statusLabel)),
-            time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", com.raquo.laminar.codecs.StringAsIsCodec) := at.toString,
+            time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", StringAsIsCodec) := at.toString,
               title := InfoUtil.localDateTime(at).format(dateFormat), InfoUtil.localDateTime(at).format(timeFormat))))),
         view.feedback(entry).map(text => p(cls := "feedback-text", child.text <-- text))))
   }
@@ -201,9 +204,9 @@ object FeedbackPanels {
     }
 
   /**
-   * In the overview the card appears only for a completed hint on the current answer; in the
-   * sidebar it always explains the hint state. It opens automatically whenever content arrives.
-   */
+    * In the overview the card appears only for a completed hint on the current answer; in the
+    * sidebar it always explains the hint state. It opens automatically whenever content arrives.
+    */
   private def hintCard[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Option[Element] =
     Option.when(view.interaction.scaffoldingElement.nonEmpty) {
       val ready = view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct

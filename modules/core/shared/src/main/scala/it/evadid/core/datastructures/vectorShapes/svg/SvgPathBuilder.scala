@@ -50,46 +50,46 @@ trait SvgPathBuilder[T: Fractional] {
 
   // C / c
   def cubicBezierToAbs(
-                        controlPointStart: Point[T],
-                        controlPointEnd: Point[T],
-                        endPoint: Point[T]
-                      ): SvgPathBuilder[T]
+      controlPointStart: Point[T],
+      controlPointEnd: Point[T],
+      endPoint: Point[T]
+  ): SvgPathBuilder[T]
 
   def cubicBezierToRel(
-                        controlDimensionStart: Dimension[T],
-                        controlDimensionEnd: Dimension[T],
-                        endPointDimension: Dimension[T]
-                      ): SvgPathBuilder[T]
+      controlDimensionStart: Dimension[T],
+      controlDimensionEnd: Dimension[T],
+      endPointDimension: Dimension[T]
+  ): SvgPathBuilder[T]
 
   // Q / q
   def quadraticBezierToAbs(
-                            controlPoint: Point[T],
-                            endPoint: Point[T]
-                          ): SvgPathBuilder[T]
+      controlPoint: Point[T],
+      endPoint: Point[T]
+  ): SvgPathBuilder[T]
 
   def quadraticBezierWithRel(
-                              controlDimension: Dimension[T],
-                              endPointDimension: Dimension[T]
-                            ): SvgPathBuilder[T]
+      controlDimension: Dimension[T],
+      endPointDimension: Dimension[T]
+  ): SvgPathBuilder[T]
 
   // a (your convenience helpers)
   def arcToAbs(
-                radiusX: T,
-                radiusY: T,
-                xAxisRotationDeg: T,
-                largeArc: Boolean,
-                sweep: Boolean,
-                endPoint: Point[T]
-              ): SvgPathBuilder[T]
+      radiusX: T,
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      endPoint: Point[T]
+  ): SvgPathBuilder[T]
 
   def arcToRel(
-                radiusX: T,
-                radiusY: T,
-                xAxisRotationDeg: T,
-                largeArc: Boolean,
-                sweep: Boolean,
-                dimension: Dimension[T]
-              ): SvgPathBuilder[T]
+      radiusX: T,
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      dimension: Dimension[T]
+  ): SvgPathBuilder[T]
 
   def addArcToTheTopMoveRight(radius: T): SvgPathBuilder[T]
 

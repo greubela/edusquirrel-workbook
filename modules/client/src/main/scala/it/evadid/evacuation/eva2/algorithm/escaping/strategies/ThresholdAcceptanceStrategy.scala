@@ -7,10 +7,11 @@ import it.evadid.evacuation.eva2.algorithm.escaping.{EvacuationStrategy, PersonO
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
 
 /**
- * Threshold Accepting Strategy. Always move if the distance is not increased beyond (minimumRemainingDistance * maxDistance)
- * @param personOrdering
- * @param maxThreshold
- */
+  * Threshold Accepting Strategy. Always move if the distance is not increased beyond (minimumRemainingDistance * maxDistance)
+  *
+  * @param personOrdering
+  * @param maxThreshold
+  */
 case class ThresholdAcceptanceStrategy(personOrdering: PersonOrderSelector[TaSimInfo, TaStepInfo], maxThreshold: Double) extends EvacuationStrategy[TaSimInfo, TaStepInfo] {
 
   override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): TaSimInfo = {

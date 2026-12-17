@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.basic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.{HtmlAppElement, UiDomSuite}
+import org.scalajs.dom.html.Button
 
 class BasicElementsSpec extends UiDomSuite {
   test("a dropdown menu lists its labels and items; choosing an item runs its action") {
@@ -40,7 +41,7 @@ class BasicElementsSpec extends UiDomSuite {
       assertEquals(clicks.now(), 11)
       assertEquals(all(svgButton, "svg.icon").size, 1)
       visible.set(false)
-      assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
+      assertEquals(save.asInstanceOf[Button].style.visibility, "hidden")
     }
   }
 
@@ -51,6 +52,7 @@ class BasicElementsSpec extends UiDomSuite {
       _ => presses.update(_ + 1), span("Check"))
     mounted(button.getDomElement()) { root =>
       def icons = all(root, "[data-icon]").map(_.getAttribute("data-icon"))
+
       assertEquals(icons, List("check"))
       click(root)
       assertEquals(presses.now(), 1)
@@ -74,7 +76,10 @@ class BasicElementsSpec extends UiDomSuite {
   test("a button's action sees the state changes it makes at once") {
     val answer = Var(0)
     val seen = Var(List.empty[Int])
-    val button = HtmlButtonElement.withLabel(Val("Apply"), _ => { answer.set(1); seen.update(_ :+ answer.now()) }, Val(ButtonState()))
+    val button = HtmlButtonElement.withLabel(Val("Apply"), _ => {
+      answer.set(1);
+      seen.update(_ :+ answer.now())
+    }, Val(ButtonState()))
     mounted(button.getDomElement()) { root =>
       click(root)
       assertEquals(seen.now(), List(1))

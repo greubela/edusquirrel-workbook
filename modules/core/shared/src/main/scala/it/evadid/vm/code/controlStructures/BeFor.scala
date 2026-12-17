@@ -12,19 +12,20 @@ import it.evadid.vm.types.BeScope.InSequenceScope
 import upickle.ReadWriter
 
 import upickle.default.*
+import upickle.implicits.key
 
 /**
- * Inclusive counting loop from `start` to `end` in steps of one. `direction` says which way it counts:
- * Snap's `for i = start to end` counts towards `end` either way; Python's `range` and Java's counting
- * `for` count only up (or only down) and make no pass when the bounds point the other way.
- */
+  * Inclusive counting loop from `start` to `end` in steps of one. `direction` says which way it counts:
+  * Snap's `for i = start to end` counts towards `end` either way; Python's `range` and Java's counting
+  * `for` count only up (or only down) and make no pass when the bounds point the other way.
+  */
 case class BeFor(
     variable: BeDefineVariable,
     start: BeExpression,
     end: BeExpression,
     body: BeSequence,
     direction: BeFor.Direction = BeFor.Direction.Either
-) extends BeControlStructure derives ReadWriter{
+) extends BeControlStructure derives ReadWriter {
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
 
@@ -59,8 +60,8 @@ case class BeFor(
 
 object BeFor {
   enum Direction derives ReadWriter {
-    @upickle.implicits.key("Either") case Either
-    @upickle.implicits.key("Up") case Up
-    @upickle.implicits.key("Down") case Down
+    @key("Either") case Either
+    @key("Up") case Up
+    @key("Down") case Down
   }
 }

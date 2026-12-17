@@ -11,6 +11,7 @@ private[javacode] enum NumericWidth {
   * class whose code it is (none in global code).
   */
 private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
+
   import NumericWidth.*
 
   def of(value: JavaExpression[?], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth = value match {
@@ -19,7 +20,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
     case JavaCast(_, javaType, _) if JavaNumericWidths.isFractional(javaType) => Floating
     case JavaCast(_, javaType, _) if JavaNumericWidths.isIntegral(javaType) => PossiblyWidened
     case JavaParenthesized(_, inner) => of(inner, locals, owner)
-    case JavaUnary(_, operator @ (JavaUnaryOperator.Plus | JavaUnaryOperator.Negate), inner) =>
+    case JavaUnary(_, operator@(JavaUnaryOperator.Plus | JavaUnaryOperator.Negate), inner) =>
       val kind = of(inner, locals, owner)
       if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral[?]] then PossiblyWidened else kind
     case _: JavaName[?] | _: JavaFieldAccess[?] | _: JavaThis[?] => JavaNumericWidths.path(value).fold(Unknown) { path =>
@@ -37,7 +38,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       JavaNumericWidths.path(receiver).map(path => returned(path :+ name, values, locals, owner)).getOrElse(Unknown)
     case JavaBinary(_, left, JavaBinaryOperator.Divide, right) if Seq(of(left, locals, owner), of(right, locals, owner)).forall(_ == Int32) => Int32
     case JavaBinary(_, left, JavaBinaryOperator.Plus | JavaBinaryOperator.Minus | JavaBinaryOperator.Times | JavaBinaryOperator.Divide |
-        JavaBinaryOperator.Remainder, right) => promoted(Seq(of(left, locals, owner), of(right, locals, owner)))
+                             JavaBinaryOperator.Remainder, right) => promoted(Seq(of(left, locals, owner), of(right, locals, owner)))
     case _ => Unknown
   }
 

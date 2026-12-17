@@ -3,6 +3,8 @@ package it.evadid.workbook.reports
 import it.evadid.workbook.abstractions.grading.*
 import GradingImportance.HIDDEN_TEST
 import GradingStatus.*
+import it.evadid.distribution.command.SerializedException
+import it.evadid.workbook.abstractions.FeedbackEntity
 
 /** Shared counts for current-answer feedback; only authored graders are displayed. */
 object GradingSummary {
@@ -19,6 +21,7 @@ object GradingSummary {
       case TestError(_) => Group.Error
       case GradingStatus.NotRequested => Group.NotRequested
     }
+
     def executed: Boolean = group != Group.Pending && group != Group.NotRequested
   }
 
@@ -31,13 +34,20 @@ object GradingSummary {
 }
 
 final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
+
   import GradingSummary.Group
+
   private lazy val grouped = entries.groupBy(_.group)
   private lazy val visible = grouped.view.mapValues(_.filterNot(_.hidden)).toMap
+
   def in(group: Group): Seq[GradingSummary.Entry] = grouped.getOrElse(group, Seq.empty)
+
   def visibleIn(group: Group): Seq[GradingSummary.Entry] = visible.getOrElse(group, Seq.empty)
+
   def visibleCount(group: Group): Int = visibleIn(group).size
+
   def hiddenCount(group: Group): Int = in(group).size - visibleCount(group)
+
   lazy val correct: Int = in(Group.Correct).size
   lazy val total: Int = entries.size
   lazy val unavailable: Int = entries.count(entry => Set(Group.Pending, Group.Error, Group.NotRequested)(entry.group))
@@ -46,13 +56,13 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
   lazy val notRequested: Int = in(Group.NotRequested).size
   lazy val unfinished: Int = in(Group.Pending).size
   lazy val retries: Int = entries.count(_.result.exists(_.gradingStatus.shouldRetryExecution))
-  lazy val reliesOnLlm: Boolean = entries.exists(_.result.exists(_.grader.gradingEntity == it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity))
+  lazy val reliesOnLlm: Boolean = entries.exists(_.result.exists(_.grader.gradingEntity == FeedbackEntity.LlmEntity))
 
   /** Authored tests, including missing results, determine the aggregate status. */
   lazy val status: GradingStatus =
     if total == 0 || notRequested > 0 then GradingStatus.NotRequested
     else if pending then NotFinished
-    else if errors > 0 then TestError(it.evadid.distribution.command.SerializedException(s"There are $errors tests with error ($retries should be retries)"))
+    else if errors > 0 then TestError(SerializedException(s"There are $errors tests with error ($retries should be retries)"))
     else if correct == total then GradingStatus.Correct
     else if correct == 0 then GradingStatus.Incorrect
     else PartiallyCorrect

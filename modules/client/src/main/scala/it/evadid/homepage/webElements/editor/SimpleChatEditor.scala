@@ -56,6 +56,7 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
       sendButton
     )
   }
+
   private def renderMessage(message: Message): Element = try {
     val cssStrPosition = if (editorConfig.drawRight(message)) "message-position-left" else "message-position-right"
     val cssStrRole = s"message-author-role-${message.author.role}"

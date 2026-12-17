@@ -8,15 +8,19 @@ import scala.jdk.CollectionConverters.*
 /** Inspection values only. Expected values are derived from the authoritative SQL script. */
 private[database] object DatabaseSchema {
   case class Column(name: String, dataType: String, displayType: String, size: Option[Int],
-                    nullable: Boolean, autoIncrement: Boolean, unsigned: Boolean,
-                    collation: Option[String], timestampPrecision: Option[Int], enumDefinition: Option[String])
+      nullable: Boolean, autoIncrement: Boolean, unsigned: Boolean,
+      collation: Option[String], timestampPrecision: Option[Int], enumDefinition: Option[String])
+
   enum ReferentialRule {
     case Restrict, Cascade, SetNull, SetDefault
   }
+
   case class ForeignKey(columns: Seq[String], referencedTable: String, referencedColumns: Seq[String],
-                        onDelete: ReferentialRule, onUpdate: ReferentialRule)
+      onDelete: ReferentialRule, onUpdate: ReferentialRule)
+
   case class Table(name: String, columns: Seq[Column], primaryKey: Seq[String],
-                   uniqueKeys: Set[Seq[String]], foreignKeys: Set[ForeignKey])
+      uniqueKeys: Set[Seq[String]], foreignKeys: Set[ForeignKey])
+
   case class Snapshot(existingTables: Set[String], routines: Set[String], tables: Map[String, Table])
 
   val textTypes: Set[String] = Set("VARCHAR", "CHAR", "TEXT", "LONGTEXT", "ENUM")
@@ -46,6 +50,7 @@ private[database] object DatabaseSchema {
     import DatabaseSqlScripts.identifier
     def collation(tokens: Seq[String]): Option[String] = tokens.sliding(2)
       .find(pair => pair.size == 2 && pair.head.equalsIgnoreCase("COLLATE")).map(_.last.toLowerCase)
+
     val tableCollation = collation(Option(definition.getTableOptionsStrings).toSeq.flatMap(_.asScala))
     val definitions = definition.getColumnDefinitions.asScala.toSeq
     val columns = definitions.map { column =>
@@ -58,7 +63,9 @@ private[database] object DatabaseSchema {
         case "BOOL" => booleanType
         case other => other
       }
+
       def typeArgument: String = renderedType.substring(renderedType.indexOf('(') + 1, renderedType.indexOf(')')).trim
+
       Column(identifier(column.getColumnName), dataType, renderedType,
         Option.when(Set("VARCHAR", "CHAR")(dataType))(typeArgument.toInt),
         nullable = !specs.contains("NOT NULL") && !specs.contains("PRIMARY KEY"),
@@ -81,6 +88,7 @@ private[database] object DatabaseSchema {
           case "SET DEFAULT" => ReferentialRule.SetDefault
           case "RESTRICT" | "NO ACTION" => ReferentialRule.Restrict
         }
+
       ForeignKey(key.getColumnsNames.asScala.toSeq.map(identifier), identifier(key.getTable.getName),
         key.getReferencedColumnNames.asScala.toSeq.map(identifier), rule(ReferentialAction.Type.DELETE), rule(ReferentialAction.Type.UPDATE))
     }.toSet

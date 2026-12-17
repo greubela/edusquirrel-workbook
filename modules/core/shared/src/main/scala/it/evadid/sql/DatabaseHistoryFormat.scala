@@ -1,6 +1,7 @@
 package it.evadid.sql
 
 import upickle.default.*
+import upickle.implicits.key
 
 /** Current persistence layouts; both store the same typed, timestamped events. */
 sealed trait DatabaseHistoryFormat derives ReadWriter {
@@ -8,6 +9,7 @@ sealed trait DatabaseHistoryFormat derives ReadWriter {
 }
 
 object DatabaseHistoryFormat {
+
   import MySqlType.*
 
   /** The columns the layouts share. They live apart from the companion, whose `all` names the layouts: a layout that
@@ -25,14 +27,15 @@ object DatabaseHistoryFormat {
   }
   import Columns.*
 
-  @upickle.implicits.key("RelationalFormat")
+  @key("RelationalFormat")
   case object RelationalFormat extends DatabaseHistoryFormat {
     val tables: Seq[DatabaseTable] = Seq(DatabaseTable("sync_context_id", columns = id +: identity)) ++
       Seq("answer_event", "scaffolding_event", "grading_event").map(name => DatabaseTable(name, columns = event)) :+
       // Annotations also name their format, so they can be selected by it.
       DatabaseTable("annotation_event", columns = event :+ DatabaseColumn("annotation_format", VarChar(128)))
   }
-  @upickle.implicits.key("BlobFormat")
+
+  @key("BlobFormat")
   case object BlobFormat extends DatabaseHistoryFormat {
     val tables: Seq[DatabaseTable] = Seq(DatabaseTable("blob_history", columns =
       (id +: identity) :+ DatabaseColumn("history_json", Json)))

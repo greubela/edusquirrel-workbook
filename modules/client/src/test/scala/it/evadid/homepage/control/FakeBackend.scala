@@ -9,6 +9,7 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
+import scala.util.{Failure, Success, Try}
 import upickle.default.*
 
 /** Replaces the browser's `fetch` with an in-memory backend. Commands with a registered answer get a regular
@@ -16,6 +17,7 @@ import upickle.default.*
   */
 final class FakeBackend {
   private given ExecutionContext = ExecutionContext.global
+
   /** Command names received, with the Authorization header the client sent. */
   val received = Var(Vector.empty[(String, String)])
   private val answers = Var(Map.empty[String, ExecutionCommand => Future[ExecutionClientResponse]])
@@ -27,18 +29,22 @@ final class FakeBackend {
     def handle(command: ExecutionCommand): Future[ExecutionClientResponse] = {
       val now = Instant.now()
       val stamps = ExecutionClientResponseTimestamps(now, now, now)
-      def respond(outcome: scala.util.Try[O]): ExecutionClientResponse = outcome match {
-        case scala.util.Success(value) => ExecutionClientResponse.forValue(stamps, value, command)
-        case scala.util.Failure(error) => ExecutionClientResponse.forError(stamps, SerializedException(error), command)
+
+      def respond(outcome: Try[O]): ExecutionClientResponse = outcome match {
+        case Success(value) => ExecutionClientResponse.forValue(stamps, value, command)
+        case Failure(error) => ExecutionClientResponse.forError(stamps, SerializedException(error), command)
       }
-      Future(answer(read[I](command.json))).flatten.transform(outcome => scala.util.Success(respond(outcome)))
+
+      Future(answer(read[I](command.json))).flatten.transform(outcome => Success(respond(outcome)))
     }
+
     answers.update(_.updated(factory.name, handle))
   }
 
   /** Answers `factory` commands with `text` and HTTP `status` as is, e.g. a malformed or unexpected response. */
   def answerRaw(factory: ExecutionCommandFactory[?, ?], text: String, status: Int = 200): Unit =
     raw.update(_.updated(factory.name, text -> status))
+
   private val raw = Var(Map.empty[String, (String, Int)])
 
   def requests(name: String): Vector[String] = received.now().filter(_._1 == name).map(_._2)
@@ -72,5 +78,6 @@ final class FakeBackend {
     received.set(Vector.empty)
     global.updateDynamic("fetch")(fetch)
   }
+
   def uninstall(): Unit = global.updateDynamic("fetch")(previous)
 }

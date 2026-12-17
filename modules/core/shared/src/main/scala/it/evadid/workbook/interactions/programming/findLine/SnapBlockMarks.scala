@@ -37,12 +37,14 @@ object SnapBlockMarks {
   def marked(document: Document): (Document, Int) = {
     def command(element: Element) = (element.tag == "block" || element.tag == "custom-block") &&
       !element.attribute("s").exists(selector => selector.startsWith("receive") || selector == "doDeclareVariables")
+
     def markedComment(block: Element, number: Int): Element = {
       val existing = block.children.collectFirst { case comment: SnapElement if comment.element.tag == "comment" => comment.element }
       val text = existing.map(_.text).filter(_.nonEmpty).fold(mark(number))(_ + "\n" + mark(number))
       existing.fold(Element("comment", Vector(Attribute("w", "90"), Attribute("collapsed", "false")), Vector(Text(escape(text)))))(
         _.copy(children = Vector(Text(escape(text))), selfClosing = false))
     }
+
     def visit(element: Element, next: Int): (Element, Int) = {
       val (children, after) = element.children.foldLeft((Vector.empty[Node], next)) { case ((done, number), child) => child match {
         case block: SnapElement if element.tag == "script" && command(block.element) =>
@@ -56,15 +58,18 @@ object SnapBlockMarks {
           val (inner, following) = visit(nested.element, number)
           (done :+ classify(inner), following)
         case other => (done :+ other, number)
-      }}
+      }
+      }
       (element.copy(children = children), after)
     }
+
     val (nodes, after) = document.nodes.foldLeft((Vector.empty[Node], 1)) { case ((done, number), node) => node match {
       case root: SnapElement =>
         val (inner, following) = visit(root.element, number)
         (done :+ classify(inner), following)
       case other => (done :+ other, number)
-    }}
+    }
+    }
     (Document(nodes), after - 1)
   }
 
@@ -76,14 +81,17 @@ object SnapBlockMarks {
       case comment: BeSingleLineComment => numberIn(comment.commentStr.getInLanguage(English))
       case _ => None
     }
+
     // Each mark names the statement after it in its sequence.
     val statements: Map[SourceIdentity[BeExpression], Int] = program.subtree.collect { case sequence: BeSequence => sequence.body }
       .flatMap(body => body.zip(body.drop(1)).flatMap((before, statement) => numberOf(before).map(SourceIdentity(statement) -> _)))
       .toMap
+
     def visit(expression: BeExpression, around: Option[Int]): Vector[(SourceIdentity[BeExpression], Int)] = {
       val own = statements.get(SourceIdentity(expression)).orElse(around)
       own.map(SourceIdentity(expression) -> _).toVector ++ expression.children.flatMap(visit(_, own))
     }
+
     visit(program, None).toMap
   }
 }

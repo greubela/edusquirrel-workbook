@@ -29,6 +29,7 @@ private[analysis] object ParsedSourceWarnings {
     */
   private def bound(source: String, origins: Map[SourceIdentity[BeExpression], SourceSpan], known: Seq[SourceWarning]): Seq[SourceWarning] = {
     def place(warning: SourceWarning) = (warning.startLine, warning.startColumn, warning.endLine, warning.endColumn)
+
     val marked = known.map(place).toSet
     origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[BeExpressionUnsupported] =>
       at(source, SourceWarning.Kind.Unsupported, identity.value.asInstanceOf[BeExpressionUnsupported].originalSource, span)

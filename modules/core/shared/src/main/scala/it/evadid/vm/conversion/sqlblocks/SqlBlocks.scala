@@ -18,6 +18,7 @@ object SqlBlocks {
       positions.sliding(2).map(pair => source.substring(pair.head, pair(1))).toList
     }
   }
+
   private def maskTopLevel(source: String): String = {
     val masked = source.toCharArray
     var depth = 0
@@ -34,28 +35,48 @@ object SqlBlocks {
       } else if blockComment then {
         masked(index) = ' '
         if current == '*' && next == '/' then {
-          masked(index + 1) = ' '; index += 1; blockComment = false
+          masked(index + 1) = ' ';
+          index += 1;
+          blockComment = false
         }
       } else if quote != ' ' then {
         masked(index) = ' '
-        if current == '\\' && next != 0.toChar then { masked(index + 1) = ' '; index += 1 }
+        if current == '\\' && next != 0.toChar then {
+          masked(index + 1) = ' ';
+          index += 1
+        }
         else if current == quote then {
-          if next == quote then { masked(index + 1) = ' '; index += 1 }
+          if next == quote then {
+            masked(index + 1) = ' ';
+            index += 1
+          }
           else quote = ' '
         }
       } else if current == '\'' || current == '"' || current == '`' then {
-        masked(index) = ' '; quote = current
+        masked(index) = ' ';
+        quote = current
       } else if (current == '-' && next == '-') || current == '#' then {
-        masked(index) = ' '; lineComment = true
+        masked(index) = ' ';
+        lineComment = true
       } else if current == '/' && next == '*' then {
-        masked(index) = ' '; masked(index + 1) = ' '; index += 1; blockComment = true
-      } else if current == '(' then { depth += 1; masked(index) = ' ' }
-      else if current == ')' then { depth = math.max(0, depth - 1); masked(index) = ' ' }
+        masked(index) = ' ';
+        masked(index + 1) = ' ';
+        index += 1;
+        blockComment = true
+      } else if current == '(' then {
+        depth += 1;
+        masked(index) = ' '
+      }
+      else if current == ')' then {
+        depth = math.max(0, depth - 1);
+        masked(index) = ' '
+      }
       else if depth > 0 then masked(index) = ' '
       index += 1
     }
     new String(masked)
   }
+
   /** New clauses go before the terminating semicolon, including when comments follow it. */
   def appendClause(source: String, clause: String): String = {
     val last = maskTopLevel(source).lastIndexWhere(character => !character.isWhitespace)
@@ -63,7 +84,9 @@ object SqlBlocks {
       source.take(last) + "\n" + clause + ";" + source.drop(last + 1)
     else source + (if source.isEmpty || source.endsWith("\n") then "" else "\n") + clause + "\n"
   }
+
   def join(blocks: List[String]): String = blocks.mkString
+
   def move[A](blocks: List[A], from: Int, to: Int): List[A] =
     if from < 0 || to < 0 || from >= blocks.size || to >= blocks.size then blocks
     else {

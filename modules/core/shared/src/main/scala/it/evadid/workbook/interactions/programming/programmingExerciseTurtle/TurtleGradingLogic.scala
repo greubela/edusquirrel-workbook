@@ -8,9 +8,10 @@ import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.{Angle, Movement}
 
 /** Direction-independent grading of the drawings' canonical pieces; traversal order and how strokes are split at
- * crossings and collinear joins are irrelevant (see `compareLines`).
- */
+  * crossings and collinear joins are irrelevant (see `compareLines`).
+  */
 object TurtleGradingLogic {
+
   import TurtleLineStatus.*
 
   /** DUPLICATE: a piece drawn again over a target piece that an earlier stroke already matched; like an unexpected
@@ -22,15 +23,16 @@ object TurtleGradingLogic {
 
   /** expectedIndex identifies the matched or missing target movement, including duplicates. */
   case class GradingLine(line: Line[Double], status: TurtleLineStatus, jump: Boolean = false,
-                         expectedIndex: Option[Int] = None)
+      expectedIndex: Option[Int] = None)
 
   case class TurtleGraphicComparison(actual: TurtleGraphic, expected: TurtleGraphic,
-                                     tolerance: Double = 1e-7, gradeJumps: Boolean = true, coverage: Boolean = false) {
+      tolerance: Double = 1e-7, gradeJumps: Boolean = true, coverage: Boolean = false) {
     require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     lazy val linesOfActual: Seq[Movement] = actual.renderMovements
     lazy val linesOfExpected: Seq[Movement] = expected.renderMovements
     lazy val difference: Seq[GradingLine] = if coverage then {
       def segments(movements: Seq[Movement]): Seq[Segment] = movements.filterNot(_.jump).map(m => Segment(m.start, m.end)).toList
+
       val expectedSegments = segments(linesOfExpected)
       val actualSegments = segments(linesOfActual)
       val missing = TurtleDrawingComparison.uncoveredSegments(expectedSegments, actualSegments, tolerance).toSet
@@ -52,11 +54,13 @@ object TurtleGradingLogic {
       */
     lazy val angles: Seq[Angle] = {
       val lines = difference.zipWithIndex.groupBy(_._1.expectedIndex)
+
       def at(movement: Int, vertex: Point[Double]): Option[Int] =
         lines.getOrElse(Some(movement), Nil).minByOption { (graded, _) =>
           val line = graded.line
           math.min(math.hypot(line.start.x - vertex.x, line.start.y - vertex.y), math.hypot(line.end.x - vertex.x, line.end.y - vertex.y))
         }.map(_._2)
+
       expected.renderAngles.filter { angle =>
         gradeJumps || (!linesOfExpected(angle.lineBefore).jump && !linesOfExpected(angle.lineAfter).jump)
       }.flatMap { angle =>
@@ -79,16 +83,20 @@ object TurtleGradingLogic {
     * same result form one line.
     */
   def compareLines(actual: Seq[Movement], expected: Seq[Movement], tolerance: Double = 0.1,
-                   gradeJumps: Boolean = true): Seq[GradingLine] = {
+      gradeJumps: Boolean = true): Seq[GradingLine] = {
     require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     require((actual.iterator ++ expected.iterator).forall { movement =>
       List(movement.start.x, movement.start.y, movement.end.x, movement.end.y).forall(_.isFinite)
     }, "Turtle comparison coordinates must be finite")
+
     def graded(movement: Movement): Boolean = gradeJumps || !movement.jump
+
     val targets = expected.zipWithIndex.filter((movement, _) => graded(movement)).toVector
     val drawn = actual.zipWithIndex.filter((movement, _) => graded(movement)).toVector
     val arrangement = SegmentArrangement((targets ++ drawn).map((movement, _) => Segment(movement.start, movement.end)), tolerance)
+
     def key(piece: Piece, movement: Movement) = (piece.key, movement.jump)
+
     val targetPieces = targets.zip(arrangement.pieces)
     val occurrences = targetPieces.flatMap { case ((movement, index), pieces) =>
       pieces.map(piece => key(piece, movement) -> index)
@@ -124,7 +132,7 @@ object TurtleGradingLogic {
   private def joined(results: Seq[PieceResult], arrangement: SegmentArrangement.Arrangement, jump: Boolean): List[GradingLine] =
     results.foldRight(List.empty[List[PieceResult]]) { (result, runs) =>
       runs match {
-        case (run @ next :: _) :: rest if next.status == result.status && next.expectedIndex == result.expectedIndex =>
+        case (run@next :: _) :: rest if next.status == result.status && next.expectedIndex == result.expectedIndex =>
           (result :: run) :: rest
         case _ => List(result) :: runs
       }

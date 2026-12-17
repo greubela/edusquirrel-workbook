@@ -20,7 +20,7 @@ final class VmStaticRulesSpec extends FunSuite {
   }
 
   test("VM_EMPTY_PROGRAM rule should fail for completely empty program") {
-    val prog    = BeStartProgram()
+    val prog = BeStartProgram()
     val results = VmStaticRules.runAll(prog)
 
     val emptyRuleOpt = results.find(_.id == "VM_EMPTY_PROGRAM")
@@ -29,8 +29,8 @@ final class VmStaticRulesSpec extends FunSuite {
   }
 
   test("VM_UNUSED_VARIABLES should detect unused variable") {
-    val v    = mkVar("x")
-    val seq  = BeSequence.optionalBody(List(v))
+    val v = mkVar("x")
+    val seq = BeSequence.optionalBody(List(v))
     val prog = BeStartProgram(seq)
 
     val results = VmStaticRules.runAll(prog)
@@ -42,10 +42,10 @@ final class VmStaticRulesSpec extends FunSuite {
   }
 
   test("VM_UNUSED_VARIABLES should pass when variable is used") {
-    val v       = mkVar("x")
+    val v = mkVar("x")
     val useExpr = BeUseValue(BeUseValueReference(v), Some(v))
-    val seq     = BeSequence.optionalBody(List(v, useExpr))
-    val prog    = BeStartProgram(seq)
+    val seq = BeSequence.optionalBody(List(v, useExpr))
+    val prog = BeStartProgram(seq)
 
     val results = VmStaticRules.runAll(prog)
     val ruleOpt = results.find(_.id == "VM_UNUSED_VARIABLES").getOrElse(

@@ -16,17 +16,23 @@ import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRAT
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.{ExecutionContext, Future}
+import com.raquo.airstream.ownership.ManualOwner
 
 /** Language maps load from the site's resource files into the page state, which the text signals then show. */
 class LanguageMapStorageControlSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val site = FakeStaticSite()
+
   override def beforeEach(context: BeforeEach): Unit = site.install()
+
   override def afterEach(context: AfterEach): Unit = site.uninstall()
+
   private def page(loggers: RecordingLoggers = RecordingLoggers()) =
     FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+
   private def text(info: FullInfo, id: String): String =
-    info.signals.textSignal(LanguageMapContentId(id)).observe(using com.raquo.airstream.ownership.ManualOwner()).now()
+    info.signals.textSignal(LanguageMapContentId(id)).observe(using ManualOwner()).now()
 
   test("a full startup loads the default EVA maps and Snap translations, in every language they provide") {
     val info = page()
@@ -46,8 +52,10 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
     val info = page()
     val storage = info.contentControl.languageStorage
     val factory = info.contentControl.fileFactory
+
     def directory(name: String) = LanguageMapInputSource.forEvaLanguageMapFiles(Set(
       EvaDirectorySource(name, factory.relativeToTechnicalResources(s"/languageMaps/eva/$name"), Set("en"))))
+
     val login = directory("login")
     for {
       _ <- storage.ensureLanguageSourceLoaded(login)
@@ -69,20 +77,22 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
     val key = upickle.default.write("tripleCache")
     val malformed: Seq[js.Any] = Seq(js.Dynamic.literal(id = key, value = "{broken"),
       js.Dynamic.literal(id = key, value = "null"), js.Dynamic.literal(id = key), js.Dynamic.literal(id = key, value = 3))
-    malformed.foldLeft(Future.unit) { (before, record) => before.flatMap(_ => InMemoryIndexedDb.installedDuring { db =>
-      db.put(cache.dbName, cache.storeName, key, record)
-      db.put(cache.dbName, cache.storeName, "edusquirrel-session", js.Dynamic.literal(id = "edusquirrel-session", value = "unrelated"))
-      val loggers = RecordingLoggers()
-      val info = page(loggers)
-      info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_LOCAL_CACHE_SUCCESS).flatMap { _ =>
-        val clue = js.JSON.stringify(record)
-        assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator", clue)
-        assert(recovered(loggers.sync, "Language cache/startup refresh unavailable"), s"$clue: ${loggers.sync.getOut()}")
-        assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)
-        // The loaded maps replace the malformed cache.
-        eventually(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&
-          db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value.asInstanceOf[String].length > 100, clue)
-      }
-    }) }
+    malformed.foldLeft(Future.unit) { (before, record) =>
+      before.flatMap(_ => InMemoryIndexedDb.installedDuring { db =>
+        db.put(cache.dbName, cache.storeName, key, record)
+        db.put(cache.dbName, cache.storeName, "edusquirrel-session", js.Dynamic.literal(id = "edusquirrel-session", value = "unrelated"))
+        val loggers = RecordingLoggers()
+        val info = page(loggers)
+        info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_LOCAL_CACHE_SUCCESS).flatMap { _ =>
+          val clue = js.JSON.stringify(record)
+          assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator", clue)
+          assert(recovered(loggers.sync, "Language cache/startup refresh unavailable"), s"$clue: ${loggers.sync.getOut()}")
+          assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)
+          // The loaded maps replace the malformed cache.
+          eventually(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&
+            db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value.asInstanceOf[String].length > 100, clue)
+        }
+      })
+    }
   }
 }

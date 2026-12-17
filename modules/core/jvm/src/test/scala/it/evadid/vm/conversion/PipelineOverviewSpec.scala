@@ -10,6 +10,7 @@ import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
 import it.evadid.vm.conversion.writing.ProjectLayout
 
 import java.nio.file.{Files, Path}
+import java.time.Instant
 
 /** The pipeline overview (`docs/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
   * at its layer, and exactly the reading and writing patterns with their relevance; each step is defined by one of its pipelines,
@@ -18,8 +19,9 @@ import java.nio.file.{Files, Path}
 class PipelineOverviewSpec extends munit.FunSuite {
   private val page = Files.readString(Path.of(sys.props("user.dir"), "docs", "programming-pipeline-overview.html"))
 
-  private def block(id: String): Vector[ujson.Value] = s"""(?s)<script type="application/json" id="$id">(.*?)</script>""".r
-    .findFirstMatchIn(page).fold(fail(s"The overview has no $id block."))(found => ujson.read(found.group(1)).arr.toVector)
+  private def block(id: String): Vector[ujson.Value] =
+    s"""(?s)<script type="application/json" id="$id">(.*?)</script>""".r
+      .findFirstMatchIn(page).fold(fail(s"The overview has no $id block."))(found => ujson.read(found.group(1)).arr.toVector)
 
   private val listed = block("pipeline-steps")
   private val routes = block("pipeline-routes")
@@ -31,8 +33,11 @@ class PipelineOverviewSpec extends munit.FunSuite {
     case item if item.obj.contains("ref") => Vector(Right(item("ref").str))
     case item => item("rows").arr.toVector.flatMap(row => items(row("seq")))
   }
+
   private def defined(route: ujson.Value) = items(route("seq")).collect { case Left(step) => step }
+
   private def included(route: ujson.Value) = items(route("seq")).collect { case Right(id) => id }
+
   private def expanded(id: String): Set[String] = defined(routeById(id)).toSet ++ included(routeById(id)).flatMap(expanded)
 
   /** The pipelines routes are named after, with the steps they report; a [[Pipelines.TextReading]] member with both
@@ -40,6 +45,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
     */
   private val pipelines: Map[String, Vector[PipelineStepInfo]] = {
     def ofReadings(member: Pipelines.TextReading[?, ?] => SyncPipeline[?, ?]) = Pipelines.textReadings.flatMap(reading => member(reading).steps)
+
     Map(
       "JavaFrontend.parse" -> JavaFrontend.parse.steps, "JavaFrontend.normalize" -> JavaFrontend.normalize.steps,
       "JavaFrontend.local" -> JavaFrontend.local.steps, "JavaFrontend.inProgram" -> JavaFrontend.inProgram.steps, "JavaFrontend.resolving" -> JavaFrontend.resolving.steps,
@@ -67,7 +73,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "StateConversion.rewritten" -> AppLanguage.programmingLanguages.toVector.flatMap(StateConversion.rewritten(_).steps),
       "WritingSteps.module" -> Pipelines.textLanguages.flatMap(WritingSteps.module(_).steps),
       "MainEntry.starting" -> MainEntry.starting.steps,
-      "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps,
+      "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), Instant.EPOCH).steps,
       "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
       "ModuleConversion.converting" -> ModuleConversion.converting.steps,
       "ModuleConversion.merging" -> ModuleConversion.merging.steps)
@@ -81,7 +87,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps,
-    ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps
+    ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), Instant.EPOCH).steps
   )).flatten.distinctBy(_.id)
 
   /** The step a member of [[ProgrammingStateConverter]] defines for itself (readState's language check). */

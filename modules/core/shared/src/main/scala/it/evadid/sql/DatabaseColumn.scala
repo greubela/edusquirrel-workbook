@@ -75,6 +75,7 @@ enum MySqlType {
   def problem: Option[String] = {
     def within(label: String, value: Int, low: Int, high: Int) =
       Option.unless(value >= low && value <= high)(s"$label must be between $low and $high, not $value")
+
     this match {
       case Decimal(precision, scale) => within("DECIMAL precision", precision, 1, 65)
         .orElse(within("DECIMAL scale", scale, 0, math.min(30, precision)))
@@ -98,6 +99,7 @@ enum MySqlType {
     else Option.when(values.map(_.toLowerCase).distinct.size != values.size)(s"$label members must be distinct ignoring case")
 
   private def integer(name: String, unsigned: scala.Boolean) = if unsigned then s"$name UNSIGNED" else name
+
   private def fractional(name: String, precision: Int) = if precision == 0 then name else s"$name($precision)"
 }
 
@@ -148,10 +150,12 @@ object MySqlType {
 
   private def withArgumentsType(name: String, arguments: String, unsigned: scala.Boolean): Option[MySqlType] = {
     lazy val numbers = arguments.split(",", -1).toList.map(_.trim.toIntOption)
+
     def one(make: Int => MySqlType) = numbers match {
       case List(Some(value)) => Some(make(value))
       case _ => None
     }
+
     if integerTypes.contains(name) then numbers match {
       // A display width is ignored by MySQL 8, except TINYINT(1), which is how BOOLEAN reads back.
       case List(Some(1)) if name == "TINYINT" && !unsigned => Some(Boolean)

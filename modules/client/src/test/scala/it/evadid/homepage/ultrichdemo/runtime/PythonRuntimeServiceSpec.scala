@@ -12,8 +12,10 @@ import org.scalajs.dom
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import java.time.Instant
+import java.time.{Instant}
 import upickle.default.*
+import it.evadid.vm.simulation.python.ProgramLogEvent
+import scala.concurrent.Future
 
 /** The demo runs its tests through the workbook's `runPython` command on a worker of its own. */
 class PythonRuntimeServiceSpec extends EditorDomSuite {
@@ -25,11 +27,17 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
   private class FakeWorker(url: String) extends js.Object {
     private val message = Var(Option.empty[js.Function1[dom.MessageEvent, Unit]])
     private val error = Var(Option.empty[js.Function1[dom.ErrorEvent, Unit]])
+
     def onmessage: js.UndefOr[js.Function1[dom.MessageEvent, Unit]] = message.now().fold[js.UndefOr[js.Function1[dom.MessageEvent, Unit]]](js.undefined)(identity)
+
     def onmessage_=(handler: js.Function1[dom.MessageEvent, Unit]): Unit = message.set(Some(handler))
+
     def onerror: js.UndefOr[js.Function1[dom.ErrorEvent, Unit]] = error.now().fold[js.UndefOr[js.Function1[dom.ErrorEvent, Unit]]](js.undefined)(identity)
+
     def onerror_=(handler: js.Function1[dom.ErrorEvent, Unit]): Unit = error.set(Some(handler))
+
     def terminate(): Unit = terminated.set(true)
+
     def postMessage(encoded: String): Unit = {
       val request = read[Request](encoded)
       assertEquals(request.command.name, "worker.runPython")
@@ -38,7 +46,7 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
       val timestamps = ExecutionClientResponseTimestamps(now, now, now)
       val response = if failing.now() then ExecutionClientResponse.forError(timestamps, SerializedException("bad Python"),
         request.command, AdditionalLoggingOutput("before error", "traceback"))
-      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "output", "")), request.command)
+      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), ProgramLogEvent.printed(Instant.EPOCH, "output", "")), request.command)
       setTimeout(0) {
         message.now().get(js.Dynamic.literal(data = write(Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
       }
@@ -46,10 +54,12 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
   }
 
   /** Runs `body` with the fake as the page's worker; the service's worker is terminated afterwards. */
-  private def withWorker[A](failure: Boolean)(body: => scala.concurrent.Future[A]): scala.concurrent.Future[A] = {
+  private def withWorker[A](failure: Boolean)(body: => Future[A]): Future[A] = {
     val global = js.Dynamic.global.globalThis
     val previous = global.selectDynamic("Worker")
-    failing.set(failure); terminated.set(false); sent.set(None)
+    failing.set(failure);
+    terminated.set(false);
+    sent.set(None)
     val script = dom.document.createElement("script")
     script.setAttribute("data-eva-client", "")
     script.setAttribute("src", "https://example.test/artifacts/newest/client.js")

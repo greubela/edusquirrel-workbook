@@ -15,20 +15,25 @@ class ForwardedAddressSpec extends FunSuite {
     // Use the same indexed property format as deployment/server/docker-compose.yml.
     val config = TestPlayServerConfig("play.http.forwarded.version" -> "x-forwarded",
       "play.http.forwarded.trustedProxies.0" -> trusted)
-    BackendServer.createServer(config) { (action, _) =>
-      { case _ => action { request =>
+    BackendServer.createServer(config) { (action, _) => {
+      case _ => action { request =>
         Ok(request.connection.remoteAddress.getHostAddress)
-      }}
+      }
+    }
     }
   }
 
   /** One stateless echo server per trusted-proxy configuration, shared by the suite. */
   private val servers = new Fixture[Map[String, Server]]("forwarding servers") {
     private var running = Map.empty[String, Server]
+
     def apply(): Map[String, Server] = running
+
     override def beforeAll(): Unit = running = trustedProxies.map(trusted => trusted -> echoServer(trusted)).toMap
+
     override def afterAll(): Unit = running.values.foreach(_.stop())
   }
+
   override def munitFixtures: Seq[AnyFixture[?]] = List(servers)
 
   private def observedAddress(trusted: String, forwarded: String): String = {

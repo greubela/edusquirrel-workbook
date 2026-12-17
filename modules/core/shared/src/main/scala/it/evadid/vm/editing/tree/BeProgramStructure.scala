@@ -92,6 +92,7 @@ object BeProgramStructure {
       case variable: BeDefineVariable => Seq(variable)
       case other => BeProgramEditing.children(other).flatMap((_, child) => assigned(child))
     }
+
     val globals = mainBody(program).flatMap(assigned)
     val local = focus match {
       case BeFocus.Main => Nil

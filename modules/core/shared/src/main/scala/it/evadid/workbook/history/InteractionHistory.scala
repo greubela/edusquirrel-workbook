@@ -13,31 +13,36 @@ import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*
+import scala.util.Try
 
 /** Canonical interaction history: all saved state and feedback live in timestamped events. The format derives the
   * references feedback events use for answers.
   */
 case class InteractionHistory[F <: InteractionFormat](
-  format: F,
-  events: InteractionEvents[F]
+    format: F,
+    events: InteractionEvents[F]
 ) {
   type Format = F
   type InteractionStateType = InteractionFormat.State[F]
   type GradingInfoType = InteractionFormat.Grading[F]
   type ScaffoldingInfoType = InteractionFormat.Scaffolding[F]
+
   /** The reference feedback uses for `state`. */
   def referenceOf(state: InteractionFormat.State[F]): StateReference = InteractionFormat.referenceOf(format, state)
 
   /** Answers written by the version deployed for the GdP course, by the reference its feedback uses for them. */
   private lazy val gdpDeployedAnswers: Map[StateReference, AnswerEvent[F]] =
     answerEvents.flatMap { case event: AnswerChangedEvent[F] => event.gdpDeployedReference.map(_ -> event); case _ => None }.toMap
+
   /** The answer `reference` names: a deployed answer's current reference, else itself. */
   private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(stateOf)
+
   /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
     * method a run started at ([[GdpDeployedData.annotation]]).
     */
   private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
     deployedPrograms.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
+
   /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
   private lazy val deployedPrograms: Map[StateReference, AnswerEvent[F]] =
     answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => stateOf(event) -> event).toMap
@@ -93,18 +98,22 @@ case class InteractionHistory[F <: InteractionFormat](
   }
 
   /** Whether the learner answered: the latest answer is not the interaction's default. */
-  def interacted: Boolean = latestAnswer.exists(_.updateImportance != it.evadid.workbook.sync.UpdateImportance.DEFAULT)
+  def interacted: Boolean = latestAnswer.exists(_.updateImportance != UpdateImportance.DEFAULT)
 
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
+
   def size: Int = events.values.size
 
   def addEvent(event: InteractionEvent[F]): InteractionHistory[F] =
     copy(events = events.updated(event))
+
   def addState(state: InteractionState[InteractionFormat.State[F]]): InteractionHistory[F] =
     if answerEvents.exists(event => event.newState == state.value && event.timestamp == state.timestamp && event.updateImportance == state.updateImportance) then this
     else addEvent(AnswerChangedEvent(state.value, state.timestamp, state.updateImportance))
+
   def addStates(states: Iterable[InteractionState[InteractionFormat.State[F]]]): InteractionHistory[F] =
     states.foldLeft(this)(_.addState(_))
+
   def addGrading(result: GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] = result.gradingStatus match {
     case GradingStatus.NotRequested | GradingStatus.NotFinished => this
     case _ =>
@@ -115,14 +124,18 @@ case class InteractionHistory[F <: InteractionFormat](
       } then this
       else addEvent(GradingCompletedEvent(record))
   }
+
   /** Records that `grader` started grading `state`. */
   def addGradingStart(state: InteractionFormat.State[F],
       grader: WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]], timestamp: Instant): InteractionHistory[F] =
     addEvent(GradingStartedEvent(referenceOf(state), timestamp, grader.reference))
+
   def addGrading(result: GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] =
     result.graderResultMap.values.foldLeft(this)(_.addGrading(_))
+
   def addGradings(results: Iterable[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addGrading(_))
+
   def addScaffolding(result: ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]): InteractionHistory[F] = {
     val record = result.record(referenceOf(result.forState))
     result.scaffoldingStatus match {
@@ -139,9 +152,11 @@ case class InteractionHistory[F <: InteractionFormat](
       case _ => addEvent(ScaffoldingCompletedEvent(record))
     }
   }
+
   /** Records that an annotation of `format` was requested for `state`. */
   def addAnnotationRequest(state: InteractionFormat.State[F], format: AnnotationFormat[?, ?], timestamp: Instant): InteractionHistory[F] =
     addEvent(AnnotationRequestedEvent(referenceOf(state), timestamp, format))
+
   /** Records a generated annotation; an equal record is recorded once. */
   def addAnnotation(record: AnnotationRecord[?]): InteractionHistory[F] =
     if annotationEvents.exists {
@@ -171,7 +186,8 @@ case class InteractionHistory[F <: InteractionFormat](
     val completed = generated.collect { case (_, answer, record) if record.status == AnnotationStatus.Completed => (answer, record) }
       .groupMap((answer, record) => (answer, record.format))(_._2)
     val superseded = generated.collect { case (event, answer, record) if record.status != AnnotationStatus.Completed &&
-      completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F] }
+      completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F]
+    }
     val removed = superseded.toSet
     val kept = if obsolete.isEmpty && removed.isEmpty then events else events.selecting {
       case answer: AnswerEvent[F] => !obsolete(answer)
@@ -300,8 +316,8 @@ object InteractionHistory {
     */
   def latestWrittenAnswer(history: ujson.Value): Option[ujson.Value] = {
     import it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter
-    scala.util.Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
-      EventMetadata.order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
+    Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
+        EventMetadata.order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
       .map(_("newState"))).toOption.flatten
   }
 

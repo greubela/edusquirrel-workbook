@@ -13,15 +13,16 @@ object SyncReporter {
   enum Status {
     case Disabled, Unsynced, Partial, Synced
   }
+
   final case class Report(status: Status, confirmed: Int, total: Int)
 
   def summarize[A](report: InteractionSyncReport[A]): Report = {
     val total = report.allSyncDestinations.size
     val confirmed = report.destinationsWithSufficientWrites.intersect(report.allSyncDestinations).size
     val status = if total == 0 then Status.Disabled
-      else if confirmed == 0 then Status.Unsynced
-      else if confirmed == total then Status.Synced
-      else Status.Partial
+    else if confirmed == 0 then Status.Unsynced
+    else if confirmed == total then Status.Synced
+    else Status.Partial
     Report(status, confirmed, total)
   }
 }

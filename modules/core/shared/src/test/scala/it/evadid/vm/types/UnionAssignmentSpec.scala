@@ -1,5 +1,6 @@
 package it.evadid.vm.types
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType.{AnyType, BeUnionAllowedTypes, ClassType}
 import munit.FunSuite
@@ -28,8 +29,8 @@ class UnionAssignmentSpec extends FunSuite {
     assertEquals(box.canTakeValuesFrom(BeDataType.Int), AssigningNotPossible())
     assertEquals(BeDataType.Int.canTakeValuesFrom(box), AssigningNotPossible())
     assertEquals(BeDataType.Numeric.canTakeValuesFrom(AnyType), AssigningPossibleWithImplicitCast(BeDataType.Numeric))
-    assertEquals(box.formatTypeForDisplay.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.Python), "Box")
-    assertEquals(box.formatValueForDisplay("b").getInLanguage(it.evadid.core.datastructures.language.AppLanguage.Python), "b")
+    assertEquals(box.formatTypeForDisplay.getInLanguage(AppLanguage.Python), "Box")
+    assertEquals(box.formatValueForDisplay("b").getInLanguage(AppLanguage.Python), "b")
     assert(!box.isValidLiteral("b"))
   }
 
@@ -38,7 +39,7 @@ class UnionAssignmentSpec extends FunSuite {
     intercept[Exception](read[BeDataType.BeUnionType](write[BeDataType](BeDataType.Int)))
     intercept[Exception](read[BeDataType]("[1]"))
     assertEquals(read[BeDataType](write[BeDataType](box)), box)
-    assertEquals(AnyType.formatValueForDisplay("x").getInLanguage(it.evadid.core.datastructures.language.AppLanguage.Java), "x")
+    assertEquals(AnyType.formatValueForDisplay("x").getInLanguage(AppLanguage.Java), "x")
     assert(!AnyType.isValidLiteral("x"))
   }
 }

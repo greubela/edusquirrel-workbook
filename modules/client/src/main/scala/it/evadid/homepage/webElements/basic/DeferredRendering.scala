@@ -20,13 +20,14 @@ import scala.util.{Success, Try}
   */
 final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], delay: FiniteDuration = DeferredRendering.defaultDelay)(
     using ExecutionContext) {
+
   import DeferredRendering.*
 
   private val settled: Signal[S] = source.composeChanges(_.debounce(delay.toMillis.toInt))
 
   private val prepared: Signal[Option[Prepared[S, R]]] =
     settled.flatMapSwitch(state => EventStream.fromFuture(afterPaint().flatMap(_ => Future.delegate(prepare(state)))
-      .transform(result => Success(Prepared(state, result)))))
+        .transform(result => Success(Prepared(state, result)))))
       .toWeakSignal
 
   /** Only a new result updates the view; an equal result of a newer state keeps the existing drawing. */
@@ -79,7 +80,9 @@ object DeferredRendering {
   /** Completes after the next paint, so a status set before is visible during the preparation. */
   private def afterPaint(): Future[Unit] = {
     val painted = Promise[Unit]()
+
     def next(): Unit = js.timers.setTimeout(0)(painted.trySuccess(()))
+
     if js.typeOf(js.Dynamic.global.requestAnimationFrame) == "function" then dom.window.requestAnimationFrame(_ => next())
     else next()
     painted.future

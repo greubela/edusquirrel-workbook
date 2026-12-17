@@ -17,9 +17,9 @@ import it.evadid.workbook.sync.UpdateImportance.MAJOR
 object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
 
   /**
-   * Creates the slideshow DOM with localized navigation buttons and a reactive current-panel view.
-   * When navigation succeeds, the method updates the bound interaction state through the model-level transition recorder instead of constructing event data directly.
-   */
+    * Creates the slideshow DOM with localized navigation buttons and a reactive current-panel view.
+    * When navigation succeeds, the method updates the bound interaction state through the model-level transition recorder instead of constructing event data directly.
+    */
   override protected def createRendering(fullInfo: FullInfo, workbookElement: Slideshow): AtomarLineRendering = {
     val stateVar = fullInfo.interactions.boundVar(workbookElement, MAJOR)
     val totalSlides = workbookElement.panelSize
@@ -67,7 +67,7 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
           stateVar.update(_.recordTransitionByIndex(0, 0))
       },
       div(
-        cls := "slide-deck-content slide-deck-image" ,
+        cls := "slide-deck-content slide-deck-image",
         child <-- currentIndex.map(curIndex => createSlideshowPanelDom(fullInfo, workbookElement, curIndex))
       ),
       navigation()
@@ -79,10 +79,10 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
 
 
   /**
-   * Converts a core slideshow panel into the corresponding slide-deck DOM subtree.
-   * Navigation is placed directly under the slide image. Unsupported panel implementations
-   * receive an explicit fallback element so newly added panel types fail visibly instead of silently disappearing.
-   */
+    * Converts a core slideshow panel into the corresponding slide-deck DOM subtree.
+    * Navigation is placed directly under the slide image. Unsupported panel implementations
+    * receive an explicit fallback element so newly added panel types fail visibly instead of silently disappearing.
+    */
   def createSlideshowPanelDom(fullInfo: FullInfo, workbookElement: Slideshow, index: Int): Element = {
 
     val panelOp: Option[AtomarLineRendering] = workbookElement.getPanel(index).map(HtmlRenderFactory.renderWorkbookElement(fullInfo, _)).map(_.rendering)

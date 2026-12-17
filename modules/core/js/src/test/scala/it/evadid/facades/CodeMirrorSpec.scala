@@ -3,7 +3,7 @@ package it.evadid.facades
 import it.evadid.facades.CodeMirror.EditorConfig
 import it.evadid.facades.internal.CodeMirrorRuntime
 import org.scalajs.dom
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
@@ -43,7 +43,7 @@ class CodeMirrorSpec extends CodeMirrorSuite {
   test("libraries that arrive after the import timed out are still published") {
     restoringGlobals("EduSquirrelCodeMirrorLibraries") {
       js.special.delete(globals, "EduSquirrelCodeMirrorLibraries")
-      val module = scala.concurrent.Promise[js.Object]()
+      val module = Promise[js.Object]()
       CodeMirror.loadModules(module.future, timeoutMillis = 1).failed.flatMap { _ =>
         assert(!CodeMirror.Api.available, "nothing is published before the import completes")
         CodeMirrorSuite.loaded().flatMap { libraries =>
@@ -75,7 +75,10 @@ class CodeMirrorSpec extends CodeMirrorSuite {
 
   test("background work runs after the current task and reports its outcome") {
     val order = js.Array[String]()
-    val done = CodeMirror.inBackground { order.push("background"); 42 }
+    val done = CodeMirror.inBackground {
+      order.push("background");
+      42
+    }
     order.push("caller")
     val failed = CodeMirror.inBackground[Int](throw IllegalStateException("parse failed"))
     done.zip(failed.failed).map { (value, error) =>

@@ -7,7 +7,8 @@ import upickle.default.*
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 
 import java.security.SecureRandom
-import java.time.Instant
+import java.time.{Duration, Instant}
+import java.util.UUID
 
 object User {
 
@@ -37,7 +38,7 @@ object User {
       val tokenStr = bytes.iterator.flatMap { byte =>
         Iterator(hexDigits.charAt((byte & 0xff) >>> 4), hexDigits.charAt(byte & 0x0f))
       }.mkString
-      val expiresAt = Instant.now().plus(java.time.Duration.ofMinutes(30))
+      val expiresAt = Instant.now().plus(Duration.ofMinutes(30))
       SingleAccessToken(tokenStr, expiresAt)
     }
 
@@ -78,7 +79,7 @@ object User {
   def createAnonymous(): User = createNewUser("Anonymous", "anonymous@evadid.it")
 
   def createNewUser(name: String, mail: String): User = {
-    val id = java.util.UUID.randomUUID().toString
+    val id = UUID.randomUUID().toString
     val user: User = User(cleanUserName(name), id, mail)
     user
   }

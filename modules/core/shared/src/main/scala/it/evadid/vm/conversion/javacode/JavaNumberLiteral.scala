@@ -1,18 +1,21 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.types.NumericLiteral
+import scala.util.Try
+
 /** Java spellings become ordinary decimal literals before binding; declared variable widths stay in the syntax. */
 private[javacode] object JavaNumberLiteral {
-  def read(source: String): Either[String, (JavaLiteralKind, String)] = scala.util.Try {
+  def read(source: String): Either[String, (JavaLiteralKind, String)] = Try {
     val plain = source.replace("_", "")
     val radix = if plain.startsWith("0x") || plain.startsWith("0X") then 16
-      else if plain.startsWith("0b") || plain.startsWith("0B") then 2 else 10
+    else if plain.startsWith("0b") || plain.startsWith("0B") then 2 else 10
     val suffix = if radix != 10 then plain.lastOption.filter("lL".contains(_)) else plain.lastOption.filter("lLfFdD".contains(_))
     val raw = if suffix.nonEmpty then plain.dropRight(1) else plain
     val decimal = radix == 10 && (raw.exists(".eE".contains(_)) || suffix.exists("fFdD".contains(_)))
     if decimal then {
       val value = if suffix.exists("fF".contains(_)) then raw.toFloat.toDouble else raw.toDouble
       require(value.isFinite, "The number must be finite.")
-      JavaLiteralKind.Decimal -> it.evadid.vm.types.NumericLiteral.decimalText(value)
+      JavaLiteralKind.Decimal -> NumericLiteral.decimalText(value)
     } else {
       val base = if radix == 10 && raw.length > 1 && raw.startsWith("0") then 8 else radix
       val digits = if radix != 10 then raw.drop(2) else raw

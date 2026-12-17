@@ -38,6 +38,7 @@ private[conversion] enum PythonParameterKind {
 private[conversion] final case class PythonParameter[P](origin: Origin, name: String, typeHint: Option[PythonTypeHint], default: Option[PythonExpression[P]],
     kind: PythonParameterKind = PythonParameterKind.Plain) extends PythonAstElement[P] {
   override def children: Seq[GenericAstElement] = default.toSeq
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
 }
 
@@ -112,8 +113,9 @@ private[conversion] final case class PythonUnparsable[P](origin: Origin, reason:
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
   */
 private[conversion] final case class PythonUnsupportedStatement(origin: Origin, reason: String, original: PythonStatement[Phase.Normalized])
-    extends PythonStatement[Phase.Adjusted] with UnsupportedAstElement {
+  extends PythonStatement[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
+
   override def asDefinition: Option[StructureDefinition] = original.asDefinition
 }
 
@@ -184,7 +186,7 @@ private[conversion] final case class PythonGlobal[P](origin: Origin, names: Vect
 
 /** `import turtle`, `import os.path`, `import numpy as np` (`alias`); `import a, b` lists the further modules in `others`. */
 private[conversion] final case class PythonImport[P](origin: Origin, module: String, alias: Option[String] = None, others: Vector[(String, Option[String])] = Vector.empty)
-    extends PythonStatement[P] {
+  extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -207,12 +209,12 @@ private[conversion] final case class PythonReturn[P](origin: Origin, value: Opti
 
 /** `if … elif … else …`: an `elif` is an else block holding just the nested `if`, whose span starts at `elif`. */
 private[conversion] final case class PythonIf[P](origin: Origin, condition: PythonExpression[P], thenBlock: PythonBlock[P], elseBlock: Option[PythonBlock[P]])
-    extends PythonStatement[P] {
+  extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, thenBlock) ++ elseBlock
 }
 
 private[conversion] final case class PythonWhile[P](origin: Origin, condition: PythonExpression[P], body: PythonBlock[P], elseBlock: Option[PythonBlock[P]])
-    extends PythonStatement[P] {
+  extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, body) ++ elseBlock
 }
 
@@ -234,6 +236,7 @@ private[conversion] final case class PythonTry[P <: UpToNormalized](origin: Orig
 private[conversion] final case class PythonFunctionDef[P](origin: Origin, name: String, parameters: Vector[PythonParameter[P]], returnType: Option[PythonTypeHint],
     body: PythonBlock[P], isAsync: Boolean, decorators: Vector[String], signature: SourceSpan) extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = parameters :+ body
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
 }
 
@@ -241,7 +244,9 @@ private[conversion] final case class PythonFunctionDef[P](origin: Origin, name: 
 private[conversion] final case class PythonClassDef[P](origin: Origin, name: String, bases: Vector[PythonExpression[P]], body: PythonBlock[P], isAsync: Boolean,
     decorators: Vector[String] = Vector.empty) extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = bases :+ body
+
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
+
   def members: Vector[PythonStatement[P]] = body.statements
 }
 
@@ -249,8 +254,9 @@ private[conversion] final case class PythonClassDef[P](origin: Origin, name: Str
   * expression as written: a name, a dotted name (`self.size`), a subscript (`items[0]`), a tuple (`a, b`), …
   */
 private[conversion] final case class PythonAssignment[P](origin: Origin, target: PythonExpression[P], typeHint: Option[PythonTypeHint], value: Option[PythonExpression[P]])
-    extends PythonStatement[P] {
+  extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = target +: value.toSeq
+
   override def asDefinition: Option[StructureDefinition] = target match {
     case PythonName(_, name) => Some(StructureDefinition(StructureType.Variable, name))
     case _ => None
@@ -276,7 +282,7 @@ private[conversion] sealed trait PythonExpression[P] extends PythonAstElement[P]
   * leaf.
   */
 private[conversion] final case class PythonUnsupportedExpression(origin: Origin, reason: String, original: PythonExpression[Phase.Normalized])
-    extends PythonExpression[Phase.Adjusted] with UnsupportedAstElement {
+  extends PythonExpression[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -326,7 +332,7 @@ private[conversion] final case class PythonSet[P](origin: Origin, items: Vector[
 
 /** `{key: value}` or `{}`; mappings unpacked into it (`**defaults`, each a [[PythonStarred]]) are `unpacked`. */
 private[conversion] final case class PythonDict[P](origin: Origin, entries: Vector[(PythonExpression[P], PythonExpression[P])], unpacked: Vector[PythonExpression[P]] = Vector.empty)
-    extends PythonExpression[P] {
+  extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = entries.flatMap((key, value) => Seq(key, value)) ++ unpacked
 }
 
@@ -388,7 +394,7 @@ private[conversion] object PythonBinaryOperator {
 }
 
 private[conversion] final case class PythonBinary[P](origin: Origin, left: PythonExpression[P], operator: PythonBinaryOperator, right: PythonExpression[P])
-    extends PythonExpression[P] {
+  extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = Seq(left, right)
 }
 
@@ -421,7 +427,7 @@ private[conversion] final case class PythonStarred[P <: UpToNormalized](origin: 
 
 /** `whenTrue if condition else whenFalse` */
 private[conversion] final case class PythonConditional[P <: UpToNormalized](origin: Origin, condition: PythonExpression[P], whenTrue: PythonExpression[P], whenFalse: PythonExpression[P])
-    extends PythonExpression[P] {
+  extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = Seq(whenTrue, condition, whenFalse)
 }
 
@@ -459,7 +465,7 @@ private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Or
   * has no step (a part of a list, `BeIntrinsic.ListSlice`).
   */
 private[conversion] final case class PythonSlice[P](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
-    extends PythonExpression[P] {
+  extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = lower.toSeq ++ upper ++ step
 }
 

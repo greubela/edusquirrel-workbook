@@ -9,11 +9,11 @@ import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache}
 import it.evadid.core.datastructures.matrix.{Matrix, MatrixDimension}
 import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ProgramState(cache: ScenarioCache, spriteMap: State[EvaSpriteMap], floorMap: State[EvaFloorMap], config: Eva2Config, graphicConfig: Eva2GraphicConfig) {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def setScenario(sid: SpriteMapResourceIdentifier, sm: EvaSpriteMap, fm: EvaFloorMap): Unit = {
 

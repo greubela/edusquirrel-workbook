@@ -13,6 +13,7 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.timers.{SetTimeoutHandle, clearTimeout, setTimeout}
 import scala.util.{Failure, Success, Try}
+import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
 /** A reusable ExecutionClient backed by a dedicated browser worker. The client creates its transport and hands it
   * its handlers at that moment, so no message can arrive before the client is ready to receive it. The worker answers
@@ -22,10 +23,13 @@ import scala.util.{Failure, Success, Try}
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
     supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
   require(timeoutMilliseconds > 0 && timeoutMilliseconds.isFinite, "Worker timeout must be positive and finite")
+
   private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse], timer: SetTimeoutHandle,
       progress: ExecutionProgress)
+
   /** Request numbering, in-flight requests and the reason the client stopped, changed only as one value. */
   private case class Requests(nextId: Long = 0, pending: Map[String, Pending] = Map.empty, stopped: Option[Throwable] = None)
+
   private val requests = State(Requests())
   private val transport = connect(receive, stop)
 
@@ -42,7 +46,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         val promise = Promise[ExecutionClientResponse]()
         // A worker that runs past the limit is terminated, which also stops a program that never ends.
         val timer = setTimeout(timeoutMilliseconds) {
-          stop(ExecutionTimedOut(command.name, scala.concurrent.duration.FiniteDuration(timeoutMilliseconds.toLong, scala.concurrent.duration.MILLISECONDS)))
+          stop(ExecutionTimedOut(command.name, FiniteDuration(timeoutMilliseconds.toLong, MILLISECONDS)))
         }
         requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
         Try(transport.postMessage(JsonText.write(Request(id, command)))).failed.foreach(stop)
@@ -64,7 +68,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         requests.now().pending.get(reply.requestId).foreach { request =>
           finish(reply.requestId,
             if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
-               (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
+              (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
               Failure(SerializedException("Worker response does not match the requested command"))
             else Success(reply.response))
         }
@@ -101,6 +105,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
 object WebWorkerExecutionClient {
   trait Transport {
     def postMessage(message: String): Unit
+
     def terminate(): Unit
   }
 
@@ -119,6 +124,7 @@ object WebWorkerExecutionClient {
     worker.asInstanceOf[js.Dynamic].onmessageerror = ((_: dom.MessageEvent) => onFailure(SerializedException("Worker message could not be decoded"))): js.Function1[dom.MessageEvent, Unit]
 
     override def postMessage(message: String): Unit = worker.postMessage(message)
+
     override def terminate(): Unit = worker.terminate()
   }
 }

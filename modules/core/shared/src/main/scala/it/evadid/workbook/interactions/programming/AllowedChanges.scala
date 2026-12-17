@@ -7,19 +7,20 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** Which parts of an exercise's starting program students may change. New functions are always allowed. Editors block
   * changes to the locked parts and [[ProtectedFunctionsGrader]] checks them; neither rewrites an answer.
   */
 enum AllowedChanges derives ReadWriter {
   /** Everything may change. */
-  @upickle.implicits.key("Everything") case Everything
+  @key("Everything") case Everything
   /** Only these functions of the starting program may change; its other functions, `main` included, are locked. */
-  @upickle.implicits.key("WhitelistedMethods") case WhitelistedMethods(methods: Set[BeCallableReference])
+  @key("WhitelistedMethods") case WhitelistedMethods(methods: Set[BeCallableReference])
   /** All functions may change except these, e.g. `main`. */
-  @upickle.implicits.key("BlacklistedMethods") case BlacklistedMethods(methods: Set[BeCallableReference])
+  @key("BlacklistedMethods") case BlacklistedMethods(methods: Set[BeCallableReference])
   /** The program's own code may change, free code included; what its dependencies define is locked. */
-  @upickle.implicits.key("NonModuleMethods") case NonModuleMethods
+  @key("NonModuleMethods") case NonModuleMethods
 
   /** The functions of `program` that may not change, in program order; dependencies are not part of a program. */
   def lockedIn(program: BeExpression): Seq[BeDefineFunction] = this match {

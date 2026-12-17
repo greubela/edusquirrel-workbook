@@ -12,13 +12,16 @@ import it.evadid.workbook.interactions.plot.PlotAxis
 /** Partial adaptation of the original grid-automaton PDF. The classic PDF remains available. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
   override val workbookId = "workbookEvacuation"
+
   private def doorPlot(id: String, title: String): CoordinatePlotInteraction = CoordinatePlotInteraction(id,
     LanguageMapContentId(s"digitalWorkbooks/$title"), LanguageMapContentId("digitalWorkbooks/evacuationDoorWidth"),
     LanguageMapContentId("digitalWorkbooks/evacuationDoorTime"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10))
+
   private def relationship(id: String, prompt: String): WorkbookContentChoiceInteraction = contentChoice(id,
     LanguageMapContentId(s"digitalWorkbooks/$prompt"),
     List("Linear", "Quadratic", "Exponential", "Inverse", "Direct", "Other")
       .map(kind => LanguageMapContentId(s"digitalWorkbooks/plotRelationship$kind")))
+
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/evacuationWorkbookTitle", List(
     section("evacuation-introduction", "digitalWorkbooks/evacuationIntroduction", List(
       container("digitalWorkbooks/evacuationIntroduction", List(
@@ -78,8 +81,10 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
         contentDisplay("digitalWorkbooks/evacuationStumbleTask"), createTextInput("evacuation-stumble-analysis")))))
   ), User.AndreGreubel)
 }
+
 object CreateEvacuationWorkbook {
   // Authored comparison layouts drawn with EVA2's default sprites: source PDF sports-hall geometry is not yet reproduced.
+
   /** A walled room; `open` cells of the border are floor instead of wall. */
   private def room(cols: Int, rows: Int, exits: Set[(Int, Int)], walls: Set[(Int, Int)], people: Set[(Int, Int)],
       open: Set[(Int, Int)] = Set.empty): EvacuationFloorPlan =
@@ -87,7 +92,7 @@ object CreateEvacuationWorkbook {
       if (exits((x, y))) 'E'
       else if (people((x, y))) 'P'
       else if ((x == 0 || x == cols - 1 || y == 0 || y == rows - 1) && !open((x, y)) || walls((x, y))) '#'
-      else '.').mkString)*)
+      else '.').mkString) *)
 
   // Narrow corridor: deterministic one-person-wide bottleneck, not a reconstruction of the PDF sports hall.
   val corridor = room(7, 3, Set((6, 1)), Set.empty, Set((0, 1), (1, 1), (2, 1), (3, 1)), open = Set((0, 1)))

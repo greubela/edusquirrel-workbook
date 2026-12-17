@@ -33,7 +33,9 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
       BeIntrinsic.PrintErr -> ("print_to_err", Seq("System", "err", "println")),
       BeIntrinsic.PrintInline -> ("print_inline", Seq("System", "out", "print")),
       BeIntrinsic.PrintInlineErr -> ("print_inline_to_err", Seq("System", "err", "print")))
-    SystemFunctionality.outputs.map(output => names(output.intrinsic) match { case (shared, java) => Spelled(output, shared, java) })
+    SystemFunctionality.outputs.map(output => names(output.intrinsic) match {
+      case (shared, java) => Spelled(output, shared, java)
+    })
   }
 
   private val byIntrinsic: Map[BeIntrinsic, Spelled] = spelled.map(output => output.output.intrinsic -> output).toMap

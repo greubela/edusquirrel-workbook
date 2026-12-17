@@ -44,8 +44,11 @@ private[conversion] object PythonLayout {
     (0 until tokens.size).filter(lines.startsLine).foldLeft(Option(Indents(Map.empty, Nil, 0))) { (state, index) =>
       state.flatMap { current =>
         val column = tokens.column(index, PythonSourceText.tabWidth)
+
         def of(token: Int) = current.lines(lines.startOf(token))
+
         def at(indent: => Int) = if editable(index) then indent else column
+
         open(index) match {
           case opener :: _ => Some(current.copy(lines = current.lines.updated(index,
             at(of(opener) + (if tokens.matching.get(index).contains(opener) then 0 else style.continuation)))))
@@ -72,11 +75,15 @@ private[conversion] object PythonLayout {
 
   private def facts(tokens: Tokens, module: PythonModule[Phase.Parsed]): Facts = {
     def symbols(from: Int, to: Int, spelled: String*): Seq[Int] =
-      (tokens.at(from) until tokens.at(to)).filter(index => tokens(index).kind == TokenKind.Symbol && (spelled.isEmpty || tokens.is(index, spelled*)))
+      (tokens.at(from) until tokens.at(to)).filter(index => tokens(index).kind == TokenKind.Symbol && (spelled.isEmpty || tokens.is(index, spelled *)))
+
     def between(parts: Seq[ParsedAstElement], spelled: String*): Seq[Int] =
-      parts.sliding(2).toSeq.flatMap { case Seq(left, right) => symbols(left.span.end, right.span.start, spelled*); case _ => Nil }
+      parts.sliding(2).toSeq.flatMap { case Seq(left, right) => symbols(left.span.end, right.span.start, spelled *); case _ => Nil }
+
     def first(span: SourceSpan): Int = tokens.at(span.start)
+
     def defaultSign(node: PythonParameter[?]) = node.default.toSeq.flatMap(value => symbols(node.span.start, value.span.start, "="))
+
     val nodes = module.subtree.toVector
     val spaced = nodes.flatMap {
       case node: PythonBinary[?] => symbols(node.left.span.end, node.right.span.start)
@@ -105,9 +112,13 @@ private[conversion] object PythonLayout {
   /** The whitespace within a line before token `index`. */
   private def spacing(tokens: Tokens, facts: Facts, index: Int): String = {
     val before = index - 1
+
     def value(token: Int) = tokens(token).kind == TokenKind.Word || tokens(token).kind == TokenKind.Number || tokens(token).kind == TokenKind.Literal
+
     def keyword(token: Int) = tokens(token).kind == TokenKind.Word && keywords(tokens.text(token))
+
     def name(token: Int) = tokens(token).kind == TokenKind.Word && !keywords(tokens.text(token))
+
     val laidOut =
       if tokens(index).kind == TokenKind.Comment then " " * style.inlineCommentGap
       else if tokens(index).kind == TokenKind.Continuation then " "
@@ -119,10 +130,10 @@ private[conversion] object PythonLayout {
       else if tokens(before).kind == TokenKind.Open || tokens(index).kind == TokenKind.Close then ""
       else if facts.tightAfter(before) || tokens.is(before, ".") then ""
       else if tokens.is(index, ".") then (if name(before) || tokens(before).kind == TokenKind.Close || tokens(before).kind == TokenKind.Literal then ""
-        else kept(tokens, index))
+      else kept(tokens, index))
       else if tokens.is(index, "(", "[") then
         (if keyword(before) then " " else if name(before) || tokens(before).kind == TokenKind.Close || tokens(before).kind == TokenKind.Literal then ""
-          else kept(tokens, index))
+        else kept(tokens, index))
       else if tokens.is(index, "{") then (if keyword(before) then " " else kept(tokens, index))
       else if tokens.is(before, ":") || tokens.is(index, ":") then
         (if facts.slices(before) || facts.slices(index) then kept(tokens, index) else if tokens.is(index, ":") then "" else " ")

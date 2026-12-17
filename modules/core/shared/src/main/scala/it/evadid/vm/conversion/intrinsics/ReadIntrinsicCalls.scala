@@ -38,7 +38,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
       case E.Member(E.Name("Math"), "PI") if language == Java && !defined("Math") => E.Call(Seq("pi"), Nil)
       case E.Member(E.Name("math"), "pi") if language == Python && !defined("math") => E.Call(Seq("pi"), Nil)
       case E.Name("pi") if language == Python && !defined("pi") => E.Call(Seq("pi"), Nil)
-      case call @ E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
+      case call@E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
         IntrinsicSpellings.meaning(language, path, arguments, defined).get
     }
   }

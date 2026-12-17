@@ -9,8 +9,11 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
   */
 trait ProgrammingLanguageTab[-C] extends HtmlTabElement[C] {
   def language: ProgrammingLanguage
+
   override def tabKey: String = language.name
+
   override def caption(context: C): Signal[String] = Val(ProgrammingLanguageTab.name(language))
+
   override def icon: UiIcon = ProgrammingLanguageTab.icon(language)
 }
 

@@ -5,6 +5,7 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 
 import java.time.Instant
+import upickle.implicits.serializeDefaults
 
 
 sealed trait AsyncDataState[F, S] {
@@ -20,13 +21,13 @@ sealed trait AsyncDataState[F, S] {
 
   def mapIfError[F2](func: F => F2): AsyncDataState[F2, S] = this.asInstanceOf[AsyncDataState[F2, S]]
 
- // def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] = this.asInstanceOf[AsyncDataState[F, S2]]
+  // def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] = this.asInstanceOf[AsyncDataState[F, S2]]
 
 }
 
 object AsyncDataState {
 
-  @upickle.implicits.serializeDefaults(true)
+  @serializeDefaults(true)
   case class AsyncDataLoading[F, S](startedAt: Instant = Instant.now()) extends AsyncDataState[F, S] {
     override val loadingSince: Option[Instant] = Some(startedAt)
     val isLoading: Boolean = true

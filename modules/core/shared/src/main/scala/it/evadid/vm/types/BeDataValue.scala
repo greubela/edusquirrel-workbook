@@ -3,15 +3,16 @@ package it.evadid.vm.types
 import scala.util.Try
 import it.evadid.vm.code.defining.BeDefineVariable
 import upickle.ReadWriter
+import upickle.implicits.key
 
-sealed trait BeDataValue derives ReadWriter{
+sealed trait BeDataValue derives ReadWriter {
 
   def currentType: BeDataType
-  
+
 }
 
 
-@upickle.implicits.key("BeDataValueUnit")
+@key("BeDataValueUnit")
 case class BeDataValueUnit() extends BeDataValue derives upickle.default.ReadWriter {
 
   val displayAsString: String = ""
@@ -19,19 +20,20 @@ case class BeDataValueUnit() extends BeDataValue derives upickle.default.ReadWri
   val currentType: BeDataType = BeDataType.Unit
 }
 
-@upickle.implicits.key("BeUseValueReference")
+@key("BeUseValueReference")
 case class BeUseValueReference(variable: BeDefineVariable) extends BeDataValue derives upickle.default.ReadWriter {
 
   override def currentType: BeDataType = variable.variableType
 
 }
 
-@upickle.implicits.key("BeDataValueLiteral")
+@key("BeDataValueLiteral")
 case class BeDataValueLiteral(literalString: String) extends BeDataValue derives upickle.default.ReadWriter {
   def displayAsString: String = literalString
 
   override val currentType: BeDataType = {
     val trimmed = literalString.trim
+
     def isNumericLiteral(str: String): Boolean =
       BeDataType.Numeric.isValidLiteral(str) || Try(BigDecimal(str)).isSuccess
 

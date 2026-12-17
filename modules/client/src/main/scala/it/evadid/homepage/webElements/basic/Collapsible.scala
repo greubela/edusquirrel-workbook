@@ -36,7 +36,7 @@ final class Collapsible(val expanded: Signal[Boolean], setExpanded: Boolean => U
 
   /** A titled section: [[header]] above [[body]]. */
   def section(title: Modifier[HtmlElement], content: Modifier[HtmlElement]*): HtmlElement =
-    div(cls := "collapsible", header(title), body(content*))
+    div(cls := "collapsible", header(title), body(content *))
 }
 
 object Collapsible {

@@ -8,21 +8,23 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import upickle.default.ReadWriter
 import upickle.default.*
+import upickle.implicits.key
+
 object LabeledNumberInteraction {
 
 
   /**
-   * Describes the kind of numeric value a [[LabeledNumberInteraction]] edits.
-   *
-   * The value is stored as text so renderers can preserve exact algebraic input
-   * such as "sin(3) + 4" while still offering numeric spinner controls.
-   */
+    * Describes the kind of numeric value a [[LabeledNumberInteraction]] edits.
+    *
+    * The value is stored as text so renderers can preserve exact algebraic input
+    * such as "sin(3) + 4" while still offering numeric spinner controls.
+    */
   enum NumberType derives ReadWriter {
-    @upickle.implicits.key("IntegerLike")
+    @key("IntegerLike")
     case IntegerLike
-    @upickle.implicits.key("FractionLike")
+    @key("FractionLike")
     case FractionLike
-    @upickle.implicits.key("AlgebraicLike")
+    @key("AlgebraicLike")
     case AlgebraicLike
   }
 
@@ -30,6 +32,7 @@ object LabeledNumberInteraction {
 
   val factory: SimpleWorkbookElementFactory[LabeledNumberInteraction] = new SimpleWorkbookElementFactory[LabeledNumberInteraction]() {
     override protected val constructorFieldOrder = List("elementId", "numberLabel", "numberType", "defaultNumber", "diff")
+
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: LabeledNumberInteraction): WorkbookElementSerializable = {
       baseElement
         .withElementAddedAs("numberLabel", infoElement.numberLabel)
@@ -50,12 +53,12 @@ object LabeledNumberInteraction {
 }
 
 case class LabeledNumberInteraction(
-                                     override val elementId: String,
-                                     numberLabel: LanguageMapContentId,
-                                     numberType: NumberType,
-                                     override val defaultValue: String = "0",
-                                     diff: BigDecimal = BigDecimal(1),
-                                   ) extends WorkbookInteractionElement[TextInteractionFormat.type] {
+    override val elementId: String,
+    numberLabel: LanguageMapContentId,
+    numberType: NumberType,
+    override val defaultValue: String = "0",
+    diff: BigDecimal = BigDecimal(1),
+) extends WorkbookInteractionElement[TextInteractionFormat.type] {
 
   override val associatedFactory = LabeledNumberInteraction.factory
 

@@ -9,8 +9,11 @@ import org.scalajs.dom
 class QrCodeEditorSpec extends UiDomSuite {
   private val requirements = QrCodeRequirements(minBytes = 3, maxBytes = Some(20), requiredVersion = Some(2),
     minimumErrorCorrection = QrErrorCorrection.Q, requiredMask = Some(3))
+
   private def selects(root: dom.Element) = all(root, "select")
+
   private def passed(root: dom.Element) = all(root, ".qr-requirement").map(_.classList.contains("is-passed"))
+
   private def caption(root: dom.Element) = one(root, ".qr-preview > p").textContent
 
   test("text, correction level, version and mask edits produce the saved symbol and update the requirement checklist") {

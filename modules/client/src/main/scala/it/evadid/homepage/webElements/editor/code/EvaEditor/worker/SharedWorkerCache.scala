@@ -9,7 +9,7 @@ import it.evadid.util.logging.derived.ConsoleLogger
   */
 object SharedWorkerCache {
   def apply[K, Req, Res](command: ExecutionCommandFactory[Req, Res], request: K => Req, worker: SharedWorker,
-      capacity: Int = 32): EvaDataCache[K, Res] =
+                            capacity: Int = 32): EvaDataCache[K, Res] =
     EvaDataCache(ConsoleLogger(s"SharedWorkerCache(${command.name})"), AsyncCacheFunction(key => worker.send(command, request(key))),
       capacity = Some(capacity))
 }

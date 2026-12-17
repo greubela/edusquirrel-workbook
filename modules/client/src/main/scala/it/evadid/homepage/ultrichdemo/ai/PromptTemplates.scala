@@ -10,13 +10,15 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.diagnosis.{Diagnosis, DiagnosisJson}
 import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer}
 import scala.util.control.NonFatal
+import scala.collection.mutable.ArrayBuffer
+import scala.util.matching.Regex
 
 /**
- * Prompt building + strict constraints for post-routing LLM usage.
- *
- * This module is pure (no network calls). A future LLM client can plug in by
- * taking `buildPrompt(...).prompt` and returning text.
- */
+  * Prompt building + strict constraints for post-routing LLM usage.
+  *
+  * This module is pure (no network calls). A future LLM client can plug in by
+  * taking `buildPrompt(...).prompt` and returning text.
+  */
 object PromptTemplates {
 
   private trait IssueModule {
@@ -133,23 +135,23 @@ object PromptTemplates {
   }
 
   final case class OutputConstraints(
-    maxWords: Int,
-    requireMentionedTestName: Boolean,
-    forbidCodeBlocks: Boolean,
-    forbidProvidingFullSolution: Boolean,
-    forbidMarkdown: Boolean,
-    forbidBackticks: Boolean,
-    forbidChitchat: Boolean,
-    minSteps: Int,
-    maxSteps: Int,
-    issueTypeHint: Option[DecisionLayer.IssueType] = None,
-    isGerman: Boolean = false
+      maxWords: Int,
+      requireMentionedTestName: Boolean,
+      forbidCodeBlocks: Boolean,
+      forbidProvidingFullSolution: Boolean,
+      forbidMarkdown: Boolean,
+      forbidBackticks: Boolean,
+      forbidChitchat: Boolean,
+      minSteps: Int,
+      maxSteps: Int,
+      issueTypeHint: Option[DecisionLayer.IssueType] = None,
+      isGerman: Boolean = false
   )
 
   final case class Prompt(
-    prompt: String,
-    constraints: OutputConstraints,
-    testNames: Seq[String]
+      prompt: String,
+      constraints: OutputConstraints,
+      testNames: Seq[String]
   )
 
   private def isGerman(lang: HumanLanguage): Boolean = lang == AppLanguage.German
@@ -169,12 +171,12 @@ object PromptTemplates {
 
   // Known third-party modules unavailable in Pyodide and their built-in alternatives.
   private val moduleAlternatives: Map[String, Option[String]] = Map(
-    "regex"    -> Some("re"),
-    "numpy"    -> None,
-    "pandas"   -> None,
+    "regex" -> Some("re"),
+    "numpy" -> None,
+    "pandas" -> None,
     "requests" -> None,
-    "scipy"    -> None,
-    "sklearn"  -> None,
+    "scipy" -> None,
+    "sklearn" -> None,
     "matplotlib" -> None
   )
 
@@ -200,10 +202,10 @@ object PromptTemplates {
     val paramsOpt = pythonFunctions(code).headOption.map(_.parameters.map(_.name)).filter(_.nonEmpty)
     paramsOpt.flatMap { params =>
       params.find { param =>
-        val returnRe = s"(?i)^return\\s+${scala.util.matching.Regex.quote(param)}\\s*$$".r
+        val returnRe = s"(?i)^return\\s+${Regex.quote(param)}\\s*$$".r
         val isReturned = lines.exists(l => returnRe.findFirstIn(l).nonEmpty)
         val isReassigned = lines.exists { l =>
-          val assignRe = s"^${scala.util.matching.Regex.quote(param)}\\s*[+\\-*/|&^]?=".r
+          val assignRe = s"^${Regex.quote(param)}\\s*[+\\-*/|&^]?=".r
           assignRe.findFirstIn(l).nonEmpty
         }
         isReturned && !isReassigned
@@ -216,10 +218,10 @@ object PromptTemplates {
     val lines = code.split("\n", -1).toSeq.map(_.trim).filter(_.nonEmpty)
     val rawLines = code.split("\n", -1).toSeq
 
-    def firstMatch(re: scala.util.matching.Regex): Option[String] =
+    def firstMatch(re: Regex): Option[String] =
       lines.collectFirst { case l if re.findFirstIn(l).nonEmpty => l }
 
-    val obs = scala.collection.mutable.ArrayBuffer.empty[String]
+    val obs = ArrayBuffer.empty[String]
 
     // Highest-priority: identity return — the student returns a parameter with NO transformation.
     // This means the core logic is entirely absent. Signal this prominently.
@@ -232,9 +234,9 @@ object PromptTemplates {
       rawLines.foreach { line =>
         if !line.startsWith(" ") && !line.startsWith("\t") then
           AssignCallPat.findFirstMatchIn(line).foreach { m =>
-            val varName  = m.group(1)
+            val varName = m.group(1)
             val funcName = m.group(2)
-            val arg      = m.group(3).toInt
+            val arg = m.group(3).toInt
             if arg <= 1 then
               obs += s"CRITICAL: `$varName = $funcName($arg)` — the argument $arg is almost certainly wrong (too small). The function will produce an empty or single-element result. The student probably forgot to use the intended (larger) argument."
           }
@@ -260,7 +262,7 @@ object PromptTemplates {
       if !hasDefInCode then {
         val topLevelListAssignCount = rawLines.count { line =>
           !line.startsWith(" ") && !line.startsWith("\t") &&
-          """\w+\s*=\s*\[""".r.findFirstIn(line).isDefined
+            """\w+\s*=\s*\[""".r.findFirstIn(line).isDefined
         }
         if topLevelListAssignCount >= 2 then
           obs += "CRITICAL: The code consists entirely of hardcoded list literals combined together — there is no loop or computation at all. The numeric values may happen to be correct, but the student must compute them dynamically instead of writing them out by hand."
@@ -278,21 +280,21 @@ object PromptTemplates {
   }
 
   /**
-   * Builds a strict prompt for the LLM.
-   *
-   * The LLM must be guided to: be short, refer to concrete failing tests,
-   * and provide actionable steps without giving a full solution.
-   */
+    * Builds a strict prompt for the LLM.
+    *
+    * The LLM must be guided to: be short, refer to concrete failing tests,
+    * and provide actionable steps without giving a full solution.
+    */
   def buildPrompt(
-    signals: BlockFeedbackSignals,
-    diagnosis: Diagnosis,
-    decision: DecisionLayer.Decision,
-    humanLanguage: HumanLanguage,
-    visibleTestNames: Seq[String],
-    exerciseText: String,
-    rawPython: String,
-    isScriptExercise: Boolean = false,
-    hiddenTestHints: Map[String, String] = Map.empty
+      signals: BlockFeedbackSignals,
+      diagnosis: Diagnosis,
+      decision: DecisionLayer.Decision,
+      humanLanguage: HumanLanguage,
+      visibleTestNames: Seq[String],
+      exerciseText: String,
+      rawPython: String,
+      isScriptExercise: Boolean = false,
+      hiddenTestHints: Map[String, String] = Map.empty
   ): Prompt = {
     val failedTests =
       signals.runtimeOutcome.tests
@@ -322,9 +324,9 @@ object PromptTemplates {
     )
 
     def adaptiveConstraints(
-      base: OutputConstraints,
-      lang: HumanLanguage,
-      issue: DecisionLayer.IssueType
+        base: OutputConstraints,
+        lang: HumanLanguage,
+        issue: DecisionLayer.IssueType
     ): OutputConstraints =
       val langBoost = if lang == AppLanguage.German then 10 else 0
       val issueBoost = issue match
@@ -423,14 +425,14 @@ object PromptTemplates {
     val scriptNoteDE =
       if isScript then
         "\nWICHTIG: Der eingereichte Code enthält keine Funktion (kein def) — es ist ein Skript. " +
-        "Verwende NIEMALS das Wort \u201eFunktion\u201c oder \u201edeine Funktion\u201c. " +
-        "Sprich stattdessen vom \u201eCode\u201c oder \u201eSkript\u201c.\n"
+          "Verwende NIEMALS das Wort \u201eFunktion\u201c oder \u201edeine Funktion\u201c. " +
+          "Sprich stattdessen vom \u201eCode\u201c oder \u201eSkript\u201c.\n"
       else ""
     val scriptNoteEN =
       if isScript then
         "\nIMPORTANT: The submitted code contains no function definition (no def) — it is a script. " +
-        "NEVER use the word 'function' or 'your function'. " +
-        "Refer to 'the code' or 'the script' instead.\n"
+          "NEVER use the word 'function' or 'your function'. " +
+          "Refer to 'the code' or 'the script' instead.\n"
       else ""
     val perspectiveExampleDE =
       if isScript then "\u201eDein Code liefert aktuell X, soll aber Y ergeben.\u201c"
@@ -478,20 +480,20 @@ object PromptTemplates {
            |
            |Ton & Stil:
            |- Schreibe wie eine echte Chat-Antwort (direkt, ruhig, hilfreich).
-          |- Sprich die Person direkt an ("du").
+           |- Sprich die Person direkt an ("du").
            |- Kein Gruß, kein Smalltalk, keine Floskeln am Ende.
            |- Keine Markdown-Dekoration oder Backticks; nummerierte Listen sind erlaubt.
            |- Keine Überschriften wie „Feedback:“ oder „Schritte:“; einfach normaler Text.
            |
            |Zwingende Regeln:
            |- Maximal ${constraints.maxWords} Wörter.
-          |- Nenne keine Testnamen. Beschreibe stattdessen in Alltagssprache den fehlschlagenden Fall.
-          |- Verwende NIEMALS Formulierungen wie „Der Test erwartet …", „die Tests erwarten …" oder ähnliche testzentrierte Sprache. Formuliere stattdessen direkt aus Sicht des Verhaltens: was der Code aktuell tut und was er stattdessen tun soll (z.B. $perspectiveExampleDE).
-          |- Erwähne AUSSCHLIESSLICH Probleme, die im bereitgestellten Code-Ausschnitt direkt sichtbar ODER durch die Fehlermeldung/Testergebnisse eindeutig belegt sind. Nenne KEINE allgemeinen Hygiene-Hinweise zu Einrückung, Klammern, Anführungszeichen oder Syntaxdetails, wenn der konkrete Fehler das nicht zeigt.
+           |- Nenne keine Testnamen. Beschreibe stattdessen in Alltagssprache den fehlschlagenden Fall.
+           |- Verwende NIEMALS Formulierungen wie „Der Test erwartet …", „die Tests erwarten …" oder ähnliche testzentrierte Sprache. Formuliere stattdessen direkt aus Sicht des Verhaltens: was der Code aktuell tut und was er stattdessen tun soll (z.B. $perspectiveExampleDE).
+           |- Erwähne AUSSCHLIESSLICH Probleme, die im bereitgestellten Code-Ausschnitt direkt sichtbar ODER durch die Fehlermeldung/Testergebnisse eindeutig belegt sind. Nenne KEINE allgemeinen Hygiene-Hinweise zu Einrückung, Klammern, Anführungszeichen oder Syntaxdetails, wenn der konkrete Fehler das nicht zeigt.
            |$stepRuleDE
            |- Erfinde keine zusätzlichen Anforderungen wie Leerlistenbehandlung, None-Prüfungen oder Typvalidierung. Aufgabenstellung und tatsächliche Fehler haben Vorrang vor allgemeinen Diagnosevorschlägen.
            |- Keine Lösung ausformulieren, kein vollständiger Code, keine Codeblöcke.
-          |- Schritte müssen zum konkreten Verhalten passen (keine generischen Tipps).
+           |- Schritte müssen zum konkreten Verhalten passen (keine generischen Tipps).
            |- Nenne Begriffe wie „Dictionary", „Set", „verschachtelte Schleifen" oder ähnliche Strukturhinweise NUR, wenn diese Strukturen im sichtbaren Code wirklich vorhanden sind.
            |- Wenn im Kontext ein Hinweis „CRITICAL IRRELEVANT CODE IN SUBMISSION" vorkommt: Ignoriere die dort genannten Funktionen VOLLSTÄNDIG. Analysiere sie nicht, erkläre sie nicht, erwähne sie nicht — auch nicht beiläufig. Dein Feedback beschreibt ausschließlich den relevanten Teil des Codes.
            |- Wenn im Kontext FAILED HIDDEN CHECKS erscheinen: Nutze diese Information, um zu erklären, was der Code noch nicht korrekt tut aber nenne KEINEN Testnamen und verrate NICHT, dass es „versteckte Tests" gibt.
@@ -502,7 +504,7 @@ object PromptTemplates {
            |- Wenn die Kernlogik fehlt (z.B. Identity-Return), sprich NUR über die fehlende Grundimplementierung. Keine Randfälle, keine Fehlerbehandlung.
            |- Nenne KEINE konkreten Operatoren, Methodenaufrufe oder Ausdrücke, die der Kern der Lösung sind (z.B. keinen Modulo-Operator nennen).
            |- Du musst NICHT immer expected/actual zitieren. Wenn es hilft, formuliere es natürlich: „Der Test erwartet X, aber dein Code liefert Y.“
-          |- Du darfst genau ein sehr kurzes Code-Fragment zitieren (max. 1 Zeile), um die Ursache zu benennen. Keine korrigierte Version zeigen.
+           |- Du darfst genau ein sehr kurzes Code-Fragment zitieren (max. 1 Zeile), um die Ursache zu benennen. Keine korrigierte Version zeigen.
            |$passModeRuleDE
            |
            |$functionHintDE
@@ -523,34 +525,34 @@ object PromptTemplates {
            |Recommended checks (use as ideas; do not list all):
            |$recommendedChecks
            |
-            |Fehlschlagende Fälle (nur Kontext, nicht zitieren):
-            |$behaviorExamples
-            |
-            |Code-Beobachtungen (optional, nicht alles erwähnen):
-            |$codeObservations
+           |Fehlschlagende Fälle (nur Kontext, nicht zitieren):
+           |$behaviorExamples
+           |
+           |Code-Beobachtungen (optional, nicht alles erwähnen):
+           |$codeObservations
            |
            |Zusätzliche Signale:
            |$contextHints
            |""".stripMargin
       else
-          s"""You are a tutor. Provide a short, concrete hint.$scriptNoteEN
+        s"""You are a tutor. Provide a short, concrete hint.$scriptNoteEN
            |
            |Tone & style:
            |- Write like a real chat reply (direct, calm, helpful).
-            |- Address the student directly ("you").
+           |- Address the student directly ("you").
            |- No greeting, no small talk, no motivational closing.
            |- No Markdown decoration or backticks; numbered lists are allowed.
            |- No headings like “Feedback:” or “Steps:”; just normal text.
            |
            |Hard rules:
            |- At most ${constraints.maxWords} words.
-            |- Do not mention test names. Describe the failing case in plain language.
-            |- NEVER write "the test expects", "the tests expect", or any test-centric phrasing. Describe directly from the behavior's perspective: what the code currently does and what it should do instead (e.g., $perspectiveExampleEN).
-            |- ONLY mention issues that are directly visible in the code snippet OR directly evidenced by the runtime error / failing cases. Do NOT list generic hygiene tips (indentation consistency, bracket matching, parentheses, quote matching) unless the error message or code explicitly shows that specific issue.
+           |- Do not mention test names. Describe the failing case in plain language.
+           |- NEVER write "the test expects", "the tests expect", or any test-centric phrasing. Describe directly from the behavior's perspective: what the code currently does and what it should do instead (e.g., $perspectiveExampleEN).
+           |- ONLY mention issues that are directly visible in the code snippet OR directly evidenced by the runtime error / failing cases. Do NOT list generic hygiene tips (indentation consistency, bracket matching, parentheses, quote matching) unless the error message or code explicitly shows that specific issue.
            |$stepRuleEN
            |- Do not invent extra requirements such as empty-list handling, None checks, or type validation. The exercise statement and actual failures take precedence over generic diagnosis suggestions.
            |- Do not provide the full solution, no full code, no code blocks.
-            |- Steps must match the observed behavior (avoid generic advice).
+           |- Steps must match the observed behavior (avoid generic advice).
            |- Mention terms like "dictionary", "set", "nested loops", or similar structural advice ONLY if those structures are actually visible in the provided code.
            |- If the context contains a note "CRITICAL IRRELEVANT CODE IN SUBMISSION": ignore the listed functions COMPLETELY. Do not analyze, explain, or mention them not even in passing. Your feedback describes only the relevant part of the code.
            |- If the context contains FAILED HIDDEN CHECKS: use this information to explain what else the code doesn't do correctly but do NOT name any test, and do NOT reveal that there are "hidden tests".
@@ -561,7 +563,7 @@ object PromptTemplates {
            |- If the core logic is absent (e.g., identity return), address ONLY the missing transformation. No edge cases, no error handling.
            |- Do NOT name specific operators, method calls, or expressions that are the heart of the solution (e.g., do not say "use %" or "use len()").
            |- You do NOT have to quote expected/actual. If helpful, phrase it naturally: “The test expects X, but your code produces Y.”
-            |- You may quote exactly one short code fragment (max 1 line) to point to the cause. Do not show a corrected version.
+           |- You may quote exactly one short code fragment (max 1 line) to point to the cause. Do not show a corrected version.
            |$passModeRuleEN
            |
            |$functionHintEN
@@ -596,15 +598,15 @@ object PromptTemplates {
   }
 
   /**
-   * Deterministic fallback used until a real LLM is plugged in.
-   * It is intentionally short, test-named, and avoids giving a full solution.
-   */
+    * Deterministic fallback used until a real LLM is plugged in.
+    * It is intentionally short, test-named, and avoids giving a full solution.
+    */
   def deterministicDraft(
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision,
-    humanLanguage: HumanLanguage,
-    isScriptExercise: Boolean = false,
-    configuredTestNames: Seq[String] = Seq.empty
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision,
+      humanLanguage: HumanLanguage,
+      isScriptExercise: Boolean = false,
+      configuredTestNames: Seq[String] = Seq.empty
   ): String = {
     val failing = signals.runtimeOutcome.tests.filterNot(_.passed)
     val firstTestName = failing.headOption.map(_.name).getOrElse(if isGerman(humanLanguage) then "deine Abgabe" else "your submission")

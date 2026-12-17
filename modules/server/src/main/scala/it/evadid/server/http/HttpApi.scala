@@ -17,9 +17,11 @@ import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+import play.api.http.HeaderNames
 
 /** HTTP routes: `POST /executeCommand` (with CORS for configured origins) and `GET /health`. */
 final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, startedAt: Instant = Instant.now()) {
+
   import HttpApi.*
 
   def routes(action: DefaultActionBuilder, parsers: PlayBodyParsers): PartialFunction[RequestHeader, Handler] = {
@@ -32,18 +34,18 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
             None, None, requestLogger("CommandBodyParser"))
           // The rest of the body is not read: closing the connection stops a client that is still sending it.
           Left(EntityTooLarge(JsonText.write(response)).as("application/json")
-            .withHeaders(cors(request) :+ (play.api.http.HeaderNames.CONNECTION -> "close")*))
+            .withHeaders(cors(request) :+ (HeaderNames.CONNECTION -> "close") *))
         case result => result
       }(using ExecutionContext.parasitic)
     }
     {
       case OPTIONS(p"/executeCommand") =>
-        action { request => NoContent.withHeaders(cors(request)*) }
+        action { request => NoContent.withHeaders(cors(request) *) }
 
       case POST(p"/executeCommand") =>
         action.async(commandParser) { request =>
           executeCommand(request.body, request.cookies, request.headers, request.connection.remoteAddress)
-            .map(response => Ok(JsonText.write(response)).as("application/json").withHeaders(cors(request)*))(using ExecutionContext.global)
+            .map(response => Ok(JsonText.write(response)).as("application/json").withHeaders(cors(request) *))(using ExecutionContext.global)
         }
 
       case GET(p"/health") =>
@@ -54,6 +56,7 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
   private def executeCommand(body: String, cookies: Cookies, headers: Headers, remoteAddress: InetAddress): Future[ExecutionClientResponse] = {
     // Parsing, token verification and serialization use the CPU pool; handlers move blocking work to BlockingExecution.
     given ExecutionContext = ExecutionContext.global
+
     val received = Instant.now()
     val logger = requestLogger(s"BackendServerLogger(Request@$received)")
     Future {

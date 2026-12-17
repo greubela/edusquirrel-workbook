@@ -19,7 +19,7 @@ object SnapPreviewEditor {
     minHeight <-- drawn.map(done => reservedHeight.filterNot(_ => done).fold("")(height => s"${height}px"))
 
   def apply(state: Var[ProgrammingState], config: SnapCodeEditorConfig,
-            humanLanguage: Signal[HumanLanguage]): SnapPreviewEditor =
+      humanLanguage: Signal[HumanLanguage]): SnapPreviewEditor =
     SnapPreviewEditor(state.signal, config, SnapMorphicSession(), humanLanguage)
 
   def apply(state: Var[ProgrammingState], config: SnapCodeEditorConfig): SnapPreviewEditor =
@@ -33,15 +33,16 @@ object SnapPreviewEditor {
   * of what it replaces (e.g. the code of another language tab), so the page does not shrink, and scroll, meanwhile.
   */
 case class SnapPreviewEditor(
-                              stateSignal: Signal[ProgrammingState],
-                              config: SnapCodeEditorConfig,
-                              impl: SnapCodeEditorImpl,
-                              humanLanguage: Signal[HumanLanguage] = Val(English),
-                              reservedHeight: Option[Double] = None
-                            ) extends HtmlAppElement {
+    stateSignal: Signal[ProgrammingState],
+    config: SnapCodeEditorConfig,
+    impl: SnapCodeEditorImpl,
+    humanLanguage: Signal[HumanLanguage] = Val(English),
+    reservedHeight: Option[Double] = None
+) extends HtmlAppElement {
   private val renderingError = Var(Option.empty[String])
   /** Whether an image (or its error) has been drawn, which ends the reservation. */
   private val drawn = Var(false)
+
   private def createCanvas(xml: String, language: HumanLanguage): Element = {
     canvasTag(
       cls := "be-program-snap-renderer__canvas",
@@ -64,6 +65,7 @@ case class SnapPreviewEditor(
       }
     )
   }
+
   private lazy val previewCanvas: Element = {
     div(
       cls := "be-program-snap-renderer",
@@ -79,5 +81,6 @@ case class SnapPreviewEditor(
       },
     )
   }
+
   override def getDomElement(): Element = previewCanvas
 }

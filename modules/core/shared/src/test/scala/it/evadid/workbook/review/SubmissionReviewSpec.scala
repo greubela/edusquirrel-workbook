@@ -22,17 +22,23 @@ import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.core.util.InfoUtil
+import it.evadid.workbook.reports.GradingSummary
+import java.time.{LocalDateTime, ZoneOffset}
+import java.util.UUID
 
 /** A submitted session under review: what its answers tell, how a scheme and the reviewer's marks decide its points,
   * and the sheet it is downloaded as.
   */
 class SubmissionReviewSpec extends FunSuite {
   private def id(key: String) = LanguageMapContentId(s"test/$key")
-  private def at(minute: Int) = java.time.LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(java.time.ZoneOffset.UTC)
+
+  private def at(minute: Int) = LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(ZoneOffset.UTC)
 
   private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
     Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1)))
-  private val program = ProgrammingExercise.recreateTurtleShape("monks-e1", ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]]))
+  private val program = ProgrammingExercise.recreateTurtleShape("monks-e1", ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[TurtleCommand[Double]]))
   private val workbook = Workbook("MonksWorkbook", WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
     List(WorkbookSection("section", WorkbookSectionMetadata(id("section")), List(matching, program))))
   private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
@@ -70,8 +76,10 @@ class SubmissionReviewSpec extends FunSuite {
     val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
     assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
     assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
+
     def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time,
-      "updateImportance" -> "MAJOR", "eventId" -> java.util.UUID.randomUUID().toString, "newState" -> state)
+      "updateImportance" -> "MAJOR", "eventId" -> UUID.randomUUID().toString, "newState" -> state)
+
     val withdrawn = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(
       saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
         "dependencies" -> ujson.Arr("Withdrawn")))),
@@ -90,10 +98,12 @@ class SubmissionReviewSpec extends FunSuite {
     assertEquals(reviewed.total(decisions.marked("alex.eva", "tries", None)), 3, "an unmarked criterion is decided by the scheme again")
 
     val grader = matching.gradingElements.head
-    def regraded(statuses: GradingStatus*) = ReviewFacts(submission, Map(matching.elementId -> it.evadid.workbook.reports.GradingSummary(
-      statuses.zipWithIndex.map((status, index) => it.evadid.workbook.reports.GradingSummary.Entry(index, grader,
+
+    def regraded(statuses: GradingStatus*) = ReviewFacts(submission, Map(matching.elementId -> GradingSummary(
+      statuses.zipWithIndex.map((status, index) => GradingSummary.Entry(index, grader,
         Some(GradingResult(grader, MatchingInteractionState(Seq(None, None)), status, None, Some(0), at(4))))))))
       .passedAgain(matching.elementId, _ => true)
+
     assertEquals(regraded(GradingStatus.Correct, GradingStatus.PartiallyCorrect), Some(false))
     assertEquals(regraded(GradingStatus.Correct, GradingStatus.TestError("Unit-test execution failed")), None,
       "a check that could not judge the answer leaves the decision to the reviewer")
@@ -105,7 +115,7 @@ class SubmissionReviewSpec extends FunSuite {
         "submissionreview/columntotal;Mönche;;;submissionreview/columndetails;submissionreview/columnnote;submissionreview/columnfile\r\n" +
         ";;;;;Erledigt;Versuche;Stil;Erste\r\n" +
         "submissionreview/rowpoints;;;;4;2;1;1\r\n" +
-        s"Alex Muster;alex@example.invalid;${it.evadid.core.util.InfoUtil.datetimeFormattedForMail(at(30))};submissionreview/afterupdate;" +
+        s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedForMail(at(30))};submissionreview/afterupdate;" +
         "4;2;1;1;1;\"Rekursion; sauber\";alex.eva\r\n")
 
     ZipArchive.files(ReviewSheet.ods(rows, at(30)), ZipArchive.Limits.Projects).map { files =>

@@ -7,20 +7,21 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** Language-neutral capabilities; variables and function creation also determine drag-and-drop controls. */
 enum ProgramStructure derives ReadWriter {
-  @upickle.implicits.key("Conditional") case Conditional
-  @upickle.implicits.key("Repeat") case Repeat
-  @upickle.implicits.key("WhileLoop") case WhileLoop
-  @upickle.implicits.key("ForLoop") case ForLoop
-  @upickle.implicits.key("ForEachLoop") case ForEachLoop
-  @upickle.implicits.key("Variables") case Variables
-  @upickle.implicits.key("Functions") case Functions
-  @upickle.implicits.key("Classes") case Classes
-  @upickle.implicits.key("Return") case Return
-  @upickle.implicits.key("Operators") case Operators
-  @upickle.implicits.key("Collections") case Collections
+  @key("Conditional") case Conditional
+  @key("Repeat") case Repeat
+  @key("WhileLoop") case WhileLoop
+  @key("ForLoop") case ForLoop
+  @key("ForEachLoop") case ForEachLoop
+  @key("Variables") case Variables
+  @key("Functions") case Functions
+  @key("Classes") case Classes
+  @key("Return") case Return
+  @key("Operators") case Operators
+  @key("Collections") case Collections
 }
 
 /** Shared exercise rules. Text editors keep every draft; the palette offers these capabilities and a grader checks them.

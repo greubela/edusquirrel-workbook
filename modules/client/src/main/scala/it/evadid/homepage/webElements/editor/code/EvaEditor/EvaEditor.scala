@@ -39,6 +39,7 @@ final case class EvaEditor(
     config: Var[EvaEditorConfig],
     environment: EvaEditorEnvironment,
     choices: Option[Seq[EvaEditorTab]] = None,
+
     /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
       * its tabs set it. Without one, a tab converts the answer directly.
       */
@@ -52,12 +53,16 @@ final case class EvaEditor(
 
   private def tabsFor(current: EvaEditorConfig): Seq[EvaEditorTab] =
     choices.getOrElse(EvaEditorConfig.tabs(current.enabledLanguages, current.snapConfig)).distinctBy(_.language)
+
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
+
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
+
   /** The selected editor's drafts, once mounted: the tabs creating it need the conversion that observes it. */
   private def committing: Signal[Option[EvaCommitControls]] =
     Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
+
   /** How committing the selected editor's drafts behaves; none for editors without drafts. */
   private val preview: Signal[Option[CommitPreview]] = committing.flatMapSwitch(_.fold(Val(None))(_.commitPreview.map(Some(_))))
   /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what

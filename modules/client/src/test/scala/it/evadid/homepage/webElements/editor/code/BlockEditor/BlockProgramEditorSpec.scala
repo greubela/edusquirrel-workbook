@@ -3,23 +3,29 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
-import it.evadid.vm.editing.tree.{BeBlockLibrary, BeNodePath, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeProgramStructure, BeSequenceSlot, BeValueInput}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import org.scalajs.dom
 
 import scala.scalajs.js
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.code.usage.BeAssignVariable
+import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
 
 class BlockProgramEditorSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+    ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   override def beforeAll(): Unit = {
     super.beforeAll()
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
@@ -30,7 +36,9 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
   private val program = python("forward(100)\nfor _ in range(4):\n    right(90)\n")
+
   private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView())))
+
   private def centerOf(role: BlockRole) = roles(program).collectFirst { case (`role`, bounds) => bounds.centerPoint }.get
 
   test("a press picks the innermost statement and value under the pointer") {
@@ -73,7 +81,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assertEquals(BlockDragging.decide(placed, Set.empty, origin, Some(origin), reach), DropDecision.Stay)
 
     val detached = BlockDragging.apply(program, moving, DropDecision.Detach).toOption.get
-    val scripts = it.evadid.vm.editing.tree.BeFreeScripts.of(detached)
+    val scripts = BeFreeScripts.of(detached)
     assertEquals(scripts.map(_._2.universalName), Seq("unused_code"))
     val freeRoles = roles(detached).collect { case (BlockRole.Statement(path), bounds) if scripts.head._1.contains(path) => bounds }
     assertEquals(freeRoles.size, 1)
@@ -82,13 +90,13 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val freeStatement = scripts.head._1 / BodySequence(0) / ExpressionInSequence(0)
     val back = BlockDragging.apply(detached, DragSource.Moving(freeStatement, BeProgramEditing.find(detached, freeStatement).get),
       DropDecision.Insert(BeSequenceSlot(main, 0))).toOption.get
-    assertEquals(it.evadid.vm.editing.tree.BeFreeScripts.of(back), Seq.empty)
+    assertEquals(BeFreeScripts.of(back), Seq.empty)
     assertEquals(BeProgramEditing.find(back, first), BeProgramEditing.find(program, first))
   }
 
   test("appending a template adds it to the end of the main program") {
     val template = BeBlockLibrary.turtle.templates.head.statement
-    val appended = BlockDragging.appended(program, template, it.evadid.vm.editing.tree.BeFocus.Main).get
+    val appended = BlockDragging.appended(program, template, BeFocus.Main).get
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(2)), Some(template))
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(1)), None)
   }
@@ -106,30 +114,38 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val edited = BlockProgramEditor(state, BeBlockLibrary.turtle, labels)
     (state, edited, mount(div(cls := "block-program-editor-spec", edited.getDomElement())))
   }
+
   /** jsdom is shared by all specs: only this spec's elements count. */
   private def root: dom.Element = dom.document.querySelector(".block-program-editor-spec")
+
   private def click(selector: String, index: Int = 0): Unit =
     root.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
+
   private def typeInto(selector: String, text: String): Unit = {
     val field = root.querySelector(selector).asInstanceOf[dom.html.Input]
     field.value = text
     field.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
   }
+
   private def keyDown(selector: String, key: String): Unit =
     root.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
 
   test("the value popup applies only a draft of the value's type, explaining a rejection; Escape changes nothing") {
     // With the turtle library, the distance is a number.
-    val turtle = BeProgram(ProgrammingStateConverter.toBeExpression(it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(
-      Python, "forward(100)\nfor _ in range(4):\n    right(90)\n", it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow.expression)
+    val turtle = BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(
+      Python, "forward(100)\nfor _ in range(4):\n    right(90)\n", KnownDependencies.libraries)).orThrow.expression)
     val state = Var(turtle)
     val values = BlockValueEditor(state, labels, BlockWorkspace())
     val unmount = mount(div(cls := "block-program-editor-spec", values.popup))
+
     def input = root.querySelector(".block-editor__popup-input")
+
     def applyDisabled = root.querySelector(".block-editor__popup-apply").asInstanceOf[dom.html.Button].disabled
-    def open(path: BeNodePath): Unit = values.open.onNext(path -> it.evadid.core.datastructures.geometry.Bounds(Point(0.0, 0.0),
-      it.evadid.core.datastructures.geometry.Dimension(10.0, 10.0)))
+
+    def open(path: BeNodePath): Unit = values.open.onNext(path -> Bounds(Point(0.0, 0.0),
+      Dimension(10.0, 10.0)))
+
     try {
       val distance = main / ExpressionInSequence(0) / FunctionParameter(0)
       open(distance)
@@ -142,7 +158,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       assert(!applyDisabled)
       keyDown(".block-editor__popup-input", "Enter")
       assertEquals(root.querySelector(".block-editor__popup"), null, "applying closes the popup")
-      assertEquals(it.evadid.vm.editing.tree.BeValueInput.textAt(state.now(), distance), Some("42"))
+      assertEquals(BeValueInput.textAt(state.now(), distance), Some("42"))
 
       val count = main / ExpressionInSequence(1) / ExpressionInSequence(0)
       open(count)
@@ -150,7 +166,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       assert(applyDisabled, "repeat counts are whole numbers")
       keyDown(".block-editor__popup-input", "Escape")
       assertEquals(root.querySelector(".block-editor__popup"), null)
-      assertEquals(it.evadid.vm.editing.tree.BeValueInput.textAt(state.now(), count), Some("4"))
+      assertEquals(BeValueInput.textAt(state.now(), count), Some("4"))
     } finally unmount()
   }
 
@@ -166,9 +182,9 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       keyDown(".block-editor__template:nth-last-child(2)", "Enter")
       typeInto(".block-editor__variable-name", "count")
       click(".block-editor__variable-popup .block-editor__popup-apply")
-      val body = it.evadid.vm.editing.tree.BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
-      assertEquals(body.toList.collect { case it.evadid.vm.code.usage.BeAssignVariable(target, value) => target.name.spelling() -> value },
-        List("count" -> it.evadid.vm.editing.tree.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Int)))
+      val body = BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
+      assertEquals(body.toList.collect { case BeAssignVariable(target, value) => target.name.spelling() -> value },
+        List("count" -> BeProgramStructure.defaultValue(BeDataType.Int)))
     } finally unmount()
   }
 
@@ -179,28 +195,31 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }
       assertEquals(target.size, 3)
       val (_, clicked) = BlockDragging.pressAt(assigned, roles(assigned), roles(assigned).collectFirst {
-        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint }.get)
+        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint
+      }.get)
       assertEquals(clicked, Some(BlockRole.Target(target(2))))
-      val retargeted = it.evadid.vm.editing.tree.BeProgramStructure.retarget(assigned, target(2),
-        it.evadid.vm.editing.tree.BeProgramStructure.knownVariables(assigned, it.evadid.vm.editing.tree.BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
+      val retargeted = BeProgramStructure.retarget(assigned, target(2),
+        BeProgramStructure.knownVariables(assigned, BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
       // 5 is no boolean: the value becomes the default.
-      assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case it.evadid.vm.code.usage.BeAssignVariable(variable, value) =>
-        variable.name.spelling() -> value }, Some("flag" -> it.evadid.vm.editing.tree.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Boolean)))
+      assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case BeAssignVariable(variable, value) =>
+        variable.name.spelling() -> value
+      }, Some("flag" -> BeProgramStructure.defaultValue(BeDataType.Boolean)))
     } finally unmount()
   }
 
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).toOption.get
+    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python, KnownDependencies.libraries)).toOption.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
-    val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,
-      Var(it.evadid.core.datastructures.user.FractionalCodeEditorConfig.Default),
-      it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext(
-        it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
+    val unmount = mount(tab.content(EvaEditor.EvaEditorTab.Binding(state,
+      Var(FractionalCodeEditorConfig.Default),
+      EvaEditor.EvaTestContext(
+        EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
+
       assertEquals(statements, 1)
       assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.standard.templates.size + VariableBlock.values.size)
       // Keyboard alternative to dragging appends the focused template.

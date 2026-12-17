@@ -33,6 +33,8 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import scala.concurrent.duration.FiniteDuration
 
 /** The program output tab over the whole chain: the exercise's feedback control runs the trace annotator, whose
   * worker of its own answers with the core analysis and a stand-in for Pyodide.
@@ -42,6 +44,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
+
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
@@ -51,14 +54,20 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => { requests.update(_ :+ request); python(request, progress) })))
+      WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
+        requests.update(_ :+ request);
+        python(request, progress)
+      })))
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
     private val execution = new ExecutionContextInformation {
       def availableExecutionClients: Seq[ExecutionClient] = Nil
+
       def languageMapIdResolver = None
+
       def futureExecutionContext: ExecutionContext = queue
-      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         val worker = runWorkers(timeout.toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
@@ -73,8 +82,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val interactions: InteractionController = InteractionController(State(InteractionInfo.empty(usage)))
     interactions.bind(InteractionScope(usage, Seq(interaction), SyncConnection.offline.copy(execution = execution)))
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
+
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
+
     def history = interactions.currentHistory(interaction)
+
     /** The panel running the answer, as Eva derives its run state ([[ProgramRunState.of]]) from what committing the
       * drafts would write (here the answer), the drafts it leaves and what it rewrites (`runWarning`).
       */
@@ -83,9 +95,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
         labels, ProgramTraceSource.of(interactions, interaction, BasicLogger()), reveal = reveal).getDomElement()
   }
+
   /** The English `interactionEditor` map, for the located warnings a reason lists. */
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId))).copy(execution = labels)
 
@@ -99,10 +112,15 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val buttons = root.querySelectorAll("button")
     (0 until buttons.length).map(buttons(_)).find(_.textContent == label).get.asInstanceOf[dom.HTMLButtonElement]
   }
+
   private def run(root: dom.Element) = button(root, "run")
+
   private def stop(root: dom.Element) = button(root, "stop")
+
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
+
   private def log(root: dom.Element) = text(root, "[role=log]")
+
   /** The status without the executed main method. */
   private def state(root: dom.Element) = text(root, ".programming-execution__state")
 
@@ -119,7 +137,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(log(panel.ref) == "hello\n\n", panel.ref.textContent)
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
-        program match { case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
+        program match {
+          case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written");
+          case _ => ()
+        }
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
         assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
@@ -184,12 +205,12 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     // Pyodide's error as the worker's runtime fails with it; the worker's client pool passes it on as its cause.
     val pyodideError = js.JavaScriptException(js.Dynamic.literal(toString = (() =>
       "PythonError: Traceback (most recent call last):\n" +
-      "  File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async\n" +
-      "    coroutine = eval(self.code, globals, locals)\n" +
-      "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
-      "  File \"<workbook>\", line 3, in <module>\n" +
-      "  File \"<workbook>\", line 2, in divide\n" +
-      "ZeroDivisionError: division by zero\n"): js.Function0[String]))
+        "  File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async\n" +
+        "    coroutine = eval(self.code, globals, locals)\n" +
+        "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
+        "  File \"<workbook>\", line 3, in <module>\n" +
+        "  File \"<workbook>\", line 2, in divide\n" +
+        "ZeroDivisionError: division by zero\n"): js.Function0[String]))
     val fixture = Fixture(ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
       Future.failed(pyodideError)
@@ -211,7 +232,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val earlier = Promise[RunPythonResult]()
     val looping = ProgrammingState.fromRaw("print('old')\nwhile True:\n    pass\n", Python)
     val fixture = Fixture(ProgrammingState.fromRaw("pass\n", Python), (request, progress) =>
-      if request.code.contains("while") then { progress.send(Seq(entry(ProgramLogKind.Output, "old\n"))); earlier.future } else console(request))
+      if request.code.contains("while") then {
+        progress.send(Seq(entry(ProgramLogKind.Output, "old\n")));
+        earlier.future
+      } else console(request))
     val panel = fixture.panel()
     val close = mount(panel)
     fixture.setAnswer(looping)
@@ -243,7 +267,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
     val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
-    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
+    val second = ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
     val revealed = Var(Vector.empty[StructurePath])
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
@@ -267,8 +291,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel(warning.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
+
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+
     def warned = runButton.querySelector(".programming-execution__warning") != null
+
     eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals((warned, description), (false, ""))
       warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
@@ -293,14 +320,17 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
     val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(
+    val main = ProgrammingStateConverter.mainEntries(
       ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python)).orThrow.head.path
     val left = Var(Option(Seq(main)))
     val panel = fixture.panel(left = left.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
+
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+
     def status = text(panel.ref, "[role=status]")
+
     Future.unit.flatMap { _ =>
       assert(runButton.disabled, "Run would not run the drafts left")
       assertEquals((description, status), ("drafts left:\n• main", "drafts left:\n• main"))

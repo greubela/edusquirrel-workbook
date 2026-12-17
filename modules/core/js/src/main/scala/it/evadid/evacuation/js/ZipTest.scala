@@ -5,7 +5,7 @@ package it.evadid.evacuation.js
 object ZipTest {
 
 
-  def testIt(): Unit ={
+  def testIt(): Unit = {
 
     //io.scalajs.nodejs.zlib.Gzip
   }

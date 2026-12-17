@@ -51,15 +51,15 @@ class SnapLanguageSpec extends FunSuite {
     val payload = js.Dynamic.literal(value = 3)
     val libraryFlags = Var(List.empty[Option[Boolean]])
     val original: js.ThisFunction2[js.Dynamic, js.Any, js.UndefOr[Boolean], String] =
-        (receiver: js.Dynamic, value: js.Any, library: js.UndefOr[Boolean]) => {
-      libraryFlags.update(_ :+ library.toOption)
-      assertEquals(translator.language.asInstanceOf[String], "en")
-      assertEquals(receiver.name.asInstanceOf[String], "serializer")
-      assert(value == payload)
-      calls.update(_ + 1)
-      if failures.now() then throw IllegalStateException("export failed")
-      "<project/>"
-    }
+      (receiver: js.Dynamic, value: js.Any, library: js.UndefOr[Boolean]) => {
+        libraryFlags.update(_ :+ library.toOption)
+        assertEquals(translator.language.asInstanceOf[String], "en")
+        assertEquals(receiver.name.asInstanceOf[String], "serializer")
+        assert(value == payload)
+        calls.update(_ + 1)
+        if failures.now() then throw IllegalStateException("export failed")
+        "<project/>"
+      }
     val serializer = js.Dynamic.literal(name = "serializer", serialize = original)
     try {
       Snap.protectSerialization(serializer)

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.BeSingleLineComment
@@ -48,11 +49,11 @@ private[conversion] object EntryFunction {
     val before = sequence.body.dropRight(1)
     sequence.body.lastOption.collect {
       case BeFunctionCall(BeCallTarget.StaticMethod(main), arguments) if arguments.isEmpty && main.inputs.isEmpty &&
-          isMainName(main.functionTypeInfo.displayName) => main
+        isMainName(main.functionTypeInfo.displayName) => main
     }.flatMap(main => before.collectFirst {
       case owner: BeDefineClass if main.functionTypeInfo.isMethodInClass.exists(_.name == owner.name) &&
-          owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
-            method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
+        owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
+          method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
     }).filter(_ => before.forall {
       case _: BeDefineClass | _: BeSingleLineComment => true
       case _ => false
@@ -83,7 +84,7 @@ private[conversion] object EntryFunction {
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
     * with an entry point of their own (Java's `main(String[] args)`) run startup's other statements, then that body.
     */
-  def split(program: BeStartProgram): (BeStartProgram, Seq[it.evadid.vm.code.abstractions.BeExpression]) =
+  def split(program: BeStartProgram): (BeStartProgram, Seq[BeExpression]) =
     (program.startSequence, of(program)) match {
       case (Some(sequence), Some(main)) =>
         val rest = sequence.body.filterNot {

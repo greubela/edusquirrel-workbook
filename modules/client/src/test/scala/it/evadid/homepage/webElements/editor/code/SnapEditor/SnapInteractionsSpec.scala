@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import munit.FunSuite
 
 class SnapInteractionsSpec extends FunSuite {
+
   import SnapMenuItem.*
 
   /** Snap shows entries translated; a German stand-in proves matching goes through the translation. */
@@ -11,6 +12,7 @@ class SnapInteractionsSpec extends FunSuite {
   private val localize = (key: String) => german.getOrElse(key, key)
 
   private def entry(text: String) = Entry(Some(text), None)
+
   private def shown(interactions: SnapInteractions, items: SnapMenuItem*): Seq[SnapMenuItem] =
     interactions.shownMenuItems(items, identity, localize)
 

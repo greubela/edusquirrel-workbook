@@ -7,6 +7,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
+import scala.util.Try
 
 /** Valid Python without a shared form becomes [[BeExpressionUnsupported]] with a reason; broken Python stays
   * [[BeExpressionUnparsable]].
@@ -15,7 +16,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
   private def tree(python: String): ProgrammingStateBeExpression = ProgrammingState.fromRaw(python, AppLanguage.Python, KnownDependencies.libraries).toBeExpression
 
   /** Why `python`, followed by `forward(5)`, does not hold the expected unsupported placeholder, if it does not. */
-  private def problem(python: String, reason: String): Option[String] = scala.util.Try {
+  private def problem(python: String, reason: String): Option[String] = Try {
     val parsed = tree(s"$python\nforward(5)\n").expression.subtree.toSeq
     val broken = parsed.collect { case value: BeExpressionUnparsable => value.originalSource }
     val found = parsed.collect { case value: BeExpressionUnsupported => value }
@@ -101,13 +102,14 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     Seq("with open('a') as:\n    pass", "del", "assert", "a, = = 1", "x = 1 if True else", "xs = [i for i in]", "f(x) = 3",
       "def f(*, **):\n    pass", "match:\n    pass", "import os as", "from import x", "x = [1, 2")
       .foreach { python =>
-        val broken = scala.util.Try(tree(s"$python\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable])).getOrElse(true)
+        val broken = Try(tree(s"$python\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable])).getOrElse(true)
         assert(broken, s"$python should stay unparsable")
       }
   }
 
   test("line joining inside brackets and after a backslash, and bodies on the header's line, are read as usual") {
     def drawn(python: String): List[Double] = tree(python).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+
     assertEquals(drawn("forward(\n    10 +  # ten\n    5\n)\n"), List(15.0))
     assertEquals(drawn("x = 1 + \\\n    2\nforward(x)\n"), List(3.0))
     assertEquals(drawn("xs = [\n    1,\n    2,\n]\nforward(xs[1])\n"), List(2.0))

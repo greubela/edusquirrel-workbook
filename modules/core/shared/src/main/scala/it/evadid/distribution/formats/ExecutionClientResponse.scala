@@ -24,7 +24,7 @@ object ExecutionClientResponse {
     val empty = AdditionalLoggingOutput("", "")
   }
 
-  case class SerializedValue(json: String, classSimpleName: String) derives ReadWriter{
+  case class SerializedValue(json: String, classSimpleName: String) derives ReadWriter {
     def getAs[T](using rw: ReadWriter[T]): T = JsonText.read(json)(using rw)
   }
 
@@ -46,11 +46,11 @@ object ExecutionClientResponse {
 }
 
 case class ExecutionClientResponse(
-                                    timestamps: ExecutionClientResponseTimestamps,
-                                    result: Either[SerializedException, SerializedValue],
-                                    receivedExecutionCommand: Option[ExecutionCommand],
-                                    additionalOutput: AdditionalLoggingOutput
-                                  ) derives ReadWriter {
+    timestamps: ExecutionClientResponseTimestamps,
+    result: Either[SerializedException, SerializedValue],
+    receivedExecutionCommand: Option[ExecutionCommand],
+    additionalOutput: AdditionalLoggingOutput
+) derives ReadWriter {
 
   def fixReceived(newReceived: Instant): ExecutionClientResponse = this.copy(timestamps = timestamps.copy(timestampReceived = newReceived))
 

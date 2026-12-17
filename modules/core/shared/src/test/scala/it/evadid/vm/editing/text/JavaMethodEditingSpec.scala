@@ -8,8 +8,11 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.FunctionDeclaration
 import it.evadid.vm.conversion.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaMethodEditingSpec extends FunSuite {
+
   import JavaMethodEditing.*
 
   private def rangeOf(function: FunctionDeclaration): MethodRange = MethodRange(function.span.start, function.span.end)
@@ -62,7 +65,7 @@ class JavaMethodEditingSpec extends FunSuite {
 
   test("a library class is not listed as a student class, even an older or edited copy") {
     // A downloaded project holds the library class; pasted back, it is the library, recognized by its name.
-    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" + (it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get)
+    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get)
     assert(source.contains("class Turtle {"), source)
     assertEquals(JavaMethodEditing.discover(source).map(_.name), Vector("Main"))
     val edited = source.replace("move(distance);", "move(2 * distance);")

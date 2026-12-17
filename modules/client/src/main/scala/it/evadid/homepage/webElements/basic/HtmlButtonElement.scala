@@ -25,7 +25,7 @@ final case class ButtonState[+C](content: Option[C] = None, enabled: Boolean = t
   * construction of every button made by the factories in the companion. A click runs `onPress` only while the state is
   * clickable (the button is not `disabled`); further label, tooltip and styling come as `modifiers` after the content.
   */
-final class HtmlButtonElement private (state: Signal[ButtonState[Any]], sign: Signal[Option[Element]],
+final class HtmlButtonElement private(state: Signal[ButtonState[Any]], sign: Signal[Option[Element]],
     onPress: MouseEvent => Any, modifiers: Seq[Modifier[Button]]) extends HtmlAppElement {
 
   private val current = state.distinct
@@ -64,10 +64,10 @@ object HtmlButtonElement {
   /** A button showing `label`; `state` gives its clickability, busy state and visibility. */
   def withLabel(label: Signal[String], onAction: MouseEvent => Any, state: Signal[ButtonState[Nothing]],
       modifiers: Modifier[Button]*): HtmlButtonElement =
-    apply[String](label.combineWith(state).map((text, s) => s.copy(content = Some(text))), span(_), None, onAction, modifiers*)
+    apply[String](label.combineWith(state).map((text, s) => s.copy(content = Some(text))), span(_), None, onAction, modifiers *)
 
   /** A rounded button labelled with the text of `contentId`. */
   def withTextLabel(fullInfo: FullInfo, contentId: LanguageMapContentId, onAction: MouseEvent => Any = _ => (),
       state: Signal[ButtonState[Nothing]] = Val(ButtonState()), modifiers: Modifier[Button]*): HtmlButtonElement =
-    withLabel(fullInfo.signals.textSignal(contentId), onAction, state, (cls := "button-labeled") +: modifiers*)
+    withLabel(fullInfo.signals.textSignal(contentId), onAction, state, (cls := "button-labeled") +: modifiers *)
 }

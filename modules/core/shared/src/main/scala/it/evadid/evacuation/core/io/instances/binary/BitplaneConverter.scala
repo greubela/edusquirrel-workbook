@@ -23,7 +23,7 @@ class BitplaneConverter extends Converter[Array[Byte]] {
     val res = bitSequence.seq.sliding(out.length, out.length).map(new BitSequence(_)).toList
 
     val bytesSequence = out.indices.map(BitSequence.getBitplane(res, _)).foldLeft(BitSequence.empty)(_.append(_))
-    val bytes = bytesSequence.seq.sliding(8,8).map(new BitSequence(_)).map(_.toByte).toArray.reverse
+    val bytes = bytesSequence.seq.sliding(8, 8).map(new BitSequence(_)).map(_.toByte).toArray.reverse
     bytes
   }
 }

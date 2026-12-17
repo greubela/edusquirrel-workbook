@@ -73,7 +73,9 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val javaTemplate = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet() {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet();\n  }\n}\n", Java)
     val answer = "public class Main {\n  static void greet() {\n    System.out.println(\"Moin\");\n  }\n\n  static void extra() {\n  }\n\n  public static void main(String[] args) {\n    greet();\n  }\n}\n"
     val module = ProgrammingStateTextBased.fromRaw(answer, Java).asInstanceOf[ProgrammingStateTextBased]
+
     def lockedTexts(allowed: AllowedChanges) = allowed.lockedSpans(javaTemplate, module).map(span => span.text(answer).linesIterator.next().trim)
+
     assertEquals(lockedTexts(BlacklistedMethods(functionsNamed(javaTemplate, "main"))), Seq("public static void main(String[] args) {"))
     assertEquals(lockedTexts(WhitelistedMethods(functionsNamed(javaTemplate, "main"))), Seq("static void greet() {"))
     assertEquals(lockedTexts(NonModuleMethods), Nil)

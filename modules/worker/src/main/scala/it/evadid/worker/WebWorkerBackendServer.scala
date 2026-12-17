@@ -34,9 +34,12 @@ object WebWorkerBackendServer {
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
     val request = Try(JsonText.read[Request](raw))
     val requestId = request.map(_.requestId).orElse(Try(ujson.read(raw)("requestId").str)).getOrElse("unknown")
+
     def reply(response: ExecutionClientResponse): String = JsonText.write[Reply](Response(requestId, response))
+
     def failed(err: Throwable): String =
       Try(reply(fail(received, err, request.toOption.map(_.command), logger))).getOrElse(reply(fail(received, err, None, logger)))
+
     Try {
       val command = request.get.command
       require(requestId.nonEmpty, "Missing requestId")
@@ -51,8 +54,10 @@ object WebWorkerBackendServer {
 
   def main(args: Array[String]): Unit = {
     val scope = dom.DedicatedWorkerGlobalScope.self
+
     def post(message: String): Unit = Try(scope.postMessage(message)).failed
       .foreach(err => Console.err.println(s"Worker reply could not be posted: $err"))
+
     scope.onmessage = (event: dom.MessageEvent) => {
       val raw = event.data match {
         case text: String => text

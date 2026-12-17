@@ -6,7 +6,7 @@ import it.evadid.sql.CommandLog
 import scala.util.Try
 import upickle.default.*
 
-case class ExecutionCommand(name: String, json: ujson.Value) derives ReadWriter{
+case class ExecutionCommand(name: String, json: ujson.Value) derives ReadWriter {
   lazy val toJson: String = JsonText.write(this)
 
   def stripPrivacySensitiveInformation(): ExecutionCommand =
@@ -28,7 +28,7 @@ object ExecutionCommand {
 
   def fromJson(json: String): ExecutionCommand = JsonText.read(json)
 
-  def tryParse(json: String): Try[ExecutionCommand] = Try{
+  def tryParse(json: String): Try[ExecutionCommand] = Try {
     fromJson(json)
   }
 

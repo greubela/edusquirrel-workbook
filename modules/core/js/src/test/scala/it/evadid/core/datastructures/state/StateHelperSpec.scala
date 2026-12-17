@@ -6,7 +6,7 @@ import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.unsafeWindowOwner
 import it.evadid.core.datastructures.state.StateHelper.*
 import it.evadid.core.datastructures.state.async.AsyncDataState.{AsyncDataLoading, AsyncDataSuccess}
-import it.evadid.core.datastructures.state.async.AsyncValue
+import it.evadid.core.datastructures.state.async.{AsyncData, AsyncValue}
 import it.evadid.core.datastructures.state.observable.ObservableValueImpl
 import it.evadid.util.JsDomSuite
 import scala.concurrent.Promise
@@ -121,6 +121,7 @@ class StateHelperSpec extends JsDomSuite {
 
   test("signals become observable values and asynchronous data for as long as their owner lives") {
     given owner: ManualOwner = new ManualOwner
+
     val store = Var(2)
     val strict = store.signal.toObservableValue
     val derived = store.signal.map(_ * 10).toObservableValue
@@ -142,7 +143,7 @@ class StateHelperSpec extends JsDomSuite {
   test("asynchronous data exposes every state as a signal while observed") {
     val owner = new ManualOwner
     val pending = Promise[Int]()
-    val signal = it.evadid.core.datastructures.state.async.AsyncData.forFuture(pending.future).toStateSignal.observe(using owner)
+    val signal = AsyncData.forFuture(pending.future).toStateSignal.observe(using owner)
     assert(signal.now().isInstanceOf[AsyncDataLoading[?, ?]])
     pending.success(8)
     assertEquals(AsyncValue(AsyncDataSuccess[Nothing, Int](1)).toStateSignal.observe(using owner).now(), AsyncDataSuccess(1))

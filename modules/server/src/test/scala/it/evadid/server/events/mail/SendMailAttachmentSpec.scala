@@ -20,8 +20,11 @@ class SendMailAttachmentSpec extends FunSuite {
 
   private def file(name: String, bytes: Array[Byte]): LoadedFile = LoadedFile(new FileDescription {
     def copyrightInfo = CopyrightInfo.unknownCopyrightInfo
+
     def asUrlString = name
+
     def loadData(): Future[LoadedFile] = Future.successful(LoadedFile(this, bytes))
+
     def getChildrenFile(childName: String, copyright: CopyrightInfo): Option[FileDescription] = None
   }, bytes)
 

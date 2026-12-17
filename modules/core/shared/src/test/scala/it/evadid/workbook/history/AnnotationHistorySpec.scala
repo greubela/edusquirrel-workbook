@@ -13,6 +13,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import java.time.Instant
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 
 /** Saved annotations: their events, codecs and the projections and cleanups that include them. */
 class AnnotationHistorySpec extends FunSuite {
@@ -21,8 +22,11 @@ class AnnotationHistorySpec extends FunSuite {
   private val codecs = InteractionFormat.codecsFor(format)
   private val at = Instant.parse("2026-11-29T12:00:00.123456789Z")
   private val program = ProgrammingState.fromRaw("print('学校')\n", Python)
+
   private def ref(state: ProgrammingState) = InteractionFormat.referenceOf(format, state)
+
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
+
   private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
     AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3, None), time)
 
@@ -77,9 +81,11 @@ class AnnotationHistorySpec extends FunSuite {
     val typed = ProgrammingState.fromRaw("print(2)\n", Python)
     val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
       .addState(InteractionState(typed, UpdateImportance.MAJOR, at.plusSeconds(1)))
+
     def statuses(history: InteractionHistory[F], state: ProgrammingState) = history.annotationEvents.collect {
       case event: AnnotationGeneratedEvent[F] if event.record.state == ref(state) => event.record.status
     }
+
     // The same time, as Scala.js's millisecond clock gives a completed result and a stop right after it.
     val cleaned = answered.addAnnotation(record(time = at.plusSeconds(2)))
       .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
@@ -97,11 +103,14 @@ class AnnotationHistorySpec extends FunSuite {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = Some(StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
+
     def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
       AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
+
     def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
       case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramTrace].main
     }
+
     val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
     // First's run stopped for Second's, at the same time on a coarse clock; Second's earlier failure is superseded.
     val cleaned = answered.addAnnotation(run(AnnotationStatus.Failed("boom"), main("Second"), 1))
@@ -128,8 +137,8 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(parts, trace)
     intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
     // Parts name the main method their run started at; the trace keeps it.
-    val main = it.evadid.vm.conversion.layer.StructurePath.moduleCode / it.evadid.vm.conversion.layer.StructureDefinition(
-      it.evadid.vm.conversion.layer.StructureType.Function, "main")
+    val main = StructurePath.moduleCode / StructureDefinition(
+      StructureType.Function, "main")
     val started = ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
     assertEquals(ProgramTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
     assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))

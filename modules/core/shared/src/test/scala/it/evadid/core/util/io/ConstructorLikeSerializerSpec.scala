@@ -8,8 +8,11 @@ import upickle.default.*
 object ConstructorLikeSerializerSpec {
   case class Example(id: String, count: Int, content: String, data: Map[String, List[String]], enabled: Boolean) derives ReadWriter
 }
+
 class ConstructorLikeSerializerSpec extends FunSuite {
+
   import ConstructorLikeSerializerSpec.*
+
   private val value = Example(" id ", 7, " Quotes: \"hello\"; \\;\nGrüße )({} ", Map("key" -> List("", "\t", "\"quoted\"")), false)
   private val order = Map(
     2 -> List(VariableDisplayConfig("content", false), VariableDisplayConfig("data", false)),

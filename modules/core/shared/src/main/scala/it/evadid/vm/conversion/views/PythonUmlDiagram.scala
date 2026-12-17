@@ -5,6 +5,7 @@ import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.conversion.layer.StructurePath
 
 /** Python declarations in the same UML model as Java, from the syntax tree ([[Pipelines.python.umlDiagram]]);
   * unfinished source still exposes its declarations.
@@ -29,7 +30,7 @@ private[vm] object PythonUmlDiagram {
         val script = single.mainScript
         val module = Pipelines.python.umlDiagram(script).toOption.map(_.module)
           .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program,
-            path = Some(it.evadid.vm.conversion.layer.StructurePath.moduleCode)))
+            path = Some(StructurePath.moduleCode)))
         val name = Option.when(id != state.scriptModule)(moduleBoxName(id, taken))
         PythonUmlClasses.named(module, PythonMethodEditing.module, script, name).copy(module = Some(id))
       }

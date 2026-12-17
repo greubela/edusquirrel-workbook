@@ -5,7 +5,9 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.PipelineMessage
+import scala.util.Try
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -106,8 +108,8 @@ private[conversion] object IntrinsicMeanings {
       case Turtle =>
         val command = call.funcDef.universalName
         PipelineMessage(s"turtle command $command", s"Turtle-Befehl $command")
-      case ListFilled => call.arguments.headOption.flatMap(length => scala.util.Try(
-          it.evadid.vm.conversion.ProgrammingStateConverter.fragment(length, language)).toOption).filter(_.nonEmpty)
+      case ListFilled => call.arguments.headOption.flatMap(length => Try(
+          ProgrammingStateConverter.fragment(length, language)).toOption).filter(_.nonEmpty)
         .fold(meaning)(length => PipelineMessage(s"new list of $length items", s"neue Liste mit $length Elementen"))
       case _ => meaning
     }

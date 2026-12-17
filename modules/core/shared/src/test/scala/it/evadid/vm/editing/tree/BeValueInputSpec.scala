@@ -10,12 +10,16 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import munit.FunSuite
+import it.evadid.vm.code.abstractions.BeExpression
 
 class BeValueInputSpec extends FunSuite {
   private def value(text: String) = BeUseValue(BeDataValueLiteral(text), None)
+
   private def variable(name: String, kind: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), kind)
-  private def program(items: it.evadid.vm.code.abstractions.BeExpression*) =
+
+  private def program(items: BeExpression*) =
     BeProgram(BeStartProgram(Some(BeSequence.optionalBody(items.toList))))
+
   private val first = BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)
 
   test("repeat counts and assignments are value positions with the declared type") {

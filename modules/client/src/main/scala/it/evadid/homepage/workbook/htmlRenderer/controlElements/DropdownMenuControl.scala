@@ -49,7 +49,6 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   }
 
 
-
   private def switchUser(user: Option[AllUserInfo]): Unit = {
     fullInfo.userSessionControl.changeUser(user)
     closeMenu()
@@ -84,7 +83,10 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
       HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())
     ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++ List(
       HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click()),
-      HtmlDropdownMenu.menuItem(Val("Session connections"), _ => { closeMenu(); credentialsOpen.set(true) }, showsHiddenOptions.signal),
+      HtmlDropdownMenu.menuItem(Val("Session connections"), _ => {
+        closeMenu();
+        credentialsOpen.set(true)
+      }, showsHiddenOptions.signal),
       HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout())
     )
 

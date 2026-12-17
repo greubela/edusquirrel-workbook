@@ -16,12 +16,12 @@ object SortingInlineRendering {
   private val errorCountLabelId = InteractionEditorLabel.SortingEditor("LastErrorCount")
 
   def line(
-    fullInfo: FullInfo,
-    interaction: WorkbookElement,
-    state: Signal[SortingAttempt[?]],
-    openButtonLabel: LanguageMapContentId,
-    fullscreen: () => HtmlAppElement,
-    cssClasses: String
+      fullInfo: FullInfo,
+      interaction: WorkbookElement,
+      state: Signal[SortingAttempt[?]],
+      openButtonLabel: LanguageMapContentId,
+      fullscreen: () => HtmlAppElement,
+      cssClasses: String
   ): AtomarLineRendering = {
     val errorCountSignal =
       state

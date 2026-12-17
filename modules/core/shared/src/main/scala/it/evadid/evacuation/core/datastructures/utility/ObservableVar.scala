@@ -21,7 +21,7 @@ case class ObservableVar[T](initValue: T = null) {
   }
 
   def currentValue: T = if (value == null) {
-    val ex =  new IllegalStateException("Accessing observable var before init!")
+    val ex = new IllegalStateException("Accessing observable var before init!")
     ex.printStackTrace()
     throw ex
   } else value

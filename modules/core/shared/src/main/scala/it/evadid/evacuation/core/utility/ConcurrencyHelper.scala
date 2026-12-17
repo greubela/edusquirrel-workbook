@@ -4,7 +4,6 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success}
 
 
-
 object ConcurrencyHelper {
 
 
@@ -17,8 +16,6 @@ object ConcurrencyHelper {
         exception.printStackTrace()
     }
   }
-
-
 
 
 }

@@ -7,11 +7,11 @@ import it.evadid.vm.conversion.layer.Program
   * their dependencies' and not the program's. Each module's facts are its own declarations ([[of]]); a program's are
   * its modules' joined in module order ([[++]]), the whole-program facts each module is lowered with.
   *
-  * @param classes every class the program defines itself, nested ones included
+  * @param classes      every class the program defines itself, nested ones included
   * @param globalFields the variables of global code and the static fields of loose code (outside any class), by name
-  * @param classFields the fields of the program's classes, by class and field name
-  * @param methods methods of the program's classes and functions of global and loose code (of no class, `""`), as
-  *   `(class, method, number of parameters, result type)`
+  * @param classFields  the fields of the program's classes, by class and field name
+  * @param methods      methods of the program's classes and functions of global and loose code (of no class, `""`), as
+  *                     `(class, method, number of parameters, result type)`
   */
 private[conversion] final case class JavaProgramFacts(classes: Vector[String], globalFields: Map[String, JavaType],
     classFields: Map[(String, String), JavaType], methods: Vector[(String, String, Int, Option[JavaType])]) {
@@ -32,6 +32,7 @@ private[conversion] object JavaProgramFacts {
       case definition: JavaClassDef[?] => definition +: inside(definition.members)
       case _ => Vector.empty
     }
+
     val classes = inside(program.classDefinitions.flatMap(_.statements))
     JavaProgramFacts(classes.map(_.name),
       (program.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration[?] => field.name -> field.javaType }) ++

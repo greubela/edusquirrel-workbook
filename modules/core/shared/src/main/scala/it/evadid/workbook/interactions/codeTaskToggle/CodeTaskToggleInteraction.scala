@@ -10,13 +10,13 @@ import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
 case class CodeTaskToggleInteraction(
-                                      override val elementId: String,
-                                      reorder: ReorderInteraction.ReorderCodeInteraction,
-                                      codeEditorTitle: LanguageMapContentId,
-                                      advancedCodeTemplate: String,
-                                      advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
-                                      advancedSuccessMessage: LanguageMapContentId = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess")
-                                    ) extends WorkbookInteractionElement[CodeTaskToggleInteractionFormat.type] {
+    override val elementId: String,
+    reorder: ReorderInteraction.ReorderCodeInteraction,
+    codeEditorTitle: LanguageMapContentId,
+    advancedCodeTemplate: String,
+    advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
+    advancedSuccessMessage: LanguageMapContentId = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess")
+) extends WorkbookInteractionElement[CodeTaskToggleInteractionFormat.type] {
 
   override val associatedFactory = CodeTaskToggleInteraction.factory
 

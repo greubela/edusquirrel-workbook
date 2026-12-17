@@ -6,7 +6,8 @@ import it.evadid.vm.controlflow.ControlFlowType.ControlFlowJump
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.ReturnValue
-case class BeReturn(value: Option[BeExpression]) extends BeExpression{
+
+case class BeReturn(value: Option[BeExpression]) extends BeExpression {
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] =
     new BeExpressionStructureInfo[BeReturn](this) {

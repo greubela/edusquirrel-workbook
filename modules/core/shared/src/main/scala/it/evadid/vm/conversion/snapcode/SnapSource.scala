@@ -9,7 +9,7 @@ import scala.util.Try
 /** Snap's steps ([[SourceParsing.snap]]): lexical tokens, the XML document and the TurtleStitch project. A Snap state or
   * module reaches the shared tree only through Snap's frontend ([[SnapFrontend.parse]]).
   */
-private[vm] final class SnapSource private[snapcode] (val source: String) {
+private[vm] final class SnapSource private[snapcode](val source: String) {
   lazy val structured: SnapSourceStructured = SourceSteps.snapStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Snap XML structure failed."))
 
@@ -39,7 +39,7 @@ private[vm] final class SnapSource private[snapcode] (val source: String) {
 
   /** Blocks without a shared (Python) form, which Snap's adjusting step rejects ([[SnapFrontend.adjust]]). */
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
-    for { document <- readable; loaded <- project } yield document.fold(Nil)(document => SnapUnsupported.selectors(loaded, Some(document)))
+    for {document <- readable; loaded <- project} yield document.fold(Nil)(document => SnapUnsupported.selectors(loaded, Some(document)))
 }
 
 private[vm] object SnapSource {

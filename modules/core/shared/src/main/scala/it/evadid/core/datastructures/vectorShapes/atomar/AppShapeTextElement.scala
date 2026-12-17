@@ -15,7 +15,7 @@ enum TextPlacement {
 }
 
 case class AppShapeTextElement[T: Fractional](text: String, elementConfig: AppShapeElementConfig[T],
-                                              placement: TextPlacement = TextPlacement.FitToBounds) extends AppShapeAtomar[T] {
+    placement: TextPlacement = TextPlacement.FitToBounds) extends AppShapeAtomar[T] {
 
   override def desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)] = {
     val size = calculateMyRawDimension().toDouble

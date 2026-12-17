@@ -11,9 +11,12 @@ import it.evadid.workbook.elements.structure.Workbook
 /** Partial adaptation including robustness/generalization and the school-chatbot advisory activity. */
 case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   override val workbookId = "workbookImageRecognition"
+
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
+
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
     contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"image-$key")))
+
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
     section("image-introduction", "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
       contentDisplay("digitalWorkbooks/adaptationScope"),
@@ -50,8 +53,10 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     ) ++ reflections("schoolChatbotJudgment"))))
   ), User("Dominic Schattka", "author-image-recognition-dominic-schattka", ""))
 }
+
 object CreateImageRecognitionWorkbook {
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
+
   // Binary encoding of the source's week: Lina available, a friend available,
   // homework finished, sunny/warm. Desired visits: Wednesday and Friday.
   lazy val binaryTable: AnswerTableInteraction = AnswerTableInteraction("image-binary-week", id("binaryTableTitle"),
@@ -100,8 +105,10 @@ object CreateImageRecognitionWorkbook {
     probes = List(PixelThresholdProbe(id("onePixelProbe"), List(PixelPosition(1, 1)), 1)),
     presets = List(PixelPreset(id("originalOne"), digitImages(1)), PixelPreset(id("missingPixelOne"), oneWithoutFeature),
       PixelPreset(id("invertedOne"), invertedOne)) ++ digitImages.zipWithIndex.map((image, digit) => PixelPreset(id(s"pixelDigit$digit"), image)))
+
   private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
     AnswerTableInteraction(elementId, id(title), rows.map(id), columns.map(id), rows.map(_ => columns.map(_ => EditableTableCell())))
+
   val robustnessObservations = reflectionTable("image-robustness-observations", "robustnessTable",
     List("originalOne", "missingPixelOne", "invertedOne"), List("humanInterpretation", "detectorOutput", "robustnessReason"))
   val chatbotResearch = reflectionTable("image-chatbot-research", "chatbotResearchTitle",

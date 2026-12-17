@@ -1,7 +1,10 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.*
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
@@ -9,13 +12,19 @@ import munit.FunSuite
 class CodeComponentEditorStateSpec extends FunSuite {
   private val java = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
+
   private def module(id: ModuleId, format: ModuleFormat, text: String) = TextBasedProgramModule(id, format, text)
+
   private def path(name: String): ModuleId = ModuleIdPathBased(name)
+
   private val main = module(path("Main.java"), java,
     "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
+
   private def helper(name: String, id: ModuleId = path("Helper.java"), visibility: String = "") =
     module(id, java, s"${visibility}class $name {\n    static int twice(int x) { return 2 * x; }\n}\n")
+
   private def program(modules: TextBasedProgramModule*) = ProgrammingStateTextBased(modules.toVector, Set.empty)
+
   private def names(state: CodeComponentEditorState) = state.fullProgram.modules.map(_.id.name)
 
   /** `state` focused on `id` with its class `from` renamed to `to` as typed, committed by force. */
@@ -30,7 +39,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals(opened.focus, path("Main.java"))
     assertEquals(opened.definedClasses.keys.map(_.spelling()).toVector, Vector("Main"))
     assertEquals(opened.diagram.classes.map(_.name).toSet, Set("Main", "Helper"))
-    assertEquals(opened.diagram.moduleOf(it.evadid.core.datastructures.uml.UmlEntityKey("Helper", None)), Some(path("Helper.java")))
+    assertEquals(opened.diagram.moduleOf(UmlEntityKey("Helper", None)), Some(path("Helper.java")))
     val focused = opened.focusedOn(path("Helper.java"))
     assertEquals(focused.text, helper("Helper").text)
     val edited = focused.withText(focused.text.replace("2 * x", "x + x"))
@@ -92,7 +101,9 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val changed = program(main.copy(text = main.text.replace("twice(2)", "twice(5)")), module(path("Helper.java"), java,
       "class Helper {\n    static int twice(int x) { return x + x; }\n\n    static int half(int x) { return x / 2; }\n}\n"))
     val state = CodeComponentEditorState.of(changed)
+
     def function(owner: String, name: String) = state.diagram.classes.find(_.name == owner).flatMap(_.functions.find(_.name == name)).get.key
+
     assertEquals(state.differingFrom(template), Set(function("Main", "main"), function("Helper", "twice")))
     val reset = state.withTemplateFunction(template, function("Helper", "twice"))
     assertEquals(reset.fullProgram.moduleTexts, Vector(changed.modules(0).text,
@@ -112,7 +123,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
       Some(Vector("def twice(x):\n    return 2 * x\n\nprint(twice(3))")))
     // A template of another language converts through the shared tree, as the program converted from it does.
     val converted = TemplateFunctions.of(script, Java).getOrElse(fail("the template converts"))
-    assertEquals(converted.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java))
+    assertEquals(converted.associatedLanguages, Set[AppLanguage.ProgrammingLanguage](Java))
     assertEquals(TemplateFunctions.differing(script.toJavaState, converted), Map.empty)
     assertEquals(TemplateFunctions.of(template, Java), Some(template))
   }
@@ -122,12 +133,14 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val script = module(path("main.py"), python, "from Box import Box\n\nprint(Box().side)\n")
     val tools = module(path("lib/tools.py"), python, "def double(x):\n    return 2 * x\n")
     val state = CodeComponentEditorState.of(program(box, script, tools))
-    def key(name: String) = it.evadid.core.datastructures.uml.UmlEntityKey(name, None)
+
+    def key(name: String) = UmlEntityKey(name, None)
+
     assertEquals(state.diagram.classes.map(found => found.name -> found.module).toSet,
       Set[(String, Option[it.evadid.vm.conversion.project.ModuleId])]("__main__" -> Some(path("main.py")), "tools" -> Some(path("lib/tools.py")), "Box" -> Some(path("Box.py"))))
     assertEquals(state.diagram.moduleOf(key("tools")), Some(path("lib/tools.py")))
     val focused = state.focusedOn(path("lib/tools.py"))
-    assertEquals(focused.boxOf(it.evadid.vm.editing.text.PythonMethodEditing.module).map(_.name), Some("tools"))
+    assertEquals(focused.boxOf(PythonMethodEditing.module).map(_.name), Some("tools"))
     assertEquals(focused.inDiagram(key("__main__")), key("tools"), "the module's own diagram names its module code __main__")
     val crate = renamed(state, path("Box.py"), "Box", "Crate")
     assertEquals(names(crate), Vector("Crate.py", "main.py", "lib/tools.py"))

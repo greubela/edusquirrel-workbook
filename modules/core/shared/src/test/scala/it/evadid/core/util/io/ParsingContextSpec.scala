@@ -5,11 +5,14 @@ import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import it.evadid.distribution.command.SerializedException
 
 class ParsingContextSpec extends FunSuite {
   test("typed history failures identify the entity, trimmed input, and underlying reason") {
     val input = ujson.Obj()
-    val error = intercept[Exception] { InteractionHistoryJson(TextInteractionFormat, input.toString).toTyped }
+    val error = intercept[Exception] {
+      InteractionHistoryJson(TextInteractionFormat, input.toString).toTyped
+    }
     val reason = ParsingContext.reason(error)
     assert(reason.contains("interaction history"))
     assert(reason.contains("events"), reason)
@@ -19,7 +22,7 @@ class ParsingContextSpec extends FunSuite {
   test("serialization failures identify the object type and preserve the encoder cause") {
     val failure = IllegalArgumentException("invalid writer")
     val codec = readwriter[String].bimap[Int](_ => throw failure, _.toInt)
-    val error = intercept[it.evadid.distribution.command.SerializedException] {
+    val error = intercept[SerializedException] {
       Serializer.fromUpickleJson(using codec).serialize(123)
     }
     assert(error.msg.contains("Error serializing"))
@@ -28,11 +31,12 @@ class ParsingContextSpec extends FunSuite {
   }
 
 
-
   test("path-only parser errors include the useful underlying cause") {
     val cause = IllegalArgumentException("Missing required field historyStates")
     val error = intercept[IllegalArgumentException] {
-      ParsingContext("interactionVariableHistory", "{}") { throw Exception("$", cause) }
+      ParsingContext("interactionVariableHistory", "{}") {
+        throw Exception("$", cause)
+      }
     }
     assert(error.getMessage.contains("Missing required field historyStates"))
     assert(error.getCause.getCause eq cause)

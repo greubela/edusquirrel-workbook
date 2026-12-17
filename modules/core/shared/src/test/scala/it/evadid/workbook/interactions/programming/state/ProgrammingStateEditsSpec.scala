@@ -1,8 +1,10 @@
 package it.evadid.workbook.interactions.programming.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.editing.text.JavaMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
@@ -10,7 +12,9 @@ import munit.FunSuite
 /** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+
   private def module(java: ProgrammingStateTextBased) = java
+
   private val java = module(ProgrammingStateTextBased.fromRaw(
     """class Main {
       |    static void step(double size) {
@@ -37,7 +41,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   test("Java: replacing an overload matches parameter bindings rather than their source formatting") {
     val source = ProgrammingStateTextBased.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }", Java, KnownDependencies.libraries)
     val replaced = source.mergeInto("f", "static int f(final int   value) { return 3; }")
-    val methods = it.evadid.vm.editing.text.JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
+    val methods = JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
     assertEquals(methods.size, 2)
     assertEquals(methods.map(_.parameters.head.typeText), Vector(Some("int"), Some("String")))
     assert(methods.head.code.contains("return 3;"))
@@ -116,7 +120,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.entryFunction(lowered), None)
     // An edit appends a command to the body shown as startup.
     val extra = ProgrammingState.fromRaw("forward(1)", Python, KnownDependencies.libraries).toBeExpression.expression.asInstanceOf[BeStartProgram]
-      .startSequence.get.body.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
+      .startSequence.get.body.collect { case call: BeFunctionCall => call }
     val edited = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = sequence.body ++ extra)))
     val raised = ProgrammingStateBeExpression.of(ProgrammingStateConverter.withEntryFunction(original, edited))
     assert(ProgrammingStateConverter.entryFunction(raised.expression.asInstanceOf[BeStartProgram]).nonEmpty)

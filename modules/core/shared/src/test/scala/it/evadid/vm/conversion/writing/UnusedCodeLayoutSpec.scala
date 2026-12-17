@@ -16,9 +16,11 @@ import scala.concurrent.ExecutionContext.Implicits.global
   */
 class UnusedCodeLayoutSpec extends FunSuite {
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
+
   private val java = source(SourceKind.JavaCompilationUnit)
   private val python = source(SourceKind.PythonModule)
   private val jsh = source(SourceKind.JavaStatements)
+
   private def archive(format: ModuleFormat, unused: Option[ModuleFormat]) =
     ProgrammingProjectFormat.Archive(ArchiveLayout(format, Map.empty, format, unused, ModuleSplitting.OneModulePerClass))
 
@@ -40,6 +42,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
 
   private def written(format: ProgrammingProjectFormat): PipelineResult[RawProgram] = ProgrammingStateConverter.toRaw(detached, format)
+
   private def modules(format: ProgrammingProjectFormat): Vector[TextBasedProgramModule] = written(format) match {
     case PipelineResult.Succeeded(raw, _) => raw.modules
     case failed => fail(failed.toString)

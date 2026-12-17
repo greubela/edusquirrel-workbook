@@ -12,7 +12,8 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
-import scala.util.control.NonFatal
+import scala.util.control.{NonFatal}
+import scala.concurrent.{Future, Promise}
 
 /** A retained Snap/Morphic session for the interactive editor and exact previews. */
 final class SnapMorphicSession() extends SnapCodeEditorImpl:
@@ -51,8 +52,8 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       .flatMap(_ => Snap.preloadLanguage(language))
       .flatMap(_ => SnapMorphicSession.nextBrowserTask())
       .map(_ => render())
-      .recover { case scala.util.control.NonFatal(error) => onError(error) }
-      .recover { case scala.util.control.NonFatal(_) => () })
+      .recover { case NonFatal(error) => onError(error) }
+      .recover { case NonFatal(_) => () })
 
   private val humanLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val renderedLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
@@ -62,6 +63,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val binding = Var(Option.empty[SnapProjectBinding])
   private val native = new SnapProjectBinding.Native:
     def serialized(): Option[String] = resources.now().editor.map(snapshotProjectXml)
+
     def open(xml: String): Boolean = openProject(xml)
   private val stageMirror = SnapStageMirror(() => resources.now().editor, () => startWorldCycles())
   private val layout = SnapCanvasLayout(
@@ -190,6 +192,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     if resources.now().cyclesRunning then
       resources.now().editorWorld.foreach(_.doOneCycle())
       resources.update(value => value.copy(frameHandle = dom.window.requestAnimationFrame(_ => tickEditor())))
+
   override def publishProjectChanges(): Unit =
     if !stageMirror.isMirroring && languageRefresh.now().isEmpty && !isTextEditing then
       binding.now().foreach(_.publish())
@@ -249,10 +252,10 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
 object SnapMorphicSession:
   /** Completes when the last requested preview has drawn (or failed); see `whenReadyToPreview`. */
-  private val previewTurn = Var(scala.concurrent.Future.unit)
+  private val previewTurn = Var(Future.unit)
 
   /** Completes in a later browser task, after the browser could paint and handle input. */
-  private def nextBrowserTask(): scala.concurrent.Future[Unit] =
-    val next = scala.concurrent.Promise[Unit]()
+  private def nextBrowserTask(): Future[Unit] =
+    val next = Promise[Unit]()
     dom.window.setTimeout(() => next.success(()), 0)
     next.future

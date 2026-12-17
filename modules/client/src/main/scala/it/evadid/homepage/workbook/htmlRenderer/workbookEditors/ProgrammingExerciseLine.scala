@@ -20,8 +20,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   */
 object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
-      sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
+                                       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
+                                       sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
     AtomarLineRendering.cardLine(fullInfo, exercise, actionsCard(fullInfo, exercise, answer, config,
       () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: programCard(fullInfo, answer, config) +: overviewCards)
 

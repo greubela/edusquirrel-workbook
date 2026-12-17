@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 
 /** Hit testing and drop decisions; pure functions of the program and its laid-out roles. */
@@ -21,7 +22,7 @@ object BlockDragging {
   def pressAt(program: BeProgram, roles: Seq[(BlockRole, Bounds[Double])], point: Point[Double]): (Option[DragSource], Option[BlockRole]) = {
     val statement = innermost(roles, point) { case BlockRole.Statement(path) => path }
       .flatMap(path => BeProgramEditing.find(program, path).map(DragSource.Moving(path, _)))
-    (statement, innermost(roles, point) { case role @ (BlockRole.Value(_) | BlockRole.Target(_)) => role })
+    (statement, innermost(roles, point) { case role@(BlockRole.Value(_) | BlockRole.Target(_)) => role })
   }
 
   /** Slots that would take the dragged statement; a statement cannot move into itself. */
@@ -48,7 +49,7 @@ object BlockDragging {
 
   /** The nearest accepted slot within `reach`; else nothing near the `origin` of a moved statement, else detaching. */
   def decide(roles: Seq[(BlockRole, Bounds[Double])], accepted: Set[BeSequenceSlot], point: Point[Double],
-             origin: Option[Point[Double]], reach: Double): DropDecision =
+      origin: Option[Point[Double]], reach: Double): DropDecision =
     nearest(roles, accepted, point).filter(_._2 <= reach).map(found => DropDecision.Insert(found._1))
       .getOrElse(if origin.exists(_.distanceToSquared(point) <= reach * reach) then DropDecision.Stay else DropDecision.Detach)
 
@@ -70,7 +71,7 @@ object BlockDragging {
   private def isWholeFreeScript(program: BeProgram, path: BeNodePath): Boolean =
     path.parent.flatMap(_.parent).exists(BeFreeScripts.isFreeScript(program, _)) &&
       path.parent.flatMap(BeProgramEditing.find(program, _)).exists {
-        case sequence: it.evadid.vm.code.controlStructures.BeSequence => sequence.body.size == 1
+        case sequence: BeSequence => sequence.body.size == 1
         case _ => false
       }
 

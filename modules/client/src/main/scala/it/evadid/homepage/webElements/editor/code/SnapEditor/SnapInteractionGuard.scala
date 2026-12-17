@@ -39,7 +39,7 @@ private[SnapEditor] object SnapInteractionGuard:
       ((self: js.Dynamic) =>
         val menu = original.call(self)
         if SnapJs.isAbsent(menu) then menu else interactionsOf(self).fold(menu: js.Any)(shown(menu, _))
-      ): js.ThisFunction0[js.Dynamic, js.Any]
+        ): js.ThisFunction0[js.Dynamic, js.Any]
     }
 
   /** The allowed items of `menu`; a menu left without items is replaced by one that does not open, so Morphic does not
@@ -59,7 +59,9 @@ private[SnapEditor] object SnapInteractionGuard:
     */
   private def view(item: js.Array[js.Any]): SnapMenuItem =
     val label = item(0)
+
     def text(value: js.Any): Option[String] = Option.when(js.typeOf(value) == "string")(value.toString)
+
     if js.typeOf(label) == "number" then SnapMenuItem.Line
     else SnapMenuItem.Entry(
       text(label).orElse(Option.when(js.Array.isArray(label))(label.asInstanceOf[js.Array[js.Any]]).flatMap(_.lift(1).flatMap(text))),
@@ -79,7 +81,7 @@ private[SnapEditor] object SnapInteractionGuard:
         if interactionsOf(morph(self, first).asInstanceOf[js.Dynamic]).forall(allowed(first)) then
           original.call(self, first, second)
         else js.undefined
-      ): js.ThisFunction2[js.Dynamic, js.Any, js.Any, js.Any]
+        ): js.ThisFunction2[js.Dynamic, js.Any, js.Any, js.Any]
     }
 
   private def interactionsOf(morph: js.Dynamic): Option[SnapInteractions] =

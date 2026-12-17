@@ -24,7 +24,8 @@ object CollapsibleInstructionElement {
           VariableDisplayConfig("bodyContent", false)
         )
       )
-    override def toSerializableElement(element: CollapsibleInstructionElement): WorkbookElementSerializable = 
+
+    override def toSerializableElement(element: CollapsibleInstructionElement): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("titleLabel", element.titleLabel).withElementAddedAs("bodyContent", element.bodyContent)
         .withElementAddedAs("initiallyCollapsed", element.initiallyCollapsed)
 

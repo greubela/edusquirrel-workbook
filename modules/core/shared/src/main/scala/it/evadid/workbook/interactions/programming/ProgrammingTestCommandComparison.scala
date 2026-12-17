@@ -6,6 +6,7 @@ import upickle.default.ReadWriter
 
 case class ProgrammingTestCommandComparison(actualCount: Int, expectedCount: Int, commandIndex: Int,
     actual: Option[TurtleCommand[Double]], expected: Option[TurtleCommand[Double]]) derives ReadWriter {
+
   import ProgrammingTestCommandComparison.*
 
   require(actualCount >= 0 && actualCount <= MaxCommands && expectedCount >= 0 && expectedCount <= MaxCommands,
@@ -28,11 +29,13 @@ object ProgrammingTestCommandComparison {
 
   private[evadid] def fromReport(value: ujson.Value): Option[ProgrammingTestCommandComparison] = Try {
     require(value.obj.keySet.toSet == Set("actualCount", "expectedCount", "commandIndex", "actual", "expected"))
+
     def count(key: String): Int = {
       val number = value(key).num
       require(number.isValidInt)
       number.toInt
     }
+
     def command(key: String): Option[TurtleCommand[Double]] = value(key) match {
       case ujson.Null => None
       case row =>
@@ -40,6 +43,7 @@ object ProgrammingTestCommandComparison {
         require(parts.nonEmpty && parts.size <= 4)
         Some(TurtleCommand.fromText[Double](parts.head.str, parts.tail.map(_.num).toList))
     }
+
     ProgrammingTestCommandComparison(count("actualCount"), count("expectedCount"), count("commandIndex"),
       command("actual"), command("expected"))
   }.toOption

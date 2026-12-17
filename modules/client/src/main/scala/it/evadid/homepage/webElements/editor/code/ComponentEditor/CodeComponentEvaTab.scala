@@ -39,8 +39,10 @@ object CodeComponentEvaTab {
       componentLanguage: EvaEditorContext => CodeComponentLanguage): EvaEditorTab = new EvaEditorTab {
     private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateTextBased] =
       ProgrammingStateView(answer, inactive = ProgrammingStateTextBased.empty(tabLanguage))(shownModules(tabLanguage))(withShownModules(tabLanguage))
+
     override val language: ProgrammingLanguage = tabLanguage
     override val css: String = tabCss
+
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       val environment = context.environment

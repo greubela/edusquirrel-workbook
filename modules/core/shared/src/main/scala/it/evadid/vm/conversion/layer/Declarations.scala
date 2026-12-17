@@ -10,9 +10,12 @@ import it.evadid.vm.conversion.views.{JavaDeclarationQueries, PythonDeclarationQ
 private[conversion] trait Declarations[-T] {
   def apply(source: String, tree: T): ProgramDeclarations
 }
+
 private[conversion] object Declarations {
   def of[T](source: String, tree: T)(using queries: Declarations[T]): ProgramDeclarations = queries(source, tree)
+
   given Declarations[JavaAstElement[Phase.Parsed]] = JavaDeclarationQueries
+
   given Declarations[PythonAstElement[Phase.Parsed]] = PythonDeclarationQueries
 }
 
@@ -28,8 +31,11 @@ final case class ParameterDeclaration(name: String, typeText: Option[String], de
 
 sealed trait MemberDeclaration {
   def owner: Option[String]
+
   def modifiers: DeclarationModifiers
+
   def span: SourceSpan
+
   def code: String
 }
 
@@ -42,7 +48,10 @@ final case class FunctionDeclaration(name: String, owner: Option[String], modifi
 final case class AttributeDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
     typeText: Option[String], declaredType: Option[NeutralType], initializer: Option[String], span: SourceSpan, code: String) extends MemberDeclaration
 
-enum SourceMemberKind { case Statement, EmptyBody }
+enum SourceMemberKind {
+  case Statement, EmptyBody
+}
+
 final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan, code: String,
     kind: SourceMemberKind = SourceMemberKind.Statement) extends MemberDeclaration {
   val modifiers = DeclarationModifiers(BeVisibility.Package)
@@ -54,15 +63,19 @@ final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSp
     library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
     supertypes: Vector[NeutralType] = Vector.empty) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
+
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }
 }
 
 final case class ProgramDeclarations(classes: Vector[ClassDeclaration], functions: Vector[FunctionDeclaration] = Vector.empty,
     attributes: Vector[AttributeDeclaration] = Vector.empty, preamble: Vector[SourceSpan] = Vector.empty) {
   def programClasses: Vector[ClassDeclaration] = classes.filterNot(_.library)
+
   def topLevelClasses: Vector[ClassDeclaration] = classes.filter(_.outer.isEmpty)
+
   def allFunctions: Vector[FunctionDeclaration] = {
     def nested(function: FunctionDeclaration): Vector[FunctionDeclaration] = function +: function.nestedFunctions.flatMap(nested)
+
     (functions ++ classes.flatMap(_.functions)).flatMap(nested)
   }
 }

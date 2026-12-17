@@ -7,7 +7,7 @@ import it.evadid.evacuation.core.io.traits.converter.Converter
 case class BZip2Converter() extends Converter[Array[Byte]] {
 
 
-  override def convert(data: Array[Byte]): Array[Byte] = ???/*{
+  override def convert(data: Array[Byte]): Array[Byte] = ??? /*{
     val out = new ByteArrayOutputStream()
     val gzip = new XZCompressorOutputStream(out)
 
@@ -34,7 +34,7 @@ case class BZip2Converter() extends Converter[Array[Byte]] {
 
   }*/
 
-  override def reconstruct(data: Array[Byte]): Array[Byte] = ???/*{
+  override def reconstruct(data: Array[Byte]): Array[Byte] = ??? /*{
     val out = new ByteArrayOutputStream()
     val in = new ByteArrayInputStream(data)
 

@@ -8,9 +8,9 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElemen
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 case class Slideshow(
-                      override val elementId: String,
-                      private val panels: Seq[WorkbookDisplayElement]
-                    ) extends WorkbookInteractionElement[SlideshowFormat.type] {
+    override val elementId: String,
+    private val panels: Seq[WorkbookDisplayElement]
+) extends WorkbookInteractionElement[SlideshowFormat.type] {
 
   val panelSize: Int = panels.length
 

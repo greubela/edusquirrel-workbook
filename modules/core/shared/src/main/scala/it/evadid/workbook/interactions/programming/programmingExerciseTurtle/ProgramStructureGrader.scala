@@ -17,15 +17,18 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import upickle.implicits.key
 
 /** Structural requirements are inspected in parsed programs, never by searching source text. */
 enum ProgramStructureRequirement derives ReadWriter {
-  @upickle.implicits.key("UsesLoop") case UsesLoop
-  @upickle.implicits.key("NoLoops") case NoLoops
-  @upickle.implicits.key("NoFunctions") case NoFunctions
-  @upickle.implicits.key("OnlyCommands")
+  @key("UsesLoop") case UsesLoop
+  @key("NoLoops") case NoLoops
+  @key("NoFunctions") case NoFunctions
+  @key("OnlyCommands")
   case OnlyCommands(commands: Seq[String])
-  @upickle.implicits.key("DefinesFunction")
+  @key("DefinesFunction")
   case DefinesFunction(name: String, parameters: Seq[String] = Seq.empty)
 }
 
@@ -36,12 +39,13 @@ case class ProgramStructureGrader(
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramStructureGrader.codec.persistedType
+
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val passed = satisfies(state.toBeExpression.expression)
     GradingResult(this, state, if passed then GradingStatus.Correct else GradingStatus.Incorrect)
   }(using context.futureExecutionContext)
@@ -56,9 +60,9 @@ case class ProgramStructureGrader(
   }
 
   private def containsLoop(nodes: Seq[BeExpression]): Boolean = nodes.exists {
-      case _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeWhile => true
-      case _ => false
-    }
+    case _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeWhile => true
+    case _ => false
+  }
 
   /** The program's own functions: neither its entry function (the program's start, Java's and Python's `main`, Snap's
     * green flag) nor Snap's detached scripts.
@@ -73,7 +77,7 @@ case class ProgramStructureGrader(
   private def satisfies(expression: BeExpression): Boolean = {
     val nodes = nodesOf(expression)
     val entry = expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.ProgrammingStateConverter.entryFunction(start)
+      case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
     requirement match {

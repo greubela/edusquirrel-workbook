@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
+import upickle.implicits.key
 
 /** Anything a workbook shows as content: language-map text, code or images (by id, as a map or hard-coded), several
   * of those one after another, or a read-only program or turtle drawing with a name. Content displays, choices,
@@ -37,13 +38,13 @@ object WorkbookContent {
     IdBasedContent(id)
   }
 
-  @upickle.implicits.key("LanguageMapBasedContent")
+  @key("LanguageMapBasedContent")
   case class LanguageMapBasedContent(languageMap: LanguageMap[HumanLanguage]) extends WorkbookContent derives ReadWriter {
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] =
       resolver.selectionFuture().map(languageMap.resolveText)
   }
 
-  @upickle.implicits.key("HardcodedContent")
+  @key("HardcodedContent")
   case class HardcodedContent(str: String) extends WorkbookContent derives ReadWriter {
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] = Future {
       str
@@ -51,7 +52,7 @@ object WorkbookContent {
   }
 
   /** Several contents shown one after another, e.g. the explanations of all options of a choice. */
-  @upickle.implicits.key("CombinedContent")
+  @key("CombinedContent")
   case class CombinedContent(parts: Seq[WorkbookContent]) extends WorkbookContent derives ReadWriter {
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] =
       Future.sequence(parts.map(_.getInLanguage(resolver))).map(_.mkString(CombinedContent.separator))
@@ -71,14 +72,14 @@ object WorkbookContent {
   }
 
   /** A read-only program. */
-  @upickle.implicits.key("ProgramContent")
+  @key("ProgramContent")
   case class ProgramContent(label: WorkbookContent, state: ProgrammingState) extends NamedContent derives ReadWriter
 
   /** A turtle drawing. */
-  @upickle.implicits.key("DrawingContent")
+  @key("DrawingContent")
   case class DrawingContent(label: WorkbookContent, graphic: TurtleGraphic) extends NamedContent derives ReadWriter
 
-  @upickle.implicits.key("IdBasedContent")
+  @key("IdBasedContent")
   case class IdBasedContent(id: LanguageMapContentId) extends WorkbookContent derives ReadWriter {
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] = {
       resolver.resolveToString(id)

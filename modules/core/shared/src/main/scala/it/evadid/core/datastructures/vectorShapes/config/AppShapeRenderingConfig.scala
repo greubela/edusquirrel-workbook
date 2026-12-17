@@ -11,20 +11,20 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 case class AppShapeRenderingConfig[
   T: Fractional
 ](
-   renderingLogger: Logger = Logger.withNameAndPrefixes(Some("RenderingLogger"), PrintToStdLogger.printEverything),
-   alignMisfits: AlignmentInParent = MiddleCenter,
+    renderingLogger: Logger = Logger.withNameAndPrefixes(Some("RenderingLogger"), PrintToStdLogger.printEverything),
+    alignMisfits: AlignmentInParent = MiddleCenter,
 
-   appFont: String = "Calibri", // todo: move App Font to core
-   renderingLanguage: HumanLanguage = English,
+    appFont: String = "Calibri", // todo: move App Font to core
+    renderingLanguage: HumanLanguage = English,
 
-   colorPalette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
+    colorPalette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
 
-   defaultPadding: Dimension[T],
-   defaultGapBetweenElements: Dimension[T],
-   // defaultMargin: Dimension[T],
+    defaultPadding: Dimension[T],
+    defaultGapBetweenElements: Dimension[T],
+    // defaultMargin: Dimension[T],
 
-   gapBetweenConsecutiveShapes: Dimension[T],
- )
+    gapBetweenConsecutiveShapes: Dimension[T],
+)
 
 object AppShapeRenderingConfig {
 

@@ -15,8 +15,8 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory
 import it.evadid.llm.LlmConfiguration
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.simulation.python.PythonTurtleCalls
+import it.evadid.vm.conversion.{ProgrammingStateConverter}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
@@ -32,11 +32,14 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 
 /** Every registered command carries a representative request to its handler and its response back unchanged. */
 class ExecutionCommandRoundTripSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
-  private val at = java.time.LocalDateTime.of(2026, 4, 2, 10, 15, 30, 123456789).toInstant(java.time.ZoneOffset.UTC)
+
+  private val at = LocalDateTime.of(2026, 4, 2, 10, 15, 30, 123456789).toInstant(ZoneOffset.UTC)
 
   /** One registered command with a representative request and response. */
   private final case class Sample[I: ReadWriter, O: ReadWriter](factory: ExecutionCommandFactory[I, O], request: I, response: O) {
@@ -45,7 +48,10 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     /** Sends the request through the command's local client and the real codecs, then checks both directions. */
     def roundTrip(): Future[Unit] = {
       val received = State(Vector.empty[I])
-      val client = factory.toLocalExecutionClient((input, _) => { received.update(_ :+ input); Future.successful(response) })
+      val client = factory.toLocalExecutionClient((input, _) => {
+        received.update(_ :+ input);
+        Future.successful(response)
+      })
       factory.sendCommandTo(client, request).map { reply =>
         assertEquals(received.now(), Vector(request), s"$name: the handler receives the exact request")
         assertEquals(reply.result, response, s"$name: the caller receives the exact response")
@@ -54,12 +60,14 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
         assertEquals(read[I](reply.command.json), request)
       }
     }
+
     def command: ExecutionCommand = ExecutionCommand(name, writeJs(request))
+
     def localClient = factory.toLocalExecutionClient((_, _) => Future.successful(response))
   }
 
   private val user = AllUserInfo.createNewUser("Student", "student@example.invalid", UserConfig(Nil, false))
-  private val signed = SignedToken(UserTokenInfo(user.user, at, at.plus(java.time.Duration.ofDays(1))), "signature")
+  private val signed = SignedToken(UserTokenInfo(user.user, at, at.plus(Duration.ofDays(1))), "signature")
   private val usage = UsageContext("edusquirrel", "workbook", user.user.personId)
   private val key = usage.toSyncContext("answer_history")
   private val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
@@ -70,7 +78,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val snapElement = ProgrammingStateConverter.snapDocument("""<project name="demo"><scripts><script x="1"/></scripts></project>""")
     .toOption.get.root.element
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
-    Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    Set(KnownDependencies.turtle))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
     Workbook("workbook", WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
@@ -85,8 +93,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
     Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(
-        HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
-        HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
+      HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
+      HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
       EventSyncStrategy.KEEP_LAST_AND_MAJOR, BackendDatabase, DatabaseHistoryFormat.RelationalFormat),
       HistoryInformation(Map(key -> history), Map(key -> history), Map(key -> history.metadata), Map(key -> RemoteCursor("8")))),
     Sample(SQLCommands.deleteHistoryEventsCommand, SQLCommands.DeleteHistoryEventsRequest(Map(key -> history.eventIds), BackendDatabase,
@@ -114,13 +122,13 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(WorkerCommands.programAnalysis, WorkerCommands.ProgramAnalysisRequest(pythonProgram),
       ProgramAnalysis.of(pythonProgram)),
     Sample(WorkerCommands.conversionAnalysis, WorkerCommands.ConversionAnalysisRequest(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python)),
-      it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
+      ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(WorkerCommands.calculateQrCode, WorkerCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
-        it.evadid.vm.simulation.python.ProgramLogEvent(java.time.Instant.parse("2026-11-29T10:00:00.123456789Z"), it.evadid.vm.simulation.python.ProgramLogKind.Output, "ok\n"),
-        it.evadid.vm.simulation.python.ProgramLogEvent(java.time.Instant.parse("2026-11-29T10:00:00.123456789Z"), it.evadid.vm.simulation.python.ProgramLogKind.Call, "Turtle -> forward(10)"))))
+      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
+      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)"))))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

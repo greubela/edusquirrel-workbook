@@ -1,13 +1,15 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
-import it.evadid.vm.conversion.layer.{AppliedPattern, LayerPatterns, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
-  PipelineResult, PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{
+  AppliedPattern, LayerPatterns, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
+  PipelineResult, PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline
+}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** A writer's counterpart of a reading pattern: what a target language cannot hold as the shared tree has it, changed
@@ -68,14 +70,15 @@ object WritingPattern {
 
   /** `patterns` as consecutive steps, in order; no step for none. */
   private[conversion] def steps(patterns: Vector[WritingRewrite], humanLanguage: HumanLanguage)
-      : SyncPipeline[ProgrammingStateBeExpression, ProgrammingStateBeExpression] =
+  : SyncPipeline[ProgrammingStateBeExpression, ProgrammingStateBeExpression] =
     patterns.map(_.step(humanLanguage)).reduceOption(_.andThen(_)).getOrElse(new SyncPipeline[ProgrammingStateBeExpression, ProgrammingStateBeExpression] {
       override val steps: Vector[PipelineStepInfo] = Vector.empty
+
       override def apply(program: ProgrammingStateBeExpression): PipelineResult[ProgrammingStateBeExpression] = PipelineResult.Succeeded(program)
     })
 
   /** The patterns the writer of `language`'s programs applies or reports, as one Writing layer (empty without any). */
-  private[conversion] def of(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Vector[LayerPatterns] =
+  private[conversion] def of(language: AppLanguage.ProgrammingLanguage): Vector[LayerPatterns] =
     LanguageWriter.forLanguage(language).map(_.patterns.map(_.info)).filter(_.nonEmpty)
       .map(patterns => LayerPatterns(PipelineLayer.Writing, patterns)).toVector
 }

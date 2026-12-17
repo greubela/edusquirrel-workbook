@@ -7,9 +7,12 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView.Shown
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import org.scalajs.dom.html.Button
+import scala.concurrent.ExecutionContext
 
 class CodeViewSpec extends EditorDomSuite {
-  private given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
+  private given ExecutionContext = ExecutionContext.global
+
   private val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
 
   test("programs are converted to the requested language and shown as blocks in Snap!") {
@@ -50,13 +53,16 @@ class CodeViewSpec extends EditorDomSuite {
     val choice = Var[ProgrammingLanguage](Java)
     val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), Val("Languages"), Val(English))
     val close = mount(view)
+
     def selected = Option(view.ref.querySelector("[role=tab][aria-selected=true]")).map(_.textContent).getOrElse("")
+
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
+
     eventually(selected == "Java" && code.contains("x"), "Java is shown").flatMap { _ =>
       choice.set(C)
       eventually(selected == "Python" && code.contains("print(x)"), "an unoffered choice shows the first offered language")
     }.map { _ =>
-      view.ref.querySelectorAll("[role=tab]")(1).asInstanceOf[org.scalajs.dom.html.Button].click()
+      view.ref.querySelectorAll("[role=tab]")(1).asInstanceOf[Button].click()
       assertEquals(choice.now(), Java)
     }.andThen(_ => close())
   }

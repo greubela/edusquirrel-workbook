@@ -3,11 +3,11 @@ package it.evadid.homepage.ultrichdemo.config
 import it.evadid.homepage.ultrichdemo.ml.RouterMode
 
 /**
- * Resolves per-exercise configuration based on [[BlockFeedbackMeta.exerciseId]].
- *
- * callers only need to provide an
- * exercise id; the pipeline will pick the right config here.
- */
+  * Resolves per-exercise configuration based on [[BlockFeedbackMeta.exerciseId]].
+  *
+  * callers only need to provide an
+  * exercise id; the pipeline will pick the right config here.
+  */
 object BlockFeedbackConfigProvider:
 
   def resolveConfig(

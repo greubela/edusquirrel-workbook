@@ -40,6 +40,7 @@ private[conversion] trait LanguageFrontend {
   def patterns: Vector[LayerPatterns]
 
   def parse: SyncPipeline[Input, Layer[Phase.Parsed]]
+
   def normalize: SyncPipeline[Layer[Phase.Parsed], Layer[Phase.Normalized]]
 }
 
@@ -64,6 +65,7 @@ private[conversion] trait TextFrontend extends LanguageFrontend {
   type LocalPhase
 
   def local: SyncPipeline[Layer[Phase.Parsed], Layer[LocalPhase]]
+
   def resolving: SyncPipeline[Vector[Layer[LocalPhase]], NeutralProgram]
 
   /** The kind a single text is read as. */

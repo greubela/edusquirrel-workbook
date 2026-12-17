@@ -3,7 +3,7 @@ import sbt.{given, *}
 import sbt.Keys.*
 import sbtassembly.AssemblyPlugin.autoImport.*
 
-import java.io.BufferedInputStream
+import java.io.{BufferedInputStream, FileInputStream}
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -32,22 +32,22 @@ object BuildCommands {
   }
 
   final case class JsArtifactModule(
-                                     moduleName: String,
-                                     projectRef: ProjectReference,
-                                     distFileName: String
-                                   ) extends ArtifactModule
+      moduleName: String,
+      projectRef: ProjectReference,
+      distFileName: String
+  ) extends ArtifactModule
 
   final case class JvmArtifactModule(
-                                      moduleName: String,
-                                      projectRef: ProjectReference,
-                                      distFileName: String
-                                    ) extends ArtifactModule
+      moduleName: String,
+      projectRef: ProjectReference,
+      distFileName: String
+  ) extends ArtifactModule
 
   final case class ArtifactBuildArchitecture(
-                                              client: JsArtifactModule,
-                                              worker: JsArtifactModule,
-                                              server: JvmArtifactModule
-                                            ) {
+      client: JsArtifactModule,
+      worker: JsArtifactModule,
+      server: JvmArtifactModule
+  ) {
     val modules: Seq[ArtifactModule] = Seq(client, worker, server)
   }
 
@@ -120,7 +120,7 @@ object BuildCommands {
 
   private def sha256(file: File): String = {
     val digest = MessageDigest.getInstance("SHA-256")
-    val input = new BufferedInputStream(new java.io.FileInputStream(file))
+    val input = new BufferedInputStream(new FileInputStream(file))
     val buffer = new Array[Byte](64 * 1024)
     try {
       var read = input.read(buffer)
@@ -163,39 +163,41 @@ object BuildCommands {
   }
 
   private def publishArtifact(
-                               sourceFile: File,
-                               module: ArtifactModule,
-                               mode: BuildMode
-                             ): Def.Initialize[Task[Unit]] = Def.task { Def.uncached {
-    // Uncached: sbt 2 caches task results by their inputs, not by what lies in artifacts/. A dev build overwriting
-    // newest/, or a deleted artifacts/ folder, must still be replaced on the next run; comparing hashes takes
-    // milliseconds, while the linking and assembly it reads stay cached.
-    val log = streams.value.log
-    val root = (ThisBuild / baseDirectory).value
-    val artifactHash = sha256(sourceFile)
-    val historyDir = root / "artifacts" / "history" / module.moduleName
+      sourceFile: File,
+      module: ArtifactModule,
+      mode: BuildMode
+  ): Def.Initialize[Task[Unit]] = Def.task {
+    Def.uncached {
+      // Uncached: sbt 2 caches task results by their inputs, not by what lies in artifacts/. A dev build overwriting
+      // newest/, or a deleted artifacts/ folder, must still be replaced on the next run; comparing hashes takes
+      // milliseconds, while the linking and assembly it reads stay cached.
+      val log = streams.value.log
+      val root = (ThisBuild / baseDirectory).value
+      val artifactHash = sha256(sourceFile)
+      val historyDir = root / "artifacts" / "history" / module.moduleName
 
-    ensureDirectories(root)
-    IO.createDirectory(historyDir)
+      ensureDirectories(root)
+      IO.createDirectory(historyDir)
 
-    def publish(folder: String, label: String): Unit = {
-      val path = s"artifacts/$folder/${module.distFileName}"
-      if (copyIfChanged(sourceFile, artifactHash, root / "artifacts" / folder / module.distFileName))
-        log.info(s"Copied $label ${module.moduleName} build to $path")
-      else log.info(s"Kept $path: it already holds this ${module.moduleName} build")
-    }
+      def publish(folder: String, label: String): Unit = {
+        val path = s"artifacts/$folder/${module.distFileName}"
+        if (copyIfChanged(sourceFile, artifactHash, root / "artifacts" / folder / module.distFileName))
+          log.info(s"Copied $label ${module.moduleName} build to $path")
+        else log.info(s"Kept $path: it already holds this ${module.moduleName} build")
+      }
 
-    publish("newest", "current")
+      publish("newest", "current")
 
-    if (mode.release) {
-      publish("stable", "release")
-      if (newestHistoryFileHasHash(historyDir, module.distFileName, artifactHash)) {
-        log.info(s"Skipped history copy for ${module.moduleName} because newest history entry already has hash $artifactHash")
-      } else {
-        val historyFile = historyDir / historyFileName(module.moduleName, module.distFileName, artifactHash)
-        IO.copyFile(sourceFile, historyFile)
-        log.info(s"Copied ${module.moduleName} release to ${historyFile.relativeTo(root).getOrElse(historyFile)}")
+      if (mode.release) {
+        publish("stable", "release")
+        if (newestHistoryFileHasHash(historyDir, module.distFileName, artifactHash)) {
+          log.info(s"Skipped history copy for ${module.moduleName} because newest history entry already has hash $artifactHash")
+        } else {
+          val historyFile = historyDir / historyFileName(module.moduleName, module.distFileName, artifactHash)
+          IO.copyFile(sourceFile, historyFile)
+          log.info(s"Copied ${module.moduleName} release to ${historyFile.relativeTo(root).getOrElse(historyFile)}")
+        }
       }
     }
-  }}
+  }
 }

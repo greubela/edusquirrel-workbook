@@ -15,11 +15,11 @@ private[SnapEditor] final class SnapExerciseCategories(mountedCanvas: () => Opti
   private val installed = Var(Seq.empty[String])
 
   /**
-   * A custom block only appears in the palette tab whose name equals its category, and
-   * Snap rewrites categories it does not know to `other` while loading. Neither is a
-   * tab this editor shows, so move those definitions onto the Make-a-Block tab instead
-   * of letting the block disappear.
-   */
+    * A custom block only appears in the palette tab whose name equals its category, and
+    * Snap rewrites categories it does not know to `other` while loading. Neither is a
+    * tab this editor shows, so move those definitions onto the Make-a-Block tab instead
+    * of letting the block disappear.
+    */
   def retag(ide: IDEMorph, libraries: Seq[LibraryTab]): Unit =
     for target <- libraries.find(_.includeMakeBlockButton).orElse(libraries.headOption) do
       val tabNames = libraries.map(_.name).toSet

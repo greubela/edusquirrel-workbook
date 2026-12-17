@@ -5,10 +5,14 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
-import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
-  ProgrammingStateTextBased, PseudoProgrammingState}
-import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState.{CodeEditorState, LegacySource, LegacyProgrammingState,
-  RawText}
+import it.evadid.workbook.interactions.programming.state.{
+  ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
+  ProgrammingStateTextBased, PseudoProgrammingState
+}
+import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState.{
+  CodeEditorState, LegacySource, LegacyProgrammingState,
+  RawText
+}
 
 /** A state converted from something that was none ([[ProgrammingStateConverter.convert]]), with the dependencies the
   * conversion yields besides those it was given: the libraries reading added (`added`, e.g. a `Turtle` class held
@@ -96,11 +100,11 @@ private[conversion] object ConvertibleReading {
   private def texts(modules: Vector[TextBasedProgramModule]): PipelineResult[(Vector[TextBasedProgramModule], Set[BeDependency])] = {
     val read = modules.foldLeft[PipelineResult[Vector[(TextBasedProgramModule, Set[BeDependency])]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
       Pipeline.continue(done)(sofar => if !singlyRead(module.format.kind) then PipelineResult.Succeeded(sofar :+ (module -> Set.empty))
-        else ProgrammingStateConverter.readState(module.text, module.format.kind.language).map {
-          case ProgrammingStateTextBased(Vector(read), dependencies) =>
-            sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source), read.text) -> dependencies)
-          case _ => sofar :+ (module -> Set.empty)
-        })
+      else ProgrammingStateConverter.readState(module.text, module.format.kind.language).map {
+        case ProgrammingStateTextBased(Vector(read), dependencies) =>
+          sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source), read.text) -> dependencies)
+        case _ => sofar :+ (module -> Set.empty)
+      })
     }
     read.map { found =>
       val libraries = found.flatMap(_._2).toSet
@@ -144,6 +148,7 @@ private[conversion] object ConvertibleReading {
 
   val converting: SyncPipeline[Input, ConvertedState] = new SyncPipeline[Input, ConvertedState] {
     override val steps: Vector[PipelineStepInfo] = Vector(rawInfo, legacyInfo, editorInfo) ++ StateConversion.converting.steps :+ dependenciesInfo
+
     override def apply(input: Input): PipelineResult[ConvertedState] = {
       val (convertible, language, dependencies) = input
       val read = convertible match {
@@ -152,7 +157,7 @@ private[conversion] object ConvertibleReading {
         case state: CodeEditorState => editor(state, dependencies)
       }
       Pipeline.continue(read)(state => if state.associatedLanguage == language then PipelineResult.Succeeded(state)
-        else StateConversion.converting(state -> language)).map(yielded(_, dependencies))
+      else StateConversion.converting(state -> language)).map(yielded(_, dependencies))
     }
   }.cached(Some(32))
 }

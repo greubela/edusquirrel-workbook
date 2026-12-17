@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.core.util.io.{Snapshots, TestFiles}
 import it.evadid.vm.test.CPythonRuntime
@@ -20,14 +20,20 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.vm.modules.BeModules
+import java.time.Instant
+import it.evadid.workbook.abstractions.WorkbookInteractionElement
+import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.simulation.ProgramExecution
 
 class MonksWorkbookSpec extends FunSuite {
-  private def shapeGrader(exercise: ProgrammingExercise): it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =
+  private def shapeGrader(exercise: ProgrammingExercise): RecreateShapeGrader =
     exercise.gradingElements.collectFirst {
-      case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader => grader
+      case grader: RecreateShapeGrader => grader
     }.get
 
   private given ExecutionContext = ExecutionContext.global
+
   private lazy val workbook = CreateMonksWorkbook().createWorkbook
 
   /** Language-map keys of the monk workbook in order of first use, read from the element constructors. */
@@ -45,8 +51,8 @@ class MonksWorkbookSpec extends FunSuite {
 
   test("programming exercise IDs, history keys and live format stay fixed") {
     val programming = workbook.allChildrenFullSubtree.collect {
-      case task: it.evadid.workbook.abstractions.WorkbookInteractionElement[?]
-          if task.defaultValue.isInstanceOf[ProgrammingState] => task
+      case task: WorkbookInteractionElement[?]
+        if task.defaultValue.isInstanceOf[ProgrammingState] => task
     }
     val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
     assertEquals(programming.map(_.elementId), ids)
@@ -120,11 +126,13 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
+
   /** `code` as the drawing tasks read it, with their libraries. */
   private def read(code: String): ProgrammingStateTextBased =
     ProgrammingStateTextBased.fromRaw(code, Java, ProgrammingExercise.defaultDependencies)
+
   /** The run of `code` through the one Java pipeline: its structured state's BeExpression. */
-  private def checked(code: String): it.evadid.vm.simulation.ProgramExecution = read(code).toBeExpression.programExecution
+  private def checked(code: String): ProgramExecution = read(code).toBeExpression.programExecution
 
   test("all drawing tasks retain the workbook's Snap, Python and Java editor choices") {
     val tasks = workbook.allChildrenFullSubtree.collect {
@@ -205,7 +213,8 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("the stairs without the way back miss the target until the turtle returns") {
-    def drawing(code: String) = checked(code).moduleCommands(it.evadid.vm.modules.BeModules.Turtle).toSeq
+    def drawing(code: String) = checked(code).moduleCommands(BeModules.Turtle).toSeq
+
     val code = CreateMonksWorkbook.EditorCode("e6b")
     val expected = CreateMonksWorkbook.editorTarget("e6b").toTurtleProgram
     assertNotEquals(drawing(code), expected)
@@ -213,18 +222,19 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("a solved recursive pyramid draws the same target after switching through Snap") {
-    val body = """if (n == 0) { return; }
-                 |stein(n * 20);
-                 |hoch();
-                 |springe(10);
-                 |zeichnePyramide(n - 1);
-                 |springe(-10);
-                 |runter();""".stripMargin
+    val body =
+      """if (n == 0) { return; }
+        |stein(n * 20);
+        |hoch();
+        |springe(10);
+        |zeichnePyramide(n - 1);
+        |springe(-10);
+        |runter();""".stripMargin
     val source = read(CreateMonksWorkbook.EditorCode("e5").replace("// TODO", body))
     val execution = checked(source.toString)
-    assertEquals(execution.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.Completed)
+    assertEquals(execution.status, TurtleExecutionStatus.Completed)
     val expected = CreateMonksWorkbook.editorTarget("e5").toTurtleProgram
-    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle).toSeq, expected)
+    assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for the pyramid"))
     val fromSnap = snap.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(fromSnap.toSeq, expected)
@@ -238,24 +248,26 @@ class MonksWorkbookSpec extends FunSuite {
     }
   }
 
-  private val kochBody = """if (tiefe == 0) {
-                           |    Turtle.forward(laenge);
-                           |    return;
-                           |}
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnLeft(60);
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnRight(120);
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnLeft(60);
-                           |koch(laenge / 3, tiefe - 1);""".stripMargin
+  private val kochBody =
+    """if (tiefe == 0) {
+      |    Turtle.forward(laenge);
+      |    return;
+      |}
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnLeft(60);
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnRight(120);
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnLeft(60);
+      |koch(laenge / 3, tiefe - 1);""".stripMargin
 
-  private val snowflakeMain = """koch(270, 2);
-                                |Turtle.turnRight(120);
-                                |koch(270, 2);
-                                |Turtle.turnRight(120);
-                                |koch(270, 2);
-                                |Turtle.turnRight(120);""".stripMargin
+  private val snowflakeMain =
+    """koch(270, 2);
+      |Turtle.turnRight(120);
+      |koch(270, 2);
+      |Turtle.turnRight(120);
+      |koch(270, 2);
+      |Turtle.turnRight(120);""".stripMargin
 
   /** The snowflake's starting code with `curve` as the body of `koch` and `main` as the body of `main`. */
   private def snowflake(curve: String, main: String): String =
@@ -265,9 +277,9 @@ class MonksWorkbookSpec extends FunSuite {
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {
       val code = snowflake(kochBody, snowflakeMain)
       val execution = checked(code)
-      assertEquals(execution.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.Completed)
+      assertEquals(execution.status, TurtleExecutionStatus.Completed)
       val expected = CreateMonksWorkbook.editorTarget(id).toTurtleProgram
-      assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle).toSeq, expected)
+      assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
       val snap = ProgrammingStateConverter.convertToLanguage(read(code), SnapLanguage).toOption
         .getOrElse(fail("No Snap form for the Koch curve"))
       assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected)
@@ -300,8 +312,10 @@ class MonksWorkbookSpec extends FunSuite {
         |    koch(laenge / 3, tiefe - 1);
         |  }
         |""".stripMargin
+
     def program(body: String, main: String): String =
       s"public class Zeichnung {\n$body\n  public static void main(String[] args) {\n    $main\n  }\n}\n"
+
     val byTask: Map[String, String] = Map(
       "e1" -> program("", "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90); " +
         "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20);"),
@@ -361,7 +375,7 @@ class MonksWorkbookSpec extends FunSuite {
     val answers = Solutions.byTask.updated("e4", Solutions.byTask("e4").replace(recursive, "    for (int i = 0; i < n; i++) { stein(40); hoch(); }\n"))
     val monks = CreateMonksWorkbook()
     val user = User("Alex Muster", "alex", "alex@example.invalid")
-    val time = java.time.Instant.parse("2026-12-01T10:00:00Z")
+    val time = Instant.parse("2026-12-01T10:00:00Z")
     val histories = MonksReviewScheme.editorTasks.map { id =>
       val task = drawingTask(id.stripPrefix("monks-"))
       val answer = ProgrammingStateTextBased.fromRaw(answers(id.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)

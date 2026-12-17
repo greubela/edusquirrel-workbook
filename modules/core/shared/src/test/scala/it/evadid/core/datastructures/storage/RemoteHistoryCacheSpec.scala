@@ -1,35 +1,43 @@
 package it.evadid.core.datastructures.storage
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.remote.*
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.EventSyncStatus
-import it.evadid.util.logging.Logger
+import it.evadid.util.logging.{BasicLogger, Logger}
 import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.history.InteractionHistory
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import java.util.UUID
 
 class RemoteHistoryCacheSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private type Event = InteractionEvent[TextInteractionFormat.type]
   private type History = InteractionHistory[TextInteractionFormat.type]
   private type Cache = RemoteHistoryCache[SyncContext, TextInteractionFormat.type, Destination]
   private val logger = SyncLogger(Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing))
-  private val time = java.time.LocalDateTime.of(2026, 11, 16, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 16, 12, 0).toInstant(ZoneOffset.UTC)
   private val key = UsageContext("program", "workbook", "user").toSyncContext("answer")
   private val otherKey = key.copy(keyForSerialisation = "other")
   private val empty: History = InteractionHistory.empty(TextInteractionFormat)
+
   private def event(value: Int, seconds: Long, importance: UpdateImportance = UpdateImportance.MAJOR): Event =
-    AnswerChangedEvent[TextInteractionFormat.type](value.toString, time.plusSeconds(seconds), importance, EventId(new java.util.UUID(0L, s"$value/$seconds/$importance".hashCode.toLong).toString))
+    AnswerChangedEvent[TextInteractionFormat.type](value.toString, time.plusSeconds(seconds), importance, EventId(new UUID(0L, s"$value/$seconds/$importance".hashCode.toLong).toString))
+
   private def ids(events: Event*): Set[EventId] = events.map(_.eventId).toSet
+
   private def history(events: Event*): History = InteractionHistory(TextInteractionFormat, InteractionEvents(events.toSet))
-  private def ref(value: String) = it.evadid.workbook.abstractions.InteractionFormat.referenceOf(TextInteractionFormat, value)
+
+  private def ref(value: String) = InteractionFormat.referenceOf(TextInteractionFormat, value)
+
   private case class Read(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy) {
     def queries: Seq[HistoryQuery[SyncContext]] = request.queries
   }
@@ -37,28 +45,34 @@ class RemoteHistoryCacheSpec extends FunSuite {
   /** A destination answering like a time-window store: listings send every selected event from the cursor (the
     * latest event time) on in full, details send the requested events.
     */
+
   /** `local` destinations keep only what they are sent, as a browser store does. */
   private class Destination(local: Boolean = false) extends RemoteHistoryReaderWriter[SyncContext, TextInteractionFormat.type] {
     override def keepsOnlySelection: Boolean = local
+
     val persisted = State(Map.empty[SyncContext, History])
     val removals = State(List.empty[Map[SyncContext, Set[EventId]]])
     val reads = State(List.empty[Read])
     val writes = State(List.empty[Map[SyncContext, History]])
+
     private def selected(key: SyncContext, strategy: EventSyncStrategy): Seq[Event] =
       persisted.now().getOrElse(key, empty).cleanWithStrategy(strategy).events.values.toSeq
+
     private def cursor(events: Seq[Event], from: Option[RemoteCursor]): Option[RemoteCursor] =
-      (from.toList ++ events.map(event => RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)))).maxOption
+      (from.toList ++ events.map(event => RemoteCursor(DefaultSerializer.instantText(event.timestamp)))).maxOption
+
     def answer(read: Read): HistoryResponse[SyncContext, TextInteractionFormat.type] = read.queries.foldLeft(HistoryResponse.empty) {
       case (response, HistoryQuery.AllKnown(keys)) =>
         val events = keys.map(key => key -> selected(key, read.strategy)).toMap
         response.copy(full = response.full ++ events, cursors = response.cursors ++ events.flatMap((key, all) => cursor(all, None).map(key -> _)))
       case (response, HistoryQuery.StoredSince(cursors)) =>
         val events = cursors.map((key, from) => key -> selected(key, read.strategy).filter(event =>
-          RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)).position >= from.position))
+          RemoteCursor(DefaultSerializer.instantText(event.timestamp)).position >= from.position))
         response.copy(full = response.full ++ events, cursors = response.cursors ++ cursors.flatMap((key, from) => cursor(events(key), Some(from)).map(key -> _)))
       case (response, HistoryQuery.Details(wanted)) =>
         response.copy(full = response.full ++ wanted.map((key, ids) => key -> selected(key, read.strategy).filter(event => ids(event.eventId))))
     }
+
     val readOperation = State[Read => Future[HistoryResponse[SyncContext, TextInteractionFormat.type]]](read => Future.successful(answer(read)))
     /** Persists the writes and acknowledges each sent event the destination holds afterwards. */
     val writeOperation = State[Map[SyncContext, History] => Future[SyncSuccess[EventId]]](values => {
@@ -72,11 +86,12 @@ class RemoteHistoryCacheSpec extends FunSuite {
     })
     val reader = new RemoteHistoryDataReader[SyncContext, TextInteractionFormat.type] {
       def fetch(logger: SyncLogger, request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-          : Future[HistoryResponse[SyncContext, TextInteractionFormat.type]] = {
+      : Future[HistoryResponse[SyncContext, TextInteractionFormat.type]] = {
         val read = Read(request, strategy)
         reads.update(_ :+ read)
         readOperation.now()(read)
       }
+
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
@@ -88,19 +103,27 @@ class RemoteHistoryCacheSpec extends FunSuite {
         val gone = removed.flatMap((key, ids) => ids.intersect(held.get(key).fold(Set.empty)(_.events.ids))).toSet
         writeOperation.now()(values).map(_.combine(SyncSuccess.removed(gone)))
       }
+
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val flushOperation = State[() => Unit](() => ())
   }
+
   private def full(events: (SyncContext, List[Event])*): HistoryResponse[SyncContext, TextInteractionFormat.type] =
     HistoryResponse(Map.empty, events.toMap, Map.empty, Map.empty)
+
   /** Reads every event of `keys` again, as on start-up. */
   private def readAll(control: Cache, keys: SyncContext*): Future[Unit] = control.refresh(keys.toSet, Instant.MAX)
+
   /** Reads what was stored since the last read, once a full comparison was made. */
   private def readNew(control: Cache, keys: SyncContext*): Future[Unit] = control.refresh(keys.toSet, Instant.MIN)
+
   private def cache(destinations: (Destination, EventSyncStrategy)*): Cache = RemoteHistoryCache(TextInteractionFormat, logger, destinations)
+
   private def local(cache: Cache, historyKey: SyncContext = key): History = cache.histories(historyKey)
+
   private def reportOf(cache: Cache, historyKey: SyncContext = key) = cache.reports(historyKey)
+
   private def syncingEverything(destination: Destination): Cache = cache(destination -> EventSyncStrategy.SYNC_EVERYTHING)
 
   test("local histories merge without IO and reports select pending events per destination") {
@@ -135,10 +158,10 @@ class RemoteHistoryCacheSpec extends FunSuite {
       readNew(control, key)
     }.map { _ =>
       assertEquals(destination.reads.now().last.queries,
-        Seq(HistoryQuery.StoredSince(Map(key -> RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(5)))))))
+        Seq(HistoryQuery.StoredSince(Map(key -> RemoteCursor(DefaultSerializer.instantText(time.plusSeconds(5)))))))
       assertEquals(local(control).events.values, Set(first, tied, newer))
       assertEquals(reportOf(control).lastKnownValues(destination).cursor.map(_.position),
-        Some(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(6))))
+        Some(DefaultSerializer.instantText(time.plusSeconds(6))))
     }
   }
 
@@ -164,11 +187,12 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val destination = new Destination
     val older = (1 to 450).map(index => event(index, index))
     val latest = event(1000, 1000)
-    destination.persisted.set(Map(key -> history((older :+ latest)*), otherKey -> history(event(5, 5))))
+    destination.persisted.set(Map(key -> history((older :+ latest) *), otherKey -> history(event(5, 5))))
     val sizes = State(List.empty[Map[SyncContext, Int]])
     val state = State(RemoteHistoryCache.CacheState.empty[SyncContext, TextInteractionFormat.type, Destination](Set(destination)))
     val recording = new RemoteHistoryCache.CacheStore[SyncContext, TextInteractionFormat.type, Destination] {
       def now() = state.now()
+
       def update(transition: RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination] => RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination]): Unit = {
         state.update(transition)
         sizes.update(_ :+ state.now().histories.view.mapValues(_.size).toMap)
@@ -220,7 +244,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.mergeLocal(Map(key -> history(mine)))
     readAll(control, key).map { _ =>
       assertEquals(local(control).events.values, Set(shared, onlySecond, mine))
+
       def details(destination: Destination) = destination.reads.now().flatMap(_.queries).collect { case HistoryQuery.Details(events) => events }
+
       assertEquals(details(first), List(Map(key -> ids(shared))))
       assertEquals(details(second), List(Map(key -> ids(onlySecond))))
       assertEquals(first.reads.now().head.request.latestFullyKnown(key), ids(mine), "the latest answer is named as known")
@@ -320,11 +346,13 @@ class RemoteHistoryCacheSpec extends FunSuite {
 
   test("received events that miss a field are discarded with one warning before any comparison; the others merge and store") {
     val destination = new Destination
-    val out = it.evadid.util.logging.BasicLogger()
+    val out = BasicLogger()
     val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING))
     val complete = event(2, 2)
+
     def answer(value: String, at: Instant, importance: UpdateImportance, id: EventId = EventId.random()): Event =
       AnswerChangedEvent[TextInteractionFormat.type](value, at, importance, id)
+
     val incomplete = List[Event](null, answer("2", null, UpdateImportance.MAJOR), answer(null, time, UpdateImportance.MAJOR),
       answer("2", time, null), answer("2", time, UpdateImportance.MAJOR, null))
     control.mergeLocal(Map(key -> history(event(1, 1))))
@@ -400,7 +428,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val destination = new Destination
     val first = Promise[HistoryResponse[SyncContext, TextInteractionFormat.type]]()
     val second = Promise[HistoryResponse[SyncContext, TextInteractionFormat.type]]()
-    def at(seconds: Long) = RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(seconds)))
+
+    def at(seconds: Long) = RemoteCursor(DefaultSerializer.instantText(time.plusSeconds(seconds)))
+
     destination.readOperation.set(_ => first.future)
     val control = syncingEverything(destination)
     val olderRead = readAll(control, key)
@@ -443,6 +473,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
           queued.set(Some((values, promise)))
           promise.future
         }
+
         override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = if forceFlush then {
           val pending = queued.now()
           queued.set(None)
@@ -471,8 +502,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
       override val importance = GradingImportance.REQUIRED_TEST
       override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
       override val gradingEntity = FeedbackEntity.TestEntity
-      override protected def handleGrading(state: String, context: it.evadid.workbook.abstractions.ExecutionContextInformation)
-          : Future[GradingResult[String, Unit]] = throw AssertionError("The cache must not execute graders")
+
+      override protected def handleGrading(state: String, context: ExecutionContextInformation)
+      : Future[GradingResult[String, Unit]] = throw AssertionError("The cache must not execute graders")
     }
     val grading: Event = GradingCompletedEvent(GradingResult(grader, "1", GradingStatus.Correct, None, None, time.plusSeconds(5)).record(ref("1")))
     val scaffolding: Event = ScaffoldingCompletedEvent(ScaffoldingResult("1",
@@ -482,7 +514,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = syncingEverything(destination)
     readAll(control, key).flatMap { _ =>
       assertEquals(reportOf(control).lastKnownValues(destination).cursor.map(_.position),
-        Some(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(6))))
+        Some(DefaultSerializer.instantText(time.plusSeconds(6))))
       assertEquals(reportOf(control).lastKnownValues(destination).known(grading.eventId).kind, EventKind.Grading)
       control.requestStoreToAll(Map(key -> history(ScaffoldingStartedEvent[TextInteractionFormat.type](ref("1"), time.plusSeconds(7), FeedbackEntity.LlmEntity))))
     }.map { _ =>
@@ -574,11 +606,12 @@ class RemoteHistoryCacheSpec extends FunSuite {
   // MALFORMED RESPONSES
 
   /** A cache of `destinations` that records what it reports. */
-  private def recording(destinations: Destination*): (Cache, it.evadid.util.logging.BasicLogger) = {
-    val recorded = it.evadid.util.logging.BasicLogger()
+  private def recording(destinations: Destination*): (Cache, BasicLogger) = {
+    val recorded = BasicLogger()
     (RemoteHistoryCache(TextInteractionFormat, SyncLogger(recorded), destinations.map(_ -> EventSyncStrategy.SYNC_EVERYTHING)), recorded)
   }
-  private def recovered(logger: it.evadid.util.logging.BasicLogger, by: String): Unit =
+
+  private def recovered(logger: BasicLogger, by: String): Unit =
     assert(logger.getOut().contains(s"Recovered from exception by: $by"), logger.getOut())
 
   test("received events whose IDs name different local or received events are discarded and reported; the others are merged") {

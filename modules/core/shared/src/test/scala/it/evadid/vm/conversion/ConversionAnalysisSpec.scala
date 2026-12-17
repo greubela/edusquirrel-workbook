@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
@@ -15,8 +16,11 @@ class ConversionAnalysisSpec extends FunSuite {
     }
 
   private def path(definitions: StructureDefinition*): StructurePath = StructurePath(definitions.toVector)
+
   private def cls(name: String) = StructureDefinition(StructureType.Class, name)
+
   private def function(name: String, parameters: String*) = StructureDefinition(StructureType.Function, name, Some(parameters.toVector))
+
   private def pythonFunction(name: String) = StructureDefinition(StructureType.Function, name)
 
   private val java = state(
@@ -120,7 +124,7 @@ class ConversionAnalysisSpec extends FunSuite {
     val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
       case TargetConversion.Blocked(error, message) =>
-        assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).nonEmpty)
+        assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(message.getInLanguage(AppLanguage.English).nonEmpty)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
     val plain = state("forward(10)\n", Python)

@@ -4,15 +4,16 @@ trait MultiHashMap[K, V, L[X] <: Iterable[X]] extends Map[K, L[V]]
 
 object MultiHashMap {
 
-  def emptyListBased[K, V](): MultiHashMap[K, V, List] = MultiHashMapEntryBased( List(), [A] => (xs: Iterable[A]) => xs.toList)
-  def emptySetBased[K, V](): MultiHashMap[K, V, Set] = MultiHashMapEntryBased( Set(), [A] => (xs: Iterable[A]) => xs.toSet)
+  def emptyListBased[K, V](): MultiHashMap[K, V, List] = MultiHashMapEntryBased(List(), [A] => (xs: Iterable[A]) => xs.toList)
+
+  def emptySetBased[K, V](): MultiHashMap[K, V, Set] = MultiHashMapEntryBased(Set(), [A] => (xs: Iterable[A]) => xs.toSet)
 
 }
 
 private case class MultiHashMapEntryBased[K, V, L[X] <: Iterable[X]](
-                                                                    entries: L[(K, V)],
-                                                                    collectionFactory: [A] => Iterable[A] => L[A]
-                                                                  ) extends MultiHashMap[K, V, L] {
+    entries: L[(K, V)],
+    collectionFactory: [A] => Iterable[A] => L[A]
+) extends MultiHashMap[K, V, L] {
 
   private def buildMapFrom(iterable: Iterable[(K, V)]): MultiHashMapEntryBased[K, V, L] = {
     MultiHashMapEntryBased(collectionFactory[(K, V)](iterable), collectionFactory)

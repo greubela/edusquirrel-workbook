@@ -10,17 +10,17 @@ import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 
 /**
- * Builds the final UI feedback from runtime outcomes and the derived test plan.
- */
+  * Builds the final UI feedback from runtime outcomes and the derived test plan.
+  */
 object BlockFeedbackFeedbackBuilder:
 
   private def sanitizeStudentMessage(text: String): String =
     val normalized =
       Option(text)
-      .getOrElse("")
-      .replace("–", " ")
-      .replace("—", " ")
-      .replace("--", " ")
+        .getOrElse("")
+        .replace("–", " ")
+        .replace("—", " ")
+        .replace("--", " ")
     val numbered =
       normalized
         .split("\n", -1)
@@ -69,18 +69,18 @@ object BlockFeedbackFeedbackBuilder:
     val isGerman = humanLanguage == AppLanguage.German
     if printCount > 5 then
       Seq(if isGerman then "Du hast viele Debug Print Anweisungen. Überlege, welche wirklich nötig sind"
-        else "You have many debug print statements. Consider which ones are really necessary")
+      else "You have many debug print statements. Consider which ones are really necessary")
     else if printCount > 2 then
       Seq(if isGerman then "Du hast noch Debug Print Anweisungen, die du vor dem Einreichen entfernen könntest"
-        else "You still have debug print statements that you could remove before submitting")
+      else "You still have debug print statements that you could remove before submitting")
     else Seq.empty
 
   def buildFeedback(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    outcome: PythonRuntimeOutcome,
-    pythonRules: Seq[RuleResult],
-    vmRules: Seq[RuleResult]
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan,
+      outcome: PythonRuntimeOutcome,
+      pythonRules: Seq[RuleResult],
+      vmRules: Seq[RuleResult]
   ): BlockFeedbackResult =
     val rawPython = request.pythonSource
     val hints0 =
@@ -124,9 +124,8 @@ object BlockFeedbackFeedbackBuilder:
           if isGerman then
             if single then Seq(s"Folgende Funktion ist definiert, wird aber nirgends aufgerufen und hat nichts mit dieser Aufgabe zu tun: $names. Du kannst sie entfernen.")
             else Seq(s"Folgende Funktionen sind definiert, werden aber nirgends aufgerufen und haben nichts mit dieser Aufgabe zu tun: $names. Du kannst sie entfernen.")
-          else
-            if single then Seq(s"The following function is defined but never called and is unrelated to this exercise: $names. You can remove it.")
-            else Seq(s"The following functions are defined but never called and are unrelated to this exercise: $names. You can remove them.")
+          else if single then Seq(s"The following function is defined but never called and is unrelated to this exercise: $names. You can remove it.")
+          else Seq(s"The following functions are defined but never called and are unrelated to this exercise: $names. You can remove them.")
         else Seq.empty
 
         Seq(buildIntelligentPassFeedback(
@@ -184,12 +183,12 @@ object BlockFeedbackFeedbackBuilder:
     )
 
   private def buildIntelligentPassFeedback(
-    humanLanguage: HumanLanguage,
-    rawPython: String,
-    isScriptExercise: Boolean,
-    deadCodeIssues: Seq[String],
-    perfSuggestions: Seq[String],
-    styleSuggestions: Seq[String]
+      humanLanguage: HumanLanguage,
+      rawPython: String,
+      isScriptExercise: Boolean,
+      deadCodeIssues: Seq[String],
+      perfSuggestions: Seq[String],
+      styleSuggestions: Seq[String]
   ): String =
     val isGerman = humanLanguage == AppLanguage.German
     val baseline =
@@ -213,13 +212,13 @@ object BlockFeedbackFeedbackBuilder:
       baseline + improvementText
 
   private def collectGeneralHints(
-    rawPython: String,
-    tests: Seq[PythonTestResult],
-    runtimeError: Option[String],
-    planHints: Seq[String],
-    pythonRules: Seq[RuleResult],
-    vmRules: Seq[RuleResult],
-    humanLanguage: HumanLanguage
+      rawPython: String,
+      tests: Seq[PythonTestResult],
+      runtimeError: Option[String],
+      planHints: Seq[String],
+      pythonRules: Seq[RuleResult],
+      vmRules: Seq[RuleResult],
+      humanLanguage: HumanLanguage
   ): Seq[String] =
     val runtimeHints =
       runtimeError.toSeq ++
@@ -241,10 +240,10 @@ object BlockFeedbackFeedbackBuilder:
       (distinctRuleHints ++ distinctRuntimeHints).distinct
 
   private def buildTutorMessage(
-    planHints: Seq[String],
-    ruleHints: Seq[String],
-    runtimeHints: Seq[String],
-    humanLanguage: HumanLanguage
+      planHints: Seq[String],
+      ruleHints: Seq[String],
+      runtimeHints: Seq[String],
+      humanLanguage: HumanLanguage
   ): String =
     val isGerman = humanLanguage == AppLanguage.German
     val base = planHints.mkString("\n\n").trim
@@ -273,17 +272,17 @@ object BlockFeedbackFeedbackBuilder:
       .filterNot(_.passed)
       .filter(r => r.severity match
         case RuleSeverity.Warning | RuleSeverity.Error => true
-        case RuleSeverity.Info                         => false
+        case RuleSeverity.Info => false
       )
       .map(r => sanitizeRuleMessage(r.message))
       .filter(_.nonEmpty)
 
   private def computeScoreAndStatus(
-    rawPython: String,
-    tests: Seq[PythonTestResult],
-    runtimeScore: Option[Double],
-    runtimeStatus: Option[PythonRunStatus],
-    testsEnabled: Boolean
+      rawPython: String,
+      tests: Seq[PythonTestResult],
+      runtimeScore: Option[Double],
+      runtimeStatus: Option[PythonRunStatus],
+      testsEnabled: Boolean
   ): (Double, FeedbackStatus) =
     val trimmed = rawPython.trim
     if trimmed.isEmpty then
@@ -297,18 +296,18 @@ object BlockFeedbackFeedbackBuilder:
       )
       val status = runtimeStatus match
         case Some(PythonRunStatus.Success) if tests.nonEmpty && tests.forall(_.passed) && score >= 1.0 => FeedbackStatus.FINISHED
-        case Some(PythonRunStatus.RuntimeError)            => FeedbackStatus.IN_PROGRESS
-        case Some(PythonRunStatus.Success)                 => FeedbackStatus.IN_PROGRESS
-        case Some(PythonRunStatus.Failed)                  => FeedbackStatus.IN_PROGRESS
-        case None if tests.isEmpty                         => FeedbackStatus.IN_PROGRESS
-        case None if tests.exists(!_.passed)               => FeedbackStatus.IN_PROGRESS
-        case None                                          => FeedbackStatus.IN_PROGRESS
+        case Some(PythonRunStatus.RuntimeError) => FeedbackStatus.IN_PROGRESS
+        case Some(PythonRunStatus.Success) => FeedbackStatus.IN_PROGRESS
+        case Some(PythonRunStatus.Failed) => FeedbackStatus.IN_PROGRESS
+        case None if tests.isEmpty => FeedbackStatus.IN_PROGRESS
+        case None if tests.exists(!_.passed) => FeedbackStatus.IN_PROGRESS
+        case None => FeedbackStatus.IN_PROGRESS
       (score, status)
 
   private def buildSummary(
-    tests: Seq[PythonTestResult],
-    normalizedScore: Double,
-    humanLanguage: HumanLanguage
+      tests: Seq[PythonTestResult],
+      normalizedScore: Double,
+      humanLanguage: HumanLanguage
   ): String =
     val isGerman = humanLanguage == AppLanguage.German
     if tests.isEmpty then

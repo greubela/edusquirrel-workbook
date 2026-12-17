@@ -14,6 +14,7 @@ private[conversion] trait ProgramParser[T <: ParsedAstElement] {
   def parseModule(module: ModuleId, text: String): T
 
   protected def moduleStepInfo: PipelineStepInfo
+
   protected def moduleCacheCapacity: Int = 256
 
   /** One module's tree, cached by its module and text. */
@@ -27,8 +28,10 @@ private[conversion] trait ProgramParser[T <: ParsedAstElement] {
     */
   def program(modules: Vector[TextBasedProgramModule])(placed: Vector[T] => Program[T]): SourceProgram[T] = {
     val (unused, others) = modules.partition(_.id.holdsUnusedCode)
+
     def trees(read: Vector[TextBasedProgramModule]) = read.map(module =>
       parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException(s"Reading ${language.name} failed.")))
+
     SourceProgram(modules.map(module => module.id -> module.text).toMap, placed(trees(others)).copy(unusedCode = trees(unused)))
   }
 }

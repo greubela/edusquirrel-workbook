@@ -1,8 +1,15 @@
 package it.evadid.vm.conversion.project
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.AtomarModules
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState
+import java.util.{Locale, UUID}
+import scala.util.hashing.MurmurHash3
 import upickle.default.*
+import upickle.implicits.key
 
 /** A module's identity within its program, also used to locate diagnostics and edits: a portable, relative archive
   * path ([[ModuleIdPathBased]]: modules read from files and archives, and those an editor creates whose name the
@@ -27,11 +34,12 @@ sealed trait ModuleId derives ReadWriter {
   def holdsUnusedCode: Boolean
 }
 
-@upickle.implicits.key("PathBased")
+@key("PathBased")
 final case class ModuleIdPathBased(path: String) extends ModuleId {
   require(ModuleId.valid(path), s"Invalid module path: $path")
 
   override def name: String = path
+
   override def fileName(kind: SourceKind): String = path
 
   /** The path without its file's extension. */
@@ -46,14 +54,17 @@ final case class ModuleIdPathBased(path: String) extends ModuleId {
   override def withKind(kind: SourceKind): ModuleId = ModuleIdPathBased(s"$stem.${kind.extension}")
 
   override def holdsUnusedCode: Boolean =
-    it.evadid.vm.BeProgram.isUnusedCodeName(it.evadid.vm.naming.BeEntityName.fromCodeString(fileStem).universalInterpretation())
+    BeProgram.isUnusedCodeName(BeEntityName.fromCodeString(fileStem).universalInterpretation())
 }
 
-@upickle.implicits.key("UuidBased")
-final case class ModuleIdUuidBased(uuid: java.util.UUID) extends ModuleId {
+@key("UuidBased")
+final case class ModuleIdUuidBased(uuid: UUID) extends ModuleId {
   override def name: String = uuid.toString
+
   override def fileName(kind: SourceKind): String = s"$uuid.${kind.extension}"
+
   override def withKind(kind: SourceKind): ModuleId = this
+
   override def holdsUnusedCode: Boolean = false
 }
 
@@ -68,7 +79,7 @@ object ModuleId {
     * class's file); else a fresh UUID.
     */
   def named(stem: Option[String], kind: SourceKind, taken: Iterable[ModuleId]): ModuleId =
-    stem.map(name => s"$name.${kind.extension}").filter(valid).fold[ModuleId](ModuleIdUuidBased(java.util.UUID.randomUUID()))(path =>
+    stem.map(name => s"$name.${kind.extension}").filter(valid).fold[ModuleId](ModuleIdUuidBased(UUID.randomUUID()))(path =>
       ModuleIdPathBased(unique(taken.collect { case ModuleIdPathBased(found) => found }.toVector :+ path).last))
 
   /** What renaming a module's class `from` to `to` does to the module's id `id` among the program's ids `taken`
@@ -110,10 +121,10 @@ object ModuleId {
     * `_2`, `_3`, … before their extension.
     */
   def unique(paths: Vector[String]): Vector[String] = paths.foldLeft(Vector.empty[String]) { (done, path) =>
-    val taken = done.map(_.toLowerCase(java.util.Locale.ROOT)).toSet
+    val taken = done.map(_.toLowerCase(Locale.ROOT)).toSet
     val (stem, extension) = withoutExtension(path)
     done :+ (Iterator.single(path) ++ Iterator.from(2).map(number => s"${stem}_$number$extension"))
-      .find(candidate => !taken(candidate.toLowerCase(java.util.Locale.ROOT))).get
+      .find(candidate => !taken(candidate.toLowerCase(Locale.ROOT))).get
   }
 }
 
@@ -123,7 +134,7 @@ object ModuleId {
   * ([[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased]]).
   */
 final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
-    extends ConvertibleToProgrammingState.RawText {
+  extends ConvertibleToProgrammingState.RawText {
   override def raw: RawProgram = RawProgram.of(this)
 
   /** The module split into its atomic modules, each class's text as written: one per top-level class (with the module's
@@ -131,7 +142,7 @@ final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text
     * this id) when it holds more than imports and comments; a module of one atom is itself
     * ([[it.evadid.vm.conversion.AtomarModules]], the one splitter of text as written).
     */
-  def atomarModules: Vector[TextBasedProgramModule] = it.evadid.vm.conversion.AtomarModules.of(this)
+  def atomarModules: Vector[TextBasedProgramModule] = AtomarModules.of(this)
 }
 
 /** Layer 0: texts only, of any kind and encoding (imports, archives, several languages): no state yet, converting reads
@@ -139,19 +150,20 @@ final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text
   * module by construction ([[RawProgram.of]]; [[RawProgram.fromModules]] for modules read from outside, where none is
   * a reading error).
   */
-final case class RawProgram private (modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency])
-    extends ConvertibleToProgrammingState.RawText {
+final case class RawProgram private(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency])
+  extends ConvertibleToProgrammingState.RawText {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
   /** The case class hash, computed once: the states holding a program are hashed by histories and caches whenever
     * they look an answer up, and hashing a text reads all of it (Scala.js keeps no string hashes).
     */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
+  override lazy val hashCode: Int = MurmurHash3.caseClassHash(this)
 
   override def raw: RawProgram = this
 
   def module(id: ModuleId): Option[TextBasedProgramModule] = modules.find(_.id == id)
-  def languages: Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
+
+  def languages: Set[AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 
   def withModule(module: TextBasedProgramModule): RawProgram = {
     val index = modules.indexWhere(_.id == module.id)
@@ -184,7 +196,7 @@ object RawProgram {
 
 /** A storage-boundary error; the optional module identifies the offending archive entry. */
 final case class ProjectError(message: String, module: Option[ModuleId] = None, underlying: Option[Throwable] = None)
-    extends IllegalArgumentException(message, underlying.orNull)
+  extends IllegalArgumentException(message, underlying.orNull)
 
 object ProjectError {
   /** A project holding no module (an empty archive, a BlueJ project without classes): no program to read. Importing

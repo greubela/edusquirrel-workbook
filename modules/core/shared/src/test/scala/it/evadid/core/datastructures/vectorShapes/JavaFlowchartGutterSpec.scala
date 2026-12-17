@@ -5,6 +5,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaFlowchartGutterSpec extends FunSuite {
   private def chart(source: String) = FlowchartGutter.of(Java, source)
@@ -68,7 +70,7 @@ class JavaFlowchartGutterSpec extends FunSuite {
   }
 
   test("verbatim library definitions are not charted") {
-    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + KnownDependencies.turtle.definition(AppLanguage.Java).get
     val result = chart(source)
     assert(result.nodes.nonEmpty)
     val turtleStart = source.linesIterator.indexWhere(_.startsWith("class Turtle")) + 1

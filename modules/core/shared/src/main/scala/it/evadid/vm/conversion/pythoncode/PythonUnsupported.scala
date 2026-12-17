@@ -40,9 +40,9 @@ private[conversion] object PythonUnsupported {
     case PythonImport(_, _, alias, others) if alias.nonEmpty || others.nonEmpty => Some("This form of import is not supported.")
     case value: PythonImportFrom[Normalized] if value.level > 0 || value.aliases.nonEmpty => Some("This form of import is not supported.")
     case PythonDelete(_, target) if !(target match {
-        case PythonSubscript(_, _, indices) => indices.forall(index => !index.isInstanceOf[PythonSlice[?]])
-        case _ => false
-      }) => Some("Only del of one entry (del d[k]) is supported.")
+      case PythonSubscript(_, _, indices) => indices.forall(index => !index.isInstanceOf[PythonSlice[?]])
+      case _ => false
+    }) => Some("Only del of one entry (del d[k]) is supported.")
     case PythonExpressionStatement(_, value) if isYield(value) => Some(yieldReason)
     case _: PythonTry[?] => Some("try/except statements are currently unsupported")
     case _: PythonRaise[?] => Some("raise is not supported.")
@@ -53,9 +53,9 @@ private[conversion] object PythonUnsupported {
     case PythonAssignment(_, target, hint, _) if hint.nonEmpty && (!assignable(target) || !hint.forall(readableHint)) =>
       Some("This type annotation is not supported.")
     case PythonAssignment(_, target, _, _) if target match {
-        case _: PythonTuple[?] | _: PythonList[?] | _: PythonStarred[?] => true
-        case _ => false
-      } => Some("Unpacking assignments are not supported.")
+      case _: PythonTuple[?] | _: PythonList[?] | _: PythonStarred[?] => true
+      case _ => false
+    } => Some("Unpacking assignments are not supported.")
     case PythonAssignment(_, target, _, _) if !assignable(target) => Some("This assignment target is not supported.")
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
@@ -69,7 +69,7 @@ private[conversion] object PythonUnsupported {
 
   private def function(definition: PythonFunctionDef[Normalized]): Option[String] =
     Option.when(definition.decorators.exists(decorator => !decorator.forall(char => char.isLetterOrDigit || char == '_')))(
-      "Decorators with arguments or dotted names are not supported.")
+        "Decorators with arguments or dotted names are not supported.")
       .orElse(Option.when(definition.parameters.exists(_.kind != PythonParameterKind.Plain))("Parameters with *, ** or / are not supported."))
       .orElse(Option.when(!(definition.parameters.flatMap(_.typeHint) ++ definition.returnType).forall(readableHint))(
         "These type hints are not supported."))

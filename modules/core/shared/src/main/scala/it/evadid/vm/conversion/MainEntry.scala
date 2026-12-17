@@ -8,8 +8,10 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpr
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
-import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonClassDef, PythonComment, PythonExpressionStatement, PythonFunctionDef,
-  PythonImport, PythonImportFrom, PythonModule, PythonName, PythonStatement}
+import it.evadid.vm.conversion.pythoncode.{
+  PythonAttribute, PythonCall, PythonClassDef, PythonComment, PythonExpressionStatement, PythonFunctionDef,
+  PythonImport, PythonImportFrom, PythonModule, PythonName, PythonStatement
+}
 import upickle.default.ReadWriter
 
 /** A main method of a program: where a run of it can start ([[ProgrammingStateConverter.mainEntries]]). `path` names it
@@ -41,6 +43,7 @@ object MainEntry {
   private[conversion] val step: SyncPipeline[RawProgram, Vector[MainEntry]] = new SyncPipeline[RawProgram, Vector[MainEntry]] {
     override val steps: Vector[PipelineStepInfo] =
       (Pipelines.parse.steps ++ Pipelines.python.normalize.steps ++ Pipelines.definitionPaths.steps).distinct :+ info
+
     override def apply(raw: RawProgram): PipelineResult[Vector[MainEntry]] =
       Pipeline.continue(Pipelines.parse(raw)) { parsed =>
         val starts: PipelineResult[Vector[ParsedAstElement]] = parsed match {
@@ -74,6 +77,7 @@ object MainEntry {
   private[conversion] val starting: SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] =
     new SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] {
       override val steps: Vector[PipelineStepInfo] = ((step.steps :+ startInfo) ++ StateConversion.reading.steps).distinct
+
       override def apply(input: (ProgrammingStateTextBased, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
         val (state, main) = input
         Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
@@ -90,7 +94,9 @@ object MainEntry {
   /** The function Python's module code starts, if it starts one (see [[step]]). */
   private def pythonStart(program: Program[PythonModule[Normalized]]): Option[PythonFunctionDef[Normalized]] = {
     val statements = program.globalCode.flatMap(_.statements)
+
     def main(in: Seq[PythonStatement[Normalized]]) = in.collect { case function: PythonFunctionDef[Normalized] if function.name == "main" => function }.lastOption
+
     statements.filterNot {
       case _: PythonComment[?] | _: PythonImport[?] | _: PythonImportFrom[?] => true
       case _ => false

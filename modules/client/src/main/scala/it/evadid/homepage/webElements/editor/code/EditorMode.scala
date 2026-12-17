@@ -14,6 +14,7 @@ import it.evadid.workbook.abstractions.WorkbookInteractionElement
   */
 sealed trait EditorMode {
   def configuredExercise: Option[WorkbookInteractionElement[?]]
+
   def switchLanguageCallback: Map[ProgrammingLanguage, StructurePath => Unit]
 
   /** This mode with `callbacks` as the owner's language switches. */

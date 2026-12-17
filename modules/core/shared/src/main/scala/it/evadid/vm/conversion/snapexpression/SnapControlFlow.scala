@@ -14,10 +14,11 @@ import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 /**
- * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
- */
+  * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
+  */
 object SnapControlFlow {
 
   // The supported Snap language blocks. Lists are in palette order; the sets classify selectors.
@@ -219,7 +220,7 @@ object SnapControlFlow {
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
             isUserReporterCall(call, userFunctions) ||
-              (ListFunctionality.isListOperation(call.funcDef) || it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
+              (ListFunctionality.isListOperation(call.funcDef) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
@@ -233,7 +234,7 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
             (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
@@ -297,17 +298,20 @@ object SnapControlFlow {
     declaredVariables(expression).map(_._1)
 
   /**
-   * Scene variables in walk order, with the first literal assignment when one exists.
-   * A later read does not replace that literal; a name that is only read has none.
-   */
+    * Scene variables in walk order, with the first literal assignment when one exists.
+    * A later read does not replace that literal; a name that is only read has none.
+    */
   def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true): List[(String, Option[String])] = {
     /** The names in walk order and each name's first literal. */
     final case class Seen(order: Vector[String], literals: Map[String, String]) {
       def note(name: String): Seen = if name.isEmpty || order.contains(name) then this else copy(order = order :+ name)
+
       def noteLiteral(name: String, literal: String): Seen =
         if name.isEmpty || literals.contains(name) then note(name) else note(name).copy(literals = literals.updated(name, literal))
     }
+
     def all(nodes: Iterable[BeExpression], seen: Seen): Seen = nodes.foldLeft(seen)((done, node) => walk(node, done))
+
     def walk(node: BeExpression, seen: Seen): Seen = node match
       case variable: BeDefineVariable =>
         variable.initValue match
@@ -330,6 +334,7 @@ object SnapControlFlow {
       case seq: BeSequence => all(seq.body, seen)
       case BeStartProgram(Some(seq)) => all(seq.body, seen)
       case _ => seen
+
     val seen = walk(expression, Seen(Vector.empty, Map.empty))
     seen.order.toList.map(name => name -> seen.literals.get(name))
   }
@@ -368,7 +373,7 @@ object SnapControlFlow {
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
       (call.arguments.head match {
-        case text @ BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
+        case text@BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
         case _ => true
       })
 
@@ -413,10 +418,10 @@ object SnapControlFlow {
     case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>
       BeUseValue(BeDataValueLiteral((raw.trim.toInt + amount).toString), None)
     case call: BeFunctionCall if call.arguments.size == 2 &&
-        call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
-          case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
-          case _ => false
-        }) => call.arguments.head
+      call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
+      case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
+      case _ => false
+    }) => call.arguments.head
     case other => operatorCall(if amount > 0 then "+" else "-", List(other, BeUseValue(BeDataValueLiteral(amount.abs.toString), None)))
   }
 
@@ -435,8 +440,8 @@ object SnapControlFlow {
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-        !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
-        !SystemFunctionality.isOutput(call.funcDef) then
+      !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
+      !SystemFunctionality.isOutput(call.funcDef) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else

@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
 import it.evadid.vm.conversion.layer.Program
 import munit.FunSuite
 
 class PythonSourcePatternsSpec extends FunSuite {
-  private def program(source: String) = Program(globalCode = Vector(PythonProgramParser.parseModule(it.evadid.vm.conversion.pythoncode.PythonFrontend.module, source)))
+  private def program(source: String) = Program(globalCode = Vector(PythonProgramParser.parseModule(PythonFrontend.module, source)))
 
   /** The module's statements after `pattern`, without positions. */
   private def applied(pattern: PythonTreePattern, source: String): String =
@@ -20,7 +20,7 @@ class PythonSourcePatternsSpec extends FunSuite {
     case Some(inner) => s"Some(${shape(inner)})"
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.conversion.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 

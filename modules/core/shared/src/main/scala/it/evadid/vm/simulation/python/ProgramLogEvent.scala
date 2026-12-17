@@ -3,20 +3,21 @@ package it.evadid.vm.simulation.python
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import java.time.Instant
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** What a program run reported to its console log. */
 enum ProgramLogKind derives ReadWriter {
   /** Text the program wrote to standard output. */
-  @upickle.implicits.key("Output")
+  @key("Output")
   case Output
   /** Text the program wrote to the error stream. */
-  @upickle.implicits.key("Error")
+  @key("Error")
   case Error
   /** A traced call, e.g. `Turtle -> forward(100)`. */
-  @upickle.implicits.key("Call")
+  @key("Call")
   case Call
   /** A note about the run itself, e.g. which of several `main` methods ran. */
-  @upickle.implicits.key("Warning")
+  @key("Warning")
   case Warning
 }
 

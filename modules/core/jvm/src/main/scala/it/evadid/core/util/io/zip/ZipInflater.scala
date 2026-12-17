@@ -11,6 +11,7 @@ private[zip] object ZipInflater {
     try {
       inflater.setInput(bytes)
       val output = new Array[Byte](expectedSize + 1)
+
       @annotation.tailrec
       def read(offset: Int): Int = {
         val count = inflater.inflate(output, offset, output.length - offset)
@@ -20,6 +21,7 @@ private[zip] object ZipInflater {
         else if count == 0 then throw ZipArchiveError("Truncated or unsupported DEFLATE stream.")
         else read(length)
       }
+
       val size = read(0)
       if inflater.getRemaining != 0 then throw ZipArchiveError("Trailing data after DEFLATE stream.")
       output.take(size)

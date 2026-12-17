@@ -2,6 +2,8 @@ package it.evadid.server.database.schema
 
 import it.evadid.sql.DatabaseHistoryFormat
 import munit.FunSuite
+import scala.io.Source
+import scala.util.Using
 
 class DatabaseSqlScriptsSpec extends FunSuite {
   test("all packaged schema scripts parse and include exactly the current history layouts") {
@@ -12,7 +14,7 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     assertEquals(tables, historyTables ++ Set("user", "loginTokens", "commandLog", "syncedLog", "feedbackLlmLog", "submissionLog"))
   }
   test("the standalone script creates tables only inside the selected database") {
-    val sql = scala.util.Using.resource(scala.io.Source.fromResource(DatabaseSqlScripts.name))(_.mkString)
+    val sql = Using.resource(Source.fromResource(DatabaseSqlScripts.name))(_.mkString)
     val executable = sql.linesIterator.filterNot(_.trim.startsWith("--")).mkString("\n")
     assert(!"(?im)^\\s*CREATE\\s+DATABASE\\b".r.findFirstIn(executable).nonEmpty)
     assert(!"(?im)^\\s*USE\\b".r.findFirstIn(executable).nonEmpty)
@@ -24,8 +26,10 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     import it.evadid.sql.MySqlType
     import scala.jdk.CollectionConverters.*
     val definitions = DatabaseSqlScripts.tables.map(table => DatabaseSqlScripts.identifier(table.getTable.getName) -> table).toMap
+
     def declared(column: net.sf.jsqlparser.statement.create.table.ColumnDefinition): Option[MySqlType] =
       MySqlType.fromSql((column.getColDataType.toString +: Option(column.getColumnSpecs).toSeq.flatMap(_.asScala)).mkString(" "))
+
     definitions.foreach { (table, definition) =>
       definition.getColumnDefinitions.asScala.foreach(column =>
         assert(declared(column).nonEmpty, s"$table.${column.getColumnName}: ${column.getColDataType} ${column.getColumnSpecs}"))

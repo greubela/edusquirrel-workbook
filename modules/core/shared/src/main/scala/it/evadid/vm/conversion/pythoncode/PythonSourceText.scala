@@ -24,6 +24,7 @@ private[pythoncode] final case class PythonSourceText(text: String, offsets: Vec
         val middle = (low + high) / 2
         if offsets(middle) < offset then search(middle + 1, high) else search(low, middle)
       }
+
     search(0, text.length)
   }
 }
@@ -37,12 +38,14 @@ private[conversion] object PythonSourceText {
     SourceText.withNormalizedLineEndings(source).replace("\t", " " * tabWidth)
 
   private[pythoncode] def apply(source: String): PythonSourceText = {
-    val normalized = joinLines(source.indices.flatMap { index => source(index) match {
-      case '\n' if index > 0 && source(index - 1) == '\r' => Vector.empty
-      case '\r' => Vector('\n' -> index)
-      case '\t' => Vector.fill(tabWidth)(' ' -> index)
-      case char => Vector(char -> index)
-    }}.toVector)
+    val normalized = joinLines(source.indices.flatMap { index =>
+      source(index) match {
+        case '\n' if index > 0 && source(index - 1) == '\r' => Vector.empty
+        case '\r' => Vector('\n' -> index)
+        case '\t' => Vector.fill(tabWidth)(' ' -> index)
+        case char => Vector(char -> index)
+      }
+    }.toVector)
     val breaks = normalized.indices.filter(index => normalized(index)._1 == '\n').toVector
     val lines = (0 +: breaks.map(_ + 1)).zip(breaks.map(_ + 1) :+ normalized.size)
       .map((start, end) => normalized.slice(start, end))
@@ -60,7 +63,9 @@ private[conversion] object PythonSourceText {
   /** The tokens of `text` ([[PythonTokens]]) as the line joining needs them. */
   private def scan(text: String): Scan = {
     val tokens = SourceLayout.Tokens(text, PythonTokens.scan(text))
+
     def of(kind: TokenKind) = tokens.all.filter(_.kind == kind)
+
     Scan(tokens.matching.toSeq.filter(_ < _).map((open, close) => tokens(open).start -> tokens(close).start),
       of(TokenKind.Comment).map(comment => comment.start -> comment.end), of(TokenKind.Continuation).map(_.start),
       of(TokenKind.Literal).flatMap(literal => (literal.start until literal.end).filter(text.charAt(_) == '\n')).toSet)

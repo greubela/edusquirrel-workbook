@@ -14,8 +14,8 @@ case class SimplePersonListEncoder(spriteMap: EvaSpriteMap, dim: MatrixDimension
   private def encode(in: Person): Array[Byte] = ByteFixedLengthIntIO.encode(in.pos.cPos.x) ++ ByteFixedLengthIntIO.encode(in.pos.cPos.y) ++ ByteFixedLengthIntIO.encode(in.sprite.id)
 
   override def encode(persons: Set[Person]): Array[Byte] = {
-      // Ordered by position, so that equal floors always encode to the same scenario string.
-      persons.toList.sortBy(person => (person.pos.cPos.y, person.pos.cPos.x)).foldLeft(new Array[Byte](0))(_ ++ encode(_))
+    // Ordered by position, so that equal floors always encode to the same scenario string.
+    persons.toList.sortBy(person => (person.pos.cPos.y, person.pos.cPos.x)).foldLeft(new Array[Byte](0))(_ ++ encode(_))
 
   }
 

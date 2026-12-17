@@ -34,9 +34,11 @@ private[conversion] object ExternalUmlClasses {
   /** Implied members have no known types: attributes show the class they lead to, functions their arguments. */
   private def unknownClass(definition: BeDefineClass, static: Boolean): UmlClass = {
     val name = definition.name.spelling()
+
     def member(kind: UmlEntityKind, memberName: String, label: String) =
       UmlMember(UmlEntityKey(name, Some(UmlMemberKey(kind, memberName, 0))), s"${UmlVisibility.Public.symbol}$label",
         UmlVisibility.Public, static, isAbstract = false, code = "", implied = true)
+
     val attributes = definition.attributes.map { attribute =>
       val owner = attribute.variableType match {
         case BeDataType.ClassType(owner) => s": ${owner.spelling()}"
@@ -57,6 +59,7 @@ private[conversion] object ExternalUmlClasses {
       val occurrence = done.count(_.name == member.name)
       done :+ member.copy(key = UmlEntityKey(umlClass.name, member.key.member.map(_.copy(occurrence = occurrence))))
     }
+
     umlClass.copy(attributes = number(umlClass.attributes), functions = number(umlClass.functions))
   }
 }

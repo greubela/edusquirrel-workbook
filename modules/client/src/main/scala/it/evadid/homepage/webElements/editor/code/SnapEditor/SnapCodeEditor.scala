@@ -12,14 +12,14 @@ import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 
 case class SnapCodeEditor(
-                           logger: Logger,
-                           state: Var[ProgrammingState],
-                           config: SnapCodeEditorConfig,
-                           impl: SnapCodeEditorImpl,
-                           loadingLabel: Signal[String],
-                           humanLanguage: Signal[HumanLanguage] = Val(English),
-                           conversionMarked: Signal[Boolean] = Val(false)
-                         ) extends HtmlAppElement {
+    logger: Logger,
+    state: Var[ProgrammingState],
+    config: SnapCodeEditorConfig,
+    impl: SnapCodeEditorImpl,
+    loadingLabel: Signal[String],
+    humanLanguage: Signal[HumanLanguage] = Val(English),
+    conversionMarked: Signal[Boolean] = Val(false)
+) extends HtmlAppElement {
 
   /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
     * language switch, before Laminar unmounts this editor), and writes are then dropped.
@@ -121,6 +121,7 @@ object SnapCodeEditor {
   /** Snap projects, and expression answers whose Snap view the editor shows (e.g. in previews). */
   private[SnapEditor] def shownAsSnap(state: ProgrammingState): Boolean =
     state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
+
   private def shown(state: ProgrammingState): Option[ProgrammingStateSnapStructured] = state match {
     case model: ProgrammingStateSnapStructured => Some(model.persistent)
     case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml))
@@ -129,6 +130,7 @@ object SnapCodeEditor {
 
   def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
+
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,

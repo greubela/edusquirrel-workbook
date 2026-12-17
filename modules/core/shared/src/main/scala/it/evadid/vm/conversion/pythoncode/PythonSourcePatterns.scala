@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * Normalizing itself ([[NormalizePython]]) runs before.
   */
 private[conversion] sealed abstract class PythonTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String)
-    extends SameTypePattern[Program[PythonModule[Normalized]]] {
+  extends SameTypePattern[Program[PythonModule[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
   /** This pattern, as the origin of the nodes it creates names it. */
@@ -39,10 +39,10 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
   * the guard.
   */
 private[conversion] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard", relevant = true,
-    "The main guard if __name__ == \"__main__\": becomes module code.", "Die Abfrage if __name__ == \"__main__\": wird Modulcode.") {
+  "The main guard if __name__ == \"__main__\": becomes module code.", "Die Abfrage if __name__ == \"__main__\": wird Modulcode.") {
   private def guarded(statement: PythonStatement[Normalized]): Option[Vector[PythonStatement[Normalized]]] = statement match {
     case PythonIf(_, PythonBinary(_, PythonName(_, "__name__"), PythonBinaryOperator.Equal, PythonLiteral(_, PythonLiteralKind.Text, raw)),
-        thenBlock, elseBlock) if Set("\"__main__\"", "'__main__'")(raw) && elseBlock.forall(_.statements.isEmpty) => Some(thenBlock.statements)
+      thenBlock, elseBlock) if Set("\"__main__\"", "'__main__'")(raw) && elseBlock.forall(_.statements.isEmpty) => Some(thenBlock.statements)
     case _ => None
   }
 
@@ -60,9 +60,9 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
   * writes `print_to_err(...)` back as `print(..., file=sys.stderr)`.
   */
 private[conversion] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream", relevant = false,
-    "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
+  "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
-    case PythonCall(origin, callee @ PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>
+    case PythonCall(origin, callee@PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>
       PythonCall(origin.replacedBy(step), PythonName(callee.origin.replacedBy(step), "print_to_err"), arguments.filterNot(isErrorStream))
   }
 
@@ -77,7 +77,7 @@ private[conversion] object PrintToErrorStream extends PythonTreePattern("python-
   * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
   */
 private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern("python-redundant-parentheses-left-out", relevant = true,
-    "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
+  "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
   private type Expression = PythonExpression[Normalized]
 
   private def primary(value: Expression): Boolean = value match {
@@ -94,7 +94,7 @@ private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern
   /** `value` as an operand, of the binary operator `symbol` as argument `index` if `binary` names them. */
   private def operand(value: Expression, binary: Option[(String, Int)] = None): Expression = value match {
     case PythonParenthesized(_, inner) if primary(inner) => inner
-    case PythonParenthesized(_, inner @ PythonBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
+    case PythonParenthesized(_, inner@PythonBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
       inner
     case _ => value
   }

@@ -8,6 +8,8 @@ import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, Usa
 import it.evadid.workbook.history.events.EventId
 
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.core.util.io.Serializer
+import scala.util.{Failure, Success, Try}
 
 trait SyncDestinationHistoryHandler {
 
@@ -28,7 +30,7 @@ trait SyncDestinationHistoryHandler {
     * none could be stored.
     */
   def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]]
+    (using ExecutionContext): Future[SyncSuccess[EventId]]
 
   final def storeHistory(context: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
     storeHistories(Map(context -> history), Map.empty)
@@ -51,7 +53,7 @@ object SyncDestinationHistoryHandler {
 
   /** A stored record, or None (logged) when it cannot be read. */
   private def decoded(json: String, logger: SyncLogger): Option[InteractionHistoryJson] =
-    scala.util.Try(InteractionHistoryJson.deserialize(json)).fold(error => {
+    Try(InteractionHistoryJson.deserialize(json)).fold(error => {
       logger.logExceptionWarn("Discarding malformed interaction history", error)
       None
     }, Some(_))
@@ -60,18 +62,18 @@ object SyncDestinationHistoryHandler {
     * others; the result fails only when none could be written.
     */
   private[destination] def eachKey(keys: Iterable[SyncContext], logger: SyncLogger)(storeKey: SyncContext => Future[SyncSuccess[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]] =
-    Future.traverse(keys.toList)(key => scala.util.Try(storeKey(key)).fold(Future.failed, identity)
-      .transform(outcome => scala.util.Success(key -> outcome))).flatMap { outcomes =>
-      val failed = outcomes.collect { case (key, scala.util.Failure(error)) => key -> error }
+    (using ExecutionContext): Future[SyncSuccess[EventId]] =
+    Future.traverse(keys.toList)(key => Try(storeKey(key)).fold(Future.failed, identity)
+      .transform(outcome => Success(key -> outcome))).flatMap { outcomes =>
+      val failed = outcomes.collect { case (key, Failure(error)) => key -> error }
       if failed.nonEmpty && failed.size == outcomes.size then Future.failed(failed.head._2) else {
         failed.foreach((key, error) => logger.logExceptionWarn(s"Could not store the history of ${key.keyForSerialisation}; the others were stored", error))
-        Future.successful(outcomes.collect { case (_, scala.util.Success(stored)) => stored }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
+        Future.successful(outcomes.collect { case (_, Success(stored)) => stored }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
       }
     }
 
   def fromBasic(basic: SyncDestinationHandlerBasic): SyncDestinationHistoryHandler = {
-    val typed = SyncDestinationHandlerForType.fromBasic(basic, SyncContext.serializer, it.evadid.core.util.io.Serializer.rawStringIO)
+    val typed = SyncDestinationHandlerForType.fromBasic(basic, SyncContext.serializer, Serializer.rawStringIO)
 
     new SyncDestinationHistoryHandler {
       override def syncLogger: SyncLogger = basic.syncLogger
@@ -88,7 +90,7 @@ object SyncDestinationHistoryHandler {
           .map(_.foldLeft(SyncSuccess.emptyNow[SyncContext]())(_.combine(_))))
 
       override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-          (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+        (using ExecutionContext): Future[SyncSuccess[EventId]] = {
         // A key only to remove from is written only where a record exists.
         val removeOnly = removed.keySet -- histories.keySet
         readRecords(removeOnly.toSeq).flatMap(found => eachKey(histories.keySet ++ found.keySet, syncLogger)(key =>
@@ -96,7 +98,7 @@ object SyncDestinationHistoryHandler {
       }
 
       private def update(context: SyncContext, incoming: Option[InteractionHistoryJson], removed: Set[EventId])
-          (using ExecutionContext): Future[SyncSuccess[EventId]] =
+        (using ExecutionContext): Future[SyncSuccess[EventId]] =
         basic.updateElement(SyncContext.serializer.serialize(context), previous => {
           val saved = previous.flatMap(decoded(_, syncLogger))
           val kept = saved.map(record => record.only(id => !removed(id)))
@@ -110,7 +112,7 @@ object SyncDestinationHistoryHandler {
               kept.get.serialized -> SyncSuccess.removed(gone)
             case Some(sent) =>
               val base = kept.filter(_.format == sent.format)
-              scala.util.Try(base.fold(sent)(_.merge(sent))).fold(error => {
+              Try(base.fold(sent)(_.merge(sent))).fold(error => {
                 // Events are immutable: a stored record whose events conflict with the sent ones is kept as it is, and
                 // none of the sent events counts as stored, since an ID it holds may name another event.
                 syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
@@ -129,7 +131,7 @@ object SyncDestinationHistoryHandler {
       }
 
       override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-          (using ExecutionContext): Future[HistoryInformation] =
+        (using ExecutionContext): Future[HistoryInformation] =
         readRecords(request.keys.toSeq).map(found => HistoryInformation.answer(request,
           HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(found)(identity, strategy,
             (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),

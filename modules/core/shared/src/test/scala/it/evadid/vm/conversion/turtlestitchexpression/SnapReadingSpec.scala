@@ -11,26 +11,29 @@ import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.conversion.snapcode.BeToSnap
+import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapTestReading}
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
+import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
+import scala.util.Try
+import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 
 class SnapReadingSpec extends FunSuite {
 
-  private def parse(xml: String): it.evadid.vm.conversion.snapcode.SnapTestReading.Read =
+  private def parse(xml: String): SnapTestReading.Read =
     SnapTestReading.read(xml)
 
-  private def printed(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read): String = BeToPython.script(project.expression, English)
+  private def printed(project: SnapTestReading.Read): String = BeToPython.script(project.expression, English)
 
-  private def written(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read, name: String): String =
+  private def written(project: SnapTestReading.Read, name: String): String =
     BeToSnap.project(project.expression, name, project.canvasLayout).toXml
 
-  private def assertSupported(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read): Unit =
+  private def assertSupported(project: SnapTestReading.Read): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   private def appliedXml(applied: Either[String, String]): String = {
     assert(applied.isRight, clue = applied)
@@ -53,17 +56,18 @@ class SnapReadingSpec extends FunSuite {
 
   test("truncated XML is reported as unparsable rather than read as a partial or empty program") {
     Seq("<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>",
-        """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
+      """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
       .foreach { truncated =>
-        val error = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](parse(truncated).expression)
-        assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.Unparsable)
+        val error = intercept[ProgrammingConversionException](parse(truncated).expression)
+        assertEquals(error.error.kind, ProgrammingConversionKind.Unparsable)
       }
   }
 
   test("an empty number slot is 0 in its place, not a missing operand") {
-    val xml = """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="receiveGo"/>""" +
-      """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""" +
-      """<block s="forward"><block s="reportDifference"><l></l><l>2</l></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val xml =
+      """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="receiveGo"/>""" +
+        """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""" +
+        """<block s="forward"><block s="reportDifference"><l></l><l>2</l></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
     val python = state.toPythonCode
     assert(python.contains("3 ** 0") && python.contains("0 - 2"), python)
@@ -110,7 +114,7 @@ class SnapReadingSpec extends FunSuite {
     val parsed = parse(xmlWithRepeatNoPentrails)
     // The green flag script is the entry function's body.
     val body = parsed.expression.subtree.toList
-    assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeRepeatNr]), clue = body)
+    assert(body.exists(_.isInstanceOf[BeRepeatNr]), clue = body)
     val xmlOut = written(parsed, "repeat")
     assertContainsAll(xmlOut, """s="doRepeat"""", """<l>10</l>""", """s="forward"""")
   }
@@ -121,7 +125,7 @@ class SnapReadingSpec extends FunSuite {
     val parsed = parse(xml)
     // The green flag script is the entry function's body.
     val body = parsed.expression.subtree.toList
-    assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeIfElse]), clue = body)
+    assert(body.exists(_.isInstanceOf[BeIfElse]), clue = body)
     val xmlOut = written(parsed, "ifelse")
     assertContainsAll(xmlOut, """s="doIfElse"""", """s="reportTrue"""")
   }
@@ -274,8 +278,6 @@ class SnapReadingSpec extends FunSuite {
 
   private def projectWith(definitions: String, scriptBlocks: String): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes><palette><category name="Pen" color="0,161,120,1"/></palette><hidden></hidden><headers></headers><code></code><blocks>$definitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts><script x="70" y="80">$scriptBlocks</script></scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
-
-
 
 
   test("custom block extra arguments are dropped on python apply") {

@@ -68,7 +68,7 @@ object SnapPalette {
     */
   def offeredIn(statement: BeExpression): BlockCategory = statement match {
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Print) => call.arguments match {
-      case Seq(shown @ (_: BeFunctionCall | BeUseValue(_: BeUseValueReference, _))) => categoryOf(shown)
+      case Seq(shown@(_: BeFunctionCall | BeUseValue(_: BeUseValueReference, _))) => categoryOf(shown)
       case _ => categoryOf(call)
     }
     case other => categoryOf(other)

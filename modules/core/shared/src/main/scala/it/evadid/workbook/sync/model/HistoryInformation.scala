@@ -33,7 +33,7 @@ object HistoryInformation {
   val empty: HistoryInformation = HistoryInformation(Map.empty, Map.empty, Map.empty, Map.empty)
 
   private def merged(first: Map[SyncContext, InteractionHistoryJson], second: Map[SyncContext, InteractionHistoryJson])
-      : Map[SyncContext, InteractionHistoryJson] =
+  : Map[SyncContext, InteractionHistoryJson] =
     second.foldLeft(first) { case (all, (key, history)) => all.updated(key, all.get(key).fold(history)(_.merge(history))) }
 
   /** A stored history as a destination answers from it: the strategy's selection of its events, the position its
@@ -50,6 +50,7 @@ object HistoryInformation {
     def byEventTime(histories: Map[SyncContext, InteractionHistoryJson]): Map[SyncContext, Stored] =
       histories.map { (key, history) =>
         def position(event: EventMetadata) = RemoteCursor(DefaultSerializer.instantText(event.timestamp))
+
         val events = history.metadata
         key -> Stored(history, events.map(position).maxOption,
           from => events.filter(event => Ordering[RemoteCursor].gteq(position(event), from)).map(_.eventId).toSet)

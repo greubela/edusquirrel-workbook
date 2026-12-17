@@ -22,10 +22,10 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.FiniteDuration
 
 /**
- * Replays how the turtle drawing of the central answer state is created, one command per step, on the
- * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
- * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker shows the turtle.
- */
+  * Replays how the turtle drawing of the central answer state is created, one command per step, on the
+  * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
+  * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker shows the turtle.
+  */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
     delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
@@ -49,7 +49,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
-        else InteractionEditorLabel.TurtleSteps("Command") -> Seq("step" -> step.toString, "command" -> TurtleStepPanel.describe(all(step - 1))))
+      else InteractionEditorLabel.TurtleSteps("Command") -> Seq("step" -> step.toString, "command" -> TurtleStepPanel.describe(all(step - 1))))
     }),
     child.maybe <-- executions.map {
       case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))
@@ -66,6 +66,7 @@ object TurtleStepPanel {
   /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint. */
   def scene(commands: Seq[TurtleCommand[Double]], step: Int): Scene = {
     def graphic(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count))
+
     val done = graphic(step)
     val drawn = done.renderMovements
     val before = if step == 0 then Nil else graphic(step - 1).renderMovements
@@ -82,6 +83,7 @@ object TurtleStepPanel {
 
   def describe(command: TurtleCommand[Double]): String = {
     def number(value: Double) = if value.isWhole then value.toLong.toString else value.toString
+
     val arguments = command.args.map(number) ++ command.stringArgs.map(text => s"\"$text\"")
     s"${command.name.universalInterpretation()}(${arguments.mkString(", ")})"
   }

@@ -9,6 +9,7 @@ import it.evadid.vm.types.BeDataType
 
 /** Text operations share zero-based positions and literal (not regular-expression) separators. */
 private[vm] object TextIntrinsics extends IntrinsicTheme {
+
   import BeDataType.{String as Text, Int as Index, Boolean as Truth, ListType}
   import BeIntrinsic.*
 
@@ -22,6 +23,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit))
   private val byIntrinsic = definitions.map((_, definition) => definition.intrinsic.get -> definition).toMap
   val intrinsics: Set[BeIntrinsic] = byIntrinsic.keySet
+
   def call(intrinsic: BeIntrinsic, receiver: BeExpression, arguments: Seq[BeExpression]): BeFunctionCall = {
     val definition = byIntrinsic(intrinsic)
     BeFunctionCall.fromDefinition(definition, definition.inputs.zip(receiver +: arguments).toMap)

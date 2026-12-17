@@ -18,10 +18,15 @@ import it.evadid.vm.naming.BeEntityName
   * [[PythonFunctionEditor]], the module and classes in a [[PythonClassEditor]], and the [[PythonStructureDialog]].
   */
 final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage {
+
   import PythonComponentLanguage.module
+
   override type Function = PythonFunctionEditor.Function
+
   override def sources: FragmentSource = FragmentSource.python
+
   override def labels: CodeComponentLabels = dialogLabels.component
+
   override def css: String = "python-component-editor"
 
   /** The script module's functions are shown by their name, another module's by its box name and theirs, a module's
@@ -37,8 +42,10 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
     val whole = CodeComponentNavigation.Position(Mode.Class, Some(module))
+
     def started(owner: UmlClass => Boolean, name: String) = shown.diagram.classes.find(owner)
       .flatMap(_.functions.find(_.name == name)).fold(whole)(found => CodeComponentNavigation.Position(Mode.Function, Some(found.key)))
+
     ProgramEntryPoint.python(shown.program.state) match {
       case ProgramEntryPoint.Python.Function(function) => started(_.key == module, function.name)
       case ProgramEntryPoint.Python.Method(className, function) => started(_.sourceKey == className, function.name)
@@ -49,13 +56,14 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function] =
     PythonFunctionEditor(logger, state, loading, config, overlays)
+
   override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName] =
     PythonClassEditor(logger, state, loading, config, overlays)
 
   override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] =
     for owner <- state.diagram.sourceKey(key); member <- key.member
-    yield PythonFunctionEditor.Function(owner, member.name, member.occurrence)
+      yield PythonFunctionEditor.Function(owner, member.name, member.occurrence)
 
   override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] =
     state.boxOf(function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>

@@ -18,12 +18,15 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}")
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
+
   private def route(state: ProgrammingState, languages: Seq[ProgrammingLanguage]) = languages.foldLeft(state)(converted)
+
   private def commands(state: ProgrammingState) =
     state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(command => command.getClass.getSimpleName -> command.args)
 
   /** A variable's name with its Java and Python types. */
   private final case class Variable(name: String, java: String, python: String)
+
   private val globals = Seq(Variable("title", "String", "str"), Variable("names", "List<String>", "list[str]"),
     Variable("sizes", "List<Integer>", "list[int]"), Variable("count", "int", "int"), Variable("active", "boolean", "bool"),
     Variable("ratio", "double", "float"), Variable("total", "int", "int"))
@@ -68,9 +71,11 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   }
 
   private def lines(text: String) = text.linesIterator.toVector
+
   /** Whether `line` assigns `name`, as a declaration with a value (`int x = …`, `x: int = …`) or an assignment. */
   private def initializes(line: String, name: String): Boolean =
     s"""(^|[^\\w.])${Pattern.quote(name)}(: [\\w\\[\\]]+)? = """.r.findFirstIn(line).nonEmpty
+
   private def initialized(text: String, name: String): Int = lines(text).indexWhere(initializes(_, name))
 
   private def assertPlaced(text: String, language: ProgrammingLanguage, clue: String): Unit = {
@@ -82,6 +87,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
         val pattern = s"""^${if global then "" else "    "}${variable.name}: ${Pattern.quote(variable.python)}( = .*)?$$""".r
         lines(text).exists(line => pattern.findFirstIn(line).nonEmpty)
     }
+
     globals.foreach(variable => assert(declared(variable, global = true), s"$clue: ${variable.name} is the program's ${variable.java}\n$text"))
     locals.foreach(variable => assert(declared(variable, global = false), s"$clue: ${variable.name} is a local ${variable.java} of main\n$text"))
     // None of them is reassigned, so each is initialized exactly once: Snap's saved values add no second assignment.

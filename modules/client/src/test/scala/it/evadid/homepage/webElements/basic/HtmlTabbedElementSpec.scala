@@ -9,7 +9,9 @@ class HtmlTabbedElementSpec extends UiDomSuite {
   /** A tab whose content records its creations and mounts. */
   private final class Recording(val tabKey: String, created: Var[Vector[String]], mountedTabs: Var[Set[String]]) extends HtmlTabElement[String] {
     override def caption(context: String): Signal[String] = Val(s"$context $tabKey")
+
     override def icon: UiIcon = UiIcon.Task
+
     override def content(context: String): HtmlAppElement = {
       created.update(_ :+ tabKey)
       HtmlAppElement(div(dataAttr("spec-content") := tabKey,
@@ -81,7 +83,10 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     val chosen = Var(Option.empty[Recording])
     val requested = Var(Vector.empty[String])
     val blockedState = Var[Availability](Availability.Pending("Checking"))
-    val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => { requested.update(_ :+ tab.tabKey); chosen.set(Some(tab)) },
+    val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => {
+      requested.update(_ :+ tab.tabKey);
+      chosen.set(Some(tab))
+    },
       Val("Owned"), availability = tab => tab.tabKey match {
         case "warned" => Val(Availability.Warned("Changes:\n• a loop"))
         case "blocked" => blockedState.signal

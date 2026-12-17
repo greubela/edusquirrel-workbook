@@ -39,17 +39,21 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 import upickle.default.*
-import java.time.Instant
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import org.scalajs.dom
+import it.evadid.llm.LlmConfiguration
+import scala.util.{Success, Try}
 
 /** Page transitions with the real interaction control, shared buffers and HTTP adapter together. */
 class HomepageStateSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
-  private val at = java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+
+  private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
   private val global = js.Dynamic.global.globalThis
 
   private def signed(user: AllUserInfo, value: String): SignedToken =
-    SignedToken(UserTokenInfo(user.user, at, at.plus(java.time.Duration.ofDays(2 * 366))), value)
+    SignedToken(UserTokenInfo(user.user, at, at.plus(Duration.ofDays(2 * 366))), value)
+
   /** Backend synchronization requires a signed-in account. */
   private def signedIn(user: AllUserInfo): AllUserInfo =
     user.copy(credentials = user.credentials.copy(signedBackendToken = Some(signed(user, s"${user.user.id}-token"))))
@@ -59,13 +63,19 @@ class HomepageStateSpec extends EditorDomSuite {
     private val count = Var(0)
     private val reached = Promise[Unit]()
     private val released = Promise[Unit]()
+
     def arrived: Future[Unit] = reached.future
+
     def hold(): Future[Unit] = {
       count.update(_ + 1)
       if count.now() == 2 then reached.trySuccess(())
       released.future
     }
-    def release(): Unit = { released.trySuccess(()); () }
+
+    def release(): Unit = {
+      released.trySuccess(());
+      ()
+    }
   }
 
   private class Fixture {
@@ -89,6 +99,7 @@ class HomepageStateSpec extends EditorDomSuite {
     private def history(text: String, index: Int) = InteractionHistoryJson.fromHistory(TextInteractionFormat,
       InteractionHistory.empty(TextInteractionFormat).addEvent(
         AnswerChangedEvent[TextInteractionFormat.type](text, at.plusSeconds(index), UpdateImportance.MAJOR)))
+
     Seq(defaultDatabase.format, defaultBlobDatabase.format).foreach { format =>
       elements.zipWithIndex.foreach { (element, index) =>
         val key = info.homepageInfoNow().toContext.toSyncContext(element.keyForSerialization)
@@ -140,6 +151,7 @@ class HomepageStateSpec extends EditorDomSuite {
     /** The decoded store and read requests recorded so far. */
     def storeRequests: Vector[BulkStoreToDbRequest] = requests.now().filter(_.name == bulkStoreToDbCommand.name)
       .map(command => read[BulkStoreToDbRequest](command.json))
+
     def fetchRequests: Vector[FetchHistoryInformationRequest] = requests.now().filter(_.name == fetchHistoryInformationCommand.name)
       .map(command => read[FetchHistoryInformationRequest](command.json))
 
@@ -157,7 +169,7 @@ class HomepageStateSpec extends EditorDomSuite {
       }
       global.updateDynamic("CompressionStream")(js.undefined)
       global.updateDynamic("fetch")(fetch)
-      scala.util.Try(run).fold(Future.failed, identity).andThen { case _ =>
+      Try(run).fold(Future.failed, identity).andThen { case _ =>
         global.updateDynamic("fetch")(oldFetch)
         global.updateDynamic("CompressionStream")(oldCompression)
       }
@@ -175,7 +187,9 @@ class HomepageStateSpec extends EditorDomSuite {
 
   /** Whether a read lists every stored event (start-up, full comparison) or only those stored since its cursor (poll). */
   private def lists(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.AllKnown[?]])
+
   private def polls(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.StoredSince[?]])
+
   private def usages(request: FetchHistoryInformationRequest): Set[UsageContext] = request.request.keys.map(_.toUsageContext)
 
   /** Writes are confirmed only by reading them back: the periodic synchronization's next read. */
@@ -315,8 +329,10 @@ class HomepageStateSpec extends EditorDomSuite {
     val majorOnly = fixture.user.config.copy(syncDestinations = Seq(
       SyncInformation(defaultDatabase), SyncInformation(defaultBlobDatabase)))
     fixture.info.state.switchUser(Some(fixture.user.copy(config = majorOnly)))
+
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
       .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
+
     fixture.withHttp {
       synchronizedAndRead(fixture).flatMap(_ => settled(fixture)).flatMap { _ =>
         val summary = fixture.info.reporters.reportersFor(fixture.elements.head).sync.report.observe(using owner)
@@ -466,7 +482,7 @@ class HomepageStateSpec extends EditorDomSuite {
       } else Future.unit
     })
     fixture.withHttp {
-      val departing = fixture.info.interactions.sync.ensureSynced().transform(result => scala.util.Success(result))
+      val departing = fixture.info.interactions.sync.ensureSynced().transform(result => Success(result))
       oldRead.future.flatMap { _ =>
         val other = AllUserInfo.createNewUser("Next user", "replacement@example.invalid", fixture.user.config)
         val newToken = signed(other, "new-session")
@@ -500,17 +516,17 @@ class HomepageStateSpec extends EditorDomSuite {
     val fixture = new Fixture
     val gate = new ResponseGate
     val original = fixture.info.homepageInfoNow().toContext
-    fixture.seed(original, "late original workbook", Instant.now().plus(java.time.Duration.ofDays(1)))
+    fixture.seed(original, "late original workbook", Instant.now().plus(Duration.ofDays(1)))
     fixture.beforeResponse.set(command =>
       if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(original) then gate.hold()
       else Future.unit)
     fixture.withHttp {
-      val detached = fixture.info.interactions.sync.fetchAll(true).transform(result => scala.util.Success(result))
+      val detached = fixture.info.interactions.sync.fetchAll(true).transform(result => Success(result))
       gate.arrived.flatMap { _ =>
         val (other, interactions) = fixture.anotherWorkbook("other-workbook")
         assertEquals(interactions.map(_.elementId), fixture.elements.map(_.elementId))
         val context = original.copy(scenarioId = other.loadedWorkbook.workbookId)
-        fixture.seed(context, "current workbook", Instant.now().plus(java.time.Duration.ofDays(2)))
+        fixture.seed(context, "current workbook", Instant.now().plus(Duration.ofDays(2)))
         fixture.info.state.switchWorkbook(Some(other))
         // An older edit in the new workbook: it must be written there, while the newer saved answer stays current.
         fixture.info.interactions.setStateFromUserInteraction(interactions.head, "older edit", UpdateImportance.MAJOR,
@@ -542,11 +558,11 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.failBlobReads.set(retiredReadFails)
       val holding = Var(true)
       val context = fixture.info.homepageInfoNow().toContext
-      fixture.seed(context, "first binding only", Instant.now().plus(java.time.Duration.ofDays(1)))
+      fixture.seed(context, "first binding only", Instant.now().plus(Duration.ofDays(1)))
       fixture.beforeResponse.set(command =>
         if holding.now() && command.name == fetchHistoryInformationCommand.name then gate.hold() else Future.unit)
       fixture.withHttp {
-        val firstRead = fixture.info.interactions.sync.fetchAll(true).transform(result => scala.util.Success(result))
+        val firstRead = fixture.info.interactions.sync.fetchAll(true).transform(result => Success(result))
         gate.arrived.flatMap { _ =>
           holding.set(false)
           fixture.failBlobReads.set(false)
@@ -554,7 +570,7 @@ class HomepageStateSpec extends EditorDomSuite {
           val (other, _) = fixture.anotherWorkbook("intermediate-workbook")
           fixture.info.state.switchWorkbook(Some(other))
           // Another client has reset/replaced the remote history while the first response is in flight.
-          fixture.seed(context, "replacement binding only", Instant.now().plus(java.time.Duration.ofDays(2)))
+          fixture.seed(context, "replacement binding only", Instant.now().plus(Duration.ofDays(2)))
           fixture.info.state.switchWorkbook(original)
           fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
             val current = fixture.elements.map(fixture.info.interactions.currentHistory(_))
@@ -592,7 +608,7 @@ class HomepageStateSpec extends EditorDomSuite {
             } else Future.unit)
           fixture.failStores.set(retiredFails)
           fixture.elements.foreach(fixture.info.interactions.setStateFromUserInteraction(_, "retiring edit", UpdateImportance.MAJOR))
-          val retired = fixture.info.interactions.sync.storeAll(true).transform(result => scala.util.Success(result))
+          val retired = fixture.info.interactions.sync.storeAll(true).transform(result => Success(result))
           oldGate.arrived.flatMap { _ =>
             fixture.failStores.set(false)
             fixture.info.state.switchUser(Some(fixture.user.copy(credentials =
@@ -631,6 +647,7 @@ class HomepageStateSpec extends EditorDomSuite {
                   if !retiredFails then {
                     def latest(database: DatabaseConfigWithCredentials) = writes.filter(_._1.databaseConfig == database)
                       .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).latestAnswerEvents).toSet
+
                     assertEquals(latest(oldDatabase), latest(newDatabase))
                   }
                 }
@@ -672,7 +689,7 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
         val (other, interactions) = fixture.anotherWorkbook("selected-workbook")
         val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId)
-        fixture.seed(context, "selected workbook", Instant.now().plus(java.time.Duration.ofDays(1)))
+        fixture.seed(context, "selected workbook", Instant.now().plus(Duration.ofDays(1)))
         fixture.beforeResponse.set(command =>
           if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(context) then gate.hold()
           else Future.unit)
@@ -754,10 +771,12 @@ class HomepageStateSpec extends EditorDomSuite {
 
   test("the answers carry the execution context of their connection; new credentials keep the session") {
     val fixture = new Fixture
+
     def answers = fixture.info.interactions.info
+
     val session = answers.session
     assertEquals(answers.connection.execution.llmConfiguration, None)
-    val llm = it.evadid.llm.LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))
+    val llm = LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))
     fixture.info.state.switchUser(Some(fixture.user.copy(credentials =
       fixture.user.credentials.copy(llmApiConfig = Some(llm)))))
     assertEquals(answers.session, session, "the sync context is unchanged")

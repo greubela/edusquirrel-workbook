@@ -16,6 +16,7 @@ import scala.util.Try
 /** One lazy interpreter per worker; only Python jobs are serialized, including initialization. */
 object PyodideCommandRuntime {
   private given ExecutionContext = ExecutionContext.global
+
   private val state = State(PyodideRuntimeState.initial)
   // Jobs are serialized. Retained Python imports must keep writing into the current job’s output.
   private val output = State(JobOutput.empty)
@@ -143,10 +144,12 @@ object PyodideCommandRuntime {
   private def execute(request: RunPythonRequest, logger: Logger, progress: ExecutionProgress): Future[RunPythonResult] =
     load().flatMap { pyodide =>
       output.set(JobOutput.empty)
+
       def record(change: JobOutput => JobOutput): Unit = {
         output.update(change)
         report(progress, force = false)
       }
+
       val flushOutput = captureOutput(pyodide, request, record)
       val globals = globalsFor(pyodide, request)
       if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, record)
@@ -166,7 +169,7 @@ object PyodideCommandRuntime {
 
   private def evaluate(pyodide: PyodideRuntime, request: RunPythonRequest, globals: js.Dynamic): Future[js.Any] = {
     val prepared = if (request.packages.isEmpty) Future.successful(())
-      else pyodide.loadPackage(request.packages.toJSArray).toFuture.map(_ => ())
+    else pyodide.loadPackage(request.packages.toJSArray).toFuture.map(_ => ())
     prepared.flatMap(_ => pyodide.loadPackagesFromImports(request.code).toFuture)
       .flatMap(_ => pyodide.runPythonAsync(program(request), js.Dynamic.literal(globals = globals)).toFuture)
   }

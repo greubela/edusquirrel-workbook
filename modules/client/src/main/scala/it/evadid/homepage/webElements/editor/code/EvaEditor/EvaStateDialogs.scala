@@ -18,24 +18,42 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * ([[EvaStateDialogs.moduleDialog]]). Only [[EvaStateDialogTexts.fromContent]] makes one, with a text for every label,
   * so each lookup finds its text by construction.
   */
-final case class EvaStateDialogTexts private (private val texts: Map[LanguageMapContentId, String]) {
+final case class EvaStateDialogTexts private(private val texts: Map[LanguageMapContentId, String]) {
+
   import EvaStateDialogTexts.*
+
   def pseudoTitle: String = texts(PseudoTitle)
+
   def pseudoLegacy: String = texts(PseudoLegacy)
+
   def pseudoEditor: String = texts(PseudoEditor)
+
   def changes: String = texts(PseudoChanges)
+
   def unchanged: String = texts(PseudoUnchanged)
+
   def dependencies: String = texts(PseudoDependencies)
+
   def added: String = texts(PseudoAdded)
+
   def missing: String = texts(PseudoMissing)
+
   def unknown: String = texts(PseudoUnknown)
+
   def convert: String = texts(PseudoConvert)
+
   def analysing: String = texts(PseudoAnalysing)
+
   def failed: String = texts(PseudoFailed)
+
   def moduleTitle: String = texts(ModuleTitle)
+
   def moduleDescription: String = texts(ModuleDescription)
+
   def moduleConvert: String = texts(ModuleConvert)
+
   def moduleOriginal: String = texts(ModuleOriginal)
+
   def moduleCancel: String = texts(ModuleCancel)
 }
 
@@ -92,9 +110,10 @@ object EvaStateDialogs {
   def report(result: PipelineResult[ConvertedState], texts: EvaStateDialogTexts, human: HumanLanguage): Seq[Element] = {
     val found = changes(result, human)
     val listed = if found.isEmpty then Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
-      else Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", found.map(li(_))))
+    else Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", found.map(li(_))))
     val dependencies = result.toOption.toSeq.flatMap { converted =>
       def line(heading: String, value: String) = Option.when(value.nonEmpty)(div(cls := "eva-state-dialog__dependencies", strong(heading), " ", value))
+
       Seq(line(texts.dependencies, names(converted.dependencies, human)), line(texts.added, names(converted.added, human)),
         line(texts.missing, names(converted.missing, human)),
         line(texts.unknown, converted.unknown.fold("")(unknown => (unknown.rootClasses.map(_.name.spelling(human)) ++
@@ -145,7 +164,7 @@ final class EvaPseudoDialog(answer: Var[ProgrammingState], texts: Signal[EvaStat
 
   /** The pseudo answer asked about. */
   val asked: Signal[Option[PseudoProgrammingState]] = answer.signal.map {
-    case pseudo @ PseudoProgrammingState(_: ConvertibleToProgrammingState.CodeEditorState, _) => Option.when(pseudo == opened)(pseudo)
+    case pseudo@PseudoProgrammingState(_: ConvertibleToProgrammingState.CodeEditorState, _) => Option.when(pseudo == opened)(pseudo)
     case pseudo: PseudoProgrammingState => Some(pseudo)
     case _ => None
   }.distinct

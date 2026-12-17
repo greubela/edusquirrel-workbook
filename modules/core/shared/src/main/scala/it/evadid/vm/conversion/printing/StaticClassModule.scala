@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeUseValueReference
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
 /** A class of static members only as module code: its static fields become program variables and its static methods
   * functions, named by `name(owner, member)`. Snap keeps such classes as `Owner.member` variables and blocks
@@ -34,15 +34,16 @@ private[conversion] object StaticClassModule {
     * in scope.
     */
   def flattened(program: BeStartProgram, flatten: BeDefineClass => Boolean, name: (BeEntityName, BeEntityName) => BeEntityName)
-      : BeStartProgram = program.startSequence match {
+  : BeStartProgram = program.startSequence match {
     case Some(sequence) =>
       // A class without members, or one the program constructs or types a variable with, stays a class.
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
         case BeFunctionCall(BeCallTarget.Constructor(definition), _) =>
           definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == owner.name.universalInterpretation())
-        case variable: BeDefineVariable => variable.variableType == it.evadid.vm.types.BeDataType.ClassType(owner.name)
+        case variable: BeDefineVariable => variable.variableType == BeDataType.ClassType(owner.name)
         case _ => false
       }
+
       val owners = sequence.body.collect {
         case owner: BeDefineClass if isStaticOnly(owner) && (owner.methods.nonEmpty || owner.staticAttributes.nonEmpty) &&
           !usedAsClass(owner) && flatten(owner) => owner
@@ -54,7 +55,9 @@ private[conversion] object StaticClassModule {
           methodKey(owner.name, method) -> method.copy(functionTypeInfo = method.functionTypeInfo.copy(
             isMethodInClass = None, isNamed = Some(name(owner.name, method.functionTypeInfo.displayName)),
             funcType = BeDefineFunction.Function)))).toMap
+
         def ownerKey(definition: BeDefineFunction) = definition.functionTypeInfo.isMethodInClass.map(owner => methodKey(owner.name, definition))
+
         def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
           case BeMemberAccess(BeClassReference(owner), member) if variables.contains(key(owner, member.name)) =>
             val variable = variables(key(owner, member.name))
@@ -65,7 +68,9 @@ private[conversion] object StaticClassModule {
             val target = functions(ownerKey(definition).get)
             BeFunctionCall(BeCallTarget.Function(target), positional(definition, target, arguments, rewrite))
         }
+
         def function(definition: BeDefineFunction) = definition.copy(body = rewrite(definition.body).asInstanceOf[BeSequence])
+
         val body = sequence.body.flatMap {
           case owner: BeDefineClass if owners.contains(owner) =>
             owner.methods.map(method => function(functions(methodKey(owner.name, method)))) ++

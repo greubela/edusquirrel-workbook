@@ -3,7 +3,8 @@ package it.evadid.evacuation.core.io.traits.converter
 import scala.collection.mutable.ListBuffer
 import scala.util.Random
 
-trait Bijection[T] extends Converter[List[T]] { self =>
+trait Bijection[T] extends Converter[List[T]] {
+  self =>
 
   // Bijection Converter?
 

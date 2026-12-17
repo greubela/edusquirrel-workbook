@@ -17,10 +17,11 @@ import scala.concurrent.Future
 import upickle.default.ReadWriter
 
 import java.time.Instant
+import upickle.implicits.key
 
 enum CommandUsageMeasure derives ReadWriter {
-  @upickle.implicits.key("OccurrencesInCode") case OccurrencesInCode
-  @upickle.implicits.key("CallsDuringExecution") case CallsDuringExecution
+  @key("OccurrencesInCode") case OccurrencesInCode
+  @key("CallsDuringExecution") case CallsDuringExecution
 }
 
 /** One independently stored grading result for one command and one measure. */
@@ -32,6 +33,7 @@ case class TurtleCommandUsageGrader(
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = TurtleCommandUsageGrader.codec.persistedType
+
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   private val canonicalCommand = TurtleIntrinsics.named(command.universalInterpretation()).map(_.name)
@@ -41,7 +43,7 @@ case class TurtleCommandUsageGrader(
   override val gradingEntity: FeedbackEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val program = state.toBeExpression
     val expression = program.expression
     val malformed = expression.subtree.exists {
@@ -59,7 +61,7 @@ case class TurtleCommandUsageGrader(
     }
     val status = if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect
     val res: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] =
-     GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, Some(WorkbookContent(description(count))), None, Instant.now())
+      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, Some(WorkbookContent(description(count))), None, Instant.now())
     res
   }(using contextInformation.futureExecutionContext)
 

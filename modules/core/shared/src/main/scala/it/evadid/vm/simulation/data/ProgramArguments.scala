@@ -1,14 +1,16 @@
 package it.evadid.vm.simulation.data
 
+import scala.annotation.tailrec
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** A value a test passes to the function it calls: a number, or a list of whole numbers the call receives as a new
   * list (a sudoku is the list of its 81 cells, row by row).
   */
 enum ProgramArgument derives ReadWriter {
-  @upickle.implicits.key("Number")
+  @key("Number")
   case Number(value: Double)
-  @upickle.implicits.key("NumberList")
+  @key("NumberList")
   case NumberList(values: Seq[Int])
 }
 
@@ -17,13 +19,13 @@ enum ProgramArgument derives ReadWriter {
   * values of two positions ([[ListCommand.withSwaps]]).
   */
 enum ListCommand derives ReadWriter {
-  @upickle.implicits.key("Get")
+  @key("Get")
   case Get(index: Int, value: Int)
-  @upickle.implicits.key("Set")
+  @key("Set")
   case Set(index: Int, value: Int)
-  @upickle.implicits.key("Swap")
+  @key("Swap")
   case Swap(first: Int, second: Int)
-  @upickle.implicits.key("Length")
+  @key("Length")
   case Length(length: Int)
 }
 
@@ -32,12 +34,12 @@ object ListCommand {
     * positions (and only those) as one swap: what `tausche(i, j)` written with a helper variable does.
     */
   def withSwaps(initial: Seq[Int], commands: Seq[ListCommand]): List[ListCommand] = {
-    @scala.annotation.tailrec
+    @tailrec
     def loop(list: Vector[Int], rest: List[ListCommand], done: List[ListCommand]): List[ListCommand] = rest match {
       case Set(i, a) :: tail if i >= 0 && i < list.size && (tail.dropWhile(_.isInstanceOf[Get]) match {
-            case Set(j, b) :: _ => j != i && j >= 0 && j < list.size && list(i) == b && list(j) == a
-            case _ => false
-          }) =>
+        case Set(j, b) :: _ => j != i && j >= 0 && j < list.size && list(i) == b && list(j) == a
+        case _ => false
+      }) =>
         val reads = tail.takeWhile(_.isInstanceOf[Get])
         val (Set(j, b) :: after) = tail.drop(reads.size): @unchecked
         loop(list.updated(i, a).updated(j, b), after, Swap(i, j) :: reads.reverse ::: done)
@@ -46,6 +48,7 @@ object ListCommand {
       case other :: tail => loop(list, tail, other :: done)
       case Nil => done.reverse
     }
+
     loop(initial.toVector, commands.toList, Nil)
   }
 }
@@ -53,14 +56,22 @@ object ListCommand {
 /** A 9×9 grid in row order. Givens (the nonzero cells of the puzzle) cannot be changed by a program. */
 final case class SudokuGrid(cells: Vector[Int], givens: Set[Int]) derives ReadWriter {
   require(cells.size == 81 && cells.forall(value => value >= 0 && value <= 9), "A sudoku has 81 cells holding 0 to 9.")
+
   def apply(row: Int, column: Int): Int = cells(row * 9 + column)
+
   def updated(row: Int, column: Int, value: Int): SudokuGrid = copy(cells = cells.updated(row * 9 + column, value))
+
   def rows: Seq[Seq[Int]] = cells.grouped(9).toSeq
+
   def isComplete: Boolean = !cells.contains(0)
 
   /** Every row, column and 3×3 block contains each nonzero digit at most once. */
   def isConsistent: Boolean = {
-    def unique(indices: Seq[Int]) = { val values = indices.map(cells).filter(_ != 0); values.distinct.size == values.size }
+    def unique(indices: Seq[Int]) = {
+      val values = indices.map(cells).filter(_ != 0);
+      values.distinct.size == values.size
+    }
+
     (0 until 9).forall(i => unique((0 until 9).map(i * 9 + _)) && unique((0 until 9).map(_ * 9 + i)) &&
       unique(for r <- 0 until 3; c <- 0 until 3 yield ((i / 3) * 3 + r) * 9 + (i % 3) * 3 + c))
   }

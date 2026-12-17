@@ -9,11 +9,12 @@ import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.ConditionInControlStructure
 import it.evadid.vm.types.BeScope.InSequenceScope
+
 case class BeIfElse(
-                     condition: BeSequence,
-                     thenBody: BeSequence,
-                     elseBody: BeSequence
-                   ) extends BeControlStructure{
+    condition: BeSequence,
+    thenBody: BeSequence,
+    elseBody: BeSequence
+) extends BeControlStructure {
 
   def allPossibleBodies: Seq[BeExpression] = List(thenBody, elseBody)
 

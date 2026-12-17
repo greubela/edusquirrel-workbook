@@ -59,9 +59,11 @@ class RecreateShapeGraderSpec extends FunSuite {
     val corrected = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
     val interaction = ProgrammingExercise.recreateTurtleShape("edited-staircase", first, target)
     val answers = OfflineController.of(interaction)
+
     // Each edit's automatic grading skips the shape grader; the requested one after it runs it.
     def requested() = answers.feedback(interaction).getOrCalculateGrading()
       .flatMap(_ => answers.feedback(interaction).getOrCalculateGrading(forceGrading = true))
+
     answers.setStateFromUserInteraction(interaction, first, MAJOR)
     requested().flatMap { old =>
       assertEquals(old.testsWithResults.head.gradingStatus, GradingStatus.PartiallyCorrect)

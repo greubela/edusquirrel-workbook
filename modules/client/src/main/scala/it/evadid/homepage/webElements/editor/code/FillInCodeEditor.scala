@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
@@ -21,22 +22,22 @@ object FillInCodeEditor {
   }
 
   def apply(
-             codeState: Var[String],
-             resetTemplate: String,
-             title: Signal[String],
-             loadingLabel: Signal[String],
-             todoLegend: Signal[String],
-             checkButtonLabel: Signal[String],
-             resetButtonLabel: Signal[String],
-             resetConfirmMessage: Signal[String],
-             resetConfirmYes: Signal[String],
-             resetConfirmNo: Signal[String],
-             incompleteIntroId: LanguageMapContentId,
-             successMessageId: LanguageMapContentId,
-             requirements: Seq[AdvancedCodeRequirement],
-             resolveText: LanguageMapContentId => Signal[String],
-             language: ProgrammingLanguage = AppLanguage.C
-           ): HtmlElement = {
+      codeState: Var[String],
+      resetTemplate: String,
+      title: Signal[String],
+      loadingLabel: Signal[String],
+      todoLegend: Signal[String],
+      checkButtonLabel: Signal[String],
+      resetButtonLabel: Signal[String],
+      resetConfirmMessage: Signal[String],
+      resetConfirmYes: Signal[String],
+      resetConfirmNo: Signal[String],
+      incompleteIntroId: LanguageMapContentId,
+      successMessageId: LanguageMapContentId,
+      requirements: Seq[AdvancedCodeRequirement],
+      resolveText: LanguageMapContentId => Signal[String],
+      language: ProgrammingLanguage = AppLanguage.C
+  ): HtmlElement = {
     val feedbackVar: Var[FeedbackState] = Var(FeedbackState.Hidden)
     val confirmOpen: Var[Boolean] = Var(false)
 
@@ -58,7 +59,7 @@ object FillInCodeEditor {
         cls := "fill-in-code-editor__toolbar",
         button(
           cls := "fill-in-code-editor__reset-btn",
-          it.evadid.homepage.webElements.basic.UiIcon.Reset.element,
+          UiIcon.Reset.element,
           span(text <-- resetButtonLabel),
           onClick --> { _ => confirmOpen.set(true) }
         )

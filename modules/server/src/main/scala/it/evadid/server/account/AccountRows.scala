@@ -14,6 +14,7 @@ import scala.util.Try
   * stored in lower case.
   */
 final class AccountRows(connection: Connection, logger: Logger) {
+
   import AccountRows.*
 
   private val statements = SqlStatements(connection, logger)

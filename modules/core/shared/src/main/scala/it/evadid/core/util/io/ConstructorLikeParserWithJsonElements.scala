@@ -4,11 +4,12 @@ import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDispl
 import upickle.default.*
 
 import scala.util.Try
+import scala.annotation.tailrec
 
 object ConstructorLikeParserWithJsonElements {
 
   case class ConstructorLikeReadResult(elementType: String, jsonPayloads: Seq[String]) derives ReadWriter {
-    
+
     /** Positional arguments need the same field layout used by the writer. */
     def valuesWithOrder(order: Map[Int, Seq[VariableDisplayConfig]]): Map[String, ujson.Value] =
       jsonPayloads.zipWithIndex.iterator.flatMap { (payload, position) =>
@@ -42,7 +43,7 @@ object ConstructorLikeParserWithJsonElements {
     val name = input.takeWhile(c => c.isLetterOrDigit || "_$/\\.-".contains(c))
     require(name.nonEmpty, "Missing constructor name")
 
-    @scala.annotation.tailrec
+    @tailrec
     def endOfGroup(index: Int, quoted: Boolean = false, escaped: Boolean = false): Int = {
       require(index < input.length, "Unclosed constructor argument group")
       val char = input(index)
@@ -54,7 +55,7 @@ object ConstructorLikeParserWithJsonElements {
       else endOfGroup(index + 1, char == '"', false)
     }
 
-    @scala.annotation.tailrec
+    @tailrec
     def groups(index: Int, collected: Vector[String]): Seq[String] = {
       val start = input.indexWhere(!_.isWhitespace, index)
       if start == -1 then collected
@@ -66,6 +67,7 @@ object ConstructorLikeParserWithJsonElements {
         groups(end + 1, collected :+ payload)
       }
     }
+
     val payloads = groups(name.length, Vector.empty)
     require(payloads.nonEmpty, "Missing constructor argument group")
     ConstructorLikeReadResult(name, payloads)

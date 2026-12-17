@@ -5,11 +5,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.util.logging.{BasicLogger, Logger}
 import it.evadid.util.logging.derived.SyncLogger
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, BinaryPixelInteraction}
@@ -22,8 +22,10 @@ import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.{ExecutionContext, Future}
+import java.util.UUID
+import scala.util.Success
 
 /** Malformed data reaching the answers from outside (stored records, destination responses, feedback results) is
   * ignored: nothing is thrown, the affected piece is left out, everything else stays as it was, and a warning is
@@ -31,11 +33,13 @@ import scala.concurrent.{ExecutionContext, Future}
   */
 class MalformedDataSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private type Text = TextInteractionFormat.type
   private val context = UsageContext("program", "workbook", "student")
-  private val at = java.time.LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
+
   /** Later than any local answer, so that a read answer becomes current. */
-  private def later = Instant.now().plus(java.time.Duration.ofDays(1))
+  private def later = Instant.now().plus(Duration.ofDays(1))
 
   private def recovered(logger: Logger, by: String): Unit = {
     val out = logger.getOut()
@@ -52,7 +56,9 @@ class MalformedDataSpec extends FunSuite {
     assert(event.exists(_._1 == "$type"), s"events are tagged: $event")
     ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(ujson.Obj.from(fields(event)))))
   }
+
   private def replaced(name: String, value: ujson.Value)(fields: Seq[(String, ujson.Value)]) = fields.map((key, old) => key -> (if key == name then value else old))
+
   private def without(name: String)(fields: Seq[(String, ujson.Value)]) = fields.filterNot(_._1 == name)
 
   /** Histories of a text answer that no current reader accepts. */
@@ -73,6 +79,7 @@ class MalformedDataSpec extends FunSuite {
 
   /** A pixel exercise whose image is 2x2. */
   private def pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
+
   private def offline(logger: SyncLogger, interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = InteractionController(State(InteractionInfo.empty(context)))
     controller.bind(InteractionScope(context, interactions, SyncConnection.offline.copy(logger = logger)))
@@ -140,6 +147,7 @@ class MalformedDataSpec extends FunSuite {
   }
 
   private type Choice = ChoiceInteractionFormat.type
+
   /** An exercise whose answer is a case class that accepts any field when it is constructed. */
   private def choice = new WorkbookInteractionElement[Choice] {
     override val elementId = "choice"
@@ -170,7 +178,7 @@ class MalformedDataSpec extends FunSuite {
     }
     assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(null), at, MAJOR)), Some("newState.selectionEvents"))
     assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(Nil), at, MAJOR)), None)
-    assertEquals(history.cleanedHistory().answerEvents, Set[it.evadid.workbook.history.events.AnswerEvent[Text]](kept))
+    assertEquals(history.cleanedHistory().answerEvents, Set[AnswerEvent[Text]](kept))
   }
 
   test("a change that would add an incomplete event is ignored with one warning each; the answers stay and can be read") {
@@ -255,16 +263,24 @@ class MalformedDataSpec extends FunSuite {
     val write = State(Option.empty[() => Future[SyncSuccess[EventId]]])
     val flushes = State(0)
     val flushing = State[() => Unit](() => ())
+
     def syncLogger: SyncLogger = store.syncLogger
+
     def definition: SyncDestinationDefinition = underlying.definition
+
     def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = underlying.clearValue(key)
+
     def clearValues(usage: UsageContext)(implicit ec: ExecutionContext) = underlying.clearValues(usage)
+
     def clearAllHistories(usage: UsageContext)(using ExecutionContext) = underlying.clearAllHistories(usage)
+
     def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-        (using ExecutionContext): Future[SyncSuccess[EventId]] =
+      (using ExecutionContext): Future[SyncSuccess[EventId]] =
       write.now().fold(underlying.storeHistories(histories, removed))(_())
+
     def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext): Future[HistoryInformation] =
       read.now().fold(underlying.readHistoryInformation(request, strategy))(_())
+
     override def flush(forceFlush: Boolean): Unit = {
       flushes.update(_ + 1)
       flushing.now()()
@@ -287,6 +303,7 @@ class MalformedDataSpec extends FunSuite {
 
   private def raw(interaction: WorkbookInteractionElement[?]): String =
     SyncContext.serializer.serialize(context.toSyncContext(interaction.keyForSerialization))
+
   private def envelope(format: String, history: ujson.Value): String = ujson.write(ujson.Obj("format" -> format, "historyJson" -> history))
 
   test("unreadable, foreign and malformed records of a destination are discarded and reported; the readable ones arrive") {
@@ -297,7 +314,7 @@ class MalformedDataSpec extends FunSuite {
     val broken = faults.map((name, _) => TextInteraction(s"broken-${name.replace(' ', '-')}"))
     val readable = TextInteraction("readable")
     val store = GatedHistoryStore(context)
-    val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable)*)
+    val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable) *)
     store.values.set(broken.zip(faults).map((interaction, fault) => raw(interaction) -> fault._2).toMap ++ Map(
       raw(readable) -> InteractionHistoryJson.fromHistory(TextInteractionFormat, textHistory("remote", later)).serialized))
     val before = answers.info.entries.view.mapValues(_.history).toMap - readable.keyForSerialization
@@ -340,9 +357,9 @@ class MalformedDataSpec extends FunSuite {
   }
 
   for (name, failing) <- Seq[(String, () => Future[HistoryInformation])](
-      "throws" -> (() => throw IllegalStateException("offline")),
-      "fails" -> (() => Future.failed(IllegalStateException("offline"))),
-      "answers nothing" -> (() => Future.successful(null))) do
+    "throws" -> (() => throw IllegalStateException("offline")),
+    "fails" -> (() => Future.failed(IllegalStateException("offline"))),
+    "answers nothing" -> (() => Future.successful(null))) do
     test(s"a read that $name is reported; the answers stay and another destination's answers still arrive") {
       val essay = TextInteraction("essay")
       val faulty = destination()
@@ -351,7 +368,7 @@ class MalformedDataSpec extends FunSuite {
       val logger = SyncLogger(BasicLogger())
       val answers = connected(logger, Seq(faulty, healthy.forHistory()), essay)
       faulty.read.set(Some(failing))
-      answers.sync.fetch(essay, forceFlush = true).transform(outcome => scala.util.Success(outcome)).map { outcome =>
+      answers.sync.fetch(essay, forceFlush = true).transform(outcome => Success(outcome)).map { outcome =>
         assert(outcome.isFailure, "the failure is reported to the caller once the other destinations have been read")
         assertEquals(answers.currentValue(essay), "remote")
         recovered(logger, "Could not fetch event histories from")
@@ -373,9 +390,9 @@ class MalformedDataSpec extends FunSuite {
   }
 
   for (name, failing) <- Seq[(String, () => Future[SyncSuccess[EventId]])](
-      "throws" -> (() => throw IllegalStateException("offline")),
-      "fails" -> (() => Future.failed(IllegalStateException("offline"))),
-      "acknowledges nothing" -> (() => Future.successful(null))) do
+    "throws" -> (() => throw IllegalStateException("offline")),
+    "fails" -> (() => Future.failed(IllegalStateException("offline"))),
+    "acknowledges nothing" -> (() => Future.successful(null))) do
     test(s"a write that $name is reported; the answer stays and remains unconfirmed") {
       val essay = TextInteraction("essay")
       val faulty = destination()
@@ -383,7 +400,7 @@ class MalformedDataSpec extends FunSuite {
       val answers = connected(logger, Seq(faulty), essay)
       answers.setStateFromUserInteraction(essay, "kept", MAJOR, at)
       faulty.write.set(Some(failing))
-      answers.sync.store(essay, forceFlush = true).transform(outcome => scala.util.Success(outcome)).map { outcome =>
+      answers.sync.store(essay, forceFlush = true).transform(outcome => Success(outcome)).map { outcome =>
         assert(outcome.isFailure)
         assertEquals(answers.currentValue(essay), "kept")
         assertEquals(answers.report(essay).destinationsWithSufficientWrites, Set.empty[SyncInformationWithContext])
@@ -416,15 +433,17 @@ class MalformedDataSpec extends FunSuite {
   private type Result = GradingResult[String, MessengerModel]
 
   /** A grader whose result `reply` gives. */
-  private class Grader(reply: (Grader, String) => Future[Result], behavior: it.evadid.workbook.abstractions.FeedbackRunningBehavior =
-      it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
-    override val key = java.util.UUID.randomUUID().toString
+  private class Grader(reply: (Grader, String) => Future[Result], behavior: FeedbackRunningBehavior =
+  FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
+    override val key = UUID.randomUUID().toString
     override val persistedType = "MalformedDataTestGrader"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Result] = reply(this, state)
   }
+
   private def correct = new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct)))
 
   private def graded(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]]): WorkbookInteractionElement[Graded] =
@@ -482,7 +501,7 @@ class MalformedDataSpec extends FunSuite {
     }
     val failing = graded("failing", List(broken))
     val working = graded("working", List(new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct)),
-      it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ALWAYS)))
+      FeedbackRunningBehavior.RUN_ALWAYS)))
     val logger = SyncLogger(BasicLogger())
     val answers = offline(logger, failing, working)
     answers.setStateFromUserInteraction(failing, "changed", MAJOR, at)

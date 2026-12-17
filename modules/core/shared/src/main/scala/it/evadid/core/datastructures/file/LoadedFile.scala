@@ -23,7 +23,7 @@ object LoadedFile {
   }
 
   /** Wire form: file name (never the source location, which may be a path or a `data:` URL), declared media type,
-   * copyright and Base64-encoded bytes. */
+    * copyright and Base64-encoded bytes. */
   private case class LoadedFileJson(filename: String, mediaType: Option[String], copyrightInfo: CopyrightInfo, base64Data: String) derives ReadWriter
 
   given ReadWriter[LoadedFile] = readwriter[LoadedFileJson].bimap[LoadedFile](

@@ -21,7 +21,7 @@ object BlockDrawing {
   val programClass = "block-editor__drawing"
 
   def program(current: BeProgram, view: BlockView, config: BlockRenderingConfig,
-              highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppElementRendered[Double] =
+      highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppElementRendered[Double] =
     BlockElements.layout(BeExpressionBlocks.program(current, view, config, highlight, focus))
 
   def template(statement: BeExpression, config: BlockRenderingConfig): AppElementRendered[Double] =

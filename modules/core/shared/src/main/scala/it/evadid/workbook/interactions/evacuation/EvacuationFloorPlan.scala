@@ -10,6 +10,7 @@ import it.evadid.util.logging.derived.ConsoleLogger
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
+import scala.util.Try
 
 /** A saved floor: EVA2's scenario string (`<sprite map>:<tiles>:<persons>`, EVA2's "Scenario as String"), with real sprites
   * and their movement properties. Everything else is decoded from it; editors and playback work on the decoded EVA2 floor. */
@@ -25,8 +26,11 @@ case class EvacuationFloorPlan(scenario: String) derives ReadWriter {
     s"Floor dimensions must be at most ${EvacuationFloorPlan.maxDimension}")
 
   def cols: Int = floorMap.floorMatrix.dim.cols
+
   def rows: Int = floorMap.floorMatrix.dim.rows
+
   def peopleCount: Int = floorMap.persons.size
+
   /** Cells people leave the floor through (EVA2's save tiles). */
   def exitCount: Int = new FloorMatrix(floorMap.floorMatrix).savePositions.size
 }
@@ -58,15 +62,17 @@ object EvacuationFloorPlan {
   }
 
   /** The same floor in a supported sprite map of the same layout (EVA2's presets come in several sizes), if there is one. */
-  def fromScenario(scenario: String): scala.util.Try[EvacuationFloorPlan] = FloorMapIO.decodeScenario(scenario, modelRoot).flatMap((spriteMap, floor) =>
-    scala.util.Try(spriteMaps.find(_.layout == spriteMap.id.layout)
+  def fromScenario(scenario: String): Try[EvacuationFloorPlan] = FloorMapIO.decodeScenario(scenario, modelRoot).flatMap((spriteMap, floor) =>
+    Try(spriteMaps.find(_.layout == spriteMap.id.layout)
       .getOrElse(throw new IllegalArgumentException(s"The workbook does not support the sprite map ${spriteMap.id.id}")))
-      .flatMap(EvaSpriteMaps.load(_, modelRoot)).flatMap(supported => scala.util.Try(of(supported, floor))))
+      .flatMap(EvaSpriteMaps.load(_, modelRoot)).flatMap(supported => Try(of(supported, floor))))
 
   /** A floor in the default sprite map, drawn row by row: `#` wall, `.` floor, `E` exit, `P` a person on floor, `S` a person on an exit. */
   def sketched(rows: String*): EvacuationFloorPlan = {
     val sprites = EvaSpriteMaps.load(defaultSpriteMap, modelRoot).get
+
     def named[S](name: String): S = sprites.sprites.find(_.name == name).get.asInstanceOf[S]
+
     val tiles = Map('#' -> named[FloorSprite]("closed"), '.' -> sprites.defaultEmpty, 'E' -> named[FloorSprite]("save_single"),
       'P' -> sprites.defaultEmpty, 'S' -> named[FloorSprite]("save_single"))
     require(rows.nonEmpty && rows.forall(row => row.length == rows.head.length && row.forall(tiles.contains)),

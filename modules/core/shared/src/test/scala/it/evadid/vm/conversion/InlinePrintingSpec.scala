@@ -12,11 +12,13 @@ import munit.FunSuite
   */
 class InlinePrintingSpec extends FunSuite {
   private def java(main: String) = ProgrammingState.fromRaw(s"class Main {\npublic static void main(String[] args) {\n$main\n}\n}\n", Java).toBeExpression
+
   private def python(source: String) = ProgrammingState.fromRaw(source, Python).toBeExpression
 
   private def intrinsics(program: ProgrammingStateBeExpression): Seq[BeIntrinsic] =
     program.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten
       .filter(Set(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr)).toSeq
+
   private def unsupported(program: ProgrammingStateBeExpression): Seq[BeExpressionUnsupported] =
     program.expression.subtree.collect { case part: BeExpressionUnsupported => part }.toSeq
 

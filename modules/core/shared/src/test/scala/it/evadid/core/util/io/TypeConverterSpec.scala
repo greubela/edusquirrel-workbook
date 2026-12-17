@@ -2,10 +2,12 @@ package it.evadid.core.util.io
 
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
+import scala.collection.mutable.ListBuffer
 
 class TypeConverterSpec extends FunSuite {
   private val converter = new TypeConverter[String, Int] {
     def convertToO(input: String): Int = if (input == "serialized") throw SerializedException("invalid") else input.toInt
+
     def convertToI(input: Int): String = if (input < 0) throw SerializedException("negative") else input.toString
   }
   test("bulk conversion partitions serialized errors and ordinary errors without losing valid entries") {
@@ -22,15 +24,25 @@ class TypeConverterSpec extends FunSuite {
   test("bulk conversion propagates fatal errors") {
     val fatal = new TypeConverter[String, Int] {
       def convertToO(input: String): Int = throw new LinkageError("fatal")
+
       def convertToI(input: Int): String = input.toString
     }
-    val error = try { fatal.tryConvertAllToO(List("1")); None } catch { case e: LinkageError => Some(e) }
+    val error = try {
+      fatal.tryConvertAllToO(List("1"));
+      None
+    } catch {
+      case e: LinkageError => Some(e)
+    }
     assertEquals(error.map(_.getMessage), Some("fatal"))
   }
   test("bulk conversion evaluates duplicates in input order before deduplicating results") {
-    val seen = scala.collection.mutable.ListBuffer.empty[String]
+    val seen = ListBuffer.empty[String]
     val tracked = new TypeConverter[String, Int] {
-      def convertToO(input: String): Int = { seen += input; input.toInt }
+      def convertToO(input: String): Int = {
+        seen += input;
+        input.toInt
+      }
+
       def convertToI(output: Int): String = output.toString
     }
     val input = Iterator("1", "bad", "1", "2")
@@ -42,10 +54,16 @@ class TypeConverterSpec extends FunSuite {
 
   test("deduplication errors propagate after conversions rather than becoming conversion failures") {
     val error = new IllegalStateException("hashing failed")
-    val seen = scala.collection.mutable.ListBuffer.empty[Int]
-    class HashValue(val index: Int) { override def hashCode(): Int = throw error }
+    val seen = ListBuffer.empty[Int]
+    class HashValue(val index: Int) {
+      override def hashCode(): Int = throw error
+    }
     val tracked = new TypeConverter[Int, HashValue] {
-      def convertToO(input: Int): HashValue = { seen += input; new HashValue(input) }
+      def convertToO(input: Int): HashValue = {
+        seen += input;
+        new HashValue(input)
+      }
+
       def convertToI(output: HashValue): Int = output.index
     }
     assert(intercept[IllegalStateException](tracked.tryConvertAllToO(0 until 5)) eq error)

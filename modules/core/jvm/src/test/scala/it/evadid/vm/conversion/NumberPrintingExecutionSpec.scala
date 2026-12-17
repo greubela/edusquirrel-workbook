@@ -17,7 +17,7 @@ class NumberPrintingExecutionSpec extends FunSuite {
     val file = directory.resolve(name)
     try {
       Files.writeString(file, code)
-      val process = new ProcessBuilder((command :+ file.toString)*).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+      val process = new ProcessBuilder((command :+ file.toString) *).redirectError(ProcessBuilder.Redirect.DISCARD).start()
       val output = new String(process.getInputStream.readAllBytes(), UTF_8)
       assertEquals(process.waitFor(), 0, s"$output\n$code")
       output
@@ -28,6 +28,7 @@ class NumberPrintingExecutionSpec extends FunSuite {
   }
 
   private def java(code: String): String = run("Main.java", code, "java")
+
   private def cpython(code: String): String = {
     assume(CPythonRuntime.available, "python3 is not installed")
     run("program.py", code, "python3", "-I")

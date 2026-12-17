@@ -15,11 +15,17 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
 import munit.FunSuite
 import upickle.default.*
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
 
 class BeObjectExpressionsSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromUniversalNameInParts(value)
+
   private def variable(value: String, dataType: BeDataType = BeDataType.Int) = BeDefineVariable(name(value), dataType)
+
   private def ref(value: BeDefineVariable) = BeUseValue(BeUseValueReference(value), None)
+
   private val field = variable("value")
   private val argument = variable("initial")
   private val owner = BeDefineClass(name("counter"), List(field), Nil)
@@ -41,7 +47,7 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   test("object syntax is emitted from the same language-neutral model") {
     val java = BeToJava.fragment(program, English)
-    val python = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.of(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program), Python).toString
+    val python = ProgrammingStateTextBased.of(ProgrammingStateBeExpression.of(program), Python).toString
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
     assert(java.contains("new Counter(3)"), java)
@@ -90,11 +96,11 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("Snap rejects object functionality instead of dropping it") {
-    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)))
-    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(invoke)))
+    intercept[Exception](BeToSnap.document(ProgrammingStateBeExpression.of(program)))
+    intercept[Exception](BeToSnap.document(ProgrammingStateBeExpression.of(invoke)))
   }
   test("preserved source has explicit provenance and cannot leak into another language") {
-    val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))
+    val unsupported: BeExpression = BeExpressionUnsupported("with resource:\n    pass", Some(Python))
     assertEquals(read[BeExpression](write(unsupported)), unsupported)
     assert(BeToPython.fragment(unsupported, English).contains("with resource:"))
     intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
@@ -107,8 +113,8 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("the drawing simulator reports unsupported object execution") {
-    val execution = it.evadid.vm.simulation.turtle.TurtleProgramAnalysis(program)
-    assert(execution.executionStatus.isInstanceOf[it.evadid.vm.simulation.turtle.TurtleExecutionStatus.Failed], execution)
+    val execution = TurtleProgramAnalysis(program)
+    assert(execution.executionStatus.isInstanceOf[TurtleExecutionStatus.Failed], execution)
   }
 
 }

@@ -1,13 +1,15 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 import scala.util.control.NonFatal
+import it.evadid.core.datastructures.language.AppLanguage
+import scala.util.Try
 
 /** Unfinished or unsupported source: its own language keeps the text for editing, every other
   * language rejects it with the same kind of diagnostic and the position of the first problem.
@@ -21,6 +23,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   private val unparsable = ProgrammingConversionKind.Unparsable
   private val unsupported = ProgrammingConversionKind.UnsupportedConstruct
+
   private def java(body: String) = s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
 
   private val cases = Seq(
@@ -77,14 +80,14 @@ class IncompleteSourceConversionSpec extends FunSuite {
   }
 
   test("malformed Snap XML is unparsable instead of an empty program") {
-    val failure = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](ProgrammingState.fromRaw(
+    val failure = intercept[ProgrammingConversionException](ProgrammingState.fromRaw(
       "<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>", SnapLanguage, KnownDependencies.libraries))
     assertEquals(failure.error.kind, unparsable)
     assert(failure.getMessage.contains("closing tag"), failure.getMessage)
   }
 
   test("positions refer to the student's text when a library class follows the program") {
-    val java = (ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries).toJavaCode + "\n\n" + (it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get))
+    val java = (ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries).toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get))
       .replace("Turtle.forward(10);", "Turtle.forward(10)")
     assert(java.contains("class Turtle {"), java)
     val problem = error(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries), Python))
@@ -104,9 +107,11 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val fragments = Seq("", " ", "(", ")", "{", "}", "def", "class", "class X", "for", "for i in", "while (", "\"", "'", "#", "//", "/*",
       "if:", "else", "return", "x =", "= 3", "forward(", "Turtle.", "public static void main(String[] args) {", "<project>", "<", "\t\tx")
     for fragment <- fragments; origin <- Seq[ProgrammingLanguage](Python, Java, SnapLanguage); target <- languages do {
-      val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapStructured.empty)
-        else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
-      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch { case NonFatal(error) => fail(s"$origin `$fragment` -> $target threw $error") }
+      val state = if origin == SnapLanguage then Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapStructured.empty)
+      else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
+      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch {
+        case NonFatal(error) => fail(s"$origin `$fragment` -> $target threw $error")
+      }
       assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")
     }
   }
@@ -126,7 +131,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
-        "forward(10)\nimport turtle\n").foreach { source =>
+      "forward(10)\nimport turtle\n").foreach { source =>
       val state = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)

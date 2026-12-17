@@ -10,13 +10,16 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.qr.QrCodeRequirements
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
+import com.raquo.laminar.codecs.StringAsIsCodec
 
 /** Text edits are live. Invalid drafts stay visible but never replace the last valid saved symbol. */
 case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
   private val editorState = new QrCodeEditorState(state)
+
   import editorState.*
 
   private def labelText(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
   private def choice(labelId: LanguageMapContentId, current: Var[Option[Int]], choices: Range): Element = label(
     span(text <-- labelText(labelId)),
     select(
@@ -26,12 +29,16 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
       choices.map(i => option(value := i.toString, i.toString))
     )
   )
+
   override def getDomElement(): Element = div(
     cls := "qr-editor",
     onMountCallback { ctx =>
       // Restored/synchronized state also updates an already constructed editor.
       state.signal.changes.foreach { code =>
-        if code.text != draft.now() then { draft.set(code.text); error.set(false) }
+        if code.text != draft.now() then {
+          draft.set(code.text);
+          error.set(false)
+        }
         errorCorrection.set(code.config.errorCorrection)
       }(using ctx.owner)
     },
@@ -62,6 +69,7 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
       else QrCodeView.preview(fullInfo, state.signal, requirements))
     )
   )
+
   override def dismissOnOutsideClick: Boolean = false
 }
 
@@ -93,11 +101,12 @@ object QrCodeView {
   def symbol(code: QrCode): Element = svg.svg(
     svg.cls := "qr-symbol",
     svg.viewBox := s"0 0 ${code.size + 8} ${code.size + 8}",
-    svg.svgAttr("role", com.raquo.laminar.codecs.StringAsIsCodec, None) := "img",
+    svg.svgAttr("role", StringAsIsCodec, None) := "img",
     svg.titleTag(s"QR · ${code.byteCount} bytes · v${code.config.version} · ${code.config.errorCorrection} · mask ${code.config.mask}"),
     QrCodeRegion.values.toList.map(region =>
       svg.path(svg.cls := regionClass(region), svg.d := pathData(code, Some(region))))
   )
+
   def preview(fullInfo: FullInfo, code: Signal[QrCode], requirements: QrCodeRequirements): Element = {
     div(cls := "qr-preview",
       child <-- code.map(symbol),

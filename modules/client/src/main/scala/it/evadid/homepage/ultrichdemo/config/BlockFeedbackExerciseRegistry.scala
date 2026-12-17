@@ -3,13 +3,14 @@ package it.evadid.homepage.ultrichdemo.config
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.homepage.ultrichdemo.exercise.FeedbackExerciseDefinition
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackPythonTest
+
 /**
- * In-memory registry of feedback exercise definitions.
- *
- * This keeps per-exercise feedback configuration close to the exercise id and
- * optionally includes the task statement translations.
- * not all import are supported in pyodide
- */
+  * In-memory registry of feedback exercise definitions.
+  *
+  * This keeps per-exercise feedback configuration close to the exercise id and
+  * optionally includes the task statement translations.
+  * not all import are supported in pyodide
+  */
 object BlockFeedbackExerciseRegistry {
 
   // @ids ──────────────────────────────────────────────────────────────────
@@ -883,7 +884,7 @@ object BlockFeedbackExerciseRegistry {
       id = fizzBuzzScriptExerciseId,
       titleTranslations = Map(
         english -> "FizzBuzz (Script)",
-        german  -> "FizzBuzz (Script)"
+        german -> "FizzBuzz (Script)"
       ),
       statementTranslations = Map(
         english -> ("Write a script that iterates over the numbers 1 to 20 " +
@@ -977,7 +978,7 @@ object BlockFeedbackExerciseRegistry {
       id = evenSquaresScriptExerciseId,
       titleTranslations = Map(
         english -> "Even Squares (Script)",
-        german  -> "Quadrate gerader Zahlen (Script)"
+        german -> "Quadrate gerader Zahlen (Script)"
       ),
       statementTranslations = Map(
         english -> ("Write a script that takes the numbers `1` to `20`, " +
@@ -1051,7 +1052,7 @@ object BlockFeedbackExerciseRegistry {
       id = fibonacciScriptExerciseId,
       titleTranslations = Map(
         english -> "Fibonacci (Script)",
-        german  -> "Fibonacci (Script)"
+        german -> "Fibonacci (Script)"
       ),
       statementTranslations = Map(
         english -> ("Write a script that computes the first 10 Fibonacci numbers " +
@@ -1130,7 +1131,7 @@ object BlockFeedbackExerciseRegistry {
       id = primesScriptExerciseId,
       titleTranslations = Map(
         english -> "Prime numbers up to 50 (Script)",
-        german  -> "Primzahlen bis 50 (Script)"
+        german -> "Primzahlen bis 50 (Script)"
       ),
       statementTranslations = Map(
         english -> ("Write a script that collects all prime numbers up to (and including) 50 " +
@@ -1247,7 +1248,7 @@ object BlockFeedbackExerciseRegistry {
       id = wordCountScriptExerciseId,
       titleTranslations = Map(
         english -> "Word count (Script)",
-        german  -> "Wortanzahl (Script)"
+        german -> "Wortanzahl (Script)"
       ),
       statementTranslations = Map(
         english -> ("Write a script that counts how often each word appears in " +

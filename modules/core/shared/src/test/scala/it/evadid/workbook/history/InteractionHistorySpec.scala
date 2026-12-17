@@ -1,7 +1,7 @@
 package it.evadid.workbook.history
 
 import it.evadid.core.datastructures.chat.MessengerModel
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
@@ -13,18 +13,25 @@ import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
 import munit.FunSuite
 import upickle.default.{read, write}
+import java.time.{LocalDateTime, ZoneOffset}
 
 /** The projections every editor, renderer and cache reads from an event history. */
 class InteractionHistorySpec extends FunSuite {
   private type F = TextInputWithLlmGradingAndScaffoldingFormat.type
   private val format: F = TextInputWithLlmGradingAndScaffoldingFormat
+
   private def ref(value: String) = InteractionFormat.referenceOf(format, value)
+
   private def refs(values: String*) = values.map(ref).toSet
+
   private type Event = InteractionEvent[F]
-  private val at = java.time.LocalDateTime.of(2026, 5, 4, 10, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 5, 4, 10, 0).toInstant(ZoneOffset.UTC)
+
   private def t(second: Int) = at.plusSeconds(second)
+
   private def grader(task: String): WorkbookInteractionGrader[String, MessengerModel] =
     TextInputLlmGrader(LanguageMapContentId(s"spec/$task"), None, ContentForLlmInteraction(LanguageMapContentId("spec/criterion"), Map.empty))
+
   private val spelling = grader("spelling")
   private val content = grader("content")
   private val unused = grader("unused")
@@ -32,18 +39,26 @@ class InteractionHistorySpec extends FunSuite {
 
   private def answer(value: String, second: Int, importance: UpdateImportance = MINOR): Event =
     AnswerChangedEvent[F](value, t(second), importance)
+
   private def graded(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, status: GradingStatus = GradingStatus.Correct) =
     GradingResult[String, MessengerModel](by, value, status, None, None, t(second))
+
   private def gradingDone(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling, status: GradingStatus = GradingStatus.Correct): Event =
     GradingCompletedEvent[F](graded(value, second, by, status).record(ref(value)))
+
   private def gradingStarted(value: String, second: Int, by: WorkbookInteractionGrader[String, MessengerModel] = spelling): Event =
     GradingStartedEvent[F](ref(value), t(second), by.reference)
+
   private def hint(value: String, second: Int) =
     ScaffoldingResult[String, MessengerModel](value, ScaffoldingStatus.ScaffoldingFeedback(
-      it.evadid.core.datastructures.language.LanguageMap.universalMap(s"hint for $value")), tutor, None, t(second))
+      LanguageMap.universalMap(s"hint for $value")), tutor, None, t(second))
+
   private def hintDone(value: String, second: Int): Event = ScaffoldingCompletedEvent[F](hint(value, second).record(ref(value)))
+
   private def hintStarted(value: String, second: Int): Event = ScaffoldingStartedEvent[F](ref(value), t(second), tutor)
+
   private def history(events: Event*) = InteractionHistory[F](format, InteractionEvents(events.toSet))
+
   /** The answers `events` belong to. */
   private def values(events: Iterable[Event]) = events.map(history().stateOf).toSet
 
@@ -73,7 +88,7 @@ class InteractionHistorySpec extends FunSuite {
     val (later, earlier) = if tieA.eventId.value > tieB.eventId.value then ("tieA", "tieB") else ("tieB", "tieA")
     val events = Seq(answer("first", 1), gradingDone("first", 2), tieA, tieB,
       gradingDone(later, 6), hintDone(later, 7), gradingDone(earlier, 6), hintStarted("first", 8))
-    val latest = history(events*).latestAnswerEvents
+    val latest = history(events *).latestAnswerEvents
     assertEquals(values(latest), refs(later))
     assertEquals(latest.size, 3)
     assertEquals(history().latestAnswerEvents, Set.empty[Event])

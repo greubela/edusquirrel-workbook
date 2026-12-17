@@ -5,16 +5,16 @@ import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /**
- * Port of the rules Snap applies when it loads a custom block, so generated XML
- * can be checked against them before it ever reaches the IDE.
- *
- * A `<custom-block s="...">` only becomes a real block if a definition exists whose
- * `blockSpec()` is character-identical to that `s` (`store.js` `loadBlock`); otherwise
- * Snap substitutes an `errorObsolete` block labelled `Undefined!`. And `blockSpec()`
- * keeps every label word while replacing each `%name` with that slot's *declared*
- * type (`byob.js` `CustomBlockDefinition.blockSpec`), defaulting to `%s` — which is
- * also the type Snap gives new slots in the Block Editor.
- */
+  * Port of the rules Snap applies when it loads a custom block, so generated XML
+  * can be checked against them before it ever reaches the IDE.
+  *
+  * A `<custom-block s="...">` only becomes a real block if a definition exists whose
+  * `blockSpec()` is character-identical to that `s` (`store.js` `loadBlock`); otherwise
+  * Snap substitutes an `errorObsolete` block labelled `Undefined!`. And `blockSpec()`
+  * keeps every label word while replacing each `%name` with that slot's *declared*
+  * type (`byob.js` `CustomBlockDefinition.blockSpec`), defaulting to `%s` — which is
+  * also the type Snap gives new slots in the Block Editor.
+  */
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
 object SnapCustomBlockRules {
@@ -39,10 +39,12 @@ object SnapCustomBlockRules {
       spec: String,
       blockType: BlockType,
       category: BlockCategory,
+
       /** Defined in the scene's `<blocks>` (or a bare library); otherwise in a sprite's, and so sprite-local. */
       isGlobal: Boolean,
       slots: List[SnapSlot],
       element: SnapScalaModel.BlockDefinition,
+
       /** Document order among all definitions; identifies the definition within its document. */
       position: Int
   ) {
@@ -82,9 +84,9 @@ object SnapCustomBlockRules {
     NonScalarSlotTypes.contains(slotType) || NonScalarSlotTypePrefixes.exists(slotType.startsWith)
 
   /**
-   * `CustomBlockDefinition.parseSpec`: split on unquoted spaces, `'` toggles quoting.
-   * Empty parts are kept because `blockSpec()` joins parts with a single space.
-   */
+    * `CustomBlockDefinition.parseSpec`: split on unquoted spaces, `'` toggles quoting.
+    * Empty parts are kept because `blockSpec()` joins parts with a single space.
+    */
   def parseSpec(spec: String): List[String] = {
     val parts = List.newBuilder[String]
     val word = new StringBuilder
@@ -107,10 +109,10 @@ object SnapCustomBlockRules {
     }
 
   /**
-   * Keep label words (including quoted phrases) and replace each `%slot` with the
-   * corresponding name from `newSlotNames`. Used when Python renames parameters
-   * without changing arity.
-   */
+    * Keep label words (including quoted phrases) and replace each `%slot` with the
+    * corresponding name from `newSlotNames`. Used when Python renames parameters
+    * without changing arity.
+    */
   def rewriteSpecSlots(spec: String, newSlotNames: List[String]): String = {
     var index = 0
     parseSpec(spec)
@@ -181,9 +183,9 @@ object SnapCustomBlockRules {
   def allDefinitions(xml: String): List[SnapCustomBlock] = document(xml).toList.flatMap(allDefinitions)
 
   /**
-   * Definitions in the scene-level `<blocks>`, which Snap loads as global blocks.
-   * A bare `<blocks>` library fragment has no scene, so every definition counts.
-   */
+    * Definitions in the scene-level `<blocks>`, which Snap loads as global blocks.
+    * A bare `<blocks>` library fragment has no scene, so every definition counts.
+    */
   def globalDefinitions(xml: String): List[SnapCustomBlock] = document(xml).toList.flatMap(globalDefinitions)
 
   private def globalDefinitions(document: SnapScalaModel.Document): List[SnapCustomBlock] =
@@ -207,9 +209,10 @@ object SnapCustomBlockRules {
     paletteEntries(document).flatMap(_.attribute("name")).distinct
 
   /**
-   * `SpriteMorph.prototype.allCategories()`.
-   * @param registered categories the host already registered (exercise palette tabs)
-   */
+    * `SpriteMorph.prototype.allCategories()`.
+    *
+    * @param registered categories the host already registered (exercise palette tabs)
+    */
   def allCategories(xml: String, registered: List[String] = Nil): List[String] =
     document(xml).fold(BuiltInCategories ++ registered)(allCategories(_, registered)).distinct
 
@@ -221,11 +224,11 @@ object SnapCustomBlockRules {
     if categories.contains(rawCategory) then rawCategory else "other"
 
   /**
-   * Calls Snap would render as `Undefined!`.
-   *
-   * In practice only the `blockSpec()` comparison can fail: Snap already rewrites an
-   * unknown category to `other`, which is itself built in.
-   */
+    * Calls Snap would render as `Undefined!`.
+    *
+    * In practice only the `blockSpec()` comparison can fail: Snap already rewrites an
+    * unknown category to `other`, which is itself built in.
+    */
   def obsoleteCalls(xml: String, registered: List[String] = Nil): List[ObsoleteCall] =
     document(xml).toList.flatMap(obsoleteCalls(_, registered))
 

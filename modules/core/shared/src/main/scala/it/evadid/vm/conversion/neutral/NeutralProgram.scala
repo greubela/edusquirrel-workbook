@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.neutral
 
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceSpan, StructureDefinition}
 import it.evadid.vm.conversion.layer.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.conversion.javacode.JavaToNeutral]],
@@ -135,13 +135,13 @@ private[conversion] object NeutralStatement {
   final case class Global(names: Seq[String]) extends NeutralStatement
 
   final case class Declare(name: String, typeHint: NeutralType, initial: Option[NeutralExpression] = None, origin: Option[SourceSpan] = None)
-      extends NeutralStatement
+    extends NeutralStatement
 
   final case class Assign(name: String, typeHint: Option[NeutralType], value: NeutralExpression, origin: Option[SourceSpan] = None)
-      extends NeutralStatement
+    extends NeutralStatement
 
   final case class AssignMember(receiver: NeutralExpression, member: String, value: NeutralExpression, origin: Option[SourceSpan] = None)
-      extends NeutralStatement
+    extends NeutralStatement
 
   /** Python `xs[i] = v` and Java `xs[i] = v`: replaces an item of a list (or puts a dictionary's entry); `fromEnd` as for
     * [[NeutralExpression.Index]].
@@ -219,7 +219,7 @@ private[conversion] object NeutralStatement {
     * the loop's scope, else a new one of the items' type. `origin` is where the loop stands in its source.
     */
   final case class ForEach(variable: String, collection: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None)
-      extends NeutralStatement
+    extends NeutralStatement
 
   final case class Return(value: Option[NeutralExpression], origin: Option[SourceSpan] = None) extends NeutralStatement
 
@@ -231,7 +231,7 @@ private[conversion] object NeutralStatement {
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
   final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None,
-      definition: Option[it.evadid.vm.conversion.layer.StructureDefinition] = None) extends NeutralStatement
+      definition: Option[StructureDefinition] = None) extends NeutralStatement
 }
 
 private[conversion] sealed trait NeutralExpression extends NeutralElement
@@ -278,7 +278,7 @@ private[conversion] object NeutralExpression {
     * `xs[-1]` the item at `len(xs) - 1`, while a dictionary's key stays the key.
     */
   final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None, fromEnd: Boolean = false)
-      extends NeutralExpression
+    extends NeutralExpression
 
   /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
     * index (counted from 0) first. `written` is the operation as written and where, kept where the binder finds that
@@ -294,7 +294,7 @@ private[conversion] object NeutralExpression {
     * `types` are the declared key and value types.
     */
   final case class DictOf(entries: Seq[(NeutralExpression, NeutralExpression)], types: Option[(NeutralType, NeutralType)] = None)
-      extends NeutralExpression
+    extends NeutralExpression
 
   /** `operation` on `collection`, a list, set or dictionary as the binder finds from its type. */
   final case class CollectionOperation(operation: NeutralCollectionOperation, collection: NeutralExpression,
@@ -319,6 +319,7 @@ private[conversion] object NeutralExpression {
       case CollectionOperation(operation, collection, arguments) => CollectionOperation(operation, go(collection), arguments.map(go))
       case other => other
     }
+
     go(expression)
   }
 
@@ -338,6 +339,7 @@ private[conversion] object NeutralExpression {
   def offset(expression: NeutralExpression, amount: Int): NeutralExpression = {
     def plus(base: NeutralExpression, value: Int): NeutralExpression =
       if value == 0 then base else if value > 0 then Binary(NeutralOperator.Plus, base, Literal(value.toString)) else Binary(NeutralOperator.Minus, base, Literal((-value).toString))
+
     (expression, wholeNumber(expression)) match {
       case (_, Some(value)) => wholeNumberLiteral(value + amount)
       case (Binary(NeutralOperator.Plus, base, Literal(raw)), _) if raw.toIntOption.nonEmpty => plus(base, raw.toInt + amount)

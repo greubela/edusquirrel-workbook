@@ -30,7 +30,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
     humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String])
-    (using sources: FragmentSource) {
+  (using sources: FragmentSource) {
+
   import UncommittedMarks.*
 
   private val settled: Signal[Settled] = state.changes.throttle(intervalMillis, leading = false)
@@ -58,8 +59,10 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText).map { (found, value, human, text, information) =>
       found.flatMap(analysed => analysed.analysedModule(value.focus).map(_ -> analysed.analysis)).toSeq.flatMap { (module, analysis) =>
         val line = shownLine(module.text, value.shown)
+
         // Only locations in the shown (focused) module.
         def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
+
         val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         changes ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),

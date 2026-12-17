@@ -21,14 +21,19 @@ import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 import upickle.default.*
 import munit.FunSuite
+import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.grading.GradingRecord
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
     TurtleCommandUsageGrader(TurtleIntrinsics.named(command).get.name, maximum, measure, s"limit-$command-$measure")
+
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
+
   private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python, KnownDependencies.libraries)
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
+
   private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape("limited-shape", loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
 
@@ -66,7 +71,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("checked Java helper calls are counted once in source and repeatedly during execution") {
-    val java = ProgrammingState.fromRaw("""class Drawing {
+    val java = ProgrammingState.fromRaw(
+      """class Drawing {
       static void step() { Turtle.forward(10); }
       public static void main(String[] args) {
         for (int i = 0; i < 4; i++) { step(); }
@@ -163,9 +169,9 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     assertEquals(read[ProgrammingTestGrader](write(g)), g)
     assertEquals(readBinary[ProgrammingTestGrader](writeBinary(g)), g)
     unforced(g, loop).map { result =>
-      val record = result.record(it.evadid.workbook.abstractions.StateReference("program"))
-      assertEquals(read[it.evadid.workbook.abstractions.grading.GradingRecord[AdditionalProgrammingTestInfo]](write(record)), record)
-      assertEquals(readBinary[it.evadid.workbook.abstractions.grading.GradingRecord[AdditionalProgrammingTestInfo]](writeBinary(record)), record)
+      val record = result.record(StateReference("program"))
+      assertEquals(read[GradingRecord[AdditionalProgrammingTestInfo]](write(record)), record)
+      assertEquals(readBinary[GradingRecord[AdditionalProgrammingTestInfo]](writeBinary(record)), record)
     }
   }
 

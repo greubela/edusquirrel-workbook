@@ -2,7 +2,8 @@ package it.evadid.vm.types
 
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
-sealed trait BeScope{
+
+sealed trait BeScope {
 
   def parentScopes: List[BeScope]
 

@@ -17,6 +17,7 @@ import upickle.default.*
 
 import java.time.Instant
 import it.evadid.core.util.io.Snapshots
+import java.nio.charset.StandardCharsets
 
 /** Saved user configurations, session files and reviews, compared with reference files like [[PersistedHistorySnapshotSpec]].
   * Rewrite them with `UPDATE_PERSISTED_SNAPSHOTS=1 sbt coreJVM/testOnly *PersistedRecordSnapshotSpec`.
@@ -65,7 +66,7 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
       Map(("student.eva", answer.elementId) -> InteractionHistoryJson.fromHistory(format, grading)))
     ZipArchive.files(review.write(time), ZipArchive.Limits.Projects).map { files =>
       assertEquals(files.map(_._1), Vector(ReviewArchive.ReviewFile, "files/1-Abgaben.zip"))
-      assert(matches("SavedReview", new String(files.head._2, java.nio.charset.StandardCharsets.UTF_8) + "\n"),
+      assert(matches("SavedReview", new String(files.head._2, StandardCharsets.UTF_8) + "\n"),
         "persisted schema changed; see the spec's comment")
     }
   }

@@ -13,8 +13,10 @@ object ExerciseContainer {
 
     override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
       element.getElementsAs[WorkbookElementReference]("content").map(_.referencedId).toSet
+
     override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ExerciseContainer =
       ExerciseContainer(element.elementId, element.getElementAs[LanguageMapContentId]("title"), element.getAndResolveWorkbookElements("content", parsedElements))
+
     override def toSerializableElement(element: ExerciseContainer): WorkbookElementSerializable =
       toFactoryBase(element).withElementAddedAs("title", element.containerTitle).withElementsAddedAs[WorkbookElementReference]("content", element.containerContent.map(_.asRef))
   }

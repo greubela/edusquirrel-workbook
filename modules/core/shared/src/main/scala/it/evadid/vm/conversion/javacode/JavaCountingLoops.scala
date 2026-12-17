@@ -17,7 +17,9 @@ private[conversion] object JavaCountingLoops {
   final case class Header[P](declaration: JavaVariableDeclaration[P], start: JavaExpression[P], comparison: JavaBinaryOperator,
       limit: JavaExpression[P], step: Int) {
     def counter: String = declaration.name
+
     def up: Boolean = step > 0
+
     /** Whether the limit is one step past the last value (`i < n`, `i > n`) rather than the last value (`i <= n`). */
     def exclusive: Boolean = comparison == JavaBinaryOperator.Less || comparison == JavaBinaryOperator.Greater
   }
@@ -28,12 +30,12 @@ private[conversion] object JavaCountingLoops {
     * what the limit reads.
     */
   def header[P](loop: JavaFor[P]): Option[Header[P]] = loop match {
-    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
-        Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
-        if compared == counter && comparisons(comparison) =>
+    case JavaFor(_, Vector(declaration@JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
+      Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
+      if compared == counter && comparisons(comparison) =>
       val step = update match {
         case JavaAssignmentExpression(_, JavaName(_, `counter`),
-            JavaBinary(_, JavaName(_, `counter`), operator @ (JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), amount)) =>
+          JavaBinary(_, JavaName(_, `counter`), operator@(JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), amount)) =>
           wholeNumber(amount).map(value => if operator == JavaBinaryOperator.Plus then value else -value)
         case _ => None
       }

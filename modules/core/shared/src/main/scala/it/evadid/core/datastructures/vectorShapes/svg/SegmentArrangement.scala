@@ -40,9 +40,13 @@ object SegmentArrangement {
     val lines = ends.map((from, to) => Segment(withEndpoints.points(from), withEndpoints.points(to)))
     val drawn = ends.indices.filter(index => ends(index)._1 != ends(index)._2)
       .sortBy(index => math.min(lines(index).from.x, lines(index).to.x)).toVector
+
     def maxX(index: Int) = math.max(lines(index).from.x, lines(index).to.x)
+
     def minY(index: Int) = math.min(lines(index).from.y, lines(index).to.y)
+
     def maxY(index: Int) = math.max(lines(index).from.y, lines(index).to.y)
+
     // Sweep along x: only segments whose tolerance-widened bounding boxes overlap can meet.
     val pairs = drawn.indices.iterator.flatMap { position =>
       val a = drawn(position)
@@ -107,8 +111,9 @@ object SegmentArrangement {
     * least the tolerance wide finds the candidates in the neighbouring cells.
     */
   private final case class Registry(tolerance: Double, points: Vector[Point[Double]] = Vector.empty,
-                                    cells: Map[(Long, Long), List[Int]] = Map.empty) {
+      cells: Map[(Long, Long), List[Int]] = Map.empty) {
     private val size = math.max(tolerance, MinCell)
+
     private def cell(point: Point[Double]): (Long, Long) =
       (math.floor(point.x / size).toLong, math.floor(point.y / size).toLong)
 

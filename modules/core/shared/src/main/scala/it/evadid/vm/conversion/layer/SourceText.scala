@@ -35,6 +35,7 @@ object SourceText {
     */
   def reindentedOffset(from: String, to: String, offset: Int): Int = {
     def indent(line: String) = line.takeWhile(c => c == ' ' || c == '\t').length
+
     val (fromLines, toLines) = (from.split("\n", -1).toVector, to.split("\n", -1).toVector)
     val line = from.take(offset).count(_ == '\n').min(toLines.size - 1)
     val column = offset - (from.lastIndexOf('\n', offset - 1) + 1)
@@ -64,7 +65,7 @@ object SourceText {
   def blank(source: String, ranges: Iterable[(Int, Int)]): String =
     if ranges.isEmpty then source
     else source.indices.map(index => source(index) match {
-      case char @ ('\n' | '\r') => char
+      case char@('\n' | '\r') => char
       case char => if ranges.exists((start, end) => start <= index && index < end) then ' ' else char
     }).mkString
 

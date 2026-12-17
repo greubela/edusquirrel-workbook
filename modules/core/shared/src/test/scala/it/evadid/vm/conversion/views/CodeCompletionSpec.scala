@@ -32,8 +32,11 @@ class CodeCompletionSpec extends FunSuite {
   }
 
   private def exactly(names: String*): Set[String] => Boolean = _ == names.toSet
+
   private def including(names: String*): Set[String] => Boolean = names.toSet.subsetOf(_)
+
   private def excluding(names: String*): Set[String] => Boolean = found => names.forall(!found.contains(_))
+
   private def both(checks: (Set[String] => Boolean)*): Set[String] => Boolean = found => checks.forall(_(found))
 
   test("each kind of Java receiver offers the members of its declared type, and other places the names in scope") {

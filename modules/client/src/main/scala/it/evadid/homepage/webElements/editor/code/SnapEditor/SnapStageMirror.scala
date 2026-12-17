@@ -13,6 +13,7 @@ import scala.util.control.NonFatal
   * its processes have finished. `editor` is the session's IDE; `keepTicking` makes sure Morphic cycles run.
   */
 private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], keepTicking: () => Unit) {
+
   import SnapStageMirror.*
 
   private val state = Var(MirrorState())
@@ -36,11 +37,15 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
         } catch case NonFatal(_) => ()
         try ide.stopAllScripts() catch case NonFatal(_) => ()
         try stage.clearPenTrails() catch case NonFatal(_) => ()
-        val started = try { ide.runScripts(); true } catch case NonFatal(_) => false
+        val started = try {
+          ide.runScripts();
+          true
+        } catch case NonFatal(_) => false
         if !started then restoreStepping()
         else {
           state.update(_.copy(idleFrames = 0, lastMirrorAt = 0.0))
           mirror(stage, target, force = true)
+
           def tick(time: Double): Unit = {
             mirror(stage, target, force = false, now = time)
             state.update(current => current.copy(idleFrames = if processesRunning(stage) then 0 else current.idleFrames + 1))
@@ -52,6 +57,7 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
               restoreStepping()
             }
           }
+
           state.update(_.copy(frame = dom.window.requestAnimationFrame(time => tick(time))))
         }
       }

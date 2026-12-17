@@ -38,9 +38,9 @@ object TurtleStitchRecreateShapeInteractionLegacy {
 }
 
 case class TurtleStitchRecreateShapeInteractionLegacy(
-                                                 override val elementId: String,
-                                                 val filenameRelToResources: String
-                                               ) extends WorkbookInteractionElement[TurtleProjectFormat.type] {
+    override val elementId: String,
+    val filenameRelToResources: String
+) extends WorkbookInteractionElement[TurtleProjectFormat.type] {
   override val associatedFactory = TurtleStitchRecreateShapeInteractionLegacy.factory
 
   /** Until a project is uploaded, the empty Snap project, which renderers show as no upload. */

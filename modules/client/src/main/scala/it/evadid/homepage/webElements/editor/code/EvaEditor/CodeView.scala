@@ -78,8 +78,8 @@ object CodeView {
     * conversion runs asynchronously; the previous view stays until the next one is ready.
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
-                      label: Signal[String], humanLanguage: Signal[HumanLanguage],
-                      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(), fullProject: Boolean = false): Element = {
+      label: Signal[String], humanLanguage: Signal[HumanLanguage],
+      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(), fullProject: Boolean = false): Element = {
     val languages = offered.map(_.filter(previewLanguages.contains)).distinct
     val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
       val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
@@ -96,8 +96,8 @@ object CodeView {
     * definitions are shown and chosen by clicking them ([[SnapBlockPicker]]).
     */
   def apply(shown: Signal[Option[Shown]], languages: Signal[Seq[ProgrammingLanguage]], choice: Var[ProgrammingLanguage],
-            label: Signal[String], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
-            picking: ProgrammingLanguage => Option[StatementPicking] = _ => None, blockPicking: Option[BlockPicking] = None): Element = {
+      label: Signal[String], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
+      picking: ProgrammingLanguage => Option[StatementPicking] = _ => None, blockPicking: Option[BlockPicking] = None): Element = {
     // The mounted panel, whose height a Snap view keeps while it draws (`Panel.height`).
     val mountedPanel = Var(Option.empty[org.scalajs.dom.Element])
     val tabs = HtmlTabbedElement[Panel, LanguageTab](languages.map(_.map(LanguageTab(_))),

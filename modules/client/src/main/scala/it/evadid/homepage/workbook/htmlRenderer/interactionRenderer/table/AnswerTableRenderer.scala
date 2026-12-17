@@ -19,11 +19,13 @@ import it.evadid.workbook.sync.UpdateImportance
 
 case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInteraction] {
   private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
+
   override protected def createRendering(fullInfo: FullInfo, e: AnswerTableInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
     // Cells that a failed check found wrong are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
+
     def cell(row: Int, column: Int, config: AnswerTableCell): Element = config match {
       case FixedTableCell(content) => td(InlineMarkdown.element(fullInfo.signals.textSignal(content)))
       case editable: EditableTableCell =>
@@ -40,6 +42,7 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
           controlled(value <-- valueSignal, onInput.mapToValue --> (value => state.update(e.update(_, row, column, value)))))
         td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control)
     }
+
     val dom = div(cls := "answer-table",
       div(cls := "answer-table__scroll", table(
         caption(InlineMarkdown.element(fullInfo.signals.textSignal(e.caption))),

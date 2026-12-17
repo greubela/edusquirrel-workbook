@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.grading.GradingStatus
@@ -12,6 +12,10 @@ import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.ExecutionContext.Implicits.global
 import munit.FunSuite
 import upickle.default.*
+import it.evadid.vm.modules.SystemFunctionality
+import scala.concurrent.Future
+import it.evadid.vm.simulation.data.ProgramArgument
+import it.evadid.vm.simulation.{BeProgramInterpreter, ProgramEntry}
 
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgrammingState.fromRaw(
@@ -34,7 +38,7 @@ class CommandUsageGraderSpec extends FunSuite {
       (CommandUsageMeasure.OccurrencesInCode, 2, GradingStatus.Incorrect),
       (CommandUsageMeasure.CallsDuringExecution, 6, GradingStatus.Correct),
       (CommandUsageMeasure.CallsDuringExecution, 5, GradingStatus.Incorrect))
-    scala.concurrent.Future.traverse(checks) { (measure, maximum, expected) =>
+    Future.traverse(checks) { (measure, maximum, expected) =>
       val grader = CommandUsageGrader(step, maximum, measure, "steps")
       grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
         assertEquals(result.gradingStatus, expected)
@@ -66,7 +70,7 @@ class CommandUsageGraderSpec extends FunSuite {
       "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n", Python, KnownDependencies.libraries)
     val execution = program.toBeExpression.programExecution
     assert(execution.completed, clues(execution.status))
-    val print = BeCallableReference.of(it.evadid.vm.modules.SystemFunctionality.function(it.evadid.vm.code.defining.BeIntrinsic.Print, 3))
+    val print = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 3))
     assertEquals(execution.executedCalls(print), 2)
     val tick = program.toBeExpression.expression.subtree.collectFirst {
       case definition: BeDefineFunction if definition.universalName == "tick" => BeCallableReference.of(definition)
@@ -76,8 +80,8 @@ class CommandUsageGraderSpec extends FunSuite {
   }
 
   test("direct entry calls count the requested function once") {
-    val execution = it.evadid.vm.simulation.BeProgramInterpreter.run(state.toBeExpression.expression,
-      it.evadid.vm.simulation.ProgramEntry.Call("step", Seq(it.evadid.vm.simulation.data.ProgramArgument.Number(5))))
+    val execution = BeProgramInterpreter.run(state.toBeExpression.expression,
+      ProgramEntry.Call("step", Seq(ProgramArgument.Number(5))))
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 1)
     assertEquals(execution.executedCalls(BeCallableReference.turtle("forward")), 1)

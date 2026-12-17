@@ -3,12 +3,14 @@ package it.evadid.core.util.io.zip
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.core.util.LocalZone
 
 class ZipArchiveSpec extends FunSuite {
   private val time = Instant.parse("2026-01-01T00:00:00Z")
   private val limits = ZipArchive.Limits.Projects
+
   private def bytes(text: String): Array[Byte] = text.getBytes(UTF_8)
 
   test("truncated archives, unsafe names and encrypted entries fail at the ZIP boundary") {
@@ -41,13 +43,15 @@ class ZipArchiveSpec extends FunSuite {
 
   test("archives store the modification time as the viewer's local time and are reproducible") {
     val entries = Seq("a.txt" -> bytes("a"))
-    val local = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
+    val local = LocalZone.instantOf(LocalDateTime.of(2026, 11, 20, 13, 45, 30))
     val archive = ZipArchive.write(entries, local)
+
     def u16(at: Int) = (archive(at) & 0xFF) | ((archive(at + 1) & 0xFF) << 8)
+
     assertEquals(u16(10), (13 << 11) | (45 << 5) | 15)
     assertEquals(u16(12), ((2026 - 1980) << 9) | (11 << 5) | 20)
     assertEquals(ZipArchive.write(entries, local).toSeq, archive.toSeq)
-    val early = ZipArchive.write(entries, java.time.LocalDateTime.of(1970, 1, 1, 0, 0).toInstant(java.time.ZoneOffset.UTC))
+    val early = ZipArchive.write(entries, LocalDateTime.of(1970, 1, 1, 0, 0).toInstant(ZoneOffset.UTC))
     assertEquals((early(12) & 0xFF) | ((early(13) & 0xFF) << 8), (1 << 5) | 1, "dates before 1980 become 1980-01-01")
   }
 }

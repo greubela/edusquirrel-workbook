@@ -18,7 +18,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig],
     trace: ProgramTraceSource, run: Signal[ProgramRunState], reveal: Observer[StructurePath]) extends EvaSideTab {
   override val tabKey: String = EditorProgramOutputSideTab.key
+
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
+
   override def icon: UiIcon = UiIcon.Console
 
   /** Reset, back, forward and latest in one row, icons named by their titles; each restores an earlier answer with
@@ -26,9 +28,11 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
     */
   private def historyButtons(history: EvaEditorEnvironment.AnswerHistory): Element = {
     type Choice = AnswerNavigation[ProgrammingState] => Option[AnswerNavigation.Target[ProgrammingState]]
+
     def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
       button(typ := "button", title <-- label, aria.label <-- label, icon.element,
         disabled <-- history.navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => history.navigate(choose)))
+
     val labels = environment.labels
     div(cls := "eva-editor__history", role := "group", aria.label <-- labels.history,
       entry(UiIcon.Reset, labels.reset, _.reset), entry(UiIcon.HistoryBack, labels.historyBack, _.back),
@@ -52,8 +56,9 @@ object EditorProgramOutputSideTab {
   def transfers(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] = {
     def offered(enabled: EvaEditorConfig => Boolean, create: => Element): Modifier[HtmlElement] =
       child.maybe <-- config.map(enabled).distinct.map(Option.when(_)(create))
+
     Seq(offered(_.projectUpload, ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
-        Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
+      Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
       offered(_.projectDownload, ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName)))
   }
 }

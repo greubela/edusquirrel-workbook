@@ -79,9 +79,11 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
     val elements: Seq[Element] = workbookElement.scaffoldingInteractionOp.toList.map { scaffolding =>
       val chat: Var[MessengerModel] = fullInfo.interactions.boundVar(scaffolding, MAJOR)
         .bimap(_.messengerModel)(MessengerModelScaffolding.apply)
+
       // While the chat is open, every message the student adds asks the assistant for a reply.
       def openChat(): SimpleChatEditor = SimpleChatEditor(fullInfo, chat, bindings = Seq(
         chat.signal.changes.filter(_.orderedMessages.lastOption.exists(_.author.role == SenderRole.USER)) --> (requestCompletion(fullInfo, _, chat))))
+
       val openChatButton = HtmlButtonElement.withSvgContent(createScaffoldingButtonSvg(), event => {
 
         val currentUser: ChatParticipant = fullInfo.current.userInfo.map(_.user).getOrElse(MessengerModel.pFallbackStudent)

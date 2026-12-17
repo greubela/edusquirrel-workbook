@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 /** Native projects use all frontend phases, just as XML input does, read as programs depending on every library an
   * exercise can give. The canvas layout has no shared form: it is the lowering's ([[SnapToNeutral]]).
@@ -22,7 +23,7 @@ object SnapTestReading {
 
   def read(project: TurtleStitchProgramModel.Project, meta: SnapStateMetaInformation = SnapStateMetaInformation(Set.empty)): Read = {
     val program = SnapProgram.fromProject(project, meta.copy(availableDependencies =
-      meta.availableDependencies ++ it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+      meta.availableDependencies ++ KnownDependencies.libraries))
     Read(Pipelines.snapToBe(program).orThrow.program.expression, lowered(program).canvasLayout)
   }
 

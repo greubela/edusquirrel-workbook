@@ -10,7 +10,8 @@ import scala.util.Try
 object Workers {
   private def dependency(url: String, options: dom.WorkerOptions): ExternalDependency[dom.Worker] =
     new ExternalDependency(() => {
-      BrowserLoading.preload(List(url)); Future.unit
+      BrowserLoading.preload(List(url));
+      Future.unit
     }, () => true,
       () => new dom.Worker(url, options))
 
@@ -27,7 +28,8 @@ object Workers {
     val created = List.fill(math.max(0, count - current.claimed - current.available.size)) {
       Try(module(url).createLoadedInstance()).fold(
         error => {
-          dom.console.warn("Backend worker preheating failed", error.getMessage); None
+          dom.console.warn("Backend worker preheating failed", error.getMessage);
+          None
         }, Some(_))
     }.flatten
     pool.update(state => state.copy(available = state.available ++ created))

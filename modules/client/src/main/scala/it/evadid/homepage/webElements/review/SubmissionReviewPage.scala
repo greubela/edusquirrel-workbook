@@ -22,6 +22,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val logger = fullInfo.loggerSystemInfo.contentControlLogger
 
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
   private def label(id: LanguageMapContentId, values: Signal[Seq[String]]): Signal[String] = fullInfo.signals.textSignal(id, values)
 
   private val currentSubmission: Signal[Option[ReviewedSubmission]] =
@@ -139,8 +140,10 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   private def details(key: String, criterion: ReviewCriterion): Div = {
     val reviewed = state.submissions.signal.map(_.find(_.key == key))
     val marked = state.decisions.signal.map(_.mark(key, criterion.id))
+
     def markButton(text: LanguageMapContentId, met: Option[Boolean], mods: Modifier[Button]*) =
-      actionButton(label(text), () => state.mark(key, criterion.id, met), Val(true), (cls("submission-review-chosen") <-- marked.map(_ == met)) +: mods*)
+      actionButton(label(text), () => state.mark(key, criterion.id, met), Val(true), (cls("submission-review-chosen") <-- marked.map(_ == met)) +: mods *)
+
     div(
       cls := "submission-review-details",
       div(
@@ -176,7 +179,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   // ---- overview
 
   private def overview(all: Vector[ReviewedSubmission], criteria: Vector[ReviewCriterion],
-                       decisions: ReviewDecisions, at: ReviewPosition): HtmlElement = table(
+      decisions: ReviewDecisions, at: ReviewPosition): HtmlElement = table(
     cls := "submission-review-overview",
     thead(tr(th(), criteria.map(criterion => th(text <-- label(criterion.label))), th(text <-- label(ReviewSheet.Labels.Total)))),
     tbody(all.zipWithIndex.map { (reviewed, row) =>

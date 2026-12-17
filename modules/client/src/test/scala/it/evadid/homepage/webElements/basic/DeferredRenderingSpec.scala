@@ -5,14 +5,18 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.*
 import DeferredRendering.Phase
+import scala.util.Try
 
 class DeferredRenderingSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(id.entryKey)
+
   private def status(root: dom.Element): String = root.querySelector(".deferred-rendering__status").textContent
+
   private def drawn(root: dom.Element): String = Option(root.querySelector(".drawing")).fold("")(_.textContent)
 
   /** A view whose preparations are recorded, to show which states were actually drawn. */
@@ -21,17 +25,19 @@ class DeferredRenderingSpec extends EditorDomSuite {
     val prepared = Var(Vector.empty[String])
     val rendering = new DeferredRendering[String, String](source.signal, state => {
       prepared.update(_ :+ state)
-      if state == "broken" then throw IllegalArgumentException("cannot draw") else scala.concurrent.Future.successful(state.toUpperCase)
+      if state == "broken" then throw IllegalArgumentException("cannot draw") else Future.successful(state.toUpperCase)
     }, delay)
     val phases = Var(Vector.empty[DeferredRendering.Phase])
     val views = Var(0)
     val shown = Var(Vector.empty[String])
+
     /** Built once; it follows the results like a reused board. */
-    def view(results: Signal[scala.util.Try[String]]): Element = {
+    def view(results: Signal[Try[String]]): Element = {
       views.update(_ + 1)
       val text = results.map(_.fold(_.getMessage, identity))
       div(cls := "drawing", child.text <-- text, text --> (value => shown.update(_ :+ value)))
     }
+
     val element = div(rendering.element(text)(view), rendering.phase --> (phase => phases.update(_ :+ phase)))
   }
 

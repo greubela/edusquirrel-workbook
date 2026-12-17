@@ -13,5 +13,4 @@ object HtmlWorkbookElement {
   // Helper
 
 
-
 }

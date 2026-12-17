@@ -48,6 +48,7 @@ object FragmentSource {
   val java: FragmentSource = new FragmentSource(Java) {
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] =
       state.owners.filter((owner, code) => owner != PythonMethodEditing.module || code.nonEmpty)
+
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module && state.holdsModuleCode then Some(state.mainScript) else state.definedClasses.get(owner)
   }
@@ -55,7 +56,9 @@ object FragmentSource {
   /** Python's classes and module code. */
   val python: FragmentSource = new FragmentSource(Python) {
     override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, Python).text
+
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
+
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)
   }

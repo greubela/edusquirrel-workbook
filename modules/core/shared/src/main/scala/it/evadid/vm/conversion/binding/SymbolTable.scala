@@ -11,6 +11,7 @@ import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.conversion.layer.{PatternInfo, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
 private[conversion] object SymbolTable {
   sealed trait KnownStructure {
@@ -47,12 +48,12 @@ private[conversion] object SymbolTable {
     * @param overloads functions by name and number of parameters, which tells a program's overloads apart
     */
   final case class CurrentlyKnownStructures(
-                                             variables: Map[String, BeDefineVariable],
-                                             functions: Map[String, BeDefineFunction],
-                                             operators: Map[(String, Int), List[BeDefineFunction]],
-                                             classes: Map[String, BeDefineClass],
-                                             overloads: Map[(String, Int), BeDefineFunction] = Map.empty
-                                           ) {
+      variables: Map[String, BeDefineVariable],
+      functions: Map[String, BeDefineFunction],
+      operators: Map[(String, Int), List[BeDefineFunction]],
+      classes: Map[String, BeDefineClass],
+      overloads: Map[(String, Int), BeDefineFunction] = Map.empty
+  ) {
     def addVariable(name: String, variable: BeDefineVariable): CurrentlyKnownStructures =
       copy(variables = variables.updated(name, variable))
 
@@ -263,7 +264,7 @@ private[conversion] object SymbolTable {
           functionsByName = functionsByName.updated(name, updated),
           definedFunctions = definedFunctions.map(existing => if existing eq function then updated else existing),
           structures = if isOperator then structures.removeOperator(previousKey, function).addOperator(name, updated)
-            else structures.addFunction(name, updated)))
+          else structures.addFunction(name, updated)))
       }
 
     private def positionalParameters(from: Int, until: Int): List[BeDefineVariable] =
@@ -274,7 +275,7 @@ private[conversion] object SymbolTable {
     /** The operator overload whose parameters fit the arguments best; an untyped operator is made for unknown ones. */
     def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeDefineFunction, ParseContext) =
       structures.operators.get(symbol -> arity).filter(_.nonEmpty) match {
-        case Some(candidates) => (it.evadid.vm.conversion.intrinsics.CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
+        case Some(candidates) => (CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
         case None =>
           val parameters = (0 until arity).map {
             case 0 => "left"
@@ -346,7 +347,8 @@ private[conversion] object SymbolTable {
         structures = known,
         scopes = List(known.variables),
         functionsByName = operators.foldLeft(known.functions) { case (cache, (symbol, function)) =>
-          if cache.contains(symbol) then cache else cache.updated(symbol, function) },
+          if cache.contains(symbol) then cache else cache.updated(symbol, function)
+        },
         declaredCallableNames = declaredNames,
         definedVariables = known.variables.values.toList,
         definedFunctions = functions.foldLeft(List.empty[BeDefineFunction])((defined, function) =>
@@ -370,21 +372,26 @@ private[conversion] object SymbolTable {
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
       applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
+
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
+
     /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
       * locates it where reading knows one (a placeholder the statement is need not be another warning).
       */
     def statement(value: BeExpression, origin: SourceSpan): ParsedSources = {
       val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty)
       value match {
-        case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => located
+        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => located
         case _ if origins.contains(SourceIdentity(value)) => located
         case _ => located.origin(value, origin)
       }
     }
+
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
     def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
+
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
+
     def undefined(function: String): ParsedSources =
       if undefinedFunctions.contains(function) then this else copy(undefinedFunctions = undefinedFunctions :+ function)
   }

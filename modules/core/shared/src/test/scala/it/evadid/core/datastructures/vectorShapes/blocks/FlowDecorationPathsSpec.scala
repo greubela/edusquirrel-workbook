@@ -7,6 +7,7 @@ import munit.FunSuite
 class FlowDecorationPathsSpec extends FunSuite {
   private val origin = Point(0.0, 0.0)
   private val paths = FlowDecorationPaths[Double](5.0)
+
   private def assertClosed(path: SvgPathBuilder[Double]): Unit = {
     assert(path.toSvgPathD.toLowerCase.endsWith("z"), path.toSvgPathD)
     assert(path.pathPoints.forall(p => p.x.isFinite && p.y.isFinite))
@@ -59,7 +60,7 @@ class FlowDecorationPathsSpec extends FunSuite {
   }
 
   test("start and stop caps handle both minimum and stretched rows") {
-    for { width <- Seq(30.0, 100.0); height <- Seq(5.0, 40.0) } {
+    for {width <- Seq(30.0, 100.0); height <- Seq(5.0, 40.0)} {
       val bounds = Bounds(origin, Dimension(width, height))
       assertClosed(paths.buildControlFlowStart(bounds))
       assertClosed(paths.buildControlFlowStop(bounds))
@@ -71,9 +72,9 @@ class FlowDecorationPathsSpec extends FunSuite {
     val paints = BlockRenderingConfig().paints
     val kinds = Seq(FlowDecorationKind.StartTriangle, FlowDecorationKind.SplitSymbol,
       FlowDecorationKind.UnionSymbol(true), FlowDecorationKind.UnionSymbol(false)) ++
-      (for { direction <- Seq(false, true); active <- Seq(false, true) } yield
+      (for {direction <- Seq(false, true); active <- Seq(false, true)} yield
         FlowDecorationKind.UpDownArrow(direction, active)) ++
-      (for { direction <- Seq(false, true); active <- Seq(false, true) } yield
+      (for {direction <- Seq(false, true); active <- Seq(false, true)} yield
         FlowDecorationKind.LeftRightArrow(direction, active)) ++
       Seq(FlowDecorationKind.DataArrow(false), FlowDecorationKind.DataArrow(true))
     kinds.foreach { kind =>

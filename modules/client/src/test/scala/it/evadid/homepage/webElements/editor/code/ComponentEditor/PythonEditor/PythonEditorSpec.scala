@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{ComponentEditor, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 
 import com.raquo.laminar.api.L.*
@@ -18,6 +18,8 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
+import com.raquo.airstream.ownership.ManualOwner
+import scala.util.Try
 
 /** The Python editor: one native CodeMirror instance bound to the central answer, with a plain-text fallback. */
 class PythonEditorSpec extends EditorDomSuite {
@@ -31,11 +33,19 @@ class PythonEditorSpec extends EditorDomSuite {
     val destroyed = Var(false)
     /** Whether the reader can change the document: as created, then each change. */
     val readOnly = Var(Vector(config.readOnly))
+
     /** What the user types in the native editor. */
-    def type_(text: String): Unit = { doc.set(text); config.onDocChange(text) }
+    def type_(text: String): Unit = {
+      doc.set(text);
+      config.onDocChange(text)
+    }
+
     val handle: CodeMirror.CodeMirrorHandle = js.Dynamic.literal(
       getDoc = (() => doc.now()): js.Function0[String],
-      setDoc = ((value: String) => { writes.update(_ :+ value); doc.set(value) }): js.Function1[String, Unit],
+      setDoc = ((value: String) => {
+        writes.update(_ :+ value);
+        doc.set(value)
+      }): js.Function1[String, Unit],
       setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
       setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
       setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
@@ -53,6 +63,7 @@ class PythonEditorSpec extends EditorDomSuite {
     val text = Var(source)
     val created = Var(Vector.empty[NativeEditor])
     val ready = Var(Option.empty[Promise[CodeMirror.CodeMirrorHandle]])
+
     private def create(config: CodeMirror.EditorConfig): Future[CodeMirror.CodeMirrorHandle] = {
       val native = NativeEditor(config)
       created.update(_ :+ native)
@@ -60,31 +71,46 @@ class PythonEditorSpec extends EditorDomSuite {
       ready.set(Some(promise))
       promise.future.map(_ => native.handle)
     }
+
     val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal) else CodeMirrorEditor.Content.Edited(text, Val("loading")), Python, diagnostics = diagnostics,
       createEditor = create, sameSource = sameSource, runFlags = runFlags)
     val close = mount(editor.getDomElement())
+
     def native: NativeEditor = created.now().last
+
     def loadNative(): Unit = ready.now().get.trySuccess(native.handle)
+
     def failNative(): Unit = ready.now().get.tryFailure(IllegalStateException("CodeMirror unavailable"))
+
     /** Completes the native editor once it is requested and waits until it replaces the fallback. */
     def nativeLoaded(): Future[Unit] = until(created.now().nonEmpty).map(_ => loadNative()).flatMap(_ => until(hidden(fallback)))
   }
 
-  private def pause(millis: Int): Future[Unit] = { val done = Promise[Unit](); setTimeout(millis.toDouble)(done.success(())); done.future }
+  private def pause(millis: Int): Future[Unit] = {
+    val done = Promise[Unit]();
+    setTimeout(millis.toDouble)(done.success(()));
+    done.future
+  }
+
   private def until(condition: => Boolean, attempts: Int = 400): Future[Unit] =
     if condition then Future.unit
     else if attempts == 0 then Future.failed(AssertionError("condition not reached"))
     else pause(5).flatMap(_ => until(condition, attempts - 1))
+
   private def fallback = dom.document.querySelector(".code-mirror-editor__fallback").asInstanceOf[dom.html.TextArea]
+
   private def loading = dom.document.querySelector(".code-mirror-editor__loading").asInstanceOf[dom.html.Element]
+
   private def hidden(element: dom.Element): Boolean = element.hasAttribute("hidden")
+
   private def typeInFallback(text: String): Unit = {
     fallback.value = text
     fallback.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input",
       js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
   }
+
   private def finish(close: () => Unit)(run: => Future[Unit]): Future[Unit] =
-    Future.fromTry(scala.util.Try(run)).flatten.transform { outcome => close(); outcome }
+    Future.fromTry(Try(run)).flatten.transform { outcome => close(); outcome }
 
   test("until the native editor is bound to the answer, the fallback and the native editor show it read-only") {
     val fixture = Fixture("print(1)")
@@ -175,7 +201,7 @@ class PythonEditorSpec extends EditorDomSuite {
         fixture.close()
         assertEquals(fixture.text.now(), "converted", "unmounting does not undo a conversion")
       }
-    }.transform { outcome => scala.util.Try(fixture.close()); outcome }
+    }.transform { outcome => Try(fixture.close()); outcome }
   }
 
   test("hiding the page writes the typed text at once") {
@@ -201,7 +227,7 @@ class PythonEditorSpec extends EditorDomSuite {
       pause(CodeMirrorEditor.typingWriteDelayMillis + 100).map { _ =>
         assertEquals(fixture.text.now(), "x = 23", "the text typed afterwards is written")
       }
-    }.transform { outcome => scala.util.Try(fixture.close()); outcome }
+    }.transform { outcome => Try(fixture.close()); outcome }
   }
 
   test("a failed native load leaves the fallback editable and hides the loading notice") {
@@ -238,7 +264,9 @@ class PythonEditorSpec extends EditorDomSuite {
 
   test("code only shown follows its signal in a native editor that never becomes editable") {
     val fixture = Fixture("x = 1", shown = true)
+
     def plain = dom.document.querySelector(".code-mirror-display__fallback")
+
     finish(fixture.close) {
       until(fixture.created.now().nonEmpty).map(_ => fixture.loadNative()).flatMap(_ => until(hidden(plain))).map { _ =>
         fixture.text.set("x = 2")
@@ -269,17 +297,25 @@ class PythonEditorSpec extends EditorDomSuite {
     import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
     val source = "def main():\n    print(1)\n\nmain()\n"
     val main = ProgrammingStateConverter.mainEntries(ProgrammingStateTextBased.fromRaw(source, Python)).orThrow.head.path
+
     def flag(run: ProgramRunState) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
+
     val flags = Var(Seq(flag(ProgramRunState.Runnable(Some("Committing rewrites: x")))))
     val fixture = Fixture(source, runFlags = flags.signal)
     val runs = Var(Vector.empty[StructurePath])
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     fixture.editor.mainRuns.foreach(path => runs.update(_ :+ path))(using owner)
+
     def clickFlag(line: Int): Unit = clickRunFlag(dom.document.querySelector(".code-mirror-editor"), line)
+
     /** The shown flags' line, tooltip, name, description, warning and whether they are disabled. */
     def shown = fixture.native.runFlags.now().map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String],
       flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warning.asInstanceOf[String], flag.disabled.asInstanceOf[Boolean]))
-    finish(() => { owner.killSubscriptions(); fixture.close() }) {
+
+    finish(() => {
+      owner.killSubscriptions();
+      fixture.close()
+    }) {
       fixture.nativeLoaded().map { _ =>
         val name = s"Run this main method: ${main.label}"
         assertEquals(shown, Vector((1, "Run this main method\nCommitting rewrites: x", name, "Committing rewrites: x", "Committing rewrites: x", false)))
@@ -306,7 +342,7 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("the Eva Python tab in Class Mode shows Python module code as text and stores edits as structured Python") {
-    val tab = it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab
+    val tab = ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print('raw')", Python))
     val close = mount(tab.content(EvaEditorTab.Binding(answer,
@@ -315,12 +351,12 @@ class PythonEditorSpec extends EditorDomSuite {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")
       until(answer.now() == ProgrammingStateTextBased.fromRaw("print('edited')", Python)).map { _ =>
-      val structured = ProgrammingStateTextBased.fromRaw("class A:\n    pass\n\nprint(1)", Python)
-      answer.set(structured)
-      assertEquals(fallback.value, "print(1)", "the module code's box")
-      answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
-      assertEquals(fallback.value, ProgrammingStateTextBased.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
-      assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
+        val structured = ProgrammingStateTextBased.fromRaw("class A:\n    pass\n\nprint(1)", Python)
+        answer.set(structured)
+        assertEquals(fallback.value, "print(1)", "the module code's box")
+        answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
+        assertEquals(fallback.value, ProgrammingStateTextBased.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
+        assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
       }
     }
   }

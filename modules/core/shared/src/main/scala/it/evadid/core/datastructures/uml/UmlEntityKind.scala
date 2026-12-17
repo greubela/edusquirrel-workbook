@@ -1,3 +1,5 @@
 package it.evadid.core.datastructures.uml
 
-enum UmlEntityKind { case Class, Attribute, Function }
+enum UmlEntityKind {
+  case Class, Attribute, Function
+}

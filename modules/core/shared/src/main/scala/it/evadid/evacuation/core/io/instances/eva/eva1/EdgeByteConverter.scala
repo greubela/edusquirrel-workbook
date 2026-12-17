@@ -14,7 +14,7 @@ class EdgeByteConverter(nodes: List[Router]) extends ByteIO[EvaEdge] {
 
   override def decode(out: Array[Byte]): EvaEdge = {
 
-   // println("### convert edge: " + out.mkString(","))
+    // println("### convert edge: " + out.mkString(","))
 
     assert(out.length <= BYTES_PER_EDGE, "insufficient information to reconstruct edge (" + BYTES_PER_EDGE + " needed, " + out.length + " existing)")
 
@@ -48,7 +48,8 @@ class EdgeByteConverter(nodes: List[Router]) extends ByteIO[EvaEdge] {
 
   }
 }
-object EdgeByteConverter{
+
+object EdgeByteConverter {
 
   val BYTES_PER_EDGE = 12
 

@@ -22,6 +22,7 @@ import scala.scalajs.js
   * where needed.
   */
 final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extends HtmlAppElement {
+
   import WorkbookJumpRail.*
 
   private val menu = Collapsible(initiallyExpanded = false)
@@ -65,8 +66,10 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     val active = fullInfo.signals.activeSection.now().map(sectionIndex).getOrElse(0)
     val jumped = lastJump.now().filter(_.covers(dom.window.scrollY)).map(jump => tasks.indexOf(jump.target))
       .filter(index => index >= 0 && taskSections(index) == active)
+
     def passed = tasks.indices.filter(index => taskSections(index) == active &&
       rendering(tasks(index)).exists(_.getBoundingClientRect().top <= readingLine + margin / 2)).lastOption
+
     jumped.orElse(passed).map(Place(_, onTask = true)).getOrElse {
       val first = taskSections.indexWhere(_ >= active)
       Place(if first < 0 then tasks.size else first, onTask = false)
@@ -212,7 +215,9 @@ object WorkbookJumpRail {
     dom.window.asInstanceOf[js.Dynamic].scrollTo(js.Dynamic.literal(top = to, behavior = "smooth"))
     target.classList.add(highlightClass)
     target.addEventListener("animationend", (_: dom.Event) => target.classList.remove(highlightClass),
-      new dom.EventListenerOptions { once = true })
+      new dom.EventListenerOptions {
+        once = true
+      })
     (from, to)
   }
 }

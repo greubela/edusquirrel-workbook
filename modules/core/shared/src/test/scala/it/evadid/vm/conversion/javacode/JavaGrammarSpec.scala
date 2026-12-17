@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
 import it.evadid.vm.conversion.layer.GenericAstElement
 import munit.FunSuite
 
 class JavaGrammarSpec extends FunSuite {
-  private def unit(source: String): JavaCompilationUnit[?] = JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, source)
+  private def unit(source: String): JavaCompilationUnit[?] = JavaProgramParser.parseModule(JavaFrontend.module, source)
 
   private def elements(source: String): Vector[JavaAstElement[?]] = unit(source).subtree.collect { case node: JavaAstElement[?] => node }.toVector
 
@@ -13,11 +13,13 @@ class JavaGrammarSpec extends FunSuite {
   private def assertSpans(source: String): Unit = {
     val root = unit(source)
     assertEquals((root.span.start, root.span.end), (0, source.length), clue = source)
+
     def visit(node: JavaAstElement[?]): Unit = node.children.collect { case child: JavaAstElement[?] => child }.foreach { child =>
       assert(child.span.start >= node.span.start && child.span.end <= node.span.end, clue = (source, node, child))
       assert(child.span.start < child.span.end, clue = (source, child))
       visit(child)
     }
+
     visit(root)
   }
 
@@ -29,7 +31,7 @@ class JavaGrammarSpec extends FunSuite {
     case Some(inner) => s"Some(${shape(inner)})"
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.conversion.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 

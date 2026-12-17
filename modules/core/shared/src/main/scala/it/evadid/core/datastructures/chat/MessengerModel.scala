@@ -9,7 +9,7 @@ import upickle.ReadWriter
 import java.time.Instant
 import upickle.default.*
 
-case class MessengerModel(messages: Seq[Message]) derives ReadWriter{
+case class MessengerModel(messages: Seq[Message]) derives ReadWriter {
 
   def orderedMessages: Seq[Message] =
     messages.sortBy(_.timestamp)

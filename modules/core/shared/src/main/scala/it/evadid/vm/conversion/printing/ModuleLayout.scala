@@ -2,12 +2,13 @@ package it.evadid.vm.conversion.printing
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.DefinitionOrder
-import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
 
 /** Where printers place the parts of a program around its entry point.
@@ -49,7 +50,7 @@ private[conversion] object ModuleLayout {
     val (stayingDefinitions, mainItems) = ordered.rest.map(item => item.last match {
       case BeDefineVariable(_, _, None, _) | _: BeDefineFunction | _: BeDefineClass => Left(item)
       case source: BeExpressionUnsupported if source.definition.nonEmpty => Left(item)
-      case variable @ BeDefineVariable(_, _, Some(value), _) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
+      case variable@BeDefineVariable(_, _, Some(value), _) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
       case _ => Right(item)
     }).partitionMap(identity)
     val module = ordered.definitions ++ stayingDefinitions
@@ -75,7 +76,9 @@ private[conversion] object ModuleLayout {
       case BeAssignVariable(target, _) => name(target)
       case call: BeFunctionCall => callName(call)
     }.toSet
+
     def calls(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect { case call: BeFunctionCall => callName(call) }.toSet
+
     item.last match {
       case owner: BeDefineClass =>
         val values = (owner.attributes ++ owner.staticAttributes).flatMap(_.initValue)
@@ -98,7 +101,7 @@ private[conversion] object ModuleLayout {
     }
   }
 
-  private def entityName(entity: it.evadid.vm.naming.BeEntityName): String = entity.getNameIn(English, NamingStyle.SnakeCase)
+  private def entityName(entity: BeEntityName): String = entity.getNameIn(English, NamingStyle.SnakeCase)
 
   private def callName(call: BeFunctionCall): String = call.target match {
     case BeCallTarget.Constructor(definition) => definition.functionTypeInfo.isMethodInClass.fold(entityName(definition.functionTypeInfo.displayName))(owner =>
@@ -111,7 +114,7 @@ private[conversion] object ModuleLayout {
   /** Variables a statement writes, in source order: assignment targets and the variables of loops. */
   def assigned(statement: BeExpression): Seq[BeDefineVariable] = statement.subtree.collect {
     case BeAssignVariable(target, _) => target
-    case loop: it.evadid.vm.code.controlStructures.BeFor => loop.variable
-    case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable
+    case loop: BeFor => loop.variable
+    case loop: BeForEach => loop.variable
   }
 }

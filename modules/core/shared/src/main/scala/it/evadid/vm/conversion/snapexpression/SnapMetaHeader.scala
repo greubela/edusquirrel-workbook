@@ -3,15 +3,17 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.util.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariablePosition}
+import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.conversion.snapcode.SnapBlockSyntax
+import scala.util.Try
 
 /** Snap's meta information ([[SnapStateMetaInformation]]: the libraries, each variable's type and place, each custom block's types) in
   * a project: one JSON entry of the scene's code-mapping headers, which Snap loads and saves unchanged and shows only
@@ -35,15 +37,15 @@ object SnapMetaHeader {
   def functionKey(name: String, arity: Int, overloaded: Boolean): String = if overloaded then s"$name/$arity" else name
 
   /** The types `meta` keeps for the block `name` of `arity` inputs ([[functionKey]]). */
-  def functionTypes(meta: SnapStateMetaInformation, name: String, arity: Int): Option[it.evadid.workbook.interactions.programming.state.FunctionConfig] =
+  def functionTypes(meta: SnapStateMetaInformation, name: String, arity: Int): Option[FunctionConfig] =
     meta.functions.get(functionKey(name, arity, overloaded = true)).orElse(meta.functions.get(name))
 
   /** The types `meta` keeps for the custom block `definition`; none where it keeps no entry. */
   private[vm] def blockTypes(meta: SnapStateMetaInformation,
-      definition: TurtleStitchProgramModel.CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig =
+      definition: TurtleStitchProgramModel.CustomBlockDefinition): FunctionConfig =
     functionTypes(meta, SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
       math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)))
-      .getOrElse(it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
+      .getOrElse(FunctionConfig(Map.empty, None))
 
   /** The project variables' types `meta` keeps, by Snap name; untyped variables have none. */
   def typedVariables(meta: SnapStateMetaInformation): Map[String, BeDataType] = meta.variables.collect {
@@ -59,12 +61,13 @@ object SnapMetaHeader {
 
   /** `meta` with the entries of the variables and blocks `document` (a project edited in Snap's editor) still has; a
     * block's entry is under its name, or its name and number of inputs for overloads.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a document that is no Snap project or fragment
     */
   def kept(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapStateMetaInformation = {
     val project = TurtleStitchModelMapper.toProject(document)
     // The entry function's locals declared without a value are script variables of the green flag script.
-    val variables = (project.variables.map(_.name.trim) ++ it.evadid.vm.conversion.snapcode.SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
+    val variables = (project.variables.map(_.name.trim) ++ SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
     val blocks = project.customDefinitions.flatMap { definition =>
       val name = SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
       Seq(name, functionKey(name, math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))
@@ -77,7 +80,7 @@ object SnapMetaHeader {
 
   /** The meta information of `json`; a missing, unknown or damaged entry is none, as in projects made in Snap. */
   def read(json: String): Option[SnapStateMetaInformation] =
-    scala.util.Try(JsonText.read[SnapStateMetaInformation](json)).toOption
+    Try(JsonText.read[SnapStateMetaInformation](json)).toOption
 
   /** The meta information a project's scene header holds. */
   def of(document: SnapScalaModel.Document): Option[SnapStateMetaInformation] =
@@ -89,11 +92,13 @@ object SnapMetaHeader {
   /** `document` with `meta`'s libraries, variables and blocks as its scenes' header entry, replacing an earlier one. */
   def withMeta(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapScalaModel.Document = {
     val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(Markup.escape(JsonText.write(meta))))))
+
     def headers(existing: Vector[SnapScalaModel.Node]) = SnapScalaModel.classify(SnapScalaModel.Element("headers",
       children = existing.filterNot {
         case child: SnapScalaModel.SnapElement => child.element.tag == Key
         case _ => false
       } :+ entry))
+
     document.transform { node =>
       if node.element.tag != "scene" then node
       else {
@@ -137,9 +142,10 @@ object SnapMetaHeader {
       case variable: BeDefineVariable => variable +: variable.initValue.toSeq.flatMap(variables)
       case BeAssignVariable(target, value) => target +: variables(value)
       case loop: BeFor => loop.variable +: loop.children.flatMap(variables)
-      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable +: loop.children.flatMap(variables)
+      case loop: BeForEach => loop.variable +: loop.children.flatMap(variables)
       case other => other.children.flatMap(variables)
     }
+
     val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)
     val types = typed.groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
     typed.distinctBy(_._1).filter((name, _) => types(name).size == 1)

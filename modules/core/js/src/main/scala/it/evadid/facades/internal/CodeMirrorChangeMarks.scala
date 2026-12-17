@@ -9,6 +9,7 @@ import scala.scalajs.js
   * offsets; a document change moves them until the next set arrives.
   */
 private[evadid] final class CodeMirrorChangeMarks {
+
   import CodeMirrorApi.*
 
   val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
@@ -18,7 +19,7 @@ private[evadid] final class CodeMirrorChangeMarks {
     update = ((marks: DecorationSet, transaction: Transaction) =>
       transaction.effects.toSeq.filter(_.is(effect)).lastOption
         .fold(marks.map(transaction.changes))(current => build(transaction.state, current.value.asInstanceOf[js.Array[js.Object]]))
-    ): js.Function2[DecorationSet, Transaction, DecorationSet],
+      ): js.Function2[DecorationSet, Transaction, DecorationSet],
     provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
   ))
 
@@ -44,11 +45,13 @@ private[evadid] final class CodeMirrorChangeMarks {
   /** Where removed characters were. */
   private class Removed extends WidgetType {
     val removedMarker: Boolean = true
+
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: WidgetType): Boolean = (other.asInstanceOf[js.Dynamic].selectDynamic("removedMarker"): Any) match {
       case flag: Boolean => flag
       case _ => false
     }
+
     override def toDOM(view: View): dom.Element = {
       val marker = dom.document.createElement("span")
       marker.setAttribute("class", "cm-edusquirrel-uncommitted-removed")

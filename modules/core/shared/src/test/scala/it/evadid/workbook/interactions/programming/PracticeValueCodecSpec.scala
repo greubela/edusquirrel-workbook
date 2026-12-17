@@ -14,6 +14,7 @@ class PracticeValueCodecSpec extends FunSuite {
     assertEquals(readBinary[T](writeBinary(value)), value)
     restored
   }
+
   test("grading status codecs preserve each refactored status variant") {
     import GradingStatus.*
     import it.evadid.distribution.command.SerializedException

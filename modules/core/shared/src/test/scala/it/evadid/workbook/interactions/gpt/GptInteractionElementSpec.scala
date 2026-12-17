@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.{SyncConnection, UsageContext}
 
 import it.evadid.workbook.control.InteractionController
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.core.datastructures.chat.{MessengerModel, SenderRole}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
@@ -28,6 +28,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class GptInteractionElementSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val task = LanguageMapContentId("test/gptTask")
   private val hint = LanguageMapContentId("test/gptHint")
   private val context = TestExecutionContext()
@@ -35,8 +36,10 @@ class GptInteractionElementSpec extends FunSuite {
   private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
     override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
       humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
     def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
       Future.successful(LanguageMap.universalMap(s"text of ${id.fullId}"))
+
     override def languageFuture(): Future[HumanLanguage] =
       if fail then Future.failed(IllegalStateException("offline")) else super.languageFuture()
   }
@@ -66,7 +69,7 @@ class GptInteractionElementSpec extends FunSuite {
       assert(texts.contains(s"@assistant: text of ${hint.fullId}"), texts)
       assert(texts.contains("my answer"), texts)
       element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, resolver()).map { second =>
-        assertEquals(second, messages(answers, element).last.author.role == it.evadid.core.datastructures.chat.SenderRole.USER,
+        assertEquals(second, messages(answers, element).last.author.role == SenderRole.USER,
           "an existing chat is reported by its last author instead of being initialised again")
         assertEquals(messages(answers, element).map(_.text), texts)
       }

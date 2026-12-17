@@ -4,10 +4,10 @@ package it.evadid.workbook.interactions.programming.state.snap
 final case class SnapCanvasScript(x: Int, y: Int, callCount: Int, hasReceiveGo: Boolean = true)
 
 /**
- * Derived Snap canvas layout (script positions / statement counts).
- * Positions live natively in Snap XML; this type is kept for XML→AST derivation
- * and Python-apply writeback.
- */
+  * Derived Snap canvas layout (script positions / statement counts).
+  * Positions live natively in Snap XML; this type is kept for XML→AST derivation
+  * and Python-apply writeback.
+  */
 final case class SnapCanvasLayout(scripts: Seq[SnapCanvasScript] = Nil) {
   def isEmpty: Boolean = scripts.isEmpty
 }
@@ -29,14 +29,14 @@ object SnapCanvasLayout {
     if callCount <= 0 then empty else SnapCanvasLayout(List(SnapCanvasScript(x, y, callCount)))
 
   /**
-   * Assign canvas positions.
-   *
-   * Each entry is `(position, callCount, nonEmptyLineCount)`. `None` means the
-   * script has no recorded position: the first such script starts at
-   * [[DefaultX]], [[DefaultY]], and every later one is left-aligned under its
-   * predecessor. Explicit positions are kept. Scripts with `callCount <= 0`
-   * are dropped. Overlap with an explicit script further down is accepted.
-   */
+    * Assign canvas positions.
+    *
+    * Each entry is `(position, callCount, nonEmptyLineCount)`. `None` means the
+    * script has no recorded position: the first such script starts at
+    * [[DefaultX]], [[DefaultY]], and every later one is left-aligned under its
+    * predecessor. Explicit positions are kept. Scripts with `callCount <= 0`
+    * are dropped. Overlap with an explicit script further down is accepted.
+    */
   def placed(scripts: Seq[(Option[(Int, Int)], Int, Int)]): SnapCanvasLayout = {
     val placedScripts = List.newBuilder[SnapCanvasScript]
     var previous: Option[(Int, Int, Int)] = None

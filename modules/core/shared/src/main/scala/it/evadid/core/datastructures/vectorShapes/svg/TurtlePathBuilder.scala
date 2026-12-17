@@ -5,14 +5,14 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder.{TurtlePenStyle, TurtleState, TurtleStyledSegment}
 
 
-case class TurtlePathBuilder[T : Fractional](
-                                             startPoint: Point[T],
-                                             turtleState: TurtleState[T],
-                                             turtleCommands: List[TurtleCommand[T]],
-                                             svgPathBuilder: SvgPathBuilderImmutable[T],
-                                             styledSegments: List[TurtleStyledSegment[T]] = Nil,
-                                             currentSegmentPath: SvgPathBuilderImmutable[T]
-                                           ) {
+case class TurtlePathBuilder[T: Fractional](
+    startPoint: Point[T],
+    turtleState: TurtleState[T],
+    turtleCommands: List[TurtleCommand[T]],
+    svgPathBuilder: SvgPathBuilderImmutable[T],
+    styledSegments: List[TurtleStyledSegment[T]] = Nil,
+    currentSegmentPath: SvgPathBuilderImmutable[T]
+) {
 
   def pathBuilderCommands: List[SvgPathBuilderCommand[T]] = svgPathBuilder.furtherCommands
 
@@ -224,25 +224,25 @@ object TurtlePathBuilder {
   case class TurtleStyledSegment[T: Fractional](pathBuilder: SvgPathBuilderImmutable[T], style: TurtlePenStyle[T])
 
   case class TurtleState[T: Fractional](
-                                         x: T,
-                                         y: T,
-                                         headingDeg: T,
-                                         penDown: Boolean,
-                                         visible: Boolean,
-                                         penColor: String,
-                                         penSize: T,
-                                         stitchMode: String,
-                                         homeHeadingDeg: T
-                                       )
+      x: T,
+      y: T,
+      headingDeg: T,
+      penDown: Boolean,
+      visible: Boolean,
+      penColor: String,
+      penSize: T,
+      stitchMode: String,
+      homeHeadingDeg: T
+  )
 
   object TurtleState {
 
     def initial[T: Fractional](
-                                x: T,
-                                y: T,
-                                headingDeg: T,
-                                penDown: Boolean = true,
-                                visible: Boolean = true
+                                  x: T,
+                                  y: T,
+                                  headingDeg: T,
+                                  penDown: Boolean = true,
+                                  visible: Boolean = true
                               ): TurtleState[T] = {
       val N = summon[Fractional[T]]
       TurtleState(
@@ -263,9 +263,9 @@ object TurtlePathBuilder {
     apply(startPoint, turtleCommands, summon[Fractional[T]].fromInt(0))
 
   def apply[T: Fractional](
-                            startPoint: Point[T],
-                            turtleCommands: List[TurtleCommand[T]],
-                            initialHeadingDeg: T
+                              startPoint: Point[T],
+                              turtleCommands: List[TurtleCommand[T]],
+                              initialHeadingDeg: T
                           ): TurtlePathBuilder[T] = {
     val initialPath = SvgPathBuilderImmutable[T](startPoint)
     val initial = TurtlePathBuilder[T](

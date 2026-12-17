@@ -3,6 +3,7 @@ package it.evadid.workbook.history
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId}
 import it.evadid.workbook.sync.UpdateImportance
+import java.time.Instant
 
 /** Where the current answer stands among the answers a student wrote, and where the history buttons lead: reset (the
   * exercise's default), back, forward and latest. Each is an [[AnswerNavigation.Target]] to restore
@@ -16,6 +17,7 @@ import it.evadid.workbook.sync.UpdateImportance
   */
 final case class AnswerNavigation[S](steps: Vector[AnswerNavigation.Step[S]], position: Int, current: S, default: S,
     draft: Option[S]) {
+
   import AnswerNavigation.Target
 
   private def step(index: Int): Option[Target[S]] = steps.lift(index).map(found => Target(Some(found.eventId), found.value))
@@ -48,7 +50,7 @@ object AnswerNavigation {
     */
   def restoring[F <: InteractionFormat](history: InteractionHistory[F], default: InteractionFormat.State[F],
       choose: AnswerNavigation[InteractionFormat.State[F]] => Option[Target[InteractionFormat.State[F]]],
-      timestamp: java.time.Instant): InteractionHistory[F] = {
+      timestamp: Instant): InteractionHistory[F] = {
     val navigation = of(history, default)
     choose(navigation).fold(history) { target =>
       val kept = navigation.leavingDraft.fold(history)(draft =>
@@ -76,11 +78,13 @@ object AnswerNavigation {
     }
     // An answer written several times in a row is one step: its latest event.
     val steps = written.zipWithIndex.collect { case (found, index) if written.lift(index + 1).forall(_.value != found.value) => found }
+
     // An event not loaded (a time-bounded read) or cleaned is found by its answer; else it is older than every step.
     def indexOf(id: EventId, value: InteractionFormat.State[F]): Int = {
       val byId = steps.indexWhere(_.eventId == id)
       if byId >= 0 then byId else steps.lastIndexWhere(_.value == value)
     }
+
     ordered.lastOption match {
       case Some(event: AnswerRestoredEvent[F]) =>
         Places(steps, event.restoredFrom.fold(-1)(indexOf(_, event.newState)), Some(event.newState), None)

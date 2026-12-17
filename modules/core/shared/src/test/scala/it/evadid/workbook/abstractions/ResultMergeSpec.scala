@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId, WorkbookContent}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.{ScaffoldingError, ScaffoldingFeedback}
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.Future
 
 class ResultMergeSpec extends FunSuite {
@@ -21,17 +21,21 @@ class ResultMergeSpec extends FunSuite {
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
     override val gradingEntity = FeedbackEntity.TestEntity
-    override protected def handleGrading(state: String, context: it.evadid.workbook.abstractions.ExecutionContextInformation) =
+
+    override protected def handleGrading(state: String, context: ExecutionContextInformation) =
       Future.successful(GradingResult(this, state, GradingStatus.Correct))
   }
-  private val t0 = java.time.LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(java.time.ZoneOffset.UTC)
+
+  private val t0 = LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(ZoneOffset.UTC)
+
   private def grade(status: GradingStatus, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
     GradingResult(Grader, "a", status, feedback, None, time)
-  private def text(pairs: (it.evadid.core.datastructures.language.AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage](pairs.toMap)))
+
+  private def text(pairs: (AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[AppLanguage.HumanLanguage](pairs.toMap)))
 
   test("grading merges prefer finished results, then newer ones, then the more informative status") {
     assertEquals(grade(GradingStatus.NotRequested).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.Correct)
-    assertEquals(grade(GradingStatus.Incorrect).merge(grade(GradingStatus.NotFinished, t0.plus(java.time.Duration.ofDays(1)))).gradingStatus, GradingStatus.Incorrect)
+    assertEquals(grade(GradingStatus.Incorrect).merge(grade(GradingStatus.NotFinished, t0.plus(Duration.ofDays(1)))).gradingStatus, GradingStatus.Incorrect)
     assertEquals(grade(GradingStatus.Incorrect).merge(grade(GradingStatus.Correct, t0.plusSeconds(1))).gradingStatus, GradingStatus.Correct)
     assertEquals(grade(GradingStatus.Correct).merge(grade(GradingStatus.Incorrect)).gradingStatus, GradingStatus.Incorrect)
     assertEquals(grade(GradingStatus.PartiallyCorrect).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.PartiallyCorrect)
@@ -52,7 +56,7 @@ class ResultMergeSpec extends FunSuite {
   test("feedback-free results merge safely and newer content IDs remain content IDs") {
     val empty = grade(GradingStatus.Correct)
     assertEquals(empty.merge(empty).feedbackInformation, None)
-    val content = WorkbookContent(it.evadid.core.datastructures.language.LanguageMapContentId("test/feedback"))
+    val content = WorkbookContent(LanguageMapContentId("test/feedback"))
     val latest = empty.copy(feedbackInformation = Some(content), gradingTime = t0.plusSeconds(1))
     assertEquals(empty.merge(latest).feedbackInformation, Some(content))
     assertEquals(latest.merge(empty).feedbackInformation, Some(content))
@@ -60,7 +64,8 @@ class ResultMergeSpec extends FunSuite {
 
   test("scaffolding merges prefer feedback over errors and newer results otherwise") {
     def hint(text: String, time: Instant) = ScaffoldingResult[String, String]("a", ScaffoldingFeedback(LanguageMap.universalMap(text)), FeedbackEntity.LlmEntity, None, time)
-    val error = ScaffoldingResult.forError[String, String]("a", Left("offline"), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0.plus(java.time.Duration.ofDays(1)))
+
+    val error = ScaffoldingResult.forError[String, String]("a", Left("offline"), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0.plus(Duration.ofDays(1)))
     assert(error.scaffoldingStatus.isInstanceOf[ScaffoldingError])
     assertEquals(hint("first", t0).merge(error).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))
     assertEquals(error.merge(hint("first", t0)).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))

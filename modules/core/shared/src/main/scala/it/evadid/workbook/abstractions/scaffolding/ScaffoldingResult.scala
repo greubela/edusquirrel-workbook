@@ -10,14 +10,15 @@ import upickle.default.*
 import java.time.Instant
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.ScaffoldingError
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 
 case class ScaffoldingResult[T, SA](
-                                    forState: T,
-                                    scaffoldingStatus: ScaffoldingStatus,
-                                    scaffoldingEntity: FeedbackEntity,
-                                    additionalInformation: Option[SA],
-                                    scaffoldingTime: Instant = Instant.MIN
-                                  ) {
+    forState: T,
+    scaffoldingStatus: ScaffoldingStatus,
+    scaffoldingEntity: FeedbackEntity,
+    additionalInformation: Option[SA],
+    scaffoldingTime: Instant = Instant.MIN
+) {
   /** This hint as saved in a history, with its answer's `state` reference. */
   def record(state: StateReference): ScaffoldingRecord[SA] =
     ScaffoldingRecord(state, scaffoldingStatus, scaffoldingEntity, additionalInformation, scaffoldingTime)
@@ -32,11 +33,11 @@ case class ScaffoldingResult[T, SA](
   * answer it asks about.
   */
 case class ScaffoldingRecord[SA](
-  state: StateReference,
-  scaffoldingStatus: ScaffoldingStatus,
-  scaffoldingEntity: FeedbackEntity,
-  additionalInformation: Option[SA],
-  scaffoldingTime: Instant
+    state: StateReference,
+    scaffoldingStatus: ScaffoldingStatus,
+    scaffoldingEntity: FeedbackEntity,
+    additionalInformation: Option[SA],
+    scaffoldingTime: Instant
 ) derives ReadWriter {
   def resolve[T](forState: T): ScaffoldingResult[T, SA] =
     ScaffoldingResult(forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, scaffoldingTime)
@@ -63,18 +64,18 @@ object ScaffoldingResult {
     val remaining = if preferred == first then second else first
     (status(remaining), status(preferred)) match {
       case (ScaffoldingFeedback(previous), ScaffoldingFeedback(current)) =>
-        val languages = it.evadid.core.datastructures.language.AppLanguage.humanLanguages
+        val languages = AppLanguage.humanLanguages
         if languages.forall(language => previous.contentIn(language).map(_.asString).isEmpty || current.contentIn(language).map(_.asString).nonEmpty) then preferred
-        else withStatus(preferred, ScaffoldingFeedback(it.evadid.core.datastructures.language.LanguageMap.mapBasedLanguageMap(
+        else withStatus(preferred, ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(
           languages.flatMap(language => current.contentIn(language).map(_.asString).orElse(previous.contentIn(language).map(_.asString)).map(language -> _)).toMap)))
       case _ => preferred
     }
   }
 
   def apply[T, SA](forState: T,
-                  scaffoldingStatus: ScaffoldingStatus,
-                  scaffoldingEntity: FeedbackEntity,
-                  additionalInformation: Option[SA]): ScaffoldingResult[T, SA] = ScaffoldingResult[T, SA](forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, Instant.now())
+                      scaffoldingStatus: ScaffoldingStatus,
+                      scaffoldingEntity: FeedbackEntity,
+                      additionalInformation: Option[SA]): ScaffoldingResult[T, SA] = ScaffoldingResult[T, SA](forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, Instant.now())
 
   def forError[T, SA](state: T, errEither: Either[String, Throwable], entity: FeedbackEntity): ScaffoldingResult[T, SA] = {
     val error = errEither.fold(SerializedException(_), identity)

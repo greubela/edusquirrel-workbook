@@ -10,6 +10,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import scala.util.Try
 
 /** The routes that change the modules of a text-based state ([[ProgrammingStateConverter.convertModule]],
   * [[ProgrammingStateConverter.mergeModules]]): each converts with the routes of whole states and places the one module
@@ -40,6 +41,7 @@ private[conversion] object ModuleConversion {
   val converting: SyncPipeline[(ProgrammingStateTextBased, ModuleId, ProgrammingLanguage), ConvertedState] =
     new SyncPipeline[(ProgrammingStateTextBased, ModuleId, ProgrammingLanguage), ConvertedState] {
       override val steps: Vector[PipelineStepInfo] = ConvertibleReading.converting.steps :+ moduleInfo
+
       override def apply(input: (ProgrammingStateTextBased, ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, id, language) = input
         state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(PipelineMessage(
@@ -48,7 +50,7 @@ private[conversion] object ModuleConversion {
             written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, PipelineDiagnostic(noTextModule(language), None))) { replaced =>
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
                 availableDependencies = state.availableDependencies ++ converted.dependencies)
-              PipelineResult.of(moduleInfo, scala.util.Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
+              PipelineResult.of(moduleInfo, Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
                 _ => StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies))))
             }
           }
@@ -69,10 +71,13 @@ private[conversion] object ModuleConversion {
   val merging: SyncPipeline[(ProgrammingStateTextBased, ProgrammingLanguage), ConvertedState] =
     new SyncPipeline[(ProgrammingStateTextBased, ProgrammingLanguage), ConvertedState] {
       override val steps: Vector[PipelineStepInfo] = Pipelines.textLanguages.flatMap(StateConversion.rewritten(_).steps).distinct :+ mergeInfo
+
       override def apply(input: (ProgrammingStateTextBased, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, language) = input
+
         def failed(message: LanguageMap[HumanLanguage]) = PipelineResult.Failed(mergeInfo, PipelineDiagnostic(message,
           conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
+
         if !Pipelines.textLanguages.contains(language) then failed(noTextModule(language))
         else if state.modules.size == 1 && state.associatedLanguage == language then
           PipelineResult.Succeeded(ConvertibleReading.yielded(state, state.availableDependencies))

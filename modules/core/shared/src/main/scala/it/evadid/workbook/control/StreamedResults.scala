@@ -14,6 +14,7 @@ import java.time.Instant
   * replaced, are ignored.
   */
 final class StreamedResults[K, A](append: (A, A) => A) {
+
   import StreamedResults.Running
 
   private val state = State(Map.empty[K, Running[A]])
@@ -24,6 +25,7 @@ final class StreamedResults[K, A](append: (A, A) => A) {
   def observable: ObservableValue[Map[K, Running[A]]] = state.observable
 
   def running(key: K): Option[Running[A]] = state.now().get(key)
+
   def keys: Set[K] = state.now().keySet
 
   /** Starts a request for `key` with the result `initial`, replacing a running one; the returned request receives

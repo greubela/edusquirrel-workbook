@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, 
 
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingEvidence
 
-import it.evadid.workbook.sync.SyncConnection
+import it.evadid.workbook.sync.{SyncConnection, UpdateImportance}
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -21,7 +21,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement}
@@ -37,9 +37,13 @@ import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
+import it.evadid.llm.LlmConfiguration
 
 class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val task = LanguageMapContentId("test/task")
   private val criterion = LanguageMapContentId("test/criterion")
   private val secondCriterion = LanguageMapContentId("test/secondCriterion")
@@ -54,6 +58,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
         resolutions.update(_ :+ id)
         Future.successful(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
@@ -62,7 +67,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+
+      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         requests.update(_ :+ request)
         val reply = remaining.now().headOption.getOrElse(Left(IllegalStateException("Unexpected extra LLM request")))
         remaining.update(_.drop(1))
@@ -70,10 +76,14 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       }
     }
     val grader = TextInputLlmGrader(task, None, ContentForLlmInteraction(criterion, Map.empty))
+
     def context = TestExecutionContext(List(client), languageMapIdResolver = Some(resolver))
+
     def grade(answer: String = "Meine Antwort", forced: Boolean = true) =
       grader.gradeStateSafe(answer, forced, UpdateImportance.MAJOR, context)
+
     def firstPrompt: ujson.Value = ujson.read(requests.now().head.prompt)
+
     def lastPrompt: ujson.Value = ujson.read(requests.now().last.prompt)
   }
 
@@ -86,8 +96,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("session configuration and account are carried by grading, classification retries and scaffolding requests") {
     val f = new Fixture(List(Right("Please classify again"), Right("CORRECT"), Right("A helpful hint")))
-    val configuration = Some(it.evadid.llm.LlmConfiguration("https://own.example/chat", "own-model", Some("session-key")))
-    val account = Some(it.evadid.core.datastructures.user.User.createNewUser("Local Learner", "local@example.invalid"))
+    val configuration = Some(LlmConfiguration("https://own.example/chat", "own-model", Some("session-key")))
+    val account = Some(User.createNewUser("Local Learner", "local@example.invalid"))
     val context = TestExecutionContext(List(f.client), languageMapIdResolver = Some(f.resolver), llmConfiguration = configuration, user = account)
     f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, context).flatMap { result =>
       assertEquals(result.gradingStatus, GradingStatus.Correct)
@@ -228,7 +238,10 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val pending = Promise[LanguageMap[HumanLanguage]]()
     val started = Promise[Unit]()
     val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python))) {
-      override def resolveMap(id: LanguageMapContentId) = { started.trySuccess(()); pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global) }
+      override def resolveMap(id: LanguageMapContentId) = {
+        started.trySuccess(());
+        pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      }
     }
     val result = f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(List(f.client), languageMapIdResolver = Some(resolver)))
     started.future.flatMap { _ =>
@@ -295,8 +308,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     assertEquals(element.gradingElements.map(_.gradeData.instructionForLlm), List(criterion, secondCriterion))
     assertEquals(element.scaffoldingElement.get.scaffData.instructionForLlm, hint)
     assertEquals(read[WorkbookElement](write[WorkbookElement](element)), element)
-    assertEquals(it.evadid.workbook.serialization.WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
-    assertEquals(it.evadid.workbook.serialization.WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
+    assertEquals(WorkbookElementFactory.parseAll(List(element.toSerialized)).head, element)
+    assertEquals(WorkbookElementSerializable.fromStringConstructorLike(element.toStringConstructorLike), element.toSerialized)
     val empty = TextInputWithScaffoldingAndGrading("plain", task)
     assertEquals(empty.scaffoldingElement, None)
     assertEquals(empty.gradingElements, Nil)
@@ -316,7 +329,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val f = new Fixture(List(Right("First feedback.\nCORRECT"), Right("Second feedback.\nCORRECT")))
     val element = twoCriteriaEssay("pipeline")
     val answers = OfflineController.of(element)
-    answers.setStateFromUserInteraction(element, "answer", it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(element, "answer", UpdateImportance.MAJOR)
     answers.feedback(element).getOrCalculateGrading().flatMap { _ =>
       answers.connect(SyncConnection.offline.copy(execution = f.context))
       answers.feedback(element).getOrCalculateGrading(forceGrading = true)
@@ -363,17 +376,20 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val requests = State(Vector.empty[String])
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand) = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+
+      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         requests.update(_ :+ ujson.read(request.prompt)("feedbackLanguage").str)
         started.trySuccess(())
         reply.future
       }
     }
     val answers = OfflineController.of(element)
-    answers.setStateFromUserInteraction(element, "answer", it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(element, "answer", UpdateImportance.MAJOR)
     val automatic = answers.feedback(element).getOrCalculateGrading()
     answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(List(client), Some(f.resolver))))
+
     def grade() = answers.feedback(element).getOrCalculateGrading(forceGrading = true)
+
     val first = automatic.flatMap(_ => grade())
     started.future.flatMap { _ =>
       f.language.set(English)

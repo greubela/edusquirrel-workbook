@@ -7,7 +7,7 @@ import java.time.Instant
 
 import it.evadid.sql.BackendDatabase
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionProgress, SerializedException}
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile, NamedDataFileDescription}
 import it.evadid.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
@@ -15,6 +15,11 @@ import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
 import java.io.{ByteArrayOutputStream, PrintStream}
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition
+import it.evadid.workbook.sync.EventSyncStrategy
+import it.evadid.llm.LlmConfiguration
+import it.evadid.distribution.formats.ExecutionClientResponse
 
 class CommandPayloadCodecsSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -26,8 +31,11 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   private def fileAt(url: String, copyright: CopyrightInfo, bytes: Array[Byte]): FileDescription = new FileDescription {
     def copyrightInfo = copyright
+
     def asUrlString = url
+
     def loadData(): Future[LoadedFile] = Future.successful(LoadedFile(this, bytes))
+
     def getChildrenFile(name: String, childCopyright: CopyrightInfo): Option[FileDescription] = None
   }
 
@@ -78,10 +86,11 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val defaults = UserConfig.defaultSyncDestinations(isLocalAccount = false)
     assertEquals(defaults.size, 3)
     assertEquals(defaults.map(info => info.syncDestination -> info.strategy).toSet,
-      Set[(it.evadid.workbook.sync.destination.SyncDestinationDefinition, it.evadid.workbook.sync.EventSyncStrategy)](defaultBrowserHistory -> SYNC_EVERYTHING, defaultDatabase -> SYNC_SETTLED, defaultBlobDatabase -> SYNC_SETTLED))
+      Set[(SyncDestinationDefinition, EventSyncStrategy)](defaultBrowserHistory -> SYNC_EVERYTHING, defaultDatabase -> SYNC_SETTLED, defaultBlobDatabase -> SYNC_SETTLED))
     assertEquals(SyncInformation(LocalIndexedDbSyncDefinition(LocalRetention.KEEP_LAST)).strategy, SYNC_LAST)
     // Configurations saved before the strategy followed from the destination stay readable; the old fields are ignored.
-    assertEquals(upickle.default.read[SyncInformation]("""{"syncDestination": {"$type": "LocalIndexedDbSyncDefinition",
+    assertEquals(upickle.default.read[SyncInformation](
+      """{"syncDestination": {"$type": "LocalIndexedDbSyncDefinition",
       "dbName": "EvaDidInteractionDB", "storeName": "variableHistoryStore", "dbVersion": 1}, "syncStrategy": "SYNC_LAST"}"""),
       SyncInformation(defaultBrowserHistory))
     assertEquals(UserConfig.defaultSyncDestinations(isLocalAccount = true), Seq(SyncInformation(defaultBrowserHistory)))
@@ -104,9 +113,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {
     import it.evadid.sql.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
-    val request = SQLCommands.FetchHistoryInformationRequest(it.evadid.core.datastructures.storage.remote.HistoryRequest(
-      Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
-      it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
+    val request = SQLCommands.FetchHistoryInformationRequest(HistoryRequest(
+      Seq(HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
+      EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
     assert(!write(request).contains("herrgreubel"))
@@ -121,9 +130,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
     List[DatabaseConfiguration](supplied.withoutCredentials, supplied).foreach { config =>
       val destination = SyncDestinationBasedOnHistoryDatabase(config, DatabaseHistoryFormat.RelationalFormat, buffered = false)
       assertEquals(read[SyncDestinationBasedOnHistoryDatabase](write(destination)), destination)
-      val request = SQLCommands.FetchHistoryInformationRequest(it.evadid.core.datastructures.storage.remote.HistoryRequest(
-        Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(context.toSyncContext("answer")))), Map.empty),
-        it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING, config, DatabaseHistoryFormat.RelationalFormat)
+      val request = SQLCommands.FetchHistoryInformationRequest(HistoryRequest(
+        Seq(HistoryQuery.AllKnown(Set(context.toSyncContext("answer")))), Map.empty),
+        EventSyncStrategy.SYNC_EVERYTHING, config, DatabaseHistoryFormat.RelationalFormat)
       assertEquals(read[SQLCommands.FetchHistoryInformationRequest](write(request)), request)
       val command = ExecutionCommand(SQLCommands.fetchHistoryInformationCommand.name, writeJs(request))
       val safe = command.stripPrivacySensitiveInformation()
@@ -193,12 +202,14 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("feedback factory logs omit prompts and client credentials while execution keeps the exact request") {
     val request = LLMCommands.FeedbackLlmRequest("private learner source\r\n学校", "private system rules",
-      Some(it.evadid.llm.LlmConfiguration("https://fixture.invalid/chat", "model", Some("private-api-key"))))
+      Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("private-api-key"))))
     val logger = BasicLogger()
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
+
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+
+      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         assertEquals(input, request)
         Future.successful("accepted")
       }
@@ -241,8 +252,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
 
-
-
   test("feedback parse and permission errors do not echo their input") {
     val factory = LLMCommands.feedbackLlmCommandFactory
     val client = factory.toLocalExecutionClient((_, _) => Future.successful("unused"))
@@ -276,8 +285,10 @@ class CommandPayloadCodecsSpec extends FunSuite {
       writeJs(LLMCommands.FeedbackLlmRequest("private source", "private rules")))
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
+
       override def canExecuteCommand(command: ExecutionCommand): Boolean = true
-      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+
+      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         logger.logWarn("diagnostic marker")
         Future.successful(input.prompt)
       }
@@ -338,7 +349,10 @@ class CommandPayloadCodecsSpec extends FunSuite {
     assert(!json.contains("private/dir"))
     val restored = read[MailCommands.SendMailRequest](json)
     assertEquals(restored.copy(attachments = Nil), request.copy(attachments = Nil))
-    val attachment = { assertEquals(restored.attachments.size, 1); restored.attachments.head }
+    val attachment = {
+      assertEquals(restored.attachments.size, 1);
+      restored.attachments.head
+    }
     assert(attachment.isInstanceOf[NamedDataFileDescription])
     assertEquals(attachment.description.filenameWithExtension, "report.pdf")
     assertEquals(attachment.description.mediaType, None)
@@ -363,7 +377,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("mail requests reject nameless attachments and names with control characters, when built and when read") {
     def named(name: String) = NamedDataFileDescription(name, Array[Byte](1), CopyrightInfo.unknownCopyrightInfo, None)
+
     def request(names: String*) = MailCommands.SendMailRequest("a@example.org", "S", "B", names.toList.map(named))
+
     assertEquals(intercept[IllegalArgumentException](request("a.txt", "")).getMessage,
       "Invalid mail request: attachment 2 has no file name.")
     assertEquals(intercept[IllegalArgumentException](request("data:text/plain,Hi")).getMessage,
@@ -373,7 +389,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val valid = write(request("a.txt"))
     for ((replacement, expected) <- List("\"\"" -> "has no file name", "\"tab\\tname.txt\"" -> "contains control characters")) {
       val error = intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"a.txt\"", replacement)))
+
       def messages(e: Throwable): List[String] = Option(e).toList.flatMap(t => Option(t.getMessage).toList ++ messages(t.getCause))
+
       assert(messages(error).exists(_.contains(expected)), messages(error))
     }
   }
@@ -391,7 +409,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val request = MailCommands.SendMailRequest("student@example.org", "Subject", "Grüße", Nil)
     val command = ExecutionCommand(MailCommands.sendMailCommand.name, writeJs(request))
     client.executeResponse(BasicLogger(), command).map { transported =>
-      val restored = read[it.evadid.distribution.formats.ExecutionClientResponse](write(transported))
+      val restored = read[ExecutionClientResponse](write(transported))
       assertEquals(restored.result.toOption.get.getAs[MailCommands.SendMailResponse], response)
     }
   }

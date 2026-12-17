@@ -1,9 +1,9 @@
 package it.evadid.homepage.ultrichdemo.ml
 
 /**
- * MVP Mini-ML v1.1: deterministic routing layer with the same output API
- * that a future ML model will expose.
- */
+  * MVP Mini-ML v1.1: deterministic routing layer with the same output API
+  * that a future ML model will expose.
+  */
 object DecisionLayer {
 
   enum IssueType {
@@ -29,30 +29,31 @@ object DecisionLayer {
   final case class Evidence(key: String, value: String)
 
   final case class Decision(
-    primaryIssue: IssueType,
-    secondaryIssues: Seq[IssueType],
-    severity: Severity,
-    confidence: Double,
-    topCauses: Seq[String],
-    evidence: Seq[Evidence],
-    /**
-     * True when the ML router predicted "CORRECT" with sufficient confidence AND
-     * the heuristic fallback was only a soft catch-all (LOGIC_EDGE_CASE).
-     *
-     * Consumers (e.g. BlockFeedbackService) should use this to suppress LLM
-     * calls and other non-essential processing when the code is likely correct.
-     * It is never set by the heuristic router itself only by MlRouter.
-     */
-    mlCorrectSignal: Boolean = false
+      primaryIssue: IssueType,
+      secondaryIssues: Seq[IssueType],
+      severity: Severity,
+      confidence: Double,
+      topCauses: Seq[String],
+      evidence: Seq[Evidence],
+
+      /**
+        * True when the ML router predicted "CORRECT" with sufficient confidence AND
+        * the heuristic fallback was only a soft catch-all (LOGIC_EDGE_CASE).
+        *
+        * Consumers (e.g. BlockFeedbackService) should use this to suppress LLM
+        * calls and other non-essential processing when the code is likely correct.
+        * It is never set by the heuristic router itself only by MlRouter.
+        */
+      mlCorrectSignal: Boolean = false
   )
 
   private def mkDecision(
-    primaryIssue: IssueType,
-    confidence: Double,
-    topCauses: Seq[String],
-    severity: Severity = Severity.MEDIUM,
-    secondaryIssues: Seq[IssueType] = Nil,
-    evidence: Seq[Evidence] = Nil
+      primaryIssue: IssueType,
+      confidence: Double,
+      topCauses: Seq[String],
+      severity: Severity = Severity.MEDIUM,
+      secondaryIssues: Seq[IssueType] = Nil,
+      evidence: Seq[Evidence] = Nil
   ): Decision =
     Decision(
       primaryIssue = primaryIssue,
@@ -257,16 +258,16 @@ object DecisionLayer {
         MlRouter.routeOrFallback(signals, weak)
 
   def templateIdFor(issueType: IssueType): String = issueType match {
-    case IssueType.CORRECT         => "T_CORRECT"
-    case IssueType.COMPILE_ERROR   => "T_COMPILE_ERROR"
-    case IssueType.API_SIGNATURE   => "T_API_SIGNATURE"
-    case IssueType.PERFORMANCE     => "T_PERFORMANCE"
-    case IssueType.FORMAT_OUTPUT   => "T_FORMAT_OUTPUT"
-    case IssueType.IO_CONTRACT     => "T_IO_CONTRACT"
+    case IssueType.CORRECT => "T_CORRECT"
+    case IssueType.COMPILE_ERROR => "T_COMPILE_ERROR"
+    case IssueType.API_SIGNATURE => "T_API_SIGNATURE"
+    case IssueType.PERFORMANCE => "T_PERFORMANCE"
+    case IssueType.FORMAT_OUTPUT => "T_FORMAT_OUTPUT"
+    case IssueType.IO_CONTRACT => "T_IO_CONTRACT"
     case IssueType.INCOMPLETE_IMPLEMENTATION => "T_INCOMPLETE_IMPLEMENTATION"
     case IssueType.BOUNDARY_CONDITION => "T_BOUNDARY_CONDITION"
-    case IssueType.EXCEPTION_TYPE  => "T_EXCEPTION_TYPE"
-    case IssueType.NONDETERMINISM  => "T_NONDETERMINISM"
+    case IssueType.EXCEPTION_TYPE => "T_EXCEPTION_TYPE"
+    case IssueType.NONDETERMINISM => "T_NONDETERMINISM"
     case IssueType.LOGIC_EDGE_CASE => "T_LOGIC_EDGE_CASE"
   }
 }

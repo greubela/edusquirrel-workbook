@@ -88,6 +88,7 @@ object ProgramEntryPoint {
       case block: SnapScalaModel.Block => block.selector.contains("receiveGo")
       case _ => false
     }
+
     document.transform { node =>
       if node.element.tag != "scripts" then node
       else {

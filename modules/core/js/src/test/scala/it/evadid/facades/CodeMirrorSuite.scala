@@ -1,12 +1,15 @@
 package it.evadid.facades
 
+import com.raquo.airstream.state.Var
+import it.evadid.util.{JsDom, JsDomSuite}
 import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import scala.util.Try
 
 /** Suites exercising CodeMirror components against the vendored bundle the site loads, without the browser loader. */
-private[evadid] trait CodeMirrorSuite extends it.evadid.util.JsDomSuite {
+private[evadid] trait CodeMirrorSuite extends JsDomSuite {
   /** Publishes the libraries global (the bundle's exports, as the facade's loader does) for one test. */
   protected def withLibraries[A](body: js.Dynamic => Future[A]): Future[A] = CodeMirrorSuite.loaded().flatMap { libraries =>
     restoringGlobals("EduSquirrelCodeMirrorLibraries") {
@@ -34,13 +37,13 @@ private[evadid] trait CodeMirrorSuite extends it.evadid.util.JsDomSuite {
 
 private[evadid] object CodeMirrorSuite {
   private val require = js.Dynamic.global.selectDynamic("require")
-  private val cache = com.raquo.airstream.state.Var(Option.empty[js.Dynamic])
+  private val cache = Var(Option.empty[js.Dynamic])
 
   /** The vendored bundle's exports, loaded once: Node requires the ES module synchronously (the test runner cannot
     * evaluate dynamic imports).
     */
-  def loaded(): Future[js.Dynamic] = Future.fromTry(scala.util.Try(cache.now().getOrElse {
-    val module = require(it.evadid.util.JsDom.root + "/resources/programs/20261211CodeMirror/codemirror.mjs")
+  def loaded(): Future[js.Dynamic] = Future.fromTry(Try(cache.now().getOrElse {
+    val module = require(JsDom.root + "/resources/programs/20261211CodeMirror/codemirror.mjs")
     val libraries = js.Dynamic.literal()
     js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.selectDynamic(key)))
     cache.set(Some(libraries))
@@ -49,7 +52,9 @@ private[evadid] object CodeMirrorSuite {
 
   /** Undoes or redoes, as the bundle's history keymap binds the commands (it exports the keymap, not the commands). */
   def undo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-z")(view).asInstanceOf[Boolean]
+
   def redo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-y")(view).asInstanceOf[Boolean]
+
   private def historyCommand(libs: js.Dynamic, key: String): js.Dynamic =
     libs.historyKeymap.asInstanceOf[js.Array[js.Dynamic]].find(_.key.asInstanceOf[String] == key).get.run
 
@@ -59,7 +64,7 @@ private[evadid] object CodeMirrorSuite {
 
   /** Presses `key` in `view` as the browser does, through the editor's keydown handling: whether a binding ran. */
   def press(view: js.Dynamic, key: String, shift: Boolean = false): Boolean = {
-    val event = js.Dynamic.newInstance(it.evadid.util.JsDom.window.KeyboardEvent)("keydown",
+    val event = js.Dynamic.newInstance(JsDom.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = key, shiftKey = shift, bubbles = true, cancelable = true))
     view.contentDOM.dispatchEvent(event)
     event.defaultPrevented.asInstanceOf[Boolean]

@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
+import it.evadid.vm.naming.BeEntityName
 
 /** How [[ParsedProgramBuilder]] binds calls and member reads to definitions. The receiver decides: a name that is a
   * class (and no variable) is the class itself; any other receiver's static type picks a text's or collection's
@@ -30,27 +31,27 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     * ([[it.evadid.vm.conversion.views.MemberCompletion]]): the code being written there does not bind.
     */
   def memberAccess(receiver: NeutralExpression, name: String): ParseStep[BeExpression] = for {
-      instance <- receiver match {
-        case E.Name(owner) => ParseStep.inspect(context => Option.when(context.lookupVariable(owner).isEmpty)(context.lookupClass(owner)).flatten)
-          .flatMap(_.fold(expression(receiver))(owner => ParseStep.pure(BeClassReference(owner.name))))
-        case _ => expression(receiver)
-      }
-      access <- instance match {
-        // A member of a value without a shared form is part of it.
-        case unsupported: BeExpressionUnsupported => ParseStep.pure(unsupported.copy(originalSource = s"${unsupported.originalSource}.$name"))
-        case _ => memberOf(instance, receiver, name)
-      }
-    } yield access
+    instance <- receiver match {
+      case E.Name(owner) => ParseStep.inspect(context => Option.when(context.lookupVariable(owner).isEmpty)(context.lookupClass(owner)).flatten)
+        .flatMap(_.fold(expression(receiver))(owner => ParseStep.pure(BeClassReference(owner.name))))
+      case _ => expression(receiver)
+    }
+    access <- instance match {
+      // A member of a value without a shared form is part of it.
+      case unsupported: BeExpressionUnsupported => ParseStep.pure(unsupported.copy(originalSource = s"${unsupported.originalSource}.$name"))
+      case _ => memberOf(instance, receiver, name)
+    }
+  } yield access
 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
-      ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
-        val members = instance match {
-          case _: BeClassReference => owner.staticAttributes
-          case _ => owner.attributes
-        }
-        members.find(_.name.universalInterpretation() == it.evadid.vm.naming.BeEntityName.fromCodeString(name).universalInterpretation())
-          .map(member => BeMemberAccess(instance, member))
-      }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
+    ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
+      val members = instance match {
+        case _: BeClassReference => owner.staticAttributes
+        case _ => owner.attributes
+      }
+      members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
+        .map(member => BeMemberAccess(instance, member))
+    }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
 
   /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
   private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): ParseStep[BeExpression] =
@@ -79,7 +80,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     */
   private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int): Option[BeDefineFunction] = {
     val overloads = owner.methods.filter(_.universalName ==
-      it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
+      BeEntityName.fromCodeString(sourceName).universalInterpretation())
     overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
   }
 
@@ -89,7 +90,9 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     */
   def call(path: Seq[String], arguments: List[BeExpression]): ParseStep[BeExpression] = ParseStep.context.flatMap { context =>
     val name = path.mkString(".")
+
     def isVariable(source: String) = context.lookupVariable(source).nonEmpty
+
     context.lookupClass(name).filter(_ => !isVariable(name)) match {
       case Some(owner) => bind(name, BeCallTarget.Constructor(constructor(owner)), arguments)
       case None if path.size > 1 =>
@@ -103,8 +106,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
             case Some(method) => bind(name, BeCallTarget.StaticMethod(method), arguments)
           }
           case None if isSelf(path.head) ||
-              context.lookupVariable(path.head).exists(variable =>
-                variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || CallBinding.isCollection(variable.variableType)) =>
+            context.lookupVariable(path.head).exists(variable =>
+              variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || CallBinding.isCollection(variable.variableType)) =>
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[NeutralExpression](
               if isSelf(receiverPath.head) then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
@@ -199,10 +202,10 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
-    case List(value @ BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
+    case List(value@BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
       builtinStep(name, arguments)(coerced(value, BeDataType.Numeric))
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
-        name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
+      name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
       builtinStep(name, arguments)(ParseStep.update(_.withSources(_.applying(ParsedProgramBuilder.sameTypeConversion))).map(_ => value))
     case List(list, item) if name == "index_of" && language == Python =>
       builtin(name, arguments)(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)"))
@@ -211,10 +214,10 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     // Python counts a list's items with `len`, unless the program defines its own `len`.
     case List(collection) if ListIntrinsics.lengthFunction(language).contains(name) && CallBinding.isCollection(collection.staticInformationExpression.staticType) =>
       builtin(name, arguments)(collection.staticInformationExpression.staticType match {
-          case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, collection, Nil)
-          case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, collection, Nil)
-          case _ => ListFunctionality.call(BeIntrinsic.ListLength, collection, Nil)
-        })
+        case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, collection, Nil)
+        case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, collection, Nil)
+        case _ => ListFunctionality.call(BeIntrinsic.ListLength, collection, Nil)
+      })
     case _ => functionCall(name, arguments)
   }
 

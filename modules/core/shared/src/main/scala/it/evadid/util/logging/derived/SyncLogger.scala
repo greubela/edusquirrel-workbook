@@ -35,5 +35,5 @@ case class SyncLogger(underlyingLogger: Logger, namedSyncDest: Option[String] = 
   def logException(ignoredBecause: String, err: Throwable, isOutgoingOption: Option[Boolean], level: LoggingLevel = WARN): Unit = {
     log(exceptionToString(Some(ignoredBecause), err), level, isOutgoingOption)
   }
-  
+
 }

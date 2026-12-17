@@ -2,21 +2,22 @@ package it.evadid.workbook.abstractions
 
 import it.evadid.core.datastructures.user.User
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait FeedbackEntity derives ReadWriter {
 }
 
 object FeedbackEntity {
-  @upickle.implicits.key("HumanEntity")
+  @key("HumanEntity")
   case class HumanEntity(user: User) extends FeedbackEntity derives upickle.default.ReadWriter
 
-  @upickle.implicits.key("LlmEntity")
+  @key("LlmEntity")
   case object LlmEntity extends FeedbackEntity
 
-  @upickle.implicits.key("TestEntity")
+  @key("TestEntity")
   case object TestEntity extends FeedbackEntity
 
-  @upickle.implicits.key("SystemEntity")
+  @key("SystemEntity")
   case object SystemEntity extends FeedbackEntity
 
 }

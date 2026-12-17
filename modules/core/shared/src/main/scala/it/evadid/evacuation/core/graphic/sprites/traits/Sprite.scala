@@ -2,6 +2,8 @@ package it.evadid.evacuation.core.graphic.sprites.traits
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.evacuation.core.graphic.spritemap.FrameData
+import scala.reflect.ClassTag
+import upickle.default.ReadWriter
 
 trait Sprite {
 
@@ -14,10 +16,12 @@ trait Sprite {
 
 
 object Sprite {
+
   import it.evadid.evacuation.core.graphic.sprites.*
+
   private case class StoredSprite(kind: String, payload: ujson.Value) derives upickle.default.ReadWriter
 
-  given upickle.default.ReadWriter[Sprite] = upickle.default.readwriter[StoredSprite].bimap(
+  given ReadWriter[Sprite] = upickle.default.readwriter[StoredSprite].bimap(
     sprite => sprite match {
       case value: BasicSprite => StoredSprite("BasicSprite", upickle.default.writeJs(value))
       case value: BasicFloorSprite => StoredSprite("BasicFloorSprite", upickle.default.writeJs(value))
@@ -38,8 +42,8 @@ object Sprite {
       case other => throw new IllegalArgumentException(s"Unknown sprite: $other")
     })
 
-  private[traits] def subtypeCodec[T <: Sprite: scala.reflect.ClassTag]: upickle.default.ReadWriter[T] =
+  private[traits] def subtypeCodec[T <: Sprite : ClassTag]: ReadWriter[T] =
     upickle.default.readwriter[Sprite].bimap(value => value, value =>
-      summon[scala.reflect.ClassTag[T]].unapply(value)
+      summon[ClassTag[T]].unapply(value)
         .getOrElse(throw new IllegalArgumentException("Unexpected sprite type")))
 }

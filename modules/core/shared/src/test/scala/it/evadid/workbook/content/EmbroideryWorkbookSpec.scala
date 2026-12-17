@@ -7,7 +7,9 @@ import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
@@ -15,6 +17,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class EmbroideryWorkbookSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private lazy val workbook = CreateEmbroideryWorkbook().createWorkbook
   private lazy val introduction = workbook.sections(1).groupElements.collectFirst {
     case container: ExerciseContainer => container
@@ -83,10 +86,12 @@ class EmbroideryWorkbookSpec extends FunSuite {
     assertEquals(choice.options.size, 4)
     assertEquals(choice.config.allowMultipleSelected, Some(true))
     val grader = choice.gradingElements.head
+
     def grade(indices: Seq[Int]) = {
       val state = indices.foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, true))
       grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map(_.gradingStatus)
     }
+
     for {
       correct <- grade(Seq(0, 1, 3))
       partial <- grade(Seq(0, 1))
@@ -98,9 +103,10 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
   private lazy val towerMatchings = workbook.allChildrenFullSubtree.collect {
-    case matching: it.evadid.workbook.interactions.matching.MatchingInteraction
-        if matching.elementId.startsWith("embroidery-tower-") => matching
+    case matching: MatchingInteraction
+      if matching.elementId.startsWith("embroidery-tower-") => matching
   }
+
   private def towerPrograms = {
     import it.evadid.core.datastructures.language.WorkbookContent
     // Spacing shows programs 0, 1, 4 and rotation 2, 3, 5 of the original six; restore that order.
@@ -113,11 +119,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     import it.evadid.vm.code.controlStructures.BeRepeatNr
     assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
     assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))
+
     def labelKey(content: WorkbookContent): String = content match {
       case WorkbookContent.ProgramContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
       case WorkbookContent.DrawingContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
       case other => fail(s"$other is no named program or drawing")
     }
+
     assertEquals(towerMatchings.map(_.left.map(labelKey)),
       Seq.fill(2)(Seq("towerprogram1", "towerprogram2", "towerprogram3")))
     assertEquals(towerMatchings.map(_.right.map(labelKey)),
@@ -148,7 +156,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
 
   test("tower geometry retains five squares, the fan's common origin, gaps and the parallel 99-degree offset") {
     val graphics = towerPrograms.map { state =>
-      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
+      TurtleGraphic(
         state.toBeExpression.turtleCommandExecutionInfo.completedCommands)
     }
     graphics.foreach(graphic => assertEquals(graphic.renderLines.size, 20, "pen-up travel must not draw connectors"))
@@ -217,7 +225,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     assert(containers(4).containerContent.contains(task), "the flower immediately follows the rotation matching")
     assertEquals(containers.last, containers(4), "the flower closes the section")
     val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
-    val start = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
+    val start = TurtleGraphic(
       task.defaultValue.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines
     assertEquals(start.size, 4, "the start program draws one square standing on a corner")
     start.zip(Seq(45.0, 135.0, 225.0, 315.0)).foreach { (line, degrees) =>
@@ -261,8 +269,10 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }.get
 
   private val squareBlock = "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+
   private def polygon(lengthType: String) = s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n" +
     "        forward(length)\n        left(360 / corners)\n"
+
   private def jump(distance: Int, indent: String) = s"${indent}penup()\n${indent}forward($distance)\n${indent}pendown()\n"
 
   /** A solution for each task of the functions and variables sections, as a student could write it. */
@@ -299,6 +309,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     def tasks(section: Int) = workbook.sections(section).groupElements.collect { case container: ExerciseContainer =>
       container.containerContent.collect { case task: ProgrammingExercise => task.elementId }
     }.flatten
+
     assertEquals(tasks(2) ++ tasks(3), sectionSolutions.map(_._1))
   }
 
@@ -306,7 +317,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
       val exercise = task(id)
       val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
-      assert(it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(source.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.nonEmpty)
+      assert(TurtleGraphic(source.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.nonEmpty)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
           Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,

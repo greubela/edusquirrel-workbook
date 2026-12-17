@@ -16,7 +16,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
   */
 final case class FindLineProgrammingExercise(override val elementId: String, program: ProgrammingState, lineIndex: Int,
     languages: Seq[ProgrammingLanguage] = FindLineProgrammingExercise.supportedLanguages)
-    extends WorkbookInteractionElement[FindLineInteractionFormat.type] {
+  extends WorkbookInteractionElement[FindLineInteractionFormat.type] {
   require(languages.nonEmpty && languages.forall(FindLineProgrammingExercise.supportedLanguages.contains),
     "Statements are chosen in Snap, Python or Java")
   require(lineIndex >= 0, "The highlighted line is one the program draws")

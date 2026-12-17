@@ -63,6 +63,7 @@ private[conversion] object JavaLocals {
     case Declared(local: Local, before: Scope)
     case Within(span: SourceSpan, scope: Scope)
   }
+
   private type Notes = Vector[Note]
 
   /** The locals Java does not allow ([[it.evadid.vm.conversion.ProgrammingStateConverter.redeclaredLocals]]): each

@@ -18,8 +18,8 @@ object ByteFixedLengthShortIO extends ByteIO[Short] {
   def main(args: Array[String]): Unit = {
 
     1.to(Short.MaxValue).foreach(nr => {
-      val ret =  decode(encode(nr.toShort))
-      if(ret != nr) println("error: " + nr)
+      val ret = decode(encode(nr.toShort))
+      if (ret != nr) println("error: " + nr)
     })
 
     println("finished!")

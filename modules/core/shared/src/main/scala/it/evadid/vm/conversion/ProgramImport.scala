@@ -53,17 +53,19 @@ object ProgramImport {
     *    a shared form) do not count;
     *  - ties (blank text, or text neither grammar reads better) go to `preferred` (the answer's language) if it is Java
     *    or Python, then to Java.
-    * Every text parses in the tolerant grammars, so whether parsing fails decides nothing on its own.
+    *    Every text parses in the tolerant grammars, so whether parsing fails decides nothing on its own.
     */
   def detect(text: String, preferred: ProgrammingLanguage): ProgrammingLanguage = {
     def snap = text.trim.startsWith("<") && ProgrammingStateConverter.readState(text, SnapLanguage).toOption.exists {
       case project: ProgrammingStateSnapStructured => project.model.project.nonEmpty
       case _ => false
     }
+
     def unparsable(language: ProgrammingLanguage): Int = ProgrammingStateConverter.readState(text, language).toOption match {
       case Some(state: ProgrammingStateTextBased) => state.moduleTexts.map(ProgrammingStateConverter.source(_, language).unreadable.size).sum
       case _ => Int.MaxValue
     }
+
     if snap then SnapLanguage
     else (preferred +: Vector(Java, Python)).distinct.filter(Set(Java, Python)).minBy(unparsable)
   }

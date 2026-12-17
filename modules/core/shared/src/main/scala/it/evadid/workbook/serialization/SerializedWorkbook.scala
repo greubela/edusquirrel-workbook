@@ -1,6 +1,7 @@
 package it.evadid.workbook.serialization
 
 import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.structure.WorkbookSection
 import upickle.default.*
 
 /** A root reference plus the serialized definitions needed to reconstruct its workbook graph. */
@@ -21,7 +22,7 @@ object SerializedWorkbook {
         collect(remaining, known)
       case None =>
         val prerequisites = element match {
-          case section: it.evadid.workbook.elements.structure.WorkbookSection =>
+          case section: WorkbookSection =>
             section.metadata.sectionsRequiredBefore ++ section.metadata.sectionsRecommendedBefore
           case _ => Nil
         }

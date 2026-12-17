@@ -1,9 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import com.raquo.airstream.ownership.ManualOwner
@@ -13,6 +13,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.layer.StructurePath
 import org.scalajs.dom
+import it.evadid.vm.analysis.ProgramAnalysis
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
   private val labels = UmlStructureSelector.OriginLabels(id => Val(Map("classdiagram-libraryclass" -> "library", "classdiagram-libraryclasshint" -> "view only",
@@ -59,8 +60,8 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
 
   test("the generated Turtle library is a read-only box, and so is an edited copy, which is that library") {
     // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" +
-      it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
+    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" +
+      KnownDependencies.turtle.definition(AppLanguage.Java).get
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateTextBased.fromRaw(source, Java))
     val selection = Var(Option.empty[UmlEntityKey])
@@ -72,7 +73,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val unmount = mount(selector.getDomElement())
     try {
       def boxes = (0 until dom.document.querySelectorAll(".uml-class").length).map(dom.document.querySelectorAll(".uml-class")(_))
+
       def turtle = boxes.find(_.querySelector(".uml-class__header").textContent.contains("Turtle")).getOrElse(fail("No Turtle box"))
+
       assertEquals(boxes.size, 2)
       assert(turtle.classList.contains("uml-class--library"))
       assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«library»")
@@ -92,7 +95,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("library boxes and the analysis's unknown boxes are told apart; the unknown ones stay while pending") {
     val program = ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }",
       Java, Set(KnownDependencies.system))
-    val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
+    val analysis = ProgramAnalysis.of(program)
     val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.libraryUmlDiagram(AppLanguage.Java, program.availableDependencies))
     val unknown = Var(UmlStructureSelector.Unknown(ProgrammingStateConverter.unknownUmlDiagram(analysis.unknownDependency.get), pending = false))
     val selection = Var(Option.empty[UmlEntityKey])
@@ -100,8 +103,11 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       unknown = unknown.signal).getDomElement())
     try {
       def library(name: String) = dom.document.querySelector(s".uml-class--library[data-uml-class='$name']")
+
       def unknownBox(name: String) = dom.document.querySelector(s".uml-unknown-classes > .uml-class--unknown[data-uml-class='$name']")
+
       def implied(box: dom.Element) = (0 until box.querySelectorAll(".uml-entry--implied").length).map(box.querySelectorAll(".uml-entry--implied")(_).textContent)
+
       assert(library("System").textContent.contains("+out: PrintStream"))
       assertEquals(implied(library("System")), Seq.empty[String])
       // The program's `out2` is implied by its use but defined nowhere: an unknown `System` box next to the library's.
@@ -128,7 +134,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     try {
       def entries = (0 until dom.document.querySelectorAll(".uml-entry").length)
         .map(index => dom.document.querySelectorAll(".uml-entry")(index).asInstanceOf[dom.HTMLButtonElement])
+
       def click(label: String): Unit = entries.find(_.textContent == label).getOrElse(fail(s"No entry '$label'")).click()
+
       def pressed = entries.filter(_.getAttribute("aria-pressed") == "true").map(_.textContent)
 
       assertEquals(dom.document.querySelectorAll(".uml-class").length, 2)
@@ -164,6 +172,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       labels = labels, mainFlags = Some(UmlStructureSelector.MainFlags(mains.signal, Observer(path => runs.update(_ :+ path))))).getDomElement())
     try {
       def rows = (0 until dom.document.querySelectorAll(".uml-class__member--main").length).map(dom.document.querySelectorAll(".uml-class__member--main")(_))
+
       def flag(owner: String) = dom.document.querySelector(s".uml-class[data-uml-class='$owner'] .uml-entry__run").asInstanceOf[dom.HTMLButtonElement]
       // The static main(String[]) of each class; an instance main is none.
       assertEquals(rows.map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
@@ -196,7 +205,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val unmount = mount(selector.getDomElement())
     try {
       def box(name: String) = dom.document.querySelector(s".uml-class[data-uml-class='$name']")
+
       def toggle = box("Coach").querySelector(".uml-class__toggle").asInstanceOf[dom.HTMLButtonElement]
+
       assertEquals(toggle.getAttribute("aria-expanded"), "true")
       toggle.click()
       assert(box("Coach").classList.contains("uml-class--collapsed"))

@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.project.SourceKind
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -17,7 +18,7 @@ enum StructureType derives ReadWriter {
   * with overloads (Java) also names its parameters' types as written (without whitespace), so overloads differ.
   */
 final case class StructureDefinition(typeToDefine: StructureType, identifierGiven: String, parameterTypes: Option[Vector[String]] = None)
-    derives ReadWriter {
+  derives ReadWriter {
   /** The identifier, and a function's parameter types where they tell overloads apart: `draw(int)`. */
   def label: String = identifierGiven + parameterTypes.fold("")(_.mkString("(", ", ", ")"))
 
@@ -66,13 +67,16 @@ object StructurePath {
       holdsModuleCode: Boolean = false): Vector[Defined] = {
     val inModuleCode = holdsModuleCode || language == AppLanguage.Python
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
+
     def function(value: FunctionDeclaration): Vector[Node] =
       Node(functionDefinition(value, language), value.span, container = true) +: value.nestedFunctions.flatMap(function)
+
     def member(value: MemberDeclaration): Vector[Node] = value match {
       case value: FunctionDeclaration => function(value)
       case value: AttributeDeclaration => Vector(Node(StructureDefinition(StructureType.Variable, value.name), value.span, container = false))
       case _: OtherMemberDeclaration => Vector.empty
     }
+
     val nodes = declarations.classes.map(owner => Node(StructureDefinition(StructureType.Class, owner.name), owner.span, container = true)) ++
       (declarations.classes.flatMap(_.members) ++ declarations.functions ++ declarations.attributes).flatMap(member)
     nodes.map { node =>
@@ -100,7 +104,7 @@ object StructurePath {
   /** The path of the innermost of `definitions` (of one module of `kind`) holding `offset`; outside all of them, the
     * [[moduleCode]] of a module holding one or else the [[program]].
     */
-  def at(definitions: Vector[Defined], kind: it.evadid.vm.conversion.project.SourceKind, offset: Int): StructurePath =
+  def at(definitions: Vector[Defined], kind: SourceKind, offset: Int): StructurePath =
     definitions.filter(_.span.contains(offset)).maxByOption(defined => (defined.path.definitions.size, -(defined.span.end - defined.span.start)))
       .map(_.path).getOrElse(if kind.holdsModuleCode then moduleCode else program)
 }

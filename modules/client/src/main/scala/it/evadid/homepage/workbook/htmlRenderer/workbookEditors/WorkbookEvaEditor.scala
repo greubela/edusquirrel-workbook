@@ -13,6 +13,7 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.homepage.webElements.editor.code.EditorMode
 
 /** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
   * exercise's id, which names project downloads, and the user's structure editor configuration.
@@ -27,7 +28,7 @@ object WorkbookEvaEditor {
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal),
       fullInfo.signals.currentLanguage,
-      it.evadid.homepage.webElements.editor.code.EditorMode.InExercise(exercise),
+      EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(EvaEditorEnvironment.AnswerHistory(
         programs.substituteCo[[S] =>> Signal[AnswerNavigation[S]]](fullInfo.interactions.navigationSignal(exercise)),
@@ -40,7 +41,7 @@ object WorkbookEvaEditor {
       structureEditorConfig = fullInfo.homepage.structureEditorConfig)
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
-      (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
+                                   (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(fullInfo.homepage.programmingLanguage))
 
   /** The exercise text shown in the editor's side panel. */

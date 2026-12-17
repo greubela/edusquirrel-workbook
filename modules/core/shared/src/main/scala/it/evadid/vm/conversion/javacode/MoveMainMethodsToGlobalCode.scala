@@ -60,6 +60,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
       case other => Vector(other)
     }))
     val global = entries.map(owner => JavaCompilationUnit(owner.origin.replacedBy(MoveMainMethodsToGlobalCode.info.id), move(owner)))
+
     // `Main.count` and `Main.helper()` name global code now, except a field whose name the method declares itself: that
     // reference stays qualified, and has no shared form.
     def unqualified(hidden: Set[String]): PartialFunction[JavaExpression[P], JavaExpression[P]] = {
@@ -67,12 +68,15 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
       case JavaMethodCall(origin, Some(JavaName(_, owner)), name, arguments, callee, typeArguments) if names(owner) =>
         JavaMethodCall(origin.replacedBy(MoveMainMethodsToGlobalCode.info.id), None, name, arguments, callee, typeArguments)
     }
+
     def member(statement: JavaStatement[P]): JavaStatement[P] = statement match {
       case owner: JavaClassDef[P] => owner.copy(body = owner.body.copy(statements = owner.members.map(member)))
       case method: JavaMethodDef[P] => method.copy(body = method.body.map(JavaAstRewrite.expressions[P, JavaBlock[P]](_)(unqualified(MoveMainMethodsToGlobalCode.declaredIn(method)))))
       case other => JavaAstRewrite.expressions[P, JavaStatement[P]](other)(unqualified(Set.empty))
     }
+
     def rewritten(unit: JavaCompilationUnit[P]): JavaCompilationUnit[P] = unit.copy(statements = unit.statements.map(member))
+
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 

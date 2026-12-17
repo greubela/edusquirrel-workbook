@@ -16,6 +16,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** Java's and Python's class and function editors share one update logic: local edits are spliced into the
   * structure editor's state as drafts.
@@ -23,14 +24,18 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 class FragmentCodeEditorSpec extends EditorDomSuite {
   /** The ranges of these tests are in Java answers. */
   private given FragmentSource = FragmentSource.java
+
   private val logger = Logger.withNameAndPrefixes(Some("fragment-editor-test"), PrintToStdLogger.printNothing)
   private val helperClass = "class Helper {\n  void other() {}\n}"
   private val mainClass = "class Main {\n  static void helper() {}\n  static void main(String[] args) { forward(10); }\n}"
   private val helper = BeEntityName.fromCodeString("Helper")
   private val main = BeEntityName.fromCodeString("Main")
-  private def shownOf(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
+
+  private def shownOf(text: String, language: AppLanguage.ProgrammingLanguage) =
     CodeComponentEditorState.of(ProgrammingStateTextBased.fromRaw(text, language))
+
   private def state() = Var(shownOf(helperClass + "\n\n" + mainClass, Java))
+
   private def classes(state: Var[CodeComponentEditorState]) = state.now().definedClasses
 
   private def withMounted[E <: FragmentCodeEditor[?]](editor: E)(body: E => Future[Unit]): Future[Unit] = {
@@ -95,6 +100,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         else assertEquals(classes(answer)(main), mainClass.replace("forward(10)", "forward(55)"))
       }
     }
+
     closing(false).flatMap(_ => closing(true))
   }
 
@@ -133,7 +139,11 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
 
   test("any code typed around a Java method widens the draft to its class; code outside a class to the whole program") {
     import FragmentCodeEditor.Scope
-    def widened(draft: String => String) = { val answer = state(); widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft) }
+    def widened(draft: String => String) = {
+      val answer = state();
+      widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft)
+    }
+
     val methods = state()
     // The editor shows the method without its class indentation and stores what is typed with it.
     widenedBy(JavaFunctionEditor(logger, methods, Val("loading")), mainFunction(methods), _ + "\nstatic void extra() { forward(42); }")
@@ -216,7 +226,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     /** A program `text` in `language`, its owner `owner`'s fragment `fragment`, and a draft of it replacing `before` by
       * `after`, which marks `marked`.
       */
-    final case class Sample(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
+    final case class Sample(text: String, language: AppLanguage.ProgrammingLanguage,
         owner: BeEntityName, fragment: String, before: String, after: String, marked: String)
     val method = "static void main(String[] args) { forward(10); }"
     val python = "import turtle\n\nclass Box:\n    size = 1\n\ndef main():\n    forward(Box.size)\n\nmain()\n"
@@ -224,11 +234,15 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       Sample(python, Python, PythonMethodEditing.module, "def main():\n    forward(Box.size)", "Box.size", "Box.size + 1", " + 1")
     samples.foreach { sample =>
       given sources: FragmentSource = if sample.language == Java then FragmentSource.java else FragmentSource.python
+
       val state = shownOf(sample.text, sample.language)
       val stored = sources.source(state, sample.owner).getOrElse(fail(s"no owner ${sample.owner}"))
       val range = FragmentRange(sample.owner, stored.indexOf(sample.fragment), stored.indexOf(sample.fragment) + sample.fragment.length)
+
       def lineOf(text: String, offset: Int) = text.substring(0, offset).count(_ == '\n') + 1
+
       def columnOf(text: String, offset: Int) = offset - (text.lastIndexOf('\n', offset - 1) + 1)
+
       val line = lineOf(sample.text, sample.text.indexOf(sample.fragment))
       assertEquals(range.firstLineNumber(state), line, sample.text)
       assertEquals(FragmentRange(sample.owner, 0, stored.length).firstLineNumber(state), lineOf(sample.text, sample.text.indexOf(stored.take(12))),
@@ -257,6 +271,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
 
   private val boxClass = "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n"
   private val box = BeEntityName.fromCodeString("Box")
+
   private def python() = Var(shownOf(boxClass + "\nb = Box()\n", Python))
 
   test("a Python method is edited without its class indentation and stored indented") {
@@ -299,7 +314,9 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   test("any code typed around a Python method widens the draft to its class; code outside a class to the whole program") {
     import FragmentCodeEditor.Scope
     val f = PythonFunctionEditor.Function(box, "f", 0)
+
     def widened(draft: String => String) = widenedBy(PythonFunctionEditor(logger, python(), Val("loading")), f, draft)
+
     val methods = python()
     widenedBy(PythonFunctionEditor(logger, methods, Val("loading")), f, _ + "\n\ndef h(self):\n    return 4").flatMap { scope =>
       assertEquals(scope, Some(Scope.Owner))

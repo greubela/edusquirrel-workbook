@@ -26,21 +26,26 @@ import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import it.evadid.workbook.history.events.ScaffoldingStartedEvent
+import java.util.UUID
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 
 class FeedbackControlSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val context = TestExecutionContext()
-  private val time = java.time.LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC)
 
   private class CountingGrader(status: GradingStatus = GradingStatus.Correct, failFirst: Boolean = false,
       synchronous: Boolean = false, gate: Option[Promise[Unit]] = None, retryGate: Option[Promise[Unit]] = None,
       behavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ALWAYS) extends WorkbookInteractionGrader[String, MessengerModel] {
-    override val key = java.util.UUID.randomUUID().toString
+    override val key = UUID.randomUUID().toString
     override val persistedType = "CountingTestGrader"
     val calls = State(0)
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
       calls.update(_ + 1)
       val first = calls.now() == 1
@@ -53,9 +58,10 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   private class CountingScaffolder(reply: String => Future[ScaffoldingResult[String, MessengerModel]])
-      extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
+    extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
     val calls = State(0)
     override val scaffoldingEntity = FeedbackEntity.TestEntity
+
     override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], context: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
       calls.update(_ + 1)
       reply(state)
@@ -76,6 +82,7 @@ class FeedbackControlSpec extends FunSuite {
   /** An exercise with its answers in an offline controller of its own that executes feedback with `context`. */
   private final case class Exercise(interaction: WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type]) {
     val controller: InteractionController = OfflineController.of(context, interaction)
+
     def control: FeedbackControl[TextInputWithLlmGradingAndScaffoldingFormat.type] = controller.feedback(interaction)
   }
 
@@ -113,8 +120,10 @@ class FeedbackControlSpec extends FunSuite {
     val onMinor = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
     val manual = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(onEveryChange, onMinor, manual))
+
     def statuses(graded: GradedState[String, MessengerModel]) =
       List(onEveryChange, onMinor, manual).map(grader => graded.graderResultMap(grader).gradingStatus.isCorrect)
+
     value.controller.setStateFromUserInteraction(value.interaction, "half-typed", UpdateImportance.TEMPORARY)
     value.control.getOrCalculateGrading().flatMap { temporary =>
       assertEquals(statuses(temporary), List(true, false, false))
@@ -368,9 +377,11 @@ class FeedbackControlSpec extends FunSuite {
   test("received scaffolding lifecycle events expose pending and completed states without executing feedback") {
     type F = TextInputWithLlmGradingAndScaffoldingFormat.type
     val value = variable(Nil)
-    val timestamp = java.time.LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+    val timestamp = LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(ZoneOffset.UTC)
     val entity = FeedbackEntity.LlmEntity
-    def started(at: java.time.Instant) = ScaffoldingResult[String, MessengerModel]("answer", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), entity, None, at)
+
+    def started(at: Instant) = ScaffoldingResult[String, MessengerModel]("answer", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), entity, None, at)
+
     value.controller.updateHistory(value.interaction)(_.addScaffolding(started(timestamp)))
     assertEquals(value.control.getCurrentStateOfScaffolding("answer").map(_.scaffoldingStatus), Some(ScaffoldingStatus.ScaffoldingRequestedButNotFinished()))
     val completed = ScaffoldingResult[String, MessengerModel]("answer", ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap("Hint")), entity, None, timestamp)
@@ -396,7 +407,7 @@ class FeedbackControlSpec extends FunSuite {
     gate.success(())
     pending.flatMap { _ =>
       assert(value.controller.currentHistory(value.interaction).scaffoldingEvents.isEmpty)
-      assert(retired.historyOf(value.interaction).scaffoldingEvents.forall(_.isInstanceOf[it.evadid.workbook.history.events.ScaffoldingStartedEvent[?]]), "dropped, not recorded late")
+      assert(retired.historyOf(value.interaction).scaffoldingEvents.forall(_.isInstanceOf[ScaffoldingStartedEvent[?]]), "dropped, not recorded late")
       assertEquals(value.control.getCurrentStateOfScaffolding("answer"), None)
       value.control.getOrCalculateScaffolding()
     }.map(_ => assertEquals(scaffolder.calls.now(), 2))

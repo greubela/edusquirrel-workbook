@@ -2,23 +2,25 @@ package it.evadid.homepage.ultrichdemo.ai
 
 import it.evadid.homepage.ultrichdemo.ml.DecisionLayer
 import it.evadid.vm.analysis.PythonSourceFacts
+import java.util.regex.Pattern
+import scala.collection.mutable.{ArrayBuffer, ListBuffer}
 
 /**
- * Post-processing / validation for LLM output.
- * Ensures the text is short, test-related, and helps without giving a solution.
- */
+  * Post-processing / validation for LLM output.
+  * Ensures the text is short, test-related, and helps without giving a solution.
+  */
 object QualityGate {
 
   final case class GateResult(
-    passed: Boolean,
-    reasons: Seq[String],
-    finalText: String
+      passed: Boolean,
+      reasons: Seq[String],
+      finalText: String
   )
 
   /**
-   * Maximum number of times the LLM is asked to rewrite its own response when
-   * QualityGate finds violations. Each retry uses a targeted correction prompt.
-   */
+    * Maximum number of times the LLM is asked to rewrite its own response when
+    * QualityGate finds violations. Each retry uses a targeted correction prompt.
+    */
   val maxRewriteAttempts: Int = 3
 
   private val StepLine = """^(?:\d+[.)]|[-*•])\s+(.+)$""".r
@@ -27,36 +29,36 @@ object QualityGate {
     StepLine.findFirstMatchIn(line.trim).map(_.group(1))
 
   /**
-   * If true (default), the last attempt's best-effort-repaired text is passed through
-   * to the student even when QualityGate still finds violations after all retries.
-   *
-   * This is strongly preferred over the deterministic fallback because an imperfect
-   * LLM hint is almost always more contextually helpful than a generic template.
-   *
-   * Set to false only for strict enforcement where you accept the deterministic fallback.
-   */
+    * If true (default), the last attempt's best-effort-repaired text is passed through
+    * to the student even when QualityGate still finds violations after all retries.
+    *
+    * This is strongly preferred over the deterministic fallback because an imperfect
+    * LLM hint is almost always more contextually helpful than a generic template.
+    *
+    * Set to false only for strict enforcement where you accept the deterministic fallback.
+    */
   val allowImperfectPassthrough: Boolean = true
 
   /**
-   * Builds a precise correction prompt to send back to the LLM after a QualityGate
-   * rejection.  The prompt:
-   *   - Numbers each violated rule and explains exactly what was wrong and how to fix it
-   *   - Includes the rejected response so the LLM can pinpoint the problems
-   *   - Repeats the full original prompt so the LLM retains all exercise/student context
-   *   - Gives an unambiguous rewrite instruction
-   *
-   * @param reasons        The reason codes returned by QualityGate.validate()
-   * @param originalPrompt The complete original prompt that produced the bad response
-   * @param rejectedResponse The raw LLM text that was rejected
-   * @param constraints    The active OutputConstraints (used for step limits in messages)
-   * @param attemptNr      1-based index of this rewrite attempt (used for framing only)
-   */
+    * Builds a precise correction prompt to send back to the LLM after a QualityGate
+    * rejection.  The prompt:
+    *   - Numbers each violated rule and explains exactly what was wrong and how to fix it
+    *   - Includes the rejected response so the LLM can pinpoint the problems
+    *   - Repeats the full original prompt so the LLM retains all exercise/student context
+    *   - Gives an unambiguous rewrite instruction
+    *
+    * @param reasons          The reason codes returned by QualityGate.validate()
+    * @param originalPrompt   The complete original prompt that produced the bad response
+    * @param rejectedResponse The raw LLM text that was rejected
+    * @param constraints      The active OutputConstraints (used for step limits in messages)
+    * @param attemptNr        1-based index of this rewrite attempt (used for framing only)
+    */
   def buildCorrectionPrompt(
-    reasons: Seq[String],
-    originalPrompt: String,
-    rejectedResponse: String,
-    constraints: PromptTemplates.OutputConstraints,
-    attemptNr: Int
+      reasons: Seq[String],
+      originalPrompt: String,
+      rejectedResponse: String,
+      constraints: PromptTemplates.OutputConstraints,
+      attemptNr: Int
   ): String = {
 
     def humanReadable(reason: String): String = reason match {
@@ -65,49 +67,49 @@ object QualityGate {
 
       case "missing_test_name" =>
         "You did not mention the failing test name anywhere in your response. " +
-        "The test name must appear verbatim so the student knows which case is broken."
+          "The test name must appear verbatim so the student knows which case is broken."
 
       case "contains_code_block" =>
         "You included a fenced code block (``` … ```). REMOVE it entirely. " +
-        "NEVER show runnable Python — not even a partial snippet. " +
-        "Describe every fix in plain words only."
+          "NEVER show runnable Python — not even a partial snippet. " +
+          "Describe every fix in plain words only."
 
       case "contains_backticks" =>
         "You used backtick characters (`). Remove ALL backticks. " +
-        "Do not format any part of your response as code — not even a single character, " +
-        "expression, or function name. Whenever you want to reference something specific " +
-        "from the code, write it in plain prose without any formatting whatsoever."
+          "Do not format any part of your response as code — not even a single character, " +
+          "expression, or function name. Whenever you want to reference something specific " +
+          "from the code, write it in plain prose without any formatting whatsoever."
 
       case "looks_like_markdown" =>
         "You used Markdown markup (**bold**, ##heading, __underline__). " +
-        "This is plain-text feedback — strip every Markdown marker."
+          "This is plain-text feedback — strip every Markdown marker."
 
       case "looks_like_solution_code" =>
         "Your response contains a bare code line — a line beginning with 'def', 'return', " +
-        "'class', 'import', or 'from'. Completely remove such lines. " +
-        "NEVER quote or display runnable code, not even a single line. " +
-        "Describe what is wrong and what to change entirely in plain prose. " +
-        "For example, instead of writing the function signature, say: " +
-        "'The first line of your function definition is missing a colon at the end.' " +
-        "Keep every concrete detail — just express it in words, not as code."
+          "'class', 'import', or 'from'. Completely remove such lines. " +
+          "NEVER quote or display runnable code, not even a single line. " +
+          "Describe what is wrong and what to change entirely in plain prose. " +
+          "For example, instead of writing the function signature, say: " +
+          "'The first line of your function definition is missing a colon at the end.' " +
+          "Keep every concrete detail — just express it in words, not as code."
 
       case "contains_chitchat" =>
         "Your response contains filler or off-topic phrases such as: " +
-        "'good luck', 'let me know', 'follow these steps', 'here are some steps', " +
-        "'test your function', 'verify that your function returns', " +
-        "'make sure to test', 'test boundary cases', or similar encouragements / " +
-        "meta-instructions. Remove ALL such phrases. Every sentence must directly " +
-        "move the student toward fixing the concrete bug — nothing else."
+          "'good luck', 'let me know', 'follow these steps', 'here are some steps', " +
+          "'test your function', 'verify that your function returns', " +
+          "'make sure to test', 'test boundary cases', or similar encouragements / " +
+          "meta-instructions. Remove ALL such phrases. Every sentence must directly " +
+          "move the student toward fixing the concrete bug — nothing else."
 
       case "missing_io_contract_hint" =>
         "The student's issue involves the I/O contract (wrong use of input()/print()/return). " +
-        "Your hint MUST explicitly address the relevant I/O concept " +
-        "(e.g. 'return' vs 'print', or avoiding 'input()')."
+          "Your hint MUST explicitly address the relevant I/O concept " +
+          "(e.g. 'return' vs 'print', or avoiding 'input()')."
 
       case "unsupported_structure_hint" =>
         "Your response gives structural advice (e.g. nested loops, dict/set/hash map) " +
-        "that is not clearly evidenced in the provided student code. Remove that claim and " +
-        "focus only on code-visible facts or runtime/test evidence."
+          "that is not clearly evidenced in the provided student code. Remove that claim and " +
+          "focus only on code-visible facts or runtime/test evidence."
 
       case r if r.startsWith("too_few_steps(") =>
         val inner = r.stripPrefix("too_few_steps(").stripSuffix(")")
@@ -116,7 +118,7 @@ object QualityGate {
           if parts.length == 2 then (parts(0).trim, parts(1).trim)
           else ("?", constraints.minSteps.toString)
         s"Your response has only $have numbered step(s) but needs at least $need. " +
-        "Present the evidenced correction as numbered steps. Do not invent additional requirements."
+          "Present the evidenced correction as numbered steps. Do not invent additional requirements."
 
       case r if r.startsWith("too_many_steps(") =>
         val inner = r.stripPrefix("too_many_steps(").stripSuffix(")")
@@ -125,7 +127,7 @@ object QualityGate {
           if parts.length == 2 then (parts(0).trim, parts(1).trim)
           else ("?", constraints.maxSteps.toString)
         s"Your response has $have numbered steps but must have at most $need. " +
-        s"Merge or remove the least important steps until you have exactly $need or fewer."
+          s"Merge or remove the least important steps until you have exactly $need or fewer."
 
       case other =>
         s"Rule violated: '$other'. Review all constraints and fix your response accordingly."
@@ -163,10 +165,10 @@ $originalPrompt
   }
 
   def enforce(
-    rawText: String,
-    constraints: PromptTemplates.OutputConstraints,
-    requiredTestNames: Seq[String],
-    sourceCode: String = ""
+      rawText: String,
+      constraints: PromptTemplates.OutputConstraints,
+      requiredTestNames: Seq[String],
+      sourceCode: String = ""
   ): GateResult = {
     val trimmed = Option(rawText).getOrElse("").trim
 
@@ -187,27 +189,27 @@ $originalPrompt
   }
 
   /**
-   * Quick pre-repair check for violations that should trigger an LLM rewrite rather
-   * than silent structural stripping. Only checks for things that repairBestEffort /
-   * shortenPreservingSteps would destructively remove, leaving surrounding text
-   * semantically broken (e.g. an intro sentence ending with ":" whose referenced code
-   * was on the next line that gets dropped).
-   */
+    * Quick pre-repair check for violations that should trigger an LLM rewrite rather
+    * than silent structural stripping. Only checks for things that repairBestEffort /
+    * shortenPreservingSteps would destructively remove, leaving surrounding text
+    * semantically broken (e.g. an intro sentence ending with ":" whose referenced code
+    * was on the next line that gets dropped).
+    */
   private def validateBeforeRepair(
-    text: String,
-    constraints: PromptTemplates.OutputConstraints
+      text: String,
+      constraints: PromptTemplates.OutputConstraints
   ): Seq[String] = {
-    val reasons = scala.collection.mutable.ListBuffer.empty[String]
+    val reasons = ListBuffer.empty[String]
 
     if constraints.forbidProvidingFullSolution then {
       val lines = text.replace("\r\n", "\n").split("\n", -1).toSeq
       val hasRawCodeLine = lines.exists { line =>
         val t = line.trim.toLowerCase
         t.startsWith("def ") ||
-        t.startsWith("class ") ||
-        t.startsWith("import ") ||
-        t.startsWith("from ") ||
-        t.startsWith("return ")
+          t.startsWith("class ") ||
+          t.startsWith("import ") ||
+          t.startsWith("from ") ||
+          t.startsWith("return ")
       }
       if hasRawCodeLine then reasons += "looks_like_solution_code"
     }
@@ -220,13 +222,13 @@ $originalPrompt
   }
 
   /**
-   * Attempts to make the text pass constraints by applying safe, rule-based repairs.
-   * This is intentionally conservative: we only rewrite structure, never add solution code.
-   */
+    * Attempts to make the text pass constraints by applying safe, rule-based repairs.
+    * This is intentionally conservative: we only rewrite structure, never add solution code.
+    */
   private def repairBestEffort(
-    text: String,
-    constraints: PromptTemplates.OutputConstraints,
-    requiredTestNames: Seq[String]
+      text: String,
+      constraints: PromptTemplates.OutputConstraints,
+      requiredTestNames: Seq[String]
   ): String = {
     val normalized0 = normalize(text, constraints)
 
@@ -267,8 +269,8 @@ $originalPrompt
   }
 
   private def minimalSafeFallback(
-    constraints: PromptTemplates.OutputConstraints,
-    requiredTestNames: Seq[String]
+      constraints: PromptTemplates.OutputConstraints,
+      requiredTestNames: Seq[String]
   ): String = {
     val tn = requiredTestNames.find(_.nonEmpty).getOrElse(if constraints.isGerman then "den fehlschlagenden Fall" else "the failing case")
     val steps =
@@ -293,14 +295,14 @@ $originalPrompt
     def isMetaLine(line: String): Boolean = {
       val t = line.trim.toLowerCase
       t == "steps:" ||
-      t == "feedback:" ||
-      t.startsWith("follow these steps") ||
-      t.startsWith("here are") && t.contains("steps") ||
-      t.startsWith("to resolve") ||
-      t.startsWith("and here's what went wrong") ||
-      t.startsWith("here's what went wrong") ||
-      t.startsWith("in summary") ||
-      t.startsWith("summary")
+        t == "feedback:" ||
+        t.startsWith("follow these steps") ||
+        t.startsWith("here are") && t.contains("steps") ||
+        t.startsWith("to resolve") ||
+        t.startsWith("and here's what went wrong") ||
+        t.startsWith("here's what went wrong") ||
+        t.startsWith("in summary") ||
+        t.startsWith("summary")
     }
 
     val firstStep = rawLines.indexWhere(line => stepContent(line).isDefined)
@@ -318,7 +320,7 @@ $originalPrompt
         .replaceFirst("(?i)[:\\s]*here are (a few|some|the) steps[^.]*$", "")
         .trim
 
-      val steps = scala.collection.mutable.ArrayBuffer.empty[String]
+      val steps = ArrayBuffer.empty[String]
       rawLines.drop(firstStep).filterNot(isMetaLine).foreach { line =>
         stepContent(line) match
           case Some(content) => steps += content
@@ -520,15 +522,14 @@ $originalPrompt
   }
 
   private def validate(
-    text: String,
-    constraints: PromptTemplates.OutputConstraints,
-    requiredTestNames: Seq[String],
-    sourceCode: String
+      text: String,
+      constraints: PromptTemplates.OutputConstraints,
+      requiredTestNames: Seq[String],
+      sourceCode: String
   ): Seq[String] = {
-    val reasons = scala.collection.mutable.ListBuffer.empty[String]
+    val reasons = ListBuffer.empty[String]
 
     if text.isEmpty then reasons += "empty"
-
 
 
     if constraints.requireMentionedTestName then {
@@ -626,24 +627,24 @@ $originalPrompt
     // Word-boundary matching to avoid false positives on German verbs like
     // "versetze"/"setze" (⊃ "set") or English "predict"/"verdict" (⊃ "dict").
     def matchesWord(haystack: String, word: String): Boolean =
-      s"(?i)\\b${java.util.regex.Pattern.quote(word)}\\b".r.findFirstIn(haystack).isDefined
+      s"(?i)\\b${Pattern.quote(word)}\\b".r.findFirstIn(haystack).isDefined
 
     // "set" is both an English verb ("set the value") and a data structure name
     // ("use a set"). We look for data-structure context patterns to avoid
     // false positives when "set" is used as the common verb "to set".
     val mentionsSetAsDataStructure = {
       val setDataStructurePatterns = Seq(
-        "(?i)\\ba\\s+set\\b",         // "a set"
-        "(?i)\\bein\\s+set\\b",       // "ein Set" (German)
-        "(?i)\\bthe\\s+set\\b",       // "the set"
-        "(?i)\\buse\\s+set\\b",       // "use set"
-        "(?i)\\busing\\s+set\\b",     // "using set"
-        "(?i)\\binto\\s+set\\b",      // "into set"
-        "(?i)\\bwith\\s+set\\b",      // "with set"
-        "(?i)\\bset\\s*\\(",          // "set(" — code-like usage
-        "(?i)\\bein\\s+set\\s+ver",   // "ein Set verwenden" (German)
+        "(?i)\\ba\\s+set\\b", // "a set"
+        "(?i)\\bein\\s+set\\b", // "ein Set" (German)
+        "(?i)\\bthe\\s+set\\b", // "the set"
+        "(?i)\\buse\\s+set\\b", // "use set"
+        "(?i)\\busing\\s+set\\b", // "using set"
+        "(?i)\\binto\\s+set\\b", // "into set"
+        "(?i)\\bwith\\s+set\\b", // "with set"
+        "(?i)\\bset\\s*\\(", // "set(" — code-like usage
+        "(?i)\\bein\\s+set\\s+ver", // "ein Set verwenden" (German)
         "(?i)\\bnutze\\s+.*\\bset\\b", // "nutze ein Set" (German)
-        "(?i)\\bverwende\\s+.*\\bset\\b"  // "verwende ein Set" (German)
+        "(?i)\\bverwende\\s+.*\\bset\\b" // "verwende ein Set" (German)
       )
       setDataStructurePatterns.exists(p => p.r.findFirstIn(textLower).isDefined)
     }
@@ -671,10 +672,10 @@ $originalPrompt
       val looksLikeCodeLine = lines.exists { line =>
         val t = line.trim.toLowerCase
         t.startsWith("def ") ||
-        t.startsWith("class ") ||
-        t.startsWith("import ") ||
-        t.startsWith("from ") ||
-        t.startsWith("return ")
+          t.startsWith("class ") ||
+          t.startsWith("import ") ||
+          t.startsWith("from ") ||
+          t.startsWith("return ")
       }
       if looksLikeCodeLine then reasons += "looks_like_solution_code"
     }

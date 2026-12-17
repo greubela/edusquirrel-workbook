@@ -10,9 +10,12 @@ import it.evadid.workbook.elements.structure.Workbook
 /** Adaptation of learner activities through p. 29; content-equivalence review remains outstanding. */
 case class CreateBlockchainWorkbook() extends WorkbookFactory {
   override val workbookId = "workbookBlockchain"
+
   private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
+
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
     contentDisplay(s"blockchainWorkbook/$key"), createTextInput(s"blockchain-$key")))
+
   override def createWorkbook: Workbook = workbook("blockchainWorkbook/title", List(
     section("blockchain-introduction", "blockchainWorkbook/introTitle", List(container("blockchainWorkbook/introTitle", List(
       contentDisplay("blockchainWorkbook/scope"),
@@ -86,8 +89,10 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     ) ++ reflections("energyFinalJudgment") ++ List(contentDisplay("blockchainWorkbook/outlook")))))
   ), User("Till Favier", "author-blockchain-till-favier", ""))
 }
+
 object CreateBlockchainWorkbook {
   private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
+
   val claimsTable = AnswerTableInteraction("blockchain-claims", id("claimsTitle"),
     List(id("claim1"), id("claim2"), id("claim3"), id("own1"), id("own2")),
     List(id("claim"), id("explanation"), id("assessment")),
@@ -113,10 +118,12 @@ object CreateBlockchainWorkbook {
       List(EditableTableCell(Some(List("65536", "65,536", "65 536", "16^4", "2^16")))),
       List(EditableTableCell(Some(List("2.44140625", "2,44140625", "160000/65536", "625/256"))))))
   val energyScenario = MiningEnergyEstimate(MiningEnergyEstimate.terawattHoursToKilowattHours(BigDecimal(173)), 4000, 600)
+
   private def decimalAnswer(value: BigDecimal): EditableTableCell = {
     val rounded = MiningEnergyEstimate.rounded(value)
     EditableTableCell(Some(List(rounded, rounded.replace('.', ','))))
   }
+
   val resourceConversions = AnswerTableInteraction("blockchain-resource-conversions", id("energyConversionTitle"),
     List(id("energyTwh"), id("energyMegatonnes"), id("energyWaterVolume")), List(id("energyConverted")), List(
       List(EditableTableCell(Some(List(MiningEnergyEstimate.terawattHoursToKilowattHours(BigDecimal(173)).toBigInt.toString)))),
@@ -137,9 +144,11 @@ object CreateBlockchainWorkbook {
   val balanceTable = AnswerTableInteraction("blockchain-ledger-balances", id("balanceTitle"),
     participants.map(name => id(s"person$name")), List(id("balance")),
     participants.map(name => List(EditableTableCell(Some(List(sourceBalances(name).toString))))))
+
   private def reflectionTable(elementId: String, caption: String, rows: Seq[String], columns: Seq[String]) =
     AnswerTableInteraction(elementId, id(caption), rows.map(id), columns.map(id),
       rows.map(_ => columns.map(_ => EditableTableCell())))
+
   val paymentComparison = reflectionTable("blockchain-payment-comparison", "paymentComparisonTitle",
     List("cash", "onlinePayment"), List("advantages", "disadvantages"))
   val paymentArguments = reflectionTable("blockchain-payment-arguments", "paymentArgumentsTitle",

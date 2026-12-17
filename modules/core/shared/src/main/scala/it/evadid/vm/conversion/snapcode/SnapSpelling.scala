@@ -16,6 +16,7 @@ import it.evadid.vm.naming.NamingStyle
   */
 final case class SnapSpelling(variables: Map[String, String], functions: Map[String, String]) {
   def variable(universal: String): String = variables.getOrElse(universal, universal)
+
   def function(universal: String): String = functions.getOrElse(universal, universal)
 }
 
@@ -29,13 +30,13 @@ object SnapSpelling {
   def of(program: BeExpression, humanLanguage: HumanLanguage): SnapSpelling = SnapSpelling(
     // Copies of a variable without its Snap spelling (e.g. made for a declaration) do not hide it.
     program.subtree.flatMap {
-      case variable: BeDefineVariable => Seq(variable)
-      case BeAssignVariable(target, _) => Seq(target)
-      case BeUseValue(BeUseValueReference(variable), _) => Seq(variable)
-      case loop: BeFor => Seq(loop.variable)
-      case function: BeDefineFunction => function.inputs
-      case _ => Nil
-    }.toVector
+        case variable: BeDefineVariable => Seq(variable)
+        case BeAssignVariable(target, _) => Seq(target)
+        case BeUseValue(BeUseValueReference(variable), _) => Seq(variable)
+        case loop: BeFor => Seq(loop.variable)
+        case function: BeDefineFunction => function.inputs
+        case _ => Nil
+      }.toVector
       .groupBy(SnapControlFlow.variableName).view.mapValues(copies =>
         copies.find(_.name.snapName.nonEmpty).getOrElse(copies.head).name.snapNameIn(humanLanguage)).toMap,
     program.subtree.collect { case function: BeDefineFunction if function.functionTypeInfo.isNamed.nonEmpty =>

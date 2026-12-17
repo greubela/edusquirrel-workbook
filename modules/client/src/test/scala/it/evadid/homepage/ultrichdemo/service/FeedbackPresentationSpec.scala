@@ -12,11 +12,13 @@ import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.service.{BlockFeedbackFeedbackBuilder, BlockFeedbackTestPlan}
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 import munit.FunSuite
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 final class FeedbackPresentationSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+    ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]

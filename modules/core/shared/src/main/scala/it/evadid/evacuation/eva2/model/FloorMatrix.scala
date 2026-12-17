@@ -97,7 +97,6 @@ implicit class FloorMatrix(matrix: Matrix[FloorSprite]) {
 object FloorMatrix {
 
 
-
   def createFloor(cols: Int, rows: Int, defaultTile: FloorSprite): Matrix[FloorSprite] = {
     val factory: (PositionInMatrix => FloorSprite) = pos => defaultTile
     Matrix[FloorSprite](MatrixDimension(cols, rows), factory)

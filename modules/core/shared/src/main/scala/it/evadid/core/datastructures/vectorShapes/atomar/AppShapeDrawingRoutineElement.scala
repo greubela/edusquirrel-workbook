@@ -10,9 +10,9 @@ import it.evadid.util.logging.Logger
 
 case class AppShapeDrawingRoutineElement[T: Fractional]
 (
-  routine: DrawingRoutine[T],
-  config: AppShapeElementConfig[T],
-  minSize: Option[Dimension[T]] = None,
+    routine: DrawingRoutine[T],
+    config: AppShapeElementConfig[T],
+    minSize: Option[Dimension[T]] = None,
 ) extends AppShapeAtomar[T] {
 
   override def desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)] = {

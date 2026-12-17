@@ -1,6 +1,7 @@
 package it.evadid.core.util.io
 
 import scala.scalajs.js
+import scala.util.Try
 import upickle.default.{Reader, Writer}
 
 /** The one way from JSON text to values and back: main code reads and writes JSON text only here, never with upickle's
@@ -31,13 +32,15 @@ object JsonText {
   /** The JSON tree `ujson.read` reads from `text`; malformed text fails as there. */
   def parse(text: String): ujson.Value =
     if indexKey.test(text) then ujson.read(text)
-    else scala.util.Try(js.JSON.parse(text)).fold(_ => ujson.read(text), parsed => ujson.WebJson.transform(parsed, ujson.Value))
+    else Try(js.JSON.parse(text)).fold(_ => ujson.read(text), parsed => ujson.WebJson.transform(parsed, ujson.Value))
 
   /** The text `ujson.write` writes for `json`, as one flat string. */
   def render(json: ujson.Value): String = {
     val pieces = js.Array[String]()
+
     def string(text: String): Unit =
       pieces.push(if loneSurrogate.test(text) then ujson.write(ujson.Str(text)) else js.JSON.stringify(text))
+
     def value(json: ujson.Value): Unit = json match {
       case ujson.Str(text) => string(text)
       case ujson.Obj(fields) =>
@@ -62,6 +65,7 @@ object JsonText {
         pieces.push("]")
       case other => pieces.push(ujson.write(other))
     }
+
     value(json)
     pieces.join("")
   }

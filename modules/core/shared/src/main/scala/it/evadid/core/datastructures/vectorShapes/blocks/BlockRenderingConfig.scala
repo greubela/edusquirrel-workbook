@@ -34,7 +34,7 @@ enum BlockLook {
 
 /** Fill, stroke and stroke style of one drawn element. */
 final case class BlockPaint(fill: AppColor, stroke: AppColor, strokeWidth: Double = 1, dashArray: Option[String] = None,
-                            fillEnabled: Boolean = true)
+    fillEnabled: Boolean = true)
 
 /** The editor's colour roles. */
 final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symbolStroke: Double) {
@@ -70,6 +70,7 @@ final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symb
     val color = SnapPalette.color(category)
     BlockPaint(color, RGBColor((color.red * 0.8).toInt, (color.green * 0.8).toInt, (color.blue * 0.8).toInt))
   }
+
   /** Labels on Snap's coloured blocks. */
   val snapLabel: BlockPaint = BlockPaint(RGBColor.white, RGBColor.white)
   /** Snap's white input slots. */

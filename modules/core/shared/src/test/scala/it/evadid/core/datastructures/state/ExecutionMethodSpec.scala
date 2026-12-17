@@ -22,7 +22,10 @@ class ExecutionMethodSpec extends FunSuite {
     var calls = 0
     val error = new IllegalArgumentException("callback")
     val thrown = intercept[IllegalArgumentException] {
-      ExecutionMethod.executeSync.handleExecution((n: Int) => n, 2, (_: Try[Int]) => { calls += 1; throw error })
+      ExecutionMethod.executeSync.handleExecution((n: Int) => n, 2, (_: Try[Int]) => {
+        calls += 1;
+        throw error
+      })
     }
     assertEquals(thrown, error)
     assertEquals(calls, 1)

@@ -3,12 +3,14 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, TargetConversion}
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.code.errors.ProgrammingConversionKind
 
 class SnapPhasesSpec extends FunSuite {
   private def source(block: String) = ProgrammingStateSnapStructured.fromRaw(
@@ -59,9 +61,11 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("frontend order is checked by the types") {
-    assert(typeCheckErrors("""it.evadid.vm.conversion.snapcode.SnapFrontend.lower(
+    assert(typeCheckErrors(
+      """it.evadid.vm.conversion.snapcode.SnapFrontend.lower(
       it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
-    assert(typeCheckErrors("""it.evadid.vm.conversion.snapcode.SnapFrontend.adjust(
+    assert(typeCheckErrors(
+      """it.evadid.vm.conversion.snapcode.SnapFrontend.adjust(
       it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
   }
 
@@ -78,8 +82,9 @@ class SnapPhasesSpec extends FunSuite {
 
   /** The patterns a reading applied, by id, with their English messages. */
   private def applied(result: PipelineResult[?]): Vector[(String, String)] =
-    result.diagnostics.collect { case diagnostic @ PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
-      id.value -> diagnostic.text }
+    result.diagnostics.collect { case diagnostic@PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
+      id.value -> diagnostic.text
+    }
 
   test("timed speech says and thinks without its duration, reported once per block on the Adjusted layer") {
     val result = read("<block s=\"doSayFor\"><l>hi</l><l>2</l></block><block s=\"doThinkFor\"><l>hm</l><l>1</l></block>")
@@ -97,8 +102,8 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the writer's helper definitions are dropped while reading, each reported by its block") {
-    val python = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw("print(\" a \".strip())\n",
-      it.evadid.core.datastructures.language.AppLanguage.Python, KnownDependencies.libraries)
+    val python = ProgrammingState.fromRaw("print(\" a \".strip())\n",
+      AppLanguage.Python, KnownDependencies.libraries)
     val state = ProgrammingStateSnapStructured.fromRaw(python.toSnapXml, KnownDependencies.libraries)
     val result = Pipelines.snapDocumentToBe((state.model, state.metaInformation))
     assertEquals(applied(result).filter(_._1 == "snap-intrinsic-helper-definitions"), Vector("snap-intrinsic-helper-definitions" ->
@@ -108,13 +113,13 @@ class SnapPhasesSpec extends FunSuite {
 
   test("every unsupported block is reported with its reason, and the failure names them all in each language") {
     read("<block s=\"reportMonadic\"><l>sin</l><l>2</l></block><block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>") match {
-      case failed @ PipelineResult.Failed(step, error, warnings) =>
+      case failed@PipelineResult.Failed(step, error, warnings) =>
         assertEquals(step.id.value, "snap-adjust-unsupported")
         val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))
         assertEquals(error.text, s"Not supported: ${reasons.mkString(" ")}")
-        assertEquals(error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")
-        assertEquals(error.conversion.map(_.kind), Some(it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct))
+        assertEquals(error.message.getInLanguage(AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")
+        assertEquals(error.conversion.map(_.kind), Some(ProgrammingConversionKind.UnsupportedConstruct))
       case other => fail(s"Expected adjustment failure, got $other")
     }
   }
@@ -122,27 +127,27 @@ class SnapPhasesSpec extends FunSuite {
   test("converting a Snap project carries its reading's changes; an unsupported one is blocked with its reason in each language") {
     val timed = ProgrammingStateSnapStructured.fromRaw(
       "<script><block s=\"receiveGo\"/><block s=\"doSayFor\"><l>hi</l><l>2</l></block></script>", KnownDependencies.libraries)
-    it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(timed, Seq(it.evadid.core.datastructures.language.AppLanguage.Python))
+    ProgrammingStateConverter.conversionAnalysis(timed, Seq(AppLanguage.Python))
       .targets.values.head match {
-      case it.evadid.vm.conversion.TargetConversion.WithChanges(changes) =>
+      case TargetConversion.WithChanges(changes) =>
         assert(changes.exists(change => change.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("snap-timed-speech"), relevant = true) &&
           change.layer == PipelineLayer.Adjusted && change.location.isEmpty), changes)
       case other => fail(s"timed speech converts with its change: $other")
     }
     val hidden = ProgrammingStateSnapStructured.fromRaw("<script><block s=\"receiveGo\"/><block s=\"hide\"/></script>", KnownDependencies.libraries)
-    it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(hidden, Seq(it.evadid.core.datastructures.language.AppLanguage.Python))
+    ProgrammingStateConverter.conversionAnalysis(hidden, Seq(AppLanguage.Python))
       .targets.values.head match {
-      case it.evadid.vm.conversion.TargetConversion.Blocked(error, message) =>
-        assertEquals(error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
-        assertEquals(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
+      case TargetConversion.Blocked(error, message) =>
+        assertEquals(error.kind, ProgrammingConversionKind.UnsupportedConstruct)
+        assertEquals(message.getInLanguage(AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
       case other => fail(s"hide blocks the conversion: $other")
     }
   }
 
   test("local type constraints are checked once lowering has inferred types") {
-    val java = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(
+    val java = ProgrammingState.fromRaw(
       "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
-      it.evadid.core.datastructures.language.AppLanguage.Java, KnownDependencies.libraries)
+      AppLanguage.Java, KnownDependencies.libraries)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapStructured.fromRaw(edited, KnownDependencies.libraries)
     Pipelines.snapDocumentToBe((state.model, state.metaInformation)) match {

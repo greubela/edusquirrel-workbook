@@ -23,9 +23,9 @@ final class ForeignModuleDialog(central: CodeComponentEditor.Central, language: 
     * holding the same module asks no new question.
     */
   private val foreign: Signal[Option[ForeignModuleDialog.Foreign]] = central.answer.signal.map {
-    case program: ProgrammingStateTextBased => program.modulesNotIn(language).map(ForeignModuleDialog.Foreign(program, _))
-    case _ => Vector.empty
-  }.combineWith(unshown.signal).map((found, skipped) => found.find(foreign => !skipped(foreign.module.id)))
+      case program: ProgrammingStateTextBased => program.modulesNotIn(language).map(ForeignModuleDialog.Foreign(program, _))
+      case _ => Vector.empty
+    }.combineWith(unshown.signal).map((found, skipped) => found.find(foreign => !skipped(foreign.module.id)))
     .distinctBy(_.map(_.module))
 
   /** The module asked about with what converting it reports. */

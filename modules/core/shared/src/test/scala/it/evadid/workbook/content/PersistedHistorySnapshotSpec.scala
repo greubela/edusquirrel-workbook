@@ -27,6 +27,7 @@ import munit.FunSuite
 class PersistedHistorySnapshotSpec extends FunSuite {
   private val directory = "modules/core/shared/src/test/resources/persisted-histories"
   private val time = Instant.parse("2026-11-28T12:00:00.123456789Z")
+
   private def id(n: Int) = EventId(f"00000000-0000-4000-8000-$n%012d")
 
   // The test workbook first, so that the sample answers change with the fixtures rather than with course content.

@@ -8,9 +8,14 @@ import munit.FunSuite
 import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.Future
+import it.evadid.server.TestServerConfig
+import it.evadid.server.database.schema.SchemaValidation
+import it.evadid.server.account.SignedTokens
 
 class CommandAccessSpec extends FunSuite {
+
   import CommandAccess.*
+
   private val owner = User("Owner", "owner", "owner@example.org")
   private val other = User("Other", "other", "other@example.org")
 
@@ -33,8 +38,11 @@ class CommandAccessSpec extends FunSuite {
     import it.evadid.workbook.history.events.EventId
     import it.evadid.workbook.sync.{EventSyncStrategy, UsageContext}
     val rule = OwnRecords[DbRequest](_.ownerUserIds)
+
     def context(user: User) = UsageContext("program", "workbook", user.id).toSyncContext("answer")
+
     val event = EventId("00000000-0000-4000-8000-000000000001")
+
     def requests(user: User): Seq[DbRequest] = Seq(
       HistoryQuery.AllKnown(Set(context(user))),
       HistoryQuery.StoredSince(Map(context(user) -> RemoteCursor("1"))),
@@ -42,6 +50,7 @@ class CommandAccessSpec extends FunSuite {
     ).map(query => FetchHistoryInformationRequest(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(context(owner)).filter(_ => user == other)), query),
       Map.empty), EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)) :+
       DeleteHistoryEventsRequest(Map(context(owner) -> Set(event), context(user) -> Set(event)), BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
+
     requests(owner).foreach(request => assert(rule.allows(request, Some(owner)), request.toString))
     // Each request below also addresses a context of the owner's: one foreign context refuses all of it.
     requests(other).foreach(request => assert(!rule.allows(request, Some(owner)) && !rule.allows(request, None), request.toString))
@@ -61,7 +70,7 @@ class CommandAccessSpec extends FunSuite {
   }
 
   test("every backend handler declares a rule consistent with its command") {
-    BackendCommandHandler(it.evadid.server.TestServerConfig(), it.evadid.server.account.SignedTokens("secret"),
-      it.evadid.server.database.schema.SchemaValidation())
+    BackendCommandHandler(TestServerConfig(), SignedTokens("secret"),
+      SchemaValidation())
   }
 }

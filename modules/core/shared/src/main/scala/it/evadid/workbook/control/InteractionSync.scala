@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}
 
-import java.time.Instant
+import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 
 /** Synchronization of the answers in `store` with the destinations of their connection, owned by an
@@ -16,8 +16,9 @@ import scala.concurrent.{ExecutionContext, Future}
   * Changed histories are stored when `schedule` runs the store, so changes made together share one write.
   * Phases keep the state they started with; the requests of one connection share its buffered destinations.
   */
-final class InteractionSync private[control] (store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
+final class InteractionSync private[control](store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
   private given ExecutionContext = ExecutionContext.global
+
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
 
   private def info: InteractionInfo = store.now()
@@ -75,7 +76,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
 
   def fetchEntry(key: String, forceFlush: Boolean = false, state: InteractionInfo = info): Future[Unit] =
     onEntry(key, state)([F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) =>
-      cache.refresh(Set(entry.syncContext), Instant.now().minus(java.time.Duration.ofMinutes(5)), forceFlush))
+      cache.refresh(Set(entry.syncContext), Instant.now().minus(Duration.ofMinutes(5)), forceFlush))
 
   /** Sends the buffered requests of every destination of the current connection; a destination that fails to send
     * them is reported ([[it.evadid.workbook.sync.SyncConnection.flush]]).
@@ -119,7 +120,10 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
     */
   private def batch(state: InteractionInfo, keys: Seq[String], forceFlush: Boolean)(operation: String => Future[Unit]): Future[Unit] = {
     val operations = keys.map(key => SyncPhases.attempt(operation(key)))
-    val flushing = if forceFlush then SyncPhases.attempt { state.connection.flush(); Future.unit } else Future.unit
+    val flushing = if forceFlush then SyncPhases.attempt {
+      state.connection.flush();
+      Future.unit
+    } else Future.unit
     SyncPhases.settled(operations :+ flushing)
   }
 
@@ -136,8 +140,10 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   private def cacheOf[F <: InteractionFormat](started: InteractionInfo, entry: InteractionEntry[F]): EntryCache[F] = {
     def inSession(current: InteractionInfo): Option[InteractionEntry[F]] =
       Option.when(current.session == started.session)(current.entryOption(entry.interaction)).flatten
+
     val cacheStore = new CacheStore[SyncContext, F, FormattedSyncDestination[F]] {
       def now(): CacheState[SyncContext, F, FormattedSyncDestination[F]] = inSession(info).getOrElse(entry).cache
+
       def update(transition: CacheState[SyncContext, F, FormattedSyncDestination[F]] => CacheState[SyncContext, F, FormattedSyncDestination[F]]): Unit =
         store.update(current => inSession(current).fold(current)(found => current.withEntry(found.copy(cache = transition(found.cache)))))
     }

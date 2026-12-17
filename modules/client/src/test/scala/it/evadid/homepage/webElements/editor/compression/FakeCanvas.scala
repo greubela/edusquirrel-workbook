@@ -23,6 +23,7 @@ final class FakeCanvas(width: Int, height: Int, pixels: Seq[(Int, Int, Int)]) {
     values.zipWithIndex.foreach((value, index) => data(index) = value.toShort)
     js.Dynamic.literal(width = w, height = h, data = data)
   }
+
   private val rasterReader: js.Function4[Int, Int, Int, Int, js.Dynamic] =
     (_, _, w, h) => imageData(w, h, pixels.flatMap((r, g, b) => List(r, g, b, 255)))
   private val context: js.Function0[js.Dynamic] = () => js.Dynamic.literal(

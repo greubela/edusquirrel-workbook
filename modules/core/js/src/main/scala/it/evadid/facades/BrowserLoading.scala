@@ -35,8 +35,14 @@ object BrowserLoading {
     val timeout = setTimeout(30000) {
       result.tryFailure(new RuntimeException(s"Script load timed out: $url"))
     }
-    script.onload = _ => { result.trySuccess(()); () }
-    script.addEventListener("error", (_: dom.Event) => { result.tryFailure(new RuntimeException(s"Failed to load $url")); () })
+    script.onload = _ => {
+      result.trySuccess(());
+      ()
+    }
+    script.addEventListener("error", (_: dom.Event) => {
+      result.tryFailure(new RuntimeException(s"Failed to load $url"));
+      ()
+    })
     result.future.onComplete { outcome =>
       clearTimeout(timeout)
       if outcome.isFailure then {
@@ -59,6 +65,8 @@ object BrowserLoading {
       .getOrElse(new dom.URL("../../artifacts/newest/client.js", dom.document.baseURI).href)
     new dom.URL("../../", script).href
   }
+
   def resource(path: String): String = new dom.URL("resources/" + path, siteRoot).href
+
   def worker: String = new dom.URL("artifacts/newest/worker.js", siteRoot).href
 }

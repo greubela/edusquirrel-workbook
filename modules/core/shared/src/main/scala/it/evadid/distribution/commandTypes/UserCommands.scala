@@ -13,9 +13,11 @@ object UserCommands {
     val fields = payload.objOpt
     val user = infoField.flatMap(field => fields.flatMap(_.get(field)).flatMap(_.objOpt)
       .flatMap(_.get("user")).flatMap(_.objOpt))
+
     def text(field: String, userField: String): ujson.Value =
       fields.flatMap(_.get(field)).flatMap(_.strOpt)
         .orElse(user.flatMap(_.get(userField)).flatMap(_.strOpt)).map(ujson.Str(_)).getOrElse(ujson.Null)
+
     ujson.Obj("redacted" -> true, "userId" -> text("userId", "id"), "userMail" -> text("userMail", "mail"))
   }
 
@@ -46,8 +48,8 @@ object UserCommands {
   )
 
   case class AuthMailRequest(
-                              userMail: String
-                            ) derives ReadWriter
+      userMail: String
+  ) derives ReadWriter
 
   lazy val authMailCommand: ExecutionCommandFactory[AuthMailRequest, SendMailResponse] = ExecutionCommandFactory(
     "auth-mail-request"

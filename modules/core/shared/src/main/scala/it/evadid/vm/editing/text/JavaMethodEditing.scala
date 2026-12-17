@@ -63,8 +63,10 @@ object JavaMethodEditing {
     if !range.isWithin(source) then None
     else {
       val parsed = ProgrammingStateConverter.source(source, AppLanguage.Java)
+
       def framed(first: FunctionDeclaration, last: FunctionDeclaration) =
         parsed.onlyTriviaAround(range.start, first.span.start, Nil) && parsed.onlyTriviaAround(last.span.end, range.end, Nil)
+
       currentClasses.filter(_.name == previous.owner.getOrElse("")) match
         case Vector(owner) if range.start >= owner.body.start && range.end <= owner.body.end =>
           owner.functions.filter(function => function.span.start >= range.start && function.span.end <= range.end) match

@@ -16,8 +16,11 @@ import munit.FunSuite
 class TurtleProgramAnalysisSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("TurtleProgramAnalysisSpec"))
+
   private def parse(python: String) = ReadText.pythonProgram(python, KnownDependencies.libraries)
+
   private def commandsOf(python: String) = TurtleProgramAnalysis(parse(python).fullProgram).completedCommands
+
   private def drawn(python: String) = {
     val info = TurtleProgramAnalysis(parse(python).fullProgram)
     (info.executionStatus, info.executedTurtleCommandsInOrder)
@@ -30,7 +33,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("forward and repeat unroll into turtle commands") {
-    val commands = commandsOf("""for _ in range(2):
+    val commands = commandsOf(
+      """for _ in range(2):
         |    forward(10)
         |""".stripMargin)
     assertEquals(commands.map(_.name.universalInterpretation()), List("forward", "forward"))
@@ -38,7 +42,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("quoted text preserves digits and inner quotes") {
-    val commands = commandsOf("""color("#112233")
+    val commands = commandsOf(
+      """color("#112233")
         |color("bird's blue")
         |color('say "blue"')
         |color('123')
@@ -77,7 +82,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("color, pen width, and arithmetic for-loop produce a path") {
-    val program = parse("""pensize(2)
+    val program = parse(
+      """pensize(2)
         |color("red")
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
@@ -93,7 +99,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("custom def calls are interpreted") {
-    val commands = commandsOf("""def square(n):
+    val commands = commandsOf(
+      """def square(n):
         |    forward(n)
         |    turn(90)
         |square(20)
@@ -102,7 +109,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     assertEquals(commands.head.args, List(20.0))
   }
   test("recursive calls restore their caller's parameters and local variables") {
-    val commands = commandsOf("""def branch(length, depth):
+    val commands = commandsOf(
+      """def branch(length, depth):
         |    if depth == 0:
         |        forward(length)
         |    else:
@@ -116,12 +124,13 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
   test("modulo drives alternating shapes and every-fourth branches") {
     for (period <- List(2, 4)) {
-      val commands = commandsOf(s"""for i in range(1, 8):
-        |    if i % $period == 0:
-        |        forward(40)
-        |    else:
-        |        forward(10)
-        |""".stripMargin)
+      val commands = commandsOf(
+        s"""for i in range(1, 8):
+           |    if i % $period == 0:
+           |        forward(40)
+           |    else:
+           |        forward(10)
+           |""".stripMargin)
       assertEquals(commands.map(_.args.head), (1 to 7).map(i => if i % period == 0 then 40.0 else 10.0).toList)
     }
   }

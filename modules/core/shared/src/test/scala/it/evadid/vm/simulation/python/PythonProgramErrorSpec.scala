@@ -4,6 +4,7 @@ import munit.FunSuite
 
 /** [[PythonConsoleProgram.programError]]: what a traceback of a wrapped run says about the program. */
 class PythonProgramErrorSpec extends FunSuite {
+
   import PythonProgramErrorSpec.pyodideNameError
 
   private def error(traceback: String, frames: Boolean = true) = PythonConsoleProgram.programError(traceback, frames)

@@ -13,6 +13,7 @@ class TurtleWriteSpec extends FunSuite {
   private val program = "from turtle import *\n\nforward(10)\nfor i in range(2):\n    write(i)\nwrite(\"Ende\")\nleft(90)\nforward(5)\n"
 
   private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+
   private def commands(state: ProgrammingState): Seq[TurtleCommand[Double]] = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   test("written numbers and texts appear at the turtle's position") {

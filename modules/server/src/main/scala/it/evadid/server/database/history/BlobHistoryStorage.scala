@@ -13,6 +13,7 @@ import java.sql.Connection
   * event time ([[HistoryInformation.Stored.byEventTime]]) and decode whole histories: the layout is a simple fallback.
   */
 class BlobHistoryStorage(connection: Connection, logger: Logger) extends HistorySql(connection, logger) {
+
   import BlobHistoryStorage.*
 
   protected val contextTable: HistorySql.ContextTableSql = sql
@@ -28,7 +29,7 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     }
     other.filter(_.eventIds.nonEmpty).fold {
       val merged = previous.mergeWith(incoming)
-      statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext))*)
+      statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
       SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
     }(stored => ignoredFormat(request.syncContext, format, stored.format.name))
   }
@@ -47,7 +48,7 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
         if removed.nonEmpty then {
           val kept = history.copy(events = history.events.selecting(event => !removed(event.eventId)))
           statements.update(updateHistory, (Seq(format.name, InteractionFormat.codecsFor[format.type](format).historySerializer.serialize(kept)) ++
-            HistorySql.identity(context))*)
+            HistorySql.identity(context)) *)
         }
         removed
       }

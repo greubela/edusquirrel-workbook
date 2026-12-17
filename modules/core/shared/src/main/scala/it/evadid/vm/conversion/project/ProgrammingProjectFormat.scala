@@ -2,7 +2,9 @@ package it.evadid.vm.conversion.project
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
+import java.util.Locale
 import upickle.default.*
+import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
   * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.serializer]]).
@@ -20,6 +22,7 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
     */
   def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements
 }
+
 object SourceKind {
   /** The kind a whole program written as one text of `language` is: a Java compilation unit, a Python module, a Snap
     * project or an Eva expression.
@@ -34,6 +37,7 @@ enum ModuleEncoding(val persistedName: String) {
   case Source extends ModuleEncoding("source")
   case Annotated extends ModuleEncoding("annotated")
 }
+
 object ModuleEncoding {
   given ReadWriter[ModuleEncoding] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module encoding: $name")))
@@ -45,10 +49,11 @@ final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derive
     case ModuleEncoding.Annotated => if kind == SourceKind.SnapProject then "evasnap" else "eva" + kind.extension
   }
 }
+
 object ModuleFormat {
   def forFileName(name: String): Option[ModuleFormat] = {
     val file = name.substring(name.lastIndexOf('/') + 1)
-    val extension = file.split('.').lastOption.getOrElse("").toLowerCase(java.util.Locale.ROOT)
+    val extension = file.split('.').lastOption.getOrElse("").toLowerCase(Locale.ROOT)
     for {
       kind <- SourceKind.values.toSeq
       encoding <- ModuleEncoding.values.toSeq
@@ -62,6 +67,7 @@ enum ModuleSplitting(val persistedName: String) {
   case OneModulePerClass extends ModuleSplitting("one-module-per-class")
   case OneModulePerPart extends ModuleSplitting("one-module-per-part")
 }
+
 object ModuleSplitting {
   given ReadWriter[ModuleSplitting] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module splitting: $name")))
@@ -73,6 +79,7 @@ object ModuleSplitting {
   */
 final case class ArchiveLayout(classes: ModuleFormat, classOverrides: Map[BeEntityName, ModuleFormat],
     globalCode: ModuleFormat, unusedCode: Option[ModuleFormat], splitting: ModuleSplitting) derives ReadWriter
+
 object ArchiveLayout {
   val default: ArchiveLayout = ArchiveLayout(ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), Map.empty,
     ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), Some(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)),
@@ -80,13 +87,13 @@ object ArchiveLayout {
 }
 
 enum ProgrammingProjectFormat derives ReadWriter {
-  @upickle.implicits.key("single-file") case SingleFile(module: ModuleFormat)
+  @key("single-file") case SingleFile(module: ModuleFormat)
   /** A ZIP of the modules and the `project.json` manifest. */
-  @upickle.implicits.key("archive") case Archive(layout: ArchiveLayout)
+  @key("archive") case Archive(layout: ArchiveLayout)
   /** A ZIP of one BlueJ project: a folder named after `title` with a Java compilation unit per class (the program's
     * libraries as classes too), `package.bluej` and `README.TXT`; no manifest.
     */
-  @upickle.implicits.key("bluej") case BlueJ(title: String)
+  @key("bluej") case BlueJ(title: String)
 
   /** The extension of files in this format. */
   def fileExtension: String = this match {
@@ -94,8 +101,9 @@ enum ProgrammingProjectFormat derives ReadWriter {
     case _: Archive | _: BlueJ => "zip"
   }
 }
+
 object ProgrammingProjectFormat {
   def forFileName(name: String): Option[ProgrammingProjectFormat] =
-    if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(java.util.Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
+    if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
     else ModuleFormat.forFileName(name).map(SingleFile(_))
 }

@@ -12,6 +12,8 @@ import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 
 import scala.util.{Failure, Success, Try}
+import it.evadid.vm.conversion.writing.LanguageWriter
+import it.evadid.vm.modules.BeModules
 
 /** The round trips of one language, source → BeExpression → source → BeExpression, and through the other one.
   *
@@ -33,7 +35,7 @@ object RoundTripChecks {
 
   /** `program` as `language`'s writer changes it before writing ([[it.evadid.vm.conversion.writing.WritingPattern]]). */
   def throughPatterns(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingStateBeExpression =
-    it.evadid.vm.conversion.writing.LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
+    LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
     val reading = Pipelines.textReading(language).getOrElse(throw IllegalArgumentException(s"$language has no text reading"))
@@ -42,13 +44,14 @@ object RoundTripChecks {
 
   def unsupportedParts(expression: BeExpression): Seq[String] =
     expression.subtree.collect { case part: BeExpressionUnsupported => part.originalSource }.toSeq
+
   def unparsableParts(expression: BeExpression): Seq[String] =
     expression.subtree.collect { case part: BeExpressionUnparsable => part.originalSource }.toSeq
 
   /** What a run shows: output, errors, drawing and how it ended. */
   def behaviour(program: ProgrammingStateBeExpression): String = {
     val run = program.programExecution
-    s"stdout=${run.stdout}|stderr=${run.stderr}|turtle=${run.moduleCommands(it.evadid.vm.modules.BeModules.Turtle)}|status=${run.status}"
+    s"stdout=${run.stdout}|stderr=${run.stderr}|turtle=${run.moduleCommands(BeModules.Turtle)}|status=${run.status}"
   }
 
   def diff(expected: String, obtained: String): String = {
@@ -63,12 +66,14 @@ object RoundTripChecks {
     */
   def problems(example: RoundTripCase, language: ProgrammingLanguage, other: ProgrammingLanguage): Seq[String] = {
     val found = Vector.newBuilder[String]
+
     def check(ok: => Boolean, message: => String): Unit =
       Try(ok) match {
         case Success(true) => ()
         case Success(false) => found += message
         case Failure(error) => found += s"$message: ${error.getClass.getSimpleName} ${Option(error.getMessage).getOrElse("")}"
       }
+
     Try(ProgrammingState.fromRaw(example.source, language, KnownDependencies.libraries).toBeExpression) match {
       case Failure(error) => found += s"reading fails: ${error.getMessage}"
       case Success(first) =>
@@ -122,17 +127,21 @@ object RoundTripChecks {
   private def crossProblems(first: ProgrammingStateBeExpression, origin: ProgrammingLanguage, other: ProgrammingLanguage,
       ownBefore: Try[String]): Seq[String] = {
     val found = Vector.newBuilder[String]
+
     def check(ok: => Boolean, message: => String): Unit =
       if !Try(ok).getOrElse(false) then found += message
+
     Try(printed(first, other)) match {
       case Failure(error) => found += s"converting to $other fails: ${error.getMessage}"
       case Success(converted) =>
         val otherText = converted.toString
+
         // The text read again as an editor reads it.
         def reread: ProgrammingState = converted match {
           case text: ProgrammingStateTextBased => ProgrammingStateTextBased.fromRaw(otherText, text.associatedLanguage, text.availableDependencies)
           case state => throw IllegalStateException(s"No text state: $state")
         }
+
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {
           check(behaviour(second) == behaviour(first),
             s"behaviour changes through $other: ${behaviour(first)} became ${behaviour(second)}\n--- $other:\n$otherText")

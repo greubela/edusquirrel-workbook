@@ -56,9 +56,11 @@ final class InMemoryHistoryDatabase {
 
   def delete(request: DeleteInDbRequest): SyncSuccess[SyncContext] = {
     val context = request.usageContext
+
     def selected(format: DatabaseHistoryFormat, key: SyncContext) = format == request.databaseFormat &&
       key.programId == context.programId && key.userId == context.userId &&
       (request.allWorkbooks || key.scenarioId == context.scenarioId) && request.limitToKey.forall(_ == key.keyForSerialisation)
+
     val removed = rows.now().keySet.collect { case (format, key) if selected(format, key) => key }
     rows.set(rows.now().filterNot { case ((format, key), _) => selected(format, key) })
     SyncSuccess.removed(removed)

@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeDependency}
@@ -26,6 +26,12 @@ import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
+import it.evadid.core.datastructures.user.{User, UserConfig}
+import it.evadid.workbook.sync.SyncContext
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+import java.time.Instant
+import scala.collection.SeqMap
+import scala.util.Try
 
 /** Data written by the version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit 9df5fe916):
   * the single exception to the persisted-data policy. Each reader here runs only after the current reader of its record
@@ -83,14 +89,17 @@ object GdpDeployedData {
     */
   final case class DeployedAnswer(source: ConvertibleToProgrammingState.LegacySource, availableDependencies: Set[BeDependency],
       hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
+
   object DeployedAnswer {
     private enum SavedSource derives ReadWriter {
       @upickle.implicits.key("Text")
-      case Text(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage)
+      case Text(text: String, language: AppLanguage.ProgrammingLanguage)
       @upickle.implicits.key("Tree")
       case Tree(expression: BeExpression)
     }
+
     private final case class Saved(source: SavedSource, dependencies: Set[BeDependency], hash: String) derives ReadWriter
+
     given ReadWriter[DeployedAnswer] = readwriter[Saved].bimap(
       answer => Saved(answer.source match {
         case ConvertibleToProgrammingState.LegacySource.Text(text, language) => SavedSource.Text(text, language)
@@ -118,7 +127,7 @@ object GdpDeployedData {
     * names it); `None` for any other JSON.
     */
   def programTrace(json: ujson.Value): Option[ProgramTrace] =
-    scala.util.Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
+    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
 
   /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
     * record: a run started at the program's start, the main method a plain Run starts at
@@ -139,22 +148,22 @@ object GdpDeployedData {
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
     */
   def chatParticipant(json: ujson.Value): Option[ChatParticipant] =
-    json.strOpt.flatMap(text => scala.util.Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
+    json.strOpt.flatMap(text => Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */
-  def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = scala.util.Try {
+  def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = Try {
     val saved = ujson.read(json)
     val info = saved("workbookInfo")
     workbook(info("loadedWorkbook")("rootId").str).map { current =>
       val section = info("config")("activeSection").objOpt.map(_("rootId").str)
-      SessionData(JsonText.read[java.time.Instant](saved("timestampStorage")),
-        JsonText.read[Map[it.evadid.workbook.sync.SyncContext, it.evadid.workbook.sync.model.InteractionHistoryJson]](saved("knownUsageData")),
-        JsonText.read[it.evadid.core.datastructures.user.User](saved("userInfo")),
-        JsonText.read[Option[it.evadid.core.datastructures.user.UserConfig]](saved("userConfig")),
+      SessionData(JsonText.read[Instant](saved("timestampStorage")),
+        JsonText.read[Map[SyncContext, InteractionHistoryJson]](saved("knownUsageData")),
+        JsonText.read[User](saved("userInfo")),
+        JsonText.read[Option[UserConfig]](saved("userConfig")),
         AllWorkbookInfo(current.loadedWorkbook, WorkbookConfig(section.flatMap(id => current.loadedWorkbook.sections.find(_.elementId == id))),
           JsonText.read[Map[String, Double]](info("estimatedDurations"))))
     }
@@ -206,16 +215,21 @@ object GdpDeployedData {
       case Expression(value) => value.usesDependencies
     }
   }
+
   private sealed trait Saved
+
   private object Saved {
     // Saved without a type tag, unlike the other states. Classes are kept in their saved order, the order the deployed
     // version joined them in.
     final case class Snap(model: SnapScalaModel.Document, usesDependencies: Set[BeDependency]) derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStateJavaStructured")
     final case class Java(definedClasses: Seq[(ujson.Value, String)], usesDependencies: Set[BeDependency]) extends Saved derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStatePythonStructured")
     final case class Python(definedClasses: Seq[(ujson.Value, String)], mainScript: String, usesDependencies: Set[BeDependency])
-        extends Saved derives ReadWriter
+      extends Saved derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStateBeExpression")
     final case class Expression(expression: BeExpression, usesDependencies: Set[BeDependency]) extends Saved derives ReadWriter
   }
@@ -238,7 +252,7 @@ object GdpDeployedData {
       case number: Double if number.isWhole && number.abs < 1e21 => BigDecimal(number).toBigInt.toString
       // Collections are functions too.
       case map: scala.collection.Map[?, ?] =>
-        collection(map, map.iterator.map((key, entry) => s"${apply(key)} -> ${apply(entry)}").toSeq, map.isInstanceOf[scala.collection.SeqMap[?, ?]])
+        collection(map, map.iterator.map((key, entry) => s"${apply(key)} -> ${apply(entry)}").toSeq, map.isInstanceOf[SeqMap[?, ?]])
       case set: scala.collection.Set[?] => collection(set, set.iterator.map(apply).toSeq, false)
       case iterable: Iterable[?] => collection(iterable, iterable.iterator.map(apply).toSeq, true)
       case product: Product if product.productArity == 0 => product.toString
@@ -265,14 +279,17 @@ object GdpDeployedData {
     private val spellings: Seq[(BeDataType, String)] =
       Seq(BeDataType.Int -> "int", BeDataType.Numeric -> "float", BeDataType.Boolean -> "bool", BeDataType.String -> "str")
     private val ListSpelling = "list\\[(.+)\\]".r
+
     private def dataType(spelling: String): Option[BeDataType] = spelling.trim match {
       case ListSpelling(item) => dataType(item).map(BeDataType.ListType(_))
       case name => spellings.collectFirst { case (dataType, `name`) => dataType }
     }
+
     private val identifier = "[A-Za-z_][A-Za-z0-9_]*"
     private val typeSpelling = "[A-Za-z_][A-Za-z0-9_\\[\\]]*"
     private val Signature = s"\\s*def\\s+$identifier\\s*\\((.*)\\)\\s*(?:->\\s*($typeSpelling)\\s*)?:\\s*".r
     private val Typed = s"\\s*($identifier)\\s*:\\s*($typeSpelling)\\s*".r
+
     private def typed(entries: Seq[String]): Seq[(String, BeDataType)] =
       entries.collect { case Typed(name, spelled) => dataType(spelled).map(name -> _) }.flatten
 

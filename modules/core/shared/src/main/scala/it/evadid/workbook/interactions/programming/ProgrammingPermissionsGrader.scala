@@ -28,7 +28,9 @@ final case class ProgrammingPermissionsGrader(
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A permission check needs a test ID.")
+
   def persistedType: String = ProgrammingPermissionsGrader.codec.persistedType
+
   // Definition types may contain runtime predicates: identify the persisted rules, not their product internals.
   override protected def identityContent: ujson.Value = {
     import it.evadid.core.util.crypto.ContentIdentity
@@ -39,11 +41,12 @@ final case class ProgrammingPermissionsGrader(
       "commands" -> config.allowedCommands.fold[ujson.Value](ujson.Null)(commands =>
         ujson.Arr.from(commands.toSeq.map(writeJs(_)).sortBy(ContentIdentity.text))))
   }
+
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val permitted = violations(state).isEmpty
     GradingResult(this, state, if permitted then GradingStatus.Correct else GradingStatus.Incorrect,
       if permitted then ProgrammingPermissionsGrader.passed else ProgrammingPermissionsGrader.failed, None)
@@ -58,6 +61,7 @@ final case class ProgrammingPermissionsGrader(
       case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
+
     def forbidden(kind: ProgramStructure): Seq[Violation] =
       Option.unless(config.allowedStructures(kind))(Violation.Structure(kind)).toSeq
 
@@ -73,13 +77,13 @@ final case class ProgrammingPermissionsGrader(
       case _: BeDefineClass => forbidden(ProgramStructure.Classes)
       case _: BeReturn => forbidden(ProgramStructure.Return)
       case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) ||
-          SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) ||
-          call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) =>
+        SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) ||
+        call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) =>
         forbidden(ProgramStructure.Collections)
       case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists {
-          case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
-          case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
-        } => forbidden(ProgramStructure.Operators)
+        case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
+        case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
+      } => forbidden(ProgramStructure.Operators)
       case _: BeSourcePlaceholder => Seq(Violation.Unfinished)
       case _ => Nil
     }

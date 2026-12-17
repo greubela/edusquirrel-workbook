@@ -15,29 +15,33 @@ import scala.concurrent.{ExecutionContext, Future}
   */
 class ReviewChecksSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   override def munitIgnore: Boolean = !CPythonRuntime.available
+
   private val python = Seq(CPythonRuntime.client)
 
-  private val solved = """class Drawing {
-    |    static void springe(double weite) {
-    |        Turtle.penUp();
-    |        Turtle.forward(weite);
-    |        Turtle.penDown();
-    |    }
-    |    static void stufen(int n) {
-    |        if (n == 0) { return; }
-    |        Turtle.forward(10);
-    |        Turtle.turnLeft(90);
-    |        Turtle.forward(10);
-    |        Turtle.turnRight(90);
-    |        stufen(n - 1);
-    |    }
-    |    public static void main(String[] args) {
-    |        stufen(3);
-    |        springe(50);
-    |        stufen(2);
-    |    }
-    |}""".stripMargin
+  private val solved =
+    """class Drawing {
+      |    static void springe(double weite) {
+      |        Turtle.penUp();
+      |        Turtle.forward(weite);
+      |        Turtle.penDown();
+      |    }
+      |    static void stufen(int n) {
+      |        if (n == 0) { return; }
+      |        Turtle.forward(10);
+      |        Turtle.turnLeft(90);
+      |        Turtle.forward(10);
+      |        Turtle.turnRight(90);
+      |        stufen(n - 1);
+      |    }
+      |    public static void main(String[] args) {
+      |        stufen(3);
+      |        springe(50);
+      |        stufen(2);
+      |    }
+      |}""".stripMargin
+
   private def java(source: String) = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
 
   private val checks = Seq(

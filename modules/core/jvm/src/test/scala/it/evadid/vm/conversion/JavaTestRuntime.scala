@@ -1,9 +1,13 @@
 package it.evadid.vm.conversion
 
-import java.io.ByteArrayOutputStream
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import java.io.{ByteArrayOutputStream, File, PrintWriter}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
 import javax.tools.{Diagnostic, DiagnosticCollector, JavaFileObject, ToolProvider}
+import scala.util.Try
 import scala.jdk.CollectionConverters.*
 
 /** Compiles printed Java with the JDK compiler and runs it headless, for tests that check what Java programs do. */
@@ -12,10 +16,10 @@ object JavaTestRuntime {
     * need (the printed program names them as dependencies only), unless it defines them itself.
     */
   def withLibraries(code: String): String = {
-    val program = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(code,
-      it.evadid.core.datastructures.language.AppLanguage.Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val program = ProgrammingState.fromRaw(code,
+        AppLanguage.Java, KnownDependencies.libraries)
       .toBeExpression.expression
-    val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.definitionsFor(program, it.evadid.core.datastructures.language.AppLanguage.Java)
+    val libraries = KnownDependencies.definitionsFor(program, AppLanguage.Java)
       .filterNot(library => code.contains(library.trim))
     (code +: libraries).mkString("\n\n")
   }
@@ -25,12 +29,17 @@ object JavaTestRuntime {
     */
   final class CompiledProgram(loader: ClassLoader, packageName: String) {
     def loadClass(name: String): Class[?] = loader.loadClass(s"$packageName.$name")
+
     private lazy val ran: Unit = {
       val main = loadClass("Main").getDeclaredMethod("main", classOf[Array[String]])
       main.setAccessible(true) // the generated classes are package-private
       main.invoke(null, Array.empty[String].asInstanceOf[Object])
     }
-    def run[A](inspect: CompiledProgram => A): A = { ran; inspect(this) }
+
+    def run[A](inspect: CompiledProgram => A): A = {
+      ran;
+      inspect(this)
+    }
   }
 
   /** Programs compiled together on first use ([[compileAll]]), each source computed (e.g. converted) and given its
@@ -38,10 +47,12 @@ object JavaTestRuntime {
     */
   final class Batch(programs: => Seq[(String, () => String)]) {
     private lazy val results: Map[String, Either[String, CompiledProgram]] = {
-      val sources = programs.map((name, source) => name -> scala.util.Try(withLibraries(source())).toEither.left.map(error => s"no source: $error"))
+      val sources = programs.map((name, source) => name -> Try(withLibraries(source())).toEither.left.map(error => s"no source: $error"))
       compileAll(sources.collect { case (name, Right(code)) => name -> code }) ++ sources.collect { case (name, Left(error)) => name -> Left(error) }
     }
+
     def program(name: String): CompiledProgram = results(name).fold(log => throw AssertionError(log), identity)
+
     def run[A](name: String)(inspect: CompiledProgram => A): A = program(name).run(inspect)
   }
 
@@ -58,33 +69,39 @@ object JavaTestRuntime {
         Files.writeString(file, s"package p$index;\n$code", UTF_8)
         name -> (s"p$index", file, code)
       }.toMap
+
       @annotation.tailrec
       def compile(names: Set[String], rejected: Map[String, String]): (Set[String], Map[String, String]) = if names.isEmpty then (names, rejected) else {
         val classes = Files.createDirectories(directory.resolve("classes"))
         val fileManager = compiler.getStandardFileManager(null, null, UTF_8)
         val diagnostics = DiagnosticCollector[JavaFileObject]()
         val output = new ByteArrayOutputStream()
-        val compiled = try compiler.getTask(java.io.PrintWriter(output), fileManager, diagnostics,
-            List("-encoding", "UTF-8", "-nowarn", "-d", classes.toString).asJava, null,
-            fileManager.getJavaFileObjectsFromPaths(names.toSeq.map(sources(_)._2).asJava)).call()
-          finally fileManager.close()
+        val compiled = try compiler.getTask(PrintWriter(output), fileManager, diagnostics,
+          List("-encoding", "UTF-8", "-nowarn", "-d", classes.toString).asJava, null,
+          fileManager.getJavaFileObjectsFromPaths(names.toSeq.map(sources(_)._2).asJava)).call()
+        finally fileManager.close()
         if compiled then (names, rejected)
         else {
           val errors = diagnostics.getDiagnostics.asScala.filter(_.getKind == Diagnostic.Kind.ERROR)
+
           def errorsOf(name: String) = errors.filter(error => Option(error.getSource).exists(_.toUri == sources(name)._2.toUri))
+
           val failing = names.filter(errorsOf(_).nonEmpty)
+
           def report(name: String, messages: Iterable[Diagnostic[? <: JavaFileObject]]) =
             name -> s"${messages.map(error => s"line ${error.getLineNumber}: ${error.getMessage(null)}").mkString("\n")}$output\n${sources(name)._3}"
+
           if failing.isEmpty then (Set.empty, rejected ++ names.map(report(_, errors)))
           else compile(names -- failing, rejected ++ failing.map(name => report(name, errorsOf(name))))
         }
       }
+
       val (compiled, rejected) = compile(sources.keySet, Map.empty)
       val classes = directory.resolve("classes")
       val bytes = if !Files.exists(classes) then Map.empty[String, Array[Byte]] else {
         val files = Files.walk(classes)
         try files.iterator().asScala.filter(_.toString.endsWith(".class")).map { file =>
-          classes.relativize(file).toString.stripSuffix(".class").replace(java.io.File.separatorChar, '.') -> Files.readAllBytes(file)
+          classes.relativize(file).toString.stripSuffix(".class").replace(File.separatorChar, '.') -> Files.readAllBytes(file)
         }.toMap finally files.close()
       }
       val loader = new ClassLoader(getClass.getClassLoader) {

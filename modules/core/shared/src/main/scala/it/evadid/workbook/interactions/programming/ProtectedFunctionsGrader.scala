@@ -28,7 +28,9 @@ final case class ProtectedFunctionsGrader(
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A protection check needs a test ID.")
   require(allowedChanges.restricts, "Only restricted changes need a protection check.")
+
   def persistedType: String = ProtectedFunctionsGrader.codec.persistedType
+
   // The starting program is identified by its persisted form, not by its in-memory trees; functions in a stable order.
   override protected def identityContent: ujson.Value = {
     import upickle.default.writeJs
@@ -36,11 +38,12 @@ final case class ProtectedFunctionsGrader(
       "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(JsonText.write(_)).sorted),
       "startingProgram" -> writeJs(startingProgram))
   }
+
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val kept = changed(state).isEmpty
     GradingResult(this, state, if kept then GradingStatus.Correct else GradingStatus.Incorrect,
       if kept then ProtectedFunctionsGrader.passed else ProtectedFunctionsGrader.failed, None)

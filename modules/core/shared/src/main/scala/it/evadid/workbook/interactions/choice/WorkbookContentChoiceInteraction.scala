@@ -15,7 +15,7 @@ import upickle.default.*
 /** `explanations` optionally say, by option index, why an option is right or wrong ([[ChoiceGrader]]). */
 case class WorkbookContentChoiceInteraction(elementId: String, config: ChoiceConfig, options: Seq[ChoiceOptionWorkbookContent],
     explanations: Map[Int, LanguageMapContentId] = Map.empty)
-    extends WorkbookInteractionElement[ChoiceInteractionFormat.type] {
+  extends WorkbookInteractionElement[ChoiceInteractionFormat.type] {
   require(options.nonEmpty && options.map(_.content).distinct.size == options.size, "Provide distinct nonempty choices")
   require(options.forall(_.gradingForChoice.isDefined) || options.forall(_.gradingForChoice.isEmpty), "Either all or none of the options must have gradings")
   require(explanations.keySet.forall(options.indices.contains) && (explanations.isEmpty || options.forall(_.gradingForChoice.isDefined)),
@@ -49,9 +49,13 @@ case class WorkbookContentChoiceInteraction(elementId: String, config: ChoiceCon
 
 object WorkbookContentChoiceInteraction {
   case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter
+
   case class GradingForChoice(answerCorrectness: GradingStatus, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
+
   case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter
+
   case class ChoiceSelectedEvent(timestamp: Instant, selected: ChoiceOptionWorkbookContent, isSelected: Boolean = true) derives ReadWriter
+
   case class ChoiceState(selectionEvents: Seq[ChoiceSelectedEvent]) derives ReadWriter {
     private lazy val ordered = selectionEvents.zipWithIndex.sortBy((event, index) => (event.timestamp, index)).map(_._1)
     lazy val lastEvent: Option[ChoiceSelectedEvent] = ordered.lastOption
@@ -65,11 +69,13 @@ object WorkbookContentChoiceInteraction {
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[WorkbookContentChoiceInteraction] {
     override protected val constructorFieldOrder = List("elementId", "config", "options", "explanations")
+
     // A choice without explanations is written as before explanations existed.
     override def finishSerialization(base: WorkbookElementSerializable, e: WorkbookContentChoiceInteraction): WorkbookElementSerializable = {
       val written = base.withElementAddedAs("config", e.config).withElementAddedAs("options", e.options)
       if e.explanations.isEmpty then written else written.withElementAddedAs("explanations", e.explanations.toSeq.sortBy(_._1))
     }
+
     override def finishDeserialization(e: WorkbookElementSerializable): WorkbookContentChoiceInteraction =
       WorkbookContentChoiceInteraction(e.elementId, e.getElementAs[ChoiceConfig]("config"), e.getElementAs[Seq[ChoiceOptionWorkbookContent]]("options"),
         e.getOptionalElementAs[Seq[(Int, LanguageMapContentId)]]("explanations", Nil).toMap)

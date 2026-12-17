@@ -5,6 +5,7 @@ import scala.collection.mutable
 import scala.scalajs.js
 
 private[evadid] final class CodeMirrorDiagnostics {
+
   import CodeMirrorApi.*
   import CodeMirrorDiagnostics.*
 
@@ -53,15 +54,18 @@ private[evadid] final class CodeMirrorDiagnostics {
 
 private[evadid] object CodeMirrorDiagnostics {
   final case class Normalized(
-    line: Int,
-    endLine: Int,
-    fromCh: Option[Double],
-    toCh: Option[Double],
-    severity: String,
-    message: String
+      line: Int,
+      endLine: Int,
+      fromCh: Option[Double],
+      toCh: Option[Double],
+      severity: String,
+      message: String
   )
+
   final case class Label(severity: String, message: String)
+
   final case class Mark(from: Int, to: Int, label: Label)
+
   final case class LinePlan(label: Label, marks: Vector[Mark])
 
   def normalize(raw: js.Any, lines: Int): Vector[Normalized] = {
@@ -70,15 +74,19 @@ private[evadid] object CodeMirrorDiagnostics {
       def property(name: String): js.Any =
         if item == null || js.isUndefined(item) then js.undefined
         else item.asInstanceOf[js.Dynamic].selectDynamic(name)
+
       def number(name: String): Double = js.Dynamic.global.Number(property(name)).asInstanceOf[Double]
+
       def text(name: String, fallback: String): String = {
         val value = property(name)
         js.Dynamic.global.String(if value == null || js.isUndefined(value) then fallback else value).asInstanceOf[String]
       }
+
       def column(name: String): Option[Double] = {
         val value = number(name)
         Option.when(value.isFinite)(math.max(0, math.floor(value)))
       }
+
       val line = number("line")
       if !line.isFinite || line != math.floor(line) || line < 1 || line > lines then None
       else {
@@ -100,10 +108,14 @@ private[evadid] object CodeMirrorDiagnostics {
       case "warning" => 1
       case _ => 0
     }
+
     val ordered = items.zipWithIndex.sortBy { (item, index) => (-priority(item.severity), index) }.map(_._1).toVector
+
     def label(active: Seq[Normalized]): Label =
       Label(active.head.severity, active.map(_.message).filter(_.nonEmpty).distinct.mkString("\n"))
+
     def bound(value: Double): Int = math.max(0, math.min(lineLength.toDouble, value)).toInt
+
     Option.when(ordered.nonEmpty) {
       val spans = ordered.flatMap { item =>
         for {

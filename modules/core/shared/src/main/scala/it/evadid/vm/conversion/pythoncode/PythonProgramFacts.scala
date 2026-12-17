@@ -21,6 +21,7 @@ private[pythoncode] object PythonProgramFacts {
   }
 
   /** The name a target assigns, also through one subscript: `items` of `items[0]`. */
+
   /** The name an assignment rebinds; assigning one of its items (`liste[i] = …`) rebinds nothing. */
   private def assignedName(target: PythonExpression[Adjusted]): Option[String] = target match {
     case PythonName(_, name) => Some(name)
@@ -67,7 +68,7 @@ private[pythoncode] object PythonProgramFacts {
 
   /** The assignments `self.field = …` of a method body, including in nested blocks. */
   def selfAssignments(values: Seq[PythonStatement[Adjusted]]): Seq[PythonAssignment[Adjusted]] = values.flatMap {
-    case assignment @ PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), _), _, _) => Seq(assignment)
+    case assignment@PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), _), _, _) => Seq(assignment)
     case PythonIf(_, _, thenBlock, elseBlock) => selfAssignments(thenBlock.statements) ++ elseBlock.toSeq.flatMap(block => selfAssignments(block.statements))
     case PythonWhile(_, _, body, _) => selfAssignments(body.statements)
     case loop: PythonFor[Adjusted] => selfAssignments(loop.body.statements)

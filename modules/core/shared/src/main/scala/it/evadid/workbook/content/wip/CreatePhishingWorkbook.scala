@@ -10,8 +10,10 @@ import it.evadid.workbook.elements.structure.Workbook
 /** Partial adaptation: mailbox, warning signs, Unicode/domain analysis and malware exercises. */
 case class CreatePhishingWorkbook() extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
+
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
     contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
+
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
     section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
       container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
@@ -42,10 +44,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     ) ++ reflections("phishingUncertain", "phishingFinalReassessment"))))
   ), User("Marvin Kretschmer", "author-phishing-marvin-kretschmer", ""))
 }
+
 object CreatePhishingWorkbook {
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
+
   private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
     AnswerTableInteraction(elementId, id(title), rows.map(id), columns.map(id), rows.map(_ => columns.map(_ => EditableTableCell())))
+
   val warningEvidence = reflectionTable("phishing-warning-evidence", "phishingWarningTable",
     List("phishingAppearance", "phishingDisplayName", "phishingLink", "phishingDomain"),
     List("phishingObservation", "phishingRequestedAction", "phishingCheck"))

@@ -12,6 +12,7 @@ import scala.scalajs.js
 import scala.scalajs.js.annotation.*
 import scala.scalajs.js.timers.{clearTimeout, setTimeout}
 import scala.util.Try
+import org.scalajs.dom.html.Div
 
 object CodeMirror {
   private[evadid] object Api {
@@ -22,6 +23,7 @@ object CodeMirror {
       val length: Int = js.native
 
       def line(number: Int): Line = js.native
+
       def lineAt(position: Int): Line = js.native
 
       def sliceString(from: Int, to: Int): String = js.native
@@ -35,15 +37,19 @@ object CodeMirror {
       val number: Int = js.native
     }
 
-    @js.native @JSGlobal("EduSquirrelCodeMirrorLibraries.GutterMarker")
+    @js.native
+    @JSGlobal("EduSquirrelCodeMirrorLibraries.GutterMarker")
     class GutterMarker extends js.Object {
       def eq(other: GutterMarker): Boolean = js.native
+
       def toDOM(view: View): dom.Element = js.native
     }
 
-    @js.native @JSGlobal("EduSquirrelCodeMirrorLibraries.WidgetType")
+    @js.native
+    @JSGlobal("EduSquirrelCodeMirrorLibraries.WidgetType")
     class WidgetType extends js.Object {
       def eq(other: WidgetType): Boolean = js.native
+
       def toDOM(view: View): dom.Element = js.native
     }
 
@@ -153,7 +159,7 @@ object CodeMirror {
 
     @js.native trait View extends js.Object {
       val state: State = js.native
-      val dom: org.scalajs.dom.html.Div = js.native
+      val dom: Div = js.native
       val visibleRanges: js.Array[VisibleRange] = js.native
       val hasFocus: Boolean = js.native
 
@@ -403,29 +409,37 @@ object CodeMirror {
   }
 
   final case class FlowchartSlice(image: String, width: Double, height: Double,
-                                  top: Double, span: Double, x: Double = 0) derives ReadWriter
+      top: Double, span: Double, x: Double = 0) derives ReadWriter
+
   final case class FlowchartRow(slices: List[FlowchartSlice], title: String = "") derives ReadWriter
+
   /** `minLineHeights`: the height in pixels each line (0: the header line) needs at least for its rows. */
   final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow], minLineHeights: Map[Int, Double] = Map.empty)
     derives ReadWriter
-  object Flowchart { val empty: Flowchart = Flowchart(1, Map.empty) }
+
+  object Flowchart {
+    val empty: Flowchart = Flowchart(1, Map.empty)
+  }
 
   final case class EditorConfig(
-    parent: dom.Element,
-    doc: String = "",
-    onDocChange: String => Unit = _ => (),
-    language: String = "python",
-    /** The chart of a source drawn for its lines' heights in pixels: line `n` at index `n`, and at index 0 the
-      * non-editable header line above the first, shown while the chart draws on it.
-      */
-    flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
-    firstLineNumber: Int = 1,
-    /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
-    readOnly: Boolean = false,
-    /** The members offered at an offset of the document as written (its source, [[CodeMirrorHandle.getDoc]]); offered
-      * as typed and on Ctrl+Space, for the word before the cursor.
-      */
-    completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None
+      parent: dom.Element,
+      doc: String = "",
+      onDocChange: String => Unit = _ => (),
+      language: String = "python",
+
+      /** The chart of a source drawn for its lines' heights in pixels: line `n` at index `n`, and at index 0 the
+        * non-editable header line above the first, shown while the chart draws on it.
+        */
+      flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
+      firstLineNumber: Int = 1,
+
+      /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
+      readOnly: Boolean = false,
+
+      /** The members offered at an offset of the document as written (its source, [[CodeMirrorHandle.getDoc]]); offered
+        * as typed and on Ctrl+Space, for the word before the cursor.
+        */
+      completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None
   )
 
   /** Only the external browser API crosses this JavaScript boundary. */
@@ -443,7 +457,9 @@ object CodeMirror {
 
   private[evadid] def inBackground[A](work: => A): Future[A] = {
     val result = Promise[A]()
-    setTimeout(0) { result.complete(Try(work)) }
+    setTimeout(0) {
+      result.complete(Try(work))
+    }
     result.future
   }
 
@@ -460,7 +476,9 @@ object CodeMirror {
       else pending.now().getOrElse {
         val result = Promise[Unit]()
         pending.set(Some(result.future))
-        val timeout = setTimeout(timeoutMillis) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
+        val timeout = setTimeout(timeoutMillis) {
+          result.tryFailure(RuntimeException("CodeMirror modules timed out"))
+        }
         val imported = importing
         imported.failed.foreach(result.tryFailure)
         imported.foreach { module =>

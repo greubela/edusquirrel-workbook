@@ -26,7 +26,9 @@ object UltrichDemoStartup {
       dom.document.body.classList.add("fd-theme-switching")
       root.setAttribute("data-theme", next)
       Try(dom.window.localStorage.setItem("fd-theme", next))
-      setTimeout(380) { dom.document.body.classList.remove("fd-theme-switching") }
+      setTimeout(380) {
+        dom.document.body.classList.remove("fd-theme-switching")
+      }
     }))
     L.render(dom.document.getElementById(Root), FeedbackDemoElement.element(HtmlFullWorkbookApp.fullInfo))
   }

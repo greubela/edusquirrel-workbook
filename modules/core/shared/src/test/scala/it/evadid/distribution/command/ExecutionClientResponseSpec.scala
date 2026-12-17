@@ -3,11 +3,12 @@ package it.evadid.distribution.command
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.*
 import it.evadid.util.logging.BasicLogger
+import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
 
 class ExecutionClientResponseSpec extends FunSuite {
-  private val time = java.time.Instant.parse("2026-11-12T12:00:00Z")
+  private val time = Instant.parse("2026-11-12T12:00:00Z")
   private val timestamps = ExecutionClientResponseTimestamps(time, time, time)
   private val command = ExecutionCommand("test", ujson.Obj())
 
@@ -29,8 +30,10 @@ class ExecutionClientResponseSpec extends FunSuite {
   }
 
   private case class FailingResult()
+
   test("serialization failures return an error envelope with their cause") {
     given ReadWriter[FailingResult] = readwriter[String].bimap(_ => throw IllegalStateException("writer failed"), _ => FailingResult())
+
     val response = ExecutionClientResponse.forValue(timestamps, FailingResult(), command)
     val error = response.result.left.toOption.get
     assert(error.msg.contains("serialize execution result"))

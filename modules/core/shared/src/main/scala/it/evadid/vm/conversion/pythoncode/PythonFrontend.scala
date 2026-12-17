@@ -85,6 +85,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
     new SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], Vector[PythonModulePart]] {
       private val lowered = Pipeline.each(lowering)
       override val steps: Vector[PipelineStepInfo] = lowered.steps
+
       override def apply(modules: Vector[SourceProgram[PythonModule[Adjusted]]]): PipelineResult[Vector[PythonModulePart]] = {
         val summaries = modules.map(read => PythonProgramContext.summary(read.texts, read.program))
         val texts = modules.flatMap(_.texts.values)
@@ -99,7 +100,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
     */
   override val resolving: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], NeutralProgram] =
     inProgram.andThen(step("python-join-modules", PipelineLayer.LanguageIndependent, "Join the modules' Python as one program",
-      "Das Python der Module zu einem Programm verbinden")(PythonToNeutral.joined))
+        "Das Python der Module zu einem Programm verbinden")(PythonToNeutral.joined))
       .andThen(step("python-member-visibility", PipelineLayer.LanguageIndependent, "Read member visibility from Python names",
         "Sichtbarkeit von Membern aus Python-Namen lesen")(PythonMemberVisibility(_)))
       .andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))

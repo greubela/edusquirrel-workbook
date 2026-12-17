@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EditorMode}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, ProgrammingLanguage}
@@ -16,6 +16,7 @@ import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.scalajs.js.Dynamic
 
 /** Eva's questions before it converts what is no state of the shown language yet ([[EvaStateDialogs]]): a pseudo answer
   * converts only on «Convert»; a module of another language is converted («Convert and display», a MINOR change), shown
@@ -31,9 +32,12 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   private def eva(state: Var[ProgrammingState], languages: List[ProgrammingLanguage]): EvaEditor =
     EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(labels),
       Some(tabs.filter(tab => languages.contains(tab.language))))
+
   private def dialog: Option[dom.Element] = Option(dom.document.querySelector(".eva-state-dialog"))
+
   private def button(css: String): Option[dom.html.Button] =
     Option(dom.document.querySelector(s".eva-state-dialog $css")).map(_.asInstanceOf[dom.html.Button])
+
   private def ready(css: String): Boolean = button(css).exists(!_.disabled)
 
   test("a deployed GdP answer is converted only when the student clicks Convert") {
@@ -51,6 +55,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       assert(dialog.isEmpty, "the dialog closes with the converted answer")
     }.flatMap { _ =>
       def shown = Option(dom.document.querySelector("textarea")).map(_.asInstanceOf[dom.html.TextArea].value).getOrElse("")
+
       eventually(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
     }.andThen { case _ => close() }
   }
@@ -60,8 +65,10 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed"))
     val state = Var[ProgrammingState](deployed)
     val workbookLanguage = Var[ProgrammingLanguage](Python)
+
     def opened() = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(labels),
       Some(tabs), language = Some(workbookLanguage))
+
     val first = opened()
     val close = mount(first.getDomElement())
     eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").flatMap { _ =>
@@ -116,8 +123,8 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
     // A draft changing how the rest of its class reads stays behind a forced commit.
     textarea.value = "public static void main(String[] args) {\n  Turtle.forward(10);\n  if (true) {\n  }"
-    textarea.dispatchEvent(scala.scalajs.js.Dynamic.newInstance(scala.scalajs.js.Dynamic.global.window.Event)("input",
-      scala.scalajs.js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+    textarea.dispatchEvent(Dynamic.newInstance(Dynamic.global.window.Event)("input",
+      Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
     Future.unit.flatMap { _ =>
       close()
       eventually(state.now().isInstanceOf[PseudoProgrammingState], "the drafts are kept")
@@ -133,6 +140,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
 
   private def module(path: String, kind: SourceKind, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
+
   private val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
     module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
 
@@ -179,7 +187,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
 
   test("the editor's mode lists the owner's language switches, each selecting a target") {
     val requests = Var(Vector.empty[(ProgrammingLanguage, StructurePath)])
-    val mode = it.evadid.homepage.webElements.editor.code.EditorMode.Standalone()
+    val mode = EditorMode.Standalone()
       .withSwitchLanguageCallback(Map(Python -> (path => requests.update(_ :+ (Python -> path)))))
     assertEquals(mode.configuredExercise, None)
     assertEquals(mode.projectName, "program")

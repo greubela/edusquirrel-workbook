@@ -11,10 +11,10 @@ import it.evadid.homepage.ultrichdemo.service.BlockFeedbackTestPlan
 object DiagnosisEngine:
 
   def build(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan,
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision
   ): Diagnosis =
     val taskProfile = inferTaskProfile(request, plan, signals, decision)
 
@@ -55,7 +55,7 @@ object DiagnosisEngine:
 
   private def categoryFor(issue: DecisionLayer.IssueType): DiagnosisCategory =
     issue match
-      case DecisionLayer.IssueType.CORRECT       => DiagnosisCategory.Logic
+      case DecisionLayer.IssueType.CORRECT => DiagnosisCategory.Logic
       case DecisionLayer.IssueType.COMPILE_ERROR => DiagnosisCategory.Syntax
       case DecisionLayer.IssueType.EXCEPTION_TYPE => DiagnosisCategory.Runtime
       case DecisionLayer.IssueType.API_SIGNATURE => DiagnosisCategory.Spec
@@ -68,10 +68,10 @@ object DiagnosisEngine:
       case DecisionLayer.IssueType.NONDETERMINISM => DiagnosisCategory.Logic
 
   private def inferTaskProfile(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan,
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision
   ): TaskProfile =
     val statement = request.exerciseText.getInLanguage(request.humanLanguage).replace("\r\n", "\n").toLowerCase
     val allTestsCode = (plan.visibleTests.map(_.code) ++ plan.hiddenTests.map(_.code)).mkString("\n").toLowerCase
@@ -114,9 +114,9 @@ object DiagnosisEngine:
     )
 
   private def collectEvidence(
-    plan: BlockFeedbackTestPlan,
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision
+      plan: BlockFeedbackTestPlan,
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision
   ): Seq[EvidenceItem] =
     val visibleTestNames = plan.visibleTests.map(_.name).toSet
 
@@ -181,8 +181,8 @@ object DiagnosisEngine:
             kind = EvidenceKind.VmRule,
             title = s"${r.id} (${r.severity})",
             details = truncate(r.message + r.details.map(d => "\n" + d).getOrElse(""), 400)
-        )
-      }).toSeq
+          )
+        }).toSeq
 
     val signalEvidence =
       Seq(
@@ -217,10 +217,10 @@ object DiagnosisEngine:
     rules.filterNot(_.passed)
 
   private def recommendNextChecks(
-    lang: HumanLanguage,
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision,
-    profile: TaskProfile
+      lang: HumanLanguage,
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision,
+      profile: TaskProfile
   ): Seq[String] =
     val isGerman = lang == AppLanguage.German
 

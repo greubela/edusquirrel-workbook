@@ -7,16 +7,17 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.blockchain.*
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("ExploreSquareMiddleHash")
+@key("ExploreSquareMiddleHash")
 case class ExploreSquareMiddleHash() extends SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("FindHashCollision")
+@key("FindHashCollision")
 case class FindHashCollision() extends SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("FindHashPreimage")
+@key("FindHashPreimage")
 case class FindHashPreimage(target: String) extends SquareMiddleHashTask derives ReadWriter {
   require(target.matches("[0-9]{2}"), "A target hash must contain exactly two decimal digits")
 }
@@ -27,7 +28,7 @@ case class SquareMiddleHashAnswer(first: String = "", second: String = "") deriv
 }
 
 case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapContentId,
-                                       task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
+    task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
   extends WorkbookInteractionElement[SquareMiddleHashInteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil
@@ -53,7 +54,7 @@ case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapCont
 
 object SquareMiddleHashInteraction {
 
-    val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[SquareMiddleHashInteraction] {
+  val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[SquareMiddleHashInteraction] {
     override protected val constructorFieldOrder = List("elementId", "title", "task", "initial")
 
     override def finishSerialization(base: WorkbookElementSerializable, e: SquareMiddleHashInteraction): WorkbookElementSerializable =

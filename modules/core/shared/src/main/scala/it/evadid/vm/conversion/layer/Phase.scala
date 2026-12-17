@@ -15,7 +15,9 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
   */
 private[conversion] object Phase {
   sealed trait Parsed
+
   sealed trait Normalized
+
   sealed trait Adjusted
 }
 
@@ -31,6 +33,7 @@ private[conversion] type FromNormalized = Phase.Normalized | Phase.Adjusted
   */
 private[conversion] trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
   def id: String
+
   def description: LanguageMap[HumanLanguage]
 
   /** The layer the rewrite produces. */

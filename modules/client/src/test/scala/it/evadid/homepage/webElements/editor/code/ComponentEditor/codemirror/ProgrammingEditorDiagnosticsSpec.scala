@@ -4,6 +4,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import scala.scalajs.js
 import it.evadid.facades.internal.CodeMirrorDiagnostics
+import scala.util.Random
 
 class ProgrammingEditorDiagnosticsSpec extends FunSuite {
 
@@ -83,7 +84,7 @@ class ProgrammingEditorDiagnosticsSpec extends FunSuite {
 
   test("CodeMirror diagnostic overlap agrees with the strongest diagnostic at every character") {
     import CodeMirrorDiagnostics.*
-    val random = new scala.util.Random(7249)
+    val random = new Random(7249)
     val severities = Vector("soft", "warning", "error")
     (0 until 500).foreach { sample =>
       val entries = Vector.fill(1 + random.nextInt(12)) {

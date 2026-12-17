@@ -19,6 +19,7 @@ import scala.util.{Failure, Success, Try}
   * are tried in order until one answers.
   */
 final class LlmCompletion(defaults: ServerConfig.Llm) {
+
   import LlmCompletion.*
 
   def handleLlmChatRequest(request: MessengerChatCompletionRequest): Future[Message] = {
@@ -53,6 +54,7 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
 object LlmCompletion {
   /** Token counts from the response's OpenAI-compatible `usage`; absent when the provider reports none. */
   final case class TokenUsage(input: Option[Long], output: Option[Long])
+
   final case class Completion(text: String, usage: TokenUsage)
 
   private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))
@@ -86,6 +88,7 @@ object LlmCompletion {
           attempt(rest, failures :+ (configuration.model -> error))
       }
     }
+
     attempt(configurations.toList, Vector.empty)
   }
 
@@ -98,7 +101,7 @@ object LlmCompletion {
 
   private def validated(configuration: LlmConfiguration): LlmConfiguration = {
     val target = Try(URI.create(configuration.endpoint)).toOption.filter(uri =>
-      Set("https", "http")(Option(uri.getScheme).getOrElse("")) && uri.getHost != null && uri.getUserInfo == null && uri.getFragment == null)
+        Set("https", "http")(Option(uri.getScheme).getOrElse("")) && uri.getHost != null && uri.getUserInfo == null && uri.getFragment == null)
       .getOrElse(throw IllegalArgumentException("LLM endpoint must be an absolute HTTP(S) URL without embedded credentials"))
     require(configuration.apiKey.forall(key => key.nonEmpty && !key.exists(_.isControl)), "Invalid LLM API key")
     require(configuration.model.trim.nonEmpty, "LLM model must not be empty")
@@ -133,7 +136,9 @@ object LlmCompletion {
     val text = (json \ "choices").asOpt[JsArray].flatMap(_.value.headOption)
       .flatMap(choice => (choice \ "message" \ "content").asOpt[String])
       .getOrElse(throw IllegalStateException("Could not decode LLM response: missing choices[0].message.content; an OpenAI-compatible chat completion response is required."))
+
     def count(field: String): Option[Long] = (json \ "usage" \ field).asOpt[Long].filter(_ >= 0)
+
     Completion(text, TokenUsage(count("prompt_tokens"), count("completion_tokens")))
   }
 }

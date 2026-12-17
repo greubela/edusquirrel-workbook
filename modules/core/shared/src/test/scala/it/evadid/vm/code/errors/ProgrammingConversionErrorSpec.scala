@@ -20,7 +20,7 @@ class ProgrammingConversionErrorSpec extends FunSuite {
     // carries the same 1-based position as the Java parser, computed on the trimmed source.
     assertEquals(ProgrammingConversionLocation.inTrimmed("\n(\n(", "(\n(", 1), (2, 2))
     val diagnostic = ProgrammingStateConverter.source(
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(;\n  }\n}\n", Java)
+        "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(;\n  }\n}\n", Java)
       .unreadable.headOption.getOrElse(fail("expected an unreadable Java statement"))
     assert(diagnostic.startLine >= 3)
   }

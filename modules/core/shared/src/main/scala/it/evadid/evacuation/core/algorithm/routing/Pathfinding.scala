@@ -2,6 +2,7 @@ package it.evadid.evacuation.core.algorithm.routing
 
 import it.evadid.evacuation.core.algorithm.routing.model.SearchNode
 
+import scala.annotation.tailrec
 import scala.collection.mutable
 
 trait Pathfinding[N, I] {
@@ -41,7 +42,8 @@ object Pathfinding {
 
   def shortestPathFromMap[N, I](dest: N, map: Map[N, SearchNode[N, I]]): List[SearchNode[N, I]] = {
     val visited = mutable.Set.empty[N]
-    @scala.annotation.tailrec
+
+    @tailrec
     def go(last: N, path: List[SearchNode[N, I]]): List[SearchNode[N, I]] = {
       val cur = map.get(last)
       if (cur.isEmpty) {
@@ -60,13 +62,13 @@ object Pathfinding {
   }
 
   /**
-   * if (map.contains(last)) {
-   * val cur = map(last)
-   * val pre = cur.predecessor
-   * if (cur.predecessor.isEmpty) cur :: path
-   * else go(cur.predecessor.get, cur :: path)
-   * } else path
-   */
+    * if (map.contains(last)) {
+    * val cur = map(last)
+    * val pre = cur.predecessor
+    * if (cur.predecessor.isEmpty) cur :: path
+    * else go(cur.predecessor.get, cur :: path)
+    * } else path
+    */
 
 }
 

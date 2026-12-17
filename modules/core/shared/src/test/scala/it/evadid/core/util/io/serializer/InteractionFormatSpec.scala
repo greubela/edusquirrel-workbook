@@ -8,9 +8,10 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import munit.FunSuite
 import upickle.default.*
+import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionFormatSpec extends FunSuite {
-  private val time = java.time.LocalDateTime.of(2026, 11, 17, 12, 1, 2, 123456789).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 17, 12, 1, 2, 123456789).toInstant(ZoneOffset.UTC)
 
   test("every known format has a unique stable name and roundtrips without a workbook") {
     assertEquals(knownFormats.map(_.name).distinct.size, knownFormats.size)

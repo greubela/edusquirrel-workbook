@@ -5,38 +5,38 @@ import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
 import it.evadid.homepage.ultrichdemo.service.BlockFeedbackTestPlan
 
 /**
- * Optional per-exercise adapters.
- *
- * The default pipeline MUST work without adapters (future tasks).
- * Adapters can add extra tags/evidence/next checks when we recognize a known task.
- */
+  * Optional per-exercise adapters.
+  *
+  * The default pipeline MUST work without adapters (future tasks).
+  * Adapters can add extra tags/evidence/next checks when we recognize a known task.
+  */
 object DiagnosisAdapters:
 
   trait Adapter:
     def augment(
-      diagnosis: Diagnosis,
-      request: BlockFeedbackRequest,
-      plan: BlockFeedbackTestPlan,
-      signals: BlockFeedbackSignals,
-      decision: DecisionLayer.Decision
+        diagnosis: Diagnosis,
+        request: BlockFeedbackRequest,
+        plan: BlockFeedbackTestPlan,
+        signals: BlockFeedbackSignals,
+        decision: DecisionLayer.Decision
     ): Diagnosis
 
   private object NoopAdapter extends Adapter:
     override def augment(
-      diagnosis: Diagnosis,
-      request: BlockFeedbackRequest,
-      plan: BlockFeedbackTestPlan,
-      signals: BlockFeedbackSignals,
-      decision: DecisionLayer.Decision
+        diagnosis: Diagnosis,
+        request: BlockFeedbackRequest,
+        plan: BlockFeedbackTestPlan,
+        signals: BlockFeedbackSignals,
+        decision: DecisionLayer.Decision
     ): Diagnosis = diagnosis
 
   private object KnownExercisesAdapter extends Adapter:
     override def augment(
-      diagnosis: Diagnosis,
-      request: BlockFeedbackRequest,
-      plan: BlockFeedbackTestPlan,
-      signals: BlockFeedbackSignals,
-      decision: DecisionLayer.Decision
+        diagnosis: Diagnosis,
+        request: BlockFeedbackRequest,
+        plan: BlockFeedbackTestPlan,
+        signals: BlockFeedbackSignals,
+        decision: DecisionLayer.Decision
     ): Diagnosis =
       request.meta.exerciseId match
         case Some(id) if id.toLowerCase.contains("balanced") || id.toLowerCase.contains("bracket") =>
@@ -50,11 +50,11 @@ object DiagnosisAdapters:
         case _ => diagnosis
 
   def applyAdapters(
-    diagnosis: Diagnosis,
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    signals: BlockFeedbackSignals,
-    decision: DecisionLayer.Decision
+      diagnosis: Diagnosis,
+      request: BlockFeedbackRequest,
+      plan: BlockFeedbackTestPlan,
+      signals: BlockFeedbackSignals,
+      decision: DecisionLayer.Decision
   ): Diagnosis =
     val adapter: Adapter =
       request.meta.exerciseId match

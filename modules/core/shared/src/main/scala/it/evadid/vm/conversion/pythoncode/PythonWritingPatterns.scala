@@ -41,7 +41,9 @@ private[conversion] object PythonWritingPatterns {
 
     private def renamed(expression: BeExpression, humanLanguage: HumanLanguage): Vector[Renamed] = {
       val names = PythonNames(humanLanguage)
+
       def spelled(definition: BeDefineFunction) = names.entityName(definition.functionTypeInfo.displayName)
+
       val definitions = expression.subtree.collect {
         case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty &&
           definition.functionTypeInfo.funcType != BeDefineFunction.Constructor => definition
@@ -66,8 +68,10 @@ private[conversion] object PythonWritingPatterns {
     /** `expression` with the `renamed` overloads under their written names, their calls too. */
     private def named(expression: BeExpression, renamed: Vector[Renamed]): BeExpression = if renamed.isEmpty then expression else {
       val written = renamed.map(overload => key(overload.definition) -> BeEntityName.fromCodeString(overload.written)).toMap
+
       def rename(definition: BeDefineFunction) = written.get(key(definition)).fold(definition)(name =>
         definition.copy(functionTypeInfo = definition.functionTypeInfo.copy(isNamed = Some(name))))
+
       def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
         case definition: BeDefineFunction if written.contains(key(definition)) =>
           rename(definition).copy(body = rewrite(definition.body).asInstanceOf[BeSequence])
@@ -80,6 +84,7 @@ private[conversion] object PythonWritingPatterns {
             case BeCallTarget.Constructor(_) => BeCallTarget.Constructor(definition)
           }, arguments.map((parameter, value) => parameter -> rewrite(value)))
       }
+
       rewrite(expression)
     }
 
@@ -129,11 +134,11 @@ private[conversion] object PythonWritingPatterns {
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten =
       WritingPattern.Rewritten(withVisibilities(expression)(member = identity, owner = _ => BeVisibility.Package),
         classes(expression).filter(_.visibility != BeVisibility.Package).map { owner =>
-        val modifier = owner.visibility.toString.toLowerCase
-        PipelineMessage(
-          s"Python cannot show a class's visibility: $modifier class ${className(owner, humanLanguage)} is written without it and becomes package-private.",
-          s"Python kann die Sichtbarkeit einer Klasse nicht zeigen: $modifier class ${className(owner, humanLanguage)} wird ohne sie geschrieben und wird paketsichtbar.")
-      })
+          val modifier = owner.visibility.toString.toLowerCase
+          PipelineMessage(
+            s"Python cannot show a class's visibility: $modifier class ${className(owner, humanLanguage)} is written without it and becomes package-private.",
+            s"Python kann die Sichtbarkeit einer Klasse nicht zeigen: $modifier class ${className(owner, humanLanguage)} wird ohne sie geschrieben und wird paketsichtbar.")
+        })
   }
 
   /** Python's patterns in the order the writer applies them. */
@@ -145,16 +150,22 @@ private[conversion] object PythonWritingPatterns {
     */
   private def withVisibilities(expression: BeExpression)(member: BeVisibility => BeVisibility, owner: BeVisibility => BeVisibility): BeExpression = {
     def variableChanges(variable: BeDefineVariable) = member(variable.visibility) != variable.visibility
+
     def classChanges(definition: BeDefineClass): Boolean = owner(definition.visibility) != definition.visibility ||
       (definition.attributes ++ definition.staticAttributes).exists(variableChanges) || definition.methods.exists(functionChanges)
+
     def functionChanges(definition: BeDefineFunction): Boolean = member(definition.visibility) != definition.visibility ||
       definition.functionTypeInfo.isMethodInClass.exists(classChanges)
+
     def variable(definition: BeDefineVariable) = if variableChanges(definition) then definition.copy(visibility = member(definition.visibility)) else definition
+
     def ofClass(definition: BeDefineClass): BeDefineClass = definition.copy(visibility = owner(definition.visibility),
       attributes = definition.attributes.map(variable), staticAttributes = definition.staticAttributes.map(variable), methods = definition.methods.map(function))
+
     def function(definition: BeDefineFunction): BeDefineFunction = if !functionChanges(definition) then definition else
       definition.copy(visibility = member(definition.visibility), functionTypeInfo = definition.functionTypeInfo.copy(
         isMethodInClass = definition.functionTypeInfo.isMethodInClass.map(ofClass)))
+
     lazy val replaced: PartialFunction[BeExpression, BeExpression] = {
       case definition: BeDefineClass if classChanges(definition) => rewritten(ofClass(definition))
       case definition: BeDefineFunction if functionChanges(definition) => rewritten(function(definition))
@@ -171,7 +182,9 @@ private[conversion] object PythonWritingPatterns {
       case BeUseValue(BeUseValueReference(used), context) if variableChanges(used) || context.exists(variableChanges) =>
         rewritten(BeUseValue(BeUseValueReference(variable(used)), context.map(variable)))
     }
+
     def rewritten(node: BeExpression): BeExpression = BeExpression.rewritten(node)(replaced)
+
     if expression.subtree.exists {
       case definition: BeDefineClass => classChanges(definition)
       case definition: BeDefineFunction => functionChanges(definition)

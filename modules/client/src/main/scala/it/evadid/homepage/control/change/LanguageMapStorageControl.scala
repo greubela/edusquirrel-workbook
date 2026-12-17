@@ -15,7 +15,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationForKey
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
+import scala.util.control.NonFatal
 
 object LanguageMapStorageControl {
 
@@ -45,7 +46,10 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
     LanguageCacheStartup.run(
       startupStrategy,
       // upickle reads a JSON `null` as a null reference; such a cache is unusable, not empty.
-      () => localCache.readValue.map(triples => { require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null"); triples }),
+      () => localCache.readValue.map(triples => {
+        require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null");
+        triples
+      }),
       triples => {
         syncLogger.logInfo(s"Restoring ${triples.size} language triples from IndexedDB")
         // Installing an existing cache must not serialize and write it again.
@@ -64,8 +68,8 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
   private def addTriplesAndStoreToCache(loadedSources: Set[LanguageMapInputSource], loadedTriples: ParsedTriples): Unit = {
     addTriples(loadedSources, loadedTriples)
     if (loadedTriples.size > 0) {
-      scala.util.Try(localCache.storeValue(fullInfo.homepageInfoNow().languageMapStore.parsedTriples))
-        .fold(Future.failed, identity).recover { case scala.util.control.NonFatal(error) =>
+      Try(localCache.storeValue(fullInfo.homepageInfoNow().languageMapStore.parsedTriples))
+        .fold(Future.failed, identity).recover { case NonFatal(error) =>
           syncLogger.logExceptionWarn("Could not persist language cache", error)
           false
         }

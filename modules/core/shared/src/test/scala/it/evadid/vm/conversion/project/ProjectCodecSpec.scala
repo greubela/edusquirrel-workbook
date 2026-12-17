@@ -4,6 +4,11 @@ import it.evadid.vm.conversion.ProgrammingStateConverter.*
 import it.evadid.core.util.io.zip.ZipArchive
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.core.util.LocalZone
+import scala.concurrent.Future
+import java.util.{Arrays, Base64}
+import java.time.LocalDateTime
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class ProjectCodecSpec extends FunSuite {
   private val source = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
@@ -14,7 +19,9 @@ class ProjectCodecSpec extends FunSuite {
   private val deflated = "UEsDBBQAAAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAZm9sZGVyLwMAUEsDBBQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAZm9sZGVyL8O4LnB5e797v7JCRmpOTj4vV0pqmoIGFwBQSwECFAMUAAAACABPYoJdAAAAAAIAAAAAAAAABwAAAAAAAAAAABAA/UEAAAAAZm9sZGVyL1BLAQIUAxQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAAAAAAAAAAACAAScAAABmb2xkZXIvw7gucHlQSwUGAAAAAAIAAgBvAAAAZQAAAAAA"
   // The same files written through a non-seekable stream: sizes and checksums follow the data, not its header.
   private val descriptor = "UEsDBBQACAAIAE9igl0AAAAAAAAAAAAAAAAHAAAAZm9sZGVyLwMAUEsHCAAAAAACAAAAAAAAAFBLAwQUAAgICABPYoJdAAAAAAAAAAAAAAAADAAAAGZvbGRlci/DuC5weXu/e7+yQkZqTk4+L1dKapqCBhcAUEsHCKk4ZwkUAAAAEgAAAFBLAQIUAxQACAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAAAAAAAAAEAD9QQAAAABmb2xkZXIvUEsBAhQDFAAICAgAT2KCXak4ZwkUAAAAEgAAAAwAAAAAAAAAAAAAAIABNwAAAGZvbGRlci/DuC5weVBLBQYAAAAAAgACAG8AAACFAAAAAAA="
-  private def decode(text: String) = java.util.Base64.getDecoder.decode(text)
+
+  private def decode(text: String) = Base64.getDecoder.decode(text)
+
   private def central(bytes: Array[Byte]) = bytes.indices.find(index =>
     bytes.slice(index, index + 4).sameElements(Array[Byte](0x50, 0x4b, 1, 2))).get
 
@@ -61,7 +68,7 @@ class ProjectCodecSpec extends FunSuite {
 
   test("malformed UTF-8 and annotated envelopes return storage errors") {
     val bad = Vector(Array[Byte](0xc3.toByte, 0x28), ProjectText.encode("{not JSON"))
-    scala.concurrent.Future.traverse(bad) { bytes =>
+    Future.traverse(bad) { bytes =>
       readProject(bytes, ProgrammingProjectFormat.SingleFile(source.copy(encoding = ModuleEncoding.Annotated)))
         .map(result => assert(result.isLeft))
     }
@@ -81,7 +88,7 @@ class ProjectCodecSpec extends FunSuite {
   test("the reader owns its input before asynchronous work starts") {
     val bytes = writeProject(raw, archive)
     val reading = readProject(bytes, archive)
-    java.util.Arrays.fill(bytes, 0.toByte)
+    Arrays.fill(bytes, 0.toByte)
     reading.map(result => assertEquals(result, Right(raw)))
   }
 
@@ -102,11 +109,11 @@ class ProjectCodecSpec extends FunSuite {
   private val blueJ = ProgrammingProjectFormat.BlueJ("Hunde und Katzen")
   private val mainClass = TextBasedProgramModule(ModuleIdPathBased("Main.java"), javaSource, "public class Main {\n}\n")
   private val webClass = TextBasedProgramModule(ModuleIdPathBased("Web.java"), javaSource, "class Web {\n}\n")
-  private val classes = RawProgram.of(mainClass, Vector(webClass), Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
+  private val classes = RawProgram.of(mainClass, Vector(webClass), Set(KnownDependencies.fetchText))
   private val classesAlone = RawProgram.of(mainClass, Vector(webClass))
 
   test("a BlueJ project is one folder of classes with package.bluej and a README naming its library classes") {
-    val modified = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
+    val modified = LocalZone.instantOf(LocalDateTime.of(2026, 11, 20, 13, 45, 30))
     val bytes = writeProject(classes, blueJ, modified)
     assertEquals(ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(_.path), Vector("Hunde_und_Katzen/Main.java", "Hunde_und_Katzen/Web.java",
       "Hunde_und_Katzen/package.bluej", "Hunde_und_Katzen/README.TXT"))

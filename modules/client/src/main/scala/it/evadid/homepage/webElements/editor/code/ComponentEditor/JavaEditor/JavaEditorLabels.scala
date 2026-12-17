@@ -7,7 +7,9 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** UI strings of the Java component editor: the shared [[component]] labels and those of [[JavaStructureDialog]]. */
 final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
+
   import JavaEditorLabels.Key
+
   val component: CodeComponentLabels = CodeComponentLabels(text, CodeComponentLabels.LanguageLabels(
     InteractionEditorLabel.JavaEditor("Navigation"), InteractionEditorLabel.JavaEditor("Modes")))
 

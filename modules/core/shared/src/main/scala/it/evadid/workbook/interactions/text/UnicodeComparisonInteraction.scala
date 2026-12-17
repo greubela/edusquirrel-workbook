@@ -12,7 +12,7 @@ case class UnicodeComparisonAnswer(first: String = "", second: String = "") deri
 
 /** Exploration, not a domain-trust verdict or an IDNA/URL parser. */
 case class UnicodeComparisonInteraction(elementId: String, title: LanguageMapContentId,
-                                        initial: UnicodeComparisonAnswer = UnicodeComparisonAnswer()) extends WorkbookInteractionElement[UnicodeComparisonInteractionFormat.type] {
+    initial: UnicodeComparisonAnswer = UnicodeComparisonAnswer()) extends WorkbookInteractionElement[UnicodeComparisonInteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = initial

@@ -12,10 +12,9 @@ import FeedbackPresentation.message
 
 
 case class IconGradingAndScaffolding[F <: InteractionFormat](
-                                      fullInfo: FullInfo,
-                                      workbookInteractionElement: WorkbookInteractionElement[F],
-                                      gradingReporter: GradingReporter) {
-
+    fullInfo: FullInfo,
+    workbookInteractionElement: WorkbookInteractionElement[F],
+    gradingReporter: GradingReporter) {
 
 
   /** The scaffolding icon, one stable element following `report` (see [[InteractionInfoPanel.statusIcon]]). */

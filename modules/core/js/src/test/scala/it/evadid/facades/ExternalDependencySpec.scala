@@ -12,8 +12,13 @@ class ExternalDependencySpec extends JsDomSuite {
   test("instances are created only after their dependency became available") {
     val loaded = Var(false)
     val created = Var(0)
-    val dependency = new ExternalDependency[Int](() => Future { loaded.set(true) }, () => loaded.now(),
-      () => { created.update(_ + 1); created.now() })
+    val dependency = new ExternalDependency[Int](() => Future {
+      loaded.set(true)
+    }, () => loaded.now(),
+      () => {
+        created.update(_ + 1);
+        created.now()
+      })
     assert(intercept[IllegalArgumentException](dependency.createLoadedInstance()).getMessage.contains("has not been preloaded"))
     dependency.createInstance().map { instance =>
       assertEquals(instance, 1)
@@ -50,7 +55,8 @@ class ExternalDependencySpec extends JsDomSuite {
     val board = js.Dynamic.literal(name = "board")
     val library = js.Dynamic.literal(JSXGraph = js.Dynamic.literal(
       initBoard = ((container: dom.Element, config: js.Dynamic) => {
-        calls.push(s"init ${container.id} ${config.axis}"); board
+        calls.push(s"init ${container.id} ${config.axis}");
+        board
       }): js.Function2[dom.Element, js.Dynamic, js.Dynamic],
       freeBoard = ((value: js.Dynamic) => calls.push(s"free ${value.name}")): js.Function1[js.Dynamic, Unit]))
     restoringGlobals("JXG") {

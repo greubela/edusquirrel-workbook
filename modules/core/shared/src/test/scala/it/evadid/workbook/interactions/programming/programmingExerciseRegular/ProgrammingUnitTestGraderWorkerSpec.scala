@@ -14,8 +14,8 @@ import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
@@ -29,23 +29,28 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val description = LanguageMapContentId("test/checkDescription")
   private val answer = ProgrammingState.fromRaw("def area(w, h):\n    return w * h\n", Python)
 
   private final class Worker(report: ujson.Value) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
+
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
+
+    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       Future.successful(RunPythonResult(report, Nil))
     }
   }
+
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
   private val resolver = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
     override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
       humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
     def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
       Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche.")))
   }
@@ -133,15 +138,18 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("hints include the latest public check results of the current answer") {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
-    val exercise = ProgrammingExercise.java("graded-hint", initProgram = ProgrammingState.fromRaw("""public class Main {
-                          |  public static void main(String[] args) {}
-                          |  static void area(int width, int height) { Turtle.forward(width + height); }
-                          |}""".stripMargin, Java), graders = ProgrammingGraders(Seq(grader), Some(LanguageMapContentId("test/task"))))
-    final class Llm extends LocalExecutionClient[it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, String] {
+    val exercise = ProgrammingExercise.java("graded-hint", initProgram = ProgrammingState.fromRaw(
+      """public class Main {
+        |  public static void main(String[] args) {}
+        |  static void area(int width, int height) { Turtle.forward(width + height); }
+        |}""".stripMargin, Java), graders = ProgrammingGraders(Seq(grader), Some(LanguageMapContentId("test/task"))))
+    final class Llm extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       val prompts = State(Vector.empty[String])
+
       override def canExecuteCommand(command: ExecutionCommand): Boolean =
-        command.name == it.evadid.distribution.commandTypes.LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(logger: Logger, input: it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+        command.name == LLMCommands.feedbackLlmCommandFactory.name
+
+      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         prompts.update(_ :+ input.prompt)
         Future.successful("""{"hints":[{"text":"Which line computes the result?","evidenceIds":["check-1"]}]}""")
       }

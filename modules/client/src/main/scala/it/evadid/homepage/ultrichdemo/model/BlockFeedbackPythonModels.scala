@@ -1,12 +1,12 @@
 package it.evadid.homepage.ultrichdemo.model
 
 /**
- * Feedback-owned representation of a Python test case.
- *
- * Intentionally decoupled from interactionPlugins.blockEnvironment.feedback.runtime.* so the
- * feedback module can evolve independently. Conversion into the runtime model
- * happens at the execution boundary.
- */
+  * Feedback-owned representation of a Python test case.
+  *
+  * Intentionally decoupled from interactionPlugins.blockEnvironment.feedback.runtime.* so the
+  * feedback module can evolve independently. Conversion into the runtime model
+  * happens at the execution boundary.
+  */
 final case class BlockFeedbackPythonTest(
     name: String,
     code: String,

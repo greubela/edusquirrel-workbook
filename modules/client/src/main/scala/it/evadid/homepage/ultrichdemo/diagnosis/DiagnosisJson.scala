@@ -3,10 +3,10 @@ package it.evadid.homepage.ultrichdemo.diagnosis
 import scala.scalajs.js
 
 /**
- * Minimal JSON encoding for `Diagnosis` to embed into prompts.
- *
- * Uses Scala.js `JSON.stringify` to avoid adding extra dependencies.
- */
+  * Minimal JSON encoding for `Diagnosis` to embed into prompts.
+  *
+  * Uses Scala.js `JSON.stringify` to avoid adding extra dependencies.
+  */
 object DiagnosisJson:
 
   private def safeString(value: String): String = Option(value).getOrElse("")
@@ -46,4 +46,4 @@ object DiagnosisJson:
     js.JSON.stringify(obj, space = 2)
 
   extension [A](seq: Seq[A])
-    private def toJSArray: js.Array[A] = js.Array(seq*)
+    private def toJSArray: js.Array[A] = js.Array(seq *)

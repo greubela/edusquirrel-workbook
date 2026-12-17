@@ -19,7 +19,7 @@ import upickle.implicits.key
   */
 final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, kind: PipelineDiagnosticKind,
     message: LanguageMap[HumanLanguage], path: Option[StructurePath] = None, location: Option[PipelineLocation] = None)
-    derives ReadWriter
+  derives ReadWriter
 
 /** What converting a program to one language does. */
 enum TargetConversion derives ReadWriter {
@@ -36,7 +36,7 @@ enum TargetConversion derives ReadWriter {
   * `path` the innermost definition holding it.
   */
 final case class IntrinsicLine(location: PipelineLocation, path: Option[StructurePath], uses: Vector[IntrinsicUse])
-    derives ReadWriter
+  derives ReadWriter
 
 /** What converting a program changes ([[ProgrammingStateConverter.conversionAnalysis]]): what reading it into the shared
   * tree changes (`reading`: the relevant patterns it applies and the parts it makes unsupported, located by definition)
@@ -57,10 +57,12 @@ object ConversionAnalysis {
     */
   private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] = {
     val only = Option.when(definitions.size == 1)(definitions.head._1)
+
     def relevant(diagnostic: PipelineDiagnostic) = diagnostic.kind match {
       case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
       case _ => true
     }
+
     diagnostics.flatMap(step => step.diagnostics.filter(relevant).map { diagnostic =>
       val location = diagnostic.location.map(found => found.copy(module = found.module.orElse(only)))
       val path = location.flatMap(found => found.module.flatMap(definitions.get).map((kind, defined) =>
@@ -87,11 +89,13 @@ object ConversionAnalysis {
     Option.when(definitions.size == 1)(definitions.head).toVector.flatMap { case (module, (kind, defined)) =>
       val language = kind.language
       val roots = read.sourceOrigins
+
       /** The built-ins called in `value` outside the recorded statements nested in it. */
       def uses(value: BeExpression): Vector[IntrinsicUse] = (value match {
         case call: BeFunctionCall => IntrinsicMeanings.use(call, language).toVector
         case _ => Vector.empty
       }) ++ value.children.filterNot(child => roots.contains(SourceIdentity(child))).flatMap(uses)
+
       roots.toVector.map((identity, span) => span -> uses(identity.value)).filter(_._2.nonEmpty)
         .groupBy(_._1.startLine).toVector.sortBy(_._1).map { (_, found) =>
           val ordered = found.sortBy(_._1.start)

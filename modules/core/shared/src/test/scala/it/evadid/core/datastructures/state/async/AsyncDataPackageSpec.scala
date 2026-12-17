@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.Success
 
 class AsyncDataPackageSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -78,11 +79,11 @@ class AsyncDataPackageSpec extends FunSuite {
     val source = new TrackedStates(AsyncDataLoading())
     val value = AsyncState(source)
     assertEquals(source.observerCount, 1)
-    source.onNewValueArrived(scala.util.Success(AsyncDataLoading()))
+    source.onNewValueArrived(Success(AsyncDataLoading()))
     assert(!value.futureFirstState.isCompleted)
-    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(5)))
+    source.onNewValueArrived(Success(AsyncDataSuccess(5)))
     assertEquals(source.observerCount, 0)
-    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(6)))
+    source.onNewValueArrived(Success(AsyncDataSuccess(6)))
     assertEquals(value.futureFirstState.value.map(_.get.value), Some(Some(5)))
     assertEquals(value.stateNow().value, Some(6))
   }
@@ -90,8 +91,8 @@ class AsyncDataPackageSpec extends FunSuite {
   test("AsyncState completion cleanup is safe when a callback immediately publishes another state") {
     val source = new TrackedStates(AsyncDataLoading())
     val value = AsyncState(source)
-    value.futureFirstState.foreach(_ => source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(2))))(using ExecutionContext.parasitic)
-    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(1)))
+    value.futureFirstState.foreach(_ => source.onNewValueArrived(Success(AsyncDataSuccess(2))))(using ExecutionContext.parasitic)
+    source.onNewValueArrived(Success(AsyncDataSuccess(1)))
     assertEquals(source.observerCount, 0)
     assertEquals(value.futureFirstState.value.map(_.get.value), Some(Some(1)))
     assertEquals(value.stateNow().value, Some(2))
@@ -187,7 +188,10 @@ class AsyncDataPackageSpec extends FunSuite {
     val second = Promise[Int]()
     val secondStarted = Promise[Unit]()
     val mapped = AsyncState(source.observable).mapAsync { value =>
-      if value == 1 then first.future else { secondStarted.success(()); second.future }
+      if value == 1 then first.future else {
+        secondStarted.success(());
+        second.future
+      }
     }
     val latest = Promise[Int]()
     mapped.observeLoadedValues.addObserver(value => if value == 20 then latest.trySuccess(value))

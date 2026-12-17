@@ -27,7 +27,9 @@ private[conversion] object JavaLayout {
     val blockCloses: Set[Int] = blocks.values.toSet
   }
 
-  private enum FrameKind { case Bracket, Block, Inline, Body }
+  private enum FrameKind {
+    case Bracket, Block, Inline, Body
+  }
 
   /** An open bracket, brace or body without braces, from the token `opener`; a body ends after its token `last`. */
   private final case class Frame(opener: Int, kind: FrameKind, last: Int = -1)
@@ -43,17 +45,21 @@ private[conversion] object JavaLayout {
     val lines = Lines(breaks)
     val indents = (0 until tokens.size).filter(lines.startsLine).foldLeft(Map.empty[Int, Int]) { (indents, index) =>
       def of(token: Int) = indents(lines.startOf(token))
+
       indents.updated(index, if index == 0 then (if editable(0) then 0 else tokens.column(0))
-        else if !editable(index) then tokens.column(index) else indent(tokens, facts, frames(index), index, of))
+      else if !editable(index) then tokens.column(index) else indent(tokens, facts, frames(index), index, of))
     }
     SourceLayout.written(tokens, editable, breaks, indents, spacing(tokens, facts, _))
   }
 
   private def facts(tokens: Tokens, unit: JavaCompilationUnit[Phase.Parsed]): Facts = {
     def symbols(from: Int, to: Int, spelled: String*): Seq[Int] =
-      (tokens.at(from) until tokens.at(to)).filter(index => tokens(index).kind == TokenKind.Symbol && (spelled.isEmpty || tokens.is(index, spelled*)))
+      (tokens.at(from) until tokens.at(to)).filter(index => tokens(index).kind == TokenKind.Symbol && (spelled.isEmpty || tokens.is(index, spelled *)))
+
     def first(span: SourceSpan): Int = tokens.at(span.start)
+
     def last(span: SourceSpan): Int = tokens.at(span.end) - 1
+
     val nodes = unit.subtree.toVector
     val spaced = nodes.flatMap {
       case node: JavaBinary[?] => symbols(node.left.span.end, node.right.span.start)
@@ -100,7 +106,7 @@ private[conversion] object JavaLayout {
       val before = starting.getOrElse(index, Vector.empty).foldLeft(open)((stack, body) => Frame(body.opener, FrameKind.Body, body.last) :: stack)
       val after = tokens(index).kind match {
         case TokenKind.Open => Frame(index, if tokens.is(index, "{") then (if facts.blocks.contains(index) then FrameKind.Block else FrameKind.Inline)
-          else FrameKind.Bracket) :: before
+        else FrameKind.Bracket) :: before
         case TokenKind.Close => tokens.matching.get(index).fold(before)(opener =>
           if before.exists(frame => frame.opener == opener && frame.kind != FrameKind.Body) then
             before.dropWhile(frame => frame.opener != opener || frame.kind == FrameKind.Body).tail
@@ -157,7 +163,9 @@ private[conversion] object JavaLayout {
   /** The whitespace within a line before token `index`. */
   private def spacing(tokens: Tokens, facts: Facts, index: Int): String = {
     val before = index - 1
+
     def value(token: Int) = tokens(token).kind == TokenKind.Word || tokens(token).kind == TokenKind.Number || tokens(token).kind == TokenKind.Literal
+
     val laidOut =
       if tokens(index).kind == TokenKind.Comment then " " * style.inlineCommentGap
       else if tokens(before).kind == TokenKind.Comment then " "

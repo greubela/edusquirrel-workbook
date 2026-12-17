@@ -2,8 +2,10 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo,
-  StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{
+  LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo,
+  StepResult, SyncPipeline
+}
 import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
@@ -51,6 +53,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
       ProgrammingStateSnapStructured.fromRaw(_, dependencies))
     /** The XML steps [[SourceParsing]] runs for it, then the project. */
     override val steps: Vector[PipelineStepInfo] = SourceSteps.snapStructure.steps ++ SourceSteps.snapDocument.steps ++ reading.steps
+
     override def apply(xml: String): PipelineResult[ProgrammingStateSnapStructured] = reading(xml)
   }
 

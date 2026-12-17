@@ -37,9 +37,9 @@ object ParsedTriples {
 
   /** Saved per content ID as `[id, [[language, content], …]]`, with content in the authored vocabulary. */
   given rw: ReadWriter[ParsedTriples] =
-    readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageMapContent)])]].bimap[ParsedTriples](
-      triples => triples.entries.groupBy(_.contentId).toSeq.map((id, group) => id -> group.toSeq.map(entry => entry.language -> entry.content)),
-      grouped => ParsedTriples(grouped.flatMap((id, contents) => contents.map((language, content) => LanguageMapEntry(id, language, content))).toSet))
+  readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageMapContent)])]].bimap[ParsedTriples](
+    triples => triples.entries.groupBy(_.contentId).toSeq.map((id, group) => id -> group.toSeq.map(entry => entry.language -> entry.content)),
+    grouped => ParsedTriples(grouped.flatMap((id, contents) => contents.map((language, content) => LanguageMapEntry(id, language, content))).toSet))
 
   val serializer: Serializer[ParsedTriples] = Serializer.fromUpickleJson(using rw)
 }

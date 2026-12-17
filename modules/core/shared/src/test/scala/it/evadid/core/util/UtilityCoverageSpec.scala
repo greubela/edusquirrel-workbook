@@ -1,6 +1,6 @@
 package it.evadid.core.util
 
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.collection.mutable
 
@@ -49,12 +49,13 @@ class UtilityCoverageSpec extends FunSuite {
   }
 
   test("logs show UTC; file names and human dates show the viewer's local time") {
-    def localInstant(time: java.time.LocalDateTime) = LocalZone.instantOf(time)
-    val fixed = java.time.LocalDateTime.of(2024, 2, 3, 4, 5, 6).toInstant(java.time.ZoneOffset.UTC)
+    def localInstant(time: LocalDateTime) = LocalZone.instantOf(time)
+
+    val fixed = LocalDateTime.of(2024, 2, 3, 4, 5, 6).toInstant(ZoneOffset.UTC)
     assertEquals(InfoUtil.datetimeFormattedForLog(fixed), "2024-02-03 04:05:06")
     assertEquals(InfoUtil.datetimeFormattedForLog(Some(fixed)), "2024-02-03 04:05:06")
     assertEquals(InfoUtil.datetimeFormattedForLog(None), "[no time]")
-    val localFixed = localInstant(java.time.LocalDateTime.of(2024, 2, 3, 4, 5, 6))
+    val localFixed = localInstant(LocalDateTime.of(2024, 2, 3, 4, 5, 6))
     assertEquals(InfoUtil.datetimeFormattedForFilenames(localFixed), "2024-02-03_04-05-06")
     assertEquals(InfoUtil.downloadName("Würfel/Aufgabe 1", localFixed), "2024-02-03_04-05-06_Wuerfel_Aufgabe_1")
     assertEquals(Seq("Sudoku Löser (GdP1)", "  ?? ", "Æble/../x").map(InfoUtil.fileNameSafe), Seq("Sudoku_Loeser_GdP1", "project", "Aeble_x"))

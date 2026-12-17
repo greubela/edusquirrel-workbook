@@ -22,8 +22,11 @@ case class ScenarioEditorMode(
     maxDimension: Option[Int] = None) extends Eva2ControlMode {
 
   private def spriteMap = readSprites()
+
   private def floorMatrix = readFloor().floorMatrix
+
   private def persons = readFloor().persons
+
   def selectSprite(sprite: Sprite): Unit = selectedTile = Some(sprite)
 
 

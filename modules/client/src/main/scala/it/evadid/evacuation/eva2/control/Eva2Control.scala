@@ -22,7 +22,7 @@ object Eva2Control extends EvaControl[Eva2ControlMode] {
     val sameSpritemaps = SpriteMapResourceIdentifier.availableSpriteMaps.filter(id => id.layout == ProgramState.instance.spriteMap.now().id.layout)
     val dest: Option[SpriteMapResourceIdentifier] = sameSpritemaps.filter(_.size * ProgramState.instance.floorMap.now().floorMatrix.dim.cols < window.innerWidth * 0.7).filter(_.size * ProgramState.instance.floorMap.now().floorMatrix.dim.rows < window.innerHeight * 0.8).maxByOption(_.size)
 
-    if(dest.isDefined && dest.get != ProgramState.instance.spriteMap.now().id){
+    if (dest.isDefined && dest.get != ProgramState.instance.spriteMap.now().id) {
       ProgramState.instance.cache.loadSpriteMap(dest.get)
       /*val newSpriteOp = SpriteMapResourceLoader.loadWithSize(ProgramState.instance.spriteMap.now(), destSize.get)
       newSpriteOp.foreach(_.foreach(newSpriteMap => ProgramState.instance.spriteMap.set(newSpriteMap)))*/

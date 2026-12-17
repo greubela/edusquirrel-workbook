@@ -5,7 +5,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
@@ -18,7 +18,7 @@ class SnapInputCodecSpec extends FunSuite {
     assertEquals(SnapInputCodec.stripQuotes("'red'"), "red")
     assertEquals(SnapInputCodec.stripQuotes("'red"), "'red")
     assertEquals(SnapInputCodec.stripQuotes("\""), "\"")
-    assertEquals(it.evadid.vm.types.StringLiteral.quote("a\"b\\c"), "\"a\\\"b\\\\c\"")
+    assertEquals(StringLiteral.quote("a\"b\\c"), "\"a\\\"b\\\\c\"")
   }
 
   test("colors are read from Snap RGBA lists and web colours") {

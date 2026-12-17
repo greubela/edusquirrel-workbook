@@ -3,31 +3,32 @@ package it.evadid.workbook.interactions.programming.state.snap
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /**
- * Canonical Snap selector ↔ Python name ↔ TurtleCommand mapping.
- *
- * Aliases (`right`/`turn`, `penup`/`up`, `goto`/`gotoXY`) are resolved in both
- * directions so Apply in the Python overlay and Snap XML stay aligned.
- */
+  * Canonical Snap selector ↔ Python name ↔ TurtleCommand mapping.
+  *
+  * Aliases (`right`/`turn`, `penup`/`up`, `goto`/`gotoXY`) are resolved in both
+  * directions so Apply in the Python overlay and Snap XML stay aligned.
+  */
 object SnapTurtleCatalog {
 
   enum PaletteTab derives ReadWriter:
-    @upickle.implicits.key("Motion") case Motion
-    @upickle.implicits.key("Pen") case Pen
-    @upickle.implicits.key("Control") case Control
-    @upickle.implicits.key("Operators") case Operators
-    @upickle.implicits.key("Variables") case Variables
-    @upickle.implicits.key("Other") case Other
+    @key("Motion") case Motion
+    @key("Pen") case Pen
+    @key("Control") case Control
+    @key("Operators") case Operators
+    @key("Variables") case Variables
+    @key("Other") case Other
 
     /** The Snap category of the tab's blocks. */
     def category: SnapVocabulary.BlockCategory = SnapVocabulary.BlockCategory.fromXml(toString.toLowerCase)
 
   enum SnapInputKind derives ReadWriter:
-    @upickle.implicits.key("Numeric") case Numeric
-    @upickle.implicits.key("String") case String
-    @upickle.implicits.key("Bool") case Bool
-    @upickle.implicits.key("Color") case Color
+    @key("Numeric") case Numeric
+    @key("String") case String
+    @key("Bool") case Bool
+    @key("Color") case Color
 
   final case class ExtraBlockSpec(
       spec: String,
@@ -42,9 +43,9 @@ object SnapTurtleCatalog {
   }
 
   /**
-   * @param extraPrimitive true when vanilla Snap has no `SpriteMorph.blocks` entry
-   *                       (circle, home, backward) and the editor must inject one.
-   */
+    * @param extraPrimitive true when vanilla Snap has no `SpriteMorph.blocks` entry
+    *                       (circle, home, backward) and the editor must inject one.
+    */
   final case class Primitive(
       snapSelector: String,
       pythonName: String,
@@ -57,6 +58,7 @@ object SnapTurtleCatalog {
       inputKinds: Seq[SnapInputKind] = Nil
   ) derives upickle.default.ReadWriter {
     def allPythonNames: Seq[String] = pythonName +: aliases
+
     def arity: Int = inputKinds.size
   }
 
@@ -151,13 +153,13 @@ object SnapTurtleCatalog {
     )
 
   /**
-   * Python function name for a Snap block spec: every label word joined by `_`. A dot inside a word stays: `Main.main`
-   * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]).
-   *
-   * All words are needed, not just the first: `draw square %size` and
-   * `draw circle %radius` would otherwise both become `draw` and collapse into one
-   * Python function.
-   */
+    * Python function name for a Snap block spec: every label word joined by `_`. A dot inside a word stays: `Main.main`
+    * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]).
+    *
+    * All words are needed, not just the first: `draw square %size` and
+    * `draw circle %radius` would otherwise both become `draw` and collapse into one
+    * Python function.
+    */
   def pythonNameFromCustomSpec(spec: String): String = {
     val words = SnapCustomBlockRules
       .parseSpec(spec)
@@ -171,10 +173,11 @@ object SnapTurtleCatalog {
   }
 
   /**
-   * Definition spec for a block Python declares itself: label word plus one
-   * `%inputName` per parameter. Snap stores parameter *names* in the definition
-   * spec and their declared types only in `<inputs>`.
-   */
+    * Definition spec for a block Python declares itself: label word plus one
+    * `%inputName` per parameter. Snap stores parameter *names* in the definition
+    * spec and their declared types only in `<inputs>`.
+    */
+
   /** A new custom block's spec: the function's name as label words (`draw_square` → `draw square`), the inverse of
     * reading a Snap label as a function name, then its slots.
     */

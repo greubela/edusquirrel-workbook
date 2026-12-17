@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.qr
 
+import java.nio.charset.StandardCharsets
 import munit.FunSuite
 import upickle.default.*
 
@@ -43,7 +44,9 @@ class QrCodeSpec extends FunSuite {
       val utf8 = index / 4 % 2 == 0
       val code = QrCode(Array[Byte](65), QrCodeConfig(version, ecc, 0, utf8))
       val counts = code.regions.flatten.groupMapReduce(identity)(_ => 1)(_ + _)
+
       def count(region: QrCodeRegion): Int = counts.getOrElse(region, 0)
+
       assertEquals(code.regions.size, code.size)
       assert(code.regions.forall(_.size == code.size))
       val alignmentCount = if version == 1 then 0 else version / 7 + 2
@@ -77,7 +80,7 @@ class QrCodeSpec extends FunSuite {
   test("byte-mode headers, alternating padding and Reed–Solomon parity match a known codeword vector") {
     val expected = Vector(64, 148, 134, 86, 198, 198, 242, 5, 21, 34, 16, 236, 17, 236, 17, 236,
       160, 109, 40, 152, 42, 195, 21, 17, 212, 124)
-    val content = "Hello QR!".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+    val content = "Hello QR!".getBytes(StandardCharsets.UTF_8)
     val config = QrCodeConfig(1, QrErrorCorrection.M, 0)
     assertEquals(QrCodeEncoder.codewords(content, config), expected)
     assertEquals(QrCodeEncoder.remainder(expected.take(16), 10), expected.drop(16))

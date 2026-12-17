@@ -14,11 +14,13 @@ import scala.concurrent.Future
   * incorrect.
   */
 final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
-    extends WorkbookInteractionGrader[FindLineAnswer, Unit] derives ReadWriter {
+  extends WorkbookInteractionGrader[FindLineAnswer, Unit] derives ReadWriter {
   def persistedType: String = FindLineGrader.codec.persistedType
+
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
+
   // A program holds runtime definitions (its libraries): identified by its saved JSON instead.
   override protected def identityContent: ujson.Value =
     ujson.Obj("type" -> persistedType, "program" -> upickle.default.writeJs(program), "lineIndex" -> lineIndex)

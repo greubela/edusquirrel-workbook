@@ -23,7 +23,9 @@ class SectionSelectionLineSpec extends UiDomSuite {
         val name = button.getAttribute("aria-label")
         assert(name.startsWith(s"$nr ") && name.contains(loadingText(title)), name)
       }
+
       def current = buttons.map(_.getAttribute("aria-current"))
+
       assertEquals(current, List("step", "false"))
       click(buttons(1))
       assertEquals(fullInfo.homepageInfoNow().workbookInfo.flatMap(_.config.activeSection).map(_.sectionId), Some("tower"))

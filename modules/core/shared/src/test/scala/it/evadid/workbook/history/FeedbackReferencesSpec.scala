@@ -8,8 +8,10 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.InteractionFormat.{EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
-  TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{
+  EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
+  TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat
+}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
@@ -22,13 +24,14 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import scala.collection.immutable.ListMap
+import java.util.regex.Pattern
 
 /** Saved feedback refers to its grader and answer instead of copying them. */
 class FeedbackReferencesSpec extends FunSuite {
   private val format = TextInputWithLlmGradingAndScaffoldingFormat
-  private val time = java.time.LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(ZoneOffset.UTC)
   private val criterion = "a long confidential criterion"
   private val grader = TextInputLlmGrader(LanguageMapContentId("spec/task"), None,
     ContentForLlmInteraction(LanguageMapContentId("spec/criterion"), Map.empty))
@@ -38,7 +41,7 @@ class FeedbackReferencesSpec extends FunSuite {
     val history = InteractionHistory.empty(format).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
       .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))
     val saved = InteractionHistoryJson.fromHistory(format, history).serialized
-    assertEquals(saved.split(java.util.regex.Pattern.quote(answer), -1).length - 1, 1, "the answer is saved once, in its answer event")
+    assertEquals(saved.split(Pattern.quote(answer), -1).length - 1, 1, "the answer is saved once, in its answer event")
     assert(saved.contains(s"\"GraderReference(${grader.key})\""), saved)
     assert(saved.contains(s"\"StateReference(${history.referenceOf(answer).fingerprint})\""), saved)
     assert(!saved.contains("spec/criterion"), "the grader's definition is not copied")
@@ -48,6 +51,7 @@ class FeedbackReferencesSpec extends FunSuite {
 
   test("references are equal for equal answers and differ otherwise; an answer is referenced by its state's JSON") {
     def ref[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state)
+
     assertEquals(ref(format, "a"), ref(format, "a"))
     assertNotEquals(ref(format, "a"), ref(format, "b"))
     val program = ProgrammingState.fromRaw("class A {}", Java)
@@ -67,7 +71,9 @@ class FeedbackReferencesSpec extends FunSuite {
     val neuron = NeuronParameters(Seq(1e-7, 0.1, 12345678.5, -2.5e21, 1.0 / 3), 0.3)
     val program = ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n",
       Java, Set(KnownDependencies.turtle, KnownDependencies.system, KnownDependencies.fetchText))
+
     def key[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state).fingerprint
+
     assertEquals(key(format, "a"), "sha256:ac8d8342bbb2362d13f0a559a3621bb407011368895164b628a54f7fc33fc43c")
     assertEquals(key(SlideshowFormat, slides), "sha256:dc556108375020daecb4d84c8ac57c7ae7d56a724653ba299ecaf9451f5b265a")
     assertEquals(key(EvacuationConstructFloorInteractionFormat, floor), "sha256:e9faf6d06ce3e2bf7422c6412e5cbff96ca18f82b4e8ab9dc17fe81c256a3832")
@@ -94,12 +100,14 @@ class FeedbackReferencesSpec extends FunSuite {
       case call: BeFunctionCall if call.parameterValueMap.size == 5 => call.copy(parameterValueMap = ListMap.from(call.parameterValueMap.toSeq.reverse))
     }, Set(KnownDependencies.system, KnownDependencies.turtle))
     val union = BeDataType.BeUnionAllowedTypes(Set(BeDataType.Int, BeDataType.Numeric))
+
     def same[F <: InteractionFormat](f: F, one: InteractionFormat.State[F], other: InteractionFormat.State[F]): Unit = {
       assertEquals(one, other)
       val codec = InteractionFormat.codecsFor(f).stateSerializer
       assertEquals(codec.serialize(one), codec.serialize(other))
       assertEquals(InteractionFormat.referenceOf(f, one), InteractionFormat.referenceOf(f, other))
     }
+
     same(SlideshowFormat, slides, reordered)
     same(EvacuationConstructFloorInteractionFormat, floor, reorderedFloor)
     same(ProgrammingExerciseFormat, python, ProgrammingState.fromRaw(source, Python, Set(KnownDependencies.system, KnownDependencies.turtle)))

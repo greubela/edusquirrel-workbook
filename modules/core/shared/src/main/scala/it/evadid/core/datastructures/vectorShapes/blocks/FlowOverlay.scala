@@ -81,6 +81,7 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
   private lazy val open: Seq[(FlowPath, Int)] = paths.zipWithIndex.filter(_._1.status == FlowPathStatus.Open)
 
   def firstOpenPath: FlowPath = open.head._1
+
   def secondOpenPath: FlowPath = open(1)._1
 
   private def replaced(index: Int, path: FlowPath): Seq[FlowPath] = paths.updated(index, path)
@@ -122,8 +123,10 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
     */
   def toShape(rendering: BlockRenderingConfig, backgrounds: Seq[SvgPathBuilder[Double]] = Nil): AppShapeElement[Double] = {
     val paints = rendering.paints
+
     def element(path: SvgPathBuilder[Double], paint: BlockPaint) =
       BlockElements.fixedPath(path, BlockElementConfig(paint, rendering.font)) -> path.bounds
+
     val underlay = backgrounds.map(element(_, paints.controlFlowBackground))
     val lines = paths.flatMap(_.segments).filter(_.stroke != FlowStroke.Hidden).map(segment => element(segment.path, paints.flow(segment.stroke)))
     val symbols = decorations.map(decoration =>
@@ -245,12 +248,15 @@ enum FlowShape {
         // deactivated and the false path active.
         def cross(path: FlowPath, toTheRight: Boolean, stroke: FlowStroke) = {
           def x(distance: Double) = if toTheRight then distance else -distance
+
           def step(builder: SvgPathBuilder[Double]) = builder.lineToRel(Dimension(x(segment / 2), segment / 2))
             .horizontalLineWithWidth(x(half - segment)).lineToRel(Dimension(x(segment / 2), segment / 2))
+
           val toMeeting = step(path.lastSegment.path.verticalLineWithHeight(extra / 2 + segment))
           path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(step(SvgPathBuilder(toMeeting.current))
             .verticalLineWithHeight(segment + extra / 2), true, stroke))
         }
+
         val crossed = cross(flow.firstOpenPath, true, FlowStroke.ActiveFalse)
         val deactivated = cross(flow.secondOpenPath, false, FlowStroke.Inactive)
         flow.changeFirstOpenPath(_ => deactivated).changeFirstOpenPath(_ => crossed)
@@ -276,24 +282,26 @@ enum FlowShape {
         val start = joined.lastSegment.path.current
         // Its two corners mirror each other, a segment wide so that the dotted one shows its slant.
         val toJoint = joined.changeLastPath(_.verticalLineWithHeight(crossing.y - start.y - segment)
-          .lineToRel(Dimension(-segment, segment)).horizontalLineWithWidth(crossing.x - start.x + segment))
+            .lineToRel(Dimension(-segment, segment)).horizontalLineWithWidth(crossing.x - start.x + segment))
           .appendSegment(FlowSegment(SvgPathBuilder(crossing).horizontalLineWithWidth(joint.x - crossing.x + segment)
             .lineToRel(Dimension(-segment, segment)).verticalLineWithHeight(joint.y - crossing.y - segment), true,
             FlowStroke.InactiveTrue))
         // The branches reach their columns a segment above the row's bottom.
         FlowShape.split(withFalse.changeFirstOpenPath(_ => toJoint.copy(status = FlowPathStatus.Finished)), decision, segment,
-          half, extra, half + segment)
+            half, extra, half + segment)
           // The union lies on the deactivated column.
           .addDecoration(FlowDecorationKind.UnionSymbol(false), joint)
           .addDecoration(FlowDecorationKind.UpDownArrow(true, false), joint)
       case ElseIfUnion =>
         // The three columns' paths end in a union in the first column, from where the path before the decision goes on.
         val joint = flow.firstOpenPath.lastSegment.path.current.moveWithDimension(Dimension(0.0, extra / 2 + 2.5 * segment))
+
         def join(path: FlowPath, down: Double) = {
           val start = path.lastSegment.path.current
           path.changeLastPath(_.verticalLineWithHeight(extra / 2 + down).lineToRel(Dimension(-segment / 2, segment / 2))
             .horizontalLineWithWidth(joint.x - start.x + segment / 2)).copy(status = FlowPathStatus.Finished)
         }
+
         flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(extra / 2 + 2.5 * segment)).copy(status = FlowPathStatus.Finished))
           .changeFirstOpenPath(join(_, 1.5 * segment))
           .changeFirstOpenPath(join(_, 2.5 * segment))
@@ -307,6 +315,7 @@ enum FlowShape {
             .verticalLineWithHeight(3 * segment - half))
           finished.copy(status = FlowPathStatus.Finished)
         }
+
         val first = finish(flow.firstOpenPath, true)
         val afterFirst = flow.changeFirstOpenPath(_ => first)
         val second = finish(afterFirst.firstOpenPath, false)
@@ -398,9 +407,10 @@ object FlowShape {
     * symbols lie at the decision unless `symbol` is given (the middle of a row lower than its minimum).
     */
   private def split(flow: FlowOverlayBuilder, decision: Point[Double], segment: Double, half: Double, extra: Double,
-                    down: Double, symbol: Option[Point[Double]] = None): FlowOverlayBuilder = {
+      down: Double, symbol: Option[Point[Double]] = None): FlowOverlayBuilder = {
     def branch(toTheRight: Boolean) = SvgPathBuilder(decision).lineToRel(Dimension(if toTheRight then half else -half, half))
       .verticalLineWithHeight(down - half).verticalLineWithHeight(extra / 2)
+
     flow.startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(branch(false), false, FlowStroke.InactiveFalse))))
       .startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(branch(true), false, FlowStroke.ActiveTrue))))
       .addDecoration(FlowDecorationKind.SplitSymbol, symbol.getOrElse(decision))
@@ -419,7 +429,7 @@ object FlowShape {
     val right = truePath.lastSegment.path.current
     val crossing = left.moveWithDimension(Dimension(segment / 2, extra / 2 + 1.5 * segment))
     val turned = truePath.changeLastPath(_.verticalLineWithHeight(extra / 2).lineToRel(Dimension(-segment, segment))
-      .horizontalLineWithWidth(left.x - right.x + 2 * segment).lineToRel(Dimension(-segment / 2, segment / 2)))
+        .horizontalLineWithWidth(left.x - right.x + 2 * segment).lineToRel(Dimension(-segment / 2, segment / 2)))
       .appendSegment(FlowSegment(SvgPathBuilder(crossing).lineToRel(Dimension(-segment / 2, segment / 2))
         .verticalLineWithHeight(lineHeight - extra / 2 - 2 * segment), true, FlowStroke.Inactive))
     val taken = falsePath.changeLastPath(_.verticalLineWithHeight(extra / 2 + segment).lineToRel(Dimension(segment / 2, segment / 2)))

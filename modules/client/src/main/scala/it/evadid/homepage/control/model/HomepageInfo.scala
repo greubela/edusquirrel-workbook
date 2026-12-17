@@ -16,13 +16,13 @@ import java.time.Instant
 
 
 case class HomepageInfo(
-                         //private[control] val homepageDefaults: HomepageDefaults,
-                         languageSelection: LanguageSelection,
-                         workbookInfo: Option[AllWorkbookInfo],
-                         userInfo: Option[AllUserInfo],
-                         displayInfo: AllDisplayInfo,
-                         languageMapStore: LanguageMapStorage,
-                       ) {
+    //private[control] val homepageDefaults: HomepageDefaults,
+    languageSelection: LanguageSelection,
+    workbookInfo: Option[AllWorkbookInfo],
+    userInfo: Option[AllUserInfo],
+    displayInfo: AllDisplayInfo,
+    languageMapStore: LanguageMapStorage,
+) {
 
 
   override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
@@ -54,7 +54,7 @@ case class HomepageInfo(
     userInfo.toList.flatMap(curUserInfo => curUserInfo.config.syncDestinations.map(_.forContext(toContext, dest => resolveSyncDefinition(dest, fullInfo))))
   }
 
-  private def resolveSyncDefinition(dest: SyncDestinationDefinition, fullInfo: FullInfo): SyncDestinationHistoryHandler = dest.match{
+  private def resolveSyncDefinition(dest: SyncDestinationDefinition, fullInfo: FullInfo): SyncDestinationHistoryHandler = dest.match {
     case db: SyncDestinationBasedOnHistoryDatabase =>
       val backend = fullInfo.defaults.backendExecutorWithCredentials(userInfo.flatMap(_.credentials.signedBackendToken))
       val database = userInfo.flatMap(_.credentials.databaseConfig).getOrElse(db.databaseConfig)

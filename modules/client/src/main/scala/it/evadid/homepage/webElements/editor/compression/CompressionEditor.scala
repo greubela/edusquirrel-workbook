@@ -10,27 +10,37 @@ import it.evadid.workbook.interactions.compression.*
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
 case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, locked: Signal[Boolean])
-    extends HtmlAppElement {
+  extends HtmlAppElement {
+
   import CompressionExperimentView.{localized, summary, format}
+
   private lazy val activities = CompressionActivitiesEditor(fullInfo, answer, initial, locked)
   private val resetDrafts = new EventBus[Unit]
+
   private def numberControl(key: String, get: CompressionExperiment => Double, set: (CompressionExperiment, Double) => CompressionExperiment,
       min: Double, max: Double, integer: Boolean = true): Element = {
     def show(value: Double): String = if integer then value.toLong.toString else value.toString
+
     val draft = Var(show(get(answer.now())))
     val invalid = Var(false)
+
     def parsed(text: String): Option[Double] =
       text.toDoubleOption.filter(v => v.isFinite && v >= min && v <= max && (!integer || v == math.floor(v)))
+
     label(cls := "compression-control", span(text <-- localized(fullInfo, key)),
       input(typ := "number", minAttr := min.toString, maxAttr := max.toString, stepAttr := (if integer then "1" else "any"),
         disabled <-- locked, aria.invalid <-- invalid.signal.map(_.toString),
         // A draft that already reads as the saved value is kept (e.g. "0.50"); other values replace it.
         onMountCallback(ctx => answer.signal.changes.foreach(value => {
           val next = get(value)
-          if !parsed(draft.now()).contains(next) then { draft.set(show(next)); invalid.set(false) }
+          if !parsed(draft.now()).contains(next) then {
+            draft.set(show(next));
+            invalid.set(false)
+          }
         })(using ctx.owner)),
         onMountCallback(ctx => resetDrafts.events.foreach(_ => {
-          draft.set(show(get(answer.now()))); invalid.set(false)
+          draft.set(show(get(answer.now())));
+          invalid.set(false)
         })(using ctx.owner)),
         value <-- draft.signal, onInput.mapToValue --> (value => {
           draft.set(value)
@@ -40,10 +50,12 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         })),
       child <-- invalid.signal.map(bad => if bad then span(cls := "compression-error", text <-- localized(fullInfo, "invalidNumber")) else span()))
   }
+
   private def textControl(get: CompressionExperiment => String, set: (CompressionExperiment, String) => CompressionExperiment): Element =
     label(cls := "compression-control", span(text <-- localized(fullInfo, "experimentText")),
       textArea(maxLength := 2000, disabled <-- locked,
         controlled(value <-- answer.signal.map(get), onInput.mapToValue --> (value => answer.update(a => set(a, value))))))
+
   private def blockControl(key: String, get: CompressionExperiment => Int, set: (CompressionExperiment, Int) => CompressionExperiment): Element =
     label(cls := "compression-control", span(text <-- localized(fullInfo, key)), select(disabled <-- locked,
       value <-- answer.signal.map(a => get(a).toString),
@@ -51,7 +63,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       onChange.mapToValue --> (v => answer.update(a => set(a, v.toInt)))))
 
   private def controls: Element = initial match {
-    case _: PhotoBudget => div(numberControl("photoSize", _.asInstanceOf[PhotoBudget].photoMB, (a,v) => a.asInstanceOf[PhotoBudget].copy(photoMB = v), 0.01, 1000000, false))
+    case _: PhotoBudget => div(numberControl("photoSize", _.asInstanceOf[PhotoBudget].photoMB, (a, v) => a.asInstanceOf[PhotoBudget].copy(photoMB = v), 0.01, 1000000, false))
     case _: VideoBudget => div(cls := "compression-controls",
       numberControl("bitrate", _.asInstanceOf[VideoBudget].bitrateMbps, (a, v) => a.asInstanceOf[VideoBudget].copy(bitrateMbps = v), 0.01, 10000, false),
       numberControl("duration", _.asInstanceOf[VideoBudget].durationSeconds, (a, v) => a.asInstanceOf[VideoBudget].copy(durationSeconds = v.toInt), 1, 86400),
@@ -62,7 +74,10 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       pre(cls := "compression-output", text <-- answer.signal.map(a => CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)
         .map(r => s"(${r.symbol},${r.count})").mkString(" "))),
       p(text <-- localized(fullInfo, "rleCostNote")),
-      child <-- answer.signal.map(a => { val v=a.asInstanceOf[RunLengthText]; ul(List("save50","negativeSaving","longRun").zipWithIndex.map((key,i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.rle.challenges.$key"))))) }),
+      child <-- answer.signal.map(a => {
+        val v = a.asInstanceOf[RunLengthText];
+        ul(List("save50", "negativeSaving", "longRun").zipWithIndex.map((key, i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.rle.challenges.$key")))))
+      }),
       h3(text <-- localized(fullInfo, "decodedText")), pre(cls := "compression-output", text <-- answer.signal.map(a =>
         CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)))))
     case _: DictionaryText => div(
@@ -78,53 +93,72 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       textControl(_.asInstanceOf[DictionaryText].text, (a, text) => DictionaryText(text)),
       div(cls := "compression-controls",
         button(typ := "button", text <-- localized(fullInfo, "previousStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => l || a.asInstanceOf[DictionaryText].step == 0),
-          onClick --> (_ => answer.update(a => { val v = a.asInstanceOf[DictionaryText]; v.copy(step = v.step - 1) }))),
-        button(typ := "button", text <-- localized(fullInfo, "nextStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => { val v = a.asInstanceOf[DictionaryText]; l || v.step == CompressionAlgorithms.wordCount(v.text) }),
-          onClick --> (_ => answer.update(a => { val v = a.asInstanceOf[DictionaryText]; v.copy(step = v.step + 1) }))),
+          onClick --> (_ => answer.update(a => {
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = v.step - 1)
+          }))),
+        button(typ := "button", text <-- localized(fullInfo, "nextStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => {
+          val v = a.asInstanceOf[DictionaryText];
+          l || v.step == CompressionAlgorithms.wordCount(v.text)
+        }),
+          onClick --> (_ => answer.update(a => {
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = v.step + 1)
+          }))),
         button(typ := "button", text <-- localized(fullInfo, "allSteps"), disabled <-- locked,
-          onClick --> (_ => answer.update(a => { val v = a.asInstanceOf[DictionaryText]; v.copy(step = CompressionAlgorithms.wordCount(v.text)) })))),
+          onClick --> (_ => answer.update(a => {
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = CompressionAlgorithms.wordCount(v.text))
+          })))),
       button(typ := "button", text <-- localized(fullInfo, "tableExpand"), onClick --> (_ => tableExpanded.update(!_))),
-      child <-- answer.signal.combineWith(tableExpanded.signal).map { (a,expanded) =>
+      child <-- answer.signal.combineWith(tableExpanded.signal).map { (a, expanded) =>
         val v = a.asInstanceOf[DictionaryText]
         val result = CompressionAlgorithms.dictionary(v.text, v.step)
-        val entries = result.dictionary.zipWithIndex.filter((word,i) => v.step < CompressionAlgorithms.wordCount(v.text) || result.encoded.exists(_.reference.contains(i+1)))
+        val entries = result.dictionary.zipWithIndex.filter((word, i) => v.step < CompressionAlgorithms.wordCount(v.text) || result.encoded.exists(_.reference.contains(i + 1)))
         val shown = if expanded || entries.size <= 6 then entries else entries.take(3) ++ entries.takeRight(2)
         div(div(cls := "compression-table-wrap", table(thead(tr(th(text <-- localized(fullInfo, "dictionaryIndex")), th(text <-- localized(fullInfo, "dictionaryWord")))),
-          tbody(shown.map((word, i) => tr(td(s"W${i+1}"), td(word)))))),
+          tbody(shown.map((word, i) => tr(td(s"W${i + 1}"), td(word)))))),
           if shown.size < entries.size then p(text <-- format(fullInfo, "moreDictionaryEntries", "count" -> (entries.size - shown.size).toString)) else span(),
           pre(cls := "compression-output", result.display), h3(text <-- localized(fullInfo, "decodedText")), pre(cls := "compression-output", result.decoded),
           p(text <-- localized(fullInfo, "dictionaryCostNote").map(_.replace("{size}", result.modelBytes.toString))))
       })
     case v: TextBits => div(p(text <-- localized(fullInfo, "bitsNote")),
       div(cls := "compression-bit-grid",
-        v.original.zipWithIndex.map { (character, index) => div(cls := "compression-byte",
-          code(character.toString), (0 until 8).map { bit =>
-            val position = index * 8 + bit
-            button(typ := "button", cls("compression-bit-selected") <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position)), disabled <-- locked,
-              aria.label := s"${index + 1}: ${bit + 1}", aria.pressed <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position).toString),
-              text <-- answer.signal.map(a => ((a.asInstanceOf[TextBits].bytes(index) >> (7 - bit)) & 1).toString),
-              onClick --> (_ => answer.update(a => { val current = a.asInstanceOf[TextBits];
-                current.copy(flippedBit = if current.flippedBit.contains(position) then None else Some(position)) })))
-          })
+        v.original.zipWithIndex.map { (character, index) =>
+          div(cls := "compression-byte",
+            code(character.toString), (0 until 8).map { bit =>
+              val position = index * 8 + bit
+              button(typ := "button", cls("compression-bit-selected") <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position)), disabled <-- locked,
+                aria.label := s"${index + 1}: ${bit + 1}", aria.pressed <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position).toString),
+                text <-- answer.signal.map(a => ((a.asInstanceOf[TextBits].bytes(index) >> (7 - bit)) & 1).toString),
+                onClick --> (_ => answer.update(a => {
+                  val current = a.asInstanceOf[TextBits];
+                  current.copy(flippedBit = if current.flippedBit.contains(position) then None else Some(position))
+                })))
+            })
         }
       ))
     case v: ImageBlocks => div(
       if v.comparison.nonEmpty then div(
         p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.jpg: ${v.comparison.get.imageBytes} Bytes"),
         v.comparison.get.note.fold[Element](span())(note => p(text <-- fullInfo.signals.textSignal(note))),
-        numberControl(CreateCompressionWorkbook.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a,z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt),100,400)) else span(),
+        numberControl(CreateCompressionWorkbook.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a, z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt), 100, 400)) else span(),
       div(cls := "compression-controls", blockControl("brightnessBlocks", _.asInstanceOf[ImageBlocks].luminanceBlock, (a, b) => {
-        val v = a.asInstanceOf[ImageBlocks]; v.copy(luminanceBlock = b, chromaBlock = if v.separateChannels then v.chromaBlock else b)
+        val v = a.asInstanceOf[ImageBlocks];
+        v.copy(luminanceBlock = b, chromaBlock = if v.separateChannels then v.chromaBlock else b)
       }), if v.separateChannels then blockControl("colorBlocks", _.asInstanceOf[ImageBlocks].chromaBlock, (a, b) => a.asInstanceOf[ImageBlocks].copy(chromaBlock = b)) else span()),
       CompressionImageView(fullInfo, v.imageResource, answer.signal.map(_.asInstanceOf[ImageBlocks])).getDomElement(),
       if v.comparison.nonEmpty then p(text <-- localized(fullInfo, "imageTextComparison").combineWith(answer.signal).map { (template, a) =>
-        val state=a.asInstanceOf[ImageBlocks]
-        val bytes=math.max(1L,math.round(v.comparison.get.imageBytes * state.estimatePercent / 100.0))
-        val textBytes=v.comparison.get.textBytes
-        LabelSelection.fill(template, Seq("size" -> bytes.toString, "textSize" -> textBytes.toString, "difference" -> (bytes-textBytes).toString))
+        val state = a.asInstanceOf[ImageBlocks]
+        val bytes = math.max(1L, math.round(v.comparison.get.imageBytes * state.estimatePercent / 100.0))
+        val textBytes = v.comparison.get.textBytes
+        LabelSelection.fill(template, Seq("size" -> bytes.toString, "textSize" -> textBytes.toString, "difference" -> (bytes - textBytes).toString))
       }) else span(),
       p(text <-- localized(fullInfo, "jpegModelNote")),
-      child <-- answer.signal.map(a => { val v=a.asInstanceOf[ImageBlocks]; if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done,i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"lossy.task3.challenge${i+1}")))),li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth*v.imageHeight*24).toString, "encoded" -> (v.sampleBytes*8).toString, "saving" -> ((v.imageWidth*v.imageHeight*3-v.sampleBytes)*8).toString)) }))
+      child <-- answer.signal.map(a => {
+        val v = a.asInstanceOf[ImageBlocks];
+        if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done, i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"lossy.task3.challenge${i + 1}")))), li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth * v.imageHeight * 24).toString, "encoded" -> (v.sampleBytes * 8).toString, "saving" -> ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString))
+      }))
     case _: ArchiveBudget => div(cls := "compression-controls",
       numberControl("fileCount", _.asInstanceOf[ArchiveBudget].fileCount, (a, v) => a.asInstanceOf[ArchiveBudget].copy(fileCount = v.toInt), 1, 10000),
       numberControl("fileSize", _.asInstanceOf[ArchiveBudget].bytesPerFile, (a, v) => a.asInstanceOf[ArchiveBudget].copy(bytesPerFile = v.toInt), 1, 10000000),
@@ -151,25 +185,48 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       })
     case _ => activities.getDomElement()
   }
+
   private val tableExpanded = Var(false)
   private val playing = Var(false)
   private val speed = Var(700)
+
   private def dictionaryPlayback: Element = div(
     button(typ := "button", disabled <-- locked, text <-- LabelSelection(playing.signal, Seq("pause", "play"), localized(fullInfo, _))(p => Some(if p then "pause" else "play")), onClick --> (_ => playing.update(!_))),
     label(span(text <-- localized(fullInfo, "speed")), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), disabled <-- locked, onInput.mapToValue --> (v => speed.set(v.toInt)))),
     onMountCallback(ctx => {
       val elapsed = Var(0)
-      EventStream.periodic(100).withCurrentValueOf(locked).foreach { (_,isLocked) => if playing.now() && !isLocked then {
-        elapsed.update(_ + 100)
-        if elapsed.now() >= speed.now() then { elapsed.set(0); answer.update(a => { val v=a.asInstanceOf[DictionaryText]; val total=CompressionAlgorithms.wordCount(v.text); if v.step >= total then {playing.set(false); v} else v.copy(step=v.step+1) }) }
-      }}(using ctx.owner)
+      EventStream.periodic(100).withCurrentValueOf(locked).foreach { (_, isLocked) =>
+        if playing.now() && !isLocked then {
+          elapsed.update(_ + 100)
+          if elapsed.now() >= speed.now() then {
+            elapsed.set(0);
+            answer.update(a => {
+              val v = a.asInstanceOf[DictionaryText];
+              val total = CompressionAlgorithms.wordCount(v.text);
+              if v.step >= total then {
+                playing.set(false);
+                v
+              } else v.copy(step = v.step + 1)
+            })
+          }
+        }
+      }(using ctx.owner)
     }))
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),cls := "compression-editor",
+
+  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
     button(typ := "button", disabled <-- locked, text <-- localized(fullInfo, "resetExperiment"), onClick --> (_ => {
-      playing.set(false); activities.stop(); answer.set(initial); resetDrafts.writer.onNext(())
+      playing.set(false);
+      activities.stop();
+      answer.set(initial);
+      resetDrafts.writer.onNext(())
     })))
-  private def unmount(): Unit = { playing.set(false); activities.stop() }
+
+  private def unmount(): Unit = {
+    playing.set(false);
+    activities.stop()
+  }
+
   override def dismissOnOutsideClick: Boolean = false
 }

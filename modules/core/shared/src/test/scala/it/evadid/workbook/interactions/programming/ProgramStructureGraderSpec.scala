@@ -14,6 +14,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class ProgramStructureGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def grade(state: ProgrammingState, requirement: ProgramStructureRequirement) =
     ProgramStructureGrader(requirement, "structure", LanguageMapContentId("test/structure"))
       .gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())

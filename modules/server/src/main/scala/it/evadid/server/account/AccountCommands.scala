@@ -18,6 +18,7 @@ import scala.concurrent.Future
 
 /** Registration, login and account updates on the backend database. */
 final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: SignedTokens, mail: MailSender) {
+
   import AccountCommands.*
 
   private def withAccounts[A](logger: Logger)(operation: AccountRows => A): Future[A] = BlockingExecution {
@@ -36,9 +37,11 @@ final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: 
 
   def handleLoginCommand(request: LoginRequest, logger: Logger): Future[LoginResponse] = withAccounts(logger) { rows =>
     val account = rows.findUserWithMail(request.userMail)
+
     def accepted(found: UserInDatabase, token: SignedToken): LoginResponse =
       LoginResponse(userKnown = true, tokenValid = true,
         Some(AllUserInfo(found.user, UserCredentials(signedBackendToken = Some(token)), found.config)))
+
     (request.accessToken, account) match {
       case (Left(code), Some(found)) if acceptsLoginCode(rows.getTokenFromDb(found.user.id), code, logger) =>
         // Only the mailed code proves access to the address; signed-token logins leave the flag unchanged.

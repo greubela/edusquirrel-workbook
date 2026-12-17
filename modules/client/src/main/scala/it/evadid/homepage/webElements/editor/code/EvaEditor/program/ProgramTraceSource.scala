@@ -26,15 +26,17 @@ final case class ProgramTraceSource(annotation: Signal[Option[AnnotationState[Pr
 object ProgramTraceSource {
   /** The trace annotations of `exercise` in the feedback control of `interactions`' current session. */
   def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger)
-      (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
+    (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
     val format = programs.substituteContra[[S] =>> AnnotationFormat[S, ProgramTrace]](AnnotationFormat.ProgramTraceFormat)
     val requested = Var(Option.empty[Instant])
+
     def run(request: AnnotationRequest): Unit = {
       requested.set(Some(Instant.now()))
       interactions.requestCommit(exercise)
       interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true, request).failed
         .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run", error))(using ExecutionContext.parasitic)
     }
+
     ProgramTraceSource(interactions.annotationSignal(exercise, format), run, () => interactions.feedback(exercise).stopAnnotation(format),
       requested.signal)
   }

@@ -16,6 +16,7 @@ import java.util.UUID
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
     config: Var[FractionalCodeEditorConfig]) {
+
   import CodeComponentControls.*
 
   /** What committing changes, which the commit button's tooltip and description say: only switching what the editor
@@ -36,7 +37,8 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
         span(cls := "html-tabs__caption", child.text <-- labels(modeLabel(choice))), title <-- labels(modeLabel(choice)),
         aria.selected <-- mode.map(_ == choice),
         disabled <-- reachable(choice).map(!_),
-        onClick --> (_ => selection.switchTo(choice))) }),
+        onClick --> (_ => selection.switchTo(choice)))
+    }),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
         child <-- commits.status.map(_.icon).distinct.map(_.element),
@@ -54,6 +56,7 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
   def settings: Element = {
     def shownOrHidden(name: String, key: Key, value: Var[Boolean]) =
       EvaConfigControls.switch(name, labels(key), value, labels(Key.Shown), labels(Key.Hidden))
+
     div(
       EvaConfigControls.choice("mode", labels.modes, mode, Mode.values.toSeq.map(choice => choice -> labels(modeLabel(choice))),
         selection.switchTo, reachable),

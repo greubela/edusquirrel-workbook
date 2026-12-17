@@ -1,7 +1,8 @@
 #!/bin/sh
-# Runs the given sbt compile tasks on top of an incremental build CI restored from another commit's cache. Classes of
-# sources deleted since can outlive Zinc's invalidation and break the compile; then every project (dependencies such as
-# core included) is cleaned once and the tasks run from scratch, so only a real compile error fails.
+# Runs the given sbt compile (and Scala.js link) tasks on top of an incremental build CI restored from another commit's
+# cache. Classes of sources deleted since can outlive Zinc's invalidation and break the compile, and after large changes
+# the restored build can compile but lack classes the Scala.js linker then misses; either way every project
+# (dependencies such as core included) is cleaned once and the tasks run from scratch, so only a real error fails.
 # Usage: tools/dev/compile-restored-build.sh coreJVM/Test/compile server/Test/compile
 set -u
 sbt="sbt --server -batch -J-Xmx4G -Dsbt.supershell=false"

@@ -60,7 +60,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
   test("a fractional assignment to an integer local prevents conversion") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
-      "static void draw() { int remaining = 2; Turtle.forward(remaining); } }", Java, KnownDependencies.libraries)
+        "static void draw() { int remaining = 2; Turtle.forward(remaining); } }", Java, KnownDependencies.libraries)
     val assignment = "<block s=\"doSetVar\"><l>remaining</l><l>2</l></block>"
     val xml = java.toSnapXml
     assert(xml.contains(assignment), xml)
@@ -75,22 +75,22 @@ class BeToSnapRoundTripSpec extends FunSuite {
   test("a counting loop can assign its counter to an integer local") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
-      "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java, KnownDependencies.libraries)
+        "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java, KnownDependencies.libraries)
     assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0)))
   }
 
   test("locals sharing a name across branches are not marked integer if their types differ") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(1); draw(2); } " +
-      "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
-      "else { double step = 2.5; Turtle.forward(step); } } }", Java, KnownDependencies.libraries)
+        "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
+        "else { double step = 2.5; Turtle.forward(step); } } }", Java, KnownDependencies.libraries)
     assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0), List(2.5)))
   }
 
   test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
-      "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java, KnownDependencies.libraries)
+        "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(java, SnapLanguage)
     assertEquals(result.messages, Vector.empty)
     val snap = result.toOption.getOrElse(fail(result.messages.toString))
@@ -102,11 +102,12 @@ class BeToSnapRoundTripSpec extends FunSuite {
   }
 
   test("two custom blocks can each have a local variable with the same name") {
-    val java = ProgrammingState.fromRaw("""class Main {
-      |    public static void main(String[] args) { first(); }
-      |    static void first() { double step = 7; second(); Turtle.forward(step); }
-      |    static void second() { double step = 3; Turtle.forward(step); }
-      |}""".stripMargin, Java, KnownDependencies.libraries)
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |    public static void main(String[] args) { first(); }
+        |    static void first() { double step = 7; second(); Turtle.forward(step); }
+        |    static void second() { double step = 3; Turtle.forward(step); }
+        |}""".stripMargin, Java, KnownDependencies.libraries)
     val snap = java.toSnapStructured
     for state <- Seq(java, snap, snap.toJavaState) do
       assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))

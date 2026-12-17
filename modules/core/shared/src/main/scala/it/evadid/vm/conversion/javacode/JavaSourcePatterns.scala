@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.Phase.Normalized
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
   */
 private[conversion] sealed abstract class JavaTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String)
-    extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
+  extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
   /** This pattern, as the origin of the nodes it creates names it. */
@@ -39,7 +39,7 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
   * reads `s.equals("")`, and `equals` on what is not known as text reads `==`.
   */
 private[conversion] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true,
-    "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
+  "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
     case JavaMethodCall(origin, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(origin.replacedBy(step), JavaLiteralKind.Text, "\"\""))
@@ -50,8 +50,8 @@ private[conversion] object TextComparisonsToOperators extends JavaTreePattern("j
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
     case JavaBinary(origin, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _, _), operator,
-        JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
-          JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(origin.replacedBy(step), left, operator, right)
+      JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
+      JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(origin.replacedBy(step), left, operator, right)
     case JavaUnary(origin, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>
       JavaBinary(origin.replacedBy(step), left, JavaBinaryOperator.NotEqual, right)
     case call: JavaMethodCall[Normalized] if comparison(call).nonEmpty =>
@@ -65,7 +65,7 @@ private[conversion] object TextComparisonsToOperators extends JavaTreePattern("j
   * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
   */
 private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("java-redundant-parentheses-left-out", relevant = true,
-    "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
+  "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
   private type Expression = JavaExpression[Normalized]
 
   private def primary(value: Expression): Boolean = value match {
@@ -82,7 +82,7 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
   /** `value` as an operand, of the binary operator `symbol` as argument `index` if `binary` names them. */
   private def operand(value: Expression, binary: Option[(String, Int)] = None): Expression = value match {
     case JavaParenthesized(_, inner) if primary(inner) => inner
-    case JavaParenthesized(_, inner @ JavaBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
+    case JavaParenthesized(_, inner@JavaBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
       inner
     case _ => value
   }

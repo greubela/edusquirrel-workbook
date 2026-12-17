@@ -3,13 +3,16 @@ package it.evadid.facades
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext
 import scala.util.control.NonFatal
 
 /** Models the browser's script loader: every inserted script either runs and fires `load`, fails with `error`, or
   * stays pending. jsdom itself never fetches scripts.
   */
 private[facades] final class BrowserScripts(respond: String => BrowserScripts.Outcome) {
+
   import BrowserScripts.*
+
   private val inserted = Var(Vector.empty[String])
   private val waiting = Var(Map.empty[String, dom.html.Script])
 
@@ -24,7 +27,9 @@ private[facades] final class BrowserScripts(respond: String => BrowserScripts.Ou
       }
     case _ => ()
   }))
-  observer.observe(dom.document.head, new dom.MutationObserverInit { childList = true })
+  observer.observe(dom.document.head, new dom.MutationObserverInit {
+    childList = true
+  })
 
   /** Script URLs in insertion order. */
   def scripts: Vector[String] = inserted.now()
@@ -39,13 +44,18 @@ private[facades] final class BrowserScripts(respond: String => BrowserScripts.Ou
 
 private[facades] object BrowserScripts {
   sealed trait Outcome
+
   final case class Load(run: () => Unit = () => ()) extends Outcome
+
   case object Fail extends Outcome
+
   case object Pending extends Outcome
 
   def using[A](respond: String => Outcome)(body: BrowserScripts => Future[A]): Future[A] = {
     val scripts = new BrowserScripts(respond)
-    val result = try body(scripts) catch { case NonFatal(error) => scripts.close(); throw error }
-    result.andThen(_ => scripts.close())(using scala.scalajs.concurrent.JSExecutionContext.queue)
+    val result = try body(scripts) catch {
+      case NonFatal(error) => scripts.close(); throw error
+    }
+    result.andThen(_ => scripts.close())(using JSExecutionContext.queue)
   }
 }

@@ -10,14 +10,18 @@ import scala.concurrent.ExecutionContext
 /** The fullscreen compression models: numeric drafts, text encodings, bit flips, image blocks and storage maps. */
 class CompressionEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
+
   private def editor(initial: CompressionExperiment, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var(initial)
     val created = CompressionEditor(pageInfo, answer, initial, locked)
     assert(!created.dismissOnOutsideClick)
     answer -> created.getDomElement()
   }
+
   private def numbers(root: dom.Element) = all(root, "input[type=number]")
+
   private def reset(root: dom.Element) = click(buttonNamed(root, text("resetExperiment")))
 
   test("numeric settings accept values in range, flag invalid drafts without saving them and reset to the start") {
@@ -64,6 +68,7 @@ class CompressionEditorSpec extends UiDomSuite {
     val (answer, element) = editor(RunLengthText("AAB"))
     mounted(element) { root =>
       def outputs = all(root, "pre.compression-output").map(_.textContent)
+
       assertEquals(outputs, List("(A,2) (B,1)", "AAB"))
       typeInto(one(root, "textarea"), "AAAAAAAAAAAA")
       assertEquals(outputs, List("(A,12)", "AAAAAAAAAAAA"))
@@ -75,7 +80,9 @@ class CompressionEditorSpec extends UiDomSuite {
   test("dictionary coding steps word by word and repeats become references") {
     val source = "a b a c d e f g h"
     val (answer, element) = editor(DictionaryText(source))
+
     def step = answer.now().asInstanceOf[DictionaryText].step
+
     mounted(element) { root =>
       assert(isDisabled(buttonNamed(root, text("previousStep"))))
       click(buttonNamed(root, text("nextStep")))
@@ -129,7 +136,9 @@ class CompressionEditorSpec extends UiDomSuite {
     canvas.install()
     val initial = ImageBlocks("sample.png", imageWidth = 4, imageHeight = 2, zoom = 150)
     val (answer, element) = editor(initial)
+
     def rgb(cBlock: Int, yBlock: Int) = CompressionAlgorithms.imageBlocks(pixels.toVector, 4, 2, yBlock, cBlock)
+
     mountedAsync(element) { root =>
       (for {
         _ <- eventually(canvas.lastRaster.nonEmpty, clue = "first preview")

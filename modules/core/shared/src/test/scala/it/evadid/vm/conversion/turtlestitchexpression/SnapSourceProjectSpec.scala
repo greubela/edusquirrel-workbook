@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import munit.FunSuite
@@ -30,7 +31,7 @@ class SnapSourceProjectSpec extends FunSuite {
     assertEquals(project.notes, "Keep <this>")
     assertEquals(project.scenes.head.stage.sprites.head.name, "Sprite")
     assertEquals(SourceParsing.snap("").project.toTry.get.scenes, Vector.empty)
-    intercept[it.evadid.vm.code.errors.ProgrammingConversionException](SourceParsing.snap("<project>").project.toTry.get)
+    intercept[ProgrammingConversionException](SourceParsing.snap("<project>").project.toTry.get)
   }
 
 }

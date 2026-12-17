@@ -19,12 +19,12 @@ class LabeledNodeDrawer(canvas: EvaCanvas[?]) extends StatedNodeDrawer {
     nodes.foreach(node => {
 
       canvas.setColor(RGBColor(0, 0, 255))
-      canvas.fillCircle(node.pos.x , node.pos.y , 10)
+      canvas.fillCircle(node.pos.x, node.pos.y, 10)
 
       if (curState(node).nonEmpty)
         NodeDrawer.drawLabel(canvas, node, RGBColor(235, 235, 235), RGBColor(0, 0, 0), RGBColor(0, 0, 0), font, curState(node).size.toString)
 
-      if(safePersons(node).nonEmpty)
+      if (safePersons(node).nonEmpty)
         NodeDrawer.drawLabel(canvas, node, RGBColor(0, 128, 0), RGBColor(0, 0, 0), RGBColor(255, 255, 255), font, safePersons(node).size.toString)
 
     })

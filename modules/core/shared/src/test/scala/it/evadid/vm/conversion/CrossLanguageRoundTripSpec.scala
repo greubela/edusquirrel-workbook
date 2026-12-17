@@ -6,6 +6,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 import scala.util.control.NonFatal
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 
 /** Language A → BeExpression → language B → BeExpression → language A, after normalising A once.
   *
@@ -22,14 +25,17 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
+
   private def rendered(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonState.toString
     case Java => state.toJavaState.toString
     case SnapLanguage => state.toSnapXml
     case other => fail(s"unexpected language $other")
   }
+
   private def commands(state: ProgrammingState) =
     state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(command => command.getClass.getSimpleName.stripSuffix("$") -> command.args)
+
   private def through(state: ProgrammingState, target: ProgrammingLanguage, origin: ProgrammingLanguage): ProgrammingState =
     converted(converted(state.toBeExpression, target).toBeExpression, origin)
 
@@ -37,14 +43,22 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private def assertRoundTrips(source: ProgrammingState, languages: Seq[ProgrammingLanguage],
       expectedCommands: Option[Seq[(String, Seq[Double])]]): Unit = {
     val problems = Vector.newBuilder[String]
+
     def check(ok: => Boolean, message: => String): Unit =
-      try { if !ok then problems += message } catch { case NonFatal(e) => problems += s"$message\n  EXCEPTION ${e.getMessage}" }
+      try {
+        if !ok then problems += message
+      } catch {
+        case NonFatal(e) => problems += s"$message\n  EXCEPTION ${e.getMessage}"
+      }
+
     def diff(a: String, b: String) = {
       val (x, y) = (a.linesIterator.toVector, b.linesIterator.toVector)
       x.zipAll(y, "<none>", "<none>").zipWithIndex.filter { case ((l, r), _) => l != r }.take(6)
         .map { case ((l, r), i) => s"    line $i: expected [$l]\n            obtained [$r]" }.mkString("\n")
     }
+
     def drawsExpected(state: ProgrammingState) = expectedCommands.forall(commands(state) == _.toList)
+
     val origin = source.associatedLanguage
     check(drawsExpected(source), s"SOURCE commands ${commands(source)}")
     val normalized = converted(source.toBeExpression, origin)
@@ -62,7 +76,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         val backText = rendered(back, origin)
         if Set(origin, target).subsetOf(Set(Python, Java)) then {
           // What the target's writing patterns change (Python's overloads, visibilities) stays changed, with a warning.
-          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(it.evadid.core.datastructures.language.AppLanguage.English)(normalized.toBeExpression).orThrow
+          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(AppLanguage.English)(normalized.toBeExpression).orThrow
           val expectedBack = rendered(converted(changed, origin), origin)
           check(backText == expectedBack, s"$route changed the text\n${diff(expectedBack, backText)}")
         }
@@ -70,28 +84,39 @@ class CrossLanguageRoundTripSpec extends FunSuite {
           val second = rendered(through(back, target, origin), origin)
           check(second == backText, s"$route is not stable after one pass\n${diff(backText, second)}")
         }
-      } catch { case NonFatal(e) => problems += s"$route EXCEPTION ${e.getMessage}" }
+      } catch {
+        case NonFatal(e) => problems += s"$route EXCEPTION ${e.getMessage}"
+      }
     }
     val found = problems.result()
     if found.nonEmpty then fail(s"${found.size} round-trip problems starting from $origin:\n${found.mkString("\n")}")
   }
+
   /** Starts the round trips from `source` and from its two conversions to the other languages. */
   private def assertRoundTripsFromEachLanguage(source: ProgrammingState, expectedCommands: Option[Seq[(String, Seq[Double])]]): Unit = {
     val others = if source.associatedLanguage == Java then Seq(source.toPythonState, source.toSnapStructured)
-      else Seq(source.toJavaState, source.toSnapStructured)
+    else Seq(source.toJavaState, source.toSnapStructured)
     (source +: others).foreach(assertRoundTrips(_, all, expectedCommands))
   }
+
   private def forward(distance: Double) = "Forward" -> Seq(distance)
-  private def name(text: String) = it.evadid.vm.naming.BeEntityName.fromCodeString(text)
-  private val int = it.evadid.vm.types.BeDataType.Int
-  private val float = it.evadid.vm.types.BeDataType.Numeric
-  private val bool = it.evadid.vm.types.BeDataType.Boolean
+
+  private def name(text: String) = BeEntityName.fromCodeString(text)
+
+  private val int = BeDataType.Int
+  private val float = BeDataType.Numeric
+  private val bool = BeDataType.Boolean
   private val ofMain = VariablePosition.LocalOf(name("main"))
+
   private def snapMeta(state: ProgrammingState) = converted(state.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapStructured].metaInformation
+
   /** Snap XML without its meta information, as a project made in Snap's own editor. */
   private def withoutMeta(xml: String) = xml.replaceAll("<metaInformation>.*?</metaInformation>", "")
+
   private def right(angle: Double) = "Right" -> Seq(angle)
+
   private def left(angle: Double) = "Left" -> Seq(angle)
+
   private val all = Seq(SnapLanguage, Python, Java)
 
   test("locals of main stay locals in every language; variables a function shares stay module variables") {
@@ -203,7 +228,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     Seq("total" -> int, "ok" -> bool, "nested" -> int, "i" -> int, "looped" -> int).foreach((variable, dataType) =>
       assertEquals(meta.variables(variable), VariableConfig(name(variable), dataType, ofMain)))
     assertEquals(meta.functions("twice"), FunctionConfig(Map("n" -> int), Some(int), Map("doubled" -> int, "flag" -> bool,
-      "items" -> it.evadid.vm.types.BeDataType.ListType(int), "later" -> int, "inner" -> int)))
+      "items" -> BeDataType.ListType(int), "later" -> int, "inner" -> int)))
     assertEquals(meta.functions("draw"), FunctionConfig(Map("size" -> float, "count" -> int), None, Map("k" -> int, "j" -> int)))
     assert(xml.contains("<metaInformation>") && !xml.contains("<header>def "), xml)
     assert(!xml.contains("reportJoinWords"), xml)
@@ -367,21 +392,22 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private val calculationCommands = Seq(forward(125), right(55), forward(-36.875))
 
   test("shared variables and nested calculations survive every language pair, starting in Java") {
-    val java = """class Main {
-      |    static double side = 40;
-      |    static double gap;
-      |    static void step(double factor) {
-      |        Turtle.forward((side + gap) * factor - gap / 2);
-      |    }
-      |    public static void main(String[] args) {
-      |        gap = side / 2 + 10;
-      |        step(2);
-      |        Turtle.turnRight((side % 7) * 10 + 5);
-      |        side = side * 2 - (gap - 5) * 3;
-      |        step((side - gap) / (gap + 10));
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    static double side = 40;
+        |    static double gap;
+        |    static void step(double factor) {
+        |        Turtle.forward((side + gap) * factor - gap / 2);
+        |    }
+        |    public static void main(String[] args) {
+        |        gap = side / 2 + 10;
+        |        step(2);
+        |        Turtle.turnRight((side % 7) * 10 + 5);
+        |        side = side * 2 - (gap - 5) * 3;
+        |        step((side - gap) / (gap + 10));
+        |    }
+        |}
+        |""".stripMargin
     assertRoundTrips(ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries), all, Some(calculationCommands))
   }
 
@@ -405,27 +431,29 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("scenario A: the basic turtle script with a helper survives every language pair") {
-    val python = """x = 100
-      |def doSomething():
-      |    forward(20)
-      |    forward(20)
-      |    forward(20)
-      |def main():
-      |    doSomething()
-      |    forward(x)
-      |main()
-      |""".stripMargin
+    val python =
+      """x = 100
+        |def doSomething():
+        |    forward(20)
+        |    forward(20)
+        |    forward(20)
+        |def main():
+        |    doSomething()
+        |    forward(x)
+        |main()
+        |""".stripMargin
     val expected = Seq(forward(20), forward(20), forward(20), forward(100))
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
   }
 
   test("the __main__ guard runs its body, so a guarded main() is the entry point") {
-    val python = """def main():
-      |    forward(20)
-      |
-      |if __name__ == "__main__":
-      |    main()
-      |""".stripMargin
+    val python =
+      """def main():
+        |    forward(20)
+        |
+        |if __name__ == "__main__":
+        |    main()
+        |""".stripMargin
     val state = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)
     assertEquals(commands(state), List(forward(20)))
     assertEquals(state.toJavaState.toString, ProgrammingState.fromRaw("forward(20)", Python, KnownDependencies.libraries).toJavaState.toString)
@@ -433,13 +461,14 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a Python main() that is not the program's start stays a helper; Java keeps it as an overload of its start") {
-    val python = ProgrammingState.fromRaw("""def main():
-      |    forward(20)
-      |
-      |main()
-      |left(90)
-      |main()
-      |""".stripMargin, Python, KnownDependencies.libraries)
+    val python = ProgrammingState.fromRaw(
+      """def main():
+        |    forward(20)
+        |
+        |main()
+        |left(90)
+        |main()
+        |""".stripMargin, Python, KnownDependencies.libraries)
     assertRoundTrips(python, all, Some(Seq(forward(20), left(90), forward(20))))
     val java = converted(python.toBeExpression, Java).toString
     assert(java.contains("    static void main() {\n        Turtle.forward(20);") && java.contains("public static void main(String[] unusableArgs) {\n        main();"), java)
@@ -451,12 +480,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("pen up and down survive every language pair") {
-    val python = """forward(10)
-      |penup()
-      |forward(5)
-      |pendown()
-      |forward(10)
-      |""".stripMargin
+    val python =
+      """forward(10)
+        |penup()
+        |forward(5)
+        |pendown()
+        |forward(10)
+        |""".stripMargin
     val expected = Seq(forward(10), "PenUp" -> Seq.empty[Double], forward(5), "PenDown" -> Seq.empty[Double], forward(10))
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
   }
@@ -472,60 +502,64 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("scenario B: while, fixed repetition, if, if-else and if-elif-else survive every language pair") {
-    val python = """length = 10
-      |count = 0
-      |while count < 3:
-      |    forward(length)
-      |    count = count + 1
-      |for i in range(2):
-      |    turn_right(90)
-      |if length > 5:
-      |    forward(1)
-      |if count == 2:
-      |    forward(2)
-      |else:
-      |    turn_left(30)
-      |if length < 5:
-      |    forward(3)
-      |elif length < 20:
-      |    forward(4)
-      |else:
-      |    forward(5)
-      |""".stripMargin
+    val python =
+      """length = 10
+        |count = 0
+        |while count < 3:
+        |    forward(length)
+        |    count = count + 1
+        |for i in range(2):
+        |    turn_right(90)
+        |if length > 5:
+        |    forward(1)
+        |if count == 2:
+        |    forward(2)
+        |else:
+        |    turn_left(30)
+        |if length < 5:
+        |    forward(3)
+        |elif length < 20:
+        |    forward(4)
+        |else:
+        |    forward(5)
+        |""".stripMargin
     val expected = Seq(forward(10), forward(10), forward(10), right(90), right(90), forward(1), left(30), forward(4))
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
   }
 
   test("a Java for loop that does not count by one becomes an initialisation and a while loop in every language") {
-    val java = """class Main {
-      |    public static void main(String[] args) {
-      |        for (int size = 10; size > 0; size -= 3) {
-      |            Turtle.forward(size);
-      |        }
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        for (int size = 10; size > 0; size -= 3) {
+        |            Turtle.forward(size);
+        |        }
+        |    }
+        |}
+        |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1))
     assertRoundTripsFromEachLanguage(ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries), Some(expected))
   }
 
   test("Python ranges with a step count with that step in every language") {
-    val python = """for size in range(10, 0, -3):
-      |    forward(size)
-      |for angle in range(0, 50, 20):
-      |    turn_right(angle)
-      |""".stripMargin
+    val python =
+      """for size in range(10, 0, -3):
+        |    forward(size)
+        |for angle in range(0, 50, 20):
+        |    turn_right(angle)
+        |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1), right(0), right(20), right(40))
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
   }
 
   test("whole-number and floating-point types keep their kind in every round trip: Java int is Python int, double is float") {
-    val java = """class Main {
-      |    static void koch(double laenge, int tiefe) {
-      |        Turtle.forward(laenge);
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    static void koch(double laenge, int tiefe) {
+        |        Turtle.forward(laenge);
+        |    }
+        |}
+        |""".stripMargin
     val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
     assertRoundTrips(state, Seq(Python, Java), None)
     assertRoundTrips(state.toPythonState, Seq(Python, Java), None)
@@ -539,27 +573,28 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("whole-number parameters stay whole through recursion and true division, also through Snap") {
-    val java = """class Main {
-      |    static void koch(double laenge, int tiefe) {
-      |        if (tiefe == 0) {
-      |            Turtle.forward(laenge);
-      |        } else {
-      |            koch(laenge / 3, tiefe - 1);
-      |            Turtle.turnLeft(60);
-      |            koch(laenge / 3, tiefe - 1);
-      |        }
-      |    }
-      |
-      |    static double ratio(int a, int b) {
-      |        return (double) a / b;
-      |    }
-      |
-      |    public static void main(String[] args) {
-      |        koch(90, 1);
-      |        Turtle.forward(ratio(7, 2) * 10);
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    static void koch(double laenge, int tiefe) {
+        |        if (tiefe == 0) {
+        |            Turtle.forward(laenge);
+        |        } else {
+        |            koch(laenge / 3, tiefe - 1);
+        |            Turtle.turnLeft(60);
+        |            koch(laenge / 3, tiefe - 1);
+        |        }
+        |    }
+        |
+        |    static double ratio(int a, int b) {
+        |        return (double) a / b;
+        |    }
+        |
+        |    public static void main(String[] args) {
+        |        koch(90, 1);
+        |        Turtle.forward(ratio(7, 2) * 10);
+        |    }
+        |}
+        |""".stripMargin
     val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
     val expected = Seq(forward(30), left(60), forward(30), forward(35))
     // Snap has no types: routes through it keep the behaviour, including whole-number and true division.
@@ -571,18 +606,19 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("whole-number division keeps its meaning in every language; Snap truncates with sign, floor and abs") {
-    val java = """class Main {
-      |    static int half(int value) {
-      |        return value / 2;
-      |    }
-      |
-      |    public static void main(String[] args) {
-      |        Turtle.forward(half(7) * 10);
-      |        Turtle.forward((double) 7 / 2 * 10);
-      |        Turtle.forward(half(-7) * -10);
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    static int half(int value) {
+        |        return value / 2;
+        |    }
+        |
+        |    public static void main(String[] args) {
+        |        Turtle.forward(half(7) * 10);
+        |        Turtle.forward((double) 7 / 2 * 10);
+        |        Turtle.forward(half(-7) * -10);
+        |    }
+        |}
+        |""".stripMargin
     val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
     // 7 / 2 is 3 as whole-number division and 3.5 as true division; -7 / 2 truncates towards zero to -3, not -4.
     val expected = Seq(forward(30), forward(35), forward(30))
@@ -593,30 +629,31 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("types at function boundaries and of program variables survive the route through Snap unchanged") {
-    val java = """class Main {
-      |    static int count = 3;
-      |    static double size = 2.5;
-      |
-      |    static int twice(int n) {
-      |        return n * 2;
-      |    }
-      |
-      |    static boolean big(double x) {
-      |        return x > 10;
-      |    }
-      |
-      |    static void koch(double laenge, int tiefe) {
-      |        Turtle.forward(laenge * tiefe);
-      |    }
-      |
-      |    public static void main(String[] args) {
-      |        koch(twice(count) * size, 1);
-      |        if (big(size)) {
-      |            Turtle.turnLeft(90);
-      |        }
-      |    }
-      |}
-      |""".stripMargin
+    val java =
+      """class Main {
+        |    static int count = 3;
+        |    static double size = 2.5;
+        |
+        |    static int twice(int n) {
+        |        return n * 2;
+        |    }
+        |
+        |    static boolean big(double x) {
+        |        return x > 10;
+        |    }
+        |
+        |    static void koch(double laenge, int tiefe) {
+        |        Turtle.forward(laenge * tiefe);
+        |    }
+        |
+        |    public static void main(String[] args) {
+        |        koch(twice(count) * size, 1);
+        |        if (big(size)) {
+        |            Turtle.turnLeft(90);
+        |        }
+        |    }
+        |}
+        |""".stripMargin
     val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
     val normalizedJava = converted(state.toBeExpression, Java).toJavaState.toString
     val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaState.toString
@@ -676,8 +713,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("strings with quotes, math functions and precedence survive every language pair, starting in Python") {
     assertRoundTrips(ProgrammingState.fromRaw(mathPython, Python, KnownDependencies.libraries), all, None)
+
     def renderedIn(language: ProgrammingLanguage) =
       rendered(converted(ProgrammingState.fromRaw(mathPython, Python, KnownDependencies.libraries).toBeExpression, language), language)
+
     val python = renderedIn(Python)
     assert(python.contains("print(\"hai'\")") && python.contains("print(\"\\\"hai\\\"\")"), python)
     assert(python.contains("random() * 10") && python.contains("x ** 2") && python.contains("sqrt(64)"), python)
@@ -717,110 +756,114 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a Python program comes back from saved Snap keeping its comments, declarations, lone values and texts; a program variable gets a value, reported") {
-    val source = """# the step
-                   |step: int = 5
-                   |label: str = "4"
-                   |total: int
-                   |
-                   |
-                   |# a side
-                   |def side(n: int, items: list[int]) -> int:
-                   |    # forward
-                   |    k: int
-                   |    k = -(n)
-                   |    items.insert(1, n)
-                   |    forward(abs(k) // 2)
-                   |    5
-                   |    return items.pop(n - 4)
-                   |
-                   |
-                   |def main():
-                   |    global total
-                   |    text: str = "a"
-                   |    text = text + "!"
-                   |    side(step, [1, 2])
-                   |    total = (step * 2) + (1 - step)
-                   |    print(" 3.5 " + label)
-                   |    print(text)
-                   |
-                   |
-                   |main()
-                   |""".stripMargin
+    val source =
+      """# the step
+        |step: int = 5
+        |label: str = "4"
+        |total: int
+        |
+        |
+        |# a side
+        |def side(n: int, items: list[int]) -> int:
+        |    # forward
+        |    k: int
+        |    k = -(n)
+        |    items.insert(1, n)
+        |    forward(abs(k) // 2)
+        |    5
+        |    return items.pop(n - 4)
+        |
+        |
+        |def main():
+        |    global total
+        |    text: str = "a"
+        |    text = text + "!"
+        |    side(step, [1, 2])
+        |    total = (step * 2) + (1 - step)
+        |    print(" 3.5 " + label)
+        |    print(text)
+        |
+        |
+        |main()
+        |""".stripMargin
     val (back, reports) = throughSavedSnap(source, Python)
-    assertEquals(back, """import turtle
-                    |
-                    |# the step
-                    |step: int = 5
-                    |label: str = "4"
-                    |total: int = 0
-                    |# a side
-                    |def side(n: int, items: list[int]) -> int:
-                    |    # forward
-                    |    k: int
-                    |    k = -n
-                    |    items.insert(1, n)
-                    |    turtle.forward(abs(k) // 2)
-                    |    5
-                    |    return items.pop(n - 4)
-                    |def main():
-                    |    global total
-                    |    text: str = "a"
-                    |    text = text + "!"
-                    |    side(step, [1, 2])
-                    |    total = step * 2 + (1 - step)
-                    |    print(" 3.5 " + label)
-                    |    print(text)
-                    |main()""".stripMargin)
+    assertEquals(back,
+      """import turtle
+        |
+        |# the step
+        |step: int = 5
+        |label: str = "4"
+        |total: int = 0
+        |# a side
+        |def side(n: int, items: list[int]) -> int:
+        |    # forward
+        |    k: int
+        |    k = -n
+        |    items.insert(1, n)
+        |    turtle.forward(abs(k) // 2)
+        |    5
+        |    return items.pop(n - 4)
+        |def main():
+        |    global total
+        |    text: str = "a"
+        |    text = text + "!"
+        |    side(step, [1, 2])
+        |    total = step * 2 + (1 - step)
+        |    print(" 3.5 " + label)
+        |    print(text)
+        |main()""".stripMargin)
     assertEquals(reports, Vector("python-redundant-parentheses-left-out@11", "python-redundant-parentheses-left-out@23", "snap-program-variables-start-with-value"))
   }
 
   test("a Java program comes back from saved Snap with each change reported at its line, its operators without redundant parentheses") {
-    val source = """class Main {
-                   |    static int count;
-                   |
-                   |    public static void main(String[] args) {
-                   |        int n = 4;
-                   |        double y = 3;
-                   |        double z = (double) y;
-                   |        double w = (double) n;
-                   |        double h = (double) n / 2 + y / 2;
-                   |        for (int i = 0; i <= n - 1; i = i + 1) {
-                   |            for (int j = 0; j < 2; j = j + 1) {
-                   |                System.out.println((i * 2) + (j - 1));
-                   |            }
-                   |        }
-                   |        for (int k = 3; k > 0; k = k - 1) {
-                   |            count = (count + k);
-                   |        }
-                   |        String s = "x";
-                   |        System.out.println("v=" + (double) n);
-                   |        System.out.println(s + n + z + w + h + count);
-                   |    }
-                   |}
-                   |""".stripMargin
+    val source =
+      """class Main {
+        |    static int count;
+        |
+        |    public static void main(String[] args) {
+        |        int n = 4;
+        |        double y = 3;
+        |        double z = (double) y;
+        |        double w = (double) n;
+        |        double h = (double) n / 2 + y / 2;
+        |        for (int i = 0; i <= n - 1; i = i + 1) {
+        |            for (int j = 0; j < 2; j = j + 1) {
+        |                System.out.println((i * 2) + (j - 1));
+        |            }
+        |        }
+        |        for (int k = 3; k > 0; k = k - 1) {
+        |            count = (count + k);
+        |        }
+        |        String s = "x";
+        |        System.out.println("v=" + (double) n);
+        |        System.out.println(s + n + z + w + h + count);
+        |    }
+        |}
+        |""".stripMargin
     val (back, reports) = throughSavedSnap(source, Java)
-    assertEquals(back, """public class Main {
-                    |    static int count = 0;
-                    |
-                    |    public static void main(String[] unusableArgs) {
-                    |        int n = 4;
-                    |        double y = 3.0;
-                    |        double z = y;
-                    |        double w = n;
-                    |        double h = n / 2.0 + y / 2;
-                    |        for (int i = 0; i < n; i = i + 1) {
-                    |            for (int j = 0; j < 2; j = j + 1) {
-                    |                System.out.println(i * 2 + (j - 1));
-                    |            }
-                    |        }
-                    |        for (int k = 3; k >= 1; k = k - 1) {
-                    |            count = count + k;
-                    |        }
-                    |        String s = "x";
-                    |        System.out.println("v=" + (double) n);
-                    |        System.out.println(s + n + z + w + h + count);
-                    |    }
-                    |}""".stripMargin)
+    assertEquals(back,
+      """public class Main {
+        |    static int count = 0;
+        |
+        |    public static void main(String[] unusableArgs) {
+        |        int n = 4;
+        |        double y = 3.0;
+        |        double z = y;
+        |        double w = n;
+        |        double h = n / 2.0 + y / 2;
+        |        for (int i = 0; i < n; i = i + 1) {
+        |            for (int j = 0; j < 2; j = j + 1) {
+        |                System.out.println(i * 2 + (j - 1));
+        |            }
+        |        }
+        |        for (int k = 3; k >= 1; k = k - 1) {
+        |            count = count + k;
+        |        }
+        |        String s = "x";
+        |        System.out.println("v=" + (double) n);
+        |        System.out.println(s + n + z + w + h + count);
+        |    }
+        |}""".stripMargin)
     assertEquals(reports, Vector("java-redundant-parentheses-left-out@12", "java-redundant-parentheses-left-out@16",
       "whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
       "java-whole-division-written-otherwise@9", "java-counting-loop-bound@10", "java-counting-loop-bound@15", "snap-program-variables-start-with-value"))
@@ -830,41 +873,44 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val python = ProgrammingState.fromRaw("from turtle import *\n\n\ndef main():\n    i: int = 5\n    for i in range(3):\n        print(i)\n" +
       "    print(i)\n    print(7.5 // 2.0)\n    forward(heading())\n\n\nmain()\n", Python, KnownDependencies.libraries)
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)
-    assertEquals(rendered(java.orThrow, Java), """public class Main {
-                    |    public static void main(String[] unusableArgs) {
-                    |        int i = 5;
-                    |        for (int i2 = 0; i2 < 3; i2 = i2 + 1) {
-                    |            i = i2;
-                    |            System.out.println(i);
-                    |        }
-                    |        System.out.println(i);
-                    |        System.out.println(Math.floor(7.5 / 2.0));
-                    |        Turtle.forward(heading());
-                    |    }
-                    |}""".stripMargin)
+    assertEquals(rendered(java.orThrow, Java),
+      """public class Main {
+        |    public static void main(String[] unusableArgs) {
+        |        int i = 5;
+        |        for (int i2 = 0; i2 < 3; i2 = i2 + 1) {
+        |            i = i2;
+        |            System.out.println(i);
+        |        }
+        |        System.out.println(i);
+        |        System.out.println(Math.floor(7.5 / 2.0));
+        |        Turtle.forward(heading());
+        |    }
+        |}""".stripMargin)
     assertEquals(reportedPatterns(java), Vector("java-loop-variable-kept"))
-    assert(java.messages.exists(_.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).contains("heading")), java.messages)
+    assert(java.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("heading")), java.messages)
   }
 
   test("a Snap project converts to Python as expected, reporting how it reads Snap's own constructs") {
-    val xml = """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts>""" +
-      """<script><block s="receiveGo"></block><block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +
-      """<block s="doSetVar"><l>a</l><l>5</l></block><block s="doIf"><block s="reportVariadicLessThan"><list><l>1</l><block var="a"/><l>7</l></list></block>""" +
-      """<script><block s="forward"><block var="a"/></block></script></block></script>""" +
-      """<script><block s="receiveGo"></block><block s="forward"><l>2</l></block></script>""" +
-      """</scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val xml =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts>""" +
+        """<script><block s="receiveGo"></block><block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +
+        """<block s="doSetVar"><l>a</l><l>5</l></block><block s="doIf"><block s="reportVariadicLessThan"><list><l>1</l><block var="a"/><l>7</l></list></block>""" +
+        """<script><block s="forward"><block var="a"/></block></script></block></script>""" +
+        """<script><block s="receiveGo"></block><block s="forward"><l>2</l></block></script>""" +
+        """</scripts></sprite></sprites></stage></scene></scenes></project>"""
     val python = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries), Python)
-    assertEquals(rendered(python.orThrow, Python), """import turtle
-                    |from typing import Any
-                    |
-                    |def main():
-                    |    a: Any = 0
-                    |    turtle.forward(a)
-                    |    a = 5
-                    |    if (1 < a) and (a < 7):
-                    |        turtle.forward(a)
-                    |    turtle.forward(2)
-                    |main()""".stripMargin)
+    assertEquals(rendered(python.orThrow, Python),
+      """import turtle
+        |from typing import Any
+        |
+        |def main():
+        |    a: Any = 0
+        |    turtle.forward(a)
+        |    a = 5
+        |    if (1 < a) and (a < 7):
+        |        turtle.forward(a)
+        |    turtle.forward(2)
+        |main()""".stripMargin)
     assertEquals(reportedPatterns(python), Vector("snap-comparison-chain", "snap-green-flag-scripts-in-order"))
     assertEquals(commands(python.orThrow), List(forward(0), forward(5), forward(2)))
   }
@@ -874,6 +920,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     */
   private def mainClass(members: String, main: String) =
     s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
+
   private val javaCorpus: Seq[(String, String, Seq[(String, Seq[Double])])] = Seq(
     ("a parameterised helper called in a counting loop",
       mainClass("    static void square(double side) {\n        for (int i = 0; i < 4; i++) {\n            Turtle.forward(side);\n            Turtle.turnRight(90);\n        }\n    }",
@@ -897,7 +944,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   )
 
   /** Every BeExpression survives chains through two other languages: Java → B → C → Java gives back Java's program. */
-  private val chains = for { first <- all; second <- all if Set(Java, first, second).size == 3 } yield (Java, first, second)
+  private val chains = for {first <- all; second <- all if Set(Java, first, second).size == 3} yield (Java, first, second)
 
   javaCorpus.foreach { (label, java, expected) =>
     test(s"Java $label draws the same after every route back and every chain through two other languages") {

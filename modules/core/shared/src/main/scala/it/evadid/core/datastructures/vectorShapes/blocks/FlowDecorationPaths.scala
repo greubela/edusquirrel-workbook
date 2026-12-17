@@ -146,7 +146,7 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
 
   /** A cross or union junction: the corner at the origin is cut diagonally when `cleanOrigin`, otherwise square. */
   private def junction(centeredAround: Point[T], cleanOrigin: Boolean, goingDown: Boolean)
-                      (body: SvgPathBuilder[T] => SvgPathBuilder[T]): SvgPathBuilder[T] = {
+    (body: SvgPathBuilder[T] => SvgPathBuilder[T]): SvgPathBuilder[T] = {
     val sign = if (goingDown) 1 else -1
     val start = SvgPathBuilder(centeredAround).moveToRel(tenthsDim(-14, -25 * sign))
     val entered =

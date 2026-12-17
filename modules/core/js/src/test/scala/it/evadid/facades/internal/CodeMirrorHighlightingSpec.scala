@@ -1,7 +1,7 @@
 package it.evadid.facades.internal
 
 import it.evadid.facades.CodeMirrorSuite
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
@@ -29,7 +29,7 @@ class CodeMirrorHighlightingSpec extends CodeMirrorSuite {
     if libs.syntaxTree(view.state).length.asInstanceOf[Int] >= view.state.doc.length.asInstanceOf[Int] then Future.unit
     else if attempts == 0 then Future.failed(AssertionError("the document was not parsed"))
     else {
-      val waited = scala.concurrent.Promise[Unit]()
+      val waited = Promise[Unit]()
       js.timers.setTimeout(10)(waited.success(()))
       waited.future.flatMap(_ => parsed(libs, view, attempts - 1))
     }

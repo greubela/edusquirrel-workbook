@@ -1,8 +1,10 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat,
-  TurtleRecreateShapeInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{
+  LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat,
+  TurtleRecreateShapeInteractionFormat
+}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
@@ -24,6 +26,7 @@ import it.evadid.workbook.review.*
   */
 object MonksReviewScheme {
   private def label(key: String): LanguageMapContentId = LanguageMapContentId("submissionReview/monks" + key.capitalize)
+
   private def ids(names: String*): Seq[String] = names.map("monks-" + _)
 
   val storyQuestions: Seq[String] = ids("a1", "a3", "a4-match", "a2", "an", "a8b", "a8c", "a7", "a6")
@@ -33,6 +36,7 @@ object MonksReviewScheme {
   val snowflake: String = "monks-k4"
 
   private def isShape(grader: WorkbookInteractionGrader[?, ?]): Boolean = grader.isInstanceOf[RecreateShapeGrader]
+
   private def isHidden(grader: WorkbookInteractionGrader[?, ?]): Boolean = grader.importance == HIDDEN_TEST
 
   private val jumpDrawsNothing: ProgrammingUnitTestGrader = ReviewChecks.drawsNothing("monks-e3-jump", "springe", Seq(50))

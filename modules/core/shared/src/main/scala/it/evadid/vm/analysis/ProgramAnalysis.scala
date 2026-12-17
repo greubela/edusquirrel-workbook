@@ -51,7 +51,7 @@ object ProgramAnalysis {
   /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
     * for text that does not parse.
     */
-  def mainsOf(state: ProgrammingState): Vector[MainEntry] = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+  def mainsOf(state: ProgrammingState): Vector[MainEntry] = ProgrammingState.readable(state) match {
     case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value).toOption.getOrElse(Vector.empty)
     case _ => Vector.empty
   }
@@ -62,7 +62,7 @@ object ProgramAnalysis {
     */
   def of(answer: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
     // A pseudo answer is analysed as its conversion.
-    val state = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(answer)
+    val state = ProgrammingState.readable(answer)
     val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
     val expression = main.fold(read)(path => read.flatMap(_ => state match {
       case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(reason)

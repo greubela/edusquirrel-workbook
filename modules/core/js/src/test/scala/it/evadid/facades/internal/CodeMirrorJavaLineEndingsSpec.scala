@@ -13,8 +13,11 @@ class CodeMirrorJavaLineEndingsSpec extends CodeMirrorSuite {
     extensions = js.Array(field.init(_ => parse(source)), historyEffects, libs.history())))
 
   private def sourceOf(value: js.Dynamic): String = source(value.asInstanceOf[CodeMirror.Api.State])
+
   private def metadata(value: js.Dynamic): Metadata = value.field(field).asInstanceOf[Metadata]
+
   private def delete(from: Int, to: Int) = js.Dynamic.literal(changes = js.Dynamic.literal(from = from, to = to))
+
   private def restoreEffects(libs: js.Dynamic, start: js.Dynamic, transaction: js.Dynamic): js.Array[js.Dynamic] =
     start.facet(libs.invertedEffects).asInstanceOf[js.Array[js.Function1[js.Dynamic, js.Array[js.Dynamic]]]](0)(transaction)
 
@@ -51,7 +54,9 @@ class CodeMirrorJavaLineEndingsSpec extends CodeMirrorSuite {
   test("undo restores deleted separators and redo removes them again") {
     withLibraries { libs =>
       val view = js.Dynamic.newInstance(libs.EditorView)(js.Dynamic.literal(state = state(libs, mixed), parent = host()))
+
       def current = sourceOf(view.state)
+
       try {
         view.dispatch(delete(2, 4))
         assertEquals(current, "a\r\nc\r\nd")

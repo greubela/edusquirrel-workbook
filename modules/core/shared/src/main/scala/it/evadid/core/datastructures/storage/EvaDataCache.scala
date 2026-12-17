@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, Asy
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
 import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.Logger
+import it.evadid.util.logging.{Logger, LoggingLevel}
 
 import java.time.Instant
 import scala.collection.mutable
@@ -23,7 +23,7 @@ import scala.util.{Failure, Success, Try}
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-abstract class EvaDataCacheBase[I, O] private[storage] (
+abstract class EvaDataCacheBase[I, O] private[storage](
     val baseLogger: Logger,
     function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
@@ -35,7 +35,7 @@ abstract class EvaDataCacheBase[I, O] private[storage] (
   assert(capacity.forall(_ > 0), "capacity must be positive")
   // The cache summary accompanies warnings and errors; frequent info messages stay short.
   private[storage] lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
-    if level == it.evadid.util.logging.LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
+    if level == LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
 
   // actual cache, in the order inputs were first requested
 
@@ -273,8 +273,7 @@ object EvaDataCacheBase {
 
   /** The output is not available without waiting: it is loading, or its function is asynchronous. */
   final class NotAvailableSynchronously(input: String)
-      extends Exception(s"The output for '$input' is not available synchronously; it is loading.")
-
+    extends Exception(s"The output for '$input' is not available synchronously; it is loading.")
 
 
   private[storage] trait CachedRequest[I, O] {

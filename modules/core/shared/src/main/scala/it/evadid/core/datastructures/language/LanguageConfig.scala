@@ -5,11 +5,11 @@ import upickle.default.*
 
 /** The languages a workbook offers and opens with; only programming workbooks name programming languages. */
 final case class LanguageConfig(
-                                 availableHumanLanguages: Seq[HumanLanguage],
-                                 defaultHumanLanguage: Option[HumanLanguage] = None,
-                                 availableProgrammingLanguages: Seq[ProgrammingLanguage] = Nil,
-                                 defaultProgrammingLanguage: Option[ProgrammingLanguage] = None
-                               ) derives ReadWriter {
+    availableHumanLanguages: Seq[HumanLanguage],
+    defaultHumanLanguage: Option[HumanLanguage] = None,
+    availableProgrammingLanguages: Seq[ProgrammingLanguage] = Nil,
+    defaultProgrammingLanguage: Option[ProgrammingLanguage] = None
+) derives ReadWriter {
   require(availableHumanLanguages.nonEmpty, "A workbook offers at least one human language")
   require(defaultHumanLanguage.forall(availableHumanLanguages.contains), s"Default $defaultHumanLanguage is not offered")
   require(defaultProgrammingLanguage.forall(availableProgrammingLanguages.contains), s"Default $defaultProgrammingLanguage is not offered")

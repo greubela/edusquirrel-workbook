@@ -53,7 +53,7 @@ object SnapNameConflicts {
       val children = withVariable.children.map {
         // A setter's, loop's or watcher's first slot names its variable; a declaration's list items are names.
         case slot: SnapScalaModel.SnapElement if slot.element.tag == "l" && names.contains(slot.element.text) &&
-            selector.exists(firstSlotVariables) && elements.headOption.contains(slot) =>
+          selector.exists(firstSlotVariables) && elements.headOption.contains(slot) =>
           SnapScalaModel.classify(slot.element.copy(children = Vector(SnapScalaModel.Text(names(slot.element.text)))))
         case list: SnapScalaModel.SnapElement if list.element.tag == "list" && selector.contains("doDeclareVariables") =>
           SnapScalaModel.classify(list.element.copy(children = list.element.children.map {

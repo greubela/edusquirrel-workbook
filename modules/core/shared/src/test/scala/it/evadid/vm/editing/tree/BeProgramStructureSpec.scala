@@ -9,6 +9,7 @@ import munit.FunSuite
 
 class BeProgramStructureSpec extends FunSuite {
   private def parse(source: String) = BeProgram(ProgrammingState.fromRaw(source, Python).toBeExpression.expression)
+
   private val program = parse("x = 0\ndef f(a: int) -> int:\n    y = a\n    return y\nclass A:\n    v: int = 0\n    def m(self, b: int):\n        print(b)\nprint(x)\n")
 
   test("functions and methods are bodies to focus, and each body knows its variables") {
@@ -37,6 +38,7 @@ class BeProgramStructureSpec extends FunSuite {
       (if node.isInstanceOf[BeAssignVariable] then Seq(at) else Nil) ++
         BeProgramEditing.children(node).flatMap((role, _) => assignments(at / role))
     }
+
     val path = assignments(BeFreeScripts.main).head
     val flag = BeProgramStructure.newVariable(program, BeFocus.Main, "flag", BeDataType.Boolean).toOption.get.target
     val retargeted = BeProgramStructure.retarget(program, path, flag).toOption.get

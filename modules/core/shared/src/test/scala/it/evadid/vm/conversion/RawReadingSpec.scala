@@ -2,9 +2,12 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.naming.BeEntityName
 
 /** Reading Layer 0 to the shared tree through the public API (raw text converted to Eva's tree,
   * [[ProgrammingStateConverter.convert]]): each language's modules by its frontend, merged at the language-independent
@@ -33,7 +36,9 @@ class RawReadingSpec extends FunSuite {
       |}""".stripMargin, Java).toBeExpression
 
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
+
   private def single(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(source(kind))
+
   private def perClass(kind: SourceKind) =
     ProgrammingProjectFormat.Archive(ArchiveLayout(source(kind), Map.empty, source(kind), None, ModuleSplitting.OneModulePerClass))
 
@@ -44,7 +49,7 @@ class RawReadingSpec extends FunSuite {
 
   /** `raw` converted to the shared tree. */
   private def tree(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] =
-    ProgrammingStateConverter.convert(raw, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, Set.empty).map(_.state match {
+    ProgrammingStateConverter.convert(raw, AppLanguage.EvaLanguage, Set.empty).map(_.state match {
       case program: ProgrammingStateBeExpression => program
       case other => fail(s"not a tree: $other")
     })
@@ -64,10 +69,10 @@ class RawReadingSpec extends FunSuite {
     }
 
   test("a Snap project module reads as its state does") {
-    val script = ProgrammingState.fromRaw("total = 0\nfor i in range(3):\n    total = total + i\nprint(total)\n", it.evadid.core.datastructures.language.AppLanguage.Python)
+    val script = ProgrammingState.fromRaw("total = 0\nfor i in range(3):\n    total = total + i\nprint(total)\n", AppLanguage.Python)
       .toBeExpression
     val project = written(single(SourceKind.SnapProject), script)
-    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured.fromRaw(project.modules.head.text).toBeExpression
+    val state = ProgrammingStateSnapStructured.fromRaw(project.modules.head.text).toBeExpression
     assertEquals(readAgain(project, SourceKind.PythonModule), output(Pipelines.rawComparable(written(single(SourceKind.PythonModule), state))))
   }
 
@@ -86,7 +91,7 @@ class RawReadingSpec extends FunSuite {
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
     assertEquals(tree(mixed).stepDiagnostics.filterNot(_.step.id.value == "convertible-raw-text").flatMap(_.diagnostics)
-      .filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
+      .filter(_.kind == PipelineDiagnosticKind.Message), Vector.empty)
     assert(!tree(mixed).stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "a .jsh beside a Python module stays text")
   }
 
@@ -136,10 +141,12 @@ class RawReadingSpec extends FunSuite {
         |}""".stripMargin, Java).toBeExpression
     val writing = ProgrammingStateConverter.toRaw(visible, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)))
     assert(writing.appliedPatterns.exists(_.patternId.value == "python-package-members-public"), writing.toString)
-    def visibilities(program: ProgrammingStateBeExpression) = it.evadid.vm.code.defining.BeVisibility.ofMembers(program.expression)
-    val size = it.evadid.vm.code.defining.BeVisibility.memberKey(it.evadid.vm.naming.BeEntityName.fromCodeString("Box"),
-      it.evadid.vm.naming.BeEntityName.fromCodeString("size"))
-    assertEquals(visibilities(visible)(size), it.evadid.vm.code.defining.BeVisibility.Package)
-    assertEquals(visibilities(output(tree(output(writing))))(size), it.evadid.vm.code.defining.BeVisibility.Public)
+
+    def visibilities(program: ProgrammingStateBeExpression) = BeVisibility.ofMembers(program.expression)
+
+    val size = BeVisibility.memberKey(BeEntityName.fromCodeString("Box"),
+      BeEntityName.fromCodeString("size"))
+    assertEquals(visibilities(visible)(size), BeVisibility.Package)
+    assertEquals(visibilities(output(tree(output(writing))))(size), BeVisibility.Public)
   }
 }

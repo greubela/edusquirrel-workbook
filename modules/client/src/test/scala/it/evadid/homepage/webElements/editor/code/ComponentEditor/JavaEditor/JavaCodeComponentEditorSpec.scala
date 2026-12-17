@@ -8,7 +8,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{ComponentEditor, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
@@ -28,13 +28,20 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import com.raquo.airstream.ownership.ManualOwner
+import it.evadid.vm.code.defining.BeDependency
+import java.time.Instant
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.conversion.layer.StructurePath
 
 /** The UML diagram of a Java answer selects what the class or function editor below it shows. */
 class JavaCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
+
   private val logger = Logger.withNameAndPrefixes(Some("java-component-test"), PrintToStdLogger.printNothing)
   private val mainClass = "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n  }\n\n" +
     "  static int twice(int x) {\n    return x * 2;\n  }\n}"
@@ -43,35 +50,50 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   /** The English `interactionEditor` map, so the assertions read the texts users see. */
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
-  private def read(source: String, dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set(KnownDependencies.turtle)) =
+  private def read(source: String, dependencies: Set[BeDependency] = Set(KnownDependencies.turtle)) =
     ProgrammingStateTextBased.fromRaw(source, Java, dependencies)
+
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(read(source))
+
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
+
   /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
   private val commitDelay = 200
+
   private def editor(state: Var[ProgrammingStateTextBased], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference,
       commitDelay = commitDelay)
+
   /** The editor below the toolbar controls Eva shows above it, with what Eva's settings tab shows. */
   private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
+
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
+
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
+
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
+
   /** Shows the class diagram (UML Mode), unless it is shown. */
   private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
+
   /** The diagram's entry `label`, in UML Mode. */
   private def entry(root: dom.Element, label: String) = {
     diagram(root)
     withText(root, ".uml-entry", label).find(_.textContent == label).getOrElse(fail(s"No diagram entry '$label'"))
   }
+
   /** The diagram's classes, in UML Mode. */
-  private def classes(root: dom.Element) = { diagram(root); all(root, ".uml-class") }
+  private def classes(root: dom.Element) = {
+    diagram(root);
+    all(root, ".uml-class")
+  }
+
   /** The class as the editor shows it, committed or not. */
   private def classCode(component: CodeComponentEditor, name: String) =
     component.state.now().definedClasses(BeEntityName.fromCodeString(name))
@@ -144,9 +166,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def dialog = one(root, "dialog")
+
       def dialogField(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
+
       def submit(label: String) = click(buttonNamed(dialog, label))
+
       def error = one(dialog, "[role=alert]").textContent
+
       diagram(root)
       click(buttonNamed(root, "Add class"))
       typeInto(dialogField("Class name"), "1Bad")
@@ -205,8 +231,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def box = classes(root).find(_.getAttribute("data-uml-class") == "Helper").get
+
       def dialog = one(root, "dialog")
+
       def input(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
+
       click(buttonNamed(box, "New attribute"))
       typeInto(input("Attribute name"), "count")
       typeInto(input("Initial value"), "5")
@@ -251,6 +280,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       config = allShown, analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       def box(name: String) = classes(root).find(_.getAttribute("data-uml-class") == name)
+
       eventually(box("ScoreBoard").nonEmpty, "the analysis adds the external classes").map { _ =>
         assertEquals(classes(root).map(_.getAttribute("data-uml-class")),
           List("Main", "System", "PrintStream", "Score", "ScoreBoard"))
@@ -260,7 +290,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         // Only the program's own class has an "Add function" footer.
         assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
-        val owner = com.raquo.airstream.ownership.ManualOwner()
+        val owner = ManualOwner()
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
@@ -275,11 +305,15 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
       "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n\n  static void helper() {}\n}"
     val state = answer(source)
-    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
       runMain = Some(main => runs.update(_ :+ main)))
     mountedAsync(view(component)) { root =>
-      def flags = { diagram(root); all(root, ".uml-entry__run") }
+      def flags = {
+        diagram(root);
+        all(root, ".uml-entry__run")
+      }
+
       eventually(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
         assertEquals(flags.map(_.getAttribute("aria-label")),
           List("Run this main method: First.main(String[])", "Run this main method: Second.main(String[])"))
@@ -297,10 +331,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    forward(1);\n  }\n}"
     val state = answer(source)
     val Vector(main) = ProgrammingStateConverter.mainEntries(state.now()).orThrow.map(_.path): @unchecked
-    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
       runMain = Some(path => runs.update(_ :+ path)))
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
       eventually(printed.now().map(flag => flag.line -> flag.main) == Seq(3 -> main), s"the signature's line is flagged: ${printed.now()}",
@@ -338,8 +372,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val exercise = ProgrammingExercise("locked", state.now(), ProgrammingEditorConfig(
       allowedChanges = AllowedChanges.BlacklistedMethods(AllowedChanges.functionsNamed(state.now(), "Helper.other"))))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
-        mode = EditorMode.InExercise(exercise)))) { root =>
-      def deleteButtons = { diagram(root); all(root, "button").filter(_.textContent == "Delete") }
+      mode = EditorMode.InExercise(exercise)))) { root =>
+      def deleteButtons = {
+        diagram(root);
+        all(root, "button").filter(_.textContent == "Delete")
+      }
+
       click(entry(root, "~other()"))
       assertEquals(deleteButtons, Nil)
       click(entry(root, "+main(args: String[])"))
@@ -352,15 +390,25 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml,
       umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = config))) { root =>
-      def entries = { diagram(root); all(root, ".uml-entry").map(_.textContent) }
-      def addButtons = { diagram(root); all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*")) }
+      def entries = {
+        diagram(root);
+        all(root, ".uml-entry").map(_.textContent)
+      }
+
+      def addButtons = {
+        diagram(root);
+        all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*"))
+      }
+
       assertEquals(status(root), "Class diagram view")
       assert(!entries.exists(_.contains("hidden")), entries)
       assert(!entries.exists(_.contains("secretCount")), "private attributes are hidden too: " + entries)
       assert(entries.exists(_.contains("width")), entries)
       assertEquals(addButtons, Nil)
+
       // Removing is hidden like adding: no Delete under a chosen method, none in the attribute dialog.
       def deleteButtons = all(root, "button").filter(_.textContent == "Delete")
+
       click(entry(root, "+main(args: String[])"))
       assertEquals(deleteButtons, Nil)
       click(entry(root, "+width: int"))
@@ -387,9 +435,16 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, answer(), Val("Loading"), config = config))) { root =>
       val settings = all(root, "fieldset.choice-interaction")
+
       def radio(setting: Int, caption: String) = all(settings(setting), "label").find(_.textContent == caption)
         .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
-      def pick(setting: Int, caption: String) = { val input = radio(setting, caption); input.checked = true; dispatch(input, "change") }
+
+      def pick(setting: Int, caption: String) = {
+        val input = radio(setting, caption);
+        input.checked = true;
+        dispatch(input, "change")
+      }
+
       assert(radio(0, "UML").checked, "the buttons show the configuration")
       pick(0, "Class")
       assertEquals(config.now().mode, FractionalEditorMode.Class)
@@ -410,22 +465,32 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private final class Central {
     val value: Var[ProgrammingStateTextBased] = answer()
     val writes: Var[Vector[UpdateImportance]] = Var(Vector.empty)
+
     private def written(importance: UpdateImportance): Var[ProgrammingStateTextBased] =
-      value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { writes.update(_ :+ importance); next })
+      value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => {
+        writes.update(_ :+ importance);
+        next
+      })
+
     val major: Var[ProgrammingStateTextBased] = written(UpdateImportance.MAJOR)
     val minor: Var[ProgrammingStateTextBased] = written(UpdateImportance.MINOR)
+
     def editor(commitRequests: EventStream[Unit] = EventStream.empty, template: Option[ProgrammingStateTextBased] = None): CodeComponentEditor =
       CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
         partialAnswer = Some(minor), commitRequests = commitRequests, commitDelay = commitDelay, template = Val(template))
+
     /** The committed class `Main`. */
     def main: String = value.now().definedClasses(BeEntityName.fromCodeString("Main"))
   }
+
   private def later(milliseconds: Int): Future[Unit] = {
-    val done = scala.concurrent.Promise[Unit]()
+    val done = Promise[Unit]()
     js.timers.setTimeout(milliseconds)(done.success(()))
     done.future
   }
+
   private def commitButton(root: dom.Element) = one(root, "button.eva-editor__commit")
+
   /** A method of `Main` that reads with a replacement pattern (a compound assignment). */
   private val rewriting = "public static void main(String[] args) {\n  int x = 1;\n  x += 2;\n  forward(x);\n}"
 
@@ -465,7 +530,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     central.value.set(read(changedMain + "\n\n" + helperClass.replace("void other() {}", "void other() { size = 4; }")))
     val component = central.editor(template = Some(template))
     mountedAsync(view(component)) { root =>
-      def resets = { diagram(root); all(root, ".uml-entry__reset") }
+      def resets = {
+        diagram(root);
+        all(root, ".uml-entry__reset")
+      }
+
       val reset = english("classdiagram-resetfunction")
       assertEquals(resets.map(_.getAttribute("aria-label")),
         List(s"$reset: Main.main(String[])", s"$reset: Main.twice(int)", s"$reset: Helper.other()"))
@@ -520,8 +589,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val central = Central()
     val component = central.editor()
     val hint = english("codecomponenteditor-commitswitchesviewhint")
+
     def note(root: dom.Element) = all(root, ".java-function-editor__draft-warning")
       .filterNot(_.classList.contains("java-function-editor__draft-warning--hidden")).map(_.textContent)
+
     mountedAsync(view(component)) { root =>
       assertEquals(status(root), "Function view")
       assertEquals(note(root), Nil)
@@ -549,6 +620,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   /** Presses Ctrl+S in the shown editor, which commits the drafts up to unreadable statements. */
   private def save(root: dom.Element): Unit = field(root).dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
     js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event])
+
   /** The mode, the panel and its heading, and the definition the editor shows. */
   private def shows(root: dom.Element, component: CodeComponentEditor) =
     (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent), status(root), heading(root),
@@ -559,6 +631,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val button = commitButton(root)
     (button.textContent, isDisabled(button))
   }
+
   /** The accessible description `button` points at. */
   private def described(button: dom.Element) = one(dom.document.body, s"#${button.getAttribute("aria-describedby")}").textContent
 
@@ -569,7 +642,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field(root), "public static void main(String[] args) {\n  forward(70);\n}")
       click(buttonNamed(root, "UML"))
       eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits").map { _ =>
-        assertEquals(component.state.now().currentlyShowing, it.evadid.vm.conversion.layer.StructurePath.program)
+        assertEquals(component.state.now().currentlyShowing, StructurePath.program)
         click(buttonNamed(root, "Function"))
         assert(valueOf(field(root)).contains("forward(70)"), "the function editor shows the edit")
       }
@@ -630,6 +703,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
@@ -680,7 +754,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
-      Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
+      Some(List(JavaComponentLanguage.forEvaTab, ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateTextBased])
@@ -704,6 +778,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
+
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
     // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
@@ -720,17 +795,23 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("Run and the green flags follow what running executes: an answer that cannot run and drafts left behind disable them, drafts fixing it enable them") {
     val broken = mainClass.replace("forward(10);", "int y = = ;")
     val state = Var[ProgrammingState](read(broken))
-    val requests = Var(Vector.empty[it.evadid.workbook.abstractions.annotation.AnnotationRequest])
+    val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
+
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
+
     def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
+
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
+
     def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+
     val unavailable = english("programexecution-unavailable")
     val left = english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
@@ -754,7 +835,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         "what running executes can run, warned of what running changes", attempts = 1000)
     }.flatMap { _ =>
       click(run)
-      assertEquals(requests.now(), Vector(it.evadid.workbook.abstractions.annotation.AnnotationRequest.OfAnswer))
+      assertEquals(requests.now(), Vector(AnnotationRequest.OfAnswer))
       // A draft changing how the rest of its class reads stays behind: running would run the committed program.
       typeInto(textarea, "public static void main(String[] args) {\n  forward(10);\n  if (true) {\n  }")
       eventually(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
@@ -779,19 +860,22 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
     val state = Var[ProgrammingState](read(mainClass))
     val main = ProgrammingStateConverter.mainEntries(read(mainClass)).orThrow.head.path
-    val annotation = Var(Option.empty[AnnotationState[it.evadid.vm.simulation.python.ProgramTrace]])
+    val annotation = Var(Option.empty[AnnotationState[ProgramTrace]])
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(annotation.signal,
       request => requests.update(_ :+ request), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     val sideTabs = Var(Vector.empty[String])
     eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
+
     def shown = one(dom.document.body, ".java-function-editor__workspace-heading h3").textContent
+
     def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+
     Future.unit.flatMap { _ =>
       click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML"))
       eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && !isDisabled(flag),
@@ -802,7 +886,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(sideTabs.now(), Vector(it.evadid.homepage.webElements.editor.code.EvaEditor.EditorProgramOutputSideTab.key),
         "running a main shows the program output")
       annotation.set(Some(AnnotationState.Generated(AnnotationStatus.Completed,
-        it.evadid.vm.simulation.python.ProgramTrace(Vector.empty, 0, Some(main)), java.time.Instant.EPOCH)))
+        ProgramTrace(Vector.empty, 0, Some(main)), Instant.EPOCH)))
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
       val Seq(classLink, methodLink) = all(dom.document.body, ".programming-execution__main button"): @unchecked
       click(classLink)
@@ -832,7 +916,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
     assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
     assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
@@ -848,7 +932,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val shown = Var(CodeComponentEditorState.of(state))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
       Val("{description}"), Val("{meanings}"))(using language.sources)
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
     assert(notes.now().exists(note => note.line == 2 && note.message.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern")),
       notes.now())
@@ -867,7 +951,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val owner = ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
     assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
       5 -> "Built-ins: List item (set)", 6 -> "Built-ins: Turtle command forward"))

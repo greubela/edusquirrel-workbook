@@ -14,7 +14,8 @@ class BitCodecsSpec extends FunSuite {
     intercept[IllegalArgumentException](PaddedIO.decode(BitSequence.fullInt(3).append(BitSequence(List(true)))))
   }
   test("repetition coding retains alternating values and long runs") {
-    val a = BitSequence(1); val b = BitSequence(2)
+    val a = BitSequence(1);
+    val b = BitSequence(2)
     List(Nil, List(a), List(a, a, b, b, a), List.fill(300)(a)).foreach { input =>
       assertEquals(RepetitionConverter.reconstruct(RepetitionConverter.convert(input)), input)
     }

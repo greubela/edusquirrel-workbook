@@ -6,13 +6,14 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookEle
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
+
 case class SketchDownloadInteraction(
-                                      override val elementId: String,
-                                      buttonLabel: LanguageMapContentId,
-                                      filenameRelativeToWorkbookResources: String,
-                                      sketchContent: String,
-                                      unlockWhenReorderCorrect: String
-                                    ) extends WorkbookInteractionElement[TextInteractionFormat.type] {
+    override val elementId: String,
+    buttonLabel: LanguageMapContentId,
+    filenameRelativeToWorkbookResources: String,
+    sketchContent: String,
+    unlockWhenReorderCorrect: String
+) extends WorkbookInteractionElement[TextInteractionFormat.type] {
 
   override val associatedFactory = SketchDownloadInteraction.factory
 
@@ -22,7 +23,7 @@ case class SketchDownloadInteraction(
 
 }
 
-object SketchDownloadInteraction  {
+object SketchDownloadInteraction {
 
   val factory = new SimpleWorkbookElementFactory[SketchDownloadInteraction]() {
     override protected val constructorFieldOrder = List("elementId", "buttonLabel", "filename", "sketchContent", "unlockWhenReorderCorrect")

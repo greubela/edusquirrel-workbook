@@ -10,7 +10,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, TextIntrinsics}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -27,11 +27,16 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
 private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty) {
   /** The name a plain call of `name` calls: a class of [[classes]], else a function. */
   def calledName(name: BeEntityName): String = if classes(name.universalInterpretation()) then className(name) else entityName(name)
+
   def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
+
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
+
   /** A variable as a parameter names it with its hint: `count: int`. */
   def typed(variable: BeDefineVariable): String = s"${entityName(variable.name)}: ${typeName(variable.variableType)}"
+
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
+
   /** A name with its visibility's prefix ([[PythonMemberVisibility]]); only class members have a visibility other than
     * public; package-private ones are public by then ([[PythonWritingPatterns.PackageMembersPublic]]).
     */
@@ -44,9 +49,11 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
   */
 private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: HumanLanguage, withoutUnparsable: Boolean,
     statement: (BeExpression, PythonScope) => (String, PythonScope)) {
+
   import names.*
 
   /** An operand: operator calls in parentheses. */
+
   /** Membership (`x in c`) binds looser than arithmetic, so as an operand it is parenthesized like an operator. */
   def typedValue(expression: BeExpression, wanted: BeDataType, scope: PythonScope): String = {
     val raw = value(expression, scope)
@@ -64,7 +71,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
       case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
-          SetFunctionality.isAlgebra(call) || containsAllOperator(call) =>
+        SetFunctionality.isAlgebra(call) || containsAllOperator(call) =>
         s"($written)"
       case _ => written
     }
@@ -92,7 +99,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
   private def call(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.funcDef
-    if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
+    if TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
     else if definition.intrinsic.contains(BeIntrinsic.Pi) then "math.pi"
     else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
     else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
@@ -122,7 +129,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
         case Some(joined: BeFunctionCall) if joined.operatorSymbol.contains("+") =>
           joined.arguments match {
             case Seq(text, BeUseValue(BeDataValueLiteral(raw), _)) if StringLiteral.isQuoted(raw) &&
-                !Set("", "\n")(StringLiteral.content(raw)) && !isToText(text) =>
+              !Set("", "\n")(StringLiteral.content(raw)) && !isToText(text) =>
               (call.arguments.init :+ text, Some(StringLiteral.quote(StringLiteral.content(raw))))
             case _ => (call.arguments, Some("\"\""))
           }
@@ -162,7 +169,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   private def callName(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.funcDef
     val name = entityName(definition.functionTypeInfo.displayName)
+
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
+
     if TurtleFunctionality.isTurtleMethod(definition) then
       spelled(Seq("turtle", definition.universalName), call.arguments.size)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
@@ -177,7 +186,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
   private def listOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val arguments = call.funcDef.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
+
     def list = operand(call.target.receiver.get, scope)
+
     call.funcDef.intrinsic.get match {
       case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
       case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${operand(call.arguments.head, scope)}"
@@ -213,7 +224,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     */
   private def setOrDictOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val arguments = call.arguments.map(value(_, scope))
+
     def receiver = operand(call.target.receiver.get, scope)
+
     call.funcDef.intrinsic.get match {
       case BeIntrinsic.SetOf if arguments.isEmpty => "set()"
       case BeIntrinsic.SetOf => arguments.mkString("{", ", ", "}")
@@ -251,7 +264,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     val declaredSymbol = call.funcDef.universalName
     val symbol = if Set("==", "!=")(declaredSymbol) && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.Unit) then
       (if declaredSymbol == "==" then "is" else "is not") else declaredSymbol
+
     def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String
+
     // Python joins text only with text, so other values in a text `+` are converted with str().
     val joinsText = symbol == "+" && call.arguments.exists(isText)
     val arguments = call.arguments.zipWithIndex.map {

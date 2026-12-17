@@ -20,7 +20,6 @@ trait AppColor {
 object AppColor {
 
 
-
   /*
     def getStyle(): CSSStyleDeclaration = {
     val appDiv = document.getElementById("app")

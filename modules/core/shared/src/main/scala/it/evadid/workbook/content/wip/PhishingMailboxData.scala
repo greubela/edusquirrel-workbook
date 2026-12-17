@@ -10,12 +10,16 @@ object PhishingMailboxData {
   /** The examples' local images, relative to the workbook resources. */
   val imageDirectory = "phishing/Arbeitsheft_Phishing/E-Mail-Simulation/"
   lazy val mails: Seq[Mail] = JsonText.read[Seq[Mail]](data)
+
   /** The sorting exercise of the examples; `allowCompose` adds writing practice. */
   def mailbox(elementId: String, allowCompose: Boolean = false): MailboxInteraction =
     MailboxInteraction(elementId, mails, account, allowCompose, Some(imageDirectory))
+
   /** An empty mailbox of the same account for local writing practice. */
   def practiceMailbox(elementId: String): MailboxInteraction = MailboxInteraction(elementId, Nil, account, allowCompose = true)
-  private val data = """[
+
+  private val data =
+    """[
   {
     "id": "phishing-01",
     "sender": "angebote@check25.net",

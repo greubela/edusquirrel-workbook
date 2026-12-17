@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
 
 /** The workbook under review and its grading scheme. */
 final case class ReviewedWorkbook(workbookId: String, scheme: ReviewScheme)
@@ -34,6 +34,7 @@ final case class ReviewPosition(submission: Int, criterion: Int)
   * and the gradings it saved.
   */
 final class SubmissionReviewState(fullInfo: FullInfo) {
+
   import SubmissionReviewState.*
 
   private given ExecutionContext = ExecutionContext.global
@@ -62,14 +63,18 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   // ---- navigation
 
   def moveSubmission(by: Int): Unit = position.update(current => current.copy(submission = wrap(current.submission + by, submissions.now().size)))
+
   def moveCriterion(by: Int): Unit = position.update(current =>
     current.copy(criterion = wrap(current.criterion + by, workbook.now().fold(0)(_.scheme.criteria.size))))
+
   def select(to: ReviewPosition): Unit = position.set(to)
 
   /** The next open position after the current one, submission by submission, starting over at the first. */
   def toNextOpen(openPositions: Vector[ReviewPosition]): Unit = {
     val current = position.now()
+
     def order(at: ReviewPosition) = (at.submission, at.criterion)
+
     openPositions.find(at => Ordering[(Int, Int)].gt(order(at), order(current))).orElse(openPositions.headOption).foreach(position.set)
   }
 
@@ -82,6 +87,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     decisions.update(_.marked(submission, criterion, met))
     if met.isDefined && toNextOpenAfterMarking.now() then toNextOpen(openPositions(submissions.now(), decisions.now()))
   }
+
   def note(submission: String, text: String): Unit = decisions.update(_.noted(submission, text))
 
   // ---- downloads
@@ -137,9 +143,10 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     loaded.recover(failed(fileName, 0))
   }
 
-  private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = { case NonFatal(error) =>
-    problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
-    instead
+  private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = {
+    case NonFatal(error) =>
+      problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
+      instead
   }
 
   /** The submission `bytes` holds, added under `fileName` (replacing one read before); `None` if it is not reviewed. */
@@ -148,6 +155,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
       problems.update(_ :+ ReviewProblem(fileName, reason, detail))
       None
     }
+
     SessionData.readFile(new String(bytes, UTF_8), DigitalWorkbookCatalog.factory(_).map(_.createEverything)) match {
       case Failure(error) => problem(Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString))
       case Success(session) =>
@@ -174,13 +182,13 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, String), InteractionHistoryJson]): Unit = {
     val key = reviewed.key
     val all = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
-    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => scala.util.Try(answer.regraded(regrade, history)).toOption).map(id -> _))
+    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => Try(answer.regraded(regrade, history)).toOption).map(id -> _))
     submissions.update(_.map(current => if current.key == key then restored.foldLeft(current) { case (before, (id, summary)) => before.regraded(id, summary) } else current))
     val answers = all.filterNot((id, _, _) => restored.exists(_._1 == id))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, regrade, answer)) =>
       before.flatMap(_ => answer.regrade(regrade, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>
-        if current.key == key then current.regraded(id, summary) else current)))
+          if current.key == key then current.regraded(id, summary) else current)))
         .recover { case NonFatal(error) => fullInfo.loggerSystemInfo.contentControlLogger.logExceptionWarn(s"Could not grade $id of $key again", error) }
         .map(_ => regrading.update(_ - (key -> id))))
     })
@@ -201,6 +209,7 @@ object SubmissionReviewState {
   /** The page's own labels (`resources/languageMaps/eva/submissionReview`). */
   object Labels {
     private def id(key: String) = LanguageMapContentId("submissionReview/" + key)
+
     val Title: LanguageMapContentId = id("title")
     val Introduction: LanguageMapContentId = id("introduction")
     val LoadFiles: LanguageMapContentId = id("loadFiles")

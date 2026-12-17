@@ -21,10 +21,14 @@ final class FakeStaticSite {
     val found = path.startsWith("/resources/") && !path.contains("..") &&
       fs.existsSync(file).asInstanceOf[Boolean] && fs.statSync(file).isFile().asInstanceOf[Boolean]
     val response = if found then js.Dynamic.newInstance(js.Dynamic.global.Response)(fs.readFileSync(file))
-      else js.Dynamic.newInstance(js.Dynamic.global.Response)("not found", js.Dynamic.literal(status = 404))
+    else js.Dynamic.newInstance(js.Dynamic.global.Response)("not found", js.Dynamic.literal(status = 404))
     js.Promise.resolve[js.Dynamic](response)
   }
 
-  def install(): Unit = { requested.set(Vector.empty); global.updateDynamic("fetch")(fetch) }
+  def install(): Unit = {
+    requested.set(Vector.empty);
+    global.updateDynamic("fetch")(fetch)
+  }
+
   def uninstall(): Unit = global.updateDynamic("fetch")(previous)
 }

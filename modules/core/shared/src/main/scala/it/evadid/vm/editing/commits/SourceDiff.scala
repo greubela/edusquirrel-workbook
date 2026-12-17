@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.commits
 
+import scala.annotation.tailrec
+
 /** The uncommitted changes of a source: the regions where the text an editor shows (`shown`) differs from the committed
   * text the changes refer to (`committed`). Lines are compared first; within each run of differing lines, the common
   * start and end of its text stay unchanged.
@@ -66,7 +68,9 @@ object SourceDiff {
   private final case class Lines(text: String) {
     val starts: Vector[Int] = 0 +: text.indices.filter(text(_) == '\n').map(_ + 1).toVector
     val lines: Vector[String] = starts.indices.map(index => text.substring(starts(index), starts.lift(index + 1).getOrElse(text.length))).toVector
+
     def offset(line: Int): Int = starts.lift(line).getOrElse(text.length)
+
     def position(offset: Int): Position = {
       val line = starts.lastIndexWhere(_ <= offset)
       Position(offset, line + 1, offset - starts(line) + 1)
@@ -82,9 +86,11 @@ object SourceDiff {
     val common = Array.ofDim[Int](n + 1, m + 1)
     for i <- (n - 1) to 0 by -1; j <- (m - 1) to 0 by -1 do
       common(i)(j) = if before(i) == after(j) then common(i + 1)(j + 1) + 1 else common(i + 1)(j).max(common(i)(j + 1))
-    @scala.annotation.tailrec
+
+    @tailrec
     def walk(i: Int, j: Int, start: Option[(Int, Int)], found: Vector[((Int, Int), (Int, Int))]): Vector[((Int, Int), (Int, Int))] = {
       def closed = start.fold(found)((from, shownFrom) => found :+ ((from, i), (shownFrom, j)))
+
       if i == n && j == m then closed
       else if i < n && j < m && before(i) == after(j) then walk(i + 1, j + 1, None, closed)
       else {
@@ -93,6 +99,7 @@ object SourceDiff {
         else walk(i + 1, j, opened, found)
       }
     }
+
     walk(0, 0, None, Vector.empty)
   }
 }

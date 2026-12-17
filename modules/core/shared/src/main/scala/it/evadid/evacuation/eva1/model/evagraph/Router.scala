@@ -22,6 +22,7 @@ case class Router(pos: Point[Double], initCapacity: Int, maxCapacity: Int, isExi
 object Router {
   // Stored graphs keep the position as an {"x", "y"} object.
   private case class StoredPosition(x: Double, y: Double) derives ReadWriter
+
   private case class StoredRouter(pos: StoredPosition, initCapacity: Int, maxCapacity: Int, isExit: Boolean) derives ReadWriter
 
   given ReadWriter[Router] = readwriter[StoredRouter].bimap(

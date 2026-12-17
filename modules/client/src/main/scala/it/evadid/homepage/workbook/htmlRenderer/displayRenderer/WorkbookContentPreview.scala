@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
-import com.raquo.airstream.ownership.Subscription
+import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
@@ -28,7 +28,9 @@ object WorkbookContentPreview {
   def apply(fullInfo: FullInfo, content: WorkbookContent): View = content match {
     case WorkbookContent.ProgramContent(label, state) =>
       val name = WorkbookContentView.name(fullInfo, label)
+
       def program(): Element = WorkbookContentView.program(fullInfo, state)
+
       // Whether the preview cuts the program off, read from the laid-out preview.
       val clipped = Var(false)
       View(
@@ -40,7 +42,7 @@ object WorkbookContentPreview {
             child.maybe <-- clipped.signal.map(Option.when(_)(
               div(cls := "content-preview__zoom content-preview__program-zoom", aria.hidden := true, program()))))),
         Some(enlarge(fullInfo, name, clipped.signal, () => div(cls := "content-enlarged__program", program()))))
-    case drawing @ WorkbookContent.DrawingContent(label, _) =>
+    case drawing@WorkbookContent.DrawingContent(label, _) =>
       val name = WorkbookContentView.name(fullInfo, label)
       // A resized board would keep its zoomed-out bounding box, so the zoom is a second board at full size.
       View(
@@ -53,8 +55,9 @@ object WorkbookContentPreview {
   }
 
   /** Sets `clipped` whenever the preview or its content changes size; the content arrives after mounting. */
-  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: com.raquo.airstream.ownership.Owner): Unit = {
+  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: Owner): Unit = {
     def update(): Unit = clipped.set(preview.scrollHeight > preview.clientHeight + 1 || preview.scrollWidth > preview.clientWidth + 1)
+
     val observer = new dom.ResizeObserver((_, _) => update())
     observer.observe(preview)
     Option(preview.firstElementChild).foreach(observer.observe)

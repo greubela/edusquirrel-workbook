@@ -8,20 +8,24 @@ import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionSta
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.code.usage.BeCallTarget
 
 class BeProgramInterpreterSpec extends FunSuite {
   private def java(body: String) = ProgrammingStateTextBased.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
+
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
     java(methods + "\n    public static void main(String[] args) {\n    }").toBeExpression
 
   test("println preserves empty lines and escaped newlines through Python and never becomes a turtle command") {
-    val program = java("""static void main(String[] args) {
-      | System.out.println("first\nsecond");
-      | System.out.println();
-      | System.out.println("last");
-      | Turtle.forward(20);
-      |}""".stripMargin)
+    val program = java(
+      """static void main(String[] args) {
+        | System.out.println("first\nsecond");
+        | System.out.println();
+        | System.out.println("last");
+        | Turtle.forward(20);
+        |}""".stripMargin)
     val execution = program.toBeExpression.programExecution
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout, "first\nsecond\n\nlast\n")
@@ -34,16 +38,17 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("system functions bind to a static module and preserve stdout/stderr separately") {
-    val source = java("""static void main(String[] args) {
-      | System.out.println("out");
-      | System.err.println("error");
-      | System.err.println();
-      |}""".stripMargin)
+    val source = java(
+      """static void main(String[] args) {
+        | System.out.println("out");
+        | System.err.println("error");
+        | System.err.println();
+        |}""".stripMargin)
     val expression = source.toBeExpression
     val calls = expression.expression.moduleCalls(BeModules.System)
     assertEquals(calls.map(_.funcDef.universalName).toList,
       List("printToOut", "printToErr", "printToErr"))
-    assert(calls.forall(_.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
+    assert(calls.forall(_.target.isInstanceOf[BeCallTarget.StaticMethod]))
     assertEquals(expression.programExecution.stdout, "out\n")
     assertEquals(expression.programExecution.stderr, "error\n\n")
     assertEquals(expression.turtleCommandExecutionInfo.completedCommands, Nil)
@@ -60,7 +65,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     val expression = written.toBeExpression
     assertEquals(expression.programExecution.stderr, "a 1\n")
     assertEquals(expression.programExecution.stdout, "b\n")
-    val unsupported = expression.expression.subtree.collect { case value: it.evadid.vm.code.errors.BeExpressionUnsupported => value }
+    val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
     assertEquals(unsupported.size, 1, expression.expression.toString)
     val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python, KnownDependencies.libraries).toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)
@@ -68,6 +73,7 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   private def numbers(values: Int*) = ProgramArgument.NumberList(values)
+
   private def number(value: Double) = ProgramArgument.Number(value)
 
   private val swap = java(
@@ -168,6 +174,7 @@ class BeProgramInterpreterSpec extends FunSuite {
 
   test("invalid calls and values fail with an explanation instead of an exception") {
     def status(entry: ProgramEntry) = arithmetic.execute(entry).status.toString
+
     assert(status(ProgramEntry.Call("rechne", Seq(number(1)))).contains("expects 2 values"))
     assert(status(ProgramEntry.Call("teile", Seq(number(0)))).contains("Division by zero"))
   }

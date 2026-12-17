@@ -7,9 +7,10 @@ import it.evadid.evacuation.eva2.algorithm.escaping.{EvacuationStrategy, PersonO
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
 
 /**
- * Closest Goal Strategy. Always take the tile that minimizes the distance to the closest goal.
- * @param personOrdering
- */
+  * Closest Goal Strategy. Always take the tile that minimizes the distance to the closest goal.
+  *
+  * @param personOrdering
+  */
 case class ClosestGoalStrategy(personOrdering: PersonOrderSelector[CGSimInfo, CGStepInfo], stableRoutes: Boolean = false) extends EvacuationStrategy[CGSimInfo, CGStepInfo] {
 
   override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): CGSimInfo = {

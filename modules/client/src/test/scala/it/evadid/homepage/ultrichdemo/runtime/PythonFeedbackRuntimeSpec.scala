@@ -7,13 +7,13 @@ import scala.concurrent.{ExecutionContext, Future}
 
 final class PythonFeedbackRuntimeSpec extends FunSuite:
 
-  private given ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global
+  private given ExecutionContext = ExecutionContext.Implicits.global
 
   private def mkReq(
-    code: String = "print('x')",
-    visible: Seq[PythonUnitTest] = Nil,
-    hidden: Seq[PythonUnitTest] = Nil,
-    timeoutMs: Int = 5000
+      code: String = "print('x')",
+      visible: Seq[PythonUnitTest] = Nil,
+      hidden: Seq[PythonUnitTest] = Nil,
+      timeoutMs: Int = 5000
   ): PythonRunRequest =
     PythonRunRequest(
       code = code,

@@ -18,7 +18,7 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
 
   private def card(entry: DigitalWorkbookCatalog.Entry): Element = {
     val imageUrl = if (entry.image.startsWith("https://")) entry.image
-      else fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString
+    else fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString
     figure(
       cls := "workbook-catalog-card",
       a(

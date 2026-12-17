@@ -17,8 +17,24 @@ final class QrCodeEditorState(val saved: Var[QrCode]) {
     error.set(result.isFailure)
     result.foreach(code => if code != saved.now() then saved.set(code))
   }
-  def setText(text: String): Unit = { draft.set(text); updateCode() }
-  def setVersion(version: Option[Int]): Unit = { versionChoice.set(version); updateCode() }
-  def setMask(mask: Option[Int]): Unit = { maskChoice.set(mask); updateCode() }
-  def setCorrection(level: QrErrorCorrection): Unit = { errorCorrection.set(level); updateCode() }
+
+  def setText(text: String): Unit = {
+    draft.set(text);
+    updateCode()
+  }
+
+  def setVersion(version: Option[Int]): Unit = {
+    versionChoice.set(version);
+    updateCode()
+  }
+
+  def setMask(mask: Option[Int]): Unit = {
+    maskChoice.set(mask);
+    updateCode()
+  }
+
+  def setCorrection(level: QrErrorCorrection): Unit = {
+    errorCorrection.set(level);
+    updateCode()
+  }
 }

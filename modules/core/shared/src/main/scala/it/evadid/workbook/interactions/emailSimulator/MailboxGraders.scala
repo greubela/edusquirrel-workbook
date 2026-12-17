@@ -11,6 +11,7 @@ import scala.concurrent.Future
 /** The learner's check of the sorting: every exercise message must lie in its expected folder. */
 case class MailSortingGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedType: String = MailSortingGrader.codec.persistedType
+
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
@@ -21,6 +22,7 @@ case class MailSortingGrader() extends WorkbookInteractionGrader[MailboxState, M
 
 object MailSortingGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[MailSortingGrader] = WorkbookInteractionGrader.codec("MailSortingGrader")
+
   def status(result: MailSortingResult): GradingStatus =
     if (result.passed) GradingStatus.Correct
     else if (result.correct == 0) GradingStatus.Incorrect
@@ -30,6 +32,7 @@ object MailSortingGrader {
 /** Optional: no link was followed without checking its real destination first (see [[MailboxState.uncheckedLinkClicks]]). */
 case class MailLinkCheckGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedType: String = MailLinkCheckGrader.codec.persistedType
+
   override val importance = GradingImportance.OPTIONAL_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity

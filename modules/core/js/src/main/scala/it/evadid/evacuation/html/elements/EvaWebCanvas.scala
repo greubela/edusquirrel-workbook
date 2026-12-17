@@ -149,15 +149,15 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
   }
 
   /**
-   * Draws an Arc on the Canvas
-   *
-   * @param x           the x-Position of the circle-center
-   * @param y           the y-Position of the circle-center
-   * @param diameter    the diameter of the circle
-   * @param startAngle  the start angle (0-360, 0 = top)
-   * @param arcAngle    the arc angle (0-360, positive = clockwise)
-   * @param strokeWidth the width of the stroke (-1 = default)
-   */
+    * Draws an Arc on the Canvas
+    *
+    * @param x           the x-Position of the circle-center
+    * @param y           the y-Position of the circle-center
+    * @param diameter    the diameter of the circle
+    * @param startAngle  the start angle (0-360, 0 = top)
+    * @param arcAngle    the arc angle (0-360, positive = clockwise)
+    * @param strokeWidth the width of the stroke (-1 = default)
+    */
   override def drawArc(x: Double, y: Double, diameter: Double, startAngle: Double, arcAngle: Double, strokeWidth: Double = -1): Unit = {
     ctx.beginPath()
     arcPath(x, y, diameter, startAngle, arcAngle)

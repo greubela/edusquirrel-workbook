@@ -53,6 +53,7 @@ object BeProgramEditing {
       // Slots of a sequence interleave with its statements' own slots.
       (own ++ nested).sortBy(slot => ordering(path, slot))
     }
+
     collect(program.fullProgram, BeNodePath.root)
   }
 
@@ -108,6 +109,7 @@ object BeProgramEditing {
             s"${current.getClass.getSimpleName} cannot take this value as $role.")
         } yield rebuilt
     }
+
     rebuild(program.fullProgram, path.roles).map(BeProgram(_))
   }
 

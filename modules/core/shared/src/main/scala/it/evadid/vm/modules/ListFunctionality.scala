@@ -80,6 +80,7 @@ object ListFunctionality {
       case _ if BeUseValue.wholeNumber(item).nonEmpty => BeDataType.Int
       case _ => item.staticInformationExpression.staticType
     }
+
     items.map(typeOf).distinct match {
       case Seq(single) if single != BeDataType.Error => single
       case types if types.nonEmpty && types.forall(Set(BeDataType.Int, BeDataType.Numeric)) => BeDataType.Numeric
@@ -139,10 +140,10 @@ object ListFunctionality {
     case index: BeFunctionCall if index.funcDef.intrinsic.contains(BeIntrinsic.ListIndexOf) && index.target.receiver == call.target.receiver =>
       Removal.First(index.arguments.head)
     case last: BeFunctionCall if last.operatorSymbol.contains("-") &&
-        (last.arguments match {
-          case Seq(length, BeUseValue(BeDataValueLiteral("1"), _)) => isLengthOfReceiver(length, call)
-          case _ => false
-        }) => Removal.Last
+      (last.arguments match {
+        case Seq(length, BeUseValue(BeDataValueLiteral("1"), _)) => isLengthOfReceiver(length, call)
+        case _ => false
+      }) => Removal.Last
   }
 
   /** Whether `expression` is the length of the list `call` is on: what Python leaves out (the end of `xs[a:]`, the

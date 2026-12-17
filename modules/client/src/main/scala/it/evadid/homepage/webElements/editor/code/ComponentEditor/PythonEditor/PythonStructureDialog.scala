@@ -20,6 +20,7 @@ final class PythonStructureDialog(
     labels: PythonEditorLabels,
     show: Observer[UmlEntityKey]
 ) extends Structure {
+
   import PythonStructureDialog.*
 
   /** The open dialog, with what the student typed into it. */
@@ -61,7 +62,9 @@ final class PythonStructureDialog(
   private def render(current: Request): Element = {
     val kind = current.kind
     val fields = current.fields
+
     def text(get: Fields => String)(set: (Fields, String) => Fields) = fields.zoomLazy(get)(set)
+
     dialogTag(cls := "java-function-editor__dialog", aria.label <-- labels(kind.label),
       ModalDialog.whileMounted(() => close()),
       h2(child.text <-- labels(kind.label)),
@@ -109,11 +112,14 @@ object PythonStructureDialog {
   /** An open dialog adding a `kind` of entry to the module or class stored under `owner`, with its `fields`. */
   private final case class Request(kind: Kind, owner: BeEntityName, fields: Var[Fields]) {
     private def identifier = fields.now().name.trim
+
     private def module = owner == PythonMethodEditing.module
+
     private def functionName = if kind == Kind.AddConstructor then "__init__" else identifier
 
     /** The owner whose box shows the added entry. */
     def revealedOwner: BeEntityName = if kind == Kind.AddClass then BeEntityName.fromCodeString(identifier) else owner
+
     /** The added function's name, which is shown instead of its owner. */
     def revealedFunction: Option[String] = Option.when(kind.addsFunction)(functionName)
 
@@ -144,7 +150,10 @@ object PythonStructureDialog {
       else {
         val ownParameters = typed.parameters.trim
         val receiver = if module || typed.static then "" else "self" + (if ownParameters.nonEmpty then ", " else "")
-        val returns = annotation match { case "" | "None" => ""; case value => " -> " + value }
+        val returns = annotation match {
+          case "" | "None" => "";
+          case value => " -> " + value
+        }
         val decorator = if typed.static && !module then "@staticmethod\n" else ""
         val skeleton = s"${decorator}def $functionName($receiver$ownParameters)$returns:\n    pass"
         val parsed = PythonMethodEditing.functions(skeleton, moduleScope = true).headOption

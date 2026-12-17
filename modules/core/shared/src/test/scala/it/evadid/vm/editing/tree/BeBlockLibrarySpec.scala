@@ -31,6 +31,7 @@ class BeBlockLibrarySpec extends FunSuite {
 
   test("a program of all value templates runs and converts to every language") {
     def of(templates: Seq[BeBlockTemplate]) = ProgrammingStateBeExpression.of(BeStartProgram(Some(BeSequence.optionalBody(templates.map(_.statement).toList))))
+
     val program = of(BeBlockLibrary.values.templates)
     val deterministic = of(BeBlockLibrary.values.templates.filterNot(template => intrinsics(template.statement)(BeIntrinsic.RandomInteger)))
     val execution = deterministic.programExecution

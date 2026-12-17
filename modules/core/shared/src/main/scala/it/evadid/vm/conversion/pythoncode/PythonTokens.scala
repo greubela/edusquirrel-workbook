@@ -34,7 +34,7 @@ private[conversion] object PythonTokens {
             val end = Iterator.from(offset).find(index => index >= source.length || !JavaTokens.isNamePart(source.charAt(index))).get
             val quoted = source.lift(end).exists(quote => quote == '"' || quote == '\'')
             Some(if quoted && stringPrefixes(source.substring(offset, end).toLowerCase) then SourceToken(TokenKind.Literal, offset, stringEnd(source, end))
-              else SourceToken(TokenKind.Word, offset, end))
+            else SourceToken(TokenKind.Word, offset, end))
           }
           else if "([{".contains(char) then Some(SourceToken(TokenKind.Open, offset, offset + 1))
           else if ")]}".contains(char) then Some(SourceToken(TokenKind.Close, offset, offset + 1))
@@ -45,6 +45,7 @@ private[conversion] object PythonTokens {
           case None => from(offset + 1, found)
         }
       }
+
     from(0, Vector.empty)
   }
 
@@ -54,6 +55,7 @@ private[conversion] object PythonTokens {
   private def stringEnd(source: String, quote: Int): Int = {
     val char = source.charAt(quote)
     val delimiter = if source.startsWith(char.toString * 3, quote) && quote + 2 < source.length then char.toString * 3 else char.toString
+
     @tailrec
     def from(index: Int): Int =
       if index >= source.length then source.length
@@ -61,6 +63,7 @@ private[conversion] object PythonTokens {
       else if source.startsWith(delimiter, index) then index + delimiter.length
       else if source.charAt(index) == '\n' && delimiter.length == 1 then index
       else from(index + 1)
+
     from(quote + delimiter.length).min(source.length)
   }
 }

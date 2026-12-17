@@ -98,9 +98,15 @@ class EvaRoutingSpec extends FunSuite {
     assertEquals(initial.handledEvents, Nil)
   }
   test("last activities follow simulation time and resolve simultaneous events by history order") {
-    val insertion = new PersonInsertedEvent(person, start, graph, 0, 0) { override val timestampInMs = 9999L }
-    val received = new PersonReceivedEvent(person, edge, graph, 100, 0) { override val timestampInMs = 9998L }
-    val finished = new PersonFinishedEvent(person, exit, graph, 100, 0) { override val timestampInMs = 1L }
+    val insertion = new PersonInsertedEvent(person, start, graph, 0, 0) {
+      override val timestampInMs = 9999L
+    }
+    val received = new PersonReceivedEvent(person, edge, graph, 100, 0) {
+      override val timestampInMs = 9998L
+    }
+    val finished = new PersonFinishedEvent(person, exit, graph, 100, 0) {
+      override val timestampInMs = 1L
+    }
     val routes = new MultiHashMapList[Router, RoutingOption[Router]]()
     val state = EvacuationState(PositionStateMap.getEmpty(graph), Set(person), new FlowRoutingMap.FlowRoutingMap(routes), 100,
       List(insertion, received, finished), Set.empty)

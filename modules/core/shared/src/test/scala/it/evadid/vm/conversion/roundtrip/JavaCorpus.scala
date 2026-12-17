@@ -5,12 +5,14 @@ import it.evadid.vm.conversion.roundtrip.RoundTripCase.*
 /** Short Java programs, one construct each: everything the shared expression represents, and what it does not. */
 object JavaCorpus {
   /** A class Main whose `main` holds `lines`, after the class's other `members`. */
-  private def main(lines: String*): String = withMembers()(lines*)
+  private def main(lines: String*): String = withMembers()(lines *)
+
   private def withMembers(members: String*)(lines: String*): String =
     "public class Main {\n" + members.map(member => member.linesIterator.map("    " + _).mkString("\n") + "\n").mkString +
       "    public static void main(String[] args) {\n" + lines.map("        " + _ + "\n").mkString + "    }\n}\n"
+
   /** Other classes before Main. */
-  private def withClasses(classes: String*)(lines: String*): String = classes.mkString("", "\n\n", "\n\n") + main(lines*)
+  private def withClasses(classes: String*)(lines: String*): String = classes.mkString("", "\n\n", "\n\n") + main(lines *)
 
   val literals: Seq[RoundTripCase] = Seq(
     // One program for the single expressions: int literal, double literal, negative literal, hex literal, binary literal, underscore literal, exponent literal.

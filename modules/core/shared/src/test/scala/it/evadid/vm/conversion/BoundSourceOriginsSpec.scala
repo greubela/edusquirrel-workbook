@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.workbook.interactions.programming.state.*
@@ -11,7 +12,7 @@ class BoundSourceOriginsSpec extends FunSuite {
     val text = "class Main { static void main(String[] args) {\n Turtle.forward(Math.ceil(16));\n Turtle.forward(Math.ceil(16));\n} }"
     val parsed = ReadText.java(text).orThrow
     val placeholders = parsed.program.expression.subtree.collect { case value: BeSourcePlaceholder => value }
-    val spans = placeholders.flatMap(value => parsed.sourceOrigins.get(SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)))
+    val spans = placeholders.flatMap(value => parsed.sourceOrigins.get(SourceIdentity[BeExpression](value)))
     assertEquals(spans.map(_.startLine).distinct.sorted, Seq(2, 3))
   }
 

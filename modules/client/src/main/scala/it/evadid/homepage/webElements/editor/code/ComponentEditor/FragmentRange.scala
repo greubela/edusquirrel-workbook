@@ -40,8 +40,11 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
   def localize(state: CodeComponentEditorState, diagnostic: CodeMirrorEditor.Diagnostic)(using sources: FragmentSource): Option[CodeMirrorEditor.Diagnostic] = {
     val printed = state.written.text
     val lines = SourceLines(printed)
+
     def lineStart(line: Int) = Option.when(line >= 1 && line <= lines.lineCount)(lines.offset(line, 1))
+
     def lineEnd(line: Int) = lineStart(line + 1).fold(printed.length)(_ - 1)
+
     val endLine = diagnostic.endLine.getOrElse(diagnostic.line)
     for {
       code <- sources.source(state, owner).filter(within)
@@ -58,7 +61,9 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
         .flatMap(_ => fragmentOffset(state, (from until to).findLast(printed(_) > ' ').fold(from)(_ + 1))))
     } yield {
       val own = SourceLines(code.substring(start, end))
+
       def local(offset: Int): (Int, Int) = (own.line(offset), own.column(offset) - 1)
+
       val ((line, fromCh), (lastLine, toCh)) = (local(localFrom), local(localTo))
       diagnostic.copy(line = line, endLine = Some(lastLine), fromCh = diagnostic.fromCh.map(_ => fromCh), toCh = diagnostic.toCh.map(_ => toCh))
     }

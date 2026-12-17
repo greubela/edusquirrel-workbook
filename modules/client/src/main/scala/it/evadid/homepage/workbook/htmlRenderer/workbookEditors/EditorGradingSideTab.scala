@@ -11,8 +11,11 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
   */
 final class EditorGradingSideTab(panel: GradingSidePanel[?]) extends HtmlTabElement[Any] {
   override val tabKey: String = "grading"
+
   override def caption(context: Any): Signal[String] =
     panel.fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelGradingTab"))
+
   override def icon: UiIcon = UiIcon.Task
+
   override def content(context: Any): HtmlAppElement = panel
 }

@@ -37,12 +37,12 @@ object WorkbookImageElement {
   }
 
   case class LanguageMapBasedWorkbookImageElement(
-                                                   override val elementId: String,
-                                                   languageMapContentId: LanguageMapContentId,
-                                                   location: ResourceLocation,
-                                                   description: Option[LanguageMapContentId] = None,
-                                                   copyright: Option[CopyrightInfo] = None
-                                                 ) extends WorkbookImageElement {
+      override val elementId: String,
+      languageMapContentId: LanguageMapContentId,
+      location: ResourceLocation,
+      description: Option[LanguageMapContentId] = None,
+      copyright: Option[CopyrightInfo] = None
+  ) extends WorkbookImageElement {
     override val associatedFactory: WorkbookElementFactory[LanguageMapBasedWorkbookImageElement] = LanguageMapBasedWorkbookImageElement.factory
   }
 

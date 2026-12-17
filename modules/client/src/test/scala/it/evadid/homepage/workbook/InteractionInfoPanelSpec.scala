@@ -13,12 +13,16 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{IconGradingAndScaffolding, InteractionInfoPanel, InteractionInfoPanelIcons}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.core.datastructures.chat.{MessengerModel}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.distribution.command.SerializedException
+import scala.scalajs.js.Dynamic
+import org.scalajs.dom.Event
+import it.evadid.homepage.control.info.interaction.GradingReporter
 
 class InteractionInfoPanelSpec extends EditorDomSuite {
   private def exercise = TextInputWithScaffoldingAndGrading("info-icons", LanguageMapContentId("test/task"),
@@ -28,7 +32,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("grading icons count statuses and never expose private grading details") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      it.evadid.homepage.control.info.interaction.GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(interaction, fullInfo.interactions))
     val cases = List(
       (List(GradingStatus.Correct, GradingStatus.Correct), "grading-icon-thumbs-up-path"),
       (List(GradingStatus.Correct, GradingStatus.Incorrect), "grading-icon-hand-path"),
@@ -49,11 +53,11 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("grading icons show errors and explicitly unrequested checks") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      it.evadid.homepage.control.info.interaction.GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(interaction, fullInfo.interactions))
     val current: Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]] =
       interaction.gradingElements.map(grader => grader -> GradingResult(grader, "", GradingStatus.Correct)).toMap
     val grader = interaction.gradingElements.head
-    val error = current(grader).copy(gradingStatus = GradingStatus.TestError(it.evadid.distribution.command.SerializedException("execution failure")))
+    val error = current(grader).copy(gradingStatus = GradingStatus.TestError(SerializedException("execution failure")))
     val complete = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", current.updated(grader, error)))))
     val closeComplete = mount(complete)
     try {
@@ -69,9 +73,9 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("completed scaffolding remains available when the display language changes") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      it.evadid.homepage.control.info.interaction.GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(interaction, fullInfo.interactions))
     val feedback = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Hinweis", English -> "Hint"))
-    val saved = ScaffoldingResult[String, it.evadid.core.datastructures.chat.MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(feedback), FeedbackEntity.TestEntity, None)
+    val saved = ScaffoldingResult[String, MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(feedback), FeedbackEntity.TestEntity, None)
     val element = icons.scaffoldingIcon(Val(ScaffoldingReport(Some(saved))))
     val originalLanguage = fullInfo.signals.languageSelection.now().human
     val close = mount(element)
@@ -81,7 +85,10 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       fullInfo.displayControl.changeHumanLanguage(English)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
       assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
-    } finally { fullInfo.displayControl.changeHumanLanguage(originalLanguage); close() }
+    } finally {
+      fullInfo.displayControl.changeHumanLanguage(originalLanguage);
+      close()
+    }
   }
 
   test("a status icon keeps its element and click handler while its report changes") {
@@ -89,7 +96,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val activations = Var(0)
     val element = InteractionInfoPanel.statusIcon(fullInfo, "test-info", report.signal,
       (done: Boolean) => if done then ("done", () => InteractionInfoPanelIcons.createGradingAllPassed())
-        else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
+      else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
       done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), () => activations.update(_ + 1))
     val close = mount(element)
     try {
@@ -97,8 +104,8 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       report.set(true)
       assertEquals(element.ref.getAttribute("data-tooltip"), "done")
       element.ref.click()
-      element.ref.dispatchEvent(scala.scalajs.js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
-        scala.scalajs.js.Dynamic.literal(key = "Enter", bubbles = true)).asInstanceOf[org.scalajs.dom.Event])
+      element.ref.dispatchEvent(Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+        Dynamic.literal(key = "Enter", bubbles = true)).asInstanceOf[Event])
       assertEquals(activations.now(), 2)
       assertEquals(element.ref.getAttribute("role"), "button")
     } finally close()

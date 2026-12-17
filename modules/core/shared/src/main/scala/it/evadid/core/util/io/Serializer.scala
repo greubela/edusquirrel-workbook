@@ -14,7 +14,7 @@ trait Serializer[T] extends TypeConverter[T, String] {
   override def convertToI(in: String): T = deserialize(in)
 
   lazy val safeSeqReadWriter: ReadWriter[Seq[T]] = readwriter[ujson.Value].bimap(
-    (seq: Seq[T]) => ujson.Arr(seq.map(item => writeJs(item)(using uPickleReadWrite))*),
+    (seq: Seq[T]) => ujson.Arr(seq.map(item => writeJs(item)(using uPickleReadWrite)) *),
     (json: ujson.Value) => json.arr.flatMap { elementBlob =>
       try Some(JsonText.read[T](elementBlob)(using uPickleReadWrite))
       catch case NonFatal(_) => None
@@ -72,6 +72,7 @@ object Serializer {
   /** Opaque source text for unknown language literals; never a codec for arbitrary values. */
   val rawStringIO: Serializer[String] = new Serializer[String] {
     override def serialize(value: String): String = value
+
     override def deserialize(value: String): String = value
   }
 
@@ -112,7 +113,9 @@ object Serializer {
         val name = Option(in).fold("null")(_.getClass.getSimpleName)
         throw SerializedException(s"Error serializing $name because: ${ParsingContext.reason(error)}", error)
 
-    def deserialize(in: String): T = ParsingContext("JSON value", in) { JsonText.read(in)(using upickle) }
+    def deserialize(in: String): T = ParsingContext("JSON value", in) {
+      JsonText.read(in)(using upickle)
+    }
   }
 
   /** Source-code string literals accept both quote styles; this is not a JSON codec. */

@@ -4,8 +4,8 @@ import it.evadid.core.util.io.Serializer
 import upickle.default.ReadWriter
 
 /** One selected right-side item for every left-side item; None means unanswered.
- * Used by [[MatchingInteraction]] (statement to category) and [[LikertScaleInteraction]] (statement to scale point).
- */
+  * Used by [[MatchingInteraction]] (statement to category) and [[LikertScaleInteraction]] (statement to scale point).
+  */
 case class MatchingInteractionState(selectedRightIndicesByLeftIndex: Seq[Option[Int]]) derives upickle.default.ReadWriter {
 
   def sanitized(leftCount: Int, rightCount: Int): MatchingInteractionState = {

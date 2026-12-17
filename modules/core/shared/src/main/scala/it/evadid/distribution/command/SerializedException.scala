@@ -20,9 +20,9 @@ object SerializedException {
 
 
   case class SimpleStackTraceElement(val declaringClass: String,
-                                     val MethodName: String,
-                                     val fileName: String,
-                                     val lineNumber: Int) derives ReadWriter
+      val MethodName: String,
+      val fileName: String,
+      val lineNumber: Int) derives ReadWriter
 
   private def toSimple(el: StackTraceElement): SimpleStackTraceElement = SimpleStackTraceElement(el.getClassName, el.getMethodName, el.getFileName, el.getLineNumber)
 

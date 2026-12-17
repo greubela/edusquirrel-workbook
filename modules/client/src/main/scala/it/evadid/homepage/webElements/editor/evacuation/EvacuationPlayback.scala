@@ -29,7 +29,16 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     cancelScheduled.set(() => ())
     running.set(false)
   }
-  def clear(): Unit = { pause(); player.set(None); ready.set(false); atEnd.set(false); result.set(None); step.set(0) }
+
+  def clear(): Unit = {
+    pause();
+    player.set(None);
+    ready.set(false);
+    atEnd.set(false);
+    result.set(None);
+    step.set(0)
+  }
+
   def prepare(value: EvacuationExperiment): Unit = {
     clear()
     require(value.floor.cols * value.floor.rows <= EvacuationPlayback.maxCells && value.floor.peopleCount <= EvacuationPlayback.maxPeople,
@@ -41,7 +50,7 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     val totalSteps = simulation.steps.distinct.count(_ > 0)
     val remaining = simulation.states.last.persons.size
     val outcome = if (remaining == 0) EvacuationOutcome.Evacuated
-      else if (totalSteps >= EvacuationExperiment.maxSteps) EvacuationOutcome.StepLimit else EvacuationOutcome.Blocked
+    else if (totalSteps >= EvacuationExperiment.maxSteps) EvacuationOutcome.StepLimit else EvacuationOutcome.Blocked
     result.set(Some(EvacuationMeasurement("Run", value.floor, value.settings, totalSteps, remaining, outcome)))
     val mode = ScenarioPlayerMode(initial, simulation, EvacuationMetaData(simulation, 0, neighbours.name, "closest goal / stable order"),
       next => player.now().foreach { current =>
@@ -54,19 +63,36 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     ready.set(true)
     mode.changeStatus(_ => 0)
   }
-  def next(): Unit = { pause(); advance() }
+
+  def next(): Unit = {
+    pause();
+    advance()
+  }
+
   private def advance(): Unit = player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.nextStep))
-  def previous(): Unit = { pause(); player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.previousStep)) }
-  def reset(): Unit = { pause(); player.now().foreach(_.changeStatus(_ => 0)) }
+
+  def previous(): Unit = {
+    pause();
+    player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.previousStep))
+  }
+
+  def reset(): Unit = {
+    pause();
+    player.now().foreach(_.changeStatus(_ => 0))
+  }
+
   def play(): Unit = if (ready.now() && !atEnd.now() && !running.now()) {
     running.set(true)
     val token = generation.now()
+
     def tick(): Unit = if (token == generation.now() && running.now()) {
       advance()
       if (atEnd.now()) pause() else cancelScheduled.set(schedule(() => tick()))
     }
+
     cancelScheduled.set(schedule(() => tick()))
   }
+
   def measurement(label: String): EvacuationMeasurement = {
     require(ready.now() && atEnd.now(), "Finish playback before recording the run")
     result.now().get.copy(label = label.trim)

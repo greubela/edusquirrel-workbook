@@ -2,15 +2,16 @@ package it.evadid.core.datastructures.vectorShapes.svg
 
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
+import scala.collection.mutable.ListBuffer
 
 /**
- * Geometric comparison of two turtle drawings.
- *
- * Samples points along each drawn segment and checks, in both directions, that
- * every sample lies within a tolerance of the other drawing. Pen-up moves,
- * stroke color/size, dots and stitch modes are ignored. Segment order, drawing
- * direction and how finely a curve is subdivided do not matter.
- */
+  * Geometric comparison of two turtle drawings.
+  *
+  * Samples points along each drawn segment and checks, in both directions, that
+  * every sample lies within a tolerance of the other drawing. Pen-up moves,
+  * stroke color/size, dots and stitch modes are ignored. Segment order, drawing
+  * direction and how finely a curve is subdivided do not matter.
+  */
 object TurtleDrawingComparison {
 
   final case class Segment(from: Point[Double], to: Point[Double]) {
@@ -47,7 +48,7 @@ object TurtleDrawingComparison {
 
   private def extractFromPath(path: SvgPathBuilderImmutable[Double]): Seq[Segment] = {
     var current = path.absStartPoint
-    val out = scala.collection.mutable.ListBuffer.empty[Segment]
+    val out = ListBuffer.empty[Segment]
     path.furtherCommands.foreach {
       case MoveAbs(p) =>
         current = p
@@ -104,7 +105,9 @@ object TurtleDrawingComparison {
   /** Grading needs the uncovered strokes, without calculating the largest deviation. */
   def uncoveredSegments(segments: Seq[Segment], against: Seq[Segment], tolerance: Double): Seq[Segment] = {
     def near(point: Point[Double], segment: Segment): Boolean = pointToSegment(point, segment) <= tolerance
+
     def covered(point: Point[Double]): Boolean = against.exists(near(point, _))
+
     val step = math.max(tolerance / 2.0, 1e-6)
     segments.filterNot { segment =>
       // If both ends are close to the same straight stroke, its entire length is covered.

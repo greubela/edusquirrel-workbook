@@ -41,10 +41,11 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
     StepResult.Succeeded(read.program.map(unit), read.program.subtree.toVector.flatMap {
       case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
       case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
-      case statement @ JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>
+      case statement@JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>
         Some(AppliedPattern.diagnostic(increment, PipelineLocation.of(statement.origin)))
       case loop: JavaFor[?] => loop.update.collect { case update: JavaUpdate[?] if assignable(update.operand) =>
-        AppliedPattern.diagnostic(increment, PipelineLocation.of(update.origin)) }
+        AppliedPattern.diagnostic(increment, PipelineLocation.of(update.origin))
+      }
       case node: JavaVariableDeclaration[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation.of(node.origin)))
       case node: JavaMethodDef[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation(Some(node.origin.module), node.signature)))
       case _ => None
@@ -74,6 +75,7 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   private def annotation(value: JavaAnnotation[Parsed]): JavaAnnotation[Normalized] = JavaAnnotation(value.origin, value.name, value.arguments.map(expression))
 
   /** `javaType` with `brackets` array dimensions more. */
+
   /** The origin of a declaration with `brackets` after its name, which moves them to its type. */
   private def declared(origin: Origin, brackets: Int): Origin = if brackets > 0 then origin.replacedBy(bracketsAfterName.id) else origin
 

@@ -32,6 +32,7 @@ case object HtmlMailboxRenderer extends LineBasedRenderingFactory[MailboxInterac
   /** The mailbox with the interaction's feedback beside it. */
   private case class MailboxFullscreen(editor: MailboxEditor, feedback: InteractionInfoSidebar[?]) extends HtmlAppElement {
     override def getDomElement(): Element = div(cls := "mailbox-fullscreen", editor.getDomElement(), feedback.getDomElement())
+
     override def dismissOnOutsideClick: Boolean = false
   }
 }

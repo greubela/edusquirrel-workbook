@@ -16,6 +16,7 @@ import munit.FunSuite
   */
 class SetDictConversionSpec extends FunSuite {
   private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+
   private def java(main: String, members: String = "") =
     ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\n$members\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
 

@@ -10,10 +10,13 @@ class SqlEditorExecutionMysqlSpec extends FunSuite {
   private val database = SqlDatabaseConfig(MysqlTestDatabase.config.database)
   /** The build allow-lists the test database itself as teaching database (see `MysqlIntegration / envVars`). */
   private val editor = SqlEditorExecution(MysqlTestDatabase.serverConfig.sqlEditor, MysqlTestDatabase.serverConfig.database)
+
   private def run(sql: String) = editor.handle(Request(database, Some(sql)))
 
   override def beforeEach(context: BeforeEach): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.clearSchema)
+
   override def afterEach(context: AfterEach): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.clearSchema)
+
   // Later checks, such as the standalone server startup, expect the application schema.
   override def afterAll(): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
 

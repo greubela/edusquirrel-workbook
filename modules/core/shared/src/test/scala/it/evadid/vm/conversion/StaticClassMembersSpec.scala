@@ -7,6 +7,7 @@ import it.evadid.vm.code.defining.BeDefineClass
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** Static class members in the shared tree: a class's own variables (`static` fields, Python class attributes no method
   * uses through `self`) and static methods, read and assigned as `Owner.name`, run by the interpreter and kept by Java and
@@ -17,7 +18,9 @@ class StaticClassMembersSpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
+
   private def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+
   private def classes(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }
 
   private val java = ProgrammingState.fromRaw(
@@ -55,7 +58,7 @@ class StaticClassMembersSpec extends FunSuite {
     Seq("class Counter:", "    start: ClassVar[int] = 2", "    step: ClassVar[int] = start + 1", "from typing import ClassVar", "    @staticmethod", "Counter.start = Counter.start + Counter.step")
       .foreach(line => assert(python.contains(line), s"$line in\n$python"))
     // Python cannot show package-private members or a public class: they change with a warning and stay changed.
-    val changed = writing.LanguageWriter.forLanguage(Python).get.prepared(it.evadid.core.datastructures.language.AppLanguage.English)(java.toBeExpression).orThrow
+    val changed = writing.LanguageWriter.forLanguage(Python).get.prepared(AppLanguage.English)(java.toBeExpression).orThrow
     assertEquals(converted(converted(java, Python), Java).toString, converted(changed, Java).toString)
     assertEquals(drawn(converted(java, Python)), drawn(java))
     assertEquals(drawn(converted(converted(java, Python), Java)), drawn(java))

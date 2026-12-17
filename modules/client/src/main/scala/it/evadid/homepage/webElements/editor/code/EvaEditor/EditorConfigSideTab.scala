@@ -9,7 +9,9 @@ import it.evadid.homepage.webElements.HtmlAppElement
   */
 final class EditorConfigSideTab(selectedEditor: Signal[Option[HtmlAppElement]], labels: EvaEditorLabels) extends EvaSideTab {
   override val tabKey: String = "eva-config"
+
   override def caption(context: Any): Signal[String] = labels.configTab
+
   override def icon: UiIcon = UiIcon.Settings
 
   /** The form groups each setting's radio buttons by their name, apart from those of other forms on the page. */

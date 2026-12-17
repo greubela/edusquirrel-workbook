@@ -6,10 +6,12 @@ import scala.collection.mutable.ListBuffer
 
 class TreeCoverageSpec extends FunSuite {
   private val root = NodeBasedTreePosition.root
+
   private def sample = NodeBasedTreeImpl(List(
     NodeBasedTreeNode("a", List(NodeBasedTreeNode("a1", Nil), NodeBasedTreeNode("a2", Nil))),
     NodeBasedTreeNode("b", Nil)
   ))
+
   private def children(tree: Tree[NodeBasedTreePosition, String], p: NodeBasedTreePosition) =
     tree.getChildren(p).flatMap(tree.getData)
 

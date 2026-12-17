@@ -36,15 +36,19 @@ private[vm] object SnapStaticClasses {
       // A class name as classes are spelled: Snap's names may have lost its capital.
       def ownerOf(name: String): Option[(String, String)] = split(name).flatMap((owner, member) =>
         owners.find(_.equalsIgnoreCase(owner)).map(found => found.capitalize -> member))
+
       val member: PartialFunction[NeutralExpression, NeutralExpression] = {
         case E.Name(name) if ownerOf(name).nonEmpty => E.Member(E.Name(ownerOf(name).get._1), ownerOf(name).get._2)
         case E.Call(Seq(name), arguments) if ownerOf(name).nonEmpty => E.Call(Seq(ownerOf(name).get._1, ownerOf(name).get._2), arguments)
       }
+
       def expression(value: NeutralExpression): NeutralExpression = NeutralTree.rewriteExpressions(NeutralProgram(Seq(S.Evaluate(value))))(member).statements match {
         case Seq(S.Evaluate(rewritten, _)) => rewritten
         case _ => value
       }
+
       def statements(values: Seq[NeutralStatement]): Seq[NeutralStatement] = values.flatMap(statement)
+
       def statement(value: NeutralStatement): Seq[NeutralStatement] = value match {
         case S.Assign(name, _, assigned, _) if ownerOf(name).nonEmpty =>
           Seq(S.AssignMember(E.Name(ownerOf(name).get._1), ownerOf(name).get._2, expression(assigned)))
@@ -53,6 +57,7 @@ private[vm] object SnapStaticClasses {
           if kept.isEmpty then Nil else Seq(S.Global(kept))
         case other => NeutralTree.rewriteExpressions(NeutralProgram(Seq(NeutralTree.withBodies(other)(statements))))(member).statements
       }
+
       // A static field's first value at the top of startup is its initializer.
       val initializers = program.statements.collect {
         case S.Declare(name, _, Some(value), _) if ownerOf(name).nonEmpty => SnapValueTypes.key(name) -> value
@@ -82,15 +87,18 @@ private[vm] object SnapStaticClasses {
     */
   private def withoutEntryWrapper(program: NeutralProgram): NeutralProgram = {
     def isEntry(definition: S.FunctionDef) = definition.parameters.isEmpty && EntryFunction.isMainName(BeEntityName.fromUniversalNameInParts(definition.name))
+
     val entry = program.statements.collectFirst { case definition: S.FunctionDef if isEntry(definition) => definition }
     val calledLast = program.statements.lastOption.exists {
       case S.Evaluate(E.Call(Seq(name), Nil), _) => entry.exists(_.name == name)
       case _ => false
     }
     entry.filter(_ => calledLast).map(_.body.filterNot(_.isInstanceOf[S.Global])) match {
-      case Some(body :+ (call @ S.Evaluate(E.Call(Seq(owner, method), Nil), _))) if EntryFunction.isMainName(BeEntityName.fromUniversalNameInParts(method)) =>
+      case Some(body :+ (call@S.Evaluate(E.Call(Seq(owner, method), Nil), _))) if EntryFunction.isMainName(BeEntityName.fromUniversalNameInParts(method)) =>
         val ownerClass = program.statements.collectFirst { case definition: S.ClassDef if definition.name == owner => definition }
+
         def uninitialized(member: String) = ownerClass.exists(_.fields.exists(field => field.isStatic && field.name == member && field.initial.isEmpty))
+
         val initializers = body.collect {
           case S.AssignMember(E.Name(`owner`), member, value, _) if uninitialized(member) => member -> value
         }

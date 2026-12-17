@@ -16,12 +16,14 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
   private final class Analysis {
     val requests: js.Array[(String, Promise[Flowchart])] = js.Array()
     val heights: js.Array[Seq[Double]] = js.Array()
+
     def chartFor(source: String, lineHeights: Seq[Double]): Future[Flowchart] = {
       val answer = Promise[Flowchart]()
       requests.push(source -> answer)
       heights.push(lineHeights)
       answer.future
     }
+
     def answer(index: Int, value: Flowchart): Unit = requests(index)._2.success(value)
   }
 
@@ -97,6 +99,7 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
   test("lines and the header grow to the heights the chart needs and keep them while lines move") {
     withEditor("a\nb\nc") { (view, parent, analysis) =>
       def minHeights = parent.querySelectorAll(".cm-line").toList.map(_.asInstanceOf[dom.html.Element].style.minHeight)
+
       waitUntil(analysis.requests.length == 1).flatMap { _ =>
         analysis.answer(0, chart.copy(rows = chart.rows + (0 -> FlowchartRow(Nil, "Header")), minLineHeights = Map(0 -> 40.0, 2 -> 45.0)))
         waitUntil(minHeights.contains("45px"))

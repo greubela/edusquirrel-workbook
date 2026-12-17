@@ -17,6 +17,7 @@ private[conversion] trait ParsedAstElement extends GenericAstElement {
 /** Text the grammar cannot read; it stays in the tree, so nothing is silently dropped. */
 private[conversion] trait UnparsableAstElement extends ParsedAstElement {
   def reason: String
+
   override def children: Seq[GenericAstElement] = Nil
 }
 

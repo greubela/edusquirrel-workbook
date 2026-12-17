@@ -11,8 +11,10 @@ class EvacuationScenarioSpec extends FunSuite {
   private val wall = sprites.tiles.find(_.name == "closed").get
   private val exit = sprites.tiles.find(_.name == "save_single").get
   private val person = sprites.persons.find(_.name == "person_male").get
+
   private def plan(map: EvaFloorMap): EvacuationFloorPlan = EvacuationFloorPlan.of(sprites, map)
-  private def floor(rows: String*): EvaFloorMap = EvacuationFloorPlan.sketched(rows*).floorMap
+
+  private def floor(rows: String*): EvaFloorMap = EvacuationFloorPlan.sketched(rows *).floorMap
 
   test("saved scenarios decode to EVA2's real sprites and movement properties") {
     val sketched = EvacuationFloorPlan.sketched(".#E", "PSP")
@@ -27,16 +29,25 @@ class EvacuationScenarioSpec extends FunSuite {
     val other = floor("..", "..")
     val mode = ScenarioEditorMode(() => first, updated => first = updated, () => sprites, () => ())
     val pos = first.floorMatrix.dim.positions.head
+
     def click(): Unit = mode.mainAreaTileMapController.onMouseClickingOnTile(pos)
-    mode.selectSprite(person); click()
+
+    mode.selectSprite(person);
+    click()
     assertEquals(plan(first), EvacuationFloorPlan.sketched("P.", ".."))
-    click(); assertEquals(first.persons.size, 0)
-    mode.selectSprite(wall); click()
+    click();
+    assertEquals(first.persons.size, 0)
+    mode.selectSprite(wall);
+    click()
     assertEquals(plan(first), EvacuationFloorPlan.sketched("#.", ".."))
-    mode.selectSprite(exit); click()
+    mode.selectSprite(exit);
+    click()
     assertEquals(plan(first).exitCount, 1)
     assertEquals(plan(other), EvacuationFloorPlan.sketched("..", ".."))
-    mode.onLeavingMode(); mode.selectSprite(wall); mode.onLeavingMode(); click()
+    mode.onLeavingMode();
+    mode.selectSprite(wall);
+    mode.onLeavingMode();
+    click()
     assertEquals(plan(first).exitCount, 1)
   }
   test("locked injected mode refuses painting and resizing, and the dimension limit is enforced") {

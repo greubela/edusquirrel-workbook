@@ -1,10 +1,12 @@
 package util
 
+import scala.util.Random
+
 object TestUtil {
   def classNumbers(): List[Int] = List(0, 1, -1, 2, -2, 7, -7, 127, 128, 255, 256, 1024, Int.MaxValue, Int.MinValue)
 
   def rndNumbers(): List[Int] = {
-    val random = new scala.util.Random(0)
+    val random = new Random(0)
     List.fill(128)(random.nextInt())
   }
 

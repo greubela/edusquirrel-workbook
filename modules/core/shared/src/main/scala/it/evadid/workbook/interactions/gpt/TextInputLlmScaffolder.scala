@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
-import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, WorkbookInteractionScaffolder}
+import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
@@ -14,10 +14,10 @@ import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
 
 case class TextInputLlmScaffolder(
-                                   exerciseText: LanguageMapContentId,
-                                   solution: Option[LanguageMapContentId],
-                                   scaffData: ContentForLlmInteraction,
-                                 )
+    exerciseText: LanguageMapContentId,
+    solution: Option[LanguageMapContentId],
+    scaffData: ContentForLlmInteraction,
+)
   extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] derives ReadWriter {
 
 
@@ -25,6 +25,7 @@ case class TextInputLlmScaffolder(
 
   override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
+
     val resolver = contextInformation.languageMapIdResolver.getOrElse(
       throw IllegalArgumentException("LLM scaffolding requires a language map resolver."))
     val ids = exerciseText :: scaffData.instructionForLlm ::
@@ -44,7 +45,7 @@ case class TextInputLlmScaffolder(
         val conversation = MessengerModel(List(Message(system, MessengerModel.pWorkbook),
           Message(prompt, MessengerModel.pFallbackStudent), Message(text, MessengerModel.pAgent)))
         ScaffoldingResult[String, chat.MessengerModel](state,
-          it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(language -> text))),
+          ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(language -> text))),
           scaffoldingEntity, Some(conversation))
       }
     }

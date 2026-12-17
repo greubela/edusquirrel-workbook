@@ -1,7 +1,7 @@
 package it.evadid.util
 
 import org.scalajs.dom
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.Uint8Array
@@ -36,7 +36,7 @@ class DownloadToDiscSpec extends JsDomSuite {
 
   /** Completes once the click has been handled, when the object URL is revoked. */
   private def afterClick: Future[Unit] = {
-    val done = scala.concurrent.Promise[Unit]()
+    val done = Promise[Unit]()
     js.timers.setTimeout(0)(done.success(()))
     done.future
   }

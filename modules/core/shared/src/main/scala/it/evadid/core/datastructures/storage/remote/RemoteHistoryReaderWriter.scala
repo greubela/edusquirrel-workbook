@@ -82,6 +82,7 @@ trait RemoteHistoryDataWriter[K, F <: InteractionFormat] {
 /** Reader/Writer for event-based history. */
 trait RemoteHistoryReaderWriter[K, F <: InteractionFormat] {
   def reader: RemoteHistoryDataReader[K, F]
+
   def writer: RemoteHistoryDataWriter[K, F]
 
   /** Whether the destination keeps only its strategy's selection of the local history (a local store), so that

@@ -68,7 +68,7 @@ object ProgrammingTestInvocation {
       }
       values <- Option(fields("arguments")).flatMap(_.arrOpt).filter(values => values != null && values.size <= 8)
       arguments <- values.foldLeft(Option(Vector.empty[Scalar])) { (previous, value) =>
-        for { accumulated <- previous; next <- scalar(value) } yield accumulated :+ next
+        for {accumulated <- previous; next <- scalar(value)} yield accumulated :+ next
       }
       comparison = Option.when(includeCommandComparison)(fields.get("commandComparison")
         .flatMap(ProgrammingTestCommandComparison.fromReport)).flatten

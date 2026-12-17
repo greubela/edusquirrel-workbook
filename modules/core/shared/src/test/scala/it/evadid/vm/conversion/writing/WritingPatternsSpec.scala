@@ -15,6 +15,7 @@ import munit.FunSuite
   */
 class WritingPatternsSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage) = ProgrammingStateConverter.convertToLanguage(state, language)
+
   private def applied(state: ProgrammingState, language: ProgrammingLanguage): Vector[String] =
     converted(state, language).stepDiagnostics.filter(_.step.layer == PipelineLayer.Writing).flatMap(_.diagnostics).collect {
       case diagnostic if diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern] => diagnostic.message.getInLanguage(English)
@@ -22,6 +23,7 @@ class WritingPatternsSpec extends FunSuite {
 
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
+
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))

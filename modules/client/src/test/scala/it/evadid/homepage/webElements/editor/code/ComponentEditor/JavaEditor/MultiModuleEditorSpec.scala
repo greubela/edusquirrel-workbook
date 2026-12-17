@@ -23,14 +23,16 @@ import scala.scalajs.js
   */
 class MultiModuleEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
+
   private val logger = Logger.withNameAndPrefixes(Some("multi-module-test"), PrintToStdLogger.printNothing)
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   private val mainText = "public class Main {\n  public static void main(String[] args) {\n    forward(new Helper().size);\n  }\n}\n"
   private val helperText = "class Helper {\n  int size = 3;\n}\n"
+
   private def module(path: String, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
 
@@ -38,27 +40,45 @@ class MultiModuleEditorSpec extends UiDomSuite {
   private final class Central(modules: TextBasedProgramModule*) {
     val value: Var[ProgrammingStateTextBased] = Var(ProgrammingStateTextBased(modules.toVector, Set(KnownDependencies.turtle)))
     val writes: Var[Vector[UpdateImportance]] = Var(Vector.empty)
+
     private def written(importance: UpdateImportance): Var[ProgrammingStateTextBased] =
-      value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { writes.update(_ :+ importance); next })
+      value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => {
+        writes.update(_ :+ importance);
+        next
+      })
+
     val editor: CodeComponentEditor = CodeComponentEditor(JavaComponentLanguage(labels), logger, written(UpdateImportance.MAJOR),
       Val("Loading"), config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(showStructureButtons = true))),
       partialAnswer = Some(written(UpdateImportance.MINOR)), commitDelay = 200)
+
     def paths: Vector[String] = value.now().modules.map(_.id.name)
+
     def text(path: String): String = value.now().modules.find(_.id.name == path).fold(fail(s"No module $path in $paths"))(_.text)
   }
+
   private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.getDomElement())
+
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
+
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
+
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
+
   /** Switches to UML Mode unless the class diagram is shown. */
   private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
+
   /** The diagram's entry `label`, in UML Mode. */
   private def entry(root: dom.Element, label: String) = {
     diagram(root)
     withText(root, ".uml-entry", label).find(_.textContent == label).getOrElse(fail(s"No diagram entry '$label'"))
   }
+
   /** The names of the diagram's boxes, in UML Mode, without the library's. */
-  private def boxes(root: dom.Element) = { diagram(root); all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle") }
+  private def boxes(root: dom.Element) = {
+    diagram(root);
+    all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle")
+  }
+
   private def save(root: dom.Element): Unit = field(root).dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
     js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event])
 
@@ -83,6 +103,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
   test("one click on an entry of another module opens it: its class, its function and its attribute's dialog") {
     val toolText = "class Tool {\n  int size = 3;\n  int twice() {\n    return size * 2;\n  }\n}\n"
+
     def opened(choose: dom.Element => dom.Element)(check: dom.Element => Unit): Future[Unit] = {
       val central = Central(module("Main.java", mainText), module("Tool.java", toolText))
       mountedAsync(view(central.editor)) { root =>
@@ -92,8 +113,13 @@ class MultiModuleEditorSpec extends UiDomSuite {
         Future.unit
       }
     }
-    def member(root: dom.Element, name: String) = { diagram(root); all(root, ".uml-entry") }.find(found => found.textContent.contains(name) &&
+
+    def member(root: dom.Element, name: String) = {
+      diagram(root);
+      all(root, ".uml-entry")
+    }.find(found => found.textContent.contains(name) &&
       Option(found.closest(".uml-class")).exists(_.getAttribute("data-uml-class") == "Tool")).getOrElse(fail(s"No member $name of Tool"))
+
     opened(entry(_, "Tool")) { root =>
       assertEquals(heading(root), "class Tool")
       assertEquals(valueOf(field(root)), toolText.trim)
@@ -137,14 +163,14 @@ class MultiModuleEditorSpec extends UiDomSuite {
       typeInto(field(root), helperText.trim.replace("class Helper", "class Tool"))
       save(root)
       eventually(central.paths.contains("Tool.java"), "the rename commits").flatMap { _ =>
-        assertEquals(central.paths, Vector("Main.java", "Tool.java"), "one module, renamed in its place")
-        assertEquals(central.text("Tool.java").trim, helperText.trim.replace("class Helper", "class Tool"))
-        eventually(heading(root) == "class Tool", "the renamed class stays shown")
-      }.map { _ =>
-        // Renamed again, the module follows again.
-        typeInto(field(root), helperText.trim.replace("class Helper", "class Gadget"))
-        save(root)
-      }.flatMap(_ => eventually(central.paths.contains("Gadget.java"), s"the next rename commits: ${central.paths}"))
+          assertEquals(central.paths, Vector("Main.java", "Tool.java"), "one module, renamed in its place")
+          assertEquals(central.text("Tool.java").trim, helperText.trim.replace("class Helper", "class Tool"))
+          eventually(heading(root) == "class Tool", "the renamed class stays shown")
+        }.map { _ =>
+          // Renamed again, the module follows again.
+          typeInto(field(root), helperText.trim.replace("class Helper", "class Gadget"))
+          save(root)
+        }.flatMap(_ => eventually(central.paths.contains("Gadget.java"), s"the next rename commits: ${central.paths}"))
         .flatMap { _ =>
           assertEquals(central.paths, Vector("Main.java", "Gadget.java"), "a path derived from the class follows it again")
           eventually(heading(root) == "class Gadget", s"the renamed class stays shown: ${root.textContent.take(200)}")
@@ -199,8 +225,13 @@ class MultiModuleEditorSpec extends UiDomSuite {
     val script = "static int count = 0;\n\nint twice(int x) {\n  count = count + 1;\n  return 2 * x;\n}\n\nforward(twice(new Helper().size));"
     val central = Central(module("Helper.java", helperText),
       TextBasedProgramModule(ModuleIdPathBased("draw.jsh"), ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), script))
-    def ofMain(label: String) = { diagram(root = dom.document.body); all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry") }
+
+    def ofMain(label: String) = {
+      diagram(root = dom.document.body);
+      all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry")
+    }
       .find(_.textContent.contains(label)).getOrElse(fail(s"No entry $label of Main"))
+
     mountedAsync(view(central.editor)) { root =>
       assertEquals(boxes(root), List("Main", "Helper"))
       click(ofMain("Main"))
@@ -221,11 +252,14 @@ class MultiModuleEditorSpec extends UiDomSuite {
     import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
     def python(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+
     val toolsText = "def helper():\n    return 2\n\nprint(helper())\n"
     val state = Var(ProgrammingStateTextBased(Vector(python("main.py", "print(1)\n"), python("lib/tools.py", toolsText)), Set.empty))
     val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))),
       logger, state, Val("Loading"), commitDelay = 200)
+
     def text(path: String) = state.now().modules.find(_.id.name == path).get.text
+
     mountedAsync(view(component)) { root =>
       assertEquals(boxes(root), List("__main__", "tools"))
       click(entry(root, "tools"))

@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 
 /** Records in the browser's IndexedDB that this handler did not write are ignored with a warning, without hiding or
@@ -13,7 +13,9 @@ import scala.scalajs.js
   */
 class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val definition = IndexedDbLocation("SpecDb", "store", 1)
+
   private def record(key: String, value: js.Any): js.Any = js.Dynamic.literal(id = key, value = value)
 
   /** Records of other layouts: no value, values that are no strings, no object at all. */
@@ -35,8 +37,10 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
       withMalformed(db)
       db.put(definition.dbName, definition.storeName, "unrequested", record("unrequested", "left"))
       val handler = LocalIndexedDbStorageSyncHandler(definition)
+
       def warnings(logger: BasicLogger): Int =
         logger.getOut().split("Recovered from exception by: Ignored an unreadable IndexedDB record", -1).length - 1
+
       val fullLogger = BasicLogger()
       val keyedLogger = BasicLogger()
       for {
@@ -58,7 +62,7 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
       val handler = LocalIndexedDbStorageSyncHandler(definition)
       val logger = SyncLogger(BasicLogger())
       for {
-        errors <- scala.concurrent.Future.traverse(malformed.map(_._1))(key => handler.readElementRaw(logger, key).failed)
+        errors <- Future.traverse(malformed.map(_._1))(key => handler.readElementRaw(logger, key).failed)
         absent <- handler.readElementRaw(logger, "absent").failed
         good <- handler.readElementRaw(logger, "good")
       } yield {

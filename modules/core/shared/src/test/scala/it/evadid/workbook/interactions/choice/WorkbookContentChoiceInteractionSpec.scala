@@ -5,7 +5,7 @@ import java.time.Instant
 
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{UpdateImportance}
 
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.workbook.abstractions.grading.*
@@ -14,15 +14,20 @@ import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.ExecutionContext
+import it.evadid.core.util.crypto.ContentIdentity
 
 class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def id(s: String) = LanguageMapContentId(s"test/$s")
+
   private val options = (0 to 2).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
     Some(GradingForChoice(if i < 2 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i")))))
   private val single = WorkbookContentChoiceInteraction("single", ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
   private val multiple = single.copy(elementId = "multi", config = single.config.copy(allowMultipleSelected = Some(true)))
+
   private def selected(e: WorkbookContentChoiceInteraction, indices: Int*) = indices.foldLeft(e.defaultValue)((s, i) => e.select(s, i, true))
+
   private def grade(e: WorkbookContentChoiceInteraction, state: ChoiceState) = e.gradingElements.head.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
 
   test("single selection replaces the previous choice; stale unchecking is ignored") {
@@ -77,7 +82,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     val format = multiple.interactionFormat
     assertEquals(format.stateSerializer.deserialize(format.stateSerializer.serialize(state)), state)
     val answers = OfflineController.of(multiple)
-    answers.setStateFromUserInteraction(multiple, state, it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(multiple, state, UpdateImportance.MAJOR)
     answers.feedback(multiple).getOrCalculateGrading(true).map { result =>
       val history = answers.currentHistory(multiple)
       val restored = format.historySerializer.deserialize(format.historySerializer.serialize(history))
@@ -116,8 +121,8 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     // The deployed Monks workbook has saved checks referring to this identity.
     case class Before(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean, runningBehavior: FeedbackRunningBehavior)
     val grader = single.gradingElements.head
-    val before = it.evadid.core.util.crypto.ContentIdentity.typed("ChoiceGrader", Before(options, false, FeedbackRunningBehavior.RUN_ALWAYS))
-    assertEquals(grader.key, it.evadid.core.util.crypto.ContentIdentity.key(before))
+    val before = ContentIdentity.typed("ChoiceGrader", Before(options, false, FeedbackRunningBehavior.RUN_ALWAYS))
+    assertEquals(grader.key, ContentIdentity.key(before))
     assertNotEquals(explained.gradingElements.head.key, grader.key)
     assert(!WorkbookElementFactory.serializerRefBasedJson.serialize(single).contains("explanations"))
     for (serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))

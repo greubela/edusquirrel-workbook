@@ -1,8 +1,6 @@
 package it.evadid.vm
 
 
-
-
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}

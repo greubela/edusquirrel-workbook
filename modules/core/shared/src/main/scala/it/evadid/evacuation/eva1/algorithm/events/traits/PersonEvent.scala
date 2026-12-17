@@ -5,12 +5,16 @@ import it.evadid.evacuation.eva1.model.evagraph.EvaPerson
 
 trait PersonEvent extends Event {
   def person: EvaPerson
+
   def eventStartTimestamp: Long
+
   def simulationStartedTimestampInMs: Long
+
   def graph: EvaGraph
 }
 
 object PersonEvent {
+
   import it.evadid.evacuation.eva1.algorithm.events.eventtypes.*
 
 }

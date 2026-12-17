@@ -5,29 +5,29 @@ import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.homepage.ultrichdemo.rules.{RuleResult, RuleSeverity}
 
 /**
- * Internal, centralized data container for downstream analytics/ML.
- *
- * This is intentionally NOT part of the UI feedback result; it's a clean
- * data pipeline object that can later be fed into a mini-ML model.
- */
+  * Internal, centralized data container for downstream analytics/ML.
+  *
+  * This is intentionally NOT part of the UI feedback result; it's a clean
+  * data pipeline object that can later be fed into a mini-ML model.
+  */
 final case class BlockFeedbackSignals(
-  rawPython: String,
-  pythonRules: Seq[RuleResult],
-  vmRules: Seq[RuleResult],
-  runtimeOutcome: PythonRuntimeOutcome,
-  linesOfCode: Int,
-  nonEmptyLineCount: Int,
-  commentLineCount: Int,
-  blankLineCount: Int,
-  printCount: Int,
-  inputCallCount: Int = 0,
-  randomCallCount: Int = 0,
-  hasPassStatement: Boolean = false,
-  boundaryHintScore: Int = 0,
-  stdoutLineCount: Int,
-  stderrLineCount: Int,
-  decision: Option[DecisionLayer.Decision] = None,
-  templateId: Option[String] = None
+    rawPython: String,
+    pythonRules: Seq[RuleResult],
+    vmRules: Seq[RuleResult],
+    runtimeOutcome: PythonRuntimeOutcome,
+    linesOfCode: Int,
+    nonEmptyLineCount: Int,
+    commentLineCount: Int,
+    blankLineCount: Int,
+    printCount: Int,
+    inputCallCount: Int = 0,
+    randomCallCount: Int = 0,
+    hasPassStatement: Boolean = false,
+    boundaryHintScore: Int = 0,
+    stdoutLineCount: Int,
+    stderrLineCount: Int,
+    decision: Option[DecisionLayer.Decision] = None,
+    templateId: Option[String] = None
 ) {
 
   def debugString: String =
@@ -35,9 +35,9 @@ final case class BlockFeedbackSignals(
     val testsPassed = runtimeOutcome.tests.count(_.passed)
 
     val pyFailedWarn = BlockFeedbackSignals.countFailed(pythonRules, RuleSeverity.Warning)
-    val pyFailedErr  = BlockFeedbackSignals.countFailed(pythonRules, RuleSeverity.Error)
+    val pyFailedErr = BlockFeedbackSignals.countFailed(pythonRules, RuleSeverity.Error)
     val vmFailedWarn = BlockFeedbackSignals.countFailed(vmRules, RuleSeverity.Warning)
-    val vmFailedErr  = BlockFeedbackSignals.countFailed(vmRules, RuleSeverity.Error)
+    val vmFailedErr = BlockFeedbackSignals.countFailed(vmRules, RuleSeverity.Error)
 
     val statusStr = runtimeOutcome.runStatus.map(_.toString).getOrElse("<none>")
     val runtimeErrorStr = runtimeOutcome.runtimeError.getOrElse("")
@@ -53,10 +53,10 @@ final case class BlockFeedbackSignals(
        |  commentLineCount=$commentLineCount
        |  blankLineCount=$blankLineCount
        |  printCount=$printCount
-      |  inputCallCount=$inputCallCount
-      |  randomCallCount=$randomCallCount
-      |  hasPassStatement=$hasPassStatement
-      |  boundaryHintScore=$boundaryHintScore
+       |  inputCallCount=$inputCallCount
+       |  randomCallCount=$randomCallCount
+       |  hasPassStatement=$hasPassStatement
+       |  boundaryHintScore=$boundaryHintScore
        |  stdoutLineCount=$stdoutLineCount
        |  stderrLineCount=$stderrLineCount
        |  runtimeStatus=$statusStr
@@ -64,8 +64,8 @@ final case class BlockFeedbackSignals(
        |  testsPassed=$testsPassed/$testsTotal
        |  pythonRulesFailed(warn/error)=$pyFailedWarn/$pyFailedErr
        |  vmRulesFailed(warn/error)=$vmFailedWarn/$vmFailedErr
-      |  decision=$decisionStr
-      |  templateId=${templateId.getOrElse("<none>")}
+       |  decision=$decisionStr
+       |  templateId=${templateId.getOrElse("<none>")}
        |)""".stripMargin
 }
 
@@ -75,10 +75,10 @@ object BlockFeedbackSignals {
   private[ml] val DebugLoggingEnabled: Boolean = false
 
   def from(
-    request: BlockFeedbackRequest,
-    pythonRules: Seq[RuleResult],
-    vmRules: Seq[RuleResult],
-    runtimeOutcome: PythonRuntimeOutcome
+      request: BlockFeedbackRequest,
+      pythonRules: Seq[RuleResult],
+      vmRules: Seq[RuleResult],
+      runtimeOutcome: PythonRuntimeOutcome
   ): BlockFeedbackSignals =
     val raw = Option(request.pythonSource).getOrElse("")
     val normalized = raw.replace("\r\n", "\n")

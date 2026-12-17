@@ -24,9 +24,9 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
 
   override protected def handleGrading(
-                                        state: ProgrammingState,
-                                        contextInformation: ExecutionContextInformation
-                                      ): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+      state: ProgrammingState,
+      contextInformation: ExecutionContextInformation
+  ): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
 
     val comparison = state.toBeExpression.turtleComparison(desiredResult, comparisonPolicy)
     GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, comparison.gradingStatus)

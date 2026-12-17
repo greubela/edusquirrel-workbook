@@ -15,9 +15,10 @@ private class FakeMorph(val args: js.Any*) extends js.Object
 /** The project loader of Snap's serializer, recording the application name it receives. */
 private class FakeSnapSerializer extends js.Object {
   val app: String = "Snap! 10, https://snap.berkeley.edu"
+
   def loadProjectModel(xml: js.Dynamic, ide: js.Any, remixId: js.Any): js.Any = {
     val app: js.Any = if xml == null then "no project"
-      else if js.isUndefined(xml.attributes) then "no attributes" else xml.attributes.app
+    else if js.isUndefined(xml.attributes) then "no attributes" else xml.attributes.app
     SnapSpec.loadedProjects.push(js.Array(this, app, ide, remixId))
     "model"
   }
@@ -29,8 +30,10 @@ private class FakeIde(val config: js.Any) extends js.Object {
   val reflected: js.Array[js.Any] = js.Array()
   val serializer: js.Dynamic = js.Dynamic.literal(serialize = ((value: js.Any, library: js.UndefOr[Boolean]) =>
     s"$value/$library/${js.Dynamic.global.SnapTranslator.language}"): js.Function2[js.Any, js.UndefOr[Boolean], String])
+
   def reflectLanguage(language: String, callback: js.Function0[Unit], noSave: Boolean): Unit = {
-    reflected.push(js.Array(language, noSave)); callback()
+    reflected.push(js.Array(language, noSave));
+    callback()
   }
 }
 
@@ -50,12 +53,14 @@ class SnapSpec extends JsDomSuite {
   private val previousRuntime = Var(List.empty[(String, js.Any)])
   private val globals = js.Dynamic.global.globalThis
   private val base = "http://localhost/resources/programs/20260212TurtleStitch/"
+
   private def initializedBlocks = SnapSpec.initializedBlocks
 
   override def beforeAll(): Unit = {
     super.beforeAll()
     previousRuntime.set(runtimeGlobals.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name)))
   }
+
   override def afterAll(): Unit = {
     previousRuntime.now().foreach { (name, descriptor) =>
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
@@ -87,7 +92,10 @@ class SnapSpec extends JsDomSuite {
   test("a failed runtime script stops loading, and a retry continues with the remaining scripts in order") {
     val failedOnce = Var(false)
     val unreachableOnce: String => Boolean = src =>
-      src.endsWith("/xml.js") && !failedOnce.now() && { failedOnce.set(true); true }
+      src.endsWith("/xml.js") && !failedOnce.now() && {
+        failedOnce.set(true);
+        true
+      }
     BrowserScripts.using(runtime(unreachableOnce)) { scripts =>
       Snap.load().failed.flatMap { error =>
         assert(error.getMessage.contains("turtlestitchsrc/xml.js"))
@@ -109,11 +117,14 @@ class SnapSpec extends JsDomSuite {
 
   test("project loading adopts the current application name only for projects from other applications") {
     val serializer = js.Dynamic.newInstance(globals.SnapSerializer)()
+
     def load(xml: js.Any): js.Any = {
       serializer.loadProjectModel(xml, "ide", "remix")
       SnapSpec.loadedProjects.pop()(1)
     }
+
     def project(app: js.Any) = js.Dynamic.literal(attributes = js.Dynamic.literal(app = app))
+
     assertEquals(load(project("TurtleStitch 2.7")), serializer.app: js.Any)
     assertEquals(load(project("Snap! 9.0")), "Snap! 9.0": js.Any)
     assertEquals(load(project(" anonymous")), " anonymous": js.Any)
@@ -142,6 +153,7 @@ class SnapSpec extends JsDomSuite {
       menu <- Snap.menu("pick", owner).createInstance()
     } yield {
       def args(morph: js.Any) = morph.asInstanceOf[FakeMorph].args.toList
+
       assertEquals(args(world), List[js.Any](canvas, false))
       assertEquals(args(button), List[js.Any](null, action, "OK"))
       assertEquals(args(dialog), List[js.Any](null, "accept", null))

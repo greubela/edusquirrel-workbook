@@ -14,8 +14,8 @@ import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReas
 import it.evadid.workbook.sync.UpdateImportance.MINOR
 
 case class HtmlSortingReasonExerciseFullscreenElement(
-  fullInfo: FullInfo,
-  interaction: SortingReasonInteraction
+    fullInfo: FullInfo,
+    interaction: SortingReasonInteraction
 ) extends HtmlAppElement {
 
   private val itemCount = interaction.items.size

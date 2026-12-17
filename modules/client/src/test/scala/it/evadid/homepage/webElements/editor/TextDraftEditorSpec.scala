@@ -22,7 +22,9 @@ class TextDraftEditorSpec extends UiDomSuite {
     val essay = TextInteraction("draft-essay")
     inOpenWorkbookAsync(essay) {
       val answers = pageInfo.interactions
+
       def answer = answers.currentState(essay)
+
       val editor = TextDraftEditor(pageInfo, essay)
       val unmount = mount(editor.element)
       val area = editor.field.ref

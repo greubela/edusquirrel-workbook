@@ -14,6 +14,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
+import java.time.Instant
 
 /** Runs a program dynamically and annotates it with its console log ([[ProgramTraceFormat]]): it converts the
   * program to Python through the shared BeExpression and runs it in Pyodide with traced turtle calls, on a worker of
@@ -30,7 +31,7 @@ import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
 final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
     override val maxConcurrentRuns: Int = 3)
-    extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+  extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
   require(maxConcurrentRuns > 0, "At least one program must be able to run")
   require(timeout > Duration.Zero, "A program needs time to run")
   val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
@@ -44,12 +45,13 @@ final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
         AnnotationRun(Future.failed(SerializedException(reason)), () => ())
       case (Right(main), Some(isolated)) =>
         given ExecutionContext = execution.futureExecutionContext
+
         val notes = ProgramTraceAnnotator.startNotes(state, main)
         val result = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main))
           .map(_.result.python).flatMap {
             case Left(reason) => Future.failed(SerializedException(reason))
             case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client, RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced),
-              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(notes ++ entries, main))))
+                progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(notes ++ entries, main))))
               .map(reply => ProgramTrace.of(notes ++ reply.result.log, main))
           }.transform { outcome =>
             // The worker is released before the result is known.
@@ -84,7 +86,7 @@ object ProgramTraceAnnotator {
     * ran.
     */
   def startNotes(state: ProgrammingState, main: Option[StructurePath]): Seq[ProgramLogEvent] = (ProgramAnalysis.mainsOf(state), main) match {
-    case (mains, Some(ran)) if mains.size > 1 => Seq(ProgramLogEvent(java.time.Instant.now(), ProgramLogKind.Warning,
+    case (mains, Some(ran)) if mains.size > 1 => Seq(ProgramLogEvent(Instant.now(), ProgramLogKind.Warning,
       s"Several main methods were found (in ${mains.map(_.owner.label).mkString(", ")}); only ${StructurePath(ran.definitions.dropRight(1)).label}.main was run.\n"))
     case _ => Nil
   }
@@ -106,7 +108,7 @@ object ProgramTraceAnnotator {
   /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their
     * BeExpression prints ([[ProgramAnalysis.python]]).
     */
-  def runsAsWritten(state: ProgrammingState): Boolean = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+  def runsAsWritten(state: ProgrammingState): Boolean = ProgrammingState.readable(state) match {
     case text: ProgrammingStateTextBased => text.associatedLanguage == Python
     case _ => false
   }

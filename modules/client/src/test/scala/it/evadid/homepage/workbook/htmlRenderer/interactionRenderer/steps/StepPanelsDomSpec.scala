@@ -4,26 +4,31 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.*
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val templates = Map(
     "turtlesteps-command" -> "Step {step}: {command}", "sortsteps-swap" -> "Swap {first} and {second}",
     "sortsteps-get" -> "Read {index}: {value}", "sortsteps-stats" -> "{swaps} swaps, {sets} sets, {reads} reads",
     "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(templates.getOrElse(id.entryKey, id.entryKey))
+
   private def find(root: dom.Element, selector: String): String = Option(root.querySelector(selector)).fold("")(_.textContent)
+
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
-    val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, KnownDependencies.libraries))
+    val panel = new TurtleStepPanel(state.signal, text, 50.millis, EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {
@@ -35,7 +40,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries))
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
@@ -61,7 +66,9 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val panel = new SortStepPanel(state, "sortiere", Seq(3, 1, 2), text).getDomElement()
     val close = mount(panel)
     val root = panel.ref
+
     def values = (0 until root.querySelectorAll(".sort-bar__value").length).map(root.querySelectorAll(".sort-bar__value")(_).textContent)
+
     (for {
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 2", find(root, ".step-panel"))
       _ = assertEquals(values, Seq("3", "1", "2"), "the replay starts with the example list")

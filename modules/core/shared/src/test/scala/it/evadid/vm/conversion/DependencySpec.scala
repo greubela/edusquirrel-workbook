@@ -4,18 +4,22 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.modules.BeModules
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
 class DependencySpec extends FunSuite {
   private def nodes(state: ProgrammingState) = state.toBeExpression.expression.subtree
+
   private def intrinsics(state: ProgrammingState) = nodes(state).collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+
   /** The classes and functions the program defines besides its entry function `main`. */
   private def userDefinitions(state: ProgrammingState) = nodes(state).collect {
     case definition: BeDefineClass => definition.name.universalInterpretation()
     case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty && definition.intrinsic.isEmpty &&
-        definition.functionTypeInfo.funcType == BeDefineFunction.Function => definition.universalName
-  }.toSet - it.evadid.vm.naming.BeEntityName.fromCodeString("main").universalInterpretation()
+      definition.functionTypeInfo.funcType == BeDefineFunction.Function => definition.universalName
+  }.toSet - BeEntityName.fromCodeString("main").universalInterpretation()
 
   test("default dependencies are serializable definition structures with their supplied classes") {
     import upickle.default.*
@@ -75,7 +79,7 @@ class DependencySpec extends FunSuite {
     val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
     val execution = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.programExecution
     assert(execution.completed, execution.status)
-    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
+    assertEquals(execution.moduleCommands(BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
       List.fill(4)(List("forward" -> List(25.0), "right" -> List(90.0))).flatten)
     val broken = ProgrammingState.fromRaw(java.replace("Turtle.forward(25);", "Turtle.forwrd(25);"), Java, KnownDependencies.libraries).toBeExpression
     val unknown = broken.unknownDependency.getOrElse(fail("a misspelled library call is an unknown dependency"))

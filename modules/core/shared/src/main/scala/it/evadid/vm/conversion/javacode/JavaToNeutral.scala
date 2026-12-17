@@ -5,7 +5,7 @@ import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.layer.SourceLines
+import it.evadid.vm.conversion.layer.{SourceLines, StructureType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
@@ -83,8 +83,8 @@ private[conversion] object JavaToNeutral {
     val global = scripts.indices.flatMap(index => script(scripts, index, if index == 0 then unused else Nil))
     val unusedHere = if scripts.isEmpty then unused else Nil
     val snippet = if scripts.nonEmpty || ownMain || code.isEmpty then loose.map(_._2) ++ unusedHere
-      else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
-        S.Evaluate(E.Call(Seq("main"), Nil))
+    else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
+      S.Evaluate(E.Call(Seq("main"), Nil))
     NeutralProgram(parts.flatMap(_.classes) ++ parts.flatMap(_.nested) ++ snippet ++ global)
   }
 
@@ -115,10 +115,15 @@ private[conversion] object JavaToNeutral {
 private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]], facts: JavaProgramFacts) {
   /** The text of the module `node` was read from. */
   private def source(node: JavaAstElement[?]): String = texts(node.origin.module)
+
   private val widths = JavaNumericWidths(facts)
+
   private def text(node: JavaAstElement[Adjusted]): String = node.span.text(source(node))
+
   private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(definition)
+
   private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
+
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 
   /** `result`, or `unsupported` with the reason when a part of it has no shared form (a type, an array's items): the
@@ -202,7 +207,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     runs.foldLeft((Vector.empty[(Boolean, NeutralStatement)], scope)) {
       case ((done, current), Left(field)) => (done ++ located(field)(moduleField(field, current)).map(true -> _), current)
       case ((done, current), Right(run)) => (done ++ statements(run, current).map {
-        case definition @ (_: S.FunctionDef | _: S.ClassDef) => true -> definition
+        case definition@(_: S.FunctionDef | _: S.ClassDef) => true -> definition
         case source: S.Unsupported if source.definition.nonEmpty => true -> source
         case other => false -> other
       }, current.withLocals(run.flatMap(JavaLocals.declares)))
@@ -244,7 +249,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
       scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
+
     def undeclared(statements: Seq[NeutralStatement]) = JavaScriptMember(None, statements, S.Pass)
+
     val declarations = members.filterNot(_ eq main).map {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => undeclared(Seq(S.Unsupported(member.span.relativeText(source(member)),
@@ -278,6 +285,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case JavaParenthesized(_, inner) => unparenthesized(inner)
       case other => other
     }
+
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
     if operands.contains(NumericWidth.PossiblyWidened) || operands.contains(NumericWidth.Unknown) then
@@ -322,7 +330,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
           methods.filterNot(_.name == definition.name).map(method => (method.name, method.parameters.size) -> method.isStatic).toMap, isStatic = false)
         val parsedMethods = methods.map { method =>
           val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
-            else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
+          else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
           function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
             .copy(visibility = visibility(method.modifiers))
         }
@@ -371,8 +379,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * declaration with the type's default value of a variable a loop over a collection copies its items into.
     */
   private def counterDeclarations(values: Seq[JavaStatement[Adjusted]], scope: Scope): Seq[JavaStatement[Adjusted]] = values match {
-    case (declaration @ JavaVariableDeclaration(_, name, _, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
-        if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+    case (declaration@JavaVariableDeclaration(_, name, _, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
+      if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, scope.withLocals(JavaLocals.declares(first)))
     case _ => Seq.empty
@@ -387,7 +395,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def statement(value: JavaStatement[Adjusted], scope: Scope): Seq[NeutralStatement] = located(value) {
     orUnsupported(statementValue(value, scope))(reason => Seq(S.Unsupported(text(value), reason, unparsable = false))).map {
       case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
-        definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.conversion.layer.StructureType.Variable)))
+        definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != StructureType.Variable)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => S.located(other, value.span)
     }
@@ -401,11 +409,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
     case declaration: JavaVariableDeclaration[Adjusted] if scope.hiding(declaration).nonEmpty =>
       Seq(S.Unsupported(text(declaration), scope.hiding(declaration).get, unparsable = false))
-    case assignment @ JavaAssignment(_, JavaName(_, name), _) if scope.unsupported.contains(name) =>
+    case assignment@JavaAssignment(_, JavaName(_, name), _) if scope.unsupported.contains(name) =>
       Seq(S.Unsupported(text(assignment), scope.unsupported(name), unparsable = false))
     case declaration: JavaVariableDeclaration[Adjusted] if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
-    case value @ JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
+    case value@JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
     case JavaVariableDeclaration(_, name, _, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(_, target, JavaNarrowed(_, JavaBinary(_, _, operator, assigned))) =>
@@ -414,7 +422,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaExpressionStatement(_, expressionValue) => expressionStatement(expressionValue, scope)
     case JavaIf(_, condition, thenBlock, elseBlock) =>
       Seq(S.If(expression(condition, scope), block(thenBlock, scope), elseBlock.toSeq.flatMap(block(_, scope))))
-    case loop @ JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.span)))
+    case loop@JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.span)))
     case loop: JavaFor[Adjusted] => forLoop(loop, scope)
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), "This Java source contains unsupported or unfinished syntax.", unparsable = true))
@@ -464,6 +472,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def forLoop(loop: JavaFor[Adjusted], scope: Scope): Seq[NeutralStatement] = {
     // Increments are assignments here (NormalizeJava).
     def isUpdate(value: JavaExpression[Adjusted]): Boolean = value.isInstanceOf[JavaAssignmentExpression[Adjusted]]
+
     countingLoop(loop, scope).getOrElse {
       if loop.update.forall(isUpdate) then {
         val inner = scope.withLocals(JavaLocals.inFor(loop))
@@ -517,8 +526,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def copiedCounter(counter: String, body: JavaBlock[Adjusted], scope: Scope): Option[(String, Seq[JavaStatement[Adjusted]])] =
     body.statements match {
       case JavaAssignment(_, JavaName(_, variable), JavaName(_, `counter`)) +: rest
-          if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
-            (scope.locals.contains(variable) || (scope.owner.isEmpty && facts.globalFields.contains(variable))) =>
+        if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
+          (scope.locals.contains(variable) || (scope.owner.isEmpty && facts.globalFields.contains(variable))) =>
         Some((variable, rest))
       case _ => None
     }
@@ -528,7 +537,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def expression(value: JavaExpression[Adjusted], scope: Scope): NeutralExpression = located(value) {
     orUnsupported(expressionValue(value, scope))(reason => E.Unsupported(text(value), reason = reason)) match {
       case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
-      source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
+        source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }
@@ -568,7 +577,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     */
   private def copiedCollection(arguments: Seq[JavaExpression[Adjusted]], scope: Scope): Seq[NeutralExpression] =
     arguments.map(expression(_, scope)).map {
-      case value @ E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
+      case value@E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
       case other => other
     }
 
@@ -590,7 +599,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       val element = parsedType(elementType)
       E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element)), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), Vector(), Some(JavaArrayInitializer(_, values)))
-        if !element.isInstanceOf[JavaType.ArrayOf] && !values.exists(_.isInstanceOf[JavaArrayInitializer[Adjusted]]) =>
+      if !element.isInstanceOf[JavaType.ArrayOf] && !values.exists(_.isInstanceOf[JavaArrayInitializer[Adjusted]]) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // `{a, b}` initializes a declared array; the declaration gives the item type.
     case JavaArrayInitializer(_, values) if !values.exists(_.isInstanceOf[JavaArrayInitializer[Adjusted]]) => E.ListOf(values.map(expression(_, scope)))
@@ -605,8 +614,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         case Seq(list: E.ListOf) => list.copy(element = element.orElse(list.element))
         case Seq(list: E.ListFilled) => list.copy(element = element.orElse(list.element))
         // A dictionary's keys or values as a new list: `new ArrayList<>(d.keySet())`.
-        case Seq(view @ E.Call(path, Seq())) if path.size > 1 && dictionaryViews(path.last) => view
-        case Seq(view @ E.MethodCall(_, name, Seq())) if dictionaryViews(name) => view
+        case Seq(view@E.Call(path, Seq())) if path.size > 1 && dictionaryViews(path.last) => view
+        case Seq(view@E.MethodCall(_, name, Seq())) if dictionaryViews(name) => view
         // A computed collection's items as a new list.
         case Seq(collection) => E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil)
         case _ => E.Unsupported("new ArrayList<>(...)")
@@ -637,7 +646,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case _: JavaName[Adjusted] | _: JavaThis[Adjusted] => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
     case JavaCast(_, JavaType.Primitive.Int, JavaMethodCall(_, Some(receiver), "pow", arguments, _, _))
-        if names(receiver).exists(path => Set("Math", "java.lang.Math")(path.mkString("."))) && !facts.isClass("Math") && arguments.size == 2 =>
+      if names(receiver).exists(path => Set("Math", "java.lang.Math")(path.mkString("."))) && !facts.isClass("Math") && arguments.size == 2 =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Power, expression(arguments.head, scope), expression(arguments(1), scope))))
     case JavaCast(_, javaType, operand) =>
       ConversionIntrinsics.javaCast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
@@ -661,7 +670,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       }
     // A global variable read through its former class where a local of its name hides it (see MoveMainMethodsToGlobalCode).
     case JavaFieldAccess(_, JavaName(_, owner), name) if facts.globalFields.contains(name) && !facts.isClass(owner) &&
-        !scope.locals.contains(owner) && (scope.locals.contains(name) || scope.unsupported.contains(name)) =>
+      !scope.locals.contains(owner) && (scope.locals.contains(name) || scope.unsupported.contains(name)) =>
       E.Unsupported(s"$owner.$name", reason = s"The local variable $name hides a module field with the same name.")
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNew(_, javaType, arguments, _) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))

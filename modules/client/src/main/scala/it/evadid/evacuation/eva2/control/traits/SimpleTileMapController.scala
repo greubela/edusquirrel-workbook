@@ -6,7 +6,7 @@ trait SimpleTileMapController {
 
   def onOver(pos: PositionInMatrix): Unit
 
-  def onClick( pos: PositionInMatrix): Unit
+  def onClick(pos: PositionInMatrix): Unit
 
   def onLeaving(): Unit
 

@@ -13,14 +13,15 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalStorag
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
 import org.scalajs.dom
-import java.time.Instant
-import scala.concurrent.ExecutionContext
+import java.time.{Instant, LocalDateTime, ZoneOffset}
+import scala.concurrent.{ExecutionContext, Future}
 
 /** Histories cached in the browser's local storage come back unchanged in a fresh session. */
 class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = SyncLogger(BasicLogger())
-  private val at = java.time.LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
   private val usage = UsageContext("program", "workbook", "student")
   private val definition = LocalStorageSyncDefinition(50000)
 
@@ -40,7 +41,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
     RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]](target.format, logger, Seq(target -> EventSyncStrategy.SYNC_EVERYTHING))
 
   /** The answers a fresh session holds for `keys` after reading them, as on start-up, in time order. */
-  private def restore[F <: InteractionFormat](target: FormattedSyncDestination[F], keys: Set[SyncContext]): scala.concurrent.Future[Map[SyncContext, Seq[Any]]] = {
+  private def restore[F <: InteractionFormat](target: FormattedSyncDestination[F], keys: Set[SyncContext]): Future[Map[SyncContext, Seq[Any]]] = {
     val session = cache(target)
     session.refresh(keys, Instant.MAX).map(_ => keys.flatMap(key => session.histories.get(key).map(history =>
       key -> history.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState))).toMap)

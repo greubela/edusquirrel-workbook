@@ -21,6 +21,7 @@ object PageScrollLock {
   }(using unsafeWindowOwner)
 
   def hold(owner: AnyRef): Unit = holders.update(_ + owner)
+
   def release(owner: AnyRef): Unit = holders.update(_ - owner)
 
   /** Holds the lock while the element is mounted, e.g. for a dialog shown on mount. */

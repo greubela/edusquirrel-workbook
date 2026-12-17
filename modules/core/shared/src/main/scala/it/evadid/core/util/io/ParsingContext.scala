@@ -19,6 +19,7 @@ object ParsingContext {
       }
       preview(message, 600) :: (if remaining > 0 then cause.filterNot(_ eq current).toList.flatMap(messages(_, remaining - 1)) else Nil)
     }
+
     messages(error, 4).distinct.mkString(": ")
   }
 

@@ -30,7 +30,7 @@ object WrittenStatements {
     * ([[it.evadid.vm.conversion.ReadProgram.sourceOrigins]]).
     */
   final case class Source(language: ProgrammingLanguage, text: String, statements: Vector[SourceSpan], drawnBy: Vector[Option[Int]])
-      extends WrittenStatements {
+    extends WrittenStatements {
     /** The innermost statement covering `line` (1-based): the one a click on that line chooses. */
     def statementOn(line: Int): Option[SourceSpan] =
       statements.filter(span => span.startLine <= line && line <= span.endLine).minByOption(span => span.end - span.start)
@@ -55,6 +55,7 @@ object WrittenStatements {
   private def source(written: ProgrammingStateTextBased): Either[String, Source] =
     ProgrammingStateConverter.read(written).toOption.toRight(s"The ${written.associatedLanguage.name} program cannot be read.").map { read =>
       def origin(call: BeExpression) = read.sourceOrigins.get(SourceIdentity(call)).map(_.startLine)
+
       Source(written.associatedLanguage, written.toString, read.sourceOrigins.values.toVector.distinct.sortBy(span => (span.start, -span.end)),
         drawnBy(read.program.programExecution, origin))
     }

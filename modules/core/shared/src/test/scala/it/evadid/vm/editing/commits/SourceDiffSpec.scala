@@ -29,6 +29,7 @@ class SourceDiffSpec extends FunSuite {
 }
 
 class UncommittedChangesSpec extends FunSuite {
+
   import it.evadid.core.datastructures.language.AppLanguage.Java
   import it.evadid.vm.editing.text.ProgramOwners
   import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased

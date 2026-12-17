@@ -4,8 +4,10 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
-  ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{
+  ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
+  ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState
+}
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.UpdateImportance
@@ -14,6 +16,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** A learner's submitted session file under review, read with [[SessionData.readFile]] against the current definition
   * of its workbook, which the session then holds. `fileName` identifies it among the reviewed files.
@@ -45,15 +48,20 @@ final case class Submission(fileName: String, session: SessionData) {
   */
 final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedInteraction[F]) {
   def interaction = submitted.interaction
+
   def history: Try[InteractionHistory[F]] = submitted.history
+
   private lazy val readable: InteractionHistory[F] = history.getOrElse(InteractionHistory.empty(interaction.interactionFormat))
 
   lazy val answer: InteractionFormat.State[F] = readable.latestAnswer.fold(interaction.defaultValue)(_.value)
+
   def answered: Boolean = readable.interacted
 
   lazy val recordedGrading: GradingSummary = submitted.recordedGrading(readable, answer)
+
   /** Answered and judged correct by every authored grader, as the page reports it. */
   def finished: Boolean = recordedGrading.finished(answered)
+
   lazy val failedChecks: Int = CheckReport(interaction, readable).failedChecks
 
   /** The answer as reviewers read it; where the history could not be read, the latest answer it saved, shown as saved
@@ -61,6 +69,7 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
     */
   lazy val answerText: AnswerText = savedUnreadable.getOrElse(AnswerText.of(answer, submitted.serialized(answer)))
   private lazy val savedUnreadable: Option[AnswerText] = history.failed.toOption.flatMap(_ => submitted.stored.flatMap(AnswerText.saved))
+
   /** Whether reviewers have an answer to read: one given, or one saved in a history that could not be read. */
   def shown: Boolean = answered || savedUnreadable.nonEmpty
 
@@ -72,6 +81,7 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
     */
   def regrade(regrade: ReviewRegrade[?], context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
+
     val graders = regraders(regrade)
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
@@ -136,6 +146,6 @@ object AnswerText {
   }
 
   private def converted(program: ProgrammingState): AnswerText =
-    Try(AnswerText(program.toJavaCode, Some(it.evadid.core.datastructures.language.AppLanguage.Java)))
+    Try(AnswerText(program.toJavaCode, Some(AppLanguage.Java)))
       .getOrElse(AnswerText(program.toString, None))
 }

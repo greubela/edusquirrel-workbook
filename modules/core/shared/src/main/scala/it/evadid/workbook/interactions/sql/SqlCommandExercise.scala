@@ -6,15 +6,15 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import upickle.default.*
 
 /** A database name resolved against the backend's exercise database configuration.
- * Connection credentials deliberately never travel in workbook JSON.
- */
+  * Connection credentials deliberately never travel in workbook JSON.
+  */
 final case class SqlDatabaseConfig(databaseName: String) derives ReadWriter
 
 final case class SqlCommandExercise(
-                                     override val elementId: String,
-                                     databaseConfig: SqlDatabaseConfig,
-                                     initialSql: String = "SELECT * FROM table_name;"
-                                   ) extends WorkbookInteractionElement[TextInteractionFormat.type] {
+    override val elementId: String,
+    databaseConfig: SqlDatabaseConfig,
+    initialSql: String = "SELECT * FROM table_name;"
+) extends WorkbookInteractionElement[TextInteractionFormat.type] {
 
   override val associatedFactory = SqlCommandExercise.factory
   override val defaultValue: String = initialSql
@@ -23,7 +23,7 @@ final case class SqlCommandExercise(
 
 }
 
-object SqlCommandExercise  {
+object SqlCommandExercise {
 
   val factory: WorkbookElementFactory[SqlCommandExercise] = new WorkbookElementFactory[SqlCommandExercise] {
     override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] = Set.empty

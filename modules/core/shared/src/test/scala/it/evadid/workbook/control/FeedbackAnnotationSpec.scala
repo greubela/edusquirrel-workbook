@@ -21,28 +21,36 @@ import munit.FunSuite
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Promise}
+import it.evadid.core.datastructures.language.AppLanguage
 
 class FeedbackAnnotationSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private type F = ProgrammingExerciseFormat.type
 
   private val first = ProgrammingState.fromRaw("print(1)\n", Python)
   private val second = ProgrammingState.fromRaw("print(2)\n", Python)
+
   private def entry(message: String) = ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Output, message)
+
   private def trace(messages: String*) = ProgramTrace.of(messages.map(entry))
 
   /** An annotator whose runs the test drives: it reports parts and completes, fails or observes cancellation. */
   private final class DrivenTrace(throwing: Boolean = false,
       override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
       override val maxConcurrentRuns: Int = Int.MaxValue)
-      extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+    extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
     final class Run(val state: ProgrammingState, val request: AnnotationRequest, val partial: ProgramTrace => Unit) {
       val result = Promise[ProgramTrace]()
       val cancelled = State(false)
     }
+
     val runs = State(Vector.empty[Run])
+
     def last: Run = runs.now().last
+
     val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
+
     def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
         partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
       if throwing then throw IllegalStateException("no worker")
@@ -68,13 +76,18 @@ class FeedbackAnnotationSpec extends FunSuite {
         SyncConnection.offline.copy(execution = TestExecutionContext(), logger = logger)))
       created
     }
+
     def control: FeedbackControl[F] = controller.feedback(interaction)
+
     def history = controller.currentHistory(interaction)
+
     def state(of: ProgrammingState = first) = control.getCurrentStateOfAnnotation(ProgramTraceFormat, of)
+
     /** Each answer is a millisecond after the previous one: Scala.js clocks tick in milliseconds, and answers with
       * equal timestamps leave the latest one undetermined.
       */
     private val clock = State(Instant.now())
+
     def answer(value: ProgrammingState, importance: UpdateImportance = UpdateImportance.MAJOR): Unit = {
       clock.update(_.plusMillis(1))
       controller.setStateFromUserInteraction(interaction, value, importance, clock.now())
@@ -150,11 +163,13 @@ class FeedbackAnnotationSpec extends FunSuite {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
+
     def ran(main: StructurePath, messages: String*) = ProgramTrace.of(messages.map(entry), Some(main))
+
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     value.answer(ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
-      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java))
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", AppLanguage.Java))
     val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     val first = annotator.last
     assertEquals(first.request, AnnotationRequest.OfAnswer)
@@ -183,10 +198,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
+
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val program = ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
-      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java)
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", AppLanguage.Java)
     value.answer(program)
     val plain = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     value.state(program) match {

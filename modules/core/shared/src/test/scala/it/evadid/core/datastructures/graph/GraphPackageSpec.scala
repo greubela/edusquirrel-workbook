@@ -8,6 +8,7 @@ class GraphPackageSpec extends FunSuite {
   private class GraphImpl(ns: List[String] = Nil, es: List[Edge[String, Int]] = Nil)
     extends ImmutableGraphListImpl[String, Int, Edge[String, Int]](ns, es) {
     override def createEdge(start: String, dest: String, info: Int): Edge[String, Int] = Edge(start, dest, info)
+
     override protected def createInstance(nodes: Seq[String], edges: Seq[Edge[String, Int]]): this.type =
       new GraphImpl(nodes.toList, edges.toList).asInstanceOf[this.type]
   }
@@ -55,8 +56,12 @@ class GraphPackageSpec extends FunSuite {
   }
 
   test("PositionableEdge computes the midpoint and endpoint distance") {
-    val a = new Positionable { val pos = Point(0.0, 0.0) }
-    val b = new Positionable { val pos = Point(6.0, 8.0) }
+    val a = new Positionable {
+      val pos = Point(0.0, 0.0)
+    }
+    val b = new Positionable {
+      val pos = Point(6.0, 8.0)
+    }
     val edge = new PositionableEdge(a, b, "label")
     assertEquals(edge.pos, Point(3.0, 4.0))
     assertEqualsDouble(edge.pxDist, 10.0, 1e-10)
@@ -64,7 +69,10 @@ class GraphPackageSpec extends FunSuite {
   }
 
   test("Positionable.nearest sorts by distance, keeps duplicates and limits the count") {
-    def at(x: Double, y: Double) = new Positionable { val pos = Point(x, y) }
+    def at(x: Double, y: Double) = new Positionable {
+      val pos = Point(x, y)
+    }
+
     val elements = List(at(3, 4), at(0, 1), at(0, 1), at(6, 8))
     assertEquals(Positionable.nearest(elements, Point(0.0, 0.0), 10).map(_._2), List(1.0, 1.0, 5.0, 10.0))
     assertEquals(Positionable.nearest(elements, Point(0.0, 0.0), 0), Nil)

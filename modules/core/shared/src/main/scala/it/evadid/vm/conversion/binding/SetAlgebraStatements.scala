@@ -18,8 +18,8 @@ private[binding] object SetAlgebraStatements {
     * `removeAll`) where that is placed.
     */
   def joined(statements: List[BeExpression]): List[BeExpression] = statements match {
-    case (copy @ BeAssignVariable(target, source: BeFunctionCall)) :: (change: BeFunctionCall) :: rest
-        if source.funcDef.intrinsic.contains(BeIntrinsic.SetFrom) && changes(change, target.name.universalInterpretation()) =>
+    case (copy@BeAssignVariable(target, source: BeFunctionCall)) :: (change: BeFunctionCall) :: rest
+      if source.funcDef.intrinsic.contains(BeIntrinsic.SetFrom) && changes(change, target.name.universalInterpretation()) =>
       SetFunctionality.algebra.collectFirst { case (operation, inPlace) if change.funcDef.intrinsic.contains(inPlace) => operation }
         .flatMap(operation => SetFunctionality.bound(operation, source.arguments.head, change.arguments).toOption)
         .filter(joint => source.arguments.head.staticInformationExpression.staticType.isInstanceOf[SetType] && SetFunctionality.placed(target, joint))
@@ -44,7 +44,7 @@ private[binding] object SetAlgebraStatements {
       }
       if operations == assigned then statement
       else BeExpression.rewritten(statement) {
-        case assignment @ BeAssignVariable(target, value) if SetFunctionality.placed(target, value) => assignment
+        case assignment@BeAssignVariable(target, value) if SetFunctionality.placed(target, value) => assignment
         case call: BeFunctionCall if SetFunctionality.isAlgebra(call) =>
           BeExpressionUnsupported(written(call), Some(language), SetFunctionality.unplacedReason)
       }

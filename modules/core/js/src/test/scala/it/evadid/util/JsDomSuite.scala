@@ -31,7 +31,9 @@ private[evadid] object JsDom {
 private[evadid] trait JsDomSuite extends FunSuite {
   private val globals = js.Dynamic.global.globalThis
   private val previous = Var(List.empty[(String, js.Any)])
+
   protected def domGlobals: List[String] = JsDom.browserGlobals
+
   protected def window: js.Dynamic = JsDom.window
 
   override def beforeAll(): Unit = {
@@ -63,11 +65,15 @@ private[evadid] trait JsDomSuite extends FunSuite {
   /** Restores the named globals after a test body (possibly asynchronous), deleting ones that did not exist. */
   protected def restoringGlobals[A](names: String*)(body: => A): A = {
     val previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
+
     def restore(): Unit = previous.foreach { (name, descriptor) =>
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
       else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
     }
-    val result = try body catch { case NonFatal(error) => restore(); throw error }
+
+    val result = try body catch {
+      case NonFatal(error) => restore(); throw error
+    }
     result match {
       // The returned future completes after the restoration, so the next test starts with the previous globals.
       case future: Future[?] => future.andThen(_ => restore()).asInstanceOf[A]

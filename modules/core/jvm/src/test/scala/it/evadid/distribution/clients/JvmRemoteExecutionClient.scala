@@ -8,6 +8,7 @@ import it.evadid.util.logging.Logger
 import java.net.URI
 import java.net.http.*
 import scala.concurrent.Future
+import scala.util.control.NonFatal
 
 case class JvmRemoteExecutionClient(hostname: String, port: Int) extends RemoteExecutionClient {
 
@@ -31,7 +32,7 @@ case class JvmRemoteExecutionClient(hostname: String, port: Int) extends RemoteE
     }
     try {
       JsonText.read[ExecutionClientResponse](response.body())
-    } catch case scala.util.control.NonFatal(e) =>
+    } catch case NonFatal(e) =>
       logger.logException(e)
       throw e
   }

@@ -47,9 +47,9 @@ object BeBlockLibrary {
     List(listPrelude, "for item in items:\n    print(item)", "items.append(5)", "print(len(items))",
       "items.insert(0, 5)", "items.pop(0)", "print(5 in items)", "print(index_of(items, 5))")
       .map(templateFromPython(_, listPrelude)) ++
-    List("print(len(\"Hello\"))", "print(\"Hello\"[0])", "print(\"Hello\".upper())", "print(\"Hello\".lower())",
-      "print(\" Hello \".strip())", "print(\"ll\" in \"Hello\")", "print(len(\"a,b\".split(\",\")))",
-      "print(math.pi)", "print(math.floor(2.5 + 0.5))", "print(random.randint(1, 6))").map(templateFromPython(_)))
+      List("print(len(\"Hello\"))", "print(\"Hello\"[0])", "print(\"Hello\".upper())", "print(\"Hello\".lower())",
+        "print(\" Hello \".strip())", "print(\"ll\" in \"Hello\")", "print(len(\"a,b\".split(\",\")))",
+        "print(math.pi)", "print(math.floor(2.5 + 0.5))", "print(random.randint(1, 6))").map(templateFromPython(_)))
 
   /** The block editor's default library: [[turtle]], then [[values]]. */
   lazy val standard: BeBlockLibrary = BeBlockLibrary(turtle.templates ++ values.templates)

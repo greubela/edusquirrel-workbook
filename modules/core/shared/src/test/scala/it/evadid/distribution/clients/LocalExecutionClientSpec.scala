@@ -1,16 +1,19 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
 import it.evadid.util.logging.{BasicLogger, Logger}
 import scala.concurrent.{Future, Promise}
 import scala.concurrent.ExecutionContext.Implicits.global
 import munit.FunSuite
+import it.evadid.distribution.formats.ExecutionClientResponse
 
 class LocalExecutionClientSpec extends FunSuite {
   private def client(run: Int => Future[Int]): ExecutionClient = new LocalExecutionClient[Int, Int] {
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == "calculate"
-    override protected def rawExecution(logger: Logger, input: Int, progress: it.evadid.distribution.command.ExecutionProgress): Future[Int] = run(input)
+
+    override protected def rawExecution(logger: Logger, input: Int, progress: ExecutionProgress): Future[Int] = run(input)
   }
+
   private val command = ExecutionCommand("calculate", ujson.Num(3))
 
   test("decoding failures return a failed Future without invoking the handler") {
@@ -60,8 +63,9 @@ class LocalExecutionClientSpec extends FunSuite {
   test("a missing response fails the request instead of reading through null") {
     val silent = new ExecutionClient {
       override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+
       override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
-          progress: it.evadid.distribution.command.ExecutionProgress): Future[it.evadid.distribution.formats.ExecutionClientResponse] =
+          progress: ExecutionProgress): Future[ExecutionClientResponse] =
         Future.successful(null)
     }
     silent.handleCommand[Int](BasicLogger(), command).failed.map(error => assert(error.getMessage.contains("calculate"), error.getMessage))

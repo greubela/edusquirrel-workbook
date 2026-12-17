@@ -27,6 +27,8 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
+import scala.util.Try
+import scala.util.control.NonFatal
 
 /** All programming exercises share the same answer-bound editor, feedback and preview cards. */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
@@ -38,7 +40,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       icon = Some(UiIcon.Steps))
 
   private def framePoints(target: TurtleGraphic) =
-    scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
+    Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
 
   private def config(element: ProgrammingExercise): EvaEditorConfig =
     EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
@@ -77,8 +79,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
       new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
       shapeCards(fullInfo, element, answer.signal) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
-        turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))
-      }
+      turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))
+    }
 
   private def task(element: ProgrammingExercise) = element.instructionText.orElse(
     Option.when(element.gradingElements.exists(_.isInstanceOf[RecreateShapeGrader]))(
@@ -103,7 +105,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       case None => Future.successful(element.initProgram)
     }
     val loaded = EventStream.fromFuture(loading.map(value => Right(value): Either[Throwable, ProgrammingState])
-      .recover { case scala.util.control.NonFatal(error) => Left(error) }).map(value => Option(value)).toSignal(None)
+      .recover { case NonFatal(error) => Left(error) }).map(value => Option(value)).toSignal(None)
 
     def program(fullProject: Boolean): Element = div(
       child <-- loaded.map {
@@ -122,6 +124,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
           h3(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"))),
           child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state)).getDomElement()))))
     }
+
     val projectCard = AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
       program(fullProject = false), () => viewer)
     val download = element.providedProject.toSeq.map(path => ElementCard(fullInfo,

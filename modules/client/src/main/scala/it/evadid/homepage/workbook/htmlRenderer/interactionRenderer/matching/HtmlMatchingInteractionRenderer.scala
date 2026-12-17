@@ -18,13 +18,13 @@ import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
 /** Two columns of items; a connection line joins a left item with its chosen right item.
- *
- * Connections are made in either direction: by dragging from an item to an item of the other column, or by
- * clicking (or pressing Enter on) an item and then an item of the other column, which also works with touch and
- * keyboard. Connecting a left item replaces its previous connection. Clicking a line or the
- * remove button of a left item deletes its connection. Lines are drawn in an SVG overlay whose coordinates
- * are measured from the item buttons and re-measured whenever the board or an item changes size.
- */
+  *
+  * Connections are made in either direction: by dragging from an item to an item of the other column, or by
+  * clicking (or pressing Enter on) an item and then an item of the other column, which also works with touch and
+  * keyboard. Connecting a left item replaces its previous connection. Clicking a line or the
+  * remove button of a left item deletes its connection. Lines are drawn in an SVG overlay whose coordinates
+  * are measured from the item buttons and re-measured whenever the board or an item changes size.
+  */
 object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[MatchingInteraction] {
 
   private case class Point(x: Double, y: Double)
@@ -32,6 +32,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
   private enum Side(val css: String) {
     case Left extends Side("left")
     case Right extends Side("right")
+
     def opposite: Side = if this == Left then Right else Left
   }
 

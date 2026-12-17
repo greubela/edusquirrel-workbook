@@ -16,7 +16,7 @@ import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Random, Success}
 
 /** Imports a program into the answer ([[ProgramImport]]): a button beside the project download opening a modal dialog
   * (native `<dialog>`: focus stays inside, Escape and Cancel close it) with two areas, a file (chosen or dropped, read
@@ -62,7 +62,7 @@ object ProjectImportDialog {
     val text = Var("")
     val chosen = Var(Option.empty[ProgrammingLanguage])
     val dragging = Var(false)
-    val titleId = s"project-import-${scala.util.Random.nextInt(Int.MaxValue)}"
+    val titleId = s"project-import-${Random.nextInt(Int.MaxValue)}"
 
     def choose(file: dom.File): Unit = {
       val reading = Source.File(file.name, None)
@@ -167,8 +167,8 @@ object ProjectImportDialog {
       val source = p(strong(texts.readFrom.replace("{name}", name.getOrElse("")).replace("{language}", plan.languages.map(_.name).mkString(", "))
         .stripPrefix(": ").capitalize))
       val reading = if plan.unsupported.isEmpty then Option.when(plan.conversion.failure.isEmpty)(p(texts.readable)).toSeq
-        else Seq(p(texts.unsupported.replace("{count}", plan.unsupported.size.toString)),
-          ul(plan.unsupported.map(part => li(s"${part.span.startLine}: ${part.label}"))))
+      else Seq(p(texts.unsupported.replace("{count}", plan.unsupported.size.toString)),
+        ul(plan.unsupported.map(part => li(s"${part.span.startLine}: ${part.label}"))))
       val libraries = Option.when(plan.notAllowed.nonEmpty)(Seq(p(cls := "project-import__problem", texts.notAllowed),
         ul(plan.notAllowed.toSeq.map(_.structureName.universalInterpretation()).sorted.map(li(_))))).toSeq.flatten
       val replacing = Option.when(plan.answer.nonEmpty)(p(cls := "project-import__warning", UiIcon.Warning.element, " ", texts.replaces)).toSeq

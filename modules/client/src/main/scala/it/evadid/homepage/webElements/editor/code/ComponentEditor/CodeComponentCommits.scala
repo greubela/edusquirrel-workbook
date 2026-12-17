@@ -47,6 +47,7 @@ final class CodeComponentCommits(
     switchesView: Signal[Boolean],
     central: Option[CodeComponentEditor.Central] = None
 ) extends EvaCommitControls {
+
   import CodeComponentCommits.*
 
   private val drafted = state.signal.map(Drafted.of).distinct
@@ -58,7 +59,7 @@ final class CodeComponentCommits(
   private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit = {
     val current = state.now()
     if current.fullProgram == from.fullProgram && current.focus == from.focus && current.uncommittedChanges == from.uncommittedChanges &&
-        answer.now() == from.fullProgram && (commit.program != from.focused || commit.drafts != from.uncommittedChanges) then
+      answer.now() == from.fullProgram && (commit.program != from.focused || commit.drafts != from.uncommittedChanges) then
       update(from, current.committed(commit))
   }
 
@@ -206,6 +207,7 @@ object CodeComponentCommits {
 
   /** The committed program, the focused module and its drafts, which commits are computed from. */
   private final case class Drafted(program: ProgrammingStateTextBased, focus: ModuleId, drafts: ProgramCommits.Drafts)
+
   private object Drafted {
     def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.focus, state.uncommittedChanges)
   }
@@ -219,6 +221,7 @@ object CodeComponentCommits {
       */
     val left: Seq[StructurePath] = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toSeq.sortBy(_.label)
   }
+
   private object ForcedCommit {
     def of(from: CodeComponentEditorState): ForcedCommit = {
       val commit = from.forcedCommit
@@ -229,6 +232,7 @@ object CodeComponentCommits {
   /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only
     * while everything is committed.
     */
+
   /** Each status has an icon, which alone stands for it where the toolbar has no room for its label. */
   enum Status(val label: Key, val icon: UiIcon) {
     /** No draft changes the program: the button is disabled. */
@@ -242,6 +246,7 @@ object CodeComponentCommits {
       */
     case Ready extends Status(Key.Commit, UiIcon.Save)
   }
+
   object Status {
     /** What committing does as `preview` says: nothing without drafts changing the program; switching what the editor
       * shows; else, once the forced commit is analysed for the current drafts, writing them as typed.

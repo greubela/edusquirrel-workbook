@@ -11,6 +11,7 @@ import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Script
 import munit.FunSuite
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 
 /** A project built in the native Snap editor (`say-join-free-scripts.xml`): loops, a coordinate jump, `say`,
   * `say … for … secs` and `join` in a green-flag script, plus free scripts that never run. Through Python or
@@ -25,13 +26,16 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
+
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonState.toString
     case Java => state.toJavaState.toString
     case _ => state.toSnapXml
   }
+
   private def freeScripts(state: ProgrammingState): Seq[String] =
     BeFreeScripts.of(BeProgram(state.toBeExpression.expression)).map(_._2.universalName)
+
   /** What the startup run and a call of each free script, by its name in the state's language, print and draw. */
   private def behaviour(state: ProgrammingState): Seq[(String, List[Any], String)] = {
     val scripts = if state.associatedLanguage == Java then Seq("unusedCode", "unusedCode2") else freeScripts(native)
@@ -48,7 +52,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(drawing.nonEmpty)
     assert(!startup.contains("Hallo!"), "free scripts never run")
     assertEquals(unused.trim, "Hallo!")
-    assertEquals(turned, List(it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.SetHeading(90.0)))
+    assertEquals(turned, List(TurtleCommand.SetHeading(90.0)))
   }
 
   for (language <- Seq(Python, Java)) test(s"Snap -> $language -> Snap -> $language keeps the program") {

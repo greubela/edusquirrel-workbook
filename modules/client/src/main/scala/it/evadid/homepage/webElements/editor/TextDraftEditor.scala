@@ -21,7 +21,9 @@ final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interact
     config: Signal[TextEditorConfig] = Val(TextEditorConfig.defaultConfig))(using text: InteractionFormat.State[F] =:= String) {
   private val interactions = fullInfo.interactions
   private val stored = interactions.answerSignal(interaction)
+
   private def current: String = text(stored.now())
+
   private val answer: Signal[String] = stored.map(text(_))
 
   /** What the field shows, and the answer it was typed on. */

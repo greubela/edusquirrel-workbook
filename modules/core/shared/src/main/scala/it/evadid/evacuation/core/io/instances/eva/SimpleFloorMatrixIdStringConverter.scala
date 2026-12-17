@@ -8,14 +8,14 @@ import it.evadid.evacuation.core.io.traits.encoder.IO
 
 case class SimpleFloorMatrixIdStringConverter(spriteMap: SpriteMap) extends IO[Matrix[FloorSprite], Array[Byte]] {
 
-  override def encode(in: Matrix[FloorSprite]): Array[Byte] =  {
+  override def encode(in: Matrix[FloorSprite]): Array[Byte] = {
     val colBytes: Array[Byte] = ByteFixedLengthIntIO.encode(in.dim.cols)
     val rowBytes: Array[Byte] = ByteFixedLengthIntIO.encode(in.dim.rows)
     val contentBytes: Array[Byte] = IndicesIO.encode(in.elements.map(_.id))
     colBytes ++ rowBytes ++ contentBytes
   }
 
-  override def decode(bytes: Array[Byte]): Matrix[FloorSprite] =  {
+  override def decode(bytes: Array[Byte]): Matrix[FloorSprite] = {
 
     val colBytes = bytes.slice(0, 4)
     val rowBytes = bytes.slice(4, 8)

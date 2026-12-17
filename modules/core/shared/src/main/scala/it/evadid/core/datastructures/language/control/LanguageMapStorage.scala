@@ -9,8 +9,8 @@ import upickle.default.*
 
 case class LanguageMapStorage
 (
-  parsedTriples: ParsedTriples,
-  loadedSources: Set[LanguageMapInputSource]
+    parsedTriples: ParsedTriples,
+    loadedSources: Set[LanguageMapInputSource]
 ) {
 
   lazy val languageMaps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] = parsedTriples.createMapsFromTriples()
@@ -42,6 +42,7 @@ object LanguageMapStorage {
   def languageMapLoading(languageMapId: LanguageMapContentId): LanguageMap[HumanAndProgrammingLanguage] = {
     def text(human: LanguageScope[HumanLanguage], value: String) =
       LanguageMap.Entry[HumanAndProgrammingLanguage](CombinedLanguage(human, LanguageScope.AllLanguages), LanguageMapContent.plain(value))
+
     LanguageMap(Seq(
       text(LanguageScope.Only(English), s"[Language data loading: ${languageMapId.fullId}]"),
       text(LanguageScope.Only(German), s"[Sprachdaten werden geladen: ${languageMapId.fullId}]"),

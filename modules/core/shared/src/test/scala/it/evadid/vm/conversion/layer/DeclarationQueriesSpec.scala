@@ -15,6 +15,7 @@ class DeclarationQueriesSpec extends FunSuite {
       declarations.classes.flatMap(owner => owner.functions.map(function =>
         (owner.name, function.name, function.parameters.filterNot(_.name == "self").flatMap(_.typeText), function.returnType,
           function.modifiers.visibility, function.modifiers.isStatic)))
+
     val java = "class Box { public static int twice(int value) { return value * 2; } }"
     val python = "class Box:\n    @staticmethod\n    def twice(value: int) -> int:\n        return value * 2\n"
     val j = ProgrammingStateConverter.source(java, Java)
@@ -50,22 +51,23 @@ class DeclarationQueriesSpec extends FunSuite {
   }
 
   test("Python queries keep module scope, nested functions and attributes separate") {
-    val source = """limit: int = 2
-      |def helper(value: int = 3, *, flag: bool = True):
-      |    def nested():
-      |        return value
-      |    return nested()
-      |class Box:
-      |    count: int = 0
-      |    def __init__(self):
-      |        self.value = 1
-      |        self.value = 2
-      |    @abstractmethod
-      |    def _draw(self):
-      |        pass
-      |    class Inner:
-      |        pass
-      |""".stripMargin
+    val source =
+      """limit: int = 2
+        |def helper(value: int = 3, *, flag: bool = True):
+        |    def nested():
+        |        return value
+        |    return nested()
+        |class Box:
+        |    count: int = 0
+        |    def __init__(self):
+        |        self.value = 1
+        |        self.value = 2
+        |    @abstractmethod
+        |    def _draw(self):
+        |        pass
+        |    class Inner:
+        |        pass
+        |""".stripMargin
     val declarations = ProgrammingStateConverter.source(source, Python).declarations
     assertEquals(declarations.functions.map(_.name), Vector("helper"))
     assertEquals(declarations.functions.head.nestedFunctions.map(_.name), Vector("nested"))
@@ -99,6 +101,7 @@ class DeclarationQueriesSpec extends FunSuite {
       val root = children.span(tree)
       assert(descendants.forall(node => children.span(node).start >= root.start && children.span(node).end <= root.end))
     }
+
     val j = JavaFrontend.parse(JavaFrontend.single("class Box { int f(int n) { return n + 1; } }")).orThrow.program.classDefinitions.head
     val p = PythonFrontend.parse(PythonFrontend.single("def f(n):\n    return n + 1\n")).orThrow.program.globalCode.head
     verify[JavaAstElement[Phase.Parsed]](j)
@@ -106,13 +109,17 @@ class DeclarationQueriesSpec extends FunSuite {
   }
 
   test("adjusted language trees cannot be passed to Parsed queries or traversal") {
-    assert(typeCheckErrors("""summon[it.evadid.vm.conversion.layer.Children[
+    assert(typeCheckErrors(
+      """summon[it.evadid.vm.conversion.layer.Children[
       it.evadid.vm.conversion.javacode.JavaAstElement[it.evadid.vm.conversion.layer.Phase.Adjusted]]]""").nonEmpty)
-    assert(typeCheckErrors("""summon[it.evadid.vm.conversion.layer.Declarations[
+    assert(typeCheckErrors(
+      """summon[it.evadid.vm.conversion.layer.Declarations[
       it.evadid.vm.conversion.javacode.JavaAstElement[it.evadid.vm.conversion.layer.Phase.Adjusted]]]""").nonEmpty)
-    assert(typeCheckErrors("""summon[it.evadid.vm.conversion.layer.Children[
+    assert(typeCheckErrors(
+      """summon[it.evadid.vm.conversion.layer.Children[
       it.evadid.vm.conversion.pythoncode.PythonAstElement[it.evadid.vm.conversion.layer.Phase.Adjusted]]]""").nonEmpty)
-    assert(typeCheckErrors("""summon[it.evadid.vm.conversion.layer.Declarations[
+    assert(typeCheckErrors(
+      """summon[it.evadid.vm.conversion.layer.Declarations[
       it.evadid.vm.conversion.pythoncode.PythonAstElement[it.evadid.vm.conversion.layer.Phase.Adjusted]]]""").nonEmpty)
   }
 }

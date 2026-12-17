@@ -18,32 +18,38 @@ import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 
 /**
- * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
- * [[SnapWriter.document]]). Live Snap edits persist `getProjectXML()` instead of going
- * through this path.
- *
- * Each function becomes a custom block ([[SnapRendering.planFor]]); calls take their `s` from the definition that is
- * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
- */
+  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
+  * [[SnapWriter.document]]). Live Snap edits persist `getProjectXML()` instead of going
+  * through this path.
+  *
+  * Each function becomes a custom block ([[SnapRendering.planFor]]); calls take their `s` from the definition that is
+  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
+  */
 object BeToSnap {
+
   import SnapRendering.*
   import SnapReporters.*
 
   /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]).
+    *
     * @throws ProgrammingConversionException for programs without a Snap form
     */
-  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
-      : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
+  def document(program: ProgrammingStateBeExpression,
+      humanLanguage: AppLanguage.HumanLanguage = AppLanguage.English)
+  : (SnapScalaModel.Document, SnapStateMetaInformation) = {
     SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
     (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
@@ -54,20 +60,22 @@ object BeToSnap {
 
   /** The project of the mini program, which draws with the turtle library its header names, and of the empty program. */
   lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram,
-    dependencies = Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))))
+    dependencies = Set(KnownDependencies.turtle))))
 
   lazy val empty: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeStartProgram(None))))
 
   private def lowered(program: BeExpression): BeExpression = program match {
-    case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+    case start: BeStartProgram => EntryFunction.lowered(start)
     case other => other
   }
+
   /** The program's own variables, before the entry function's become project variables too. */
   private def ownVariables(program: BeExpression): Set[String] = (program match {
-    case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
+    case start: BeStartProgram => SnapControlFlow.declaredVariables(EntryFunction.split(start)._1,
       includeFunctions = false)
     case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
   }).map(_._1).toSet
+
   /** A custom block's own variables: script variables and counters, not its inputs or the project's variables. */
   private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String]): Seq[String] = {
     val bound = sceneVariables ++ definition.inputs.map(SnapControlFlow.variableName)
@@ -78,10 +86,11 @@ object BeToSnap {
     * has no types: each project variable's place (the program's, a local of `main`, a static member `Main.count`) and
     * type, and each custom block's parameter, result and own variable types, by Snap name.
     */
-  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
-      : it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation = {
+  def metaInformation(program: BeExpression, dependencies: Set[BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
+  : SnapStateMetaInformation = {
     import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
     def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
+
     val expression = lowered(SnapStaticMembers.flattened(program))
     val own = ownVariables(SnapStaticMembers.flattened(program))
     val types = SnapMetaHeader.programVariables(expression).toMap
@@ -106,8 +115,8 @@ object BeToSnap {
           .map((name, t) => spelling.variable(name) -> t).toMap)
     }.toMap
     // Snap shows no visibility: what is not the default (package-private classes, public members) is kept.
-    val visibilities = it.evadid.vm.code.defining.BeVisibility.ofMembers(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Public) ++
-      it.evadid.vm.code.defining.BeVisibility.ofClasses(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Package)
+    val visibilities = BeVisibility.ofMembers(program).filter(_._2 != BeVisibility.Public) ++
+      BeVisibility.ofClasses(program).filter(_._2 != BeVisibility.Package)
     SnapStateMetaInformation(dependencies, variables, functions, visibilities)
   }
 
@@ -123,8 +132,8 @@ object BeToSnap {
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapRendering.DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal,
-      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English
+      dependencies: Set[BeDependency] = Set.empty,
+      humanLanguage: AppLanguage.HumanLanguage = AppLanguage.English
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val (entryComments, withoutEntryComments) = this.entryComments(program)
@@ -135,12 +144,14 @@ object BeToSnap {
     val functionDefs = collectFunctionDefs(expression)
     val plans = planFor(functionDefs, newBlockCategory, spelling)
     val declaredInPlace = SnapExpressionSupport.declaredInPlace(program)
+
     given RenderContext = RenderContext(plans, spelling = spelling, humanLanguage = humanLanguage, declaredInPlace = declaredInPlace)
+
     val scripts = scriptsFromExpression(expression, canvasLayout, entryComments.map(commentText)).map(renderScript)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     // The entry function's locals declared without a value are its script variables, not project variables.
     val entryScriptVariables = (program match {
-      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start).toSeq.flatMap { entry =>
+      case start: BeStartProgram => EntryFunction.of(start).toSeq.flatMap { entry =>
         val inEntry = entry.subtree
         declaredInPlace.filter(variable => inEntry.exists(_ eq variable))
       }
@@ -151,22 +162,24 @@ object BeToSnap {
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables, definitionComments(expression)) ++
       SnapIntrinsicBlocks.definitions(expression)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: libraries, places and types.
-    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, dependencies, spelling)))*)
+    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, dependencies, spelling))) *)
+
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
+
     val sprite = element("sprite", "name" -> "Sprite", "idx" -> "1", "x" -> "0", "y" -> "0", "heading" -> "90", "scale" -> "0.1",
       "volume" -> "100", "pan" -> "0", "rotation" -> "1", "draggable" -> "true", "hidden" -> "true", "costume" -> "0",
       "color" -> "0,0,0,1", "pen" -> "tip", "id" -> "13")(element("costumes")(list("14")), element("sounds")(list("15")),
-      element("blocks")(), element("variables")(), element("scripts")(scripts*))
+      element("blocks")(), element("variables")(), element("scripts")(scripts *))
     val stage = element("stage", "name" -> "Stage", "width" -> "480", "height" -> "360", "costume" -> "0", "color" -> "255,255,255,1",
       "tempo" -> "60", "threadsafe" -> "false", "penlog" -> "false", "volume" -> "100", "pan" -> "0", "lines" -> "round",
       "ternary" -> "false", "hyperops" -> "true", "codify" -> "false", "inheritance" -> "true", "sublistIDs" -> "false", "id" -> "6")(
       element("costumes")(list("7")), element("sounds")(list("8")), element("variables")(), element("blocks")(), element("scripts")(),
       element("sprites", "select" -> "1")(sprite))
     val scene = element("scene", "name" -> projectName)((Vector(element("notes")()) ++ renderPalette(plans) ++ Vector(
-      element("hidden")(), element("headers")(headers), element("code")(), element("blocks")(blockDefinitions*), element("primitives")(),
-      stage, element("variables")(globalVariables*)))*)
+      element("hidden")(), element("headers")(headers), element("code")(), element("blocks")(blockDefinitions *), element("primitives")(),
+      stage, element("variables")(globalVariables *))) *)
     element("project", "name" -> projectName, "app" -> "TurtleStitch 2.11, http://www.turtlestitch.org", "version" -> "2")(
-      element("notes")(), element("scenes", "select" -> "1")(scene), element("creator")(text("anonymous")*), element("origCreator")(),
+      element("notes")(), element("scenes", "select" -> "1")(scene), element("creator")(text("anonymous") *), element("origCreator")(),
       element("origName")())
   }
 
@@ -196,7 +209,7 @@ object BeToSnap {
     * function, and `program` without them (lowering it removes the function they precede).
     */
   private def entryComments(program: BeExpression): (Vector[BeSingleLineComment], BeExpression) = program match {
-    case start: BeStartProgram => (it.evadid.vm.conversion.printing.EntryFunction.of(start), start.startSequence) match {
+    case start: BeStartProgram => (EntryFunction.of(start), start.startSequence) match {
       case (Some(main), Some(sequence)) =>
         val (before, rest) = sequence.body.splitAt(sequence.body.indexWhere(_ eq main))
         val comments = before.reverse.takeWhile(_.isInstanceOf[BeSingleLineComment]).reverse.collect { case comment: BeSingleLineComment => comment }
@@ -207,7 +220,7 @@ object BeToSnap {
   }
 
   private def scriptsFromExpression(expression: BeExpression, layout: SnapCanvasLayout, entryComments: Vector[String])
-      (using context: RenderContext): List[ScriptOut] = {
+    (using context: RenderContext): List[ScriptOut] = {
     val body = expression match {
       case BeStartProgram(Some(sequence)) => sequence.body
       case BeStartProgram(None) => Nil
@@ -229,10 +242,10 @@ object BeToSnap {
   }
 
   /**
-   * The green-flag script plus one script per `unusedCode` function. A saved layout places them when its
-   * green-flag call count and its detached scripts' call counts match; otherwise the detached scripts are
-   * stacked below the main one.
-   */
+    * The green-flag script plus one script per `unusedCode` function. A saved layout places them when its
+    * green-flag call count and its detached scripts' call counts match; otherwise the detached scripts are
+    * stacked below the main one.
+    */
   private def scriptsWithDetached(
       start: Commented,
       statements: List[Commented],
@@ -240,7 +253,7 @@ object BeToSnap {
       knownLayout: List[SnapCanvasScript]
   ): List[ScriptOut] =
     if knownLayout.filter(_.hasReceiveGo).map(_.callCount).sum == statements.size &&
-        knownLayout.filterNot(_.hasReceiveGo).map(_.callCount) == detached.map(_.size) && knownLayout.nonEmpty then {
+      knownLayout.filterNot(_.hasReceiveGo).map(_.callCount) == detached.map(_.size) && knownLayout.nonEmpty then {
       val (scripts, _, _) = knownLayout.foldLeft((List.empty[ScriptOut], statements, detached)) {
         case ((scripts, startup, loose), script) =>
           if script.hasReceiveGo then
@@ -297,12 +310,12 @@ object BeToSnap {
   }
 
   /**
-   * Every `def` in the program, nested ones hoisted, in source order.
-   *
-   * Snap has no nested definitions, so a `def` inside a loop or another `def` still
-   * has to become a top-level `<block-definition>`; otherwise its calls would load
-   * as `Undefined!`.
-   */
+    * Every `def` in the program, nested ones hoisted, in source order.
+    *
+    * Snap has no nested definitions, so a `def` inside a loop or another `def` still
+    * has to become a top-level `<block-definition>`; otherwise its calls would load
+    * as `Undefined!`.
+    */
   def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] =
     SnapControlFlow.definedFunctions(expression).filterNot(BeProgram.isUnusedCode)
 
@@ -311,7 +324,7 @@ object BeToSnap {
     */
   private def renderPalette(plans: CustomBlockPlans): Nodes = {
     val names = plans.categories.map(_.xml).distinct.filterNot(SnapCustomBlockRules.BuiltInCategories.contains)
-    Option.when(names.nonEmpty)(element("palette")(names.map(name => emptyElement("category", "name" -> name, "color" -> DefaultPaletteColor))*))
+    Option.when(names.nonEmpty)(element("palette")(names.map(name => emptyElement("category", "name" -> name, "color" -> DefaultPaletteColor)) *))
       .toVector
   }
 
@@ -341,7 +354,7 @@ object BeToSnap {
       .toVector
 
   private def renderScript(script: ScriptOut)(using RenderContext): SnapElement =
-    element("script", "x" -> script.x.toString, "y" -> script.y.toString)(script.statements.toVector.flatMap(renderCommented)*)
+    element("script", "x" -> script.x.toString, "y" -> script.y.toString)(script.statements.toVector.flatMap(renderCommented) *)
 
   /** `line`'s blocks, the first showing the comments before it. */
   private def renderCommented(line: Commented)(using RenderContext): Nodes = (renderStatement(line.statement), line.comments) match {
@@ -394,10 +407,10 @@ object BeToSnap {
       .map { (name, initial) =>
         val value = initial match
           // Snap keeps a truth value as one, not as the text True or False.
-          case Some(value @ ("True" | "False")) => element("bool")(text(value.toLowerCase)*)
+          case Some(value@("True" | "False")) => element("bool")(text(value.toLowerCase) *)
           case Some(value) => SnapInputCodec.literal(SnapInputKind.String, value)
           case None => types.get(name) match
-            case Some(BeDataType.Boolean) => element("bool")(text("false")*)
+            case Some(BeDataType.Boolean) => element("bool")(text("false") *)
             case Some(BeDataType.String) => literal("")
             case _ => literal("0")
         element("variable", "name" -> spelling.variable(name))(value)
@@ -413,10 +426,12 @@ object BeToSnap {
   private def renderDoFor(forExpr: BeFor)(using RenderContext): Nodes = {
     val loop = block("doFor")(literal(variableName(forExpr.variable)), renderArgument(forExpr.start), renderArgument(forExpr.end),
       script(renderScriptBody(forExpr.body)))
+
     def number(value: BeExpression) = value match {
       case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.toDoubleOption
       case _ => None
     }
+
     val comparison = forExpr.direction match {
       case BeFor.Direction.Up => Some("<=")
       case BeFor.Direction.Down => Some(">=")

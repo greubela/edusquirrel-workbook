@@ -2,10 +2,13 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement}
+import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.conversion.layer.Phase
+import it.evadid.vm.types.BeDataType
 
 /** Snap's lowering to the neutral layer: a project (with its meta information) becomes a [[NeutralProgram]] and the
   * canvas layout of its scripts. Custom blocks become functions ([[SnapDefinitionLowering]]), blocks statements and
@@ -20,8 +23,9 @@ private[vm] object SnapToNeutral {
   /** Passes that type the variables whose values became typed. */
   private val TypingPasses = 4
 
-  def apply(input: SnapProgram[it.evadid.vm.conversion.layer.Phase.Adjusted]): Lowered = {
+  def apply(input: SnapProgram[Phase.Adjusted]): Lowered = {
     val project = input.project
+
     // The variables' types are the meta information's, with those the program's values give added pass by pass.
     def typed(meta: SnapStateMetaInformation, passes: Int): (SnapStateMetaInformation, Lowered) = {
       val (lowered, types) = once(project, meta)
@@ -31,17 +35,20 @@ private[vm] object SnapToNeutral {
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType,
           meta.variables.get(name).fold(VariablePosition.Program)(_.position)))), passes - 1)
     }
+
     val (typedMeta, lowered) = typed(input.meta, TypingPasses)
     val types = SnapMetaHeader.typedVariables(typedMeta)
     // Snap shows no visibility; the project's meta information keeps it.
-    lowered.copy(program = it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(
-      SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))(
-      it.evadid.vm.code.defining.BeVisibility.lookup(input.meta.visibilities)))
+    lowered.copy(program = NeutralTree.withVisibility(
+      SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, BeDataType.AnyType)))(
+      BeVisibility.lookup(input.meta.visibilities)))
   }
 
   private def once(project: Project, meta: SnapStateMetaInformation): (Lowered, SnapValueTypes) = {
     val definitions = project.customDefinitions.toList
+
     def functionTypes(definition: CustomBlockDefinition) = SnapMetaHeader.blockTypes(meta, definition)
+
     val signatures = definitions.map(definition => SnapDefinitionLowering.signature(definition, functionTypes(definition))).toMap
     val results = definitions.flatMap(definition => SnapDefinitionLowering.callResult(definition, functionTypes(definition))
       .map((SnapDefinitionLowering.name(definition), SnapDefinitionLowering.arity(definition)) -> _)).toMap

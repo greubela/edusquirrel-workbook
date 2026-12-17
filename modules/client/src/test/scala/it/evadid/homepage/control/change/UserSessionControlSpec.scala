@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.language.LanguageSelection
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageSelection}
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -22,22 +22,37 @@ import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 import upickle.default.write
-import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future}
+import java.time.{Duration, Instant}
+import scala.concurrent.{ExecutionContext, Future, Promise}
+import com.raquo.airstream.ownership.ManualOwner
+import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
 /** Sign-in, registration and session changes against an in-memory backend. */
 class UserSessionControlSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "localStorage"
+
   private val backend = FakeBackend()
-  override def beforeEach(context: BeforeEach): Unit = { dom.window.localStorage.clear(); backend.install() }
+
+  override def beforeEach(context: BeforeEach): Unit = {
+    dom.window.localStorage.clear();
+    backend.install()
+  }
+
   override def afterEach(context: AfterEach): Unit = backend.uninstall()
 
   private def page(loggers: RecordingLoggers = RecordingLoggers()) =
     FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+
   private val localConfig = UserConfig(Nil, isOnlineAccount = false)
   private val student = AllUserInfo.createNewUser("Ada Student", "ada@school.example", UserConfig(Nil, isOnlineAccount = true))
-  private def signed(user: User) = SignedToken(UserTokenInfo(user, Instant.now(), Instant.now().plus(java.time.Duration.ofDays(1))), "signature")
+
+  private def signed(user: User) = SignedToken(UserTokenInfo(user, Instant.now(), Instant.now().plus(Duration.ofDays(1))), "signature")
+
   private def failure[T](future: Future[T]): Future[String] = future.failed.map {
     case AuthenticationFailure(key) => key
     case other => s"unexpected: $other"
@@ -191,17 +206,19 @@ class UserSessionControlSpec extends EditorDomSuite {
   }
 
   test("changing users replaces the bindings; repeating a change or signing out keeps state consistent") {
-    val element = it.evadid.workbook.interactions.basic.TextInteraction("answer")
-    val section = it.evadid.workbook.elements.structure.WorkbookSection("section",
-      it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(element))
-    val workbook = it.evadid.workbook.elements.structure.Workbook("workbook", it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata(
+    val element = TextInteraction("answer")
+    val section = WorkbookSection("section",
+      WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(element))
+    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
-    val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), Some(it.evadid.workbook.session.AllWorkbookInfo(workbook,
-      it.evadid.workbook.session.WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+    val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
+      WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
     val control = info.userSessionControl
     val first = AllUserInfo.createNewUser("First", "first@school.example", localConfig)
     val second = AllUserInfo.createNewUser("Second", "second@school.example", localConfig)
+
     def session = info.interactions.info.session
+
     val initial = session
     for {
       _ <- control.changeUser(Some(first))
@@ -230,7 +247,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     assertEquals(info.homepageInfoNow().languageSelection.human, AppLanguage.English)
     info.workbookNavigationControl.updateWorkbookConfig(identity)
     assertEquals(info.homepageInfoNow().workbookInfo, None, "no workbook, nothing to configure")
-    val llm = it.evadid.llm.LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))
+    val llm = LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))
     for {
       _ <- control.changeUser(Some(user))
       _ <- control.updateCredentials(UserCredentials(llmApiConfig = Some(llm)))
@@ -245,15 +262,20 @@ class UserSessionControlSpec extends EditorDomSuite {
    * of the page goes on as if it had not been there. */
 
   private val cacheDb = LocalIndexedDbStorageSyncHandler.instanceForCaching
+
   private def cached(key: String, value: js.Any): js.Any = js.Dynamic.literal(id = key, value = value)
+
   private def cachedValue(db: InMemoryIndexedDb, key: String): js.Any =
     db.records(cacheDb.dbName, cacheDb.storeName).get(key).fold(js.undefined)(_.asInstanceOf[js.Dynamic].value)
 
   test("a malformed cached login is discarded with a warning; the saved profile signs in and the other cached data stays") {
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", localConfig)
     val valid = ujson.read(write(local)).obj
+
     def without(field: String) = ujson.write(ujson.Obj.from(valid.filterNot(_._1 == field)))
+
     def withNull(field: String) = ujson.write(ujson.Obj.from(valid.map((key, value) => key -> (if key == field then ujson.Null else value))))
+
     val malformed: Seq[(String, js.Any)] = Seq("{not json", "[]", "null", without("user"), withNull("user"), withNull("config"))
       .map(text => text -> cached("edusquirrel-session", text)) ++ Seq(
       "a record without a value" -> js.Dynamic.literal(id = "edusquirrel-session"),
@@ -273,25 +295,28 @@ class UserSessionControlSpec extends EditorDomSuite {
         assert(cachedValue(db, "edusquirrel-session").asInstanceOf[String].contains("local@school.example"), s"$clue: the login is cached anew")
         assert(dom.window.localStorage.getItem("edusquirrel-alluserinfo").contains("local@school.example"), s"$clue: the saved profile is kept")
       }
-    }) }
+    })
+    }
   }
 
   test("a saved profile whose parts are null is discarded with a warning before it reaches the page") {
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", localConfig)
     val saved = ujson.read(write(SavedUserPreferences(local.user, local.config))).obj
-    Seq("user", "config").foldLeft(Future.unit) { (before, field) => before.flatMap { _ =>
-      dom.window.localStorage.setItem("edusquirrel-alluserinfo", ujson.write(ujson.Obj.from(saved.map((key, value) => key -> (if key == field then ujson.Null else value)))))
-      dom.window.localStorage.setItem("unrelated", "kept")
-      val loggers = RecordingLoggers()
-      val control = page(loggers).userSessionControl
-      control.tryAutoLogin().failed.map { error =>
-        assertEquals(error.getMessage, "No cached login available", field)
-        assertEquals(control.fullInfo.current.userInfo, None, field)
-        assertEquals(control.loginIdentity.now(), None, field)
-        assert(recovered(loggers.content, "Discarded an invalid saved login"), s"$field: ${loggers.content.getOut()}")
-        assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
+    Seq("user", "config").foldLeft(Future.unit) { (before, field) =>
+      before.flatMap { _ =>
+        dom.window.localStorage.setItem("edusquirrel-alluserinfo", ujson.write(ujson.Obj.from(saved.map((key, value) => key -> (if key == field then ujson.Null else value)))))
+        dom.window.localStorage.setItem("unrelated", "kept")
+        val loggers = RecordingLoggers()
+        val control = page(loggers).userSessionControl
+        control.tryAutoLogin().failed.map { error =>
+          assertEquals(error.getMessage, "No cached login available", field)
+          assertEquals(control.fullInfo.current.userInfo, None, field)
+          assertEquals(control.loginIdentity.now(), None, field)
+          assert(recovered(loggers.content, "Discarded an invalid saved login"), s"$field: ${loggers.content.getOut()}")
+          assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
+        }
       }
-    } }
+    }
   }
 
   test("malformed answer records in IndexedDB are ignored with a warning; installing the user restores the readable ones") {
@@ -304,9 +329,9 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val names = Seq("restored", "noValue", "number", "brokenJson", "otherFormat", "otherSchema")
     val interactions = names.map(TextInteraction(_))
-    val section = it.evadid.workbook.elements.structure.WorkbookSection("section",
-      it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions)
-    val workbook = it.evadid.workbook.elements.structure.Workbook("workbook", it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata(
+    val section = WorkbookSection("section",
+      WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions)
+    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", UserConfig.defaults(isLocalAccount = true))
     val at = Instant.parse("2026-03-01T09:00:00Z")
@@ -320,13 +345,15 @@ class UserSessionControlSpec extends EditorDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
       val loggers = RecordingLoggers()
-      val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(it.evadid.workbook.session.AllWorkbookInfo(workbook,
-        it.evadid.workbook.session.WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+      val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
       val context = UsageContext("edusquirrel", workbook.workbookId, local.user.personId)
+
       def put(name: String, record: String => js.Any): Unit = {
         val key = SyncContext.serializer.serialize(context.toSyncContext(interactions.find(_.elementId == name).get.keyForSerialization))
         db.put("EvaDidInteractionDB", "variableHistoryStore", key, record(key))
       }
+
       put("restored", key => js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, saved).serialized))
       put("noValue", key => js.Dynamic.literal(id = key))
       put("number", key => js.Dynamic.literal(id = key, value = 7))
@@ -334,7 +361,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       put("otherFormat", key => js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(programming, program).serialized))
       put("otherSchema", key => js.Dynamic.literal(id = key, value = """{"format": "TextInteractionFormat", "historyJson": {"events": 3}}"""))
       // Views read every interaction's grading, as the workbook's jump rail does.
-      val owner = new com.raquo.airstream.ownership.ManualOwner
+      val owner = new ManualOwner
       info.reporters.all.now().values.foreach(_.grading.report.foreach(_ => ())(using owner))
       for {
         _ <- info.userSessionControl.changeUser(Some(local))
@@ -386,12 +413,12 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val options = Seq("First", "Second").map(text =>
-      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](it.evadid.core.datastructures.language.LanguageMapContent.plain(text))), None))
+      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](LanguageMapContent.plain(text))), None))
     // An automatic ID that another workbook's text exercise had too.
     val choice = WorkbookContentChoiceInteraction("auto-id-5", ChoiceConfig(LanguageMapContentId("spec/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
-    val section = it.evadid.workbook.elements.structure.WorkbookSection("section",
-      it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(choice))
-    val workbook = it.evadid.workbook.elements.structure.Workbook("workbook", it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata(
+    val section = WorkbookSection("section",
+      WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(choice))
+    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(
       Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val local = AllUserInfo.createNewUser("Local Learner", "local@school.example", UserConfig.defaults(isLocalAccount = true))
     val text = InteractionHistory(TextInteractionFormat, InteractionEvents(Set(
@@ -401,20 +428,24 @@ class UserSessionControlSpec extends EditorDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collect)
     InMemoryIndexedDb.installedDuring { db =>
       val loggers = RecordingLoggers()
-      val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(it.evadid.workbook.session.AllWorkbookInfo(workbook,
-        it.evadid.workbook.session.WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
+      val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(AllWorkbookInfo(workbook,
+        WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
       val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId, local.user.personId).toSyncContext(choice.keyForSerialization))
       db.put("EvaDidInteractionDB", "variableHistoryStore", key,
         js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, text).serialized))
       val close = mount(WorkbookContentChoiceInteractionRenderer.renderAppElement(info, choice).getDomElement())
-      val owner = new com.raquo.airstream.ownership.ManualOwner
+      val owner = new ManualOwner
       info.reporters.all.now().values.foreach(_.grading.report.foreach(_ => ())(using owner))
       for {
         _ <- info.userSessionControl.changeUser(Some(local))
         // The sign-in reads the answers once; the test waits for that read instead of starting another.
         _ <- eventually(recovered(loggers.sync, "Discarded the unreadable history of auto-id-5_history"), loggers.sync.getOut())
-        _ <- { val settled = scala.concurrent.Promise[Unit](); js.timers.setTimeout(200)(settled.success(())); settled.future }
+        _ <- {
+          val settled = Promise[Unit]();
+          js.timers.setTimeout(200)(settled.success(()));
+          settled.future
+        }
       } yield {
         owner.killSubscriptions()
         close()

@@ -1,12 +1,13 @@
 package it.evadid.workbook.abstractions
 
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 enum WorkbookStructuringType derives ReadWriter {
-  @upickle.implicits.key("EXERCISE_CONTAINER")
+  @key("EXERCISE_CONTAINER")
   case EXERCISE_CONTAINER
-  @upickle.implicits.key("SECTION")
+  @key("SECTION")
   case SECTION
-  @upickle.implicits.key("WORKBOOK")
+  @key("WORKBOOK")
   case WORKBOOK
 }

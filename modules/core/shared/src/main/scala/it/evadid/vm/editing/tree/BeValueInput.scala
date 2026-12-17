@@ -1,5 +1,6 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -7,10 +8,12 @@ import it.evadid.vm.code.controlStructures.BeRepeatNr
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.BeProgramInterpreter
 import it.evadid.vm.types.BeChildRole.{ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeDataType.{BeDataTypeAtomic, BeUnionAllowedTypes}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
+import scala.util.Try
 
 /** Values typed by a learner for a parameter, a repeat count or an assigned value.
   *
@@ -40,7 +43,7 @@ object BeValueInput {
   def textAt(program: BeProgram, path: BeNodePath): Option[String] =
     BeProgramEditing.find(program, path).map {
       case BeUseValue(BeDataValueLiteral(text), _) => text
-      case other => it.evadid.vm.conversion.ProgrammingStateConverter.fragment(other, it.evadid.core.datastructures.language.AppLanguage.Python, English)
+      case other => ProgrammingStateConverter.fragment(other, AppLanguage.Python, English)
     }
 
   /** The parameter's type, a whole-number repeat count, the assigned variable's or the value's own type. */
@@ -72,7 +75,7 @@ object BeValueInput {
       case BeDataType.Numeric | BeDataType.Int | BeDataType.Boolean | BeDataType.Date => literalValue(expected, text)
       case _ => None
     }
-    lazy val parsed = scala.util.Try(BeBlockLibrary.statementFromPython(text)).toOption
+    lazy val parsed = Try(BeBlockLibrary.statementFromPython(text)).toOption
       .filterNot(_.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]))
       .filter(_.subtree.forall(knownVariable(program)))
       .map(statement => BeProgramInterpreter.foldConstants(bound(statement, definitions(program))))

@@ -17,6 +17,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.core.util.CodeStringBuilderMutable
 
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,
@@ -72,10 +73,13 @@ private[vm] object BeToJava {
   val mapImports: String = "import java.util.LinkedHashMap;\nimport java.util.Map;"
 
   /** The program's layout and statements; values are [[JavaValues]]'. */
+
   /** With `loose`, the program's module is written as loose code (see [[program]]). */
   private final class Writer(root: BeExpression, humanLanguage: HumanLanguage, loose: Boolean) {
     private val names = JavaNames(humanLanguage)
+
     import names.*
+
     private val nodes = root.subtree
     /** Counters of counting loops, which Java declares as `int`. */
     private val loopCounters: Set[BeDefineVariable] = nodes.collect { case loop: BeFor => loop.variable }.toSet
@@ -91,24 +95,25 @@ private[vm] object BeToJava {
     }.toSet
 
     if statements.exists {
-        case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
-        case _ => false
-      } && nodes.exists {
-        case call: BeFunctionCall => TurtleFunctionality.isTurtleMethod(call.funcDef)
-        case _ => false
-      } then throw ProgrammingConversionException.unsupported(
+      case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
+      case _ => false
+    } && nodes.exists {
+      case call: BeFunctionCall => TurtleFunctionality.isTurtleMethod(call.funcDef)
+      case _ => false
+    } then throw ProgrammingConversionException.unsupported(
       "A user class named Turtle conflicts with the Java turtle library. Rename the class before conversion.")
 
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
     private val values = JavaValues(names, humanLanguage, if loose then Set.empty else moduleFunctions, loopCounters, node)
+
     import values.{assignedNumber, isJavaInt, operand, truthValue, value}
 
     // Programs
 
     /** Object classes, then `public class Main` (global code is public) with static fields and methods and the `main` entry point. */
     def classes(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = EntryFunction.entryClass(whole) match {
-      case entry @ Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
+      case entry@Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
       case None => moduleClass(whole, unusedCodeApart)
     }
 
@@ -121,6 +126,7 @@ private[vm] object BeToJava {
         case variable: BeDefineVariable => dataType(variable.variableType)
         case _ => false
       }
+
       val lists = uses(definition => ListFunctionality.isListOperation(definition) ||
         definition.intrinsic.exists(Set(BeIntrinsic.DictKeys, BeIntrinsic.DictValues)), _.isInstanceOf[BeDataType.ListType])
       val lines = Option.when(lists)(listImports).toSeq ++
@@ -149,7 +155,7 @@ private[vm] object BeToJava {
         case ((done, comments), ((text, _), item)) => (done :+ part(Some(item), (comments :+ text).mkString("\n")), Vector.empty)
       }
       (if trailing.isEmpty || grouped.isEmpty then grouped
-        else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n")), items.flatMap(_._1._2.reported).toVector)
+      else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n")), items.flatMap(_._1._2.reported).toVector)
     }
 
     private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
@@ -180,6 +186,7 @@ private[vm] object BeToJava {
         final case class Parts(classes: Vector[WrittenPart] = Vector.empty, members: Vector[(Boolean, String)] = Vector.empty,
             unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty, reported: Vector[PipelineDiagnostic] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
+
           /** `item` written in `itemScope`, its reports added. */
           def written(item: BeExpression, itemScope: JavaScope): (String, Parts) = {
             val (text, after) = node(item, itemScope)
@@ -189,7 +196,7 @@ private[vm] object BeToJava {
         // Comments stay with the item that follows them.
         val parts = layout.module.foldLeft(Parts()) {
           case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ node(comment, scope)._1)
-          case (parts, source @ BeExpressionUnsupported.OfClass(_)) =>
+          case (parts, source@BeExpressionUnsupported.OfClass(_)) =>
             parts.copy(classes = parts.classes :+ part(Some(source), parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
           case (parts, definition: BeDefineClass) =>
             val (text, next) = parts.written(definition, scope.copy(insideMain = false))
@@ -221,7 +228,7 @@ private[vm] object BeToJava {
           WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(name), name, if loose then methods else s"class $name {\n${indent(methods)}\n}")
         }
         val global = if loose then (members ++ Option.when(body.nonEmpty)(body)).mkString("\n\n")
-          else s"public class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
+        else s"public class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
         ((parts.classes :+ part(None, global)) ++ unusedCode, parts.reported ++ afterMain.reported)
       }
     }
@@ -284,6 +291,7 @@ private[vm] object BeToJava {
           case _ => false
         } && sequence.body.drop(index + 1).exists(WritingPattern.mentions(_, name, javaName))
       }
+
       val body = sequence.body.zipWithIndex.flatMap {
         case (loop: BeFor, index) if usedAfter(loop.variable, index) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
         case (loop: BeForEach, index) if usedAfter(loop.variable, index) =>
@@ -307,15 +315,16 @@ private[vm] object BeToJava {
       */
     private def indentBody(text: String): String = {
       val lines = text.split("\n").toIndexedSeq
-      val continued = it.evadid.core.util.CodeStringBuilderMutable.continuesLiteral(lines)
+      val continued = CodeStringBuilderMutable.continuesLiteral(lines)
       if text.isEmpty then ""
       else lines.indices.map(index => "\n" + (if continued(index) || lines(index).isEmpty then lines(index)
-        else " " * LayoutStyle.java.indent + lines(index))).mkString
+      else " " * LayoutStyle.java.indent + lines(index))).mkString
     }
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: JavaScope): (String, JavaScope) = {
       val (thenText, afterThen) = node(thenBody, scope)
       val header = s"if (${conditionText(condition, scope)}) {${indentBody(thenText)}"
+
       // An else branch holding only another if is written as an else-if chain.
       def branches(otherwise: BeSequence, current: JavaScope): (String, JavaScope) = otherwise.body match {
         case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
@@ -327,6 +336,7 @@ private[vm] object BeToJava {
           val (text, after) = node(otherwise, current)
           s"\n} else {${indentBody(text)}\n}" -> after
       }
+
       val (rest, after) = branches(elseBody, afterThen)
       (header + rest) -> after
     }
@@ -360,11 +370,13 @@ private[vm] object BeToJava {
       val end = value(loop.end, scope).replaceAll("\n", "").trim
       val down = JavaCountingLoops.down(loop)
       val step = if down then -1 else 1
+
       def range(counterType: String, counter: String, body: BeSequence, inner: JavaScope): (String, JavaScope) = {
         val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${boundPast(loop.end, step, scope)}" else s"< ${boundPast(loop.end, step, scope)}")
-          else if down then s">= $end" else s"<= $end"
+        else if down then s">= $end" else s"<= $end"
         block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, inner)
       }
+
       if !scope.declared(name) then {
         val counterType = loop.variable.variableType match {
           case BeDataType.Int => "int"
@@ -420,13 +432,15 @@ private[vm] object BeToJava {
       val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
       // A class's members spell their visibility; the program's own functions are its module's.
       val access = if info.isMethodInClass.nonEmpty then modifier(function.visibility) else ""
+
       def plain = s"$access$outputType ${entityName(info.displayName)}$parameters {"
+
       val header = info.funcType match {
         case BeDefineFunction.Constructor =>
           val owner = info.isMethodInClass.getOrElse(throw IllegalArgumentException("Constructor requires an owning class."))
           s"$access${className(owner.name)}$parameters {"
         case BeDefineFunction.StaticMethod if function.inputs.isEmpty && EntryFunction.isMainName(info.displayName) &&
-            scope.entryClass.exists(owner => info.isMethodInClass.exists(_.name == owner.name)) =>
+          scope.entryClass.exists(owner => info.isMethodInClass.exists(_.name == owner.name)) =>
           "public static void main(String[] unusableArgs) {"
         case BeDefineFunction.StaticMethod => access + "static " + plain.stripPrefix(access)
         case BeDefineFunction.Function if scope.insideMain => "static " + plain
@@ -475,7 +489,7 @@ private[vm] object BeToJava {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"
-        else assignedNumber(assigned, target.variableType, scope)
+      else assignedNumber(assigned, target.variableType, scope)
       (if scope.declared(name) then s"$name = $written" else s"$targetType $name = $written") -> scope.declaring(name)
     }
   }

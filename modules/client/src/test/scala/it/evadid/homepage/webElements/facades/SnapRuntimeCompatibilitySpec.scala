@@ -21,6 +21,7 @@ class SnapRuntimeCompatibilitySpec extends FunSuite {
         result
       }
     val prototype = js.Dynamic.literal(loadProjectModel = original)
+
     def invoke(xml: js.Dynamic): js.Dynamic =
       prototype.loadProjectModel.call(serializer, xml, ide, remix)
   }

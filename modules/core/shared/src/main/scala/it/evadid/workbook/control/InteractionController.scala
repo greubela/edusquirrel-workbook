@@ -16,6 +16,8 @@ import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
 import scala.util.Try
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import scala.concurrent.{ExecutionContext, Future}
 
 /** Every change of the [[InteractionInfo]] held by `store`, and the feedback computed for it.
   *
@@ -28,8 +30,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   private type Control = FeedbackControl[? <: InteractionFormat]
 
   def info: InteractionInfo = store.now()
+
   /** Every new state of the answers, for views that follow them. */
   def changes: ObservableValue[InteractionInfo] = store.observable
+
   def logger: SyncLogger = info.connection.logger
 
   /** Storing, reading and resetting these answers in their destinations. */
@@ -63,9 +67,12 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   // READS
 
   def currentHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = info.historyOf(interaction)
+
   def currentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionState[InteractionFormat.State[F]] =
     info.currentStateOf(interaction)
+
   def currentValue[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionFormat.State[F] = info.currentValueOf(interaction)
+
   def report(interaction: AnyInteraction): InteractionSyncReport[SyncInformationWithContext] = info.reportOf(interaction)
 
   // TRANSITIONS
@@ -179,10 +186,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
     * pending grading would not run the graders that run only on request.
     */
-  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): scala.concurrent.Future[?] = {
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Future[?] = {
     val control = feedback(interaction)
     if requestCommit(interaction) then
-      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using scala.concurrent.ExecutionContext.parasitic)
+      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using ExecutionContext.parasitic)
     else control.getOrCalculateGrading(forceGrading = true)
   }
 
@@ -194,8 +201,8 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)
       .fold(history)(last => history.addState(InteractionState((last.value: Any) match {
         // The answer's format determines its type: a program stays a program.
-        case program: it.evadid.workbook.interactions.programming.state.ProgrammingState =>
-          it.evadid.workbook.interactions.programming.state.ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
+        case program: ProgrammingState =>
+          ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
         case _ => last.value
       }, UpdateImportance.MAJOR, Instant.now()))))
 
@@ -219,7 +226,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   }
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
-      received: InteractionHistoryJson): InteractionInfo =
+                                                  received: InteractionHistoryJson): InteractionInfo =
     Try {
       require(!InteractionEntry.isMissing(received), "The record is missing")
       received.typedAs(interaction.interactionFormat)
@@ -248,11 +255,16 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   private def feedbackTarget[F <: InteractionFormat](element: WorkbookInteractionElement[F], session: InteractionInfo.Session): FeedbackTarget[F] =
     new FeedbackTarget[F] {
       val interaction: WorkbookInteractionElement[F] = element
+
       def isCurrent: Boolean = info.session == session && info.contains(interaction)
+
       def currentHistory: InteractionHistory[F] =
         if isCurrent then info.historyOf(interaction) else InteractionEntry.defaultHistory(interaction)
+
       def execution: ExecutionContextInformation = info.connection.execution
+
       def logger: Logger = info.connection.logger
+
       def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit =
         store.update(current => if current.session != session then current else orUnchanged(current, interaction, current.withHistory(interaction)(transition)))
     }

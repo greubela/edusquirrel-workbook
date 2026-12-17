@@ -127,17 +127,21 @@ private[conversion] object JavaUnsupported {
   private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean,
       elsewhere: Set[(String, Int)] = Set.empty): Vector[Overload] = {
     def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
+
     def sameArity(methods: Vector[JavaMethodDef[P]]): Vector[Overload] = methods.filter(method => methods.count(other =>
       other.name == method.name && (method.isConstructor || other.parameters.size == method.parameters.size)) > 1).map(overloaded)
+
     def classes(statements: Seq[JavaStatement[P]]): Vector[Overload] = statements.toVector.flatMap {
       case owner: JavaClassDef[P] if !library(owner) => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
       case _ => Vector.empty
     }
+
     def script(members: Seq[JavaStatement[P]]): Vector[Overload] = {
       val start = MoveMainMethodsToGlobalCode.startOf(members)
       sameArity(methodsOf(members).filterNot(method => start.exists(_ eq method)))
         .filterNot(overload => MoveMainMethodsToGlobalCode.isInstanceMember(overload.method))
     }
+
     val topLevel = program.classDefinitions.flatMap(_.statements)
     val loose = methodsOf(topLevel)
     classes(topLevel) ++ (sameArity(loose) ++ loose.filter(method => elsewhere(method.name -> method.parameters.size)).map(overloaded)).distinctBy(_.method.origin) ++ program.globalCode.flatMap(unit => script(unit.statements))

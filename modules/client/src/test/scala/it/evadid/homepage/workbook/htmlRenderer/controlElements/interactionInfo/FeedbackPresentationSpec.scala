@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.distribution.command.SerializedException
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -13,6 +14,7 @@ import it.evadid.workbook.reports.GradingSummary
 class FeedbackPresentationSpec extends EditorDomSuite {
   private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(s"criteria-$count", LanguageMapContentId("test/task"),
     contentGrading = (1 to count).map(index => ContentForLlmInteraction(LanguageMapContentId(s"test/criterion$index"), Map.empty)).toList)
+
   private def summary(exercise: TextInputWithScaffoldingAndGrading, statuses: GradingStatus*) =
     GradingSummary(exercise.gradingElements, GradedState("", exercise.gradingElements.zip(statuses).map((grader, status) =>
       grader -> GradingResult[String, MessengerModel](grader, "", status)).toMap))
@@ -26,7 +28,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
   test("rows keep partial credit apart from failures") {
     val exercise = criteria(6)
     val result = summary(exercise, GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect,
-      GradingStatus.NotFinished, GradingStatus.TestError(it.evadid.distribution.command.SerializedException("x")), GradingStatus.NotRequested)
+      GradingStatus.NotFinished, GradingStatus.TestError(SerializedException("x")), GradingStatus.NotRequested)
     assertEquals(result.entries.map(_.tone), Seq(Tone.Correct, Tone.Partial, Tone.Incorrect, Tone.Pending, Tone.Error, Tone.Neutral))
     assertEquals(result.toneCounts, Tone.values.toSeq.map(_ -> 1))
   }
@@ -46,6 +48,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     val graded = criteria(1)
     val hinted = TextInputWithScaffoldingAndGrading("hinted", LanguageMapContentId("test/task"), contentGrading = Nil,
       contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+
     def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {
       val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(exercise, pageInfo.interactions)).getDomElement()
       val close = mount(panel)
@@ -53,6 +56,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
         panel.ref.querySelectorAll("button.scaffolding-info").length, panel.ref.querySelectorAll(".feedback-grading").length)
       finally close()
     }
+
     assertEquals(buttons(graded), (1, 0, 1))
     assertEquals(buttons(hinted), (0, 1, 0))
   }

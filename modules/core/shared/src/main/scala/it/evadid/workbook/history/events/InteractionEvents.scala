@@ -13,7 +13,7 @@ import java.time.Instant
   * Only events that enter are checked ([[InteractionEvents.apply]], [[updated]]); a selection ([[selecting]]) holds
   * checked events, so that a change costs no check of the whole history.
   */
-case class InteractionEvents[F <: InteractionFormat] private (values: Set[InteractionEvent[F]]) {
+case class InteractionEvents[F <: InteractionFormat] private(values: Set[InteractionEvent[F]]) {
   lazy val ids: Set[EventId] = values.map(_.eventId)
 
   /** These events and `event`, which is checked before a set compares it. */
@@ -64,7 +64,7 @@ object InteractionEvents {
           case Some(inner) => Option.when(InteractionEntry.isMissing(inner))(name)
           case _: Option[?] | _: Iterable[?] => None
           case nested: Product => nested.productElementNames.zip(nested.productIterator)
-              .collectFirst { case (field, inner) if InteractionEntry.isMissing(inner) => s"$name.$field" }
+            .collectFirst { case (field, inner) if InteractionEntry.isMissing(inner) => s"$name.$field" }
           case _ => None
         }
       }.nextOption()

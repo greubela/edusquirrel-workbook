@@ -12,8 +12,10 @@ import munit.FunSuite
 
 class SnapControlFlowValidationSpec extends FunSuite {
   private def literal(value: String) = BeUseValue(BeDataValueLiteral(value), None)
+
   private val counter = BeDefineVariable(BeEntityName.fromLiteral("i"), BeDataType.AnyType)
   private val unsupported = BeExpressionUnsupported("print(x)")
+
   private def body(values: BeUseValue | BeExpressionUnsupported*) = BeSequence.optionalBody(values.toList)
 
   test("unsupported statements are described by the construct that blocks Snap export") {

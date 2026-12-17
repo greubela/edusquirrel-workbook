@@ -14,9 +14,11 @@ import scala.concurrent.Future
   */
 case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, Unit] derives ReadWriter {
   def persistedType: String = TextAnswerGrader.codec.persistedType
+
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
+
   override protected def handleGrading(state: String, context: ExecutionContextInformation) = Future {
     val status = if AcceptedAnswers.accepts(check.accepted, state) then GradingStatus.Correct else GradingStatus.Incorrect
     GradingResult(this, state, status, check.explanation.map(WorkbookContent(_)), None, Instant.now())

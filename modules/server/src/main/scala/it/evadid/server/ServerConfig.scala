@@ -52,8 +52,10 @@ object ServerConfig {
   def from(env: String => Option[String]): ServerConfig = {
     def required(name: String, purpose: String): String =
       env(name).getOrElse(throw IllegalStateException(s"$name must be set: $purpose"))
+
     def group[A](names: Seq[String], purpose: String)(build: Seq[String] => A): Option[A] =
       Option.when(names.exists(env(_).nonEmpty))(build(names.map(required(_, purpose))))
+
     def integer(name: String): Option[Int] =
       env(name).map(value => value.toIntOption.getOrElse(throw IllegalStateException(s"$name must be an integer")))
 

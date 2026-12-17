@@ -1,6 +1,7 @@
 package it.evadid.core.datastructures.uml
 
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.naming.BeEntityName
 
 /** Language-independent class diagram. Source fragments keep selections useful even when a language's
@@ -24,7 +25,7 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
     */
   def entityOf(path: StructurePath): Option[UmlEntityKey] =
     editable.classes.flatMap(umlClass => umlClass.path.map(_ -> umlClass.key) ++
-      umlClass.members.filterNot(_.implied).flatMap(member => member.path.map(_ -> member.key)))
+        umlClass.members.filterNot(_.implied).flatMap(member => member.path.map(_ -> member.key)))
       .filter((at, _) => path.startsWith(at)).maxByOption(_._1.definitions.size).map(_._2)
 
   /** The definition path of the entry `key`: its class's, or its member's. */
@@ -35,7 +36,7 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
   def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classes.find(_.name == key.className).map(_.sourceKey)
 
   /** The module defining the program class of `key`. */
-  def moduleOf(key: UmlEntityKey): Option[it.evadid.vm.conversion.project.ModuleId] =
+  def moduleOf(key: UmlEntityKey): Option[ModuleId] =
     classes.find(_.name == key.className).flatMap(_.module)
 
   /** The entry of the class stored under `sourceKey`, or of its function declared by `functionCode`. */

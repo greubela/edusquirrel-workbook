@@ -10,15 +10,16 @@ import upickle.default.*
 import java.time.Instant
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+
 case class GradingResult[T, GA]
 (
-  grader: WorkbookInteractionGrader[T, GA],
-  gradedState: T,
-  gradingStatus: GradingStatus,
-  feedbackInformation: Option[WorkbookContent],
-  additionalData: Option[GA],
-  gradingTime: Instant
-  ) {
+    grader: WorkbookInteractionGrader[T, GA],
+    gradedState: T,
+    gradingStatus: GradingStatus,
+    feedbackInformation: Option[WorkbookContent],
+    additionalData: Option[GA],
+    gradingTime: Instant
+) {
 
 
   /** This result as saved in a history, with its answer's `state` reference. */
@@ -35,12 +36,12 @@ case class GradingResult[T, GA]
   * resolves it against the interaction's current graders and the answer it asks about.
   */
 case class GradingRecord[GA](
-  grader: GraderReference,
-  state: StateReference,
-  gradingStatus: GradingStatus,
-  feedbackInformation: Option[WorkbookContent],
-  additionalData: Option[GA],
-  gradingTime: Instant
+    grader: GraderReference,
+    state: StateReference,
+    gradingStatus: GradingStatus,
+    feedbackInformation: Option[WorkbookContent],
+    additionalData: Option[GA],
+    gradingTime: Instant
 ) derives ReadWriter {
   def resolve[T](grader: WorkbookInteractionGrader[T, GA], gradedState: T): GradingResult[T, GA] =
     GradingResult(grader, gradedState, gradingStatus, feedbackInformation, additionalData, gradingTime)
@@ -55,29 +56,28 @@ object GradingResult {
 
 
   def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                   gradedState: T,
-                   gradingStatus: GradingStatus): GradingResult[T, GA] = {
+                      gradedState: T,
+                      gradingStatus: GradingStatus): GradingResult[T, GA] = {
     new GradingResult[T, GA](grader, gradedState, gradingStatus, None, None, Instant.now())
   }
 
   def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                   gradedState: T,
-                   gradingStatus: GradingStatus,
-                   feedbackInformation: LanguageMap[HumanLanguage],
-                   additionalData: Option[GA] ,
+                      gradedState: T,
+                      gradingStatus: GradingStatus,
+                      feedbackInformation: LanguageMap[HumanLanguage],
+                      additionalData: Option[GA],
                   ): GradingResult[T, GA] = {
     new GradingResult(grader, gradedState, gradingStatus, Some(WorkbookContent(feedbackInformation)), additionalData, Instant.now())
   }
 
 
-
   def apply[T, GA](grader: WorkbookInteractionGrader[T, GA],
-                   gradedState: T,
-                   gradingStatus: GradingStatus,
-                   feedbackInformation: LanguageMapContentId ,
-                   additionalData: Option[GA] ,
+                      gradedState: T,
+                      gradingStatus: GradingStatus,
+                      feedbackInformation: LanguageMapContentId,
+                      additionalData: Option[GA],
                   ): GradingResult[T, GA] = {
-   new GradingResult(grader, gradedState, gradingStatus, Some(WorkbookContent(feedbackInformation)), additionalData, Instant.now())
+    new GradingResult(grader, gradedState, gradingStatus, Some(WorkbookContent(feedbackInformation)), additionalData, Instant.now())
   }
 
 

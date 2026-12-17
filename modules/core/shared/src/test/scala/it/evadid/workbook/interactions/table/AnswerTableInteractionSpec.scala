@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.table
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{UpdateImportance}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -12,9 +12,12 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class AnswerTableInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def correctCells(answer: TableAnswer): Future[Int] = Future.traverse(table.gradingElements)(
     _.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())).map(_.count(_.gradingStatus.isCorrect))
+
   private def id(s: String) = LanguageMapContentId(s"test/$s")
+
   private val binary = EditableTableCell(Some(List("1")), List("0", "1"))
   private val table = AnswerTableInteraction("table", id("caption"), List(id("row1"), id("row2")),
     List(id("col1"), id("col2")), List(
@@ -87,7 +90,7 @@ class AnswerTableInteractionSpec extends FunSuite {
   test("per-cell results are persisted with their registered table graders") {
     val answer = TableAnswer(Seq("1", "hello", "reflection"))
     val answers = OfflineController.of(table)
-    answers.setStateFromUserInteraction(table, answer, it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(table, answer, UpdateImportance.MAJOR)
     val control = answers.feedback(table)
     // Saving starts an automatic grading, which skips the cells; the check runs them once it finished.
     control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).map { result =>

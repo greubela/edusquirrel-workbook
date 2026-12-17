@@ -8,6 +8,7 @@ import upickle.default.*
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Success
 
 /** A review in progress, saved to continue it later: a ZIP of the files it read, as they were loaded (an archive of
   * submissions stays one file), and [[ReviewFile]] with the reviewer's decisions and the answers graded again, each as a
@@ -33,16 +34,20 @@ object ReviewArchive {
   val ReviewFile = "review.json"
 
   private final case class SavedFile(name: String, path: String) derives ReadWriter
+
   private final case class SavedMark(submission: String, criterion: String, met: Boolean) derives ReadWriter
+
   private final case class SavedNote(submission: String, note: String) derives ReadWriter
+
   private final case class SavedRegrading(submission: String, interaction: String, history: InteractionHistoryJson) derives ReadWriter
+
   private final case class Saved(files: Seq[SavedFile], marks: Seq[SavedMark], notes: Seq[SavedNote],
       regraded: Seq[SavedRegrading]) derives ReadWriter
 
   /** The saved review the ZIP `bytes` holds; `None` for another file. */
   def read(bytes: Array[Byte], limits: ZipArchive.Limits)(using ExecutionContext): Future[Option[ReviewArchive]] =
     Future(ZipArchive.entries(bytes, limits)).transformWith {
-      case scala.util.Success(entries) if entries.exists(_.path == ReviewFile) =>
+      case Success(entries) if entries.exists(_.path == ReviewFile) =>
         ZipArchive.files(bytes, limits).map { contents =>
           val byPath = contents.toMap
           val saved = JsonText.read[Saved](new String(byPath(ReviewFile), UTF_8))

@@ -19,14 +19,16 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.io.ByteArrayInputStream
 import java.util.Properties
 import java.util.zip.ZipInputStream
-import java.time.Duration
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import scala.util.Using
+import it.evadid.server.ManualClock
 
 class SessionSubmissionSpec extends FunSuite {
+
   import SubmissionFixtures.*
 
   private val address = InetAddress.getByName("2001:db8::7")
-  private val receivedAt = java.time.LocalDateTime.of(2026, 11, 27, 10, 16).toInstant(java.time.ZoneOffset.UTC)
+  private val receivedAt = LocalDateTime.of(2026, 11, 27, 10, 16).toInstant(ZoneOffset.UTC)
 
   /** The single entry of attachment `index`: its name and text. */
   private def unzipped(request: SendMailRequest, index: Int): (String, String) =
@@ -36,19 +38,25 @@ class SessionSubmissionSpec extends FunSuite {
       assertEquals(zip.getNextEntry, null, "one file per attachment")
       entry.getName -> content
     }
+
   private def attachmentText(request: SendMailRequest, index: Int): String = unzipped(request, index)._2
+
   private val baseName = "2026_11_27_WorkbookSubmitted_Aenne_Student"
   private val archiveRecipient = "archive@example.invalid"
+
   private def unlimited = RateLimit[SessionSubmission.Sender](Duration.ofMinutes(1), _ => Int.MaxValue)
 
   /** Runs a submission against recorded mail delivery; `deliver` decides each mail's outcome. */
   private def submitted(session: SessionData, deliver: SendMailRequest => SendMailResponse = _ => SendMailResponse(None, sent = true),
-                        submission: SessionSubmission = SessionSubmission(archiveRecipient, MailSender(None), unlimited))
-      : (SubmitSessionResponse, Seq[SendMailRequest], BasicLogger) = {
+      submission: SessionSubmission = SessionSubmission(archiveRecipient, MailSender(None), unlimited))
+  : (SubmitSessionResponse, Seq[SendMailRequest], BasicLogger) = {
     val logger = BasicLogger()
     val sent = Seq.newBuilder[SendMailRequest]
     val response = submission.submit(SubmitSessionEvent(session), address, receivedAt, logger,
-      request => { sent += request; deliver(request) })
+      request => {
+        sent += request;
+        deliver(request)
+      })
     (response, sent.result(), logger)
   }
 
@@ -101,6 +109,7 @@ class SessionSubmissionSpec extends FunSuite {
   test("attachment names carry the date and a file-name-safe submitter name") {
     def named(name: String) = SessionSubmission.attachmentBaseName(
       SimpleSubmission.from(session().copy(userInfo = student.copy(name = name)), address, BasicLogger()), receivedAt)
+
     assertEquals(named("Änne Student"), baseName)
     assertEquals(named("../../etc/passwd\nX"), "2026_11_27_WorkbookSubmitted_etc_passwd_X")
     assertEquals(named("  "), "2026_11_27_WorkbookSubmitted_project")
@@ -150,7 +159,7 @@ class SessionSubmissionSpec extends FunSuite {
   }
 
   test("each mail address submits once per minute; one request address may submit for a whole class") {
-    val clock = it.evadid.server.ManualClock(java.time.Instant.parse("2026-11-27T10:16:00Z"))
+    val clock = ManualClock(Instant.parse("2026-11-27T10:16:00Z"))
     val limit = SessionSubmission.submissionLimit(clock)
     val submission = SessionSubmission(archiveRecipient, MailSender(None), limit)
     assertEquals(submitted(session(), submission = submission)._2.size, 2)

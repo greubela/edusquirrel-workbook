@@ -45,27 +45,28 @@ class LiftNestedMethodsSpec extends FunSuite {
     LiftNestedMethods[Phase.Parsed]().matchesPattern(Program(classDefinitions = Vector(JavaCompilationUnit(owner.origin, Vector(owner)))))
 
   // A method nested in main shadows the class's method of that name: main's calls and its recursion call it.
-  private val koch = """public class Zeichnung {
-    |    static void koch(double laenge, int tiefe) {
-    |        System.out.println("class " + tiefe);
-    |    }
-    |
-    |    static void other() {
-    |        koch(1, 9);
-    |    }
-    |
-    |    public static void main(String[] args) {
-    |        static void koch(double laenge, int tiefe) {
-    |            if (tiefe == 1) { System.out.println("nested " + laenge); }
-    |            else {
-    |                koch(laenge / 3, tiefe - 1);
-    |                koch(laenge / 3, tiefe - 1);
-    |            }
-    |        }
-    |        koch(27, 2);
-    |        other();
-    |    }
-    |}""".stripMargin
+  private val koch =
+    """public class Zeichnung {
+      |    static void koch(double laenge, int tiefe) {
+      |        System.out.println("class " + tiefe);
+      |    }
+      |
+      |    static void other() {
+      |        koch(1, 9);
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        static void koch(double laenge, int tiefe) {
+      |            if (tiefe == 1) { System.out.println("nested " + laenge); }
+      |            else {
+      |                koch(laenge / 3, tiefe - 1);
+      |                koch(laenge / 3, tiefe - 1);
+      |            }
+      |        }
+      |        koch(27, 2);
+      |        other();
+      |    }
+      |}""".stripMargin
 
   test("a method nested in a method is lifted before it as outer_inner, and calls of it within call the lifted one") {
     assertEquals(printed(koch), "nested 9.0\nnested 9.0\nclass 9\n")
@@ -89,17 +90,18 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("several nested methods and deeper nesting are lifted, deepest first, outside the static context made static") {
-    val source = """class Main {
-      |    static void main(String[] args) {
-      |        void a() {
-      |            void b() { System.out.println("b"); }
-      |            b();
-      |            c();
-      |        }
-      |        static void c() { System.out.println("c"); }
-      |        a();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    static void main(String[] args) {
+        |        void a() {
+        |            void b() { System.out.println("b"); }
+        |            b();
+        |            c();
+        |        }
+        |        static void c() { System.out.println("c"); }
+        |        a();
+        |    }
+        |}""".stripMargin
     assertEquals(printed(source), "b\nc\n")
     val python = ProgramAnalysis.of(state(source)).python.fold(fail(_), identity)
     val order = Seq("def main_a_b()", "def main_a()", "def main_c()", "def main(").map(python.indexOf)
@@ -110,14 +112,15 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("a name that is taken gets a number") {
-    val source = """class Main {
-      |    static void main_koch() { System.out.println("taken"); }
-      |    static void main(String[] args) {
-      |        static void koch() { System.out.println("nested"); }
-      |        koch();
-      |        main_koch();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    static void main_koch() { System.out.println("taken"); }
+        |    static void main(String[] args) {
+        |        static void koch() { System.out.println("nested"); }
+        |        koch();
+        |        main_koch();
+        |    }
+        |}""".stripMargin
     assertEquals(printed(source), "nested\ntaken\n")
     val python = ProgramAnalysis.of(state(source)).python.fold(fail(_), identity)
     assert(python.contains("def main_koch2():") && python.contains("    main_koch2()\n    main_koch()"), python)
@@ -132,20 +135,21 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("methods nested in if and else are lifted under distinct names, and each branch calls its own") {
-    val source = """class Main {
-      |    static void f() { System.out.println("class f"); }
-      |    public static void main(String[] args) {
-      |        int n = 0;
-      |        if (n == 0) {
-      |            void f() { System.out.println("if f"); }
-      |            f();
-      |        } else {
-      |            void f() { System.out.println("else f"); }
-      |            f();
-      |        }
-      |        f();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    static void f() { System.out.println("class f"); }
+        |    public static void main(String[] args) {
+        |        int n = 0;
+        |        if (n == 0) {
+        |            void f() { System.out.println("if f"); }
+        |            f();
+        |        } else {
+        |            void f() { System.out.println("else f"); }
+        |            f();
+        |        }
+        |        f();
+        |    }
+        |}""".stripMargin
     assertEquals(printed(source), "if f\nclass f\n")
     assertEquals(lifted(source), Vector(6, 9))
     val owner = liftedClass(source)
@@ -156,20 +160,21 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("a method nested in a loop body is lifted and the loop calls it") {
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        for (int i = 0; i < 2; i++) {
-      |            void show(int value) { System.out.println("loop " + value); }
-      |            show(i);
-      |        }
-      |        int k = 0;
-      |        while (k < 1) {
-      |            void step() { System.out.println("while"); }
-      |            step();
-      |            k++;
-      |        }
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        for (int i = 0; i < 2; i++) {
+        |            void show(int value) { System.out.println("loop " + value); }
+        |            show(i);
+        |        }
+        |        int k = 0;
+        |        while (k < 1) {
+        |            void step() { System.out.println("while"); }
+        |            step();
+        |            k++;
+        |        }
+        |    }
+        |}""".stripMargin
     assertEquals(printed(source), "loop 0\nloop 1\nwhile\n")
     assertEquals(lifted(source), Vector(4, 9))
     val translated = python(source)
@@ -179,19 +184,20 @@ class LiftNestedMethodsSpec extends FunSuite {
 
   test("methods in nested blocks are lifted at any depth, named after each enclosing method") {
     // A nested block itself has no shared form (reading reports it), so the program runs in an if.
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        {
-      |            void a() {
-      |                if (true) {
-      |                    void b() { System.out.println("b"); }
-      |                    b();
-      |                }
-      |            }
-      |            a();
-      |        }
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        {
+        |            void a() {
+        |                if (true) {
+        |                    void b() { System.out.println("b"); }
+        |                    b();
+        |                }
+        |            }
+        |            a();
+        |        }
+        |    }
+        |}""".stripMargin
     assertEquals(lifted(source), Vector(4, 6))
     val owner = liftedClass(source)
     assertEquals(methodNames(owner.members), Vector("main_a_b", "main_a", "main"))
@@ -206,26 +212,27 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("methods nested in try, catch, finally and switch cases are lifted") {
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        try {
-      |            void t() { System.out.println("try"); }
-      |            t();
-      |        } catch (RuntimeException e) {
-      |            void c() { System.out.println("catch"); }
-      |            c();
-      |        } finally {
-      |            void t() { System.out.println("finally"); }
-      |            t();
-      |        }
-      |        switch (args.length) {
-      |            case 0:
-      |                void s() { System.out.println("case"); }
-      |                s();
-      |                break;
-      |        }
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        try {
+        |            void t() { System.out.println("try"); }
+        |            t();
+        |        } catch (RuntimeException e) {
+        |            void c() { System.out.println("catch"); }
+        |            c();
+        |        } finally {
+        |            void t() { System.out.println("finally"); }
+        |            t();
+        |        }
+        |        switch (args.length) {
+        |            case 0:
+        |                void s() { System.out.println("case"); }
+        |                s();
+        |                break;
+        |        }
+        |    }
+        |}""".stripMargin
     assertEquals(lifted(source), Vector(4, 7, 10, 15))
     val owner = liftedClass(source)
     assertEquals(methodNames(owner.members), Vector("main_t", "main_c", "main_t2", "main_s", "main"))
@@ -234,17 +241,18 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("calls follow block scoping: an inner declaration shadows only within its block, siblings see each other") {
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        void g() { System.out.println("outer g"); }
-      |        void h() { g(); }
-      |        if (true) {
-      |            void g() { System.out.println("inner g"); h(); }
-      |            g();
-      |        }
-      |        g();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        void g() { System.out.println("outer g"); }
+        |        void h() { g(); }
+        |        if (true) {
+        |            void g() { System.out.println("inner g"); h(); }
+        |            g();
+        |        }
+        |        g();
+        |    }
+        |}""".stripMargin
     assertEquals(printed(source), "inner g\nouter g\nouter g\n")
     val owner = liftedClass(source)
     assertEquals(methodNames(owner.members), Vector("main_g", "main_h", "main_g2", "main"))
@@ -254,17 +262,18 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("a method nested in a method of a local class is lifted within that class") {
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        class Helper {
-      |            void run() {
-      |                void inner() { System.out.println("inner"); }
-      |                inner();
-      |            }
-      |        }
-      |        new Helper().run();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        class Helper {
+        |            void run() {
+        |                void inner() { System.out.println("inner"); }
+        |                inner();
+        |            }
+        |        }
+        |        new Helper().run();
+        |    }
+        |}""".stripMargin
     assertEquals(lifted(source), Vector(5))
     val owner = liftedClass(source)
     val helper = owner.subtree.collect { case local: JavaClassDef[?] if local.name == "Helper" => local }.next()
@@ -276,17 +285,18 @@ class LiftNestedMethodsSpec extends FunSuite {
   }
 
   test("a method nested in a method of an anonymous class is lifted within that class") {
-    val source = """class Main {
-      |    public static void main(String[] args) {
-      |        Runnable task = new Runnable() {
-      |            public void run() {
-      |                void inner() { System.out.println("inner"); }
-      |                inner();
-      |            }
-      |        };
-      |        task.run();
-      |    }
-      |}""".stripMargin
+    val source =
+      """class Main {
+        |    public static void main(String[] args) {
+        |        Runnable task = new Runnable() {
+        |            public void run() {
+        |                void inner() { System.out.println("inner"); }
+        |                inner();
+        |            }
+        |        };
+        |        task.run();
+        |    }
+        |}""".stripMargin
     assertEquals(lifted(source), Vector(5))
     val owner = liftedClass(source)
     val anonymous = owner.subtree.collect { case JavaNew(_, _, _, Some(body)) => body }.next()

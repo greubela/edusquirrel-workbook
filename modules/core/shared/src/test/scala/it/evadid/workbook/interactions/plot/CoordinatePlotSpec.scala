@@ -17,8 +17,8 @@ class CoordinatePlotSpec extends FunSuite {
   }
   test("invalid and excessive axis ranges are rejected before generating ticks") {
     for ((min, max, tick) <- List((0.0, 0.0, 1.0), (2.0, 1.0, 1.0), (0.0, 3.0, 0.0),
-        (0.0, 3.0, -1.0), (0.0, 3.0, 0.001), (Double.NaN, 3.0, 1.0),
-        (0.0, Double.PositiveInfinity, 1.0), (-Double.MaxValue, Double.MaxValue, 1.0)))
+      (0.0, 3.0, -1.0), (0.0, 3.0, 0.001), (Double.NaN, 3.0, 1.0),
+      (0.0, Double.PositiveInfinity, 1.0), (-Double.MaxValue, Double.MaxValue, 1.0)))
       intercept[IllegalArgumentException](PlotAxis(min, max, tick))
   }
   test("point entry sorts by x, replaces an existing coordinate and removes only the chosen point") {

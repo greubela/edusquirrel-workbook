@@ -8,17 +8,24 @@ import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressi
   */
 object DigitalWorkbookCatalog {
   case class NativeWorkbook(containerId: String, page: String, factory: () => WorkbookFactory)
+
   case class Entry(id: String, author: String, image: String, target: String,
-                   native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
+      native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
     /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
-    private def keyStem: String = id.split('-').toList match { case first :: rest => (first :: rest.map(_.capitalize)).mkString; case Nil => id }
+    private def keyStem: String = id.split('-').toList match {
+      case first :: rest => (first :: rest.map(_.capitalize)).mkString;
+      case Nil => id
+    }
+
     def titleKey: String = s"workbookSelection/${keyStem}Title"
+
     def descriptionKey: String = s"workbookSelection/${keyStem}Description"
+
     def isExternal: Boolean = target.startsWith("https://")
   }
 
   private def workbook(id: String, author: String, image: String, container: String,
-                       page: String, factory: () => WorkbookFactory): Entry =
+      page: String, factory: () => WorkbookFactory): Entry =
     Entry(id, author, "img/art/mockup/" + image, "../" + page + "/",
       Some(NativeWorkbook(container, page, factory)), inProgress = true)
 

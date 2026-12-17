@@ -7,16 +7,18 @@ import upickle.default.*
 
 import java.time.Instant
 import scala.concurrent.Future
+import it.evadid.vm.conversion.layer.StructurePath
+import upickle.implicits.key
 
 /** How the generation of an annotation ended. */
 enum AnnotationStatus derives ReadWriter {
-  @upickle.implicits.key("Completed")
+  @key("Completed")
   case Completed
   /** Stopped on request, or because its answer changed; the value holds what arrived until then. */
-  @upickle.implicits.key("Stopped")
+  @key("Stopped")
   case Stopped
   /** The value holds what arrived before the failure. */
-  @upickle.implicits.key("Failed")
+  @key("Failed")
   case Failed(message: String)
 
   /** Whether a forced request generates the annotation again: a completed one is the answer's result and is kept,
@@ -60,7 +62,7 @@ enum AnnotationRequest {
   /** The annotation of the answer as it is: a program runs from its own start, its first main method. */
   case OfAnswer
   /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
-  case RunMain(main: it.evadid.vm.conversion.layer.StructurePath)
+  case RunMain(main: StructurePath)
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to

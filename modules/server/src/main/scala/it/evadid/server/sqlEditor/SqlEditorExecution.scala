@@ -5,7 +5,7 @@ import it.evadid.server.ServerConfig
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.sql.DatabaseConfigWithCredentials
 
-import java.sql.{Connection, Statement, SQLException}
+import java.sql.{Connection, Statement, SQLException, DatabaseMetaData}
 import scala.annotation.tailrec
 import scala.util.{Try, Using}
 
@@ -14,6 +14,7 @@ import scala.util.{Try, Using}
   * Results are bounded and report truncation.
   */
 final class SqlEditorExecution(config: ServerConfig.SqlEditor, backend: Option[DatabaseConfigWithCredentials]) {
+
   import SqlEditorExecution.*
 
   def handle(request: Request): Response = {
@@ -49,6 +50,7 @@ object SqlEditorExecution {
         case Some(result) => collect(statement.getMoreResults(Statement.CLOSE_CURRENT_RESULT), collected :+ result)
       }
     }
+
     collect(firstIsRows, Vector.empty)
   }
 
@@ -75,7 +77,7 @@ object SqlEditorExecution {
     val names = SqlStatements.rows(metadata.getTables(catalog, null, "%", Array("TABLE", "VIEW")))(_.getString("TABLE_NAME")).sorted
     val columns = SqlStatements.rows(metadata.getColumns(catalog, null, "%", "%")) { rs =>
       (rs.getString("TABLE_NAME"), rs.getString("COLUMN_NAME"), rs.getString("TYPE_NAME"),
-        rs.getInt("NULLABLE") != java.sql.DatabaseMetaData.columnNoNulls)
+        rs.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls)
     }.groupBy(_._1)
     names.map { name =>
       val primaryKeys = SqlStatements.rows(metadata.getPrimaryKeys(catalog, null, name))(_.getString("COLUMN_NAME")).toSet

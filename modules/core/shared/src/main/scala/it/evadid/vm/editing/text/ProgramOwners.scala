@@ -103,7 +103,7 @@ object ProgramOwners {
       val read = ranges.map((start, end) => text.substring(start, end))
       val unchanged = script.trim == read.mkString("\n\n")
       val pieces = if unchanged then read.zip(read.scanLeft(leading(script))((from, piece) => from + piece.length + 2)).map((piece, from) => from -> piece)
-        else Vector(leading(script) -> script.trim)
+      else Vector(leading(script) -> script.trim)
       // The index of the piece each class is written before: where it was read from, else next to a class before or after it.
       val known = classes.map(index => current.find((name, _) => unchanged && sameName(name, owners(index)._1))
         .map((_, placed) => ranges.count(_._1 < placed.headOption.fold(0)(_._1))))
@@ -126,7 +126,9 @@ object ProgramOwners {
   private def ordered(joined: Vector[(Int, Int, String)], module: Int, unplaced: Set[Int]): Vector[(Int, Int, String)] = {
     val text = joined.map(_._3).mkString("\n\n")
     val starts = joined.scanLeft(0)((offset, part) => offset + part._3.length + 2)
+
     def partOf(offset: Int) = starts.lastIndexWhere(_ <= offset).min(joined.size - 1)
+
     val parsed = ProgrammingStateTextBased.single(Python, text, Set.empty).parsed
     parsed.definitionStatements.map(statements => DefinitionOrder.of(statements.map(statement =>
       if unplaced(joined(partOf(statement.value.end - 1))._1) then statement.copy(binds = Set.empty) else statement))).flatMap { order =>
@@ -218,11 +220,13 @@ object ProgramOwners {
           .map(index => Replacement(index, ranges(index)._1 + from - starts(index), ranges(index)._1 + before.length - to - starts(index),
             after.substring(from, after.length - to)))
       }
+
       def trimmedAfter(change: Replacement) = {
         val (start, end) = ranges(change.range)
         val written = text.substring(start, change.start) + change.code + text.substring(change.end, end)
         written == written.trim
       }
+
       found.find(trimmedAfter).orElse(found.headOption).map(Some(_))
     }.flatten
   }

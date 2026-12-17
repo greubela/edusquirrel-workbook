@@ -81,7 +81,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     * Exercise-only: only library tab names return blocks; everything else is empty.
     */
   private def exerciseBlockTemplates(libraries: Seq[LibraryTab], ide: IDEMorph)
-      : js.Function2[String, js.UndefOr[Boolean], js.Array[js.Any]] =
+  : js.Function2[String, js.UndefOr[Boolean], js.Array[js.Any]] =
     (category: String, forSearch: js.UndefOr[Boolean]) =>
       libraries.find(_.name == category).toList.flatMap(tabPaletteItems(ide, _, forSearch)).toJSArray
 
@@ -110,12 +110,12 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     target.updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
 
   /**
-   * Snap's block search lists every primitive it knows, including those the exercise palette leaves out
-   * and that the conversion does not support. Keep primitives the palette offers, plus custom and module
-   * blocks (they carry a definition) and variable getters when the exercise permits them.
-   */
+    * Snap's block search lists every primitive it knows, including those the exercise palette leaves out
+    * and that the conversion does not support. Keep primitives the palette offers, plus custom and module
+    * blocks (they carry a definition) and variable getters when the exercise permits them.
+    */
   private def searchWithinPalette(offeredSelectors: => Set[String], customCategories: Set[String], variablesAllowed: Boolean)
-      : js.ThisFunction4[js.Dynamic, js.Any, js.Any, js.Any, js.Any, js.Array[js.Dynamic]] =
+  : js.ThisFunction4[js.Dynamic, js.Any, js.Any, js.Any, js.Any, js.Array[js.Dynamic]] =
     (self: js.Dynamic, search: js.Any, strictly: js.Any, types: js.Any, varNames: js.Any) =>
       val original = spriteMorphPrototype.selectDynamic("blocksMatching")
       original.applyDynamic("call")(self, search, strictly, types, varNames).asInstanceOf[js.Array[js.Dynamic]].filter { block =>
@@ -164,6 +164,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
   /** Mirror Snap's palette `block()` helper with explicit `this` = prototype. */
   private def createTemplateBlock(data: LibraryBlock): Option[BlockMorph] =
     val proto = spriteMorphPrototype
+
     def invoke(): js.Dynamic =
       proto.selectDynamic("blockForSelector").call(proto, data.id, true)
 

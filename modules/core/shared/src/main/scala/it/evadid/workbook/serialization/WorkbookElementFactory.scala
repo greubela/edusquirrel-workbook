@@ -42,6 +42,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Tu
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
+import it.evadid.core.datastructures.language.LanguageMapContentId
 
 object WorkbookElementFactory {
 
@@ -53,7 +54,7 @@ object WorkbookElementFactory {
   trait SimpleWorkbookElementFactory[T <: WorkbookElement] extends NoRefsElementFactory[T] {
     protected def constructorFieldOrder: Seq[String]
 
-    override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[VariableDisplayConfig]] = constructorLayout(constructorFieldOrder*)
+    override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[VariableDisplayConfig]] = constructorLayout(constructorFieldOrder *)
 
     override def toSerializableElement(element: T): WorkbookElementSerializable = finishSerialization(toFactoryBase(element), element)
 
@@ -78,7 +79,7 @@ object WorkbookElementFactory {
   trait SingleContentElementFactory[T <: WorkbookElement] extends SimpleWorkbookElementFactory[T] {
     override protected val constructorFieldOrder: Seq[String] = List("elementId", "content")
 
-    def readContent(infoElement: T): it.evadid.core.datastructures.language.LanguageMapContentId
+    def readContent(infoElement: T): LanguageMapContentId
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable =
       baseElement.withElementAddedAs("content", readContent(infoElement))
@@ -86,7 +87,7 @@ object WorkbookElementFactory {
     override def finishDeserialization(element: WorkbookElementSerializable): T =
       finishDeserialization(element.elementId, element.getElementAs("content"))
 
-    def finishDeserialization(elementId: String, content: it.evadid.core.datastructures.language.LanguageMapContentId): T
+    def finishDeserialization(elementId: String, content: LanguageMapContentId): T
   }
 
   val serializerRefBasedJson: Serializer[WorkbookElement] = new Serializer[WorkbookElement]() {
@@ -204,12 +205,12 @@ object WorkbookElementFactory {
 
   @tailrec
   private def parseAll(
-                        elementsInOrder: Seq[WorkbookElementSerializable],
-                        open: Seq[WorkbookElementSerializable],
-                        alreadyParsed: Map[String, WorkbookElement],
-                        knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
-                        expandedRegistryIds: Set[String]
-                      ): (Seq[WorkbookElement], Map[String, WorkbookElement]) = {
+      elementsInOrder: Seq[WorkbookElementSerializable],
+      open: Seq[WorkbookElementSerializable],
+      alreadyParsed: Map[String, WorkbookElement],
+      knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
+      expandedRegistryIds: Set[String]
+  ): (Seq[WorkbookElement], Map[String, WorkbookElement]) = {
     if (open.isEmpty) {
       val notYetParsed = elementsInOrder.filter(el => !alreadyParsed.contains(el.elementId))
       if (notYetParsed.nonEmpty) throw SerializedException(s"Open is empty but ${notYetParsed} elements were not parsed yet (${notYetParsed.map(_.elementId)}")
@@ -230,7 +231,7 @@ object WorkbookElementFactory {
 
   /** Provides an element's nested serializations the first time its ID is seen, then parses it if all its references are resolved. */
   private def parseStep(knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]], alreadyParsed: Map[String, WorkbookElement])
-      (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
+    (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
     val factory = knownFactories.getOrElse(element.elementType,
       throw SerializedException(s"No factory known for WorkbookElement with type ${element.elementType}"))
     val expanded =

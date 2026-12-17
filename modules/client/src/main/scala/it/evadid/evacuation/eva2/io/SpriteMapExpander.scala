@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage
 import java.io.{ByteArrayInputStream, File, InputStream}
 import java.nio.file.Path
 import javax.imageio.ImageIO
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 object SpriteMapExpander {
 
@@ -61,7 +61,7 @@ object SpriteMapExpander {
     val resourceName = "tilesets/topdown24technical.png"
     val fImgStream = LocalResourceReader.getResourceBytes(resourceName).map(arr => new ByteArrayInputStream(arr))
 
-    val fConfigLines = scala.concurrent.Future.successful(SpriteMapDefinitions.topdown.split("\n").toList)
+    val fConfigLines = Future.successful(SpriteMapDefinitions.topdown.split("\n").toList)
 
     val baseDir = new File("C:\\Users\\musterhafter\\Pictures\\Pixelart\\export").toPath
 

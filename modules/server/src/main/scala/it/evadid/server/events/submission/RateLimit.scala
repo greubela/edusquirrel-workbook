@@ -13,6 +13,7 @@ final class RateLimit[K](window: Duration, limit: K => Int, clock: Clock = Clock
   /** Records an attempt for all `keys` and returns true, unless one of them already reached its limit. */
   def tryAcquire(keys: Set[K]): Boolean = {
     val now = clock.instant()
+
     @tailrec def attempt(): Boolean = {
       val current = accepted.get()
       val recent = current.view.mapValues(_.filter(_.isAfter(now.minus(window)))).filter(_._2.nonEmpty).toMap
@@ -20,6 +21,7 @@ final class RateLimit[K](window: Duration, limit: K => Int, clock: Clock = Clock
       val next = if allowed then keys.foldLeft(recent)((times, key) => times.updated(key, times.getOrElse(key, Nil) :+ now)) else recent
       if accepted.compareAndSet(current, next) then allowed else attempt()
     }
+
     attempt()
   }
 }

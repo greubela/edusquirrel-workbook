@@ -15,7 +15,7 @@ import java.time.Instant
 
 /** The learner's latest answer of one interaction; `gradingStatus` is empty for interactions without graders. */
 case class SubmittedInteractionState(interaction: WorkbookElementReference, format: InteractionFormat,
-                                     lastStateSerialized: String, gradingStatus: Option[GradingStatus]) derives ReadWriter
+    lastStateSerialized: String, gradingStatus: Option[GradingStatus]) derives ReadWriter
 
 /** The identity claimed in the submitted session (unverified) and the address it was received from. */
 case class SubmittingUser(userName: String, userMail: String, userIp: InetAddress) derives ReadWriter
@@ -29,9 +29,10 @@ object SubmittingUser {
   * `interactionCount` counts the workbook's interactions, `gradedInteractionCount` those with authored graders.
   */
 case class SimpleSubmission(submittedAt: Instant, workbook: WorkbookElementReference, submittingUser: SubmittingUser,
-                            interactionCount: Int, gradedInteractionCount: Int,
-                            submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter {
+    interactionCount: Int, gradedInteractionCount: Int,
+    submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter {
   def missingCount: Int = interactionCount - submittedInteractions.size
+
   def correctCount: Int = submittedInteractions.count(_.gradingStatus.contains(GradingStatus.Correct))
 }
 

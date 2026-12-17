@@ -7,13 +7,13 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookEle
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 /** Connects every statement on the left with one category on the right. A category may be used by
- * several statements or by none, so a category list can contain distractors.
- *
- * @param expected the index of the correct category for every left item; `None` leaves the task ungraded
- */
+  * several statements or by none, so a category list can contain distractors.
+  *
+  * @param expected the index of the correct category for every left item; `None` leaves the task ungraded
+  */
 case class MatchingInteraction(override val elementId: String, instruction: Option[LanguageMapContentId],
-                               left: Seq[WorkbookContent], right: Seq[WorkbookContent],
-                               expected: Option[Seq[Int]])
+    left: Seq[WorkbookContent], right: Seq[WorkbookContent],
+    expected: Option[Seq[Int]])
   extends WorkbookInteractionElement[MatchingInteractionFormat.type] {
 
   require(left.nonEmpty && right.nonEmpty, "A matching task needs items on both sides")

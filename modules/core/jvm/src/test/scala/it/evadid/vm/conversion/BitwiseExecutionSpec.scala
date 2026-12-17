@@ -26,6 +26,7 @@ class BitwiseExecutionSpec extends FunSuite {
 
   private val names = Seq("both", "either", "other", "flipped", "left", "right", "masked", "big")
   private val expected = Seq("8", "14", "6", "-13", "96", "-4", "249", "1073741824")
+
   private def printing = source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n")
 
   test("the shared runtime computes the results") {

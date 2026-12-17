@@ -6,16 +6,20 @@ import it.evadid.vm.conversion.ReadText
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.FlowchartTestPlatform
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
-import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
+import it.evadid.core.datastructures.vectorShapes.atomar.{AppShapeDrawingRoutineElement, AppShapeTextElement}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeNodePath, BeProgramEditing}
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.types.BeChildRole
 
 class BeExpressionBlocksSpec extends FunSuite {
   override def beforeAll(): Unit = FlowchartTestPlatform.setup()
+
   override def afterAll(): Unit = FlowchartTestPlatform.cleanup()
 
-  private val program = ReadText.pythonProgram("""import turtle
+  private val program = ReadText.pythonProgram(
+    """import turtle
       |# draw
       |x = 3
       |for _ in range(4):
@@ -59,6 +63,7 @@ class BeExpressionBlocksSpec extends FunSuite {
 
   test("Snap's look offers the same slots, statements, values and variables to edit as Eva's") {
     def roles(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).map(_._1).toSet
+
     assertEquals(roles(snapLook(BlockView())), roles(laidOut(BlockView(controlFlow = ControlFlowDisplay.Hidden))))
   }
 
@@ -66,9 +71,11 @@ class BeExpressionBlocksSpec extends FunSuite {
     val slots = BeProgramEditing.slots(program)
     val highlight = BlockHighlight(dragging = true, accepting = slots.take(2).toSet, destination = slots.headOption)
     val rendered = laidOut(BlockView(SlotDisplay.Always), highlight)
+
     def paintOf(role: BlockRole) = leaves(rendered).collectFirst {
       case leaf if leaf.elementConfig.asInstanceOf[BlockElementConfig].role.contains(role) => leaf.elementConfig.asInstanceOf[BlockElementConfig].paint
     }.get
+
     val paints = BlockRenderingConfig().paints
     assertEquals(paintOf(BlockRole.Slot(slots.head)), paints.destination)
     assertEquals(paintOf(BlockRole.Slot(slots(1))), paints.accepting)
@@ -82,7 +89,9 @@ class BeExpressionBlocksSpec extends FunSuite {
     val nested = slots.find(_.sequence != slots.head.sequence)
     assert(nested.nonEmpty)
     val destinations = (slots.headOption ++ nested ++ slots.lastOption).toList.distinct
+
     def slotBounds(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).collect { case (BlockRole.Slot(slot), bounds) => slot -> bounds }.toMap
+
     ControlFlowDisplay.values.foreach { display =>
       val idle = laidOut(BlockView(controlFlow = display))
       assert(slotBounds(idle).values.forall(_.height == 0.0), display)
@@ -97,13 +106,14 @@ class BeExpressionBlocksSpec extends FunSuite {
 
   test("C-block headers place their expression where the language's template puts it") {
     import it.evadid.core.datastructures.language.AppLanguage.{English, Turkish}
-    def texts(language: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage) = {
+    def texts(language: AppLanguage.HumanLanguage) = {
       val rendered = BlockElements.layout(BeExpressionBlocks.template(BeBlockLibrary.turtle.templates(6).statement,
         BlockRenderingConfig(language = language)))
-      leaves(rendered).collect { case leaf if leaf.baseElement.isInstanceOf[it.evadid.core.datastructures.vectorShapes.atomar.AppShapeTextElement[?]] =>
-        leaf.baseElement.asInstanceOf[it.evadid.core.datastructures.vectorShapes.atomar.AppShapeTextElement[?]].text -> leaf.myBounds.startX
+      leaves(rendered).collect { case leaf if leaf.baseElement.isInstanceOf[AppShapeTextElement[?]] =>
+        leaf.baseElement.asInstanceOf[AppShapeTextElement[?]].text -> leaf.myBounds.startX
       }.sortBy(_._2).map(_._1)
     }
+
     assertEquals(texts(English), List("repeat", "4", "times"))
     assertEquals(texts(Turkish), List("4", "kez tekrarla"))
   }
@@ -111,7 +121,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   test("the only slot of an empty body keeps one row open, also while dragging") {
     val emptyLoop = ReadText.pythonProgram("for _ in range(4):\n    pass\nforward(10)\n")
     val slots = BeProgramEditing.slots(emptyLoop)
-    val body = slots.filter(_.sequence != BeNodePath.root / it.evadid.vm.types.BeChildRole.BodySequence(0))
+    val body = slots.filter(_.sequence != BeNodePath.root / BeChildRole.BodySequence(0))
     assertEquals(body.size, 1)
     ControlFlowDisplay.values.foreach { display =>
       val view = BlockView(controlFlow = display)

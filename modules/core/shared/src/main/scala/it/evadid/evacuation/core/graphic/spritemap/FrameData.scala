@@ -5,7 +5,7 @@ import upickle.default.ReadWriter
 case class FrameData(filename: String) derives ReadWriter
 
 
-object FrameData{
+object FrameData {
 
 
   def fromTilemapString(str: String): FrameData = new FrameData(str)

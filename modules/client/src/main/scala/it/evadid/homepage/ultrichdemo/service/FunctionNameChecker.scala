@@ -4,13 +4,14 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.model.PythonTestResult
 import it.evadid.vm.conversion.ProgrammingStateConverter
+
 /**
- * Detects function-name mismatches: the student named their function differently
- * from what the test suite expects.
- *
- * All operations are synchronous: the student's functions are their source's declarations
- * ([[ProgrammingStateConverter.source]], read once per text); the test code's calls are matched textually.
- */
+  * Detects function-name mismatches: the student named their function differently
+  * from what the test suite expects.
+  *
+  * All operations are synchronous: the student's functions are their source's declarations
+  * ([[ProgrammingStateConverter.source]], read once per text); the test code's calls are matched textually.
+  */
 object FunctionNameChecker:
 
   // NameError: name 'foo' is not defined
@@ -36,8 +37,8 @@ object FunctionNameChecker:
     ProgrammingStateConverter.source(Option(source).getOrElse(""), AppLanguage.Python).declarations.allFunctions.map(_.name).toSet
 
   /** Function names called inside the test suite (minus Python builtins).
-   *  Single-character names are excluded: they are almost always characters
-   */
+    * Single-character names are excluded: they are almost always characters
+    */
   def expectedFromTestCode(testPlan: BlockFeedbackTestPlan): Set[String] =
     val allCode = (testPlan.visibleTests ++ testPlan.hiddenTests).map(_.code).mkString("\n")
     callRe.findAllMatchIn(allCode).map(_.group(1)).filter(_.length >= 2).toSet -- builtins
@@ -56,14 +57,14 @@ object FunctionNameChecker:
     aN == bN || aN.contains(bN) || bN.contains(aN)
 
   /**
-   * @param missingFunctions  expected names absent from the student's code
-   * @param definedFunctions  all names the student actually defined
-   * @param suggestions       for each missing name, the closest defined name (rename candidates)
-   */
+    * @param missingFunctions expected names absent from the student's code
+    * @param definedFunctions all names the student actually defined
+    * @param suggestions      for each missing name, the closest defined name (rename candidates)
+    */
   final case class NameCheckResult(
-    missingFunctions: Set[String],
-    definedFunctions: Set[String],
-    suggestions: Map[String, String]
+      missingFunctions: Set[String],
+      definedFunctions: Set[String],
+      suggestions: Map[String, String]
   ):
     /** True when we have at least one clear rename candidate to tell the student about. */
     def hasMismatch: Boolean = suggestions.nonEmpty
@@ -85,18 +86,18 @@ object FunctionNameChecker:
       lines.mkString("\n")
 
   /**
-   * Runs both a static check (test-code calls vs. student defs) and a runtime
-   * check (NameError messages from test results). The runtime signal, when
-   * available, is preferred because it eliminates false positives.
-   */
+    * Runs both a static check (test-code calls vs. student defs) and a runtime
+    * check (NameError messages from test results). The runtime signal, when
+    * available, is preferred because it eliminates false positives.
+    */
   def check(
-    pythonSource: String,
-    testPlan: BlockFeedbackTestPlan,
-    runtimeTests: Seq[PythonTestResult]
+      pythonSource: String,
+      testPlan: BlockFeedbackTestPlan,
+      runtimeTests: Seq[PythonTestResult]
   ): NameCheckResult =
-    val defined      = definedNames(pythonSource)
-    val fromTests    = expectedFromTestCode(testPlan)
-    val nameErrors   = confirmedNameErrors(runtimeTests)
+    val defined = definedNames(pythonSource)
+    val fromTests = expectedFromTestCode(testPlan)
+    val nameErrors = confirmedNameErrors(runtimeTests)
 
     // Runtime-confirmed names (NameErrors that also appear in the test code) are the
     // most reliable signal. Fall back to pure static analysis if no tests ran yet.

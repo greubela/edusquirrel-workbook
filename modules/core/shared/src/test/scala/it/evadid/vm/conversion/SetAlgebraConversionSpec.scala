@@ -16,6 +16,7 @@ import munit.FunSuite
   */
 class SetAlgebraConversionSpec extends FunSuite {
   private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+
   private def java(main: String) =
     ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
 

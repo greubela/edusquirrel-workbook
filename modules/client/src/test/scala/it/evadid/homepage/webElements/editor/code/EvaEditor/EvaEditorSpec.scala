@@ -15,6 +15,9 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import java.time.Instant
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
@@ -28,7 +31,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     val exercise = ProgrammingExercise.free("reset-program")
     inOpenWorkbook(exercise) {
-      val start = java.time.Instant.now().minusSeconds(60)
+      val start = Instant.now().minusSeconds(60)
       val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))
       written.zipWithIndex.foreach((answer, second) =>
         pageInfo.interactions.setStateFromUserInteraction(exercise, answer, UpdateImportance.MINOR, start.plusSeconds(second)))
@@ -39,8 +42,11 @@ class EvaEditorSpec extends EditorDomSuite {
         Var(EvaEditorConfig()), environment)
       val side = editor.sideTabs.find(_.tabKey == "eva-program-output").get.content(()).getDomElement()
       val close = mount(side)
+
       def history(name: String) = side.ref.querySelector(s".eva-editor__history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]
+
       def enabled = Seq("reset", "back", "forward", "latest").filterNot(history(_).disabled)
+
       try {
         assertEquals(enabled, Seq("reset", "back"))
         history("back").click()
@@ -68,23 +74,27 @@ class EvaEditorSpec extends EditorDomSuite {
     val mounted = Var(Set.empty[ProgrammingLanguage])
     val observed = Var(Vector.empty[(ProgrammingLanguage, ProgrammingState)])
     val maximum = Var(0)
-    val choices = languages.distinct.map { lang => new EvaEditorTab {
-      override val language = lang
-      override def icon: UiIcon = UiIcon.Source
-      override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
-        created.update(_ :+ lang)
-        HtmlAppElement(div(
-          dataAttr("spec-editor") := lang.name,
-          // Var updates inside the replacing transaction are deferred; the document shows what is mounted.
-          onMountCallback { _ =>
-            mounted.update(_ + lang)
-            maximum.update(_ max dom.document.querySelectorAll("[data-spec-editor]").length)
-          },
-          onUnmountCallback(_ => mounted.update(_ - lang)),
-          binding.answer.signal --> (value => observed.update(_ :+ (lang -> value)))
-        ))
+    val choices = languages.distinct.map { lang =>
+      new EvaEditorTab {
+        override val language = lang
+
+        override def icon: UiIcon = UiIcon.Source
+
+        override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+          created.update(_ :+ lang)
+          HtmlAppElement(div(
+            dataAttr("spec-editor") := lang.name,
+            // Var updates inside the replacing transaction are deferred; the document shows what is mounted.
+            onMountCallback { _ =>
+              mounted.update(_ + lang)
+              maximum.update(_ max dom.document.querySelectorAll("[data-spec-editor]").length)
+            },
+            onUnmountCallback(_ => mounted.update(_ - lang)),
+            binding.answer.signal --> (value => observed.update(_ :+ (lang -> value)))
+          ))
+        }
       }
-    }}
+    }
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels, human), Some(choices),
       language = workbookLanguage, analyzer = analyzer)
     val close = mount(editor.getDomElement())
@@ -124,19 +134,26 @@ class EvaEditorSpec extends EditorDomSuite {
   test("the toolbar holds only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang
+
       override def icon: UiIcon = UiIcon.Source
+
       override def content(binding: EvaEditorTab.Binding): HtmlAppElement =
         if controls then new HtmlAppElement with EvaToolbarControls {
           override def getDomElement(): Element = div("editor")
+
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
         } else HtmlAppElement(div("plain"))
     }
+
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Drawing {}", Java))
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
       Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
     val close = mount(editor.getDomElement())
+
     def toolbar = dom.document.querySelector(".eva-editor__toolbar")
+
     def controls = toolbar.querySelectorAll("[data-spec-controls]").toList.map(_.getAttribute("data-spec-controls"))
+
     assertEquals(controls, List("Java"))
     state.set(ProgrammingStateSnapStructured.mini)
     try assertEquals(controls, Nil) finally close()
@@ -171,8 +188,10 @@ class EvaEditorSpec extends EditorDomSuite {
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
     val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
+
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))
     val f = new Fixture(source)
@@ -180,7 +199,7 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(f.state.now().associatedLanguage, SnapLanguage)
       assertEquals(drawing(f.state.now()), expected)
       val types = f.state.now().toSnapStructured.toSnapStructured.model.root.descendants.collect {
-        case definition: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
+        case definition: SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
       }
       assertEquals(types.toSet, Set[Option[String]](Some("reporter"), Some("predicate")))
       f.editor.setActiveTab(Java)
@@ -199,7 +218,8 @@ class EvaEditorSpec extends EditorDomSuite {
   test("a Java answer edited to public class Main keeps it through Python and back") {
     def main(modifier: String) = ProgrammingState.fromRaw(
       s"${modifier}class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
+
     val f = new Fixture(main(""), List(Java, Python))
     f.state.set(main("public "))
     f.editor.setActiveTab(Python).flatMap { _ =>
@@ -323,7 +343,9 @@ class EvaEditorSpec extends EditorDomSuite {
         |  static void draw(double size, double angle) { right(angle); forward(size); }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+
     def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
+
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       click(tab("Python"))
       eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
@@ -353,16 +375,19 @@ class EvaEditorSpec extends EditorDomSuite {
   test("other tabs follow the current draft: enabled when it reads completely, blocked when unfinished, the latest draft decides") {
     val valid = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val unfinished = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
+
     def others = Seq("Python", "Snap!").map(tab)
+
     /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
     def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
       if enabled then other.getAttribute("aria-disabled") == "false"
       else other.getAttribute("aria-disabled") == "true" && other.getAttribute("title").contains(":")), clue, attempts = 1000)
+
     offered(enabled = true, "a draft that reads completely offers the other languages").flatMap { _ =>
       f.state.set(unfinished)
       offered(enabled = false, "an unfinished draft blocks them")
@@ -377,9 +402,9 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("every re-analysis disables the other tabs and a click meanwhile is ignored; once analysed, a click switches") {
     val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
       // As pressing a tab commits an editor's pending input: the answer changes just before the click.
@@ -402,7 +427,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language then converts") {
-    val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val libraries = KnownDependencies.libraries
     val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
     val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Text(text, Python), libraries, "sha256:deployed"))

@@ -1,5 +1,6 @@
 package it.evadid.evacuation.core.datastructures.maps
 
+import scala.annotation.tailrec
 import scala.collection.mutable
 
 class CachedObjectPoolFactoryMap[K, V](factories: Seq[K => Option[V]]) extends Map[K, V] {
@@ -31,7 +32,7 @@ class CachedObjectPoolFactoryMap[K, V](factories: Seq[K => Option[V]]) extends M
     else getDirect
   }
 
-  @scala.annotation.tailrec
+  @tailrec
   private def getFromFactories(key: K, factories: Seq[K => Option[V]]): Option[V] = {
     if (factories.isEmpty) None
     else {

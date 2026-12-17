@@ -27,22 +27,27 @@ private[vm] object PythonSourceFactsReading {
   private def of(text: String, statements: Vector[PythonStatement[Parsed]]): PythonSourceFacts = {
     val nodes = statements.flatMap(_.subtree).collect { case node: Node @unchecked => node }
     val uses = statements.flatMap(names(text, _))
+
     def used(name: String, outside: Option[SourceSpan] = None): Boolean =
       uses.exists((use, at) => use == name && !outside.exists(_.contains(at)))
+
     val imports = nodes.collect {
       case statement: PythonImport[Parsed] => Import(statement.span.startLine,
         ((statement.module -> statement.alias) +: statement.others).map((module, alias) => alias.getOrElse(module.takeWhile(_ != '.'))))
       case statement: PythonImportFrom[Parsed] => Import(statement.span.startLine,
         if statement.importAll then Vector.empty else statement.names.zipWithIndex.map((name, index) => statement.aliases.lift(index).flatten.getOrElse(name)))
     }
+
     def calls(callee: PythonExpression[Parsed] => Boolean): Int = nodes.count {
       case PythonCall(_, called, _) => callee(called)
       case _ => false
     }
+
     def named(name: String): PythonExpression[Parsed] => Boolean = {
       case PythonName(_, `name`) => true
       case _ => false
     }
+
     // A module's members, as `module.member`, through an alias, or imported by name.
     def member(module: String, wanted: String => Boolean): PythonExpression[Parsed] => Boolean = {
       val modules = nodes.collect { case PythonImport(_, first, alias, others) =>
@@ -57,6 +62,7 @@ private[vm] object PythonSourceFactsReading {
         case _ => false
       }
     }
+
     val buildsCollection = Set("dict", "set", "frozenset", "defaultdict", "Counter")
     PythonSourceFacts(
       imports = imports,

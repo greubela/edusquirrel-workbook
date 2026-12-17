@@ -9,22 +9,28 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], initial: NeuronParameters)
-    extends HtmlAppElement {
+  extends HtmlAppElement {
   private val draft = new NeuronEditorState(state, examples)
+
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
+
   private def binary(value: Boolean): String = if value then "1" else "0"
+
   override def getDomElement(): Element = div(cls := "neuron-editor",
     onMountCallback(ctx => state.signal.changes.foreach(draft.restore)(using ctx.owner)),
     h2(text <-- textFor("neuronTitle")), p(text <-- textFor("neuronExplanation")),
     div(cls := "neuron-controls",
-      labels.zipWithIndex.map { (labelId, i) => label(
-        span(text <-- fullInfo.signals.textSignal(labelId)),
-        input(typ := "number", stepAttr := "any", value <-- draft.weights.signal.map(_.lift(i).getOrElse("")),
-          onInput.mapToValue --> { value => draft.weights.update(_.updated(i, value)); draft.commit() })) },
+      labels.zipWithIndex.map { (labelId, i) =>
+        label(
+          span(text <-- fullInfo.signals.textSignal(labelId)),
+          input(typ := "number", stepAttr := "any", value <-- draft.weights.signal.map(_.lift(i).getOrElse("")),
+            onInput.mapToValue --> { value => draft.weights.update(_.updated(i, value)); draft.commit() }))
+      },
       label(span(text <-- textFor("threshold")), input(typ := "number", stepAttr := "any", value <-- draft.threshold.signal,
         onInput.mapToValue --> { value => draft.threshold.set(value); draft.commit() })),
       button(typ := "button", text <-- textFor("reset"), onClick --> (_ => {
-        state.set(initial); draft.restore(initial)
+        state.set(initial);
+        draft.restore(initial)
       }))
     ),
     p(cls := "neuron-error", role := "alert", text <-- LabelSelection(draft.invalid.signal, Seq("invalidNumbers"), textFor)(Option.when(_)("invalidNumbers"))),
@@ -43,5 +49,6 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters
     p(role := "status", aria.live := "polite", text <-- state.signal.map(p => examples.count(e => p.activates(e.inputs) == e.expected))
       .combineWith(textFor("neuronProgress")).map((count, text) => text.replace("{count}", count.toString).replace("{total}", examples.size.toString)))
   )
+
   override def dismissOnOutsideClick: Boolean = false
 }

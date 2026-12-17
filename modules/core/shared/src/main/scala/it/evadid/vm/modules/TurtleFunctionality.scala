@@ -101,6 +101,7 @@ object TurtleFunctionality {
   /** The library class programs call, one shared typed definition: its methods carry the canonical name objects. */
   lazy val turtleClass: BeDefineClass = {
     def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
+
     val signatures = operations.flatMap(operation => operation.parameters.map(parameters => BeDefineClass.MethodSignature(
       names(operation.name), parameters.map(variable).toList, Some(variable("result", UnitType)))))
     val definition = BeDefineClass.withMethods(BeEntityName.fromUniversalNameInParts("turtle"), Nil, signatures.toList)

@@ -52,5 +52,4 @@ object Eva2Config {
   }
 
 
-
 }

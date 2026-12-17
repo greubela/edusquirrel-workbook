@@ -9,10 +9,16 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import scala.concurrent.Await
 import scala.concurrent.duration.*
+import it.evadid.core.datastructures.chat.MessengerModel
+import java.util.concurrent.{LinkedBlockingQueue, TimeUnit}
+import java.nio.charset.StandardCharsets
+import it.evadid.distribution.command.ExecutionCommand
 
 class LlmConfigurationSpec extends FunSuite {
   private val environment = Map("OPENAI_API_URL" -> "https://backend.example/v1/chat/completions", "OPENAI_API_KEY" -> "backend-secret", "OPENAI_MODEL" -> "backend-model")
-  private def serverDefaults(settings: Map[String, String]) = TestServerConfig(settings.toSeq*).llm
+
+  private def serverDefaults(settings: Map[String, String]) = TestServerConfig(settings.toSeq *).llm
+
   private val completion = LlmCompletion(serverDefaults(Map.empty))
   test("absent configuration uses server defaults; supplied configuration is used without merging") {
     val defaults = LlmCompletion.resolve(None, serverDefaults(environment))
@@ -25,10 +31,10 @@ class LlmConfigurationSpec extends FunSuite {
   }
   test("feedback and chat HTTP requests use supplied configuration without logging credentials") {
     val server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0)
-    val captured = new java.util.concurrent.LinkedBlockingQueue[(String, String)]()
+    val captured = new LinkedBlockingQueue[(String, String)]()
     server.createContext("/chat", exchange => {
-      captured.add((exchange.getRequestHeaders.getFirst("Authorization"), new String(exchange.getRequestBody.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)))
-      val body = """{"choices":[{"message":{"content":"fixture response"}}],"usage":{"prompt_tokens":17,"completion_tokens":5}}""".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      captured.add((exchange.getRequestHeaders.getFirst("Authorization"), new String(exchange.getRequestBody.readAllBytes(), StandardCharsets.UTF_8)))
+      val body = """{"choices":[{"message":{"content":"fixture response"}}],"usage":{"prompt_tokens":17,"completion_tokens":5}}""".getBytes(StandardCharsets.UTF_8)
       exchange.sendResponseHeaders(200, body.length)
       exchange.getResponseBody.write(body)
       exchange.close()
@@ -39,21 +45,21 @@ class LlmConfigurationSpec extends FunSuite {
       val request = FeedbackLlmRequest("question", "instructions", Some(config))
       assertEquals(Await.result(completion.handleFeedbackLlmRequest(request), 10.seconds),
         LlmCompletion.Completion("fixture response", LlmCompletion.TokenUsage(Some(17), Some(5))))
-      val (authorization, body) = captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)
+      val (authorization, body) = captured.poll(1, TimeUnit.SECONDS)
       assertEquals(authorization, "Bearer session-secret")
       val json = ujson.read(body)
       assertEquals(json("model").str, "own-model")
       assertEquals(json("max_tokens").num, 123d)
-      val logged = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
+      val logged = ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
       assert(!logged.contains("session-secret"))
       assert(!logged.contains("question"))
-      val audited = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
+      val audited = ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
       assert(audited.contains("question"))
       assert(!audited.contains("session-secret"))
       assertEquals(LlmCompletion.tokenLimitField(config.copy(endpoint = LlmConfiguration.defaultEndpoint)), "max_completion_tokens")
-      val chat = MessengerChatCompletionRequest("instructions", it.evadid.core.datastructures.chat.MessengerModel(Nil), Some(config))
+      val chat = MessengerChatCompletionRequest("instructions", MessengerModel(Nil), Some(config))
       assertEquals(Await.result(completion.handleLlmChatRequest(chat), 10.seconds).text, "fixture response")
-      assert(!it.evadid.distribution.command.ExecutionCommand(completeLLMCommandFactory.name, upickle.default.writeJs(chat)).stripPrivacySensitiveInformation().json.toString.contains("session-secret"))
+      assert(!ExecutionCommand(completeLLMCommandFactory.name, upickle.default.writeJs(chat)).stripPrivacySensitiveInformation().json.toString.contains("session-secret"))
     } finally server.stop(0)
   }
 
@@ -66,7 +72,9 @@ class LlmConfigurationSpec extends FunSuite {
     assertEquals(LlmCompletion.resolve(None, serverDefaults(environment - "OPENAI_MODEL")).map(_.model), LlmConfiguration.defaultModels)
 
     def answer(model: String) = LlmCompletion.Completion(model, LlmCompletion.TokenUsage(None, None))
+
     def failing(model: String) = IllegalStateException(s"LLM request failed (HTTP 404): no $model")
+
     assertEquals(LlmCompletion.firstCompletion(listed)(c => answer(c.model)).text, "first")
     assertEquals(LlmCompletion.firstCompletion(listed)(c => if c.model == "first" then throw failing("first") else answer(c.model)).text, "second")
 

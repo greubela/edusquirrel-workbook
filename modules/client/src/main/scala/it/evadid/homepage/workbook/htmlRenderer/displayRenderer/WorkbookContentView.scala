@@ -15,10 +15,10 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
- * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
- * code in a [[CodeView]], programs in the selected programming language and turtle drawings on a board, each under its
- * name. Renderers call this instead of converting content themselves; items show it as a [[WorkbookContentPreview]].
- */
+  * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
+  * code in a [[CodeView]], programs in the selected programming language and turtle drawings on a board, each under its
+  * name. Renderers call this instead of converting content themselves; items show it as a [[WorkbookContentPreview]].
+  */
 object WorkbookContentView {
 
   def apply(fullInfo: FullInfo, contentId: LanguageMapContentId): Element = apply(fullInfo, WorkbookContent(contentId))
@@ -28,7 +28,7 @@ object WorkbookContentView {
     case WorkbookContent.ProgramContent(label, state) =>
       div(cls := "workbook-content workbook-content--program",
         div(cls := "workbook-content__label", child.text <-- name(fullInfo, label)), program(fullInfo, state))
-    case drawingContent @ WorkbookContent.DrawingContent(label, _) =>
+    case drawingContent@WorkbookContent.DrawingContent(label, _) =>
       val shownName = name(fullInfo, label)
       div(cls := "workbook-content workbook-content--drawing",
         div(cls := "workbook-content__label", child.text <-- shownName), drawing(drawingContent, shownName, "workbook-content__drawing"))

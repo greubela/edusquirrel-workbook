@@ -6,6 +6,7 @@ package it.evadid.vm.conversion.layer
   */
 private[conversion] trait GenericAstElement {
   def children: Seq[GenericAstElement]
+
   def asDefinition: Option[StructureDefinition] = None
 
   /** This element and all elements below it, parents before children. */

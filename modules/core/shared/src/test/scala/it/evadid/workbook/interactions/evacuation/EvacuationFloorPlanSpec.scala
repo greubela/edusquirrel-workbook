@@ -4,6 +4,7 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMaps, SpriteMapReso
 import it.evadid.evacuation.eva2.io.FloorMapIO
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
+import scala.util.Try
 import upickle.default.*
 
 class EvacuationFloorPlanSpec extends FunSuite {
@@ -48,7 +49,7 @@ class EvacuationFloorPlanSpec extends FunSuite {
     assert(interaction.isPassed(floor))
     val bad = writeJs(floor)
     bad("scenario") = ujson.Str(floor.scenario.reverse)
-    assert(scala.util.Try(read[EvacuationFloorPlan](bad)).isFailure)
+    assert(Try(read[EvacuationFloorPlan](bad)).isFailure)
     for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
       assertEquals(serializer.deserialize(serializer.serialize(interaction)), interaction)
   }

@@ -8,6 +8,7 @@ object SvgPathParser {
   private val numberPattern = "[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?".r
 
   private case class Command(letter: Char, arguments: List[Double])
+
   private case class BuildState(path: SvgPathBuilder[Double], current: Point[Double], subpathStart: Point[Double])
 
   def parseString(pathDString: String): Option[SvgPathBuilder[Double]] =
@@ -27,6 +28,7 @@ object SvgPathParser {
           case None => None
         }
       }
+
     scan(0, Nil)
   }
 
@@ -79,6 +81,7 @@ object SvgPathParser {
           case None => None
         }
       }
+
     read(0, None, Nil)
   }
 
@@ -94,8 +97,10 @@ object SvgPathParser {
   private def appendCommand(state: BuildState, command: Command): Option[BuildState] = {
     val current = state.current
     val path = state.path
+
     def at(next: SvgPathBuilder[Double], end: Point[Double]): Option[BuildState] =
       Some(state.copy(path = next, current = end))
+
     def moveTo(point: Point[Double]): Option[BuildState] =
       Some(BuildState(path.moveToAbs(point), point, point))
 

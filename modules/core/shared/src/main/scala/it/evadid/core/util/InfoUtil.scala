@@ -1,16 +1,17 @@
 package it.evadid.core.util
 
-import java.time.{Instant, LocalDateTime, ZoneId}
+import java.time.{Instant, LocalDateTime, ZoneId, ZoneOffset}
 import java.time.format.DateTimeFormatter
+import scala.util.Try
 
 object InfoUtil {
   /** `instant` in the viewer's zone ([[LocalZone]]), for display only; instants beyond the local range show as its bounds. */
   def localDateTime(instant: Instant): LocalDateTime =
-    scala.util.Try(LocalZone.offsetAt(instant)).fold(_ => bound(instant), localDateTime(instant, _))
+    Try(LocalZone.offsetAt(instant)).fold(_ => bound(instant), localDateTime(instant, _))
 
   /** `instant` in `zone`; instants beyond the local range show as its bounds. */
   def localDateTime(instant: Instant, zone: ZoneId): LocalDateTime =
-    scala.util.Try(LocalDateTime.ofInstant(instant, zone)).getOrElse(bound(instant))
+    Try(LocalDateTime.ofInstant(instant, zone)).getOrElse(bound(instant))
 
   private def bound(instant: Instant): LocalDateTime = if instant.isBefore(Instant.EPOCH) then LocalDateTime.MIN else LocalDateTime.MAX
 
@@ -55,7 +56,7 @@ object InfoUtil {
   }
 
   /** Logs keep UTC. */
-  def datetimeFormattedForLog(dateTime: Instant = Instant.now()): String = localDateTime(dateTime, java.time.ZoneOffset.UTC).format(logFormat)
+  def datetimeFormattedForLog(dateTime: Instant = Instant.now()): String = localDateTime(dateTime, ZoneOffset.UTC).format(logFormat)
 
   /** The date line of a simulated mail, in the viewer's local time, like the scenario's own mails. */
   def datetimeFormattedForMail(dateTime: Instant = Instant.now()): String = localDateTime(dateTime).format(mailFormat)

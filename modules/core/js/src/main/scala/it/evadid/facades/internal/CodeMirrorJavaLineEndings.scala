@@ -5,9 +5,11 @@ import scala.collection.mutable
 import scala.scalajs.js
 
 private[evadid] object CodeMirrorJavaLineEndings {
+
   import CodeMirrorApi.*
 
   final case class Exception(pos: Int, separator: String)
+
   final case class Metadata(separator: String, exceptions: Vector[Exception])
 
   private val separators = "\r\n|\r|\n".r
@@ -24,7 +26,7 @@ private[evadid] object CodeMirrorJavaLineEndings {
   }
 
   def text(source: String): Text =
-    Libraries.Text.of(js.Array(source.split("\r\n|\r|\n", -1)*))
+    Libraries.Text.of(js.Array(source.split("\r\n|\r|\n", -1) *))
 
   private def map(exceptions: Vector[Exception], changes: Changes): Vector[Exception] =
     exceptions.flatMap { entry =>

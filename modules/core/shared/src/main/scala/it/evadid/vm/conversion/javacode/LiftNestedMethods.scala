@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, PatternInfo, PipelineLocation, Program, SameTypePattern}
+import it.evadid.vm.naming.NamingStyle
 
 /** Module 4: Java has no methods inside methods, but students write them (`static void main() { static void koch() {…} }`).
   * Every method declared as a statement of a method, in its body or in any block inside it (`if`/`else`, loops,
@@ -75,13 +76,14 @@ private[conversion] object LiftNestedMethods {
         val (lifted, outer, occupied) = lift(method, taken)
         (done ++ lifted :+ outer, occupied)
       case other => (done :+ other, taken)
-    }}._1
+    }
+    }._1
   }
 
   /** A method name by its parts: writers spell names in their own style (Java `main_koch` as `mainKoch`), so names
     * equal by their parts are taken alike.
     */
-  private def key(name: String): List[String] = it.evadid.vm.naming.NamingStyle.fromAnyNotationToParts(name).map(_.toLowerCase)
+  private def key(name: String): List[String] = NamingStyle.fromAnyNotationToParts(name).map(_.toLowerCase)
 
   /** What lifting a method's nested methods changes: each nested method's new name and whether it is made static, the
     * calls of nested methods with the name they call, and the names taken then ([[key]]).
@@ -94,6 +96,7 @@ private[conversion] object LiftNestedMethods {
   private def planned(node: GenericAstElement, scope: Map[String, String], outer: String, static: Boolean, plan: Plan): Plan = {
     def within(nodes: Seq[GenericAstElement], inScope: Map[String, String], enclosing: String, isStatic: Boolean, start: Plan): Plan =
       nodes.foldLeft(start)((done, child) => planned(child, inScope, enclosing, isStatic, done))
+
     node match {
       case _: JavaClassDef[?] => plan
       case JavaNew(_, _, arguments, Some(_)) => within(arguments, scope, outer, static, plan)
@@ -131,15 +134,19 @@ private[conversion] object LiftNestedMethods {
           modifiers = if plan.madeStatic(inner.origin) then inner.modifiers :+ JavaModifier.Static else inner.modifiers)
     }
     val liftedOrigins = plan.names.keySet.map(origin)
+
     def isLifted(statement: JavaStatement[P]): Boolean = statement match {
       case found: JavaMethodDef[P] => liftedOrigins(found.origin)
       case _ => false
     }
+
     def stripped(of: JavaMethodDef[P]): JavaMethodDef[P] = JavaAstRewrite[P, JavaMethodDef[P]](of) {
       case block: JavaBlock[P] @unchecked if block.statements.exists(isLifted) => block.copy(statements = block.statements.filterNot(isLifted))
     }
+
     def liftedOut(of: JavaMethodDef[P]): Vector[JavaMethodDef[P]] =
       declaredIn[P](of.body.toSeq).flatMap(found => liftedOut(found) :+ stripped(found))
+
     (liftedOut(renamed), stripped(renamed), plan.taken)
   }
 }

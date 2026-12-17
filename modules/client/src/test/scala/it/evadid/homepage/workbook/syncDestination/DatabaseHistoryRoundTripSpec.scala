@@ -13,8 +13,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{SyncDestin
 import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
-import java.time.Instant
+import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -23,8 +23,9 @@ import scala.concurrent.{ExecutionContext, Future}
   */
 class DatabaseHistoryRoundTripSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = SyncLogger(BasicLogger())
-  private val at = java.time.LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
   private val usage = UsageContext("program", "workbook", "student")
   private val text = TextInteractionFormat
   private val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
@@ -47,7 +48,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       AnswerChangedEvent[programming.type](ProgrammingState.fromRaw("forward(1)", Python), at.plusSeconds(5), UpdateImportance.MINOR))))
 
   private def destination[F <: InteractionFormat](format: F, history: SyncDestinationHistoryHandler,
-      definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage) =
+                                                     definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage) =
     FormattedSyncDestination(SyncInformationWithContext(SyncInformation(definition), context, _ => history), format)
 
   private def cache[F <: InteractionFormat](target: FormattedSyncDestination[F], strategy: EventSyncStrategy = EventSyncStrategy.SYNC_EVERYTHING) =
@@ -59,12 +60,13 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     session.refresh(keys, Instant.MAX).map(_ => answers(session, keys))
 
   private def answers[F <: InteractionFormat](session: RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]],
-      keys: Set[SyncContext]): Map[SyncContext, Seq[Any]] =
+                                                 keys: Set[SyncContext]): Map[SyncContext, Seq[Any]] =
     keys.flatMap(key => session.histories.get(key).map(history => key -> history.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState))).toMap
 
   /** Every event `history` holds for `keys`, read as a cache does: listed, then the content of those only reported. */
   private def everything(history: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] = {
     def read(query: HistoryQuery[SyncContext]) = history.readHistoryInformation(HistoryRequest(Seq(query), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+
     read(HistoryQuery.AllKnown(keys.toSet)).flatMap { listed =>
       read(HistoryQuery.Details(listed.metadataOnly.view.mapValues(_.map(_.eventId).toSet).toMap)).map(listed.combine)
     }.map(all => (all.historyOnlyLatest.keySet ++ all.full.keySet).map(key =>
@@ -115,8 +117,10 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       val database = InMemoryHistoryDatabase()
       val key = usage.toSyncContext("answer")
       val strategy = EventSyncStrategy.KEEP_LAST_AND_MAJOR
+
       def answer(value: String, second: Int, importance: UpdateImportance): InteractionEvent[text.type] =
         AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance)
+
       val local = InteractionHistory(text, InteractionEvents(Set(answer("draft", 1, UpdateImportance.MINOR),
         answer("submitted", 2, UpdateImportance.MAJOR), answer("typing", 3, UpdateImportance.TEMPORARY))))
       val target = destination(text, handler(database, definition), definition)
@@ -136,8 +140,11 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       val other = usage.copy(userId = "other")
       val nextWorkbook = usage.copy(scenarioId = "next")
       val history = handler(database, definition)
+
       def json(value: String) = InteractionHistoryJson.fromHistory(text, textHistory(value -> 1))
-      def keys(context: UsageContext) = everything(history, Seq("a", "b").map(context.toSyncContext)*).map(_.keySet.map(_.keyForSerialisation))
+
+      def keys(context: UsageContext) = everything(history, Seq("a", "b").map(context.toSyncContext) *).map(_.keySet.map(_.keyForSerialisation))
+
       for {
         _ <- history.storeHistories(Map(usage.toSyncContext("a") -> json("a"), usage.toSyncContext("b") -> json("b"),
           nextWorkbook.toSyncContext("a") -> json("next"), other.toSyncContext("a") -> json("other")), Map.empty)
@@ -195,7 +202,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     val key = usage.toSyncContext("answer")
     history.storeHistory(key, InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1))).flatMap { _ =>
       history.storeHistory(key, InteractionHistoryJson.fromHistory(programming, programmingHistory)).map { stored =>
-        assertEquals(stored.elementsStored, Set.empty[it.evadid.workbook.history.events.EventId])
+        assertEquals(stored.elementsStored, Set.empty[EventId])
         assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(text).answerEvents.map(_.newState), Set("a"))
       }
     }

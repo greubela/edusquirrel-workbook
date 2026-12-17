@@ -26,12 +26,16 @@ object State {
     */
   def fromStorage[T](read: () => T, write: T => Unit, modify: (T => T) => Unit, changes: ObservableValue[T]): State[T] = new State[T] {
     val observable: ObservableValue[T] = changes
+
     def now(): T = observable.syncLock.synchronized(read())
+
     def set(value: T): Unit = observable.syncLock.synchronized(write(value))
+
     def update(transform: T => T): State[T] = observable.syncLock.synchronized {
       modify(transform)
       this
     }
+
     def biMap[O](forward: T => O, backward: O => T): State[O] = DerivedState(this, forward, backward)
   }
 
@@ -84,7 +88,6 @@ object State {
       DerivedState(this, mapForward, mapBackward)
     }
   }
-
 
 
 }

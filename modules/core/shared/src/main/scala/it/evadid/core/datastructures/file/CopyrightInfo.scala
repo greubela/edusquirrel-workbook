@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
+import upickle.implicits.key
 
 case class CopyrightInfo(licenceInfo: LicenceInfo, authorInfo: AuthorInfo) derives ReadWriter {
 
@@ -19,36 +20,36 @@ object CopyrightInfo {
 
   sealed trait LicenceInfo(val licenceName: String, val licenceDescription: LanguageMap[HumanLanguage]) derives ReadWriter
 
-  @upickle.implicits.key("UnknownLicence")
+  @key("UnknownLicence")
   case object UnknownLicence extends LicenceInfo("Unknown Licence", LanguageMap.universalMap("[Unknown Licence]"))
 
-  @upickle.implicits.key("CC_LICENCE")
+  @key("CC_LICENCE")
   case object CC_LICENCE extends LicenceInfo("CC Licence", LanguageMap.universalMap("[CC Licence]"))
 
   sealed trait AuthorInfo() derives ReadWriter {
     def getName: Option[String]
   }
 
-  @upickle.implicits.key("UnknownAuthorInfo")
+  @key("UnknownAuthorInfo")
   case class UnknownAuthorInfo() extends AuthorInfo derives ReadWriter {
     override def getName: Option[String] = None
   }
 
-  @upickle.implicits.key("AuthorNameInfo")
+  @key("AuthorNameInfo")
   case class AuthorNameInfo(name: String) extends AuthorInfo derives ReadWriter {
     override def getName: Option[String] = Some(name)
   }
 
-  @upickle.implicits.key("AiGenerated")
+  @key("AiGenerated")
   case class AiGenerated() extends AuthorInfo derives ReadWriter {
     override def getName: Option[String] = Some("AiGenerated")
   }
-  
+
   def plattformCopyrightInfo(authorName: String = "André Greubel"): CopyrightInfo = {
     CopyrightInfo(UnknownLicence, AuthorNameInfo(authorName))
   }
-  
+
   val unknownCopyrightInfo: CopyrightInfo = CopyrightInfo(UnknownLicence, UnknownAuthorInfo())
-  
+
 
 }

@@ -14,6 +14,7 @@ trait HtmlTabElement[-C] {
     * its caption.
     */
   def caption(context: C): Signal[String]
+
   /** Every tab has an icon from the workbook's icon files ([[UiIcon]]). */
   def icon: UiIcon
 

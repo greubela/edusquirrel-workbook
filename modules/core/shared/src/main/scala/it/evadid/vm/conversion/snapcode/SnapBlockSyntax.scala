@@ -13,7 +13,7 @@ private[conversion] object SnapBlockSyntax {
   object SignedRemainder {
     def unapply(block: BlockLike): Option[(InputValue, InputValue)] = block match {
       case PrimitiveBlock(Some("reportVariadicProduct"), _, Vector(ListLiteral(Vector(sign,
-            NestedBlock(PrimitiveBlock(Some("reportModulus"), _, Vector(left, right), _))))), _) =>
+        NestedBlock(PrimitiveBlock(Some("reportModulus"), _, Vector(left, right), _))))), _) =>
         for {
           dividend <- monadic(sign, "sign")
           same <- monadic(left, "abs") if same == dividend
@@ -27,7 +27,7 @@ private[conversion] object SnapBlockSyntax {
   object FloorDivision {
     def unapply(block: BlockLike): Option[(InputValue, InputValue)] = block match {
       case PrimitiveBlock(Some("reportMonadic"), _, Vector(Literal(function),
-            NestedBlock(PrimitiveBlock(Some("reportQuotient"), _, Vector(left, right), _))), _) if function.trim == "floor" =>
+        NestedBlock(PrimitiveBlock(Some("reportQuotient"), _, Vector(left, right), _))), _) if function.trim == "floor" =>
         Some(left -> right)
       case _ => None
     }

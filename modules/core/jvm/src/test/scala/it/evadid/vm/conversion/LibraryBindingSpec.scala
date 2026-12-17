@@ -8,9 +8,12 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.sync.UpdateImportance
 
 /** Library calls bind to the libraries the state itself depends on; nothing outside the state changes its meaning. */
 class LibraryBindingSpec extends FunSuite {
+
   import KnownDependencies.{fetchText, system, turtle}
 
   private def intrinsics(state: ProgrammingState) =
@@ -52,7 +55,7 @@ class LibraryBindingSpec extends FunSuite {
     assertEquals(shape.defaultValue.availableDependencies, ProgrammingExercise.defaultDependencies)
     val sort = SortListExercise("sort", ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
     assertEquals(sort.defaultValue.availableDependencies, SortListExercise.defaultDependencies)
-    assertEquals(ProgrammingExercise.recreateTurtleShape("system-shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = ProgrammingEditorConfig.beginnerTurtle .copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
+    assertEquals(ProgrammingExercise.recreateTurtleShape("system-shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
   }
 
   test("graders read the program with the state's own dependencies") {
@@ -61,8 +64,10 @@ class LibraryBindingSpec extends FunSuite {
     import scala.concurrent.Await
     import scala.concurrent.duration.*
     val grader = RecreateShapeGrader(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), GradingImportance.REQUIRED_TEST)
-    def grade(state: ProgrammingState) = Await.result(grader.gradeStateSafe(state, true, it.evadid.workbook.sync.UpdateImportance.MAJOR,
-      it.evadid.workbook.abstractions.ExecutionContextInformation.default), 10.seconds).gradingStatus
+
+    def grade(state: ProgrammingState) = Await.result(grader.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+      ExecutionContextInformation.default), 10.seconds).gradingStatus
+
     assertEquals(grade(python("forward(10)\n", Set(turtle))), GradingStatus.Correct)
     // Without the turtle library, `forward` is undefined code and draws nothing.
     assertNotEquals(grade(python("forward(10)\n", Set(system, fetchText))), GradingStatus.Correct)

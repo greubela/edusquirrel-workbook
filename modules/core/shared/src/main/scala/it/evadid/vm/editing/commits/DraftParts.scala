@@ -53,18 +53,24 @@ private[commits] object DraftParts {
     */
   private def ownerPart(program: SingleModule, path: StructurePath, draft: String): Option[String] = {
     val language = program.associatedLanguage
+
     def distinct(found: ProgramCommits.Outline) = found.methods.map(_._1).distinct.size == found.methods.size
+
     program.owners.find((owner, _) => ownerPath(owner) == path).flatMap { (_, before) =>
       outline(language, path, before).filter(distinct).zip(outline(language, path, draft).filter(distinct)).flatMap { (old, now) =>
         val committedText = old.methods.map((definition, span) => definition -> span.text(before)).toMap
         val drafted = now.methods.map((definition, span) => definition -> span.text(draft)).toMap
         val changed = now.methods.map(_._1).filter(definition => committedText.get(definition).exists(_ != drafted(definition)))
+
         def commits(text: String) = text != before && clean(program, Map(path -> text))
+
         /** The draft with the changed methods besides `kept` as committed. */
         def outlined(kept: Set[StructureDefinition]) =
           withMethods(language, path, draft, committedText.filter((definition, _) => changed.contains(definition) && !kept(definition)))
+
         /** The committed owner with the `kept` methods as drafted. */
         def alone(kept: Set[StructureDefinition]) = withMethods(language, path, before, drafted.filter((definition, _) => kept(definition)))
+
         val part = if commits(outlined(Set.empty)) then outlined else alone
         val accepted = changed.filter(definition => commits(part(Set(definition)))).toSet
         Seq(part(accepted), part(Set.empty)).find(commits)
@@ -87,9 +93,11 @@ private[commits] object DraftParts {
               before.substring(old.last.end, span.end) == edited.substring(now.last.end, end)
           }.flatMap { (old, now) =>
             val hunks = SourceDiff.hunks(old.map(_.text(before)), now.map(_.text(edited)))
+
             /** `[start, end)` of the statements `[from, to)` of `spans` with the text up to the statements around them. */
             def region(spans: Vector[SourceSpan], from: Int, to: Int) =
               (if from > 0 then spans(from - 1).end else spans.head.start, if to < spans.size then spans(to).start else spans.last.end)
+
             /** The committed method with the `chosen` runs applied. */
             def applied(chosen: Vector[((Int, Int), (Int, Int))]) = SourceText.replaced(before, chosen.map {
               case ((from, to), (shownFrom, shownTo)) =>
@@ -97,7 +105,9 @@ private[commits] object DraftParts {
                 val (shownStart, shownStop) = region(now, shownFrom, shownTo)
                 (start, stop, edited.substring(shownStart, shownStop))
             }).pipe(text => text.substring(span.start, text.length - (before.length - span.end)))
+
             def commits(text: String) = clean(program, Map(path -> text))
+
             Option.when(hunks.size > 1)(hunks.filter(hunk => commits(applied(Vector(hunk))))).filter(_.nonEmpty).map(applied).filter(commits)
           }
         }

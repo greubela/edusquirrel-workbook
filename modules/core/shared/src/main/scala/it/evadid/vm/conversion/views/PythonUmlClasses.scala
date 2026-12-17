@@ -7,6 +7,7 @@ import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.Pipelines.Declared
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
@@ -21,13 +22,13 @@ private[conversion] object PythonUmlClasses {
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[Declared, PythonUml] = Pipeline.syncFromFunction[Declared, PythonUml](
-    PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+      PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   def apply(read: Declared): PythonUml = {
     val declarations = read.declarations
     val classes = declarations.topLevelClasses
-    val paths = StructurePath.definitions(declarations, it.evadid.core.datastructures.language.AppLanguage.Python)
+    val paths = StructurePath.definitions(declarations, AppLanguage.Python)
     val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
       StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
@@ -60,7 +61,9 @@ private[conversion] object PythonUmlClasses {
   /** `box` as the entry `key` stored as `code`, shown as `name` (the entry's): its members' keys are the name's. */
   def named(box: UmlClass, key: BeEntityName, code: String, shown: Option[String] = None): UmlClass = {
     val name = shown.getOrElse(key.spelling())
+
     def rekeyed(members: Seq[UmlMember]) = members.map(member => member.copy(key = member.key.copy(className = name)))
+
     box.copy(sourceKey = key, name = name, code = code, attributes = rekeyed(box.attributes), functions = rekeyed(box.functions))
   }
 }

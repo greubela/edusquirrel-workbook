@@ -37,10 +37,15 @@ object LanguageKey {
   private final class SingleDimension[L <: AppLanguage](val all: Seq[L], selected: LanguageSelection => L, fallback: L)(using ReadWriter[L])
     extends LanguageKey[L] {
     def candidates(selection: LanguageSelection): Seq[L] = Seq(selected(selection), fallback).distinct
+
     def exactly(key: L): ScopeOf[L] = LanguageScope.Only(key)
+
     def everyLanguage: ScopeOf[L] = LanguageScope.AllLanguages
+
     def covers(scope: ScopeOf[L], key: L): Boolean = scope.covers(key)
+
     def specificity(scope: ScopeOf[L]): Int = if scope.isSpecific then 1 else 0
+
     def scopeReadWriter: ReadWriter[ScopeOf[L]] = summon[ReadWriter[LanguageScope[L]]]
   }
 
@@ -69,7 +74,9 @@ object LanguageKey {
 
     def scopeReadWriter: ReadWriter[ScopeOf[CombinedLanguage[A, B]]] = {
       given firstScope: ReadWriter[ScopeOf[A]] = first.scopeReadWriter
+
       given secondScope: ReadWriter[ScopeOf[B]] = second.scopeReadWriter
+
       summon[ReadWriter[CombinedLanguage[ScopeOf[A], ScopeOf[B]]]]
     }
   }

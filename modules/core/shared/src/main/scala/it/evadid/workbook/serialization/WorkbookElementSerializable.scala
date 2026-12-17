@@ -24,10 +24,10 @@ object WorkbookElementSerializable {
 
 
 case class WorkbookElementSerializable(
-                                        elementId: String,
-                                        elementType: String,
-                                        allConstructorFields: Map[String, ujson.Value]
-                                      ) derives ReadWriter {
+    elementId: String,
+    elementType: String,
+    allConstructorFields: Map[String, ujson.Value]
+) derives ReadWriter {
 
   // Single Object
   def withElementAdded(key: String, value: String): WorkbookElementSerializable = {

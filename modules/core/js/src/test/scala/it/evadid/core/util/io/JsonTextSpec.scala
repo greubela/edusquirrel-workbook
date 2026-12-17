@@ -1,5 +1,8 @@
 package it.evadid.core.util.io
 
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import it.evadid.workbook.history.InteractionHistory
+import java.time.Instant
 import munit.FunSuite
 
 /** The browser reads and writes JSON text with the engine's JSON; values and texts must stay those of upickle and
@@ -79,6 +82,7 @@ class JsonTextSpec extends FunSuite {
       assertEquals(upickleWrite(JsonText.read[T](text)), text)
       assertEquals(JsonText.write(value, indent = 2), upickleWrite(value, indent = 2))
     }
+
     same(Seq(0L, -1L, Long.MaxValue, Long.MinValue, 9007199254740993L))
     same(Seq(0.1f, 1.5f, Float.MaxValue, -0.0f))
     same(Seq(0.1, 1.0, -0.0, 1e21, 1e-7, Double.MaxValue, Double.MinPositiveValue))
@@ -89,11 +93,11 @@ class JsonTextSpec extends FunSuite {
     same(Map(2 -> "zwei", 1 -> "eins"))
     same(Map("2" -> 2, "1" -> 1, "b" -> 3))
     same(Seq(Option.empty[String], Some("x"), Some("\uD83D")))
-    same(java.time.Instant.parse("2026-01-01T08:00:00.123456789Z"))(using it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter)
+    same(Instant.parse("2026-01-01T08:00:00.123456789Z"))(using DefaultSerializer.instantReadWriter)
     val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
-    val history = it.evadid.workbook.history.InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](ProgrammingState.fromRaw(
+    val history = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](ProgrammingState.fromRaw(
       "from turtle import *\nforward(100) # Grüße → \"ok\"", Python, Set(KnownDependencies.turtle)),
-      java.time.Instant.parse("2026-01-01T08:00:00Z"), UpdateImportance.MINOR))
+      Instant.parse("2026-01-01T08:00:00Z"), UpdateImportance.MINOR))
     same(history)(using InteractionFormat.codecsFor(format).historyReadWriter)
   }
 }

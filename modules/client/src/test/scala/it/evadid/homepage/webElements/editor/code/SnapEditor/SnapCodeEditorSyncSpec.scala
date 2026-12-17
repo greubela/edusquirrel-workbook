@@ -14,11 +14,16 @@ import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.facades.Snap
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.util.logging.Logger
 
 class SnapCodeEditorSyncSpec extends EditorDomSuite {
-  private val logger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("test"), it.evadid.util.logging.derived.PrintToStdLogger.printNothing)
-  private def withKeyboard(test: it.evadid.facades.Snap.KeyboardInput => Unit): Unit = {
-    val keyboard = dom.document.createElement("textarea").asInstanceOf[it.evadid.facades.Snap.KeyboardInput]
+  private val logger = Logger.withNameAndPrefixes(Some("test"), PrintToStdLogger.printNothing)
+
+  private def withKeyboard(test: Snap.KeyboardInput => Unit): Unit = {
+    val keyboard = dom.document.createElement("textarea").asInstanceOf[Snap.KeyboardInput]
     keyboard.id = "morphic_keyboard"
     dom.document.body.appendChild(keyboard)
     try test(keyboard)
@@ -27,35 +32,57 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
 
   private class RecordingImpl extends SnapCodeEditorImpl {
     override def publishProjectChanges(): Unit = flushPendingProjectChanges()
+
     val languages = Var(List.empty[HumanLanguage])
+
     override def changeLanguage(language: HumanLanguage): Unit = languages.update(_ :+ language)
+
     var project: Option[Var[Option[ProgrammingStateSnapStructured]]] = None
     var current: Option[String] = None
     var previewed = List.empty[String]
     var renders = 0
     var flushes = 0
     var librariesCleared = 0
+
     override def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas,
         config: SnapCodeEditorConfig)(using owner: Owner): Unit = {
       renders += 1
       this.project = Some(project)
       current = project.now().map(_.toSnapXml)
     }
-    override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit = { previewed = previewed :+ xml }
-    override def flushPendingProjectChanges(): Unit = { flushes += 1 }
+
+    override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit = {
+      previewed = previewed :+ xml
+    }
+
+    override def flushPendingProjectChanges(): Unit = {
+      flushes += 1
+    }
+
     override def startWorldCycles(): Unit = ()
+
     override def pauseWorldCycles(): Unit = ()
+
     override def runGreenFlagOnStage(canvas: Canvas): Unit = ()
+
     override def stopGreenFlagOnStage(): Unit = ()
+
     override def setGreenFlagStepMs(ms: Double): Unit = ()
+
     override def fitEditorToContainer(): Unit = ()
-    override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = { librariesCleared += 1 }
+
+    override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = {
+      librariesCleared += 1
+    }
+
     override def destroy(): Unit = ()
   }
 
   private def model(xml: String) = SnapProjectBinding.typed(xml)
+
   private def snapEditor(state: Var[ProgrammingState], impl: SnapCodeEditorImpl, language: Signal[HumanLanguage] = Val(English)) =
     SnapCodeEditor(logger, state, SnapCodeEditorConfig.Testing, impl, Val("loading"), language)
+
   private def snapPreview(state: Var[ProgrammingState], impl: SnapCodeEditorImpl, language: Signal[HumanLanguage] = Val(English)) =
     SnapPreviewEditor(state.signal, SnapCodeEditorConfig.Testing, impl, language)
 
@@ -159,9 +186,11 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
 
   private class DeferredImpl extends RecordingImpl {
     var pending = List.empty[(() => Unit, Throwable => Unit)]
+
     override def whenReady(render: () => Unit, onError: Throwable => Unit): Unit = {
       pending = pending :+ (render, onError)
     }
+
     def release(): Unit = {
       val callbacks = pending
       pending = Nil
@@ -179,10 +208,10 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
-    val python = ProgrammingState.fromRaw(java, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).toPythonCode
+    val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
     for ((source, wrap) <- List[(String, String => ProgrammingState)](
-      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)),
-      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)),
+      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries))
     )) withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)

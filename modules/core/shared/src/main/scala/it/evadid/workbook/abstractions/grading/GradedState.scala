@@ -2,20 +2,21 @@ package it.evadid.workbook.abstractions.grading
 
 import it.evadid.util.MapUtils
 
+import it.evadid.workbook.reports.GradingSummary
 import java.time.Instant
 
 /** The results of an answer's graders; computed by the feedback control. */
 case class GradedState[T, GA]
 (
-  state: T,
-  graderResultMap: Map[WorkbookInteractionGrader[T, GA], GradingResult[T, GA]]
+    state: T,
+    graderResultMap: Map[WorkbookInteractionGrader[T, GA], GradingResult[T, GA]]
 ) {
 
   lazy val testsWithResults: Set[GradingResult[T, GA]] = graderResultMap.values.toSet
   val timestampLatestTest: Instant = testsWithResults.map(_.gradingTime).maxOption.getOrElse(Instant.MIN)
 
   def totalEvaluation(): GradingStatus =
-    it.evadid.workbook.reports.GradingSummary(graderResultMap.keys.toSeq, this).status
+    GradingSummary(graderResultMap.keys.toSeq, this).status
 
   def fillMapForUnavailable(gradingElements: Seq[WorkbookInteractionGrader[T, GA]], gradingStatusOfUnavailable: GradingStatus): GradedState[T, GA] = {
     def ifUnavailable(grader: WorkbookInteractionGrader[T, GA]): GradingResult[T, GA] = GradingResult(grader, state, gradingStatusOfUnavailable, None, None, Instant.now())

@@ -49,8 +49,11 @@ class FilePackageSpec extends FunSuite {
   test("loaded files decode UTF-8 and retain their description and bytes") {
     val description = new FileDescription {
       def copyrightInfo = unknownCopyrightInfo
+
       def asUrlString = "hello.txt"
+
       def loadData(): Future[LoadedFile] = Future.successful(LoadedFile(this, "Grüße 🌳".getBytes("UTF-8")))
+
       def getChildrenFile(name: String, copyright: CopyrightInfo): Option[FileDescription] = None
     }
     assertEquals(description.filenameWithExtension, "hello.txt")
@@ -79,10 +82,14 @@ class FilePackageSpec extends FunSuite {
   test("a data URL description is a nameless file rather than a directory; other locations declare no media type") {
     def description(url: String): FileDescription = new FileDescription {
       def copyrightInfo = unknownCopyrightInfo
+
       def asUrlString = url
+
       def loadData(): Future[LoadedFile] = Future.failed(UnsupportedOperationException())
+
       def getChildrenFile(name: String, copyright: CopyrightInfo): Option[FileDescription] = None
     }
+
     val inline = description("data:application/pdf;base64,JVBERg==")
     assertEquals(inline.mediaType, Some("application/pdf"))
     assertEquals(inline.filenameWithExtension, "")

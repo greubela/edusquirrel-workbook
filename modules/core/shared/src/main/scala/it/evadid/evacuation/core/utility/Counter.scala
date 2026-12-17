@@ -1,6 +1,6 @@
 package it.evadid.evacuation.core.utility
 
-class Counter(){
+class Counter() {
 
   private var count = -1
 

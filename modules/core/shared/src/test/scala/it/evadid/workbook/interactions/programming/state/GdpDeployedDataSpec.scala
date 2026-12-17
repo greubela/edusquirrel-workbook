@@ -11,17 +11,24 @@ import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
-  WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{
+  AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
+  WorkbookInteractionAnnotator
+}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
-import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.sync.{UpdateImportance}
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
+import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.workbook.serialization.WorkbookElementReference
+import java.time.Instant
+import scala.concurrent.{ExecutionContext, Promise}
+import scala.util.Try
 
 /** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
   * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
@@ -53,15 +60,21 @@ class GdpDeployedDataSpec extends FunSuite {
 
   /** The samples' answers in the order the deployed version wrote them, with the reference and fingerprint it derived. */
   private case class Answer(name: String, reference: StateReference, fingerprint: String)
+
   private val answers: Seq[Answer] = ujson.read(GdpDeployedFixtures.read("samples/answers.json")).arr.toSeq.map(entry =>
     Answer(entry("name").str, upickle.default.read[StateReference](entry("reference")), entry("fingerprint").str))
   private val turtle = Set(KnownDependencies.turtle, KnownDependencies.system)
+
   private def eventsOf(json: String): Seq[ujson.Value] = ujson.read(json)("historyJson")("events")("values").arr.toSeq
+
   // The programming formats' answers are programming states.
   private type Program = InteractionFormat.ProgrammingExerciseFormat.type
+
   /** A sample history of `format` and the deployed JSON of each of its answers, by the sample's name; read once. */
   private def sample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = samples(format)
+
   private lazy val samples = programFormats.map(format => format -> readSample(format)).toMap
+
   private def readSample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = {
     val (_, json, read) = histories.find(_._1 == s"samples/$format").get
     val history = read.toTyped.asInstanceOf[InteractionHistory[Program]]
@@ -73,10 +86,11 @@ class GdpDeployedDataSpec extends FunSuite {
         saved(id)("newState"))
     }.toMap
   }
+
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   test("deployed evacuation floors are rejected, so that storage discards them") {
-    discarded.foreach(name => assert(scala.util.Try(InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))).isFailure, name))
+    discarded.foreach(name => assert(Try(InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))).isFailure, name))
   }
 
   test("every deployed history is read with all its events, and written again in the current format") {
@@ -139,8 +153,8 @@ class GdpDeployedDataSpec extends FunSuite {
     }
     // Answers written by the current version have none.
     val codec = InteractionFormat.codecsFor(InteractionFormat.ProgrammingExerciseFormat).eventSerializer
-    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), java.time.Instant.EPOCH,
-      it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), Instant.EPOCH,
+      UpdateImportance.MAJOR)
     assertEquals(codec.deserialize(codec.serialize(current)), current)
   }
 
@@ -151,10 +165,11 @@ class GdpDeployedDataSpec extends FunSuite {
     val runs = State(0)
     val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
       val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.ProgramTraceFormat
+
       def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
           partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
         runs.update(_ + 1)
-        AnnotationRun(scala.concurrent.Promise[ProgramTrace]().future, () => ())
+        AnnotationRun(Promise[ProgramTrace]().future, () => ())
       }
     }
     val interaction: WorkbookInteractionElement[Program] = new WorkbookInteractionElement[Program] {
@@ -168,7 +183,9 @@ class GdpDeployedDataSpec extends FunSuite {
     controller.updateHistory(interaction)(_ => history)
     controller.setStateFromUserInteraction(interaction, java, UpdateImportance.MAJOR, _root_.java.time.Instant.now())
     val feedback = controller.feedback(interaction)
-    given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
+
+    given ExecutionContext = ExecutionContext.global
+
     feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat).zip(
       feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main))).map { (plain, chosen) =>
       assertEquals(runs.now(), 0, "the deployed run is reused")
@@ -184,8 +201,10 @@ class GdpDeployedDataSpec extends FunSuite {
     val event = saved("java")._1
     assertEquals(history.completedAnnotation(AnnotationFormat.ProgramTraceFormat, event.newState).map(_.status), Some(AnnotationStatus.Completed))
     val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
+
     def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.ProgramTraceFormat,
       AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, main), time)
+
     // That version did not record the main method; its run started at the program's start.
     val started = stopped(ProgramTraceAnnotator.startMain(event.newState))
     val other = stopped(Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Other"),
@@ -202,18 +221,18 @@ class GdpDeployedDataSpec extends FunSuite {
     import it.evadid.workbook.interactions.slideshow.{SlideshowGrader, SlideshowState}
     import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
     val format = InteractionFormat.SlideshowFormat
-    val panels = (1 to 3).map(index => it.evadid.workbook.serialization.WorkbookElementReference(s"panel-$index", None))
-    val answer = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, java.time.Instant.EPOCH)
-      .recordTransitionByIndex(1, 2, java.time.Instant.EPOCH.plusSeconds(1))
+    val panels = (1 to 3).map(index => WorkbookElementReference(s"panel-$index", None))
+    val answer = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, Instant.EPOCH)
+      .recordTransitionByIndex(1, 2, Instant.EPOCH.plusSeconds(1))
     val grader = SlideshowGrader(false)
-    val time = java.time.Instant.parse("2026-11-28T12:00:00Z")
+    val time = Instant.parse("2026-11-28T12:00:00Z")
     val current = ujson.read(InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)
-      .addState(it.evadid.workbook.history.InteractionState(answer, it.evadid.workbook.sync.UpdateImportance.MAJOR, time))
+      .addState(InteractionState(answer, UpdateImportance.MAJOR, time))
       .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))).serialized)
     val events = current("historyJson")("events")("values").arr
     val written = events.find(_.obj.contains("newState")).get("newState")
     written("events") = ujson.Arr.from(written("events").arr.reverse)
-    val deployedKey = it.evadid.core.util.crypto.ContentIdentity.key(written)
+    val deployedKey = ContentIdentity.key(written)
     val currentKey = InteractionFormat.referenceOf(format, answer).fingerprint
     assertNotEquals(deployedKey, currentKey)
     val deployed = current.render().replace(currentKey, deployedKey)
@@ -250,7 +269,9 @@ class GdpDeployedDataSpec extends FunSuite {
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
     val snap = ProgrammingState.readable(saved("snap")._1.newState).asInstanceOf[ProgrammingStateSnapStructured]
+
     def name(text: String) = BeEntityName.fromCodeString(text)
+
     assertEquals(snap.metaInformation, SnapStateMetaInformation(turtle,
       Map("laenge" -> VariableConfig(name("laenge"), BeDataType.Numeric, VariablePosition.Program),
         "zaehler" -> VariableConfig(name("zaehler"), BeDataType.Numeric, VariablePosition.Program),
@@ -259,8 +280,10 @@ class GdpDeployedDataSpec extends FunSuite {
       Map("quadrat" -> FunctionConfig(Map("distanz" -> BeDataType.Int), None))))
     assert(!snap.projectXml.contains("<variables>laenge") && !snap.projectXml.contains("<header>def "), "the deployed headers are replaced")
     assertEquals(snap, ProgrammingStateSnapStructured.fromRaw(snap.projectXml, turtle), "its project XML is its text")
+
     // Apart from the type headers, the project is the deployed one.
     def withoutHeaders(xml: String) = xml.replaceAll("(?s)<headers>.*?</headers>|<headers/>|<header>.*?</header>|<header/>", "")
+
     Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(ProgrammingState.readable(saved(name)._1.newState).asInstanceOf[ProgrammingStateSnapStructured].projectXml),
       withoutHeaders(answers.find(_.name == name).get.fingerprint.stripPrefix("snap:")), name))
     assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
@@ -299,12 +322,14 @@ class GdpDeployedDataSpec extends FunSuite {
     val messages = ujson.Arr(ujson.Obj("text" -> "Hint",
       "author" -> """{"name":"AI Agent","personId":"turtle-stitch-helper","role":"AGENT","abbreviation":"AI"}""",
       "timestamp" -> "2026-11-28T12:00:00.123456793Z"))
-    val transcript = MessengerModel(List(Message("Hint", MessengerModel.pAgent, java.time.Instant.parse("2026-11-28T12:00:00.123456793Z"))))
+    val transcript = MessengerModel(List(Message("Hint", MessengerModel.pAgent, Instant.parse("2026-11-28T12:00:00.123456793Z"))))
+
     def deployed(format: String)(edit: ujson.Value => Unit): String = {
       val json = ujson.read(GdpDeployedFixtures.read(s"persisted-histories/$format.json"))
       json("historyJson")("events")("values").arr.foreach(edit)
       json.render()
     }
+
     def writtenAgain(json: String): String = {
       val read = InteractionHistoryJson.deserialize(json)
       val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
@@ -324,7 +349,7 @@ class GdpDeployedDataSpec extends FunSuite {
       .collectFirst { case event: AnswerChangedEvent[InteractionFormat.MessagingInteractionFormat.type] => event }.get
     assertEquals(answer.newState, MessengerModelScaffolding(transcript))
     // Feedback names it by the key of its JSON as that version wrote it.
-    assertEquals(answer.gdpDeployedReference, Some(StateReference(it.evadid.core.util.crypto.ContentIdentity.key(eventsOf(chat).head("newState")))))
+    assertEquals(answer.gdpDeployedReference, Some(StateReference(ContentIdentity.key(eventsOf(chat).head("newState")))))
     writtenAgain(chat)
   }
 }

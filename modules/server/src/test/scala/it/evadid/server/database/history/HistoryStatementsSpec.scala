@@ -29,6 +29,9 @@ import java.sql.{Connection, PreparedStatement, ResultSet}
 import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.util.Using
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import java.util.UUID
+import scala.io.{Codec, Source}
 
 /** What both history layouts ask of the database: the statements and bound values they send and how they read the
   * rows they get back, against a scripted JDBC connection. `InteractionHistoryMysqlSpec` keeps the checks that need
@@ -42,9 +45,11 @@ class HistoryStatementsSpec extends FunSuite {
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
   private val transcript = MessengerModel(List(Message("entity-specific transcript", MessengerModel.pAgent)))
+
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
     TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
-  private def fixtureId(value: String): EventId = EventId(java.util.UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
+
+  private def fixtureId(value: String): EventId = EventId(UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
 
   /** An answer with two gradings and a scaffolding, with IDs fixed by its value and time. */
   private def history(value: String = "first", at: Instant = time): History = {
@@ -63,9 +68,12 @@ class HistoryStatementsSpec extends FunSuite {
       case event => event
     }))
   }
+
   private def encoded(history: History): InteractionHistoryJson = InteractionHistoryJson.fromHistory(format, history)
+
   private def eventJson[F <: InteractionFormat](format: F, event: InteractionEvent[F]): String =
     InteractionFormat.codecsFor(format).eventSerializer.serialize(event)
+
   private def historyJson[F <: InteractionFormat](format: F, history: InteractionHistory[F]): String =
     InteractionFormat.codecsFor(format).historySerializer.serialize(history)
 
@@ -73,12 +81,14 @@ class HistoryStatementsSpec extends FunSuite {
 
   /** One statement as executed with its bound values, or a transaction step (`COMMIT`, `ROLLBACK`). */
   private final case class Sent(sql: String, values: Seq[Any] = Nil)
+
   private type Row = Seq[(String, Any)]
 
   /** A connection answering each query with `rows(sql, values)` and recording what it is sent. */
   private final class Scripted(rows: PartialFunction[(String, Seq[Any]), Seq[Row]]) {
     val sent: State[Vector[Sent]] = State(Vector.empty)
     private val autoCommit = State(true)
+
     private def jdbc[A](api: Class[A])(call: (String, Array[Object]) => Object): A =
       Proxy.newProxyInstance(api.getClassLoader, Array(api), new InvocationHandler {
         override def invoke(proxy: Object, method: Method, args: Array[Object]): Object =
@@ -87,46 +97,57 @@ class HistoryStatementsSpec extends FunSuite {
 
     private def resultSet(rows: Seq[Row]): ResultSet = {
       val index = State(-1)
+
       def column(args: Array[Object]): Any = args(0) match {
         case name: String => rows(index.now()).find(_._1 == name).getOrElse(throw AssertionError(s"No column $name"))._2
         case position: Integer => rows(index.now())(position - 1)._2
       }
-      jdbc(classOf[ResultSet]) { (name, args) => name match {
-        case "next" => Boolean.box(index.update(_ + 1).now() < rows.size)
-        case "getString" => column(args).toString
-        case "getLong" => Long.box(column(args).asInstanceOf[Long])
-        case "close" => null
-        case other => throw AssertionError(other)
-      }}
+
+      jdbc(classOf[ResultSet]) { (name, args) =>
+        name match {
+          case "next" => Boolean.box(index.update(_ + 1).now() < rows.size)
+          case "getString" => column(args).toString
+          case "getLong" => Long.box(column(args).asInstanceOf[Long])
+          case "close" => null
+          case other => throw AssertionError(other)
+        }
+      }
     }
 
     private def statement(sql: String): PreparedStatement = {
       val bound = State(Map.empty[Int, Any])
+
       def execution: Sent = Sent(sql, bound.now().toSeq.sortBy(_._1).map(_._2))
-      jdbc(classOf[PreparedStatement]) { (name, args) => name match {
-        case "setString" | "setLong" => bound.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1))); null
-        case "executeUpdate" => sent.update(_ :+ execution); Int.box(1)
-        case "executeQuery" =>
-          val query = execution
-          sent.update(_ :+ query)
-          resultSet(rows.applyOrElse((query.sql, query.values), _ => Nil))
-        case "close" => null
-        case other => throw AssertionError(other)
-      }}
+
+      jdbc(classOf[PreparedStatement]) { (name, args) =>
+        name match {
+          case "setString" | "setLong" => bound.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1))); null
+          case "executeUpdate" => sent.update(_ :+ execution); Int.box(1)
+          case "executeQuery" =>
+            val query = execution
+            sent.update(_ :+ query)
+            resultSet(rows.applyOrElse((query.sql, query.values), _ => Nil))
+          case "close" => null
+          case other => throw AssertionError(other)
+        }
+      }
     }
 
-    val connection: Connection = jdbc(classOf[Connection]) { (name, args) => name match {
-      case "prepareStatement" => statement(args(0).asInstanceOf[String])
-      case "getAutoCommit" => Boolean.box(autoCommit.now())
-      case "setAutoCommit" => autoCommit.set(args(0).asInstanceOf[java.lang.Boolean].booleanValue); null
-      case "getTransactionIsolation" => Int.box(Connection.TRANSACTION_READ_COMMITTED)
-      case "setTransactionIsolation" => null
-      case "commit" => sent.update(_ :+ Sent("COMMIT")); null
-      case "rollback" => sent.update(_ :+ Sent("ROLLBACK")); null
-      case other => throw AssertionError(other)
-    }}
+    val connection: Connection = jdbc(classOf[Connection]) { (name, args) =>
+      name match {
+        case "prepareStatement" => statement(args(0).asInstanceOf[String])
+        case "getAutoCommit" => Boolean.box(autoCommit.now())
+        case "setAutoCommit" => autoCommit.set(args(0).asInstanceOf[java.lang.Boolean].booleanValue); null
+        case "getTransactionIsolation" => Int.box(Connection.TRANSACTION_READ_COMMITTED)
+        case "setTransactionIsolation" => null
+        case "commit" => sent.update(_ :+ Sent("COMMIT")); null
+        case "rollback" => sent.update(_ :+ Sent("ROLLBACK")); null
+        case other => throw AssertionError(other)
+      }
+    }
 
     def statements: Vector[Sent] = sent.now()
+
     def matching(prefix: String): Vector[Sent] = statements.filter(_.sql.startsWith(prefix))
   }
 
@@ -134,7 +155,9 @@ class HistoryStatementsSpec extends FunSuite {
     case RelationalFormat => RelationalHistoryStorage(db.connection, logger)
     case BlobFormat => BlobHistoryStorage(db.connection, logger)
   }
+
   private def identity(context: SyncContext): Seq[Any] = HistorySql.identity(context)
+
   private def ask(store: HistorySql, layout: DatabaseHistoryFormat, queries: HistoryQuery[SyncContext]*): HistoryInformation =
     store.fetch(FetchHistoryInformationRequest(HistoryRequest(queries, Map.empty), EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, layout))
 
@@ -153,6 +176,7 @@ class HistoryStatementsSpec extends FunSuite {
   private def relationalContext(storedFormat: String = format.name): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
     case (sql, _) if sql.startsWith("SELECT id,format FROM sync_context_id") => Seq(Seq("id" -> 7L, "format" -> storedFormat))
   }
+
   /** The event rows of `history`, as the relational layout stores them, by table. */
   private def eventRows[F <: InteractionFormat](format: F, history: InteractionHistory[F]): Map[String, Seq[Row]] =
     history.events.values.toSeq.groupBy {
@@ -162,9 +186,13 @@ class HistoryStatementsSpec extends FunSuite {
       case _: AnnotationEvent[F] => "annotation_event"
     }.map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
       Seq("id" -> (index + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> eventJson(format, event),
-        "timestamp_nano" -> it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)) ++
-        (event match { case annotation: AnnotationEvent[F] => Seq("annotation_format" -> annotation.format.name); case _ => Nil })
+        "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
+        (event match {
+          case annotation: AnnotationEvent[F] => Seq("annotation_format" -> annotation.format.name);
+          case _ => Nil
+        })
     })
+
   /** Answers a relational read of `history` and the per-event lookups of its stored events. */
   private def relationalStored[F <: InteractionFormat](format: F, history: InteractionHistory[F]): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
     val rows = eventRows(format, history)
@@ -179,6 +207,7 @@ class HistoryStatementsSpec extends FunSuite {
         rows.getOrElse(table, Nil)
     }
   }
+
   private def blobStored(json: String, storedFormat: String = format.name): PartialFunction[(String, Seq[Any]), Seq[Row]] = {
     case (sql, _) if sql.startsWith("SELECT format,history_json FROM blob_history") =>
       Seq(Seq("format" -> storedFormat, "history_json" -> json))
@@ -340,13 +369,16 @@ class HistoryStatementsSpec extends FunSuite {
   test("relational reads position events by row ID: a poll returns the events stored after its cursor, whatever their time") {
     val older = history("older", time.minusSeconds(60))
     val stored = history()
+
     // The older answer was stored last: its rows have the greatest IDs.
     def rows(histories: History*) = histories.flatMap(h => eventRows(format, h).toSeq).groupMap(_._1)(_._2).map((table, parts) =>
       table -> parts.flatten.zipWithIndex.map((row, index) => row.map((c, v) => c -> (if c == "id" then (index + 1).toLong else v))))
+
     def db(histories: History*) = Scripted {
       case (sql, _) if sql.startsWith("SELECT id,variable_id,format") => Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))
-      case (sql, _) if sql.startsWith("SELECT id,event_id") => rows(histories*).getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
+      case (sql, _) if sql.startsWith("SELECT id,event_id") => rows(histories *).getOrElse(sql.split(" FROM ")(1).takeWhile(_ != ' '), Nil)
     }
+
     val listed = ask(storage(RelationalFormat, db(stored)), RelationalFormat, HistoryQuery.AllKnown(Set(sync)))
     val polled = ask(storage(RelationalFormat, db(stored, older)), RelationalFormat, HistoryQuery.StoredSince(listed.cursors))
     assertEquals(polled.full(sync).eventIds, older.events.ids)
@@ -447,10 +479,11 @@ class HistoryStatementsSpec extends FunSuite {
   private object Deployed {
     type Program = InteractionFormat.ProgrammingExerciseFormat.type
     val format: Program = InteractionFormat.ProgrammingExerciseFormat
-    val text: String = Using.resource(scala.io.Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using scala.io.Codec.UTF8))(_.mkString)
+    val text: String = Using.resource(Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using Codec.UTF8))(_.mkString)
     val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
       .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
     val ids: Set[EventId] = events.map(_._2.eventId).toSet
+
     /** The rows as that version wrote them: each event's JSON as it was written. */
     def relational: PartialFunction[(String, Seq[Any]), Seq[Row]] = {
       def table(event: InteractionEvent[Program]) = event match {
@@ -459,10 +492,14 @@ class HistoryStatementsSpec extends FunSuite {
         case _: ScaffoldingEvent[Program] => "scaffolding_event"
         case _: AnnotationEvent[Program] => "annotation_event"
       }
+
       def row(json: ujson.Value, event: InteractionEvent[Program]): Row =
         Seq("id" -> (events.indexWhere(_._2 == event) + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> json.render(),
-          "timestamp_nano" -> it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)) ++
-          (event match { case annotation: AnnotationEvent[Program] => Seq("annotation_format" -> annotation.format.name); case _ => Nil })
+          "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
+          (event match {
+            case annotation: AnnotationEvent[Program] => Seq("annotation_format" -> annotation.format.name);
+            case _ => Nil
+          })
       {
         case (sql, _) if sql.startsWith("SELECT id,variable_id") || sql.startsWith("SELECT id,format") =>
           Seq(Seq("id" -> 7L, "variable_id" -> key, "format" -> format.name))

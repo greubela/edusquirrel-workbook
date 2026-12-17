@@ -46,12 +46,12 @@ object GptInteractionElement {
 }
 
 case class GptInteractionElement(
-                                  override val elementId: String,
-                                  underlyingTextInteraction: WorkbookInteractionElement[TextInteractionFormat.type],
-                                  exerciseText: LanguageMapContentId,
-                                  scaffoldingHints: Seq[LanguageMapContentId],
-                                  gradingCriteria: Seq[LanguageMapContentId]
-                                ) extends WorkbookDisplayElement {
+    override val elementId: String,
+    underlyingTextInteraction: WorkbookInteractionElement[TextInteractionFormat.type],
+    exerciseText: LanguageMapContentId,
+    scaffoldingHints: Seq[LanguageMapContentId],
+    gradingCriteria: Seq[LanguageMapContentId]
+) extends WorkbookDisplayElement {
   override val associatedFactory = GptInteractionElement.factory
 
   private val allContentIds: Set[LanguageMapContentId] = scaffoldingHints.toSet ++ gradingCriteria.toSet ++ List(exerciseText)

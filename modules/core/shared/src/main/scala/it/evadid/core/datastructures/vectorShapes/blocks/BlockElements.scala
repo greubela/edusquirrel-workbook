@@ -27,14 +27,21 @@ enum BlockRole {
 
 /** Paint, font and editor role of one block element. Blocks manage their own spacing: no default padding. */
 final case class BlockElementConfig(paint: BlockPaint, font: AppFont, padding: Dimension[Double] = Dimension(0.0, 0.0),
-                                    role: Option[BlockRole] = None) extends AppShapeElementConfig[Double] {
+    role: Option[BlockRole] = None) extends AppShapeElementConfig[Double] {
   override def useCustomPadding: Option[Dimension[Double]] = Some(padding)
+
   override def colorStroke: AppColor = paint.stroke
+
   override def colorFill: AppColor = paint.fill
+
   override def colorFont: AppColor = paint.fill
+
   override def strokeWidth: Double = paint.strokeWidth
+
   override def fillEnabled: Boolean = paint.fillEnabled
+
   override def strokeDashArray: Option[String] = paint.dashArray
+
   override def onMouseClicked(leftButton: Boolean): Unit = ()
 }
 
@@ -47,8 +54,10 @@ object BlockElements {
   /** A path filling the bounds it is given; `naturalSize` is its size when nothing is allocated around it. */
   final case class BoundsRoutine(draw: Bounds[Double] => SvgPathBuilder[Double]) extends DrawingRoutine[Double] {
     override def renderPath(logger: Logger, bounds: Bounds[Double]): SvgPath = BuilderBasedSvgPath(bounds, draw(bounds))
+
     override def appendPathToBuilder(logger: Logger, builder: SvgPathBuilder[Double], targetDimension: Dimension[Double]): SvgPathBuilder[Double] =
       draw(Bounds(builder.current, targetDimension))
+
     override def hasDesiredAspectRatio: Option[AspectRatio] = None
   }
 
@@ -64,7 +73,7 @@ object BlockElements {
     AppShapeTextElement(value, BlockElementConfig(paint, rendering.font, rendering.paddingSmall), TextPlacement.Centered)
 
   def composite(arrangement: BlockArrangement, children: List[AppShapeElement[Double]],
-                config: BlockElementConfig): AppShapeElement[Double] =
+      config: BlockElementConfig): AppShapeElement[Double] =
     AppShapeComposition(BlockComposite(arrangement), config, children)
 
   /** The laid-out drawing at its natural size, with the origin at the top left. */
@@ -86,6 +95,7 @@ object BlockElements {
 /** Positions children whose minimum sizes are known; bounds are relative to the composite's origin. */
 trait BlockArrangement {
   def minimum(children: List[Dimension[Double]]): Dimension[Double]
+
   def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]]
 }
 
@@ -94,23 +104,24 @@ final case class BlockComposite(arrangement: BlockArrangement) extends AppShapeC
   override def desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)] = None
 
   override def calculateMyMinimumDimension(children: List[AppElementMeasured[Double]], config: AppShapeElementConfig[Double],
-                                           rendering: AppShapeRenderingConfig[Double]): RenderingDimension[Double] =
+      rendering: AppShapeRenderingConfig[Double]): RenderingDimension[Double] =
     RenderingDimension.fromRawDimensionAndConfig(arrangement.minimum(children.map(_.minimumDimension.fullDimension)), config, rendering)
 
   override def calculateChildrenDimensions(children: List[AppElementMeasured[Double]], mySize: RenderingDimension[Double],
-                                           config: AppShapeElementConfig[Double], rendering: AppShapeRenderingConfig[Double]): List[AppElementDimensioned[Double]] =
+      config: AppShapeElementConfig[Double], rendering: AppShapeRenderingConfig[Double]): List[AppElementDimensioned[Double]] =
     arrangement.place(children.map(_.minimumDimension.fullDimension), mySize.rawDimension).zip(children).map { (bounds, child) =>
       child.withTargetDimension(RenderingDimension.fromFullDimensionAndConfig(bounds.dimension, child.baseElement.elementConfig, rendering))
     }
 
   override def calculateChildrenPositions(children: List[AppElementDimensioned[Double]], mySize: RenderingDimension[Double],
-                                          config: AppShapeElementConfig[Double], rendering: AppShapeRenderingConfig[Double]): List[AppElementPositioned[Double]] =
+      config: AppShapeElementConfig[Double], rendering: AppShapeRenderingConfig[Double]): List[AppElementPositioned[Double]] =
     arrangement.place(children.map(_.compositionMeasurd.minimumDimension.fullDimension), mySize.rawDimension).zip(children)
       .map((bounds, child) => child.withOffset(bounds.startPoint))
 }
 
 enum Horizontal {
   case Left, Center, Right
+
   def offset(free: Double): Double = math.max(0.0, this match {
     case Left => 0.0
     case Center => free / 2
@@ -120,6 +131,7 @@ enum Horizontal {
 
 enum Vertical {
   case Top, Center, Bottom
+
   def offset(free: Double): Double = math.max(0.0, this match {
     case Top => 0.0
     case Center => free / 2
@@ -132,6 +144,7 @@ object BlockArrangement {
   /** A container outline (first child) sized around its content (second child), drawn at its natural size. */
   final case class AroundChild(container: BlockContainer, rendering: BlockRenderingConfig) extends BlockArrangement {
     def minimum(children: List[Dimension[Double]]): Dimension[Double] = container.sizeAround(children(1), rendering)
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] = {
       val outer = container.sizeAround(children(1), rendering)
       List(Bounds(Point(0.0, 0.0), outer), Bounds(container.childOffset(children(1), outer, rendering), children(1)))
@@ -140,11 +153,13 @@ object BlockArrangement {
 
   /** Children left to right at their natural sizes, optionally with small padding around and between them. */
   final case class Row(rendering: BlockRenderingConfig, usePadding: Boolean = true,
-                       horizontal: Horizontal = Horizontal.Center, vertical: Vertical = Vertical.Center) extends BlockArrangement {
+      horizontal: Horizontal = Horizontal.Center, vertical: Vertical = Vertical.Center) extends BlockArrangement {
     private def pad = if usePadding then rendering.paddingSmall else Dimension(0.0, 0.0)
+
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
       Dimension(children.map(_.width).sum + pad.width * (children.size + 1),
         children.map(_.height).maxOption.getOrElse(0.0) + pad.height * 2).ensureAtLeastAsBigAs(rendering.paddingSmall)
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] = {
       val height = children.map(_.height).maxOption.getOrElse(0.0)
       val left = horizontal.offset(size.width - children.map(_.width).sum - pad.width * (children.size + 1)) + pad.width
@@ -156,11 +171,13 @@ object BlockArrangement {
 
   /** Children top to bottom at their natural sizes, optionally with small padding around and between them. */
   final case class Column(rendering: BlockRenderingConfig, usePadding: Boolean = true,
-                          horizontal: Horizontal = Horizontal.Center, vertical: Vertical = Vertical.Center) extends BlockArrangement {
+      horizontal: Horizontal = Horizontal.Center, vertical: Vertical = Vertical.Center) extends BlockArrangement {
     private def pad = if usePadding then rendering.paddingSmall else Dimension(0.0, 0.0)
+
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
       Dimension(children.map(_.width).maxOption.getOrElse(0.0) + pad.width * 2,
         children.map(_.height).sum + pad.height * (children.size + 1)).ensureAtLeastAsBigAs(rendering.paddingSmall)
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] = {
       val width = children.map(_.width).maxOption.getOrElse(0.0)
       val left = horizontal.offset(size.width - width - pad.width * 2) + pad.width
@@ -174,6 +191,7 @@ object BlockArrangement {
   case object PlainColumn extends BlockArrangement {
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
       Dimension(children.map(_.width).maxOption.getOrElse(0.0), children.map(_.height).sum)
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] =
       children.zip(children.scanLeft(0.0)(_ + _.height)).map((child, y) => Bounds(Point(0.0, y), child))
   }
@@ -184,9 +202,11 @@ object BlockArrangement {
   final case class Stacked(overlap: Double) extends BlockArrangement {
     private def tops(children: List[Dimension[Double]]): List[Double] =
       children.scanLeft(0.0)((y, child) => y + (if child.height > 0 then child.height - overlap else 0.0))
+
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
       Dimension(children.map(_.width).maxOption.getOrElse(0.0),
         children.zip(tops(children)).map((child, y) => y + child.height).maxOption.getOrElse(0.0))
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] =
       children.zip(tops(children)).map((child, y) => Bounds(Point(0.0, y), child))
   }
@@ -195,6 +215,7 @@ object BlockArrangement {
   final case class Fixed(bounds: List[Bounds[Double]]) extends BlockArrangement {
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
       Dimension(bounds.map(_.endX).maxOption.getOrElse(0.0), bounds.map(_.endY).maxOption.getOrElse(0.0))
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] = bounds
   }
 
@@ -212,13 +233,16 @@ object BlockArrangement {
         case (_, row) => throw IllegalArgumentException(s"Missing child for sequence row $row.")
       }._3
     }
+
     private def split(children: List[Dimension[Double]]): (List[Dimension[Double]], List[Dimension[Double]]) =
       rows.foldLeft((children, List.empty[Dimension[Double]])) {
         case ((flow :: _ :: rest, flows), SequenceRow.FlowAndExpression) => (rest, flows :+ flow)
         case ((_ :: rest, flows), SequenceRow.Whole) => (rest, flows)
         case ((rest, flows), _) => (rest, flows)
       }.swap
+
     def minimum(children: List[Dimension[Double]]): Dimension[Double] = Fixed(layout(children)).minimum(children)
+
     def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] = layout(children)
   }
 

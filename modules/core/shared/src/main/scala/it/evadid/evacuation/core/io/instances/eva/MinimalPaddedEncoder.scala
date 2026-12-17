@@ -19,7 +19,7 @@ case class MinimalPaddedEncoder[T](io: ByteIO[T]) extends IO[Seq[T], Array[Byte]
   }
 }
 
-object MinimalPaddedEncoder{
+object MinimalPaddedEncoder {
 
   //val seqLongEncoder
 

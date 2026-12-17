@@ -1,7 +1,6 @@
 package it.evadid.core.datastructures.geometry
 
 
-
 case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) {
 
   private val N = summon[Fractional[T]]
@@ -9,9 +8,9 @@ case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) 
   import N.*
 
   lazy val toDouble: Bounds[Double] = {
-     Bounds(startPoint.toDouble, dimension.toDouble)
+    Bounds(startPoint.toDouble, dimension.toDouble)
   }
-  
+
   def cornerPoints: Seq[Point[T]] = List(
     Point[T](startX, startY),
     Point[T](startX, endY),
@@ -38,6 +37,7 @@ case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) 
       val rendered = N.toDouble(value).toString
       if rendered.exists(ch => ch == '.' || ch == 'e' || ch == 'E') then rendered else rendered + ".0"
     }
+
     platformIndependentDoubleString(width) + " x " + platformIndependentDoubleString(height)
   }
 
@@ -68,13 +68,13 @@ object Bounds {
   }
 
   def thatContainsAll[T: Fractional](points: Seq[Point[T]]): Bounds[T] = {
-    if(points.nonEmpty) {
+    if (points.nonEmpty) {
       val minX: T = points.minBy(_.x).x
       val minY: T = points.minBy(_.y).y
       val maxX: T = points.maxBy(_.x).x
       val maxY: T = points.maxBy(_.y).y
       fromPoints(Point[T](minX, minY), Point[T](maxX, maxY))
-    }else{
+    } else {
       val N = summon[Fractional[T]]
       import N.*
       println("Warn: Bounds::thatContainsAll with empty points list!?!")

@@ -34,19 +34,24 @@ private[conversion] object SnapWritingPatterns {
         case _ => None
       }
       val declaredInPlace = SnapExpressionSupport.declaredInPlace(expression)
+
       def holds(statement: BeExpression) = SnapExpressionSupport.holdsComments(statement, declaredInPlace) && !entryCall.exists(_ eq statement)
+
       /** The comments of `body` with no statement holding them after them. */
       def orphaned(body: Seq[BeExpression]): Seq[BeSingleLineComment] =
         body.foldRight((List.empty[BeSingleLineComment], false)) {
           case (comment: BeSingleLineComment, (found, held)) => (if held then found else comment :: found, held)
           case (statement, (found, _)) => (found, holds(statement))
         }._1
+
       val comments = expression.subtree.collect { case sequence: BeSequence => orphaned(sequence.body) }.flatten.toVector
+
       def removed(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
         case sequence: BeSequence if orphaned(sequence.body).nonEmpty =>
           val dropped = orphaned(sequence.body)
           removed(sequence.copy(body = sequence.body.filterNot(statement => dropped.exists(_ eq statement))))
       }
+
       WritingPattern.Rewritten(if comments.isEmpty then expression else removed(expression), comments.map { comment =>
         val text = comment.commentStr.getInLanguage(humanLanguage).trim
         val shown = if text.length > 40 then text.take(39) + "…" else text
@@ -82,11 +87,14 @@ private[conversion] object SnapWritingPatterns {
       }
       val local = SnapExpressionSupport.declaredInPlace(program)
       val functions = SnapExpressionSupport.collectUserFunctionArities(program).keySet
+
       def callsFunction(statement: BeExpression) = statement.subtree.exists {
         case call: BeFunctionCall => functions(SnapExpressionSupport.pythonName(call))
         case _ => false
       }
+
       def mentions(node: BeExpression, name: String) = WritingPattern.mentions(node, name, SnapControlFlow.variableName)
+
       def keptWithoutValue(name: String) = {
         val index = startup.indexWhere(mentions(_, name))
         index >= 0 && !startup.take(index).exists(callsFunction) && (startup(index) match {
@@ -95,16 +103,20 @@ private[conversion] object SnapWritingPatterns {
           case _ => false
         })
       }
+
       def starts(statement: BeExpression): Option[BeDefineVariable] = statement match {
         case variable: BeDefineVariable if variable.initValue.isEmpty && valued(variable.variableType) && !local.exists(_ eq variable) &&
-            !keptWithoutValue(SnapControlFlow.variableName(variable)) => Some(variable)
+          !keptWithoutValue(SnapControlFlow.variableName(variable)) => Some(variable)
         case _ => None
       }
+
       val declared = program.subtree.collect { case sequence: BeSequence => sequence.body.flatMap(starts) }.flatten.toVector
+
       def valuedBody(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
         case sequence: BeSequence if sequence.body.exists(starts(_).nonEmpty) => valuedBody(sequence.copy(body = sequence.body.map(statement =>
           starts(statement).fold(statement)(variable => BeAssignVariable(variable, BeProgramStructure.defaultValue(variable.variableType))))))
       }
+
       WritingPattern.Rewritten(if declared.isEmpty then expression else valuedBody(program), declared.map { variable =>
         val name = SnapControlFlow.variableName(variable)
         val value = BeProgramStructure.defaultValue(variable.variableType) match {

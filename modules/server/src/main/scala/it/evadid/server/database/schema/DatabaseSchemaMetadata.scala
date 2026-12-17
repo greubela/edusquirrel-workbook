@@ -5,14 +5,17 @@ import scala.util.Using
 
 /** JDBC metadata and MySQL-specific column details, read without changing the database. */
 private[database] object DatabaseSchemaMetadata {
+
   import DatabaseSchema.*
   import it.evadid.server.database.SqlStatements.rows
 
   private case class ColumnDetails(sqlType: String, collation: Option[String], timestampPrecision: Int)
+
   private case class KeyColumn(indexName: String, position: Int, column: String)
+
   private case class ForeignKeyColumn(keyName: String, position: Int, column: String,
-                                      referencedTable: String, referencedColumn: String,
-                                      onDelete: ReferentialRule, onUpdate: ReferentialRule)
+      referencedTable: String, referencedColumn: String,
+      onDelete: ReferentialRule, onUpdate: ReferentialRule)
 
   def read(connection: Connection, requiredTables: Set[String]): Snapshot = {
     val metadata = connection.getMetaData

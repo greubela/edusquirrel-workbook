@@ -9,31 +9,42 @@ import it.evadid.workbook.interactions.emailSimulator.*
 import org.scalajs.dom
 
 import java.time.Instant
+import scala.concurrent.ExecutionContext
 
 class MailboxEditorSpec extends UiDomSuite {
-  private val htmlBody = """<p style="text-align: center">Dear customer,</p><script>alert(1)</script>""" +
-    """<div style="font-size:10pt; background: red">Please <a href="https://bank.example.invalid/login">sign in</a> now.</div>""" +
-    """<img src="pics/logo.png" alt="Bank logo"><img src="https://tracker.invalid/p.gif" alt="tracking pixel">""" +
-    """<section>kept text</section><a>no target</a>"""
+  private val htmlBody =
+    """<p style="text-align: center">Dear customer,</p><script>alert(1)</script>""" +
+      """<div style="font-size:10pt; background: red">Please <a href="https://bank.example.invalid/login">sign in</a> now.</div>""" +
+      """<img src="pics/logo.png" alt="Bank logo"><img src="https://tracker.invalid/p.gif" alt="tracking pixel">""" +
+      """<section>kept text</section><a>no target</a>"""
   private val phishing = Mail("m1", "security@bank.example.invalid", "Bank Security", "Account locked", htmlBody,
     None, "2026-01-02 09:00", expectedFolder = Some(MailFolder.TRASH), bodyHtml = true)
   private val invoice = Mail("m2", "anna@school.example", "Anna", "Invoice", "See the attached invoice.\nAnna",
     Some("invoice.pdf"), "2026-01-03 10:00", expectedFolder = Some(MailFolder.ARCHIVE), recipients = Seq("me@school.example"))
   private val note = Mail("m3", "ben@school.example", "Ben", "Re: Lunch", "Noon?", None, "2026-01-04 11:00", MailFolder.ARCHIVE)
+
   private def mailbox(mails: Mail*) = Var(MailboxState.initial(mails))
+
   private def inbox = mailbox(phishing, invoice, note)
+
   private def interaction(account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true) =
     MailboxInteraction("mailbox", Seq(phishing, invoice, note), account, allowCompose, Some("phishing/E-Mail-Simulation/"))
+
   private def editor(state: Var[MailboxState], account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true,
-                     misplaced: Signal[Set[String]] = Val(Set.empty)) =
+      misplaced: Signal[Set[String]] = Val(Set.empty)) =
     MailboxEditor(pageInfo, interaction(account, allowCompose), state, misplaced)
 
   private val at = Instant.parse("2026-11-28T12:00:00Z")
+
   private def items(root: dom.Element) = all(root, ".mail-list-item")
+
   private def folder(state: Var[MailboxState], id: String) = state.now().folderOf(id)
+
   private def isRead(state: Var[MailboxState], id: String) = state.now().isRead(state.now().mailById(id).get)
+
   private def folderButton(root: dom.Element, folder: MailFolder) =
     withText(one(root, ".mail-folders"), "button", loadingText(folder.label.fullId)).head
+
   private def action(root: dom.Element, label: LanguageMapContentId) = buttonNamed(one(root, ".mail-toolbar"), loadingText(label.fullId))
 
   test("the inbox lists its unread mails; opening one marks it read and shows sender, recipients and attachment") {
@@ -108,7 +119,7 @@ class MailboxEditorSpec extends UiDomSuite {
         assertEquals(state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => (h.mailId, h.hoveredDestination) },
           Seq("m1" -> "https://bank.example.invalid/login"))
         assertEquals(state.now().uncheckedLinkClicks, Nil)
-      }(using scala.concurrent.ExecutionContext.global)
+      }(using ExecutionContext.global)
     }
   }
 

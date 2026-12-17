@@ -10,13 +10,13 @@ class MinimalEncoder extends Converter[Array[Byte]] {
     1 -> List(new RunLengthConverter),
 
     10 -> List(new BytePlaneConverter(2), new RunLengthConverter),
-  //  11 -> List(new BytePlaneConverter(3), new RunLengthConverter),
+    //  11 -> List(new BytePlaneConverter(3), new RunLengthConverter),
     12 -> List(new BytePlaneConverter(4), new RunLengthConverter),
     13 -> List(new BytePlaneConverter(8), new RunLengthConverter),
     14 -> List(new BytePlaneConverter(12), new RunLengthConverter)
 
-   // 21 -> List(new BitplaneConverter, new RunLengthConverter),
-   // 20 -> List(new RunLengthConverter, new RunLengthConverter),
+    // 21 -> List(new BitplaneConverter, new RunLengthConverter),
+    // 20 -> List(new RunLengthConverter, new RunLengthConverter),
 
     /* ,50 -> List(new DeflateConverter),
      51 -> List(new GZipConverter)*/

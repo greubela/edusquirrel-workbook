@@ -22,12 +22,16 @@ class CodeComponentNavigationSpec extends FunSuite {
   private val program = ProgrammingStateTextBased.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}", Java)
   private val diagram = ProgrammingStateConverter.umlDiagram(program)
+
   private def key(className: String, function: Option[String] = None) =
     diagram.key(BeEntityName.fromCodeString(className), function).get
+
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
+
   /** The structure editor's state of a committed program without drafts. */
   private def shown(program: ProgrammingStateTextBased) = CodeComponentEditorState.of(program)
+
   private def initial(state: ProgrammingStateTextBased, mode: Mode) =
     Position.initial(java.entryPoint(shown(state)), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 

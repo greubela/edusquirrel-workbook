@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.binding
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -15,12 +15,13 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics,
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
-import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
 import it.evadid.vm.code.tree.BeExpressionReference
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
 
 class CanonicalFunctionResolutionSpec extends FunSuite {
   private def calls(source: String): List[BeFunctionCall] = {
@@ -28,6 +29,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
     tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
   }
+
   private def name(call: BeFunctionCall): String = call.funcDef.universalName
 
   private def method(name: String): Option[BeDefineFunction] = IntrinsicSpellings.named(name).flatMap(_.definition)
@@ -99,7 +101,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val translated = BeEntityName.fromMapInCodeNotation(Map(English -> "advance", German -> "vorwärts"))
     val definition = BeDefineFunction(Nil, None, BeExpression.pass, BeDefineFunction.functionInfo(translated))
     val context = SymbolTable.ParseContext.initial(SymbolTable.CurrentlyKnownStructures.fromKnown(
-      Seq(SymbolTable.KnownStructure.Function("fd", definition))), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      Seq(SymbolTable.KnownStructure.Function("fd", definition))), KnownDependencies.libraries)
     val (resolved, _) = context.resolveFunction("fd", 0)
     assert(resolved eq definition)
     assertEquals(resolved.functionTypeInfo.displayName.getNameIn(German, NamingStyle.SnakeCase), "vorwärts")
@@ -110,8 +112,8 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       assert(IntrinsicSpellings.named(alias).get.name eq SystemIntrinsics.print)
     }
     val parsed = calls("print(1)\nprintln(2)\nSystem.out.println(3)")
-    assert(parsed.forall(_.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print)))
-    assert(parsed.forall(_.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
+    assert(parsed.forall(_.funcDef.intrinsic.contains(BeIntrinsic.Print)))
+    assert(parsed.forall(_.target.isInstanceOf[BeCallTarget.StaticMethod]))
     assert(parsed.forall(_.funcDef.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == "SystemFunctionality")))
     val userCalls = calls("def println(n):\n    println(n)\nprintln(1)")
     assertEquals(userCalls.map(name), List("println", "println"))
@@ -143,7 +145,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("Java rejects a user class that would hide native turtle operations") {
     val source = ProgrammingState.fromRaw(
       "class Turtle:\n    pass\nforward(3)\n", Python, KnownDependencies.libraries)
-    val result = ProgrammingStateConverter.convertToLanguage(source, it.evadid.core.datastructures.language.AppLanguage.Java)
+    val result = ProgrammingStateConverter.convertToLanguage(source, AppLanguage.Java)
     assert(result.toOption.isEmpty)
     assert(result.messages.exists(_.text.contains("conflicts")))
   }

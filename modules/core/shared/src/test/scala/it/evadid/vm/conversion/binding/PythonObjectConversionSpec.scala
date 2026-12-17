@@ -8,21 +8,23 @@ import it.evadid.vm.code.usage.*
 import munit.FunSuite
 
 class PythonObjectConversionSpec extends FunSuite {
-  val source = """class Counter:
-    |    def __init__(self, initial: float):
-    |        self.value = initial
-    |    def read(self) -> float:
-    |        return self.value
-    |    def next(self) -> float:
-    |        return self.read()
-    |    @staticmethod
-    |    def zero() -> float:
-    |        return 0
-    |counter = Counter(3)
-    |counter.value = 7
-    |result = counter.next()
-    |zero = Counter.zero()
-    |""".stripMargin
+  val source =
+    """class Counter:
+      |    def __init__(self, initial: float):
+      |        self.value = initial
+      |    def read(self) -> float:
+      |        return self.value
+      |    def next(self) -> float:
+      |        return self.read()
+      |    @staticmethod
+      |    def zero() -> float:
+      |        return 0
+      |counter = Counter(3)
+      |counter.value = 7
+      |result = counter.next()
+      |zero = Counter.zero()
+      |""".stripMargin
+
   def nodes(expression: BeExpression): Seq[BeExpression] = expression.subtree
 
   test("Python binds constructors, fields, receivers and static calls without source placeholders") {

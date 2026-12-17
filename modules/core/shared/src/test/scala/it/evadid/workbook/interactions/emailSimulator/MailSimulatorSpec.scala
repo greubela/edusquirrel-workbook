@@ -9,14 +9,17 @@ import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
 
 import java.time.Instant
+import it.evadid.distribution.command.SerializedException
 
 class MailSimulatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val at = Instant.parse("2026-11-28T12:00:00.123456789Z")
   private val mail = Mail("1", "sender@example.com", "Sender", "Subject", "Body", None, "date",
     expectedFolder = Some(MailFolder.TRASH))
   private val other = mail.copy(id = "2", attachment = Some("invoice.pdf"), expectedFolder = Some(MailFolder.MARKED))
   private val start = MailboxState.initial(Seq(mail, other))
+
   private def replay(events: MailboxEvent*) = events.foldLeft(start)(_.withEvent(_))
 
   test("folders follow the chain of move events and stay exclusive") {
@@ -41,16 +44,18 @@ class MailSimulatorSpec extends FunSuite {
   test("opening marks read, marking unread reverts it and every action stays in the chain") {
     val events = Seq(OpenMailEvent("2", at), ClickedOnLinkInMailEvent("2", "https://bank.example.invalid", at),
       OpenedAttachmentEvent("2", "invoice.pdf", at), MarkMailUnreadEvent("2", at), OpenMailEvent("1", at))
-    val state = replay(events*)
+    val state = replay(events *)
     assertEquals(state.mailEvents, events)
     assertEquals(state.unreadMails, Set(other))
     assert(state.isRead(mail))
-    assertEquals(replay(events.take(3)*).unreadMails, Set(mail))
+    assertEquals(replay(events.take(3) *).unreadMails, Set(mail))
   }
 
   test("a click counts as checked only after a hover over the same destination in the same mail") {
     val bank = "https://bank.example.invalid"
+
     def click(id: String, to: String) = ClickedOnLinkInMailEvent(id, to, at)
+
     val state = replay(click("1", bank), HoveredOverLinkInMailEvent("1", bank, at), click("1", bank),
       click("1", "https://other.invalid"), click("2", bank))
     assertEquals(state.uncheckedLinkClicks, Seq(click("1", bank), click("1", "https://other.invalid"), click("2", bank)))
@@ -62,7 +67,8 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(start.sortingResult, MailSortingResult(2, 0, 0))
     assert(!MailboxState.initial(Nil).sortingResult.passed)
     val wrong = replay(MoveMailEvent("1", MailFolder.ARCHIVE, at), MoveMailEvent("2", MailFolder.MARKED, at))
-    assert(wrong.sortingResult.completed); assert(!wrong.sortingResult.passed)
+    assert(wrong.sortingResult.completed);
+    assert(!wrong.sortingResult.passed)
     val right = wrong.withEvent(MoveMailEvent("1", MailFolder.TRASH, at))
     assertEquals(right.sortingResult, MailSortingResult(2, 2, 2))
     assert(right.sortingResult.passed)
@@ -96,8 +102,11 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(start.send(d, " ", "me@example.com", at), Left(MailDraftError.DuplicateId))
     val sent = start.send(d, "new", "me@example.com", at).toOption.get
     val m = sent.mailById("new").get
-    assertEquals(sent.folderOf("new"), MailFolder.SENT); assertEquals(m.subject, "subject")
-    assertEquals(m.recipients, List("a@b.com", "c@d.org")); assert(!m.bodyHtml); assert(sent.isRead(m))
+    assertEquals(sent.folderOf("new"), MailFolder.SENT);
+    assertEquals(m.subject, "subject")
+    assertEquals(m.recipients, List("a@b.com", "c@d.org"));
+    assert(!m.bodyHtml);
+    assert(sent.isRead(m))
     assertEquals(sent.mails, start.mails, "sent messages live in the event chain")
     assertEquals(sent.mailEvents.map(_.timestamp), Seq(at))
   }
@@ -119,10 +128,13 @@ class MailSimulatorSpec extends FunSuite {
   test("reply and forward preserve context without repeating subject prefixes") {
     val attached = mail.copy(subject = "Re: Hello", attachment = Some("invoice.pdf.exe"))
     val reply = MailDraft.reply(attached, "quoted")
-    assertEquals(reply.to, attached.sender); assertEquals(reply.subject, "Re: Hello")
-    assertEquals(reply.attachment, None); assert(reply.body.contains("quoted"))
+    assertEquals(reply.to, attached.sender);
+    assertEquals(reply.subject, "Re: Hello")
+    assertEquals(reply.attachment, None);
+    assert(reply.body.contains("quoted"))
     val forward = MailDraft.forward(attached.copy(subject = "Fwd: Hello"), "quoted")
-    assertEquals(forward.to, ""); assertEquals(forward.subject, "Fwd: Hello")
+    assertEquals(forward.to, "");
+    assertEquals(forward.subject, "Fwd: Hello")
     assertEquals(forward.attachment, attached.attachment)
   }
 
@@ -131,7 +143,7 @@ class MailSimulatorSpec extends FunSuite {
       MailboxInteraction("practice", Nil, "c@d.com", allowCompose = true, imageDirectory = Some("phishing/pics/")))
     for (element <- elements)
       assertEquals(WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(element)), element)
-    intercept[it.evadid.distribution.command.SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable("mail", "MailboxInteraction", Map.empty)))
+    intercept[SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable("mail", "MailboxInteraction", Map.empty)))
   }
 
   test("only a mailbox with exercise messages is graded: sorting is required, checking links is optional") {
@@ -145,14 +157,17 @@ class MailSimulatorSpec extends FunSuite {
   test("graders report the sorting and unchecked link clicks; wrong parts are the misplaced exercise messages") {
     val exercise = MailboxInteraction("sorting", Seq(mail, other), "me@x.org")
     val List(sorting, links) = exercise.gradingElements.toList: @unchecked
+
     def grade(state: MailboxState) = Future.sequence(exercise.gradingElements.map(
       _.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext())))
+
     val half = replay(MoveMailEvent("1", MailFolder.TRASH, at), MoveMailEvent("2", MailFolder.ARCHIVE, at),
       ClickedOnLinkInMailEvent("1", "https://bank.example.invalid", at))
     val right = half.withEvent(MoveMailEvent("2", MailFolder.MARKED, at))
     assertEquals(exercise.wrongParts(half), Set(1))
     assertEquals(exercise.wrongParts(start), Set.empty[Int], "unsorted messages are no mistakes")
-    assertEquals(sorting.persistedType, "MailSortingGrader"); assertEquals(links.persistedType, "MailLinkCheckGrader")
+    assertEquals(sorting.persistedType, "MailSortingGrader");
+    assertEquals(links.persistedType, "MailLinkCheckGrader")
     for (unsorted <- grade(start); partial <- grade(half); passed <- grade(right)) yield {
       assertEquals(unsorted.map(_.gradingStatus), Seq(GradingStatus.Incorrect, GradingStatus.Correct))
       assertEquals(unsorted.head.additionalData, Some(MailboxGradingInfo(MailSortingResult(2, 0, 0), 0)))

@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.code.errors.ProgrammingConversionException
 
 class ProgrammingLanguageConversionSpec extends FunSuite {
   test("language routing chooses the requested representation rather than always Snap") {
@@ -31,7 +32,7 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
     assert(ProgrammingState.fromRaw("forward(1)", Python).isInstanceOf[ProgrammingStateTextBased])
     assertEquals(ProgrammingState.fromRaw(ProgrammingStateSnapStructured.mini.toSnapXml, SnapLanguage), ProgrammingStateSnapStructured.mini)
     assertEquals(ProgrammingState.fromRaw(" \n", SnapLanguage), ProgrammingStateSnapStructured.empty)
-    intercept[it.evadid.vm.code.errors.ProgrammingConversionException](ProgrammingState.fromRaw("unfinished project", SnapLanguage))
+    intercept[ProgrammingConversionException](ProgrammingState.fromRaw("unfinished project", SnapLanguage))
     Seq(Lisp, SQL, EvaLanguage).foreach(language => intercept[IllegalArgumentException](ProgrammingState.fromRaw("(forward 1)", language)))
   }
   test("semantic expression tasks open in the block editor and convert to Snap") {

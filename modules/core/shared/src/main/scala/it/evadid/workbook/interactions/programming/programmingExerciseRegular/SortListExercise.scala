@@ -17,25 +17,27 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
+import it.evadid.vm.simulation.ProgramEntry
+import upickle.implicits.key
 
 /** How a sorting solution must work, beyond producing the sorted list. */
 enum SortingMethod derives ReadWriter {
   /** Any operations, as long as the list ends sorted. */
-  @upickle.implicits.key("AnyMethod")
+  @key("AnyMethod")
   case AnyMethod
   /** Values only move by swapping two positions. */
-  @upickle.implicits.key("SwapsOnly")
+  @key("SwapsOnly")
   case SwapsOnly
   /** Only neighbouring swaps, exactly one per inversion (bubble or insertion sort by swapping). */
-  @upickle.implicits.key("BubbleSort")
+  @key("BubbleSort")
   case BubbleSort
 }
 
 /**
- * Sorting counterpart of `ProgrammingExercise`: the program defines `sortFunction`, which sorts the list it
- * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
- * that list; the editor and overview replay its list operations step by step on `exampleList`.
- */
+  * Sorting counterpart of `ProgrammingExercise`: the program defines `sortFunction`, which sorts the list it
+  * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
+  * that list; the editor and overview replay its list operations step by step on `exampleList`.
+  */
 case class SortListExercise(
     override val elementId: String,
     initProgram: ProgrammingState,
@@ -58,8 +60,8 @@ case class SortListExercise(
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 
   /** The call the editor replays. */
-  def exampleCall: it.evadid.vm.simulation.ProgramEntry.Call =
-    it.evadid.vm.simulation.ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList)))
+  def exampleCall: ProgramEntry.Call =
+    ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList)))
 
   /** The checks every sort test applies besides the sorted result. */
   def methodExpectations(list: Seq[Int]): Seq[DataExpectation] = method match {

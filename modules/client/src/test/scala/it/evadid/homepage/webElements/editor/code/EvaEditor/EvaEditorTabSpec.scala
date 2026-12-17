@@ -9,6 +9,9 @@ import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import com.raquo.airstream.ownership.ManualOwner
+import it.evadid.vm.code.defining.BeDependency
+import com.raquo.laminar.api.L
 
 class EvaEditorTabSpec extends FunSuite {
   private val tabs = EvaEditorConfig.tabs(EvaEditorConfig.Default.enabledLanguages, EvaEditorConfig.Default.snapConfig)
@@ -23,24 +26,26 @@ class EvaEditorTabSpec extends FunSuite {
     assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source).toOption.get, source)
   }
   test("conversions bind the draft's library calls to its own dependencies") {
-    def java(dependencies: Set[it.evadid.vm.code.defining.BeDependency]) =
+    def java(dependencies: Set[BeDependency]) =
       tabs.find(_.language == Java).get.convert(ProgrammingState.fromRaw("forward(10)\n", Python, dependencies)).toOption.get
+
     val withTurtle = java(Set(KnownDependencies.turtle))
     assert(withTurtle.availableDependencies.contains(KnownDependencies.turtle), withTurtle.toString)
     assert(withTurtle.toString.contains("Turtle.forward"), withTurtle.toString)
     assert(!withTurtle.toString.contains("class Turtle"), "the library is a dependency, not program code")
     assert(!java(Set.empty).toString.contains("Turtle.forward"), "without the library the call is not a library call: " + java(Set.empty))
   }
+
   private def current(signal: Signal[String]): String = {
-    val owner = new com.raquo.airstream.ownership.ManualOwner
+    val owner = new ManualOwner
     try signal.observe(using owner).now() finally owner.killSubscriptions()
   }
 
   test("tab metadata follows the configured order without constructing editors") {
     assertEquals(tabs.map(_.language), List(SnapLanguage, Python, Java, EvaLanguage))
     val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockeditor-tab" then "Blocks" else "_"))
-    val binding = EvaEditorTab.Binding(com.raquo.laminar.api.L.Var(ProgrammingState.fromRaw("", Python)),
-      com.raquo.laminar.api.L.Var(FractionalCodeEditorConfig.Default), EvaTestContext(labels))
+    val binding = EvaEditorTab.Binding(L.Var(ProgrammingState.fromRaw("", Python)),
+      L.Var(FractionalCodeEditorConfig.Default), EvaTestContext(labels))
     assertEquals(tabs.map(tab => current(tab.caption(binding))), List("Snap!", "Python", "Java", "Blocks"))
   }
 }

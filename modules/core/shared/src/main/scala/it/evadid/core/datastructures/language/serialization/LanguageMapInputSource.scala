@@ -18,10 +18,10 @@ object LanguageMapInputSource {
 
   case class LanguageMapFileBasedSourceInfo
   (
-    fileDescription: FileDescription,
-    associatedLanguageMapName: String,
-    language: LanguageScope[HumanLanguage],
-    ec: ExecutionContext
+      fileDescription: FileDescription,
+      associatedLanguageMapName: String,
+      language: LanguageScope[HumanLanguage],
+      ec: ExecutionContext
   )
 
   def forEvaLanguageMapFiles(directoryNames: Set[EvaDirectorySource])(implicit ec: ExecutionContext): LanguageMapCollectionSource = {
@@ -34,7 +34,7 @@ object LanguageMapInputSource {
   }
 
   case class EvaDirectorySource(languageMapName: String, dirFileDescription: FileDescription,
-                                availableFileSuffixes: Set[String])
+      availableFileSuffixes: Set[String])
 
   /** `map-universal.json` holds the entries that do not depend on the human language. */
   private lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] = Map(

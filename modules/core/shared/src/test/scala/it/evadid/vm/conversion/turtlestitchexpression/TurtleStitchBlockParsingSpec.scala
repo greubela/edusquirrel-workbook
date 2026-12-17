@@ -8,6 +8,7 @@ import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
 
 class TurtleStitchBlockParsingSpec extends FunSuite {
   private val script =
@@ -47,8 +48,9 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
   }
 
   test("custom block definitions keep boolean slots, unnamed slots and colour arguments") {
-    val definition = """<block-definition s="draw %'flag' %'shade'" type="command" category="pen"><inputs><input type="%b"></input><input type="%clr"></input></inputs>""" +
-      """<script><block s="forward"><l>1</l></block></script></block-definition>"""
+    val definition =
+      """<block-definition s="draw %'flag' %'shade'" type="command" category="pen"><inputs><input type="%b"></input><input type="%clr"></input></inputs>""" +
+        """<script><block s="forward"><l>1</l></block></script></block-definition>"""
     val code = python(scriptProject("""<custom-block s="draw %b %clr"><l><bool>true</bool></l><color>0,0,255,1</color></custom-block>""", definition))
     assert(code.contains("def draw(flag: bool, shade"), code)
     assert(code.contains("draw(True"), code)
@@ -57,7 +59,7 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
 
   test("empty Snap C-slots print as pass so the Python stays valid") {
     val xml = scriptProject("""<block s="doRepeat"><l>3</l><script></script></block><block s="doIf"><l><bool>true</bool></l><script></script></block>""")
-    val code = ProgrammingState.fromRaw(xml, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, KnownDependencies.libraries).toPythonCode
+    val code = ProgrammingState.fromRaw(xml, AppLanguage.SnapLanguage, KnownDependencies.libraries).toPythonCode
     val lines = code.linesIterator.toVector
     lines.zipWithIndex.filter(_._1.trim.endsWith(":")).foreach { (line, index) =>
       val next = lines.lift(index + 1).getOrElse("")

@@ -15,7 +15,9 @@ class ControlStructuresPackageSpec extends FunSuite {
 
   private val global = BeScope.GlobalScope()
   private val info = BeChildInfo(BeChildRole.NoRole, global)
+
   private def literal(text: String): BeExpression = BeUseValue(BeDataValueLiteral(text), None)
+
   private val body = BeSequence.optionalBody(List(literal("1")))
   private val otherBody = BeSequence.optionalBody(List(literal("2")))
   private val condition = BeSequence.conditionalBody(List(literal("true")))

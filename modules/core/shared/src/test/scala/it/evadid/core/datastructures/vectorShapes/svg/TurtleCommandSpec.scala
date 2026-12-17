@@ -7,6 +7,7 @@ import munit.FunSuite
 import upickle.default.*
 
 class TurtleCommandSpec extends FunSuite {
+
   import TurtleCommand.*
 
   private val commands: List[TurtleCommand[Double]] = List(

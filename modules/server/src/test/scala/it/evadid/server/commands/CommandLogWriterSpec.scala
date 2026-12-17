@@ -12,6 +12,7 @@ import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.net.InetAddress
 import java.sql.{Connection, PreparedStatement, ResultSet}
 import java.time.Instant
+import scala.util.Success
 import scala.util.chaining.*
 import upickle.default.{read, writeJs}
 
@@ -30,26 +31,32 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val parameters = State(Map.empty[Int, String])
     val writes = State(Vector.empty[Map[Int, String]])
     val key = State(true)
-    val generated = fake(classOf[ResultSet]) { (method, _) => method match {
-      case "next" => Boolean.box(key.now()).tap(_ => key.set(false))
-      case "getLong" => Long.box(generatedKey)
-      case "close" => null
-      case other => throw new UnsupportedOperationException(other)
-    }}
-    val statement = fake(classOf[PreparedStatement]) { (method, args) => method match {
-      case "setString" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).asInstanceOf[String])); null
-      case "setLong" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).toString)); null
-      case "getGeneratedKeys" => generated
-      case "executeUpdate" => writes.update(_ :+ parameters.now()); Int.box(rows)
-      case "clearParameters" => parameters.set(Map.empty); null
-      case "close" => null
-      case "toString" => "commandLog fixture: " + writes.now().lastOption
-      case other => throw new UnsupportedOperationException(other)
-    }}
-    val connection = fake(classOf[Connection]) { (method, _) => method match {
-      case "prepareStatement" => statement
-      case other => throw new UnsupportedOperationException(other)
-    }}
+    val generated = fake(classOf[ResultSet]) { (method, _) =>
+      method match {
+        case "next" => Boolean.box(key.now()).tap(_ => key.set(false))
+        case "getLong" => Long.box(generatedKey)
+        case "close" => null
+        case other => throw new UnsupportedOperationException(other)
+      }
+    }
+    val statement = fake(classOf[PreparedStatement]) { (method, args) =>
+      method match {
+        case "setString" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).asInstanceOf[String])); null
+        case "setLong" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).toString)); null
+        case "getGeneratedKeys" => generated
+        case "executeUpdate" => writes.update(_ :+ parameters.now()); Int.box(rows)
+        case "clearParameters" => parameters.set(Map.empty); null
+        case "close" => null
+        case "toString" => "commandLog fixture: " + writes.now().lastOption
+        case other => throw new UnsupportedOperationException(other)
+      }
+    }
+    val connection = fake(classOf[Connection]) { (method, _) =>
+      method match {
+        case "prepareStatement" => statement
+        case other => throw new UnsupportedOperationException(other)
+      }
+    }
     connection -> writes
   }
 
@@ -167,6 +174,6 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val command = ExecutionCommand("another-command", ujson.Obj())
     val context = CommandAccess.RequestContext(Instant.now(), InetAddress.getLoopbackAddress, None)
     val written = CommandLogWriter(None).record(command, context, BasicLogger())
-    assertEquals(written.value, Some(scala.util.Success(None)))
+    assertEquals(written.value, Some(Success(None)))
   }
 }

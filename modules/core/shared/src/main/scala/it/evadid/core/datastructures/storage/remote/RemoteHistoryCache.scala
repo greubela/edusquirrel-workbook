@@ -36,6 +36,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     format: F, syncLogger: SyncLogger, cacheStrategies: Seq[(RW, EventSyncStrategy)],
     state: CacheStore[K, F, RW], validate: InteractionHistory[F] => Try[Unit] = (_: InteractionHistory[F]) => Success(())) {
   private given ExecutionContext = ExecutionContext.global
+
   private type History = InteractionHistory[F]
   private val destinations: Seq[RW] = cacheStrategies.map(_._1).distinct
   private val strategies: Map[RW, EventSyncStrategy] = cacheStrategies.toMap
@@ -47,7 +48,9 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     val current = state.now()
     current.histories.map { (key, history) =>
       val known = current.destinations.flatMap((cache, values) => values.get(key).map(cache -> _))
+
       def knownIds(cache: RW): Set[EventId] = known.get(cache).fold(Set.empty)(_.knownEventIds)
+
       val pending = destinations.map(cache => cache -> missing(history, knownIds(cache), strategies(cache))).toMap
       key -> CacheReportForKey(key, history, known, pending, current.confirmedDestinations(key).intersect(destinations.toSet),
         destinations.map(cache => cache -> current.statuses(cache, key)).toMap)
@@ -155,6 +158,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
   private def receivedEvents(cache: RW, key: K, response: HistoryResponse[K, F]): Option[Seq[InteractionEvent[F]]] = Try {
     def events(part: Map[K, Seq[InteractionEvent[F]]]): Seq[InteractionEvent[F]] =
       Option(part).flatMap(_.get(key)).filterNot(InteractionEntry.isMissing).getOrElse(Nil)
+
     complete(cache, key, events(response.historyOnlyLatest) ++ events(response.full))
   }.fold(error => {
     syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: it is malformed", error)
@@ -204,7 +208,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
           cursor = (previous.cursor.toList ++ cursors.get(key)).maxOption,
           lastRead = if listed.contains(key) then later(previous.lastRead, completed) else previous.lastRead,
           fullComparisonCompleted = if listed.get(key).contains(true) then later(previous.fullComparisonCompleted, completed)
-            else previous.fullComparisonCompleted))
+          else previous.fullComparisonCompleted))
       }
       current.withLocalHistories(received).copy(destinations = current.destinations.updated(cache, known))
     }
@@ -239,7 +243,9 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     if forceFlush then flush(true)
     // Inputs belong to this request, even when the backing store defers its notification/update.
     val current = state.now().withLocalHistories(histories)
+
     def known(key: K): Set[EventId] = current.knownAt(cache, key).fold(Set.empty)(_.knownEventIds)
+
     val deltas = histories.keys.flatMap { key =>
       val delta = missing(current.histories(key), known(key), strategies(cache))
       Option.when(delta.events.values.nonEmpty)(key -> delta)
@@ -275,18 +281,20 @@ object RemoteHistoryCache {
   /** Where a cache keeps its state; updates are pure transitions and may be applied later than requested. */
   trait CacheStore[K, F <: InteractionFormat, RW] {
     def now(): CacheState[K, F, RW]
+
     def update(transition: CacheState[K, F, RW] => CacheState[K, F, RW]): Unit
   }
 
   object CacheStore {
     def apply[K, F <: InteractionFormat, RW](state: State[CacheState[K, F, RW]]): CacheStore[K, F, RW] = new CacheStore[K, F, RW] {
       def now(): CacheState[K, F, RW] = state.now()
+
       def update(transition: CacheState[K, F, RW] => CacheState[K, F, RW]): Unit = state.update(transition)
     }
   }
 
   def apply[K, F <: InteractionFormat, RW <: RemoteHistoryReaderWriter[K, F]](
-      format: F, logger: SyncLogger, strategies: Seq[(RW, EventSyncStrategy)]): RemoteHistoryCache[K, F, RW] =
+                                                                                 format: F, logger: SyncLogger, strategies: Seq[(RW, EventSyncStrategy)]): RemoteHistoryCache[K, F, RW] =
     new RemoteHistoryCache(format, logger, strategies, CacheStore(State(CacheState.empty(strategies.map(_._1).toSet))))
 
   /** What one destination is known to hold for a key: the metadata of its events, and where its reads stand. Only reads

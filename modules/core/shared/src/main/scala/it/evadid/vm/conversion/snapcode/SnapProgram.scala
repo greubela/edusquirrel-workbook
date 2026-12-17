@@ -14,6 +14,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 private[vm] final class SnapProgram[P] private[snapcode](val project: TurtleStitchProgramModel.Project,
     val document: Option[SnapScalaModel.Document], val meta: SnapStateMetaInformation) extends GenericAstElement {
   override def children: Seq[GenericAstElement] = Nil
+
   /** This program at the next layer, its project changed to `changed` (by a pattern or step); document and meta stay. */
   private[snapcode] def withProject[Q](changed: TurtleStitchProgramModel.Project): SnapProgram[Q] = new SnapProgram(changed, document, meta)
 }
@@ -22,6 +23,7 @@ private[vm] object SnapProgram {
   /** A mapped project at the Parsed layer, for the frontend's specs; programs enter it by [[SnapFrontend.parse]]. */
   private[snapcode] def fromProject(project: TurtleStitchProgramModel.Project, meta: SnapStateMetaInformation = SnapStateMetaInformation(Set.empty),
       document: Option[SnapScalaModel.Document] = None): SnapProgram[Parsed] = new SnapProgram(project, document, meta)
+
   /** [[SnapFrontend.parse]]: a document read with its meta information. */
   private[snapcode] def fromDocument(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapProgram[Parsed] =
     new SnapProgram(TurtleStitchModelMapper.toProject(document), Some(document), meta)
@@ -43,7 +45,9 @@ private[vm] object AdjustSnapUnsupported {
   def apply(input: SnapProgram[Normalized]): StepResult[SnapProgram[Adjusted]] = {
     val blocks = SnapUnsupported.selectors(input.project, input.document).toVector
     val reasons = if blocks.isEmpty then SnapUnsupported.reasons(input.project, input.meta) else Vector.empty
+
     def notSupported(reason: String) = PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason")
+
     val (failure, reported) =
       if blocks.nonEmpty then (PipelineMessage(s"Unsupported Snap blocks: ${blocks.mkString(", ")}",
         s"Nicht unterstützte Snap-Blöcke: ${blocks.mkString(", ")}"),

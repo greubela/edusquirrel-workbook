@@ -8,9 +8,13 @@ import scala.concurrent.ExecutionContext
 
 class BlockchainEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val initial = TeachingChain(Seq(TeachingBlock("Alice pays Bob 5"), TeachingBlock("Bob pays Carol 2")))
+
   private def text(key: String) = loadingText(s"blockchainWorkbook/$key")
+
   private def blocks(root: dom.Element) = all(root, ".blockchain-block")
+
   private def miningStatus(root: dom.Element) = one(root, ".blockchain-mining-status").textContent
 
   test("each block shows its predecessor and hash; editing data or nonce changes the chain and later blocks") {

@@ -32,13 +32,13 @@ import scala.util.control.NonFatal
   * `recursiveCallCount` counts calls to a function already active in the same stack.
   */
 case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
-                                     importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-                                     publicDescription: Option[LanguageMapContentId] = None,
-                                     override val publishProgramObservation: Boolean = false,
-                                     publishInvocationArguments: Boolean = false,
-                                     publishCommandComparison: Boolean = false,
-                                     sharedProgram: Boolean = false,
-                                     drawingTest: Option[DrawingTest] = None)
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    publicDescription: Option[LanguageMapContentId] = None,
+    override val publishProgramObservation: Boolean = false,
+    publishInvocationArguments: Boolean = false,
+    publishCommandComparison: Boolean = false,
+    sharedProgram: Boolean = false,
+    drawingTest: Option[DrawingTest] = None)
   extends ProgrammingTestGrader {
   def persistedType: String = ProgrammingUnitTestGrader.codec.persistedType
 
@@ -119,6 +119,7 @@ object ProgrammingUnitTestGrader {
             if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
           case Matches(target, requireRecursion) =>
             def compare(graphic: TurtleGraphic) = TurtleGradingLogic.compare(graphic, target, TurtleDrawingPolicy.Coverage).gradingStatus
+
             val status = compare(TurtleGraphic(commands))
             if !status.isCorrect || !requireRecursion then status
             else result.drawingWithoutRecursion match {
@@ -134,13 +135,13 @@ object ProgrammingUnitTestGrader {
   private[evadid] val SampleTestId = "python-assertions"
 
   private case class Payload(testId: String, pythonTestCode: String,
-                             importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-                             publicDescription: Option[LanguageMapContentId] = None,
-                             publishProgramObservation: Boolean = false,
-                             publishInvocationArguments: Boolean = false,
-                             publishCommandComparison: Boolean = false,
-                             sharedProgram: Boolean = false,
-                             drawingTest: Option[DrawingTest] = None) derives ReadWriter
+      importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+      publicDescription: Option[LanguageMapContentId] = None,
+      publishProgramObservation: Boolean = false,
+      publishInvocationArguments: Boolean = false,
+      publishCommandComparison: Boolean = false,
+      sharedProgram: Boolean = false,
+      drawingTest: Option[DrawingTest] = None) derives ReadWriter
 
   given ReadWriter[ProgrammingUnitTestGrader] = readwriter[ujson.Value].bimap(
     grader => writeJs(Payload(grader.testId, grader.pythonTestCode, grader.importance, grader.publicDescription,

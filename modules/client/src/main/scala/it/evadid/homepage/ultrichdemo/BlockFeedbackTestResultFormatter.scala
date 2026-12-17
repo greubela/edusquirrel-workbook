@@ -3,27 +3,28 @@ package it.evadid.homepage.ultrichdemo
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.model.PythonTestResult
+
 /**
- * Central formatting helper for test result presentation.
- */
+  * Central formatting helper for test result presentation.
+  */
 object BlockFeedbackTestResultFormatter {
 
   final case class ExpectedActual(
-    expectedLabel: String,
-    expected: String,
-    actualLabel: String,
-    actual: String
+      expectedLabel: String,
+      expected: String,
+      actualLabel: String,
+      actual: String
   )
 
   def expectedActual(
-    test: PythonTestResult,
-    humanLanguage: HumanLanguage,
-    onlyWhenFailed: Boolean = true
+      test: PythonTestResult,
+      humanLanguage: HumanLanguage,
+      onlyWhenFailed: Boolean = true
   ): Option[ExpectedActual] = {
     if (onlyWhenFailed && test.passed) return None
 
     val expected = Option(test.expected).map(_.trim).filter(_.nonEmpty)
-    val actual   = Option(test.actual).map(_.trim).filter(_.nonEmpty)
+    val actual = Option(test.actual).map(_.trim).filter(_.nonEmpty)
 
     if (expected.isEmpty || actual.isEmpty) return None
 
@@ -42,9 +43,9 @@ object BlockFeedbackTestResultFormatter {
     val displayActual = condensedError(actual.get)
 
     val expectedLabel = if isGerman then "Erwartet" else "Expected"
-    val actualLabel   =
+    val actualLabel =
       if genericExp then (if isGerman then "Fehler" else "Error")
-      else              (if isGerman then "Tatsächlich" else "Actual")
+      else (if isGerman then "Tatsächlich" else "Actual")
 
     Some(ExpectedActual(expectedLabel, displayExpected, actualLabel, displayActual))
   }
@@ -64,10 +65,10 @@ object BlockFeedbackTestResultFormatter {
     val lines = actual.replace("\r\n", "\n").split("\n").map(_.trim).filter(_.nonEmpty)
     val exceptionLine = lines.reverseIterator.find { l =>
       !l.startsWith("File \"") &&
-      !l.startsWith("Traceback") &&
-      !l.startsWith("During handling") &&
-      !l.startsWith("The above exception") &&
-      l.nonEmpty
+        !l.startsWith("Traceback") &&
+        !l.startsWith("During handling") &&
+        !l.startsWith("The above exception") &&
+        l.nonEmpty
     }
     exceptionLine.getOrElse(lines.lastOption.getOrElse(actual))
   }

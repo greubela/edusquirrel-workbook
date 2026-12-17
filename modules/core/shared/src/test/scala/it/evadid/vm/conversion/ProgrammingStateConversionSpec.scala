@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
@@ -12,14 +12,18 @@ import it.evadid.workbook.interactions.programming.state.*
 
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
+import it.evadid.vm.code.defining.BeDefineFunction
+import scala.util.Try
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.vm.modules.BeModules
 
 class ProgrammingStateConversionSpec extends FunSuite {
   private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
-    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+    InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   private def squareJava(side: Int = 25, forward: String = "side", turn: Int = 90): String =
     s"""public class Main {
@@ -48,7 +52,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
   /** The run of `state` through the one pipeline, its BeExpression. */
   private def executed(state: ProgrammingState, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     state.toBeExpression.execute(limits = limits)
-  private def drawn(state: ProgrammingState) = executed(state).moduleCommands(it.evadid.vm.modules.BeModules.Turtle)
+
+  private def drawn(state: ProgrammingState) = executed(state).moduleCommands(BeModules.Turtle)
 
   /** Snap saves project variables as well as scripts, so compare execution across that boundary. */
   private def assertAllRoundTrips(source: String, includeJava: Boolean = true)(assertSnap: String => Unit = _ => ()): Unit = {
@@ -104,15 +109,20 @@ class ProgrammingStateConversionSpec extends FunSuite {
     import it.evadid.vm.code.abstractions.BeExpression
     import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
     val array = "int[] myArr = new int[3];"
+
     def program(body: String) = s"public class Zeichnung {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
+
     // The answer as a block answer whose array line an earlier version kept as unsupported Java source.
     val read = ProgrammingState.fromRaw(program("Turtle.forward(60);\nTurtle.turnLeft(90);\nConfig.limit = 3;"), Java,
       Set(KnownDependencies.turtle)).toBeExpression
     val stored = ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(ProgrammingStateBeExpression(
       BeExpression.rewritten(read.expression) { case _: BeExpressionUnsupported => BeExpressionUnsupported(array, Some(Java)) },
       read.availableDependencies)))
+
     def placeholders(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case value: BeSourcePlaceholder => value.originalSource }
+
     def status(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.executionStatus
+
     assertEquals(placeholders(stored).toList, List(array))
     assertNotEquals(status(stored), TurtleExecutionStatus.Completed)
     // The Java tab converts it: the placeholder is written as its text, which the current reading reads.
@@ -205,14 +215,15 @@ class ProgrammingStateConversionSpec extends FunSuite {
   }
 
   test("modulo conditionals and loops remain executable after switching to Snap") {
-    val source = """i = 0
-      |while i < 4:
-      |    if i % 2 == 0:
-      |        forward(10)
-      |    else:
-      |        forward(20)
-      |    i = i + 1
-      |""".stripMargin
+    val source =
+      """i = 0
+        |while i < 4:
+        |    if i % 2 == 0:
+        |        forward(10)
+        |    else:
+        |        forward(20)
+        |    i = i + 1
+        |""".stripMargin
     val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
     val snap = original.toSnapStructured
     assert(snap.toSnapXml.contains("reportModulus"))
@@ -263,10 +274,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val state = ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)
     val execution = executed(state)
     assertEquals(execution.status, TurtleExecutionStatus.Completed)
-    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), squareCommands(25))
+    assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
-    assertEquals(state.toBeExpression.expression.subtree.collect { case function: it.evadid.vm.code.defining.BeDefineFunction =>
-      function.universalName }.filter(Set("square", "main")).toSet, Set("square", "main"))
+    assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeDefineFunction =>
+      function.universalName
+    }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 
@@ -340,7 +352,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
     assert(!source.contains("EvaEntityName") && !source.contains("EvaParsingHint"), clue = source)
     assert(!source.contains("class Turtle"), "the library is a dependency, not part of the program: " + source)
-    assert(state.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle), clue = source)
+    assert(state.availableDependencies.contains(KnownDependencies.turtle), clue = source)
     assert(source.contains("static void draw(int distance) {"), "the parameter's type follows its use as a distance: " + source)
     assert(source.contains("public static void main(String[] unusableArgs) {"), clue = source)
     assertEquals(commands(state).flatMap(_.args), List(12.0))
@@ -378,7 +390,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val source = "class Main { public static void main(String[] args) { while (true) {} } }"
     val execution = executed(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), TurtleExecutionLimits(maxSteps = 20))
     assertEquals(execution.status, TurtleExecutionStatus.LimitExceeded)
-    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), Nil)
+    assertEquals(execution.moduleCommands(BeModules.Turtle), Nil)
   }
 
   test("Java integer arithmetic runs with the shared numeric semantics") {
@@ -396,7 +408,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val stored = exercise.interactionFormat.stateSerializer.serialize(source)
     val result = executed(source)
     assertEquals(result.status, TurtleExecutionStatus.Completed)
-    assertEquals(result.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), Nil)
+    assertEquals(result.moduleCommands(BeModules.Turtle), Nil)
     assertEquals(exercise.elementId, "kept-java-exercise")
     assertEquals(exercise.defaultValue, source)
     assertEquals(exercise.interactionFormat.stateSerializer.serialize(source), stored)

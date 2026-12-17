@@ -22,15 +22,18 @@ final case class CommandUsageGrader(
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId.nonEmpty && testId == testId.trim, "A command limit needs a test ID.")
+
   def persistedType: String = CommandUsageGrader.codec.persistedType
+
   override protected def identityContent: ujson.Value =
     ujson.Obj("type" -> persistedType, "command" -> writeJs(command), "maximum" -> maximum,
       "measure" -> writeJs(measure), "testId" -> testId, "importance" -> writeJs(importance))
+
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val program = state.toBeExpression
     require(!program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]),
       "Command usage cannot be checked for unsupported or unfinished code.")

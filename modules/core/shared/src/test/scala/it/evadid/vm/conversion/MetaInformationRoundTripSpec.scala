@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.vm.naming.BeEntityName
+import scala.util.Try
 
 /** Every variable keeps its place (the program's, a local of a function or of `main`, a static member of a class), its
   * type and the program's start on every route between Java, Python and Snap, for module code and for a Java class
@@ -24,16 +26,21 @@ class MetaInformationRoundTripSpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
+
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
+
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   /** Each variable with its place and type; parameters are their function's signature, not places. */
   private def places(state: ProgrammingState): Set[(String, String, String)] = {
     val start = program(state)
-    def name(entity: it.evadid.vm.naming.BeEntityName) = entity.universalInterpretation()
+
+    def name(entity: BeEntityName) = entity.universalInterpretation()
+
     def locals(owner: String, function: BeDefineFunction) = SnapMetaHeader.variableTypes(function.body.body)
       .filterNot((variable, _) => function.inputs.exists(input => name(input.name) == variable))
       .map((variable, dataType) => (variable, s"local of $owner${name(function.functionTypeInfo.displayName)}", dataType.toString))
+
     val body = start.startSequence.toSeq.flatMap(_.body)
     (SnapMetaHeader.programVariables(start).map((variable, dataType) => (variable, "program", dataType.toString)) ++
       body.collect { case function: BeDefineFunction => locals("", function) }.flatten ++
@@ -42,6 +49,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
           owner.methods.flatMap(locals(s"${name(owner.name)}.", _))
       }.flatten).toSet
   }
+
   /** How the program starts: its entry function, or a class's static `main`. */
   private def start(state: ProgrammingState): String =
     EntryFunction.entryClass(program(state)).map(owner => s"${owner.name.universalInterpretation()}.main()")
@@ -52,7 +60,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
     assertEquals(start(source), expectedStart)
     val problems = routes.flatMap { route =>
       val clue = route.mkString(" -> ")
-      scala.util.Try(route.foldLeft(source)(converted)).fold(error => Seq(s"$clue: ${error.getMessage}"), result =>
+      Try(route.foldLeft(source)(converted)).fold(error => Seq(s"$clue: ${error.getMessage}"), result =>
         Option.when(places(result) != expectedPlaces)(s"$clue: places ${places(result).diff(expectedPlaces)} instead of ${expectedPlaces.diff(places(result))}").toSeq ++
           Option.when(start(result) != expectedStart)(s"$clue: starts with ${start(result)}").toSeq ++
           Option.when(drawing(result) != expectedDrawing)(s"$clue: draws ${drawing(result)}").toSeq)

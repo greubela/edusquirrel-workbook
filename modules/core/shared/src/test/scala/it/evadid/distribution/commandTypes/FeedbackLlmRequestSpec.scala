@@ -2,6 +2,7 @@ package it.evadid.distribution.commandTypes
 
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import munit.FunSuite
+import scala.util.Try
 import upickle.default.*
 
 class FeedbackLlmRequestSpec extends FunSuite {
@@ -20,7 +21,7 @@ class FeedbackLlmRequestSpec extends FunSuite {
       ujson.Str("private non-object source"), ujson.Num(42), ujson.Arr("private array"), ujson.Null)
     payloads.foreach { payload =>
       List(() => read[FeedbackLlmRequest](payload), () => read[FeedbackLlmRequest](ujson.write(payload))).foreach { decode =>
-        val causes = chain(scala.util.Try(decode()).failed.getOrElse(fail(s"decoded ${ujson.write(payload)}")))
+        val causes = chain(Try(decode()).failed.getOrElse(fail(s"decoded ${ujson.write(payload)}")))
         assertEquals(causes.last.getMessage, "Invalid feedback request.", ujson.write(payload))
         assert(causes.last.isInstanceOf[IllegalArgumentException])
         assert(!causes.exists(error => Option(error.getMessage).exists(_.contains("private"))), ujson.write(payload))

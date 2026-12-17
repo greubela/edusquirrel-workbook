@@ -3,6 +3,7 @@ package it.evadid.workbook.sync.destination
 import it.evadid.sql.BackendDatabase
 import it.evadid.sql.{DatabaseConfiguration, DatabaseHistoryFormat}
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait SyncDestinationDefinition derives ReadWriter {
 
@@ -22,14 +23,14 @@ sealed trait SyncDestinationDefinition derives ReadWriter {
 
 object SyncDestinationDefinition {
 
-  @upickle.implicits.key("SyncDestinationBasedOnHistoryDatabase")
+  @key("SyncDestinationBasedOnHistoryDatabase")
   case class SyncDestinationBasedOnHistoryDatabase(databaseConfig: DatabaseConfiguration, format: DatabaseHistoryFormat, buffered: Boolean) extends SyncDestinationDefinition derives ReadWriter {
     override def toString: String =
       s"DatabaseDestination(${databaseConfig}/${format.tables.map(_.name).mkString(",")})"
   }
 
   /** The browser's own store of the answers, one record per event (`LocalIndexedDbEventStore`). */
-  @upickle.implicits.key("LocalIndexedDbSyncDefinition")
+  @key("LocalIndexedDbSyncDefinition")
   case class LocalIndexedDbSyncDefinition(retention: LocalRetention = LocalRetention.KEEP_ALL) extends SyncDestinationDefinition derives ReadWriter {
     override def toString: String = s"DatabaseDestination(browser/IndexedDb, $retention)"
   }
@@ -41,7 +42,7 @@ object SyncDestinationDefinition {
     case KEEP_ALL, KEEP_LAST
   }
 
-  @upickle.implicits.key("LocalStorageSyncDefinition")
+  @key("LocalStorageSyncDefinition")
   case class LocalStorageSyncDefinition(maxValueCharakterSize: Int) extends SyncDestinationDefinition derives ReadWriter {
     override def toString: String = "DatabaseDestination(browser/localStorage->default)"
   }

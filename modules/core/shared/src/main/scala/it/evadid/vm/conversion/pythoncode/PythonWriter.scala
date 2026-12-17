@@ -36,7 +36,7 @@ private[conversion] object PythonWriter extends LanguageWriter {
     val classes = parts.filter(_.role.isInstanceOf[PartRole.ClassDefinition])
     val unused = parts.filter(_.role == PartRole.UnusedCode).map(_.text)
     val pieces = parts.find(_.role == PartRole.GlobalCode).fold(written.imports.filter(_ => classes.nonEmpty || unused.nonEmpty).toVector ++
-        classes.map(_.text)) { global =>
+      classes.map(_.text)) { global =>
       val at = classes.map(part => written.classesAt.getOrElse(part.spelled, 0)).distinct.sorted
       val cuts = (0 +: at :+ global.text.length).distinct
       cuts.zip(cuts.drop(1)).flatMap { (start, end) =>

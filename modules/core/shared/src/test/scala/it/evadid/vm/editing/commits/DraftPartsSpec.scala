@@ -11,9 +11,13 @@ import munit.FunSuite
 class DraftPartsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
   private val mainClass = ProgramCommits.ownerPath(main)
+
   private def java(source: String) = SingleModule.of(Java, source, Set.empty)
+
   private def python(source: String) = SingleModule.of(Python, source, Set.empty)
+
   private def javaMethod(name: String) = mainClass / StructureDefinition(StructureType.Function, name, Some(Vector.empty))
+
   private def pythonFunction(name: String) = StructurePath.moduleCode / StructureDefinition(StructureType.Function, name)
 
   /** Asserts that the automatic commit of `program` showing `owner` as `edited` writes `committed` as that owner's text

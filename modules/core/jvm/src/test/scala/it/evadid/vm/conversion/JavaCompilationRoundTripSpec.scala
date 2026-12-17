@@ -79,7 +79,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   private val pythonCounters = ProgrammingState.fromRaw("from turtle import *\n\ndef f(n: int):\n    for j in range(n):\n        forward(j + 1)\n" +
     "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n", Python, KnownDependencies.libraries)
   private val counterRoutes = for source <- List(javaCounters, pythonCounters); route <- List(Java, Python, SnapLanguage) yield (source, route)
+
   private def counterName(source: ProgrammingState, route: ProgrammingLanguage) = s"counters from ${source.associatedLanguage} via $route"
+
   // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
   private lazy val untypedSnapLoop = converted(ProgrammingState.fromRaw(converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
     SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries), Java)
@@ -103,21 +105,23 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |}
       |""".stripMargin, Java, KnownDependencies.libraries)
   private val staticRoutes = List(List(Java), List(Python, Java))
+
   private def staticPrinted(route: List[ProgrammingLanguage]) =
     route.foldLeft(staticMembers)((state, language) => ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get)
 
-  private val conditions = ProgrammingState.fromRaw("""name = "ab"
-    |new = 2
-    |count = 3
-    |def step():
-    |    global count
-    |    count = count - 1
-    |while count:
-    |    if name == "ab" and 0 < count < 5:
-    |        forward(count * new)
-    |    step()
-    |print("done", count)
-    |""".stripMargin, Python, KnownDependencies.libraries)
+  private val conditions = ProgrammingState.fromRaw(
+    """name = "ab"
+      |new = 2
+      |count = 3
+      |def step():
+      |    global count
+      |    count = count - 1
+      |while count:
+      |    if name == "ab" and 0 < count < 5:
+      |        forward(count * new)
+      |    step()
+      |print("done", count)
+      |""".stripMargin, Python, KnownDependencies.libraries)
 
   private def javaOf(state: ProgrammingState): String = {
     val result = ProgrammingStateConverter.convertToLanguage(state, Java)
@@ -137,6 +141,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
 
   private def distances(name: String): Vector[Double] =
     compiled.run(name)(JavaTestRuntime.turtleSegments).map(segment => segment(2) - segment(0))
+
   private def lengths(name: String): List[Long] =
     compiled.run(name)(JavaTestRuntime.turtleSegments).toList.map(segment => math.round(math.hypot(segment(2) - segment(0), segment(3) - segment(1))))
 
@@ -157,7 +162,12 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   test("lists and arrays from Python and Java print as java.util lists that compile and share changes") {
     compiled.run("Java arrays")(_ => ())
     compiled.run("Python lists") { program =>
-      def field(name: String) = { val value = program.loadClass("Main").getDeclaredField(name); value.setAccessible(true); value.get(null) }
+      def field(name: String) = {
+        val value = program.loadClass("Main").getDeclaredField(name);
+        value.setAccessible(true);
+        value.get(null)
+      }
+
       assertEquals(field("numbers").toString, "[0, 0, 4, 5]")
       assertEquals(field("ratios").toString, "[0.0, 2.5]")
     }
@@ -165,6 +175,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
 
   test("loop counters compile in Java with their type, also when declared before or read after the loop, and round-trip") {
     def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+
     counterRoutes.foreach { (source, route) =>
       assertEquals(lengths(counterName(source, route)), drawn(source).map(math.round), counterName(source, route))
     }

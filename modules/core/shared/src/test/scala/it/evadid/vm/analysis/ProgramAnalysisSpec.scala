@@ -5,6 +5,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
@@ -16,25 +18,26 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("comment-only Java blocks remain runnable Python suites") {
-    val source = """class Marker {}
-      |class Main {
-      |  static void later() {
-      |    // TODO
-      |    // keep both comments
-      |  }
-      |  static void main(String[] args) {
-      |    if (true) { // then
-      |    } else if (false) { // next
-      |    } else { // otherwise
-      |    }
-      |    for (int i = 0; i < 1; i++) { // loop
-      |    }
-      |    while (false) { // waiting
-      |    }
-      |    later();
-      |    System.out.println("#done");
-      |  }
-      |}""".stripMargin
+    val source =
+      """class Marker {}
+        |class Main {
+        |  static void later() {
+        |    // TODO
+        |    // keep both comments
+        |  }
+        |  static void main(String[] args) {
+        |    if (true) { // then
+        |    } else if (false) { // next
+        |    } else { // otherwise
+        |    }
+        |    for (int i = 0; i < 1; i++) { // loop
+        |    }
+        |    while (false) { // waiting
+        |    }
+        |    later();
+        |    System.out.println("#done");
+        |  }
+        |}""".stripMargin
     val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python.fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
     // Main's static methods are global functions.
@@ -57,8 +60,8 @@ class ProgramAnalysisSpec extends FunSuite {
   test("the turtle run keeps the commands of an early stop with its status") {
     val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries))
     val run = analysis.turtle.toOption.get
-    assertEquals(run.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.LimitExceeded)
-    assertEquals(run.commands.head, it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.Forward(10.0))
+    assertEquals(run.status, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(run.commands.head, TurtleCommand.Forward(10.0))
     assert(analysis.completedCommands.isLeft)
     assertEquals(upickle.default.read[ProgramAnalysis](upickle.default.write(analysis)), analysis)
   }
@@ -66,8 +69,10 @@ class ProgramAnalysisSpec extends FunSuite {
   test("unknown calls, reads and writes in Java are located by the parser") {
     val source = "class Main {\n  static void main(String[] a) {\n    System.out2.println(1);\n    Object x = Config.screen.limit;\n" +
       "    Config.screen.limit = 3;\n    helper(2);\n    System.out.println(x);\n  }\n}"
+
     def located(state: ProgrammingState) = ProgramAnalysis.of(state).warnings.map(warning =>
       (warning.subject, warning.startLine, warning.startColumn, warning.endLine, warning.endColumn))
+
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
     assertEquals(located(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), expected)

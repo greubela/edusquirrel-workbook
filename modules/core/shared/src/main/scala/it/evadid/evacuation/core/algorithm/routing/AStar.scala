@@ -9,7 +9,7 @@ case class AStar[N](estDistStartDest: Double) extends Pathfinding[N, AStarInform
   override def getOrderingAscending: Ordering[SearchNode[N, AStarInformation]] = Ordering.by(sn => sn.info.distFromStart + sn.info.estDistToDest)
 }
 
-object AStar{
+object AStar {
 
   case class AStarInformation(distFromStart: Double, estDistToDest: Double)
 }

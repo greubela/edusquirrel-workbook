@@ -12,6 +12,12 @@ import upickle.default.*
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.homepage.webElements.editor.code.EvaEditor
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import scala.concurrent.Future
+import java.time.Instant
 
 /** A stand-in for worker.js in specs: requests are answered by local execution clients (e.g. the core analysis),
   * through the same message protocol and [[WebWorkerExecutionClient]] the page uses.
@@ -26,33 +32,37 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
       val request = read[WorkerExecutionProtocol.Request](message)
       // Like the worker's server: progress is posted while the command runs, a failure is answered with its error.
       val progress = ExecutionProgress(update => queue.execute(() => deliver(WorkerExecutionProtocol.Progress(request.requestId, update))))
-      val arrived = java.time.Instant.now()
+      val arrived = Instant.now()
       executor.executeResponse(logger, request.command, progress).recover { case error =>
-        ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, java.time.Instant.now()), SerializedException(error), request.command)
+        ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, Instant.now()), SerializedException(error), request.command)
       }.foreach(response => deliver(WorkerExecutionProtocol.Response(request.requestId, response)))
     }): js.Function1[String, Unit],
-    terminate = (() => { terminated = true }): js.Function0[Unit])
+    terminate = (() => {
+      terminated = true
+    }): js.Function0[Unit])
 
   private def deliver(reply: WorkerExecutionProtocol.Reply): Unit =
     if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
       js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
+
   lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
 }
 
 object LocalWorker {
   /** A page analyzer whose worker runs the core [[it.evadid.vm.analysis.ProgramAnalysis]] and conversion analysis locally. */
-  def analyzer(): it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer = {
-    val executor = ExecutionClient(Seq(it.evadid.distribution.commandTypes.WorkerCommands.programAnalysis
-      .toLocalExecutionClient((request, _) => scala.concurrent.Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.main))),
-      it.evadid.distribution.commandTypes.WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
-        scala.concurrent.Future(it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
+  def analyzer(): EvaEditor.program.ProgramAnalyzer = {
+    val executor = ExecutionClient(Seq(WorkerCommands.programAnalysis
+      .toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
+        Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
     val workers = Factory(executor)
-    it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer(SharedWorker(() => workers()))
+    EvaEditor.program.ProgramAnalyzer(SharedWorker(() => workers()))
   }
 
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */
   final class Factory(executor: ExecutionClient) {
     val created = ListBuffer.empty[LocalWorker]
+
     def apply(timeoutMilliseconds: Double = 5000): WebWorkerExecutionClient = {
       val worker = LocalWorker(executor, timeoutMilliseconds)
       created += worker

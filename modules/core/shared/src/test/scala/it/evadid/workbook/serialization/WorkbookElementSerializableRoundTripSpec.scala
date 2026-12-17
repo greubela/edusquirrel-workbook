@@ -3,9 +3,9 @@ package it.evadid.workbook.serialization
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.workbook.elements.display.ResourceLocation
+import it.evadid.workbook.elements.display.{ResourceLocation, TwoColumnPanel}
 
-import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
@@ -31,18 +31,25 @@ import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
+import it.evadid.core.datastructures.file.CopyrightInfo
+import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
+import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
+import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
+import it.evadid.workbook.elements.structure.ExerciseGroup
 
 class WorkbookElementSerializableRoundTripSpec extends FunSuite {
-  private def shapeGrader(exercise: ProgrammingExercise): it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =
+  private def shapeGrader(exercise: ProgrammingExercise): RecreateShapeGrader =
     exercise.gradingElements.collectFirst {
-      case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader => grader
+      case grader: RecreateShapeGrader => grader
     }.get
 
   import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
@@ -57,6 +64,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.vm.conversion.dependencies.KnownDependencies
 
   private def content(id: String) = LanguageMapContentId(id)
+
   private val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
   private val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
   private val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
@@ -68,18 +76,18 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     )
     val image = WorkbookImageElement.LanguageMapBasedWorkbookImageElement("image", content("image/source"),
       ResourceLocation.WorkbookResources, Some(content("image/description")),
-      Some(it.evadid.core.datastructures.file.CopyrightInfo.fromAi))
+      Some(CopyrightInfo.fromAi))
     val input = TextInteraction("gpt-input")
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
-    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(it.evadid.core.datastructures.language.AppLanguage.English))), List(section))
+    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
     val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(
-      it.evadid.workbook.interactions.compression.CompressionExperimentInteraction("compression", content("compression/title"),
-        it.evadid.workbook.interactions.compression.RunLengthText(special)),
+      CompressionExperimentInteraction("compression", content("compression/title"),
+        RunLengthText(special)),
       SqlCommandExercise("sql", SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
-      it.evadid.workbook.interactions.plot.CoordinatePlotInteraction("plot", content("plot/title"),
-        content("plot/x"), content("plot/y"), it.evadid.workbook.interactions.plot.PlotAxis(0, 3, 0.5), it.evadid.workbook.interactions.plot.PlotAxis(0, 30, 10)),
+      CoordinatePlotInteraction("plot", content("plot/title"),
+        content("plot/x"), content("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10)),
       WorkbookContentChoiceInteraction("choice", ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
       ThresholdNeuronInteraction("neuron", List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
@@ -92,23 +100,23 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         List(PixelPreset(content("pixels/preset"), BinaryPixelImage.fromRows(List("10"))))),
       SquareMiddleHashInteraction("hash", content("hash/title"), FindHashPreimage("22"), SquareMiddleHashAnswer("65")),
       Sha256Interaction("sha256", content("hash/sha256"), FindSha256Prefix(2), Sha256Answer("286")),
-      it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction("evacuation-simulation"),
-      it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction("evacuation"),
+      EvacuationSimulationInteraction("evacuation-simulation"),
+      EvacuationConstructFloorInteraction("evacuation"),
       UnicodeComparisonInteraction("unicode", content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
-      BlockchainInteraction("chain", content("hash/chain"), it.evadid.workbook.interactions.blockchain.TeachingChain(
-        List(it.evadid.workbook.interactions.blockchain.TeachingBlock("Anna → Lukas: 4 HP")))),
+      BlockchainInteraction("chain", content("hash/chain"), TeachingChain(
+        List(TeachingBlock("Anna → Lukas: 4 HP")))),
       workbook, section,
       ExerciseContainer("container", content("container/title"), List(input)),
       LabeledWorkbookElement("labeled", input, WorkbookLabel(content("label/hint"), HintLabel)),
-      it.evadid.workbook.elements.display.TwoColumnPanel("columns", image, input),
-      it.evadid.workbook.elements.structure.ExerciseGroup("group", List(image, input)),
+      TwoColumnPanel("columns", image, input),
+      ExerciseGroup("group", List(image, input)),
       image, Slideshow("slideshow", List(image)),
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       ProgrammingExercise.exploreProject("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
-      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards) .copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
+      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
       ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(SampleBeTest("assert True").graders)),
-      it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise("find-line",
+      FindLineProgrammingExercise("find-line",
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
       ProgrammingExercise.java("java", graders = ProgrammingGraders(SampleBeTest("assert False").graders, None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
@@ -117,7 +125,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       MailboxInteraction("mailbox", inbox, special, allowCompose = true, imageDirectory = Some(special)),
       CreateQrCodeInteraction("qr", QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
       TextInteraction("text-1"),
-      it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading("text-feedback",
+      TextInputWithScaffoldingAndGrading("text-feedback",
         content("text/task"), Some(content("text/solution")), Some(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(content("text/criterion"), Map.empty))),
       MessagingInteraction("messaging-1"),
       LabeledCheckboxInteraction("checkbox-1", content("label/checkbox")),

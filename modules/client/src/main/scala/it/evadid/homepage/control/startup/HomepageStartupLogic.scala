@@ -16,6 +16,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 object HomepageStartupLogic {
   private val preheatingStarted = Var(false)
+
   def preheat(): Unit = if !preheatingStarted.now() then {
     preheatingStarted.set(true)
     // Start requests immediately; never await them from the render path.
@@ -35,6 +36,7 @@ object HomepageStartupLogic {
   private val tryToLoad: Seq[String] =
     Seq("landingPage", "loginPage", "workbookTest", SubmissionReviewStartup.Root) ++
       DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.containerId))
+
   /** Known container ids present on the current page. */
   private def canLoad: Seq[String] = tryToLoad.filter(id => dom.document.getElementById(id) != null)
 

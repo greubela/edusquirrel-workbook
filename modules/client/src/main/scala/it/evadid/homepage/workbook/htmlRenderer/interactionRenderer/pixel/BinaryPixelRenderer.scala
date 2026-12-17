@@ -19,10 +19,13 @@ import it.evadid.workbook.sync.UpdateImportance
 
 case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInteraction] {
   private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
+
   override protected def createRendering(fullInfo: FullInfo, e: BinaryPixelInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
+
     def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
+
     def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = div(cls := "pixel-grid-scroll", table(
       cls := "pixel-grid", caption(text <-- textFor(if editable then "pixelCanvas" else "pixelTarget")),
       thead(tr(th(), (0 until e.initial.columns).map(c => th(headerScope := "col", (c + 1).toString)))),
@@ -38,6 +41,7 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
         }
       )))
     ))
+
     val dom = fieldSet(cls := "pixel-interaction",
       legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor("pixelHelp")),
