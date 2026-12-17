@@ -79,24 +79,25 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   ), User.AndreGreubel)
 }
 object CreateEvacuationWorkbook {
-  // Narrow corridor: deterministic one-person-wide bottleneck, not a reconstruction of the PDF sports hall.
-  val corridor = EvacuationFloorPlan(7, 3,
-    List.fill(7)(EvacuationTile.Wall) ++
-      List.fill(6)(EvacuationTile.Floor) ++ List(EvacuationTile.Exit) ++ List.fill(7)(EvacuationTile.Wall),
-    Set(7, 8, 9, 10))
+  // Authored comparison layouts drawn with EVA2's default sprites: source PDF sports-hall geometry is not yet reproduced.
+  /** A walled room; `open` cells of the border are floor instead of wall. */
+  private def room(cols: Int, rows: Int, exits: Set[(Int, Int)], walls: Set[(Int, Int)], people: Set[(Int, Int)],
+      open: Set[(Int, Int)] = Set.empty): EvacuationFloorPlan =
+    EvacuationFloorPlan.sketched((0 until rows).map(y => (0 until cols).map(x =>
+      if (exits((x, y))) 'E'
+      else if (people((x, y))) 'P'
+      else if ((x == 0 || x == cols - 1 || y == 0 || y == rows - 1) && !open((x, y)) || walls((x, y))) '#'
+      else '.').mkString)*)
 
-  // Authored comparison layouts: source PDF sports-hall geometry is not yet reproduced.
-  private def room(cols: Int, rows: Int, exits: Set[(Int, Int)], walls: Set[(Int, Int)], people: Set[(Int, Int)]): EvacuationFloorPlan =
-    EvacuationFloorPlan(cols, rows, (for (y <- 0 until rows; x <- 0 until cols) yield {
-      if (exits((x, y))) EvacuationTile.Exit
-      else if (x == 0 || x == cols - 1 || y == 0 || y == rows - 1 || walls((x, y))) EvacuationTile.Wall
-      else EvacuationTile.Floor
-    }).toList, people.map { case (x, y) => y * cols + x })
+  // Narrow corridor: deterministic one-person-wide bottleneck, not a reconstruction of the PDF sports hall.
+  val corridor = room(7, 3, Set((6, 1)), Set.empty, Set((0, 1), (1, 1), (2, 1), (3, 1)), open = Set((0, 1)))
 
   val lockerHall = room(11, 9, Set((10, 4), (10, 5)),
     Set((4, 3), (6, 3), (4, 5), (6, 5)),
     Set((1, 2), (2, 2), (1, 4), (2, 4), (1, 6), (2, 6)))
-  val narrowDoorHall = lockerHall.copy(tiles = lockerHall.tiles.updated(5 * 11 + 10, EvacuationTile.Wall))
+  val narrowDoorHall = room(11, 9, Set((10, 4)),
+    Set((4, 3), (6, 3), (4, 5), (6, 5)),
+    Set((1, 2), (2, 2), (1, 4), (2, 4), (1, 6), (2, 6)))
   val diagonalRoom = room(7, 7, Set((5, 5)), Set.empty, Set((1, 1)))
 
   // Stable selection IDs; the translated labels contain the quotation's costs (PDF p. 16).

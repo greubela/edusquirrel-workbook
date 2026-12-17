@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
-import it.evadid.core.datastructures.matrix.Neighbourhood
+import it.evadid.core.datastructures.matrix.{MatrixPosition, Neighbourhood}
 import it.evadid.evacuation.eva2.algorithm.escaping.*
 import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy
 import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
@@ -9,18 +9,23 @@ import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite
 
 class EvacuationPlaybackSpec extends FunSuite {
-  private val corridor = EvacuationFloorPlan(4, 1, List.fill(3)(EvacuationTile.Floor) :+ EvacuationTile.Exit, Set(0, 1))
+  private val corridor = EvacuationFloorPlan.sketched("PP.E")
+  /** `plan` with walls at `walls` and plain floor at `floors`. */
+  private def edited(plan: EvacuationFloorPlan, walls: Seq[(Int, Int)], floors: Seq[(Int, Int)]): EvacuationFloorPlan = {
+    val wall = plan.spriteMap.tiles.find(_.name == "closed").get
+    val cells = walls.map(_ -> wall) ++ floors.map(_ -> plan.spriteMap.defaultEmpty)
+    EvacuationFloorPlan.of(plan.spriteMap, cells.foldLeft(plan.floorMap) { case (map, ((x, y), sprite)) =>
+      map.copy(floorMatrix = map.floorMatrix.replace(MatrixPosition(x, y).in(map.floorMatrix.dim), sprite)) })
+  }
   private def controller = new EvacuationPlayback(_ => () => ())
   private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
-    EvacuationFloorAdapter.decode(plan), Neighbourhood.neumann,
+    plan.floorMap, Neighbourhood.neumann,
     ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), limit)
   test("workbook comparison presets are bounded, repeatable and evacuate without discarding people") {
     import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
     val baseline = CreateEvacuationWorkbook.lockerHall
-    val removed = baseline.copy(tiles = baseline.tiles.updated(3 * 11 + 6, EvacuationTile.Floor)
-      .updated(5 * 11 + 6, EvacuationTile.Floor))
-    val filledGaps = baseline.copy(tiles = baseline.tiles.updated(3 * 11 + 5, EvacuationTile.Wall)
-      .updated(5 * 11 + 5, EvacuationTile.Wall))
+    val removed = edited(baseline, Nil, List((6, 3), (6, 5)))
+    val filledGaps = edited(baseline, List((5, 3), (5, 5)), Nil)
     for (plan <- List(baseline, removed, filledGaps, CreateEvacuationWorkbook.narrowDoorHall)) {
       val simulation = simulate(plan)
       assertEquals(simulation, simulate(plan))
@@ -50,8 +55,7 @@ class EvacuationPlaybackSpec extends FunSuite {
     assert(EvacuationMetaData(simulation, 0, "neumann", "test").success)
   }
   test("blocked or exit-free scenarios retain an initial playback state and accurate failure metadata") {
-    for (plan <- List(corridor.copy(tiles = List(EvacuationTile.Floor, EvacuationTile.Wall, EvacuationTile.Wall, EvacuationTile.Exit), people = Set(0)),
-        corridor.copy(tiles = List.fill(4)(EvacuationTile.Floor)))) {
+    for (plan <- List(EvacuationFloorPlan.sketched("P##E"), EvacuationFloorPlan.sketched("PP.."))) {
       val simulation = simulate(plan)
       assert(simulation.states.nonEmpty)
       assert(simulation.states.last.persons.nonEmpty)
@@ -63,9 +67,9 @@ class EvacuationPlaybackSpec extends FunSuite {
     }
   }
   test("zero-person and initially-safe scenarios succeed without movement steps") {
-    for (people <- List(Set.empty[Int], Set(3))) {
+    for (plan <- List(EvacuationFloorPlan.sketched("...E"), EvacuationFloorPlan.sketched("...S"))) {
       val player = controller
-      player.prepare(EvacuationExperiment(corridor.copy(people = people)))
+      player.prepare(EvacuationExperiment(plan))
       assert(player.atEnd.now())
       assertEquals(player.measurement("Empty").steps, 0)
       assertEquals(player.measurement("Empty").outcome, EvacuationOutcome.Evacuated)
@@ -126,7 +130,7 @@ class EvacuationPlaybackSpec extends FunSuite {
     assert(!player.running.now())
   }
   test("four versus eight neighbours reuse EVA2 routing and preserve separate measurements") {
-    val plan = EvacuationFloorPlan(2, 2, List(EvacuationTile.Floor, EvacuationTile.Floor, EvacuationTile.Floor, EvacuationTile.Exit), Set(0))
+    val plan = EvacuationFloorPlan.sketched("P.", ".E")
     val results = List(EvacuationNeighbourhood.Four, EvacuationNeighbourhood.Eight).map(neighbours => {
       val player = controller
       player.prepare(EvacuationExperiment(plan, EvacuationSettings(neighbours)))
@@ -136,8 +140,7 @@ class EvacuationPlaybackSpec extends FunSuite {
     assertEquals(results.map(_.steps), List(2, 1))
   }
   test("browser preparation budgets reject oversized scenarios before creating playback") {
-    for (plan <- List(EvacuationFloorPlan.empty(40, 40), EvacuationFloorPlan.empty(11, 10).copy(people = (0 until 101).toSet),
-        EvacuationFloorPlan(9, 1, List.fill(9)(EvacuationTile.Exit)))) {
+    for (plan <- List(EvacuationFloorPlan.empty(41, 40), EvacuationFloorPlan.sketched(Seq.fill(13)("P" * 12)*))) {
       val player = controller
       intercept[IllegalArgumentException](player.prepare(EvacuationExperiment(plan)))
       assert(!player.ready.now())

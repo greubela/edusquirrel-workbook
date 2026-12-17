@@ -3,7 +3,7 @@ package it.evadid.evacuation.eva1.model.evagraph
 import scala.language.implicitConversions
 
 import it.evadid.core.datastructures.graph._
-import it.evadid.evacuation.core.datastructures.graphs.Position
+import it.evadid.core.datastructures.geometry.Point
 
 object EvaGraphTypes {
 
@@ -15,7 +15,7 @@ object EvaGraphTypes {
   case class RouterOrEdge(either: Either[Router, EvaEdge]) extends Positionable {
     def getEither(): Either[Router, EvaEdge] = either
 
-    override def pos: Position = either match {
+    override def pos: Point[Double] = either match {
       case Left(router) => router.pos
       case Right(edge) => edge.pos
     }
@@ -35,8 +35,6 @@ object EvaGraphTypes {
 
   implicit def leftToEither: LeftProjection[Router, EvaEdge] => RouterOrEdge = r => toGraphObject(Left(r.get))
 */
-
-  implicit def posOfEdge(evaEdge: EvaEdge): Position = evaEdge.start.pos.pointBetween(evaEdge.dest.pos, 0.5)
 
   implicit def routerToEither: Router => RouterOrEdge = r => RouterOrEdge(Left(r))
 

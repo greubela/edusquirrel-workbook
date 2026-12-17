@@ -1,7 +1,6 @@
 package it.evadid.evacuation.html
 
-import it.evadid.evacuation.config.property.ObservableConfigProperty
-import it.evadid.evacuation.config.property.discrete.ObservableDiscreteConfigProperty
+import it.evadid.evacuation.config.property.DiscreteConfigProperty
 import it.evadid.evacuation.core.graphic.model.EvaFileInformation
 import it.evadid.evacuation.core.utility.GeneralUtility
 import it.evadid.evacuation.html.elements.ObservableInputElement.HtmlInputChangeListener
@@ -30,8 +29,8 @@ object EvaHtmlFactory {
     res.getElement
   }
 
-  def createPropertyTickBox(property: ObservableConfigProperty[Boolean]): Element = {
-    val id = "select-" + property.property.name
+  def createPropertyTickBox(property: DiscreteConfigProperty[Boolean]): Element = {
+    val id = "select-" + property.name
 
     val form = document.createElement("form")
 
@@ -40,8 +39,8 @@ object EvaHtmlFactory {
     checkbox.setAttribute("id", id)
 
     def syncCheckboxAttribute(): Unit = {
-      if (property.getValue.value) {
-        checkbox.setAttribute("checked", String.valueOf(property.getValue.value))
+      if (property.value) {
+        checkbox.setAttribute("checked", String.valueOf(property.value))
       } else {
         checkbox.removeAttribute("checked")
       }
@@ -50,15 +49,15 @@ object EvaHtmlFactory {
     syncCheckboxAttribute()
 
     checkbox.addEventListener("change", (e: Any) => {
-      property.setValue(!property.getValue.value)
+      property.set(!property.value)
       syncCheckboxAttribute()
-      checkbox.setAttribute("checked", String.valueOf(property.getValue.value))
+      checkbox.setAttribute("checked", String.valueOf(property.value))
       true
     })
 
     val label = document.createElement("label")
     label.setAttribute("for", id)
-    label.textContent = property.property.description.getOrElse(property.property.name)
+    label.textContent = property.description.getOrElse(property.name)
 
     form.appendChild(checkbox)
     form.appendChild(label)
@@ -66,9 +65,7 @@ object EvaHtmlFactory {
     form
   }
 
-  def createRadioButtonForm[T](observableConfigProperty: ObservableDiscreteConfigProperty[T], filterProperties: T => Boolean): Element = {
-
-    val property = observableConfigProperty.property
+  def createRadioButtonForm[T](property: DiscreteConfigProperty[T], filterProperties: T => Boolean): Element = {
 
     val mainDiv = document.createElement("div")
     mainDiv.setAttribute("class", "box-pane")
@@ -82,12 +79,12 @@ object EvaHtmlFactory {
 
     val form = document.createElement("form")
 
-    form.setAttribute("id", "select-" + observableConfigProperty.property.name)
+    form.setAttribute("id", "select-" + property.name)
     form.setAttribute("class", "box-content-pane button")
     form.setAttribute("action", "");
     mainDiv.appendChild(form)
 
-    val showValues = observableConfigProperty.possibleValues().filter(obj => filterProperties.apply(obj.value))
+    val showValues = property.possibleValues.filter(obj => filterProperties.apply(obj.value))
 
     showValues.foreach(curOption => {
 
@@ -98,11 +95,11 @@ object EvaHtmlFactory {
       radioElement.setAttribute("type", "radio")
       radioElement.setAttribute("name", "radio-group-" + property.name)
       radioElement.setAttribute("value", radioId)
-      if (observableConfigProperty.getValue.name == curOption.name) {
+      if (property.selected.name == curOption.name) {
         radioElement.setAttribute("checked", "true")
       }
       radioElement.addEventListener("change", (e: Any) => {
-        observableConfigProperty.setValue(curOption.value)
+        property.set(curOption.value)
         false
       })
 
@@ -118,8 +115,8 @@ object EvaHtmlFactory {
   }
 
 
-  def createRadioButtonForm[T](observableConfigProperty: ObservableDiscreteConfigProperty[T]): Element = {
-    createRadioButtonForm(observableConfigProperty, (_ => true): T => Boolean)
+  def createRadioButtonForm[T](property: DiscreteConfigProperty[T]): Element = {
+    createRadioButtonForm(property, (_ => true): T => Boolean)
   }
 
 
@@ -138,22 +135,6 @@ object EvaHtmlFactory {
 
   case class InputPropertyChangedEvent[T](inputComponentId: String, oldValue: T, newValue: T)
 
-
-  def createNumberForm(observableConfigProperty: ObservableConfigProperty[Integer], stepSize: Option[Int] = None, minValue: Option[Int] = None, maxValue: Option[Int] = None, additionalListener: List[HtmlInputChangeListener[Int]] = List()): Element = {
-
-    createNumberField(
-      observableConfigProperty.property.description.getOrElse(observableConfigProperty.property.name),
-      "number-form-" + observableConfigProperty.property.name,
-      observableConfigProperty.getValue.value,
-      changeData => {
-        observableConfigProperty.setValue(changeData.newValue)
-        additionalListener.foreach(listener => listener.apply(changeData))
-      },
-      stepSize,
-      minValue,
-      maxValue
-    )
-  }
 
   def createNumberField(label: String, id: String, defaultValue: Integer, onChangeEvent: HtmlInputChangeListener[Int], stepSize: Option[Int] = None, minValue: Option[Int] = None, maxValue: Option[Int] = None): Element = {
 
@@ -243,7 +224,7 @@ object EvaHtmlFactory {
     def select(property: TabProperty, selector: Element): Unit = {
       selectors.foreach { case (_, other) => other.setAttribute("class", "tab-inactive") }
 
-      model.currentTab.setValue(property)
+      model.currentTab.set(property)
 
       HtmlHelper.clearChildrenFromElement(contentPane)
       val content = elementFactories(property).apply()

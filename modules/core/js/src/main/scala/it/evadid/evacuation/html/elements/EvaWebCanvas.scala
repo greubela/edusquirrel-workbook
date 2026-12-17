@@ -21,9 +21,13 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     canvas.height = height.asInstanceOf[Int]
     val ctx = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
 
-    // Passes each listener the event position relative to the canvas.
-    def relayPosition(event: dom.MouseEvent)(notify: (EvaMouseListener, Double, Double) => Unit): Unit =
-      listener.foreach(mL => notify(mL, event.clientX - canvas.getBoundingClientRect().left, event.clientY - canvas.getBoundingClientRect().top))
+    // Passes each listener the event position in canvas pixels, also where CSS shows the canvas scaled.
+    def relayPosition(event: dom.MouseEvent)(notify: (EvaMouseListener, Double, Double) => Unit): Unit = {
+      val bounds = canvas.getBoundingClientRect()
+      val scaleX = if (bounds.width > 0) canvas.width / bounds.width else 1.0
+      val scaleY = if (bounds.height > 0) canvas.height / bounds.height else 1.0
+      listener.foreach(mL => notify(mL, (event.clientX - bounds.left) * scaleX, (event.clientY - bounds.top) * scaleY))
+    }
 
     canvas.onclick = event => relayPosition(event)(_.onMouseClicked(_, _, event.button == 0))
     canvas.onmousemove = event => relayPosition(event)(_.onMouseMoved(_, _))

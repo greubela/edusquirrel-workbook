@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.evacuation.*
 
 /** Playback delegates state navigation to EVA2. Scheduler injection makes cancellation testable. */
 class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
-  val floor = Var(EvacuationFloorAdapter.decode(EvacuationFloorPlan.empty()))
+  val floor = Var(EvacuationFloorPlan.empty().floorMap)
   val step = Var(0)
   val ready = Var(false)
   val running = Var(false)
@@ -32,9 +32,9 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
   def clear(): Unit = { pause(); player.set(None); ready.set(false); atEnd.set(false); result.set(None); step.set(0) }
   def prepare(value: EvacuationExperiment): Unit = {
     clear()
-    require(value.floor.tiles.size <= 400 && value.floor.people.size <= 100 && value.floor.exitCount <= 8,
-      "Playback supports at most 400 cells, 100 people and 8 exits")
-    val initial = EvacuationFloorAdapter.decode(value.floor)
+    require(value.floor.cols * value.floor.rows <= EvacuationPlayback.maxCells && value.floor.peopleCount <= EvacuationPlayback.maxPeople,
+      s"Playback supports at most ${EvacuationPlayback.maxCells} cells and ${EvacuationPlayback.maxPeople} people")
+    val initial = value.floor.floorMap
     val neighbours = if (value.settings.neighbourhood == EvacuationNeighbourhood.Four) Neighbourhood.neumann else Neighbourhood.moore
     val strategy = ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true)
     val simulation = EvacuationStep.calculateEvacuation(initial, neighbours, strategy, EvacuationExperiment.maxSteps)
@@ -71,4 +71,9 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     require(ready.now() && atEnd.now(), "Finish playback before recording the run")
     result.now().get.copy(label = label.trim)
   }
+}
+
+object EvacuationPlayback {
+  val maxCells = 1600
+  val maxPeople = 150
 }

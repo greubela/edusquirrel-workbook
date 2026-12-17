@@ -14,7 +14,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.*
 case class EvacuationFloorRequirements(minPeople: Int = 1, minExits: Int = 1) derives ReadWriter {
   require(minPeople >= 0 && minExits >= 0, "Minimum counts must be non-negative")
   def isSatisfiedBy(floor: EvacuationFloorPlan): Boolean =
-    floor.people.size >= minPeople && floor.exitCount >= minExits
+    floor.peopleCount >= minPeople && floor.exitCount >= minExits
 }
 case class EvacuationConstructFloorInteraction(elementId: String,
     initial: EvacuationFloorPlan = EvacuationFloorPlan.empty(),

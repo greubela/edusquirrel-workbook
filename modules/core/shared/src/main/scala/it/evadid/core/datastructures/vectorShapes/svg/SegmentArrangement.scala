@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.{Segment, distance, pointToSegment}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.{Segment, pointToSegment}
 
 /** Canonical pieces of straight segments: the one place where drawings are split for comparison.
   *
@@ -118,7 +118,7 @@ object SegmentArrangement {
         dx <- -1L to 1L
         dy <- -1L to 1L
         index <- cells.getOrElse((x + dx, y + dy), Nil)
-        if distance(points(index), point) <= tolerance
+        if points(index).distanceTo(point) <= tolerance
       } yield index
       near.minOption match {
         case Some(index) => (this, index)

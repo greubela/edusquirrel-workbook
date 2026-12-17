@@ -34,7 +34,7 @@ case class EvacuationMeasurement(label: String, floor: EvacuationFloorPlan, sett
                                  steps: Int, remainingPeople: Int, outcome: EvacuationOutcome) derives ReadWriter {
   require(label.trim.nonEmpty && label.length <= 80, "Run label must contain 1 to 80 characters")
   require(steps >= 0 && steps <= EvacuationExperiment.maxSteps, "Invalid step count")
-  require(remainingPeople >= 0 && remainingPeople <= floor.people.size, "Invalid remaining person count")
+  require(remainingPeople >= 0 && remainingPeople <= floor.peopleCount, "Invalid remaining person count")
   require((outcome == EvacuationOutcome.Evacuated) == (remainingPeople == 0), "Outcome and remaining people disagree")
   require(outcome != EvacuationOutcome.StepLimit || steps == EvacuationExperiment.maxSteps, "Step limit not reached")
 

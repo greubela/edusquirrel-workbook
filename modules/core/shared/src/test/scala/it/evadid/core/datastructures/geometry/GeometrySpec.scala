@@ -5,6 +5,9 @@ import munit.FunSuite
 class GeometrySpec extends FunSuite {
   test("points measure squared distances and dimensions grow, shrink and convert") {
     assertEquals(Point[Double](1.0, 2.0).distanceToSquared(Point[Double](4.0, 6.0)), 25.0)
+    assertEquals(Point[Double](1.0, 2.0).distanceTo(Point[Double](4.0, 6.0)), 5.0)
+    assertEquals(Point[Double](0.0, 0.0).between(Point[Double](3.0, 5.0), 0.5), Point[Double](1.5, 2.5))
+    assertEquals(Point[Double](2.0, 4.0).between(Point[Double](8.0, 0.0), 1.0), Point[Double](8.0, 0.0))
     val dimension = Dimension[Double](1, 2)
     assertEquals(dimension.area, 2.0)
     assertEquals(dimension.ensureAtLeastAsBigAs(5.0, 1.0), Dimension[Double](5, 2))

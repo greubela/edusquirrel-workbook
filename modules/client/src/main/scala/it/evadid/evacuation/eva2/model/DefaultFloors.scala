@@ -3,7 +3,6 @@ package it.evadid.evacuation.eva2.model
 import it.evadid.core.datastructures.matrix.{Matrix, MatrixDimension}
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
-import it.evadid.evacuation.core.io.util.LocalResourceReader
 import it.evadid.evacuation.eva2.io.{FloorMapIO, ScenarioCache}
 
 import scala.concurrent.ExecutionContextExecutor
@@ -47,9 +46,9 @@ object DefaultFloors {
   def main(args: Array[String]): Unit = {
     val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
 
-    ScenarioCache.localInstance.loadScenario("topdown48f:AQMAAQwDAAEIAwABYAEBYIU=:AA==")
+    ScenarioCache.instance.loadScenario("topdown48f:AQMAAQwDAAEIAwABYAEBYIU=:AA==")
 
-    val cache = new ScenarioCache(LocalResourceReader)
+    val cache = ScenarioCache.instance
     val spriteMapF = cache.loadSpriteMap(SpriteMapResourceIdentifier.getFrom("topdown", 8).get)
     spriteMapF.onComplete(sm => {
       val floorMap = createEmptyExample(sm.get, MatrixDimension(12,8))

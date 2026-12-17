@@ -3,16 +3,32 @@
 .evacuation-editor h2, .evacuation-editor p { margin: 0; }
 .evacuation-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .evacuation-tools button[aria-pressed="true"] { background: var(--color-background-colored); border-color: var(--color-focus); }
-.evacuation-viewport { overflow: auto; min-width: 0; min-height: 0; }
-.evacuation-grid { width: max-content; border: 1px solid var(--color-border-soft); }
-.evacuation-row { display: flex; }
-.evacuation-editor .evacuation-grid .evacuation-cell { position: relative; flex: none; box-sizing: border-box; width: var(--evacuation-cell-size); height: var(--evacuation-cell-size); min-width: 0; margin: 0; padding: 0; border-radius: 0; border: 1px solid var(--color-border-soft); }
-.evacuation-editor .evacuation-cell.evacuation-cell--floor { background: var(--color-evacuation-floor); }
-.evacuation-editor .evacuation-cell.evacuation-cell--wall { background: var(--color-evacuation-wall); }
-.evacuation-editor .evacuation-cell.evacuation-cell--exit { background: var(--color-evacuation-exit); }
-.evacuation-cell--exit::before { content: "↗"; color: var(--color-evacuation-exit-text); }
-.evacuation-cell--person::after { content: ""; position: absolute; inset: 25%; border-radius: 50%; background: var(--color-evacuation-person); border: 1px solid var(--color-evacuation-person-outline); }
-.evacuation-editor .evacuation-cell:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; z-index: 1; }
+/* EVA2's scenario editor: main area (canvas floor map) beside its control area, as in EVA2 (#eva-main, #eva-control).
+   --eva-tile-size and --eva-selection-cols come from the sprite map. */
+.eva-scenario-editor { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }
+.eva-main { overflow: auto; max-height: 70vh; min-width: 0; padding: var(--space-sm); background: var(--color-evacuation-main); border-radius: var(--radius-editor-shell); }
+/* Sprites are shown at least --evacuation-tile-min-size wide; EVA2 maps the pointer back to canvas pixels. */
+.eva-main canvas { display: block; margin: auto; image-rendering: pixelated;
+  width: calc(var(--eva-cols) * max(var(--eva-tile-size), var(--evacuation-tile-min-size)));
+  height: calc(var(--eva-rows) * max(var(--eva-tile-size), var(--evacuation-tile-min-size))); }
+.eva-scenario-editor:not(.eva-scenario-editor--locked) .eva-main canvas { cursor: pointer; }
+.eva-control { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; max-height: 70vh; }
+.eva-control #map-editor-control { display: grid; grid-template-areas: "extension-a extension-b" "tileSet tileSet"; gap: var(--space-sm); justify-items: center; }
+.eva-control .inner-map-editor-control { display: grid; grid-template-columns: repeat(3, var(--evacuation-control-button-size)); background: var(--color-evacuation-control-button); border-radius: var(--space-sm); overflow: hidden; }
+.eva-control #map-editor-control-a { grid-area: extension-a; justify-self: end; }
+.eva-control #map-editor-control-b { grid-area: extension-b; justify-self: start; }
+.eva-control .map-editor-control-button { width: var(--evacuation-control-button-size); height: var(--evacuation-control-button-size); padding: var(--space-xs); box-sizing: border-box; cursor: pointer; }
+.eva-control .map-editor-control-button:hover { background: var(--color-evacuation-control-button-hover); }
+.eva-control #floor-map-container { grid-area: tileSet; max-width: 100%; overflow: auto; }
+.eva-control #content-table { display: grid; grid-template-columns: repeat(var(--eva-selection-cols), max(var(--eva-tile-size), var(--evacuation-tile-min-size))); width: min-content; padding: var(--space-xs); background: var(--color-surface-base); border: 1px solid var(--color-border-soft); }
+.eva-control #gridTileElement { display: grid; grid-template: 100% / 100%; width: max(var(--eva-tile-size), var(--evacuation-tile-min-size)); aspect-ratio: 1; overflow: hidden; cursor: pointer; }
+.eva-control #tileImg, .eva-control #tileOverlayImg { grid-column: 1; grid-row: 1; width: 100%; height: 100%; image-rendering: pixelated; }
+.eva-control #tileOverlayImg { z-index: 1; }
+.eva-scenario-editor--locked #map-editor-control { opacity: 0.5; pointer-events: none; }
+.eva-scenario-string label { display: flex; flex-direction: column; gap: var(--space-sm); }
+.eva-scenario-string textarea { box-sizing: border-box; width: 100%; font-family: monospace; word-break: break-all; }
+.eva-scenario-presets { display: flex; flex-direction: column; gap: var(--space-sm); }
+@media (max-width: 50rem) { .eva-scenario-editor { grid-template-columns: minmax(0, 1fr); } }
 .evacuation-preview span { display: block; margin-top: var(--space-sm); color: var(--color-text-secondary); }
 
 .evacuation-experiment { min-width: 0; padding: var(--space-lg); overflow: auto; max-height: 100%; }

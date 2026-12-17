@@ -147,9 +147,15 @@ Important source corrections are retained in the lesson:
 The EVA2 engine already exists in
 `modules/client/src/main/scala/it/evadid/evacuation/eva2/` and at
 <https://evadid.it/eva2/>. Workbook editors reuse its construction and playback
-facilities (`EvaFloorMap`, `ScenarioEditorMode`, player, strategies, movement rules) with injected local state; they must not change the standalone
-application's global state. Shared saved floor/experiment values are independent
-of the client-only EVA2 model, connected through a client adapter.
+facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, player, strategies, movement rules) with injected local state; they must not change the standalone
+application's global state. A saved floor (`EvacuationFloorPlan`) is EVA2's scenario
+string; EVA2's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
+(`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
+validated without the browser. `EvaScenarioEditor` edits a `Var[EvaFloorMap]` with EVA2's
+layout (main canvas, extension/removal controls, sprite selection); `ScenarioEditor`
+binds it to the answer and adds EVA2's "Scenario as String" with its presets. The
+workbook ships EVA2's images for the `default16` and `topdown32` sprite maps in
+`resources/workbookresources/evacuation/eva2/`.
 
 The partial workbook includes construction, local playback, immutable saved run
 comparisons, locker/door experiments, coordinate graphs, budget proposals and

@@ -19,7 +19,7 @@ case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[Evacu
     val preview = p(cls := "evacuation-simulation-preview", role := "status",
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationSimulationPreview")))
         .map((value, template) => template.replace("{runs}", value.measurements.size.toString)
-          .replace("{people}", value.floor.people.size.toString).replace("{exits}", value.floor.exitCount.toString)))
+          .replace("{people}", value.floor.peopleCount.toString).replace("{exits}", value.floor.exitCount.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
       () => EvacuationSimulationEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))
   }
