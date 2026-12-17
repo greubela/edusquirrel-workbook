@@ -9,7 +9,9 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEnt
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import scala.concurrent.Future
+import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
+import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 
 /** Counts resolved calls in authored code or in one completed run, using the shared interpreter. */
@@ -32,26 +34,40 @@ final case class CommandUsageGrader(
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
+  /** Calls during execution are counted in the startup run, an annotation of the answer ([[ProgramRunAnnotator]]). */
+  override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
+    if measure == CommandUsageMeasure.CallsDuringExecution then List(ProgramRunAnnotator()) else Nil
+
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val program = state.toBeExpression
-    require(!program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]),
-      "Command usage cannot be checked for unsupported or unfinished code.")
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    handleGrading(state, GradingEvidence.none[ProgrammingState], context)
+
+  override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
+      context: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+    given ExecutionContext = context.futureExecutionContext
     val count = measure match {
-      case CommandUsageMeasure.OccurrencesInCode => program.expression.subtree.count {
-        case call: BeFunctionCall => BeCallableReference.of(call.funcDef) == command
-        case _ => false
+      case CommandUsageMeasure.OccurrencesInCode => Future {
+        val program = state.toBeExpression
+        require(!program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]),
+          "Command usage cannot be checked for unsupported or unfinished code.")
+        program.expression.subtree.count {
+          case call: BeFunctionCall => BeCallableReference.of(call.funcDef) == command
+          case _ => false
+        }
       }
-      case CommandUsageMeasure.CallsDuringExecution =>
-        val execution = program.programExecution
-        require(execution.completed, s"Program execution did not complete: ${execution.status}.")
-        execution.executedCalls.getOrElse(command, 0)
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
+        require(run.unrunnable.isEmpty, s"Command usage cannot be checked: ${run.unrunnable.getOrElse("")}")
+        require(run.completed, s"Program execution did not complete: ${run.status}.")
+        run.executedCalls.getOrElse(command, 0)
+      }
     }
-    val label = command.name.universalInterpretation()
-    val description = s"$label: $count ${if measure == CommandUsageMeasure.OccurrencesInCode then "occurrences in code" else "executed calls"}; at most $maximum allowed."
-    GradingResult(this, state, if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect,
-      LanguageMap.universalMap[AppLanguage.HumanLanguage](description), None)
-  }(using context.futureExecutionContext)
+    count.map { count =>
+      val label = command.name.universalInterpretation()
+      val description = s"$label: $count ${if measure == CommandUsageMeasure.OccurrencesInCode then "occurrences in code" else "executed calls"}; at most $maximum allowed."
+      GradingResult(this, state, if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect,
+        LanguageMap.universalMap[AppLanguage.HumanLanguage](description), None)
+    }
+  }
 }
 
 object CommandUsageGrader {

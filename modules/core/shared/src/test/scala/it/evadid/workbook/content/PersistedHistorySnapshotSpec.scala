@@ -9,6 +9,11 @@ import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, Scaffoldi
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
+import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
@@ -80,6 +85,9 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+    case AnnotationFormat.ProgramRunFormat => ProgramRun(ProgramRunConfig(ProgramEntry.Call("sort", Seq(ProgramArgument.NumberList(Seq(2, 1))))).key,
+      None, TurtleExecutionStatus.Completed, Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
+      Map(BeCallableReference.turtle("forward") -> 1), List(TurtleCommand.Forward(100)))
   }
 
   test("published formats are covered") {

@@ -147,7 +147,8 @@ class AnnotationHistorySpec extends FunSuite {
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
     assertEquals(InteractionFormat.knownFormats.filter(_.annotationFormats.nonEmpty).map(_.name).toSet, Set("ProgrammingExerciseFormat",
       "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat"))
-    assertEquals(format.annotationFormats, AnnotationFormat.ProgramTraceFormat.all :+ AnnotationFormat.ProgramTestRunFormat)
+    assertEquals(format.annotationFormats, AnnotationFormat.ProgramTraceFormat.all ++ List(AnnotationFormat.ProgramTestRunFormat,
+      AnnotationFormat.ProgramRunFormat))
     type T = InteractionFormat.TextInteractionFormat.type
     val text = InteractionFormat.TextInteractionFormat
     val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, PyodideTraceFormat)

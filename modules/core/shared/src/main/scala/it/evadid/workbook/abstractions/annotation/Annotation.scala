@@ -8,6 +8,7 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.Future
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.simulation.ProgramRunConfig
 import it.evadid.vm.test.ProgramTest
 import upickle.implicits.key
 
@@ -66,6 +67,10 @@ enum AnnotationRequest {
   case RunMain(main: StructurePath)
   /** A run of the unit test `test` ([[it.evadid.vm.test.ProgramTest]]), which a unit-test grader grades. */
   case RunTest(test: ProgramTest)
+  /** A static run of the program as `run` configures it ([[it.evadid.vm.simulation.ProgramRunConfig]]), which graders
+    * judging the program's behaviour read.
+    */
+  case RunProgram(run: ProgramRunConfig)
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to

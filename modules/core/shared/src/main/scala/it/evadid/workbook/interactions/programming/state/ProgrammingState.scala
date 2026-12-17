@@ -5,7 +5,6 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.workbook.interactions.programming.*
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
@@ -15,6 +14,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
 import it.evadid.util.logging.BasicLogger
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import upickle.default.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
@@ -22,9 +22,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.{PipelineResult, StructurePath}
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.{ConvertedState, ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram, SourceKind}
@@ -339,19 +337,8 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   lazy val turtleCommandSites = TurtleProgramAnalysis.commandSites(expression)
   lazy val turtleCommandExecutionInfo: TurtleCommandExecutionInfo[Double] = TurtleCommandExecutionInfo(
     programExecution.moduleCommands(BeModules.Turtle), turtleCommandSites, programExecution.status)
-  /** The drawing of the completed commands; its trace is computed once for all comparisons. */
+  /** The drawing of the completed commands of the startup run. */
   lazy val turtleGraphic: TurtleGraphic = TurtleGraphic(turtleCommandExecutionInfo.completedCommands)
-  private lazy val turtleComparisons =
-    EvaDataCache[(TurtleGraphic, TurtleDrawingPolicy), TurtleGradingLogic.TurtleGraphicComparison](
-      ConsoleLogger("TurtleComparisons"),
-      SyncCacheFunction((expected, policy) =>
-        TurtleGradingLogic.compare(turtleGraphic, expected, policy)))
-
-  /** Graders and previews of the same target share one comparison of this immutable state; its line matching is lazy
-    * and runs once.
-    */
-  def turtleComparison(expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGradingLogic.TurtleGraphicComparison =
-    turtleComparisons.tryLoadingSync((expected, policy))(using ExecutionContext.global).get
 
   /** The startup run. */
   lazy val programExecution: ProgramExecution = execute()

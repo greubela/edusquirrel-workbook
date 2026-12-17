@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy, TurtleGraphic}
 import munit.FunSuite
 import com.raquo.airstream.state.Var
@@ -57,7 +58,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
       val preview = TurtleDrawingGrading.assess(commands, target, policy)
-      val graded = state.toBeExpression.turtleComparison(target, policy)
+      val graded = TurtleGradingLogic.compare(state.toBeExpression.turtleGraphic, target, policy)
       assertEquals(preview.matches, graded.gradingStatus.isCorrect, clues(policy))
     }
   }
