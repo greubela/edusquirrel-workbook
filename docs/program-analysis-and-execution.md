@@ -14,7 +14,7 @@ Programs are handled in two ways, independently of the editor language:
   draw.
 - **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`): the
   static run (`ProgramRunFormat`, the interpreter on the BeExpression, `worker.staticRun`; a `ProgramRun` records the
-  calls of predefined modules, so its log holds what the program printed and its turtle commands as calls,
+  calls of predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), as a drawing may hold thousands, so its log holds what the program printed and its turtle commands as calls,
   `ProgramRunAnnotator.console`) and the dynamic run (`PyodideTraceFormat`, persisted as `ProgramTrace`). The static
   run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
   `ProgramRunConfig` (`ProgramRunFormat.canonical`), so they share one record. In the
