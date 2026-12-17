@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.language.AppLanguage
@@ -172,8 +173,6 @@ class ConvertibleReadingSpec extends FunSuite {
     case other => fail(s"expected a text-based state, merged $other")
   }
 
-  private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
-
   test("modules merge into one module of a language, modules of definitions first; the merged program runs as before") {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, callingMain),
       module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
@@ -183,12 +182,12 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(java.availableDependencies, turtle)
     assert(java.moduleTexts.head.indexOf("void helper()") < java.moduleTexts.head.indexOf("main(String[]"), java.moduleTexts.head)
     assert(java.moduleTexts.head.contains("Turtle.forward(5);") && java.moduleTexts.head.contains("Turtle.forward(10);"), java.moduleTexts.head)
-    assertEquals(commands(java), commands(mixed))
+    assertEquals(drawing(java), drawing(mixed))
     assertEquals(result.notices.map(_.text), Vector("helper.py is merged into main.java by the Java writer."))
     val python = merged(mixed, Python)
     assertEquals(textBased(python.orThrow.state).modules.map(_.id.name), Vector("helper.py"))
     assert(python.notices.exists(_.text == "main.java is merged into helper.py by the Python writer."), python.notices.map(_.text).toString)
-    assertEquals(commands(python.orThrow.state), commands(mixed))
+    assertEquals(drawing(python.orThrow.state), drawing(mixed))
     // Into a language without a module: the first module's path with the target's extension.
     val written = merged(ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain)), turtle), Python)
     assertEquals(textBased(written.orThrow.state).modules.map(_.id.name), Vector("main.py"))
@@ -209,7 +208,7 @@ class ConvertibleReadingSpec extends FunSuite {
       module("more.py", SourceKind.PythonModule, "forward(5)\n")), turtle)
     val java = textBased(merged(mixed, Java).orThrow.state)
     assertEquals(java.modules.map(_.id.name), Vector("main.java"))
-    assertEquals(commands(java), commands(mixed))
+    assertEquals(drawing(java), drawing(mixed))
     assert(java.moduleTexts.head.indexOf("forward(10)") < java.moduleTexts.head.indexOf("forward(5)"), java.moduleTexts.head)
   }
 

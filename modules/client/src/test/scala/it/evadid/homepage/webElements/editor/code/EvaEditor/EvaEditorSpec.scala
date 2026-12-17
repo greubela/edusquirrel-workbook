@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
@@ -190,8 +191,6 @@ class EvaEditorSpec extends EditorDomSuite {
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
     val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
       KnownDependencies.libraries)
-
-    def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))

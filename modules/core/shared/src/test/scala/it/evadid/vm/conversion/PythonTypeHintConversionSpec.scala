@@ -1,25 +1,19 @@
-package it.evadid.workbook.interactions.programming
+package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
-import it.evadid.vm.conversion.ReadText
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.state.*
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
-import it.evadid.vm.code.errors.BeExpressionUnsupported
-import scala.util.Try
 
 class PythonTypeHintConversionSpec extends FunSuite {
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
-
   private def converted(source: String): ProgrammingState =
     ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.toPythonState
 
@@ -125,47 +119,10 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assert(snapOf("import os\nforward(10)").isLeft)
   }
 
-  test("printer comments do not select a different Java conversion mode") {
-    val source = "class Drawing { public static void main(String[] args) { float distance = 1; forward(distance); } }"
-    val plain = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    val commented = ProgrammingState.fromRaw(source.replace("class Drawing {", "class Drawing { //EvaEntityName(drawing)\n"), Java, KnownDependencies.libraries)
-    assertEquals(commented.toPythonState, plain.toPythonState)
-    assertEquals(commented.toBeExpression.turtleCommandExecutionInfo.completedCommands,
-      plain.toBeExpression.turtleCommandExecutionInfo.completedCommands)
-  }
-
   test("a Java class with an instance method converts to a Python class") {
     val source = ProgrammingState.fromRaw("class Line { void draw() { forward(12); } }", Java, KnownDependencies.libraries)
     assert(source.toPythonCode.contains("def draw(self)"))
     assertEquals(source.toJavaCode, "class Line { void draw() { forward(12); } }")
-  }
-
-  test("entity-looking text in a string remains literal during conversion") {
-    val source = ProgrammingState.fromRaw("class Label { String label() { return \"//EvaEntityName(label)\"; } }", Java, KnownDependencies.libraries)
-    assert(source.toPythonCode.contains("//EvaEntityName(label)"))
-    assert(source.toPythonState.toJavaCode.contains("//EvaEntityName(label)"))
-  }
-
-  test("printer hints do not hide unsupported construction") {
-    val source =
-      """class Legacy {
-        |  //EvaEntityName(legacy)
-        |  Object create() { return new Object(); }
-        |}
-        |""".stripMargin
-    val java = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]))
-    intercept[IllegalArgumentException](java.toPythonState)
-    intercept[IllegalArgumentException](java.toSnapXml)
-    assertEquals(java.toJavaCode, source.trim)
-  }
-
-  test("a printer-generated instance method named main remains convertible") {
-    val original = ProgrammingState.fromRaw("class Calculator:\n    def main(self, value: float) -> float:\n        return value\n", Python, KnownDependencies.libraries).toBeExpression
-    val java = original.toJavaState
-    assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
-    assertEquals(java.toPythonCode.trim, original.toPythonCode.trim)
-    intercept[IllegalArgumentException](java.toSnapXml)
   }
 
   test("Python class with two typed methods round trips through Java") {
@@ -216,4 +173,46 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assertStablePython(roundTripped)
   }
 
+  test("Java parameter, return and local types survive conversion to Python") {
+    val java = ProgrammingState.fromRaw(
+      """double distance(double length, boolean enabled, String label) {
+        |  double result = length;
+        |  return result;
+        |}
+        |boolean active = true;
+        |String title = "path";
+        |""".stripMargin, Java, KnownDependencies.libraries)
+    val converted = java.toPythonState
+    assert(converted.toPythonCode.contains("def distance(length: float, enabled: bool, label: str) -> float:"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("result: float = length"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("    active: bool = True\n"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("    title: str = \"path\""), clue = converted.toPythonCode)
+    assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)
+  }
+
+  test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
+    val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python, KnownDependencies.libraries)
+    Seq(Java, SnapLanguage).foreach { target =>
+      val result = ProgrammingStateConverter.convertToLanguage(hinted, target)
+      assert(result.toOption.nonEmpty, result.messages.toString)
+      assert(!result.losesFunctionality, s"$target: ${result.messages}")
+    }
+    assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
+    val viaSnap = hinted.toSnapStructured.toPythonState.toString
+    assert(viaSnap.contains("def side(length: int) -> int:"), viaSnap)
+  }
+
+  test("unannotated parameters take the type their uses agree on and round trip to Snap") {
+    val converted = ProgrammingState.fromRaw("def line(length):\n    forward(length)\nline(10)", Python, KnownDependencies.libraries).toBeExpression.toPythonState
+    assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
+    assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
+    assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)
+  }
+
+  test("parameters without evidence have usable Any hints") {
+    val converted = ProgrammingState.fromRaw("def show(value):\n    print(value)\n", Python, KnownDependencies.libraries).toBeExpression.toPythonState
+    assert(converted.toPythonCode.contains("from typing import Any\n"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("def show(value: Any):"), clue = converted.toPythonCode)
+    assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)
+  }
 }

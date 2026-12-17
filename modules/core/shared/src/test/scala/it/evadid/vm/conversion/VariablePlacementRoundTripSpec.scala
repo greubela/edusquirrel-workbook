@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -13,12 +14,6 @@ import java.util.regex.Pattern
   * come back split. Python's declarations written apart from their initialization keep their type hint.
   */
 class VariablePlacementRoundTripSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
-    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}")
-    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
-  }
-
   private def route(state: ProgrammingState, languages: Seq[ProgrammingLanguage]) = languages.foldLeft(state)(converted)
 
   private def commands(state: ProgrammingState) =

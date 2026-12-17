@@ -1,17 +1,15 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
@@ -50,13 +48,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
-  private val resolver = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
-    override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-      Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche.")))
-  }
+  private val resolver = TestLanguageMaps.resolver(State[HumanLanguage](English))(_ =>
+    Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche."))))
 
   test("worker outcomes become correct, incorrect and test-error grades") {
     val grader = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")

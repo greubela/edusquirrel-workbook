@@ -1,36 +1,30 @@
-package it.evadid.workbook.interactions.programming
+package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapcode.BeToSnap
-import it.evadid.vm.conversion.snapexpression.SnapControlFlow
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.*
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
-import scala.util.Try
 import it.evadid.vm.code.usage.BeFunctionCall
 
 class SnapExpressionSupportSpec extends FunSuite {
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
-
-  /** Snap XML converted from `python`; fails the test when the conversion is rejected. */
+  /** Snap XML converted from `python`; fails the test when the conversion is rejected or calls a block it does not define. */
   private def snapXml(python: String): String = {
     val result = snapOf(python)
-    assert(result.isRight, clue = result)
-    result.toOption.get
+    assert(result.isRight, clue = s"$python -> $result")
+    val xml = result.toOption.get
+    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
+    xml
   }
 
   private def printedPython(source: String): String =
@@ -52,7 +46,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def assertBlocks(xml: String, selectors: String*): Unit =
     assertContains(xml, selectors.map(selector => s"""s="$selector"""") *)
 
-  test("allowed python names include forward") {
+  test("forward is an allowed Python name whose call passes validation") {
     assert(
       SnapTurtleCatalog.AllowedPythonNames.contains("forward"),
       clue = SnapTurtleCatalog.AllowedPythonNames.toList.sorted.mkString(",")
@@ -66,7 +60,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertEquals(SnapExpressionSupport.validateSubset(program.fullProgram), Right(statements))
   }
 
-  test("applyPython puts all Python statements below one green-flag hat") {
+  test("all Python statements go below one green-flag hat") {
     val xml = snapXml("forward(10)\nturn(90)")
     val script =
       """(?s)<script x="156" y="66">(.*?)</script>""".r
@@ -88,9 +82,17 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(python, "forward(10)", "right(90)")
   }
 
-  test("applyPython rejects unknown calls") {
-    val result = snapOf("move(10)")
-    assert(result.isLeft, clue = result)
+  test("Python Snap cannot draw is rejected, naming the cause") {
+    val causes = List(
+      "move(10)" -> "move",
+      "forward(1, 2)" -> "forward",
+      "goto_x_y(1)" -> "goto",
+      """color("not-a-color")""" -> "color",
+      "def square(n):\n    forward(n)\ndef square(n):\n    turn(n)\nsquare(1)\n" -> "square")
+    for (source, cause) <- causes do {
+      val result = snapOf(source)
+      assert(result.swap.exists(_.toLowerCase.contains(cause)), clue = s"$source -> $result")
+    }
   }
 
   test("snapSelectorOf maps python snake_case and Python turtle aliases to Snap ids") {
@@ -101,7 +103,7 @@ class SnapExpressionSupportSpec extends FunSuite {
       List("turn", "turnLeft", "gotoXY", "up", "down", "setColor"))
   }
 
-  test("applyPython accepts assignments and variable conditions") {
+  test("assignments and variable conditions become Snap variable blocks") {
     val source =
       """i = 1
         |while i < 3:
@@ -113,7 +115,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertBlocks(xml, "doSetVar", "doUntil")
   }
 
-  test("applyPython accepts augmented assignment as change pattern") {
+  test("augmented assignment becomes a change block") {
     val source =
       """steps = 1
         |steps += 2
@@ -136,12 +138,11 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!python.contains("<("), clue = python)
   }
 
-
-  test("empty python clears scripts") {
+  test("empty Python becomes an empty Snap project") {
     assertEquals(ProgrammingState.fromRaw("", Python).toSnapXml, BeToSnap.empty.toXml)
   }
 
-  test("python to state fingerprint is stable for positional calls") {
+  test("a Snap program from Python survives serialization") {
     val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, AppLanguage.SnapLanguage, KnownDependencies.libraries)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
@@ -150,7 +151,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(restored.toSnapXml.contains("""s="forward""""), clue = restored.toSnapXml)
   }
 
-  test("applyPython accepts a full python-compatible palette program, including turtle calls and arithmetic") {
+  test("a program using the whole Python-compatible palette becomes Snap and prints back") {
     val source =
       """receive_go()
         |do_wait(1)
@@ -226,7 +227,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!python.contains("for 0 in range"), clue = python)
   }
 
-  test("applyPython accepts named for-range, arithmetic args, and turtle settings") {
+  test("a named range loop, arithmetic arguments and turtle settings become Snap blocks") {
     val source =
       """receive_go()
         |pensize(2)
@@ -241,7 +242,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(printedPython(source), "for i in range(1, 5):", "forward(i * 10)")
   }
 
-  test("applyPython roundtrips a custom block definition") {
+  test("a def becomes a custom block definition with one script") {
     val source =
       """def square(n):
         |    forward(n)
@@ -256,7 +257,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(xml, """<custom-block s="square %n">""", """s="forward"""", """<palette><category name="Variables"""")
   }
 
-  test("applyPython names slots in the definition and uses their types on calls") {
+  test("a custom block names its slots in the definition and types them on calls") {
     val xml = snapXml(
       """def square(size):
         |    forward(size)
@@ -269,7 +270,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(SnapExpressionSupport.isPythonCompatibleXml(xml), clue = xml)
   }
 
-  test("applyPython accepts empty and pass custom-block bodies") {
+  test("a def with only pass becomes an empty custom block") {
     val xml = snapXml(
       """def square(n):
         |    pass
@@ -281,16 +282,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(printedPython("def square(n):\n    pass\n"), "def square(n: Any):", "pass")
   }
 
-  test("applyPython rejects primitive arity mismatches") {
-    val tooMany = snapOf("forward(1, 2)")
-    assert(tooMany.isLeft, clue = tooMany)
-    assert(tooMany.swap.toOption.get.contains("forward"), clue = tooMany)
-    val tooFew = snapOf("goto_x_y(1)")
-    assert(tooFew.isLeft, clue = tooFew)
-    assert(tooFew.swap.toOption.get.contains("goto"), clue = tooFew)
-  }
-
-  test("applyPython drops extra custom-call arguments to match the def") {
+  test("a custom block call drops arguments its def does not take") {
     val source =
       """def square(n):
         |    forward(n)
@@ -301,8 +293,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!xml.contains("<l>2</l>"), clue = xml)
   }
 
-
-  test("applyPython maps canonical pen and position names and native colors") {
+  test("pen, position and colour names become their Snap blocks, colours as Snap colours") {
     val xml = snapXml(
       """set_x(10)
         |set_y(20)
@@ -312,66 +303,23 @@ class SnapExpressionSupportSpec extends FunSuite {
     )
     assertBlocks(xml, "setXPosition", "setYPosition", "setSize", "setColor")
     assert(xml.contains("<color>255,0,0,1</color>"), clue = xml)
+    assert(snapXml("""pencolor("rgb(0, 128, 0)")""").contains("<color>0,128,0,1</color>"))
   }
 
-  test("applyPython rejects unsupported color literals") {
-    val result = snapOf("""color("not-a-color")""")
-    assert(result.isLeft, clue = result)
-    assert(result.swap.toOption.get.toLowerCase.contains("color"), clue = result)
-  }
-
-  test("applyPython accepts color aliases and rgb strings") {
-    val xml = snapXml("""pencolor("rgb(0, 128, 0)")""")
-    assertBlocks(xml, "setColor")
-    assert(xml.contains("<color>"), clue = xml)
-  }
-
-  /** Project XML as Snap writes it, with one global definition and no scripts. */
-  private def snapProjectWith(definitions: String): String =
-    s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes><palette><category name="Variables" color="243,118,29,1"/></palette><hidden></hidden><headers></headers><code></code><blocks>$definitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts></scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
-
-  private def applied(python: String): String = {
-    val result = snapOf(python)
-    assert(result.isRight, clue = s"$python -> $result")
-    val xml = result.toOption.get
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
-    xml
-  }
-
-
-  test("applyPython rejects two defs that would share one block") {
-    val result = snapOf(
-      """def square(n):
-        |    forward(n)
-        |def square(n):
-        |    turn(n)
-        |square(1)
-        |""".stripMargin
-    )
-    assert(result.isLeft, clue = result)
-    assert(result.swap.toOption.get.contains("square"), clue = result)
-  }
-
-  test("applyPython hoists a nested def so its calls still resolve") {
-    val xml = applied("for _ in range(2):\n    def square(n):\n        forward(n)\n    square(10)\n")
+  test("a nested def is hoisted so its calls still resolve") {
+    val xml = snapXml("for _ in range(2):\n    def square(n):\n        forward(n)\n    square(10)\n")
     assert(xml.contains("""<block-definition s="square %n""""), clue = xml)
   }
 
-  test("applyPython declares a new assignment as a scene global") {
-    val xml = applied("test = 0\n")
+  test("a new assignment becomes a scene global, a function parameter does not") {
+    val xml = snapXml("test = 0\n")
     assert(xml.contains("""s="doSetVar""""), clue = xml)
     assert(xml.contains("""<l>test</l>"""), clue = xml)
     val sceneGlobals = """</stage><variables>(.*?)</variables>""".r.findFirstMatchIn(xml).map(_.group(1)).getOrElse("")
     assert(sceneGlobals.contains("""<variable name="test"><l>0</l></variable>"""), clue = xml)
-    val withParameter = applied("def square(size):\n    forward(size)\n\nsquare(10)\n")
-    assert(!withParameter.contains("""<variable name="size">"""), clue = withParameter)
-  }
-
-  test("applyPython does not declare function parameters as scene variables") {
-    val xml = applied("def square(size):\n    forward(size)\n\nsquare(10)\n")
-    assert(!xml.contains("""<variable name="size">"""), clue = xml)
-    val withGlobal = applied("steps = 5\n\ndef square(size):\n    forward(size)\n\nsquare(steps)\n")
+    val withGlobal = snapXml("steps = 5\n\ndef square(size):\n    forward(size)\n\nsquare(steps)\n")
     assert(withGlobal.contains("""<variable name="steps">"""), clue = withGlobal)
     assert(!withGlobal.contains("""<variable name="size">"""), clue = withGlobal)
   }
+
 }

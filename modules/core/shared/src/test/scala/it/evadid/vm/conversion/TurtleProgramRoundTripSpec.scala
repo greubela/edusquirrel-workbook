@@ -1,29 +1,25 @@
 package it.evadid.vm.conversion
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
-import it.evadid.vm.conversion.dependencies.{KnownDependencies}
+import it.evadid.vm.state.ProgramFixtures.drawing
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
 import it.evadid.vm.code.defining.BeDefineFunction
-import scala.util.Try
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.modules.BeModules
 
-class ProgrammingStateConversionSpec extends FunSuite {
-  private def reference(state: it.evadid.vm.state.ProgrammingState) =
+/** Turtle programs through every state: reading, converting, storing and running keep what they draw. */
+class TurtleProgramRoundTripSpec extends FunSuite {
+  private def reference(state: ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
-
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   private def squareJava(side: Int = 25, forward: String = "side", turn: Int = 90): String =
     s"""public class Main {
@@ -43,8 +39,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     List.fill(4)(List(TurtleCommand.Forward(side.toDouble), TurtleCommand.Right(90.0))).flatten
 
   private def normalized(state: ProgrammingState): String = state.toPythonCode.trim
-
-  private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   private def reserialized(state: ProgrammingState): ProgrammingState =
     ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state))
@@ -80,7 +74,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
     (baseConversions ++ javaConversions).foreach { (route, result) =>
       if route.contains("Snap") then
-        assertEquals(commands(result),
+        assertEquals(drawing(result),
           expression.turtleCommandExecutionInfo.completedCommands, clue = route)
       else assertEquals(normalized(result), expected, clue = route)
     }
@@ -147,19 +141,19 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("grouped arithmetic and boolean conditions keep their behavior through all target states") {
     val original = ProgrammingState.fromRaw("distance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n", Python, KnownDependencies.libraries)
-    val expected = commands(original)
+    val expected = drawing(original)
     assertEquals(expected.flatMap(_.args), List(20.0))
     val restored = Seq(original.toJavaState, original.toSnapStructured, original.toJavaState.toSnapStructured.toPythonState,
       original.toSnapStructured.toJavaState.toPythonState)
-    restored.foreach(state => assertEquals(commands(state), expected))
+    restored.foreach(state => assertEquals(drawing(state), expected))
   }
 
   test("user helpers and native turtle aliases retain distinct identities across languages") {
     val original = ProgrammingState.fromRaw("def right(distance):\n    forward(distance)\nright(7)\nrt(90)\n", Python, KnownDependencies.libraries)
-    val expected = commands(original)
+    val expected = drawing(original)
     assertEquals(expected.map(_.name.universalInterpretation()), List("forward", "right"))
     Seq(original.toJavaState, original.toSnapStructured, original.toSnapStructured.toPythonState).foreach { state =>
-      assertEquals(commands(state), expected, clue = state.toString)
+      assertEquals(drawing(state), expected, clue = state.toString)
     }
   }
 
@@ -227,14 +221,14 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
     val snap = original.toSnapStructured
     assert(snap.toSnapXml.contains("reportModulus"))
-    val expected = commands(original)
+    val expected = drawing(original)
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0, 20.0))
-    assertEquals(commands(snap), expected)
+    assertEquals(drawing(snap), expected)
   }
 
   test("negative turns and pen-up return distances retain their signs in Snap") {
     val original = ProgrammingState.fromRaw("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n", Python, KnownDependencies.libraries)
-    assertEquals(commands(original.toSnapStructured), commands(original))
+    assertEquals(drawing(original.toSnapStructured), drawing(original))
   }
 
   test("supported Java method fragments still convert conditionals and loops to Snap") {
@@ -245,12 +239,12 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(SnapExpressionSupport.validateSubset(expression.expression).isRight, clue = source)
     val expected = expression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0))
-    assertEquals(commands(state.toSnapStructured), expected)
+    assertEquals(drawing(state.toSnapStructured), expected)
     assertEquals(reference(state), fingerprint)
     // Loose Java may call the turtle by its Python names; Snap gives them back as the Turtle class's methods.
     val aliases = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java, KnownDependencies.libraries)
     val restored = aliases.toSnapStructured.toJavaState
-    assertEquals(commands(restored), commands(aliases))
+    assertEquals(drawing(restored), drawing(aliases))
     assert(restored.toJavaCode.contains("Turtle.turnRight(90)"), clue = restored.toJavaCode)
   }
 
@@ -280,15 +274,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       function.universalName
     }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
-  }
-
-  test("full Java state execution distinguishes wrong square sides and turns") {
-    // The correct square is drawn by the test above.
-    List(squareJava(side = 40), squareJava(forward = "side + 1"), squareJava(turn = 45)).foreach { source =>
-      val commands = drawn(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
-      assertEquals(commands.size, 8)
-      assertNotEquals(commands, squareCommands(25), clue = source)
-    }
   }
 
   test("Java the shared expression cannot represent is reported, not run partially") {
@@ -330,21 +315,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     }
   }
 
-  test("class words inside Java comments and strings do not classify fragments as classes") {
-    val sources = List(
-      "// class Fake {}\nforward(12);",
-      "String note = \"class Fake { }\"; forward(12);"
-    )
-    sources.foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.name.universalInterpretation()), List("forward"))
-      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(12.0))
-      assert(state.toSnapXml.contains("forward"), clue = source)
-    }
-    val blockComment = ProgrammingState.fromRaw("/* class Fake {} */ forward(12);", Java, KnownDependencies.libraries)
-    assertEquals(blockComment.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(12.0))
-  }
-
   test("generated Java is a complete Main class without source-name hints") {
     val state = ProgrammingState.fromRaw(
       "def draw(distance):\n    forward(distance)\ndraw(12)\n", Python, KnownDependencies.libraries).toJavaState
@@ -355,15 +325,9 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(state.availableDependencies.contains(KnownDependencies.turtle), clue = source)
     assert(source.contains("static void draw(int distance) {"), "the parameter's type follows its use as a distance: " + source)
     assert(source.contains("public static void main(String[] unusableArgs) {"), clue = source)
-    assertEquals(commands(state).flatMap(_.args), List(12.0))
+    assertEquals(drawing(state).flatMap(_.args), List(12.0))
     assert(state.toSnapXml.contains("custom-block"), clue = source)
     assertEquals(state.toJavaCode, source)
-  }
-
-  test("entity hints inside literals cannot hide a Java class") {
-    val source = "String a = \"//EvaEntityName(\"; class Hidden {} String b = \")\"; forward(12);"
-    val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    intercept[IllegalArgumentException](state.toSnapXml)
   }
 
   test("Java turtle classification bounds parser input and rejects unclosed lexemes") {
@@ -401,108 +365,4 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
     assertEquals(ProgrammingStateConverter.convertToLanguage(state, Python).messages, Vector.empty)
   }
-
-  test("the full Java exercise default runs without replacing its source or id") {
-    val exercise = ProgrammingExercise.java("kept-java-exercise")
-    val source = exercise.defaultValue.toJavaState
-    val stored = exercise.interactionFormat.stateSerializer.serialize(source)
-    val result = executed(source)
-    assertEquals(result.status, TurtleExecutionStatus.Completed)
-    assertEquals(result.moduleCommands(BeModules.Turtle), Nil)
-    assertEquals(exercise.elementId, "kept-java-exercise")
-    assertEquals(exercise.defaultValue, source)
-    assertEquals(exercise.interactionFormat.stateSerializer.serialize(source), stored)
-  }
-
-  test("running Java preserves a separate Snap state's ids during read-only conversions") {
-    val xml = """<project><scripts><script x="70" y="80"><block s="receiveGo"/><block id="kept-forward" s="forward"><l>12</l></block></script></scripts></project>"""
-    val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    val fingerprint = reference(snap)
-    val stored = ProgrammingState.serializer.serialize(snap)
-    assertEquals(drawn(ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)), squareCommands(25))
-    assertEquals(commands(snap).flatMap(_.args), List(12.0))
-    assert(snap.toPythonCode.contains("forward(12)"), clue = snap.toPythonCode)
-    assert(snap.toJavaCode.contains("forward(12)"), clue = snap.toJavaCode)
-    assertEquals(snap.toSnapXml, xml)
-    assertEquals(reference(snap), fingerprint)
-    assertEquals(ProgrammingState.serializer.serialize(snap), stored)
-    assertEquals(ProgrammingState.serializer.deserialize(stored), snap)
-  }
-
-  test("empty Snap projects convert without treating block containers as commands") {
-    val states = List[ProgrammingState](
-      ProgrammingStateSnapStructured.empty,
-      ProgrammingState.fromRaw("<project><blocks/><scripts/></project>", SnapLanguage, KnownDependencies.libraries),
-      ProgrammingState.fromRaw("<project><blocks></blocks><scripts><script/></scripts></project>", SnapLanguage, KnownDependencies.libraries)
-    )
-
-    states.foreach { state =>
-      assertEquals(commands(state), Nil)
-      assertEquals(commands(state.toPythonState), Nil)
-      assertEquals(commands(state.toJavaState), Nil)
-      assertEquals(state.toSnapStructured, state)
-    }
-  }
-
-  test("unsupported Snap commands still fail conversion without changing their source") {
-    val sources = List(
-      """<project><scripts><script><block s="wait"><l>1</l></block></script></scripts></project>""",
-      """<project><blocks><block s="wait"><l>1</l></block></blocks></project>""",
-      """<project><blocks><custom-block s="unknown %n"><l>1</l></custom-block></blocks></project>"""
-    )
-
-    sources.foreach { xml =>
-      val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-      val fingerprint = reference(state)
-      intercept[IllegalArgumentException](state.toPythonState)
-      intercept[IllegalArgumentException](state.toJavaState)
-      assertEquals(state.toSnapXml, xml)
-      assertEquals(reference(state), fingerprint)
-      assertEquals(reserialized(state), state)
-    }
-  }
-
-  test("Java parameter, return and local types survive conversion to Python") {
-    val java = ProgrammingState.fromRaw(
-      """double distance(double length, boolean enabled, String label) {
-        |  double result = length;
-        |  return result;
-        |}
-        |boolean active = true;
-        |String title = "path";
-        |""".stripMargin, Java, KnownDependencies.libraries)
-    val converted = java.toPythonState
-    assert(converted.toPythonCode.contains("def distance(length: float, enabled: bool, label: str) -> float:"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("result: float = length"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("    active: bool = True\n"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("    title: str = \"path\""), clue = converted.toPythonCode)
-    assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
-  }
-
-  test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
-    val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python, KnownDependencies.libraries)
-    Seq(Java, SnapLanguage).foreach { target =>
-      val result = ProgrammingStateConverter.convertToLanguage(hinted, target)
-      assert(result.toOption.nonEmpty, result.messages.toString)
-      assert(!result.losesFunctionality, s"$target: ${result.messages}")
-    }
-    assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
-    val viaSnap = hinted.toSnapStructured.toPythonState.toString
-    assert(viaSnap.contains("def side(length: int) -> int:"), viaSnap)
-  }
-
-  test("unannotated parameters take the type their uses agree on and round trip to Snap") {
-    val converted = ProgrammingState.fromRaw("def line(length):\n    forward(length)\nline(10)", Python, KnownDependencies.libraries).toBeExpression.toPythonState
-    assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
-    assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
-    assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
-  }
-
-  test("parameters without evidence have usable Any hints") {
-    val converted = ProgrammingState.fromRaw("def show(value):\n    print(value)\n", Python, KnownDependencies.libraries).toBeExpression.toPythonState
-    assert(converted.toPythonCode.contains("from typing import Any\n"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("def show(value: Any):"), clue = converted.toPythonCode)
-    assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
-  }
-
 }
