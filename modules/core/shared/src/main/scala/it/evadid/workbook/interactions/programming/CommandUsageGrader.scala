@@ -2,6 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.{LanguageMap, AppLanguage}
 import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.{BeCallableReference, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -45,12 +46,14 @@ final case class CommandUsageGrader(
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
       context: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
     given ExecutionContext = context.futureExecutionContext
+
     val count = measure match {
       case CommandUsageMeasure.OccurrencesInCode => Future {
-        val program = state.toBeExpression
-        require(!program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]),
+        // Unused code never runs, so it neither counts nor keeps the count from being taken.
+        val code = BeProgram.usedCode(state.toBeExpression.expression)
+        require(!code.exists(_.isInstanceOf[BeSourcePlaceholder]),
           "Command usage cannot be checked for unsupported or unfinished code.")
-        program.expression.subtree.count {
+        code.count {
           case call: BeFunctionCall => BeCallableReference.of(call.funcDef) == command
           case _ => false
         }

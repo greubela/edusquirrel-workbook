@@ -14,7 +14,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import it.evadid.vm.simulation.ProgramRunConfig
-import it.evadid.vm.simulation.turtle.{TurtleCommandExecutionInfo, TurtleExecutionStatus}
+import it.evadid.vm.BeProgram
+import it.evadid.vm.simulation.turtle.{TurtleCommandExecutionInfo, TurtleExecutionStatus, TurtleProgramAnalysis}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import scala.concurrent.{ExecutionContext, Future}
@@ -57,15 +58,17 @@ case class TurtleCommandUsageGrader(
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
       contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
+
     val count = measure match {
       case CommandUsageMeasure.OccurrencesInCode => Future {
         val program = state.toBeExpression
-        val malformed = program.expression.subtree.exists {
+        // Unused code never runs, so it neither counts nor keeps the count from being taken.
+        val malformed = BeProgram.usedCode(program.expression).exists {
           case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
           case _ => false
         }
         require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
-        program.turtleCommandSites.count(_.name == canonicalCommand)
+        TurtleProgramAnalysis.usedCommandSites(program.expression).count(_.name == canonicalCommand)
       }
       case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
         // A partial trace must never satisfy an execution limit.

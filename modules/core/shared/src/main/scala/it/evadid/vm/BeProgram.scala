@@ -31,6 +31,14 @@ object BeProgram {
   def isUnusedCode(function: BeDefineFunction): Boolean =
     isUnusedCodeName(function.universalName)
 
+  /** `expression` and its descendants, depth first in source order, without the unused code (scripts without a
+    * startup hat, [[isUnusedCode]]): what can run. Static checks of what a program does judge only this code.
+    */
+  def usedCode(expression: BeExpression): Vector[BeExpression] = expression match {
+    case function: BeDefineFunction if isUnusedCode(function) => Vector.empty
+    case other => other +: other.children.flatMap(usedCode)
+  }
+
   lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
 
   def miniProgramExpression(): BeExpression = {
