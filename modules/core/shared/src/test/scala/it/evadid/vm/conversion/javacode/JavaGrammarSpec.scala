@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
+import it.evadid.vm.conversion.layer.SyntaxShape
 import it.evadid.vm.conversion.layer.GenericAstElement
 import munit.FunSuite
 
@@ -26,14 +26,6 @@ class JavaGrammarSpec extends FunSuite {
   private def texts(source: String)(accept: JavaAstElement[?] => Boolean): Vector[String] = elements(source).filter(accept).map(_.span.text(source))
 
   /** The tree without positions, e.g. `JavaBinary(JavaName(a) Plus JavaName(b))`. */
-  private def shape(value: Any): String = value match {
-    case product: Product if product.productArity == 0 => product.productPrefix
-    case Some(inner) => s"Some(${shape(inner)})"
-    case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
-    case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
-    case other => other.toString
-  }
 
   /** The single statement of a complete source; an expression statement is its expression. */
   private def statement(source: String): JavaAstElement[?] = {
@@ -99,42 +91,42 @@ class JavaGrammarSpec extends FunSuite {
 
   test("parses binary operators and compound assignments into their operators") {
     for operator <- Seq("+", "-", "*", "/", "%", "<", ">", "<=", ">=", "==", "!=", "&&", "||", "<<", ">>", ">>>", "&", "|", "^") do
-      assertEquals(shape(statement(s"a $operator b;")), s"JavaBinary(JavaName(a) ${JavaBinaryOperator.bySymbol(operator)} JavaName(b))")
+      assertEquals(SyntaxShape.of(statement(s"a $operator b;")), s"JavaBinary(JavaName(a) ${JavaBinaryOperator.bySymbol(operator)} JavaName(b))")
     for operator <- Seq("+=", "-=", "*=", "/=", "%=", "<<=", ">>=", ">>>=", "&=", "|=", "^=") do
-      assertEquals(shape(statement(s"a $operator b;")), s"JavaCompoundAssignment(JavaName(a) ${JavaBinaryOperator.ofAssignment(operator).get} JavaName(b))")
+      assertEquals(SyntaxShape.of(statement(s"a $operator b;")), s"JavaCompoundAssignment(JavaName(a) ${JavaBinaryOperator.ofAssignment(operator).get} JavaName(b))")
     assert(unit("a -> b;").statements.exists(_.isInstanceOf[JavaUnparsable[?]]))
   }
 
   test("preserves operator precedence, parentheses and associativity") {
-    assertEquals(shape(statement("a + b * c;")), "JavaBinary(JavaName(a) Plus JavaBinary(JavaName(b) Times JavaName(c)))")
-    assertEquals(shape(statement("(a + b) * c;")), "JavaBinary(JavaParenthesized(JavaBinary(JavaName(a) Plus JavaName(b))) Times JavaName(c))")
-    assertEquals(shape(statement("a - b - c;")), "JavaBinary(JavaBinary(JavaName(a) Minus JavaName(b)) Minus JavaName(c))")
-    assertEquals(shape(statement("a || b && c;")), "JavaBinary(JavaName(a) Or JavaBinary(JavaName(b) And JavaName(c)))")
-    assertEquals(shape(statement("a = b = c;")), "JavaAssignment(JavaName(a) JavaAssignmentExpression(JavaName(b) JavaName(c)))")
-    assertEquals(shape(statement("a = b == c;")), "JavaAssignment(JavaName(a) JavaBinary(JavaName(b) Equal JavaName(c)))")
+    assertEquals(SyntaxShape.of(statement("a + b * c;")), "JavaBinary(JavaName(a) Plus JavaBinary(JavaName(b) Times JavaName(c)))")
+    assertEquals(SyntaxShape.of(statement("(a + b) * c;")), "JavaBinary(JavaParenthesized(JavaBinary(JavaName(a) Plus JavaName(b))) Times JavaName(c))")
+    assertEquals(SyntaxShape.of(statement("a - b - c;")), "JavaBinary(JavaBinary(JavaName(a) Minus JavaName(b)) Minus JavaName(c))")
+    assertEquals(SyntaxShape.of(statement("a || b && c;")), "JavaBinary(JavaName(a) Or JavaBinary(JavaName(b) And JavaName(c)))")
+    assertEquals(SyntaxShape.of(statement("a = b = c;")), "JavaAssignment(JavaName(a) JavaAssignmentExpression(JavaName(b) JavaName(c)))")
+    assertEquals(SyntaxShape.of(statement("a = b == c;")), "JavaAssignment(JavaName(a) JavaBinary(JavaName(b) Equal JavaName(c)))")
   }
 
   test("parses consecutive unary operators and updates without losing their order") {
     for source <- Seq("+ +i;", "+/* separate tokens */+i;") do
-      assertEquals(shape(statement(source)), "JavaUnary(Plus JavaUnary(Plus JavaName(i)))")
-    assertEquals(shape(statement("!!ready;")), "JavaUnary(Not JavaUnary(Not JavaName(ready)))")
-    assertEquals(shape(statement("a+-b;")), "JavaBinary(JavaName(a) Plus JavaUnary(Negate JavaName(b)))")
+      assertEquals(SyntaxShape.of(statement(source)), "JavaUnary(Plus JavaUnary(Plus JavaName(i)))")
+    assertEquals(SyntaxShape.of(statement("!!ready;")), "JavaUnary(Not JavaUnary(Not JavaName(ready)))")
+    assertEquals(SyntaxShape.of(statement("a+-b;")), "JavaBinary(JavaName(a) Plus JavaUnary(Negate JavaName(b)))")
     for (source, increment, prefix) <- Seq(("++i;", true, true), ("--i;", false, true), ("i++;", true, false), ("i--;", false, false)) do
-      assertEquals(shape(statement(source)), s"JavaUpdate(JavaName(i) $increment $prefix)")
-    assertEquals(shape(statement("a+++b;")), "JavaBinary(JavaUpdate(JavaName(a) true false) Plus JavaName(b))")
-    assertEquals(shape(statement("-i++;")), "JavaUnary(Negate JavaUpdate(JavaName(i) true false))")
+      assertEquals(SyntaxShape.of(statement(source)), s"JavaUpdate(JavaName(i) $increment $prefix)")
+    assertEquals(SyntaxShape.of(statement("a+++b;")), "JavaBinary(JavaUpdate(JavaName(a) true false) Plus JavaName(b))")
+    assertEquals(SyntaxShape.of(statement("-i++;")), "JavaUnary(Negate JavaUpdate(JavaName(i) true false))")
     val loop = statement("for (i++, --i; i < 3; i++, --i) {}").asInstanceOf[JavaFor[?]]
-    assertEquals(loop.update.map(shape), Vector("JavaUpdate(JavaName(i) true false)", "JavaUpdate(JavaName(i) false true)"))
+    assertEquals(loop.update.map(SyntaxShape.of), Vector("JavaUpdate(JavaName(i) true false)", "JavaUpdate(JavaName(i) false true)"))
     assertEquals(loop.init.size, 2)
   }
 
   test("calls, members, subscripts and parentheses keep their structure") {
-    assertEquals(shape(statement("move();")), "JavaMethodCall(None move [] [])")
+    assertEquals(SyntaxShape.of(statement("move();")), "JavaMethodCall(None move [] [])")
     assert(statement("(move());").isInstanceOf[JavaParenthesized[?]])
-    assertEquals(shape(statement("(Turtle).forward(40);")),
+    assertEquals(SyntaxShape.of(statement("(Turtle).forward(40);")),
       "JavaMethodCall(Some(JavaParenthesized(JavaName(Turtle))) forward [JavaLiteral(Integer 40)] [])")
-    assertEquals(shape(statement("(move)(40);")), "JavaCallOnValue(JavaParenthesized(JavaName(move)) [JavaLiteral(Integer 40)])")
-    assertEquals(shape(statement("factory().create(1).items[0];")),
+    assertEquals(SyntaxShape.of(statement("(move)(40);")), "JavaCallOnValue(JavaParenthesized(JavaName(move)) [JavaLiteral(Integer 40)])")
+    assertEquals(SyntaxShape.of(statement("factory().create(1).items[0];")),
       "JavaSubscript(JavaFieldAccess(JavaMethodCall(Some(JavaMethodCall(None factory [] [])) create [JavaLiteral(Integer 1)] []) items) JavaLiteral(Integer 0))")
     assert(statement("-2147483648;").asInstanceOf[JavaUnary[?]].operand.isInstanceOf[JavaLiteral[?]])
     assert(statement("-(2147483648);").asInstanceOf[JavaUnary[?]].operand.isInstanceOf[JavaParenthesized[?]])
@@ -148,7 +140,7 @@ class JavaGrammarSpec extends FunSuite {
       "for (int i = 0; i < 3; i++) move(i);" -> "for (int i = 0; i < 3; i++) { move(i); }",
       "if (ready); else move();" -> "if (ready) {;} else { move(); }"
     ).foreach { (single, braced) =>
-      assertEquals(shape(statement(single)), shape(statement(braced)), clue = single)
+      assertEquals(SyntaxShape.of(statement(single)), SyntaxShape.of(statement(braced)), clue = single)
       assertSpans(single)
     }
   }

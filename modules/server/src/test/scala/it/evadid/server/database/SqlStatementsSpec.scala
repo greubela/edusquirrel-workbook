@@ -2,38 +2,20 @@ package it.evadid.server.database
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.util.logging.BasicLogger
-import java.lang.reflect.{InvocationHandler, Method, Proxy}
-import java.sql.{Connection, PreparedStatement, ResultSet, SQLException, SQLIntegrityConstraintViolationException}
+import it.evadid.server.database.JdbcFakes.{fake, rows}
+import java.sql.{Connection, PreparedStatement, SQLException, SQLIntegrityConstraintViolationException}
 import java.time.Instant
 import munit.FunSuite
 
 class SqlStatementsSpec extends FunSuite {
-  private def jdbc[A](api: Class[A])(call: (String, Array[Object]) => Object): A =
-    Proxy.newProxyInstance(api.getClassLoader, Array(api), new InvocationHandler {
-      override def invoke(proxy: Object, method: Method, args: Array[Object]): Object =
-        if method.getName == "toString" then "test JDBC resource" else call(method.getName, Option(args).getOrElse(Array.empty))
-    }).asInstanceOf[A]
-
   /** Statements answering `execute`; every JDBC call is recorded by method name and arguments. */
   private def connection(execute: String => Object): (Connection, State[Vector[String]]) = {
     val calls = State(Vector.empty[String])
-    val statement = jdbc(classOf[PreparedStatement]) { (name, args) =>
+    val statement = fake(classOf[PreparedStatement]) { (name, args) =>
       calls.update(_ :+ (name +: args.map(String.valueOf).toList).mkString(" "))
       if name.startsWith("execute") then execute(name) else null
     }
-    jdbc(classOf[Connection])((name, _) => if name == "prepareStatement" then statement else throw AssertionError(name)) -> calls
-  }
-
-  private def resultSet(values: List[String], closes: State[Int]): ResultSet = {
-    val index = State(-1)
-    jdbc(classOf[ResultSet]) { (name, _) =>
-      name match {
-        case "next" => Boolean.box(index.update(_ + 1).now() < values.size)
-        case "getString" => values(index.now())
-        case "close" => closes.update(_ + 1); null
-        case other => throw AssertionError(other)
-      }
-    }
+    fake(classOf[Connection])((name, _) => if name == "prepareStatement" then statement else throw AssertionError(name)) -> calls
   }
 
   test("updates bind typed values in order and close the statement") {
@@ -46,10 +28,10 @@ class SqlStatementsSpec extends FunSuite {
   }
 
   test("queries read every row from the first and close the result set and statement") {
-    val closes = State(0)
-    val (db, calls) = connection(_ => resultSet(List("a", "b"), closes))
+    val result = rows(Seq("v" -> "a"), Seq("v" -> "b"))
+    val (db, calls) = connection(_ => result.resultSet)
     assertEquals(SqlStatements(db, BasicLogger()).query("SELECT v FROM t WHERE k=?", "key")(_.getString(1)), List("a", "b"))
-    assertEquals(closes.now(), 1)
+    assertEquals(result.closes.now(), 1)
     assertEquals(calls.now().last, "close")
   }
 

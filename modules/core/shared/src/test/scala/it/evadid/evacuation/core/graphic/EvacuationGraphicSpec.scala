@@ -4,15 +4,11 @@ import it.evadid.core.datastructures.matrix.{Direction, MatrixPosition}
 import it.evadid.evacuation.core.graphic.sprites.*
 import it.evadid.evacuation.core.graphic.model.*
 import it.evadid.evacuation.core.graphic.spritemap.*
+import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
 import upickle.default.*
 
 class EvacuationGraphicSpec extends FunSuite {
-  private def roundTrip[T: ReadWriter](value: T): Unit = {
-    assertEquals(read[T](write(value)), value)
-    assertEquals(readBinary[T](writeBinary(value)), value)
-  }
-
   test("font CSS supports every style combination") {
     for ((bold, italic, prefix) <- List((false, false, ""), (true, false, "bold "), (false, true, "italic "), (true, true, "italic bold "))) {
       assertEquals(EvaFont(12.5, "School", bold, italic).toCSSString, prefix + "12.5px \"School\"")
@@ -48,13 +44,13 @@ class EvacuationGraphicSpec extends FunSuite {
   }
   test("concrete sprite codecs preserve frame lists, properties and direction maps") {
     val frame = FrameData("floor")
-    roundTrip(BasicSprite(1, "basic", frame))
-    roundTrip(BasicPersonSprite(2, "person", frame))
-    roundTrip(BasicOverlaySprite(3, "overlay", frame, 127))
-    roundTrip(BasicFloorSprite(4, "floor", frame, FloorSpriteProperties.open, true))
-    roundTrip(BasicAnimatedSprite(5, "animated", List(frame, FrameData("next"))))
-    roundTrip(AnimatedOverlaySprite(6, "animated overlay", List(frame), 128))
-    roundTrip(AnimatedPersonSprite(7, "moving", Map(Direction.BOTTOM -> List(frame), Direction.TOP -> List(FrameData("up")))))
+    assertRoundTrips(BasicSprite(1, "basic", frame))
+    assertRoundTrips(BasicPersonSprite(2, "person", frame))
+    assertRoundTrips(BasicOverlaySprite(3, "overlay", frame, 127))
+    assertRoundTrips(BasicFloorSprite(4, "floor", frame, FloorSpriteProperties.open, true))
+    assertRoundTrips(BasicAnimatedSprite(5, "animated", List(frame, FrameData("next"))))
+    assertRoundTrips(AnimatedOverlaySprite(6, "animated overlay", List(frame), 128))
+    assertRoundTrips(AnimatedPersonSprite(7, "moving", Map(Direction.BOTTOM -> List(frame), Direction.TOP -> List(FrameData("up")))))
   }
   test("animated person frames wrap and retain direction") {
     val down = List(FrameData("d0"), FrameData("d1"))

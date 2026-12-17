@@ -12,7 +12,7 @@ import it.evadid.distribution.commandTypes.{LLMCommands, SQLCommands}
 import scala.concurrent.ExecutionContext
 import it.evadid.distribution.formats.ExecutionClientResponse
 
-class BackendServerTest extends FunSuite {
+class BackendServerSpec extends FunSuite {
   test("an empty command name fails the returned Future instead of throwing") {
     val commands = BackendCommandHandler(TestServerConfig(), account.SignedTokens("secret"), database.schema.SchemaValidation())
     commands.handleExecution(Instant.parse("2026-01-01T08:00:00Z"), ExecutionCommand("   ", ujson.Obj()), None,

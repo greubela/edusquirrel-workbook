@@ -1,21 +1,12 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
+import it.evadid.vm.conversion.layer.SyntaxShape
 import munit.FunSuite
 
 class PythonGrammarSpec extends FunSuite {
   private def module(source: String): PythonModule[?] = PythonProgramParser.parseModule(PythonFrontend.module, source)
 
   /** The tree without positions, e.g. `PythonBinary(PythonName(a) Plus PythonName(b))`. */
-  private def shape(value: Any): String = value match {
-    case product: Product if product.productArity == 0 => product.productPrefix
-    case Some(inner) => s"Some(${shape(inner)})"
-    case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
-    case (left, right) => s"(${shape(left)} ${shape(right)})"
-    case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
-    case other => other.toString
-  }
 
   /** The statements of a source without comments. */
   private def statements(source: String): Vector[PythonStatement[?]] = module(source).statements.filterNot(_.isInstanceOf[PythonComment[?]])
@@ -51,7 +42,7 @@ class PythonGrammarSpec extends FunSuite {
   }
 
   test("literals keep their spelling and a typed kind") {
-    assertEquals(shape(value("value = None")), "PythonLiteral(NoneValue None)")
+    assertEquals(SyntaxShape.of(value("value = None")), "PythonLiteral(NoneValue None)")
     for (source, kind) <- Seq("True" -> PythonLiteralKind.Boolean, "False" -> PythonLiteralKind.Boolean, "None" -> PythonLiteralKind.NoneValue,
       "12" -> PythonLiteralKind.Integer, "0x1F" -> PythonLiteralKind.HexInteger, "0o17" -> PythonLiteralKind.OctalInteger,
       "0b101" -> PythonLiteralKind.BinaryInteger, "1.5e3" -> PythonLiteralKind.Float, "'Ada'" -> PythonLiteralKind.Text) do
@@ -59,61 +50,61 @@ class PythonGrammarSpec extends FunSuite {
         case PythonLiteral(_, found, raw) => assertEquals((found, raw), (kind, source))
         case other => fail(s"$source: $other")
       }
-    for name <- Seq("TrueValue", "FalseValue", "NoneValue") do assertEquals(shape(statement(name)), s"PythonName($name)")
+    for name <- Seq("TrueValue", "FalseValue", "NoneValue") do assertEquals(SyntaxShape.of(statement(name)), s"PythonName($name)")
   }
 
   test("lists, tuples, sets and dicts are displays of their items") {
-    assertEquals(shape(value("values = [1, 2, int('3')]")),
+    assertEquals(SyntaxShape.of(value("values = [1, 2, int('3')]")),
       "PythonList([PythonLiteral(Integer 1) PythonLiteral(Integer 2) PythonCall(PythonName(int) [PythonLiteral(Text '3')])])")
-    assertEquals(shape(value("point = (1, 2)")), "PythonTuple([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
-    assertEquals(shape(value("unique = {1, 2}")), "PythonSet([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
-    assertEquals(shape(value("ages = {'ada': 36}")), "PythonDict([(PythonLiteral(Text 'ada') PythonLiteral(Integer 36))] [])")
-    assertEquals(shape(value("empty = {}")), "PythonDict([] [])")
+    assertEquals(SyntaxShape.of(value("point = (1, 2)")), "PythonTuple([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
+    assertEquals(SyntaxShape.of(value("unique = {1, 2}")), "PythonSet([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
+    assertEquals(SyntaxShape.of(value("ages = {'ada': 36}")), "PythonDict([(PythonLiteral(Text 'ada') PythonLiteral(Integer 36))] [])")
+    assertEquals(SyntaxShape.of(value("empty = {}")), "PythonDict([] [])")
     assertEquals(value("grid = [[1, 2], [3, 4]]").asInstanceOf[PythonList[?]].items.map(_.asInstanceOf[PythonList[?]].items.size), Vector(2, 2))
-    assertEquals(shape(statement("return a, b")), "PythonReturn(Some(PythonTuple([PythonName(a) PythonName(b)])))")
+    assertEquals(SyntaxShape.of(statement("return a, b")), "PythonReturn(Some(PythonTuple([PythonName(a) PythonName(b)])))")
   }
 
   test("calls, attributes and subscripts chain in source order") {
     val call = statement("print('hello', len(items), 1 + 2)").asInstanceOf[PythonCall[?]]
-    assertEquals(shape(call.callee), "PythonName(print)")
+    assertEquals(SyntaxShape.of(call.callee), "PythonName(print)")
     assertEquals(call.arguments.map(_.getClass.getSimpleName), Vector("PythonLiteral", "PythonCall", "PythonBinary"))
-    assertEquals(shape(statement("items[0][1]")),
+    assertEquals(SyntaxShape.of(statement("items[0][1]")),
       "PythonSubscript(PythonSubscript(PythonName(items) [PythonLiteral(Integer 0)]) [PythonLiteral(Integer 1)])")
-    assertEquals(shape(statement("obj.method(1).field")),
+    assertEquals(SyntaxShape.of(statement("obj.method(1).field")),
       "PythonAttribute(PythonCall(PythonAttribute(PythonName(obj) method) [PythonLiteral(Integer 1)]) field)")
-    assertEquals(shape(statement("func()(x)")), "PythonCall(PythonCall(PythonName(func) []) [PythonName(x)])")
-    assertEquals(shape(statement("matrix[i, j]")), "PythonSubscript(PythonName(matrix) [PythonName(i) PythonName(j)])")
-    assertEquals(shape(statement("turtle.forward(100)")),
+    assertEquals(SyntaxShape.of(statement("func()(x)")), "PythonCall(PythonCall(PythonName(func) []) [PythonName(x)])")
+    assertEquals(SyntaxShape.of(statement("matrix[i, j]")), "PythonSubscript(PythonName(matrix) [PythonName(i) PythonName(j)])")
+    assertEquals(SyntaxShape.of(statement("turtle.forward(100)")),
       "PythonCall(PythonAttribute(PythonName(turtle) forward) [PythonLiteral(Integer 100)])")
-    assertEquals(shape(statement("print(1, file=sys.stderr)")),
+    assertEquals(SyntaxShape.of(statement("print(1, file=sys.stderr)")),
       "PythonCall(PythonName(print) [PythonLiteral(Integer 1) PythonKeywordArgument(file PythonAttribute(PythonName(sys) stderr))])")
   }
 
   test("parentheses are read as written, for the Normalized patterns to report those left out; a comma makes a tuple") {
-    assertEquals(shape(statement("(f(1))")), "PythonParenthesized(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]))")
+    assertEquals(SyntaxShape.of(statement("(f(1))")), "PythonParenthesized(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]))")
     for source <- Seq("(f(1),)", "(f(1), g(2))", "((f(1)), g(2),)") do assert(statement(source).isInstanceOf[PythonTuple[?]], clue = source)
-    assertEquals(shape(statement("(f(1)+g(2))*3")),
+    assertEquals(SyntaxShape.of(statement("(f(1)+g(2))*3")),
       "PythonBinary(PythonParenthesized(PythonBinary(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]) Plus PythonCall(PythonName(g) [PythonLiteral(Integer 2)]))) " +
         "Times PythonLiteral(Integer 3))")
   }
 
   test("operators are enumerations; chained comparisons keep their chain") {
-    assertEquals(shape(statement("not a or -b ** 2")),
+    assertEquals(SyntaxShape.of(statement("not a or -b ** 2")),
       "PythonBinary(PythonUnary(Not PythonName(a)) Or PythonUnary(Negate PythonBinary(PythonName(b) Power PythonLiteral(Integer 2))))")
-    assertEquals(shape(statement("a < b <= c")), "PythonComparison(PythonName(a) [(Less PythonName(b)) (LessEqual PythonName(c))])")
-    assertEquals(shape(statement("x is not None")), "PythonBinary(PythonName(x) IsNot PythonLiteral(NoneValue None))")
-    assertEquals(shape(statement("x not in xs")), "PythonBinary(PythonName(x) NotIn PythonName(xs))")
-    assertEquals(shape(statement("a // b % c @ d")),
+    assertEquals(SyntaxShape.of(statement("a < b <= c")), "PythonComparison(PythonName(a) [(Less PythonName(b)) (LessEqual PythonName(c))])")
+    assertEquals(SyntaxShape.of(statement("x is not None")), "PythonBinary(PythonName(x) IsNot PythonLiteral(NoneValue None))")
+    assertEquals(SyntaxShape.of(statement("x not in xs")), "PythonBinary(PythonName(x) NotIn PythonName(xs))")
+    assertEquals(SyntaxShape.of(statement("a // b % c @ d")),
       "PythonBinary(PythonBinary(PythonBinary(PythonName(a) FloorDivide PythonName(b)) Remainder PythonName(c)) MatrixTimes PythonName(d))")
   }
 
   test("assignments: targets, type hints, declarations and augmented operators") {
-    assertEquals(shape(statement("total += 1")), "PythonAugmentedAssignment(PythonName(total) Plus PythonLiteral(Integer 1))")
-    assertEquals(shape(statement("bucket.count //= 2")),
+    assertEquals(SyntaxShape.of(statement("total += 1")), "PythonAugmentedAssignment(PythonName(total) Plus PythonLiteral(Integer 1))")
+    assertEquals(SyntaxShape.of(statement("bucket.count //= 2")),
       "PythonAugmentedAssignment(PythonAttribute(PythonName(bucket) count) FloorDivide PythonLiteral(Integer 2))")
-    assertEquals(shape(statement("x: float")), "PythonAssignment(PythonName(x) Some(Float) None)")
-    assertEquals(shape(statement("size: int|None = 3")), "PythonAssignment(PythonName(size) Some(Union(Integer NoneType)) Some(PythonLiteral(Integer 3)))")
-    assertEquals(shape(statement("self.items[0] = v")),
+    assertEquals(SyntaxShape.of(statement("x: float")), "PythonAssignment(PythonName(x) Some(Float) None)")
+    assertEquals(SyntaxShape.of(statement("size: int|None = 3")), "PythonAssignment(PythonName(size) Some(Union(Integer NoneType)) Some(PythonLiteral(Integer 3)))")
+    assertEquals(SyntaxShape.of(statement("self.items[0] = v")),
       "PythonAssignment(PythonSubscript(PythonAttribute(PythonName(self) items) [PythonLiteral(Integer 0)]) None Some(PythonName(v)))")
     assertEquals(statement("count: ClassVar[list[str]] = []").asInstanceOf[PythonAssignment[?]].typeHint.map(_.spelling), Some("ClassVar[list[str]]"))
     assertEquals(statement("ages: dict[str, int] = {}").asInstanceOf[PythonAssignment[?]].typeHint.map(_.spelling), Some("dict[str, int]"))
@@ -124,9 +115,9 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals(function.name, "draw")
     assertEquals(function.parameters.map(_.name), Vector("length", "count", "enabled", "size"))
     assertEquals(function.parameters.map(_.typeHint.map(_.spelling)), Vector(Some("float"), None, Some("bool"), Some("int")))
-    assertEquals(function.parameters.flatMap(_.default).map(shape), Vector("PythonLiteral(Boolean True)", "PythonLiteral(Integer 3)"))
+    assertEquals(function.parameters.flatMap(_.default).map(SyntaxShape.of), Vector("PythonLiteral(Boolean True)", "PythonLiteral(Integer 3)"))
     assertEquals(function.returnType, Some(PythonTypeHint.Builtin.NoneType))
-    assertEquals(shape(function.body.statements), "[PythonReturn(None)]")
+    assertEquals(SyntaxShape.of(function.body.statements), "[PythonReturn(None)]")
     assertEquals(statement("def main() -> None:\n    pass").asInstanceOf[PythonFunctionDef[?]].parameters, Vector.empty)
     val source = "class Box:\n    @staticmethod\n    def unit():\n        return 1\n"
     val method = statement(source).asInstanceOf[PythonClassDef[?]].members.head.asInstanceOf[PythonFunctionDef[?]]
@@ -136,21 +127,21 @@ class PythonGrammarSpec extends FunSuite {
 
   test("control structures: elif, loops with break and continue, try") {
     val code = "while running:\n    continue\n    break\n"
-    assertEquals(shape(statement(code)), "PythonWhile(PythonName(running) PythonBlock([PythonContinue() PythonBreak()]) None)")
+    assertEquals(SyntaxShape.of(statement(code)), "PythonWhile(PythonName(running) PythonBlock([PythonContinue() PythonBreak()]) None)")
     assertEquals(statements(code + "after = 1\n").map(_.getClass.getSimpleName), Vector("PythonWhile", "PythonAssignment"))
     val decision = statement("if a:\n    x()\nelif b:\n    y()\nelse:\n    z()\n").asInstanceOf[PythonIf[?]]
     val Some(PythonBlock(_, Vector(nested: PythonIf[?]))) = decision.elseBlock: @unchecked
-    assertEquals(shape(nested.condition), "PythonName(b)")
+    assertEquals(SyntaxShape.of(nested.condition), "PythonName(b)")
     assert(nested.elseBlock.nonEmpty)
-    assertEquals(shape(statement("for i in range(3): forward(i)")),
+    assertEquals(SyntaxShape.of(statement("for i in range(3): forward(i)")),
       "PythonFor(PythonName(i) PythonCall(PythonName(range) [PythonLiteral(Integer 3)]) " +
         "PythonBlock([PythonExpressionStatement(PythonCall(PythonName(forward) [PythonName(i)]))]) None false)")
     val attempt = statement("try:\n    go()\nexcept ValueError as error:\n    pass\nfinally:\n    stop()\n").asInstanceOf[PythonTry[?]]
-    assertEquals(attempt.handlers.map(handler => (handler.exception.map(shape), handler.name)), Vector((Some("PythonName(ValueError)"), Some("error"))))
+    assertEquals(attempt.handlers.map(handler => (handler.exception.map(SyntaxShape.of), handler.name)), Vector((Some("PythonName(ValueError)"), Some("error"))))
     assert(attempt.finallyBlock.nonEmpty)
-    assertEquals(shape(statement("global count, size")), "PythonGlobal([count size])")
-    assertEquals(shape(statement("import math")), "PythonImport(math None [])")
-    assertEquals(shape(statement("from typing import Any, ClassVar")), "PythonImportFrom(typing [Any ClassVar] false 0 [])")
+    assertEquals(SyntaxShape.of(statement("global count, size")), "PythonGlobal([count size])")
+    assertEquals(SyntaxShape.of(statement("import math")), "PythonImport(math None [])")
+    assertEquals(SyntaxShape.of(statement("from typing import Any, ClassVar")), "PythonImportFrom(typing [Any ClassVar] false 0 [])")
   }
 
   test("any text is read: unreadable lines stay in the tree with their positions, valid Python as its own nodes") {

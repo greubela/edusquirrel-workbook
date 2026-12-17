@@ -14,7 +14,7 @@ import scala.collection.mutable.ListBuffer
 import scala.concurrent.Future
 import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
-class WorkerExecutionTest extends FunSuite {
+class WorkerExecutionSpec extends FunSuite {
   private val logger = Logger.withNameAndPrefixes(Some("worker-test"), PrintToStdLogger.printWarnAndError)
 
   private class Fake extends WebWorkerExecutionClient.Transport {

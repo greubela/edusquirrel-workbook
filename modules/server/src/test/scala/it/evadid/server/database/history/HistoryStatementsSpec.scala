@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.server.database.JdbcFakes.{Row, Rows, fake}
 import it.evadid.sql.BackendDatabase
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
@@ -24,9 +25,8 @@ import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
-import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.nio.charset.StandardCharsets.UTF_8
-import java.sql.{Connection, PreparedStatement, ResultSet}
+import java.sql.{Connection, PreparedStatement}
 import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.util.Using
@@ -83,58 +83,31 @@ class HistoryStatementsSpec extends FunSuite {
   /** One statement as executed with its bound values, or a transaction step (`COMMIT`, `ROLLBACK`). */
   private final case class Sent(sql: String, values: Seq[Any] = Nil)
 
-  private type Row = Seq[(String, Any)]
-
   /** A connection answering each query with `rows(sql, values)` and recording what it is sent. */
   private final class Scripted(rows: PartialFunction[(String, Seq[Any]), Seq[Row]]) {
     val sent: State[Vector[Sent]] = State(Vector.empty)
     private val autoCommit = State(true)
-
-    private def jdbc[A](api: Class[A])(call: (String, Array[Object]) => Object): A =
-      Proxy.newProxyInstance(api.getClassLoader, Array(api), new InvocationHandler {
-        override def invoke(proxy: Object, method: Method, args: Array[Object]): Object =
-          if method.getName == "toString" then s"scripted ${api.getSimpleName}" else call(method.getName, Option(args).getOrElse(Array.empty))
-      }).asInstanceOf[A]
-
-    private def resultSet(rows: Seq[Row]): ResultSet = {
-      val index = State(-1)
-
-      def column(args: Array[Object]): Any = args(0) match {
-        case name: String => rows(index.now()).find(_._1 == name).getOrElse(throw AssertionError(s"No column $name"))._2
-        case position: Integer => rows(index.now())(position - 1)._2
-      }
-
-      jdbc(classOf[ResultSet]) { (name, args) =>
-        name match {
-          case "next" => Boolean.box(index.update(_ + 1).now() < rows.size)
-          case "getString" => column(args).toString
-          case "getLong" => Long.box(column(args).asInstanceOf[Long])
-          case "close" => null
-          case other => throw AssertionError(other)
-        }
-      }
-    }
 
     private def statement(sql: String): PreparedStatement = {
       val bound = State(Map.empty[Int, Any])
 
       def execution: Sent = Sent(sql, bound.now().toSeq.sortBy(_._1).map(_._2))
 
-      jdbc(classOf[PreparedStatement]) { (name, args) =>
+      fake(classOf[PreparedStatement]) { (name, args) =>
         name match {
           case "setString" | "setLong" => bound.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1))); null
           case "executeUpdate" => sent.update(_ :+ execution); Int.box(1)
           case "executeQuery" =>
             val query = execution
             sent.update(_ :+ query)
-            resultSet(rows.applyOrElse((query.sql, query.values), _ => Nil))
+            Rows(rows.applyOrElse((query.sql, query.values), _ => Nil)).resultSet
           case "close" => null
           case other => throw AssertionError(other)
         }
       }
     }
 
-    val connection: Connection = jdbc(classOf[Connection]) { (name, args) =>
+    val connection: Connection = fake(classOf[Connection]) { (name, args) =>
       name match {
         case "prepareStatement" => statement(args(0).asInstanceOf[String])
         case "getAutoCommit" => Boolean.box(autoCommit.now())
