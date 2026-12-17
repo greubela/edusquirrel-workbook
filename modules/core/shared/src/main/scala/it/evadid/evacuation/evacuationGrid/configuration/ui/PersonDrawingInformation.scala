@@ -1,0 +1,5 @@
+package it.evadid.evacuation.evacuationGrid.configuration.ui
+
+import it.evadid.core.datastructures.matrix.Direction
+
+case class PersonDrawingInformation(directionToMove: Direction, doesMoveInCurrentStep: Boolean, toMoveInStep: Boolean)

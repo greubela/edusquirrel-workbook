@@ -41,7 +41,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
-import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationGraphInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
 import it.evadid.workbook.elements.structure.ExerciseGroup
@@ -102,7 +102,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       Sha256Interaction("sha256", content("hash/sha256"), FindSha256Prefix(2), Sha256Answer("286")),
       EvacuationSimulationInteraction("evacuation-simulation"),
       EvacuationConstructFloorInteraction("evacuation"),
-      EvacuationGraphInteraction("evacuation-graph"),
+      EvacuationFlowInteraction("evacuation-flow"),
       UnicodeComparisonInteraction("unicode", content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction("chain", content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),

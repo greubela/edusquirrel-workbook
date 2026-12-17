@@ -6,15 +6,15 @@ import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
-import it.evadid.evacuation.eva2.control.floorMaps.ControllableCanvasFloorMap
-import it.evadid.evacuation.eva2.control.traits.TileMapController
-import it.evadid.evacuation.eva2.model.EvaFloorMap
+import it.evadid.evacuation.evacuationGrid.control.floorMaps.ControllableCanvasFloorMap
+import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
+import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.evacuation.html.elements.ImageDrawer
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global
 
-/** EVA2's main area: its canvas floor map draws `floor` with `overlays`; recreated when the floor's dimension changes. */
+/** evacuationGrid's main area: its canvas floor map draws `floor` with `overlays`; recreated when the floor's dimension changes. */
 object EvaFloorCanvas {
 
   /** Every frame the floor can show, so that the first complete redraw follows their loading. */

@@ -22,7 +22,7 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     ("design" -> (() => CreateTestWorkbook()))
   private val placeholders = List("Cannot render Element", "cannot yet render")
 
-  // jsdom has no 2D canvas; previews that draw (EVA1's graph) get a context whose settings keep their values and whose
+  // jsdom has no 2D canvas; previews that draw (evacuationFlow's graph) get a context whose settings keep their values and whose
   // methods draw nothing.
   private val canvasPrototype = EditorDomSuite.window.HTMLCanvasElement.prototype
   private val savedGetContext = js.Object.getOwnPropertyDescriptor(canvasPrototype.asInstanceOf[js.Object], "getContext")
