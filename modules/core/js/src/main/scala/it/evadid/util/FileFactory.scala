@@ -18,7 +18,6 @@ object FileFactory {
 
     def loadData(): Future[LoadedFile] = {
       downloader.fetch(this)
-      //HomepageFileStore.fetchUrl(url.href).map(data => LoadedFile(this, data))(using ExecutionContext.global)
     }
 
     override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo): Option[FileDescription] = if (!isDirectory) None else {

@@ -66,8 +66,6 @@ object EmbroideryPreviewTargets {
     d.result
   }
 
-  val shapeNames: Set[String] = Set("square", "two_squares", "four_squares", "five_triangles",
-    "pinwheel", "squarewheel", "blocky_eight", "repeat_large", "houses_larger", "circles_larger")
 
   def shape(name: String): TurtleGraphic = draw { d =>
     name match {

@@ -73,8 +73,5 @@ object ReorderInteractionState {
     ReorderInteractionState[String](lines, currentOrder, correctOrder, codelineType)
   }
 
-  def forIds(ids: Seq[LanguageMapContentId], currentOrder: Seq[Int], correctOrder: Seq[Int]): ReorderInteractionState[LanguageMapContentId] = {
-    ReorderInteractionState[LanguageMapContentId](ids, currentOrder, correctOrder, ReorderType.LANGUAGE_MAP_IDS)
-  }
 
 }
