@@ -4,26 +4,12 @@ import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import scala.collection.mutable
 import scala.scalajs.js
 
-private[evadid] final class CodeMirrorDiagnostics {
+private[evadid] final class CodeMirrorDiagnostics extends CodeMirrorEffectDecorations[js.Array[js.Object]](movesWithText = true) {
 
   import CodeMirrorApi.*
   import CodeMirrorDiagnostics.*
 
-  val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
-
-  val field: Field[DecorationSet] = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
-    create = ((_: State) => Libraries.Decoration.none): js.Function1[State, DecorationSet],
-    update = ((decorations: DecorationSet, transaction: Transaction) => {
-      var next = decorations.map(transaction.changes)
-      transaction.effects.foreach { current =>
-        if current.is(effect) then next = build(transaction.state, current.value.asInstanceOf[js.Array[js.Object]])
-      }
-      next
-    }): js.Function2[DecorationSet, Transaction, DecorationSet],
-    provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
-  ))
-
-  def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
+  protected def build(state: State, raw: js.Array[js.Object]): DecorationSet = {
     val byLine = mutable.LinkedHashMap.empty[Int, Vector[Normalized]]
     normalize(raw, state.doc.lines).foreach { diagnostic =>
       (diagnostic.line to diagnostic.endLine).foreach { line =>

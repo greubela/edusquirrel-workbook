@@ -41,7 +41,8 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   private val focus: Signal[BeFocus] = program.signal.combineWith(chosen.signal)
     .map((current, at) => if BeProgramStructure.exists(current, at) then at else BeFocus.Main).distinct
 
-  private val rendering = language.distinct.combineWith(look.signal).map((human, shown) => BlockRenderingConfig(language = human, look = shown))
+  private val rendering = language.distinct.combineWith(labels.keywords.distinct, look.signal)
+    .map((human, keywords, shown) => BlockRenderingConfig(language = human, keywords = keywords, look = shown))
   private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering, focus)
     .map((current, display, config, at) => BlockDrawing.program(current, display, config, focus = at))
   private val roles = layout.map(BlockElements.roles)
