@@ -7,7 +7,7 @@ import munit.FunSuite
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
-class ExecutionClientPoolTest extends FunSuite {
+class ExecutionClientPoolSpec extends FunSuite {
   private type Result = Map[String, String]
 
   /** A client for the commands `accepts` admits whose execution is `run`. */

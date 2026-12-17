@@ -2,7 +2,7 @@ package it.evadid.core.util
 
 import munit.FunSuite
 
-class MarkdownCoverageSpec extends FunSuite {
+class MarkdownToHtmlSpec extends FunSuite {
   private def html(input: String) = MarkdownToHtml.transform(input)
 
   test("normalizes line endings and distinguishes soft and explicit line breaks") {

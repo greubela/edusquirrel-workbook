@@ -14,7 +14,7 @@ import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
 import java.time.Instant
 
-class ServerExecutionTest extends FunSuite {
+class ServerExecutionSpec extends FunSuite {
 
   private def withServer(handler: HttpExchange => Unit)(run: Int => Unit): Unit = {
     val server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0)

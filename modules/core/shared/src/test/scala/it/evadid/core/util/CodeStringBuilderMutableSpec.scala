@@ -2,7 +2,6 @@ package it.evadid.core.util
 
 import munit.FunSuite
 
-/** Indenting code must not change multi-line string literals. */
 class CodeStringBuilderMutableSpec extends FunSuite {
   private val q = "\"\"\""
 
@@ -35,5 +34,15 @@ class CodeStringBuilderMutableSpec extends FunSuite {
   test("only code lines are indented") {
     assertEquals(indented(s"x = ${q}a\n\n  b$q\ny = 1"), s"def f():\n    x = ${q}a\n\n  b$q\n    y = 1")
     assertEquals(indented("if x:\n    y = 1"), "def f():\n    if x:\n        y = 1")
+  }
+
+  test("code builder supports inline parameters, multiline input and indentation changes") {
+    val builder = CodeStringBuilderMutable("f").appendParameters(List("a", "b")).appendInLine(":")
+      .setIntLevel(1).appendAllAsLines(List("first\nsecond", "third"))
+      .changeIntLevel(-1).appendNextLine("end")
+    assertEquals(builder.toString, "f(a,b):\n    first\n    second\n    third\nend")
+    assert(builder.appendAllAsLines(Nil) eq builder)
+    assertEquals(CodeStringBuilderMutable().appendParameters(Nil).toString, "()")
+    assertEquals(CodeStringBuilderMutable().changeForEach(List(1, 2), (b, n: Int) => b.appendInLine(n.toString)).toString, "12")
   }
 }
