@@ -65,7 +65,9 @@ class MailboxEditorControllerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private def after(millis: Int): Future[Unit] = {
-    val done = Promise[Unit](); setTimeout(millis)(done.success(())); done.future
+    val done = Promise[Unit]();
+    setTimeout(millis)(done.success(()));
+    done.future
   }
 
   private def hovers(c: MailboxEditorController) = c.state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => h }
@@ -85,7 +87,9 @@ class MailboxEditorControllerSpec extends FunSuite {
       _ <- after(80)
       _ = assertEquals(hovers(c), Nil, "a short hover and pointing on the way to a click are no check")
       _ = {
-        c.pointAtLink(mail, other); clock.set(at.plusSeconds(1)); c.pointAtLink(mail, other)
+        c.pointAtLink(mail, other);
+        clock.set(at.plusSeconds(1));
+        c.pointAtLink(mail, other)
       }
       _ <- after(80)
     } yield {

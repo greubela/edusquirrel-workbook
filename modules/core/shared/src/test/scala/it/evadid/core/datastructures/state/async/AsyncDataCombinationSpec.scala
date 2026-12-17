@@ -41,7 +41,8 @@ class AsyncDataCombinationSpec extends FunSuite {
     for {
       error <- failed.futureFirstValue.failed
       mapped <- failed.mapAsync(value => {
-        calls.update(_ + 1); Future.successful(value + 1)
+        calls.update(_ + 1);
+        Future.successful(value + 1)
       }).futureFirstState
       renamed = failed.mapIfError(_ => "renamed").stateNow()
     } yield {

@@ -84,7 +84,8 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     val requested = Var(Vector.empty[String])
     val blockedState = Var[Availability](Availability.Pending("Checking"))
     val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => {
-      requested.update(_ :+ tab.tabKey); chosen.set(Some(tab))
+      requested.update(_ :+ tab.tabKey);
+      chosen.set(Some(tab))
     },
       Val("Owned"), availability = tab => tab.tabKey match {
         case "warned" => Val(Availability.Warned("Changes:\n• a loop"))

@@ -29,7 +29,8 @@ class StateObservableValueJvmAsyncTest extends FunSuite {
 
       val left = State(1).observable.deriveValue(
         withFunc = value => {
-          trackParallelism(); value + 1
+          trackParallelism();
+          value + 1
         },
         executeFunctionWith = exec,
         deriveLogic = ObserverDerivationLogic.DeriveOnlyLastValues
@@ -37,7 +38,8 @@ class StateObservableValueJvmAsyncTest extends FunSuite {
 
       val right = State(10).observable.deriveValue(
         withFunc = value => {
-          trackParallelism(); value + 1
+          trackParallelism();
+          value + 1
         },
         executeFunctionWith = exec,
         deriveLogic = ObserverDerivationLogic.DeriveOnlyLastValues

@@ -150,7 +150,8 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
             p("beweise.zip · ", span(text <-- localized(fullInfo, if state.step >= 20 then "transferDone" else if state.step == 0 then "transferReady" else List("transferAllocate", "transferOpen", "transferCopy", "transferClose")(math.min(3, state.step / 5))))))
         },
         action("widget.zipArchive.simulateButton") {
-          answer.update(a => a.asInstanceOf[TransferSimulation].copy(step = 0)); running.set(true)
+          answer.update(a => a.asInstanceOf[TransferSimulation].copy(step = 0));
+          running.set(true)
         },
         button(typ := "button", disabled <-- locked, text <-- localized(fullInfo, "nextStep"), onClick --> (_ => transferStep())),
         onMountCallback(ctx => EventStream.periodic(250).foreach(_ => if running.now() && !lockedValue.now() then transferStep())(using ctx.owner)),
@@ -185,7 +186,8 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           v.scenarios.zipWithIndex.map((s, i) => option(value := i.toString, text <-- src(s"widget.filesystemSimulator.scenarios.${s.scenario}"))),
           onChange.mapToValue --> (value => answer.update(a => a.asInstanceOf[FileOverview].copy(selected = value.toInt))))),
         child <-- answer.signal.map(a => {
-          val v = a.asInstanceOf[FileOverview]; fileView(v.scenarios(v.selected), false)
+          val v = a.asInstanceOf[FileOverview];
+          fileView(v.scenarios(v.selected), false)
         }),
         (0 until 8).map(i => detailsTag(summaryTag(text <-- src(s"widget.filesystem.fileTypesOverview.items.$i.label")),
           p(text <-- src(s"widget.filesystem.fileTypesOverview.items.$i.text")))))
@@ -194,7 +196,8 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           case Some(e) =>
             val state = fullInfo.interactions.boundVar(e, MAJOR)
             blockQuote(text <-- localized(fullInfo, "comparisonEmpty").combineWith(state.signal).map((empty, a) => {
-              val text = a.asInstanceOf[WrittenAnswer].text; if text.isEmpty then empty else text
+              val text = a.asInstanceOf[WrittenAnswer].text;
+              if text.isEmpty then empty else text
             }))
           case None => p(text <-- localized(fullInfo, "comparisonEmpty"))
         }

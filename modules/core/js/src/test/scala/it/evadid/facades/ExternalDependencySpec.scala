@@ -16,7 +16,8 @@ class ExternalDependencySpec extends JsDomSuite {
       loaded.set(true)
     }, () => loaded.now(),
       () => {
-        created.update(_ + 1); created.now()
+        created.update(_ + 1);
+        created.now()
       })
     assert(intercept[IllegalArgumentException](dependency.createLoadedInstance()).getMessage.contains("has not been preloaded"))
     dependency.createInstance().map { instance =>

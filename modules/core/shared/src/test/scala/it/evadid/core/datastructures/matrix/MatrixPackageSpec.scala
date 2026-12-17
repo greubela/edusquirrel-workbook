@@ -105,7 +105,8 @@ class MatrixPackageSpec extends FunSuite {
   test("Matrix resizing preserves overlap and calls the factory only for new positions") {
     var generated = Set.empty[MatrixPosition]
     val bigger = matrix.setToDimension(MatrixDimension(4, 3), p => {
-      generated += p; 9
+      generated += p;
+      9
     })
     assertEquals(bigger.elements, List(0, 1, 2, 9, 3, 4, 5, 9, 9, 9, 9, 9))
     assertEquals(generated.size, 6)

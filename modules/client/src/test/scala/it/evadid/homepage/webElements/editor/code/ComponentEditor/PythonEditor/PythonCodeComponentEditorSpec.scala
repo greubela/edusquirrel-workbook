@@ -38,7 +38,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
   /** The diagram's boxes, in UML Mode. */
   private def classes(root: Element) = {
-    diagram(root); all(root, ".uml-class")
+    diagram(root);
+    all(root, ".uml-class")
   }
 
   private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
@@ -62,7 +63,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state: Var[ProgrammingStateTextBased] = Var(ProgrammingStateTextBased.fromRaw(text, Python))
     val written: Var[Vector[String]] = Var(Vector.empty)
     private val temporary = state.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => {
-      written.update(_ :+ next.moduleTexts.head); next
+      written.update(_ :+ next.moduleTexts.head);
+      next
     })
     val component: CodeComponentEditor = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
@@ -164,7 +166,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(editor(state, config))) { root =>
       def entries = {
-        diagram(root); all(root, ".uml-entry").map(_.textContent)
+        diagram(root);
+        all(root, ".uml-entry").map(_.textContent)
       }
 
       assert(!entries.exists(_.contains("__secret")), entries)
@@ -244,7 +247,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         clickRunFlag(editor, 2)
         assertEquals(runs.now(), Vector.empty, "the function's second line has no flag")
         eventually({
-          clickRunFlag(editor, 1); runs.now().nonEmpty
+          clickRunFlag(editor, 1);
+          runs.now().nonEmpty
         }, "main's editor flags its first line")
       }.map(_ => assertEquals(runs.now(), Vector(main)))
     }.andThen { case _ => owner.killSubscriptions() }

@@ -73,7 +73,8 @@ class HomepageStateSpec extends EditorDomSuite {
     }
 
     def release(): Unit = {
-      released.trySuccess(()); ()
+      released.trySuccess(());
+      ()
     }
   }
 

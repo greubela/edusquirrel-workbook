@@ -195,7 +195,8 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     val sent = js.Array[String]()
     withCompressionStream(js.constructorOf[RejectingCompressionStream]) {
       withFetch((url: String, _: dom.RequestInit) => {
-        sent.push(url); js.Promise.resolve[dom.Response](new dom.Response("{}"))
+        sent.push(url);
+        js.Promise.resolve[dom.Response](new dom.Response("{}"))
       }) {
         send("save-history", "x" * 4096)
       }.failed.map { error =>

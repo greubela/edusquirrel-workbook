@@ -50,7 +50,8 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         assert(!details.hasAttribute("open"))
         assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 0)
       } finally {
-        close(); fullInfo.displayControl.changeHumanLanguage(previous)
+        close();
+        fullInfo.displayControl.changeHumanLanguage(previous)
       }
     }
   }

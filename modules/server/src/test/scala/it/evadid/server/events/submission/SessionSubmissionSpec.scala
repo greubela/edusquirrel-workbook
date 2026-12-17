@@ -54,7 +54,8 @@ class SessionSubmissionSpec extends FunSuite {
     val sent = Seq.newBuilder[SendMailRequest]
     val response = submission.submit(SubmitSessionEvent(session), address, receivedAt, logger,
       request => {
-        sent += request; deliver(request)
+        sent += request;
+        deliver(request)
       })
     (response, sent.result(), logger)
   }

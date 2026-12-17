@@ -43,7 +43,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
     private def written(importance: UpdateImportance): Var[ProgrammingStateTextBased] =
       value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => {
-        writes.update(_ :+ importance); next
+        writes.update(_ :+ importance);
+        next
       })
 
     val editor: CodeComponentEditor = CodeComponentEditor(JavaComponentLanguage(labels), logger, written(UpdateImportance.MAJOR),
@@ -74,7 +75,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
   /** The names of the diagram's boxes, in UML Mode, without the library's. */
   private def boxes(root: dom.Element) = {
-    diagram(root); all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle")
+    diagram(root);
+    all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle")
   }
 
   private def save(root: dom.Element): Unit = field(root).dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
@@ -113,7 +115,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
 
     def member(root: dom.Element, name: String) = {
-      diagram(root); all(root, ".uml-entry")
+      diagram(root);
+      all(root, ".uml-entry")
     }.find(found => found.textContent.contains(name) &&
       Option(found.closest(".uml-class")).exists(_.getAttribute("data-uml-class") == "Tool")).getOrElse(fail(s"No member $name of Tool"))
 
@@ -224,7 +227,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
       TextBasedProgramModule(ModuleIdPathBased("draw.jsh"), ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), script))
 
     def ofMain(label: String) = {
-      diagram(root = dom.document.body); all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry")
+      diagram(root = dom.document.body);
+      all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry")
     }
       .find(_.textContent.contains(label)).getOrElse(fail(s"No entry $label of Main"))
 

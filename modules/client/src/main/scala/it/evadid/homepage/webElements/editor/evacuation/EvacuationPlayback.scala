@@ -31,7 +31,12 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
   }
 
   def clear(): Unit = {
-    pause(); player.set(None); ready.set(false); atEnd.set(false); result.set(None); step.set(0)
+    pause();
+    player.set(None);
+    ready.set(false);
+    atEnd.set(false);
+    result.set(None);
+    step.set(0)
   }
 
   def prepare(value: EvacuationExperiment): Unit = {
@@ -60,17 +65,20 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
   }
 
   def next(): Unit = {
-    pause(); advance()
+    pause();
+    advance()
   }
 
   private def advance(): Unit = player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.nextStep))
 
   def previous(): Unit = {
-    pause(); player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.previousStep))
+    pause();
+    player.now().foreach(mode => mode.changeStatus(mode.evacuationSimulation.previousStep))
   }
 
   def reset(): Unit = {
-    pause(); player.now().foreach(_.changeStatus(_ => 0))
+    pause();
+    player.now().foreach(_.changeStatus(_ => 0))
   }
 
   def play(): Unit = if (ready.now() && !atEnd.now() && !running.now()) {

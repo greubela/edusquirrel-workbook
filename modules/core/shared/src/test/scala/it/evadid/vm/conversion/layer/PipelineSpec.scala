@@ -45,7 +45,8 @@ class PipelineSpec extends FunSuite {
   test("a cached step computes each key once, also for its asynchronous form") {
     val calls = AtomicInteger()
     val counted = Pipeline.syncFromFunction(info("counted"))((text: String) => {
-        calls.incrementAndGet(); StepResult.Succeeded(text.length)
+        calls.incrementAndGet();
+        StepResult.Succeeded(text.length)
       })
       .cachedBy(_.trim, Some(8))
     assertEquals(counted(" ab ").toOption, Some(4))
@@ -72,7 +73,8 @@ class PipelineSpec extends FunSuite {
   test("a cached asynchronous step shares running loads") {
     val calls = AtomicInteger()
     val slow = Pipeline.asyncFromFunction(info("slow"))((value: Int) => Future {
-        calls.incrementAndGet(); StepResult.Succeeded(value + 1)
+        calls.incrementAndGet();
+        StepResult.Succeeded(value + 1)
       })
       .cached(Some(4))
     slow(1).zip(slow(1)).map { (first, second) =>

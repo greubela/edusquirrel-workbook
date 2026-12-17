@@ -48,7 +48,8 @@ final class CodeComponentDiagram(
   /** The structure buttons of `umlClass`, acting on its module (its drafts committed first). */
   private def acting(umlClass: UmlClass, actions: Seq[CodeComponentLanguage.Action]): Seq[CodeComponentLanguage.Action] =
     actions.map(action => action.copy(run = () => {
-      focusOn(umlClass); action.run()
+      focusOn(umlClass);
+      action.run()
     }))
 
   /** A class diagram button changing the structure, which waits while the source has unfinished brackets or comments. */

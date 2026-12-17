@@ -140,7 +140,8 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   test("any code typed around a Java method widens the draft to its class; code outside a class to the whole program") {
     import FragmentCodeEditor.Scope
     def widened(draft: String => String) = {
-      val answer = state(); widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft)
+      val answer = state();
+      widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft)
     }
 
     val methods = state()

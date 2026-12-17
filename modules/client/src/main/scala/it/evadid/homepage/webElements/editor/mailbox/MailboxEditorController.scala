@@ -47,11 +47,14 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
   private def record(event: Instant => MailboxEvent): Unit = state.update(_.withEvent(event(now())))
 
   private def clearHover(): Unit = {
-    hoverUrl.set(""); pendingHover.set(None)
+    hoverUrl.set("");
+    pendingHover.set(None)
   }
 
   def selectFolder(value: MailFolder): Unit = {
-    folder.set(value); selection.set(None); clearHover()
+    folder.set(value);
+    selection.set(None);
+    clearHover()
   }
 
   /** Opening a message of the current folder records it as opened, unless it is already open and read. */
@@ -92,11 +95,13 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
   }
 
   def beginDraft(value: MailDraft): Unit = if (allowCompose) {
-    draft.set(Some(value)); notice.set(MailNotice.Simulation)
+    draft.set(Some(value));
+    notice.set(MailNotice.Simulation)
   }
 
   def cancelDraft(): Unit = {
-    draft.set(None); notice.set(MailNotice.Simulation)
+    draft.set(None);
+    notice.set(MailNotice.Simulation)
   }
 
   def send(id: String, account: String): Boolean =

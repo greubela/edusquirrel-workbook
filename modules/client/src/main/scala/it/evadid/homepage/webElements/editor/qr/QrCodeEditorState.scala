@@ -19,18 +19,22 @@ final class QrCodeEditorState(val saved: Var[QrCode]) {
   }
 
   def setText(text: String): Unit = {
-    draft.set(text); updateCode()
+    draft.set(text);
+    updateCode()
   }
 
   def setVersion(version: Option[Int]): Unit = {
-    versionChoice.set(version); updateCode()
+    versionChoice.set(version);
+    updateCode()
   }
 
   def setMask(mask: Option[Int]): Unit = {
-    maskChoice.set(mask); updateCode()
+    maskChoice.set(mask);
+    updateCode()
   }
 
   def setCorrection(level: QrErrorCorrection): Unit = {
-    errorCorrection.set(level); updateCode()
+    errorCorrection.set(level);
+    updateCode()
   }
 }

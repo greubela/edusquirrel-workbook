@@ -9,7 +9,8 @@ object Snapshots {
   /** Whether the file `path` holds `written`; rewritten instead when updating. */
   def matches(path: String, written: String): Boolean =
     if update then {
-      TestFiles.write(path, written); true
+      TestFiles.write(path, written);
+      true
     }
     else TestFiles.exists(path) && TestFiles.read(path) == written
 }

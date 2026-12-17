@@ -27,7 +27,8 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
 
   override def getDomElement(): Element = div(cls := "mail-simulator",
     onUnmountCallback(_ => {
-      leaveLink(); cancelDraft()
+      leaveLink();
+      cancelDraft()
     }), completedHovers --> recordHover,
     toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
 

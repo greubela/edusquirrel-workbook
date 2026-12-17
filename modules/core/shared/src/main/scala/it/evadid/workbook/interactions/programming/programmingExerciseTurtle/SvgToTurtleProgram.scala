@@ -153,7 +153,8 @@ object SvgToTurtleProgram {
       // Radii too small to reach the end point are scaled up uniformly.
       val scale = x1 * x1 / (radiusX * radiusX) + y1 * y1 / (radiusY * radiusY)
       val (rx, ry) = if scale > 1 then {
-        val s = math.sqrt(scale); (radiusX * s, radiusY * s)
+        val s = math.sqrt(scale);
+        (radiusX * s, radiusY * s)
       } else (radiusX, radiusY)
       val numerator = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1
       val denominator = rx * rx * y1 * y1 + ry * ry * x1 * x1

@@ -43,13 +43,16 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
             state.set(updated)
             attempts.update(_ + result.attempts)
             if result.found then {
-              running.set(false); message.set("miningFound")
+              running.set(false);
+              message.set("miningFound")
             }
             else if result.nextNonce.isEmpty then {
-              running.set(false); message.set("miningExhausted")
+              running.set(false);
+              message.set("miningExhausted")
             }
             else if attempts.now() >= budget then {
-              running.set(false); message.set("miningBudget")
+              running.set(false);
+              message.set("miningBudget")
             }
             else enqueue(updated, result.nextNonce.get)
           }

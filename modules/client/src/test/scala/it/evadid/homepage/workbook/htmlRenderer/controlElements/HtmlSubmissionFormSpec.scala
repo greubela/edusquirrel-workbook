@@ -34,7 +34,8 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
     val sent: Var[Seq[SubmitSessionEvent]] = Var(Seq.empty)
     val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info),
       currentUser.signal, event => {
-        sent.update(_ :+ event); reply(event)
+        sent.update(_ :+ event);
+        reply(event)
       }, BasicLogger())
   }
 
@@ -122,7 +123,9 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
       val pending = Promise[SubmitSessionResponse]()
       val replies = Var(List(pending.future, Future.successful(SubmitSessionResponse(1, confirmationSent = false))))
       val fixture = Fixture(Some(online), _ => {
-        val next = replies.now().head; replies.update(_.tail); next
+        val next = replies.now().head;
+        replies.update(_.tail);
+        next
       })
       mountedAsync(fixture.form.getDomElement()) { root =>
         click(submitButton(root))

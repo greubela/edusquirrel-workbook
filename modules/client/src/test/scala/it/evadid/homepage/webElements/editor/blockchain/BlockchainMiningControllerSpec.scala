@@ -11,7 +11,8 @@ class BlockchainMiningControllerSpec extends FunSuite {
 
     // Deliberately allow cancelled callbacks to run to verify the generation guard.
     def schedule(callback: () => Unit): () => Unit = {
-      pending.enqueue(callback); () => ()
+      pending.enqueue(callback);
+      () => ()
     }
 
     def tick(): Unit = pending.dequeue()()
@@ -19,7 +20,8 @@ class BlockchainMiningControllerSpec extends FunSuite {
     def drain(): Unit = {
       var ticks = 0
       while pending.nonEmpty && ticks < 100 do {
-        tick(); ticks += 1
+        tick();
+        ticks += 1
       }
       assert(pending.isEmpty, "mining must finish within its attempt budget")
     }

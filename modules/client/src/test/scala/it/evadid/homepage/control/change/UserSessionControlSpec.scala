@@ -39,7 +39,8 @@ class UserSessionControlSpec extends EditorDomSuite {
   private val backend = FakeBackend()
 
   override def beforeEach(context: BeforeEach): Unit = {
-    dom.window.localStorage.clear(); backend.install()
+    dom.window.localStorage.clear();
+    backend.install()
   }
 
   override def afterEach(context: AfterEach): Unit = backend.uninstall()
@@ -441,7 +442,9 @@ class UserSessionControlSpec extends EditorDomSuite {
         // The sign-in reads the answers once; the test waits for that read instead of starting another.
         _ <- eventually(recovered(loggers.sync, "Discarded the unreadable history of auto-id-5_history"), loggers.sync.getOut())
         _ <- {
-          val settled = Promise[Unit](); js.timers.setTimeout(200)(settled.success(())); settled.future
+          val settled = Promise[Unit]();
+          js.timers.setTimeout(200)(settled.success(()));
+          settled.future
         }
       } yield {
         owner.killSubscriptions()

@@ -28,7 +28,8 @@ class TypeConverterSpec extends FunSuite {
       def convertToI(input: Int): String = input.toString
     }
     val error = try {
-      fatal.tryConvertAllToO(List("1")); None
+      fatal.tryConvertAllToO(List("1"));
+      None
     } catch {
       case e: LinkageError => Some(e)
     }
@@ -38,7 +39,8 @@ class TypeConverterSpec extends FunSuite {
     val seen = ListBuffer.empty[String]
     val tracked = new TypeConverter[String, Int] {
       def convertToO(input: String): Int = {
-        seen += input; input.toInt
+        seen += input;
+        input.toInt
       }
 
       def convertToI(output: Int): String = output.toString
@@ -58,7 +60,8 @@ class TypeConverterSpec extends FunSuite {
     }
     val tracked = new TypeConverter[Int, HashValue] {
       def convertToO(input: Int): HashValue = {
-        seen += input; new HashValue(input)
+        seen += input;
+        new HashValue(input)
       }
 
       def convertToI(output: HashValue): Int = output.index

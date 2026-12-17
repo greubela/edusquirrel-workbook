@@ -49,7 +49,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     def roundTrip(): Future[Unit] = {
       val received = State(Vector.empty[I])
       val client = factory.toLocalExecutionClient((input, _) => {
-        received.update(_ :+ input); Future.successful(response)
+        received.update(_ :+ input);
+        Future.successful(response)
       })
       factory.sendCommandTo(client, request).map { reply =>
         assertEquals(received.now(), Vector(request), s"$name: the handler receives the exact request")

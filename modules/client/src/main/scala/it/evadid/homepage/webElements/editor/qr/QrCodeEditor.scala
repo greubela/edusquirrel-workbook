@@ -36,7 +36,8 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
       // Restored/synchronized state also updates an already constructed editor.
       state.signal.changes.foreach { code =>
         if code.text != draft.now() then {
-          draft.set(code.text); error.set(false)
+          draft.set(code.text);
+          error.set(false)
         }
         errorCorrection.set(code.config.errorCorrection)
       }(using ctx.owner)

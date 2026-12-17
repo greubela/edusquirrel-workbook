@@ -62,11 +62,13 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val blob = Promise[js.Dynamic]()
     val name = Promise[String]()
     url.updateDynamic("createObjectURL")(((value: js.Dynamic) => {
-      blob.trySuccess(value); "blob:session"
+      blob.trySuccess(value);
+      "blob:session"
     }): js.Function1[js.Dynamic, String])
     url.updateDynamic("revokeObjectURL")(((_: String) => ()): js.Function1[String, Unit])
     anchor.updateDynamic("click")((((self: js.Dynamic) => {
-      name.trySuccess(self.download.asInstanceOf[String]); ()
+      name.trySuccess(self.download.asInstanceOf[String]);
+      ()
     }): js.ThisFunction0[js.Dynamic, Unit]))
     try download finally {
       url.updateDynamic("createObjectURL")(create)

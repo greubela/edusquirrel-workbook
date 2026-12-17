@@ -36,13 +36,15 @@ class PythonEditorSpec extends EditorDomSuite {
 
     /** What the user types in the native editor. */
     def type_(text: String): Unit = {
-      doc.set(text); config.onDocChange(text)
+      doc.set(text);
+      config.onDocChange(text)
     }
 
     val handle: CodeMirror.CodeMirrorHandle = js.Dynamic.literal(
       getDoc = (() => doc.now()): js.Function0[String],
       setDoc = ((value: String) => {
-        writes.update(_ :+ value); doc.set(value)
+        writes.update(_ :+ value);
+        doc.set(value)
       }): js.Function1[String, Unit],
       setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
       setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
@@ -85,7 +87,9 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   private def pause(millis: Int): Future[Unit] = {
-    val done = Promise[Unit](); setTimeout(millis.toDouble)(done.success(())); done.future
+    val done = Promise[Unit]();
+    setTimeout(millis.toDouble)(done.success(()));
+    done.future
   }
 
   private def until(condition: => Boolean, attempts: Int = 400): Future[Unit] =
@@ -309,7 +313,8 @@ class PythonEditorSpec extends EditorDomSuite {
       flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warning.asInstanceOf[String], flag.disabled.asInstanceOf[Boolean]))
 
     finish(() => {
-      owner.killSubscriptions(); fixture.close()
+      owner.killSubscriptions();
+      fixture.close()
     }) {
       fixture.nativeLoaded().map { _ =>
         val name = s"Run this main method: ${main.label}"

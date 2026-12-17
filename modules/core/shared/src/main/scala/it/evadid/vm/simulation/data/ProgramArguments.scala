@@ -68,7 +68,8 @@ final case class SudokuGrid(cells: Vector[Int], givens: Set[Int]) derives ReadWr
   /** Every row, column and 3×3 block contains each nonzero digit at most once. */
   def isConsistent: Boolean = {
     def unique(indices: Seq[Int]) = {
-      val values = indices.map(cells).filter(_ != 0); values.distinct.size == values.size
+      val values = indices.map(cells).filter(_ != 0);
+      values.distinct.size == values.size
     }
 
     (0 until 9).forall(i => unique((0 until 9).map(i * 9 + _)) && unique((0 until 9).map(_ * 9 + i)) &&

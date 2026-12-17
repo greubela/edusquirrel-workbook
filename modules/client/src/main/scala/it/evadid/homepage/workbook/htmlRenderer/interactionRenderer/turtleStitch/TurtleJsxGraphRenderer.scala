@@ -344,18 +344,22 @@ object TurtleJsxGraphRenderer:
 
     segments.zipWithIndex.foreach { (segment, index) =>
       segment.on("over", (_: js.Any) => {
-        hoverLine(index, active = true); board.update()
+        hoverLine(index, active = true);
+        board.update()
       })
       segment.on("out", (_: js.Any) => {
-        hoverLine(index, active = false); board.update()
+        hoverLine(index, active = false);
+        board.update()
       })
     }
     sectors.foreach { case (index, (curve, _, _)) =>
       curve.on("over", (_: js.Any) => {
-        hoverAngle(index, active = true); board.update()
+        hoverAngle(index, active = true);
+        board.update()
       })
       curve.on("out", (_: js.Any) => {
-        hoverAngle(index, active = false); board.update()
+        hoverAngle(index, active = false);
+        board.update()
       })
     }
 

@@ -181,7 +181,8 @@ final class CodeComponentEditor(
   private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>
     ForeignModuleDialog(found, sources.language, humanLanguage, moduleLanguage =>
       mode.switchLanguageCallback.get(moduleLanguage).map(show => () => {
-        commits.forceCommit(); show(StructurePath.program)
+        commits.forceCommit();
+        show(StructurePath.program)
       })).element)
 
   private val presentation = appearance.getOrElse(new EditorAppearance)

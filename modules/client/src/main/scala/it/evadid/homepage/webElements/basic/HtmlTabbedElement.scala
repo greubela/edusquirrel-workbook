@@ -125,7 +125,8 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       onMountCallback(context => watchWidth(context.thisNode.ref, context.owner)),
       // New tabs or captions change the width the list needs.
       inContext(list => tabs.changes.mergeWith(label.changes).delay(0) --> (_ => {
-        compactBelow.set(None); fitCaptions(list.ref)
+        compactBelow.set(None);
+        fitCaptions(list.ref)
       })),
       current.changes --> (_ => focused.set(None)),
       children <-- tabs.map(all => all.map(tabButton(_, all, active))))

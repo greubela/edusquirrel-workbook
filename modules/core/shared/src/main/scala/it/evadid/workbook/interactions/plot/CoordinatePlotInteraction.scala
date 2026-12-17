@@ -16,7 +16,8 @@ case class CoordinatePlotInteraction(elementId: String, title: LanguageMapConten
   override val associatedFactory = CoordinatePlotInteraction.factory
 
   override def validateState(value: PlotAnswer): Unit = {
-    checked(value); ()
+    checked(value);
+    ()
   }
 
   def checked(answer: PlotAnswer): PlotAnswer = {

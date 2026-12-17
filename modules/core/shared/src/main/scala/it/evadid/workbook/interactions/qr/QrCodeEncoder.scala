@@ -83,7 +83,9 @@ private[qr] object QrCodeEncoder {
 
     def set(x: Int, y: Int, value: Boolean): Unit = {
       if x >= 0 && y >= 0 && x < size && y < size then {
-        modules(y)(x) = value; function(y)(x) = true; regions(y)(x) = activeRegion
+        modules(y)(x) = value;
+        function(y)(x) = true;
+        regions(y)(x) = activeRegion
       }
     }
     // Timing first; finder and alignment patterns override their intersections.

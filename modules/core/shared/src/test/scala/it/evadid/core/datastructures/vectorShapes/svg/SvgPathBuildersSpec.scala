@@ -7,83 +7,68 @@ import munit.FunSuite
 
 class SvgPathBuildersSpec extends FunSuite {
   private val start = Point(10.0, 20.0)
-  private val factories: List[(String, Point[Double] => SvgPathBuilder[Double])] = List(
-    "mutable" -> (p => SvgPathBuilder.mutableBuilder(p)),
-    "immutable" -> (p => SvgPathBuilder.immutableBuilder(p))
-  )
 
-  factories.foreach { (name, factory) =>
-    test(s"$name starts at its initial point and tracks moves and lines") {
-      val initial = factory(start)
-      assertEquals(initial.current, start)
-      assertEquals(initial.toSvgPathD, "M 10 20")
-      val path = initial.moveToRel(Dimension(2.0, 3.0)).lineToAbs(Point(1.0, 2.0))
-        .horizontalLineWithWidth(4.0).verticalLineWithHeight(-1.0).lineToRel(Dimension(1.0, 1.0))
-      assertEquals(path.current, Point(6.0, 2.0))
-      assertEquals(path.pathPoints, List(start, Point(12.0, 23.0), Point(1.0, 2.0), Point(5.0, 2.0), Point(5.0, 1.0), Point(6.0, 2.0)))
-      assertEquals(path.bounds, Bounds(Point(1.0, 1.0), Dimension(11.0, 22.0)))
-      assertEquals(path.requiresDimension, Dimension(11.0, 22.0))
-    }
-
-    test(s"$name converts relative curve control points from the preceding endpoint") {
-      val path = factory(start).cubicBezierToRel(Dimension(1.0, 2.0), Dimension(3.0, 4.0), Dimension(5.0, 6.0))
-        .quadraticBezierWithRel(Dimension(2.0, 3.0), Dimension(4.0, 5.0))
-      assertEquals(path.pathPoints, List(start, Point(15.0, 26.0), Point(19.0, 31.0)))
-      val expected = if (name == "mutable") "M 10 20 C 11 22 13 24 15 26 Q 17 29 19 31"
-      else "M 10 20 c 1 2 3 4 5 6 q 2 3 4 5"
-      assertEquals(path.toSvgPathD, expected)
-    }
-
-    test(s"$name encodes absolute curves and both arc flags") {
-      val path = factory(start).cubicBezierToAbs(Point(1.0, 2.0), Point(3.0, 4.0), Point(5.0, 6.0))
-        .quadraticBezierToAbs(Point(7.0, 8.0), Point(9.0, 10.0))
-        .arcToAbs(2.0, 3.0, 45.0, false, true, Point(11.0, 12.0))
-        .arcToAbs(4.0, 5.0, 0.0, true, false, Point(13.0, 14.0))
-      assertEquals(path.toSvgPathD, "M 10 20 C 1 2 3 4 5 6 Q 7 8 9 10 A 2,3 45 0,1 11 12 A 4,5 0 1,0 13 14")
-      assertEquals(path.current, Point(13.0, 14.0))
-    }
-
-    test(s"$name closes to the latest subpath start before a relative segment") {
-      val path = factory(start).lineToAbs(Point(30.0, 40.0)).closePath()
-      assertEquals(path.current, start)
-      val next = path.moveToAbs(Point(3.0, 4.0)).lineToRel(Dimension(9.0, 8.0))
-        .closePath().lineToRel(Dimension(1.0, 2.0))
-      assertEquals(next.current, Point(4.0, 6.0))
-      assert(next.toSvgPathD.contains(" Z"))
-    }
-
-    test(s"$name circle and directional arcs preserve their intended endpoints") {
-      val circle = factory(start).markSpot(2.0)
-      assertEquals(circle.current, start)
-      assertEquals(circle.pathPoints.take(5), List(start, Point(8.0, 20.0), Point(12.0, 20.0), Point(8.0, 20.0), start))
-      val arcs = factory(start).addArcToTheTopMoveRight(2.0).addArcToTheRightMoveBottom(3.0)
-      assertEquals(arcs.current, Point(14.0, 26.0))
-    }
-
-    test(s"$name draws rectangles and connectors in either direction") {
-      val rectangle = factory(start).drawBoundRectangle(Bounds(start, Dimension(4.0, 6.0)))
-      assertEquals(rectangle.current, start)
-      for (inverted <- List(false, true)) {
-        val connector = factory(start).addControlFlowConnector(2.0, inverted)
-        assertEquals(connector.current, Point(18.0, 20.0))
-        assertEquals(connector.pathPoints(2), Point(14.0, if (inverted) 18.0 else 22.0))
-      }
-      for (height <- List(10.0, 30.0)) {
-        val bracket = factory(start).addCommandBracketDown(5.0, height)
-        assertEquals(bracket.current, Point(10.0, 20.0 + math.max(10.0, height)))
-      }
-    }
+  test("starts at its initial point and tracks moves and lines") {
+    val initial = SvgPathBuilder(start)
+    assertEquals(initial.current, start)
+    assertEquals(initial.toSvgPathD, "M 10 20")
+    val path = initial.moveToRel(Dimension(2.0, 3.0)).lineToAbs(Point(1.0, 2.0))
+      .horizontalLineWithWidth(4.0).verticalLineWithHeight(-1.0).lineToRel(Dimension(1.0, 1.0))
+    assertEquals(path.current, Point(6.0, 2.0))
+    assertEquals(path.pathPoints, List(start, Point(12.0, 23.0), Point(1.0, 2.0), Point(5.0, 2.0), Point(5.0, 1.0), Point(6.0, 2.0)))
+    assertEquals(path.bounds, Bounds(Point(1.0, 1.0), Dimension(11.0, 22.0)))
+    assertEquals(path.requiresDimension, Dimension(11.0, 22.0))
   }
 
-  test("mutable bounds follow edits even when read before the edit") {
-    val path = SvgPathBuilder.mutableBuilder(start)
-    assertEquals(path.requiresDimension, Dimension(0.0, 0.0))
-    path.lineToAbs(Point(40.0, 60.0))
-    assertEquals(path.requiresDimension, Dimension(30.0, 40.0))
+  test("converts relative curve control points from the preceding endpoint") {
+    val path = SvgPathBuilder(start).cubicBezierToRel(Dimension(1.0, 2.0), Dimension(3.0, 4.0), Dimension(5.0, 6.0))
+      .quadraticBezierWithRel(Dimension(2.0, 3.0), Dimension(4.0, 5.0))
+    assertEquals(path.pathPoints, List(start, Point(15.0, 26.0), Point(19.0, 31.0)))
+    assertEquals(path.toSvgPathD, "M 10 20 c 1 2 3 4 5 6 q 2 3 4 5")
+  }
+
+  test("encodes absolute curves and both arc flags") {
+    val path = SvgPathBuilder(start).cubicBezierToAbs(Point(1.0, 2.0), Point(3.0, 4.0), Point(5.0, 6.0))
+      .quadraticBezierToAbs(Point(7.0, 8.0), Point(9.0, 10.0))
+      .arcToAbs(2.0, 3.0, 45.0, false, true, Point(11.0, 12.0))
+      .arcToAbs(4.0, 5.0, 0.0, true, false, Point(13.0, 14.0))
+    assertEquals(path.toSvgPathD, "M 10 20 C 1 2 3 4 5 6 Q 7 8 9 10 A 2,3 45 0,1 11 12 A 4,5 0 1,0 13 14")
+    assertEquals(path.current, Point(13.0, 14.0))
+  }
+
+  test("closes to the latest subpath start before a relative segment") {
+    val path = SvgPathBuilder(start).lineToAbs(Point(30.0, 40.0)).closePath()
+    assertEquals(path.current, start)
+    val next = path.moveToAbs(Point(3.0, 4.0)).lineToRel(Dimension(9.0, 8.0))
+      .closePath().lineToRel(Dimension(1.0, 2.0))
+    assertEquals(next.current, Point(4.0, 6.0))
+    assert(next.toSvgPathD.contains(" Z"))
+  }
+
+  test("circle and directional arcs preserve their intended endpoints") {
+    val circle = SvgPathBuilder(start).markSpot(2.0)
+    assertEquals(circle.current, start)
+    assertEquals(circle.pathPoints.take(5), List(start, Point(8.0, 20.0), Point(12.0, 20.0), Point(8.0, 20.0), start))
+    val arcs = SvgPathBuilder(start).addArcToTheTopMoveRight(2.0).addArcToTheRightMoveBottom(3.0)
+    assertEquals(arcs.current, Point(14.0, 26.0))
+  }
+
+  test("draws rectangles and connectors in either direction") {
+    val rectangle = SvgPathBuilder(start).drawBoundRectangle(Bounds(start, Dimension(4.0, 6.0)))
+    assertEquals(rectangle.current, start)
+    for (inverted <- List(false, true)) {
+      val connector = SvgPathBuilder(start).addControlFlowConnector(2.0, inverted)
+      assertEquals(connector.current, Point(18.0, 20.0))
+      assertEquals(connector.pathPoints(2), Point(14.0, if (inverted) 18.0 else 22.0))
+    }
+    for (height <- List(10.0, 30.0)) {
+      val bracket = SvgPathBuilder(start).addCommandBracketDown(5.0, height)
+      assertEquals(bracket.current, Point(10.0, 20.0 + math.max(10.0, height)))
+    }
   }
 
   test("immutable translation shifts absolute points and retains relative movements") {
-    val original = SvgPathBuilder.immutableBuilder(start)
+    val original = SvgPathBuilderImmutable(start)
       .moveToAbs(Point(1.0, 2.0)).lineToAbs(Point(3.0, 4.0))
       .cubicBezierToAbs(Point(5.0, 6.0), Point(7.0, 8.0), Point(9.0, 10.0))
       .quadraticBezierToAbs(Point(11.0, 12.0), Point(13.0, 14.0))

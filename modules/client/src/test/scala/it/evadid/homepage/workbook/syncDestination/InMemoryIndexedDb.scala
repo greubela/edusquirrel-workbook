@@ -18,7 +18,8 @@ final class InMemoryIndexedDb {
   private val noop: js.Function1[js.Any, Unit] = _ => ()
 
   private def later(work: => Unit): Unit = {
-    setTimeout(0)(work); ()
+    setTimeout(0)(work);
+    ()
   }
 
   private def call(handler: js.Dynamic, event: js.Any = js.Dynamic.literal()): Unit =
@@ -26,7 +27,9 @@ final class InMemoryIndexedDb {
 
   private def storesOf(database: String): js.Map[String, js.Map[String, js.Any]] =
     databases.getOrElse(database, {
-      val created = js.Map[String, js.Map[String, js.Any]](); databases(database) = created; created
+      val created = js.Map[String, js.Map[String, js.Any]]();
+      databases(database) = created;
+      created
     })
 
   /** Puts `record` under `key` as is, creating the database and store if needed. */
@@ -59,10 +62,12 @@ final class InMemoryIndexedDb {
   private def database(stores: js.Map[String, js.Map[String, js.Any]]): js.Dynamic = js.Dynamic.literal(
     objectStoreNames = js.Dynamic.literal(contains = ((name: String) => stores.contains(name)): js.Function1[String, Boolean]),
     createObjectStore = ((name: String, _: js.Any) => {
-      stores(name) = js.Map[String, js.Any](); ()
+      stores(name) = js.Map[String, js.Any]();
+      ()
     }): js.Function2[String, js.Any, Unit],
     deleteObjectStore = ((name: String) => {
-      stores.remove(name); ()
+      stores.remove(name);
+      ()
     }): js.Function1[String, Unit],
     close = (() => ()): js.Function0[Unit],
     onversionchange = noop,
@@ -112,13 +117,16 @@ final class InMemoryIndexedDb {
       js.Dynamic.literal(
         get = ((key: String) => request(_ => store.getOrElse(key, js.undefined))): js.Function1[String, js.Dynamic],
         put = ((record: js.Dynamic) => {
-          store(record.id.asInstanceOf[String]) = record; request(_ => record.id)
+          store(record.id.asInstanceOf[String]) = record;
+          request(_ => record.id)
         }): js.Function1[js.Dynamic, js.Dynamic],
         delete = ((key: String) => {
-          store.remove(key); request(_ => js.undefined)
+          store.remove(key);
+          request(_ => js.undefined)
         }): js.Function1[String, js.Dynamic],
         clear = (() => {
-          store.clear(); request(_ => js.undefined)
+          store.clear();
+          request(_ => js.undefined)
         }): js.Function0[js.Dynamic],
         getAllKeys = (() => request(_ => js.Array(store.keys.toSeq *))): js.Function0[js.Dynamic],
         getAll = ((range: js.UndefOr[js.Dynamic]) => request(_ => js.Array(store.toSeq.sortBy(_._1).collect {

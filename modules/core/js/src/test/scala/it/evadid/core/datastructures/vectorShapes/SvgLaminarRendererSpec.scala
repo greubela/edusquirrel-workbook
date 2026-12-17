@@ -143,7 +143,8 @@ class SvgLaminarRendererSpec extends FunSuite {
     assertEquals(text.getAttribute("x").toDouble, shape.myBounds.startX)
     val mounted = render(dom.document.getElementById("root"), element)
     try {
-      click(text, 0); assertEquals(clicks, 1)
+      click(text, 0);
+      assertEquals(clicks, 1)
     } finally mounted.unmount()
   }
 

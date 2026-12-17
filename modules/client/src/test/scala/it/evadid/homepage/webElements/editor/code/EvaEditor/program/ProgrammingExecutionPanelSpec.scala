@@ -55,7 +55,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
-        requests.update(_ :+ request); python(request, progress)
+        requests.update(_ :+ request);
+        python(request, progress)
       })))
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
@@ -232,7 +233,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val looping = ProgrammingState.fromRaw("print('old')\nwhile True:\n    pass\n", Python)
     val fixture = Fixture(ProgrammingState.fromRaw("pass\n", Python), (request, progress) =>
       if request.code.contains("while") then {
-        progress.send(Seq(entry(ProgramLogKind.Output, "old\n"))); earlier.future
+        progress.send(Seq(entry(ProgramLogKind.Output, "old\n")));
+        earlier.future
       } else console(request))
     val panel = fixture.panel()
     val close = mount(panel)

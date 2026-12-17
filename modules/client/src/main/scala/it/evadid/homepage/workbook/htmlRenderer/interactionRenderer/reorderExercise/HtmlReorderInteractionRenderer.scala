@@ -71,7 +71,8 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
               draggable <-- disabled.signal.map(!_),
               onDragStart --> { event => if disabled.now() then event.preventDefault() else dragging.set(Some(index)) },
               onDragEnd --> (_ => {
-                dragging.set(None); hover.set(None)
+                dragging.set(None);
+                hover.set(None)
               }),
               content(state.now(), index))
           }

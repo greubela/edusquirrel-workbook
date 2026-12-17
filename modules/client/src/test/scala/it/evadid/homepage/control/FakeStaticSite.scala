@@ -26,7 +26,8 @@ final class FakeStaticSite {
   }
 
   def install(): Unit = {
-    requested.set(Vector.empty); global.updateDynamic("fetch")(fetch)
+    requested.set(Vector.empty);
+    global.updateDynamic("fetch")(fetch)
   }
 
   def uninstall(): Unit = global.updateDynamic("fetch")(previous)

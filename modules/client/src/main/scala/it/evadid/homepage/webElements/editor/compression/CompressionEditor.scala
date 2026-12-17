@@ -34,7 +34,8 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         onMountCallback(ctx => answer.signal.changes.foreach(value => {
           val next = get(value)
           if !parsed(draft.now()).contains(next) then {
-            draft.set(show(next)); invalid.set(false)
+            draft.set(show(next));
+            invalid.set(false)
           }
         })(using ctx.owner)),
         onMountCallback(ctx => resetDrafts.events.foreach(_ => {
@@ -74,7 +75,8 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         .map(r => s"(${r.symbol},${r.count})").mkString(" "))),
       p(text <-- localized(fullInfo, "rleCostNote")),
       child <-- answer.signal.map(a => {
-        val v = a.asInstanceOf[RunLengthText]; ul(List("save50", "negativeSaving", "longRun").zipWithIndex.map((key, i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.rle.challenges.$key")))))
+        val v = a.asInstanceOf[RunLengthText];
+        ul(List("save50", "negativeSaving", "longRun").zipWithIndex.map((key, i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.rle.challenges.$key")))))
       }),
       h3(text <-- localized(fullInfo, "decodedText")), pre(cls := "compression-output", text <-- answer.signal.map(a =>
         CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)))))
@@ -92,17 +94,21 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       div(cls := "compression-controls",
         button(typ := "button", text <-- localized(fullInfo, "previousStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => l || a.asInstanceOf[DictionaryText].step == 0),
           onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText]; v.copy(step = v.step - 1)
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = v.step - 1)
           }))),
         button(typ := "button", text <-- localized(fullInfo, "nextStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => {
-          val v = a.asInstanceOf[DictionaryText]; l || v.step == CompressionAlgorithms.wordCount(v.text)
+          val v = a.asInstanceOf[DictionaryText];
+          l || v.step == CompressionAlgorithms.wordCount(v.text)
         }),
           onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText]; v.copy(step = v.step + 1)
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = v.step + 1)
           }))),
         button(typ := "button", text <-- localized(fullInfo, "allSteps"), disabled <-- locked,
           onClick --> (_ => answer.update(a => {
-            val v = a.asInstanceOf[DictionaryText]; v.copy(step = CompressionAlgorithms.wordCount(v.text))
+            val v = a.asInstanceOf[DictionaryText];
+            v.copy(step = CompressionAlgorithms.wordCount(v.text))
           })))),
       button(typ := "button", text <-- localized(fullInfo, "tableExpand"), onClick --> (_ => tableExpanded.update(!_))),
       child <-- answer.signal.combineWith(tableExpanded.signal).map { (a, expanded) =>
@@ -150,7 +156,8 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       }) else span(),
       p(text <-- localized(fullInfo, "jpegModelNote")),
       child <-- answer.signal.map(a => {
-        val v = a.asInstanceOf[ImageBlocks]; if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done, i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"lossy.task3.challenge${i + 1}")))), li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth * v.imageHeight * 24).toString, "encoded" -> (v.sampleBytes * 8).toString, "saving" -> ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString))
+        val v = a.asInstanceOf[ImageBlocks];
+        if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done, i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, CreateCompressionWorkbook.sourceKey(s"lossy.task3.challenge${i + 1}")))), li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth * v.imageHeight * 24).toString, "encoded" -> (v.sampleBytes * 8).toString, "saving" -> ((v.imageWidth * v.imageHeight * 3 - v.sampleBytes) * 8).toString))
       }))
     case _: ArchiveBudget => div(cls := "compression-controls",
       numberControl("fileCount", _.asInstanceOf[ArchiveBudget].fileCount, (a, v) => a.asInstanceOf[ArchiveBudget].copy(fileCount = v.toInt), 1, 10000),
@@ -192,10 +199,13 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         if playing.now() && !isLocked then {
           elapsed.update(_ + 100)
           if elapsed.now() >= speed.now() then {
-            elapsed.set(0); answer.update(a => {
+            elapsed.set(0);
+            answer.update(a => {
               val v = a.asInstanceOf[DictionaryText];
-              val total = CompressionAlgorithms.wordCount(v.text); if v.step >= total then {
-                playing.set(false); v
+              val total = CompressionAlgorithms.wordCount(v.text);
+              if v.step >= total then {
+                playing.set(false);
+                v
               } else v.copy(step = v.step + 1)
             })
           }
@@ -214,7 +224,8 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     })))
 
   private def unmount(): Unit = {
-    playing.set(false); activities.stop()
+    playing.set(false);
+    activities.stop()
   }
 
   override def dismissOnOutsideClick: Boolean = false

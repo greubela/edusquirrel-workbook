@@ -32,7 +32,8 @@ case class BinaryPixelInteraction(elementId: String, title: LanguageMapContentId
   override val defaultValue = initial
 
   override def validateState(value: BinaryPixelImage): Unit = {
-    checked(value); ()
+    checked(value);
+    ()
   }
 
   private def checked(image: BinaryPixelImage): BinaryPixelImage = {

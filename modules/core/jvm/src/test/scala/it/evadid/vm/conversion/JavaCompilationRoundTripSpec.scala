@@ -163,7 +163,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     compiled.run("Java arrays")(_ => ())
     compiled.run("Python lists") { program =>
       def field(name: String) = {
-        val value = program.loadClass("Main").getDeclaredField(name); value.setAccessible(true); value.get(null)
+        val value = program.loadClass("Main").getDeclaredField(name);
+        value.setAccessible(true);
+        value.get(null)
       }
 
       assertEquals(field("numbers").toString, "[0, 0, 4, 5]")

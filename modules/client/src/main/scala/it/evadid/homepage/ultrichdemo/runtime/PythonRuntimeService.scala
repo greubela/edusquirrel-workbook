@@ -23,7 +23,8 @@ object PythonRuntimeService {
   def isReady: Boolean = session.now().exists(_.ready.value.exists(_.isSuccess))
 
   def warmup(): Unit = {
-    client(); ()
+    client();
+    ()
   }
 
   def terminateWorker(): Unit = {

@@ -111,7 +111,8 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   private def scalar(sql: String): Long = MysqlTestDatabase.withConnection { connection =>
     Using.resource(connection.createStatement())(statement => Using.resource(statement.executeQuery(sql))(rows => {
-      rows.next(); rows.getLong(1)
+      rows.next();
+      rows.getLong(1)
     }))
   }
 

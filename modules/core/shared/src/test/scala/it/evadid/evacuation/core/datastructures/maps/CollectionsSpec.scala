@@ -104,10 +104,12 @@ class CollectionsSpec extends FunSuite {
     var second = 0
     val pool = CachedObjectPoolFactoryMap[String, Int](Seq(
       (k: String) => {
-        first += 1; Option.when(k == "first")(1)
+        first += 1;
+        Option.when(k == "first")(1)
       },
       (k: String) => {
-        second += 1; Option.when(k == "second")(2)
+        second += 1;
+        Option.when(k == "second")(2)
       }))
     assertEquals(pool.get("first"), Some(1));
     assertEquals(second, 0)

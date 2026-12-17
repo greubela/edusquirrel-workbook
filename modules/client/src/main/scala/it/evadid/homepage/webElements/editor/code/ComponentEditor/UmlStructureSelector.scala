@@ -110,7 +110,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     cls := "uml-structure-selector",
     onMountCallback { context => root.set(Some(context.thisNode.ref)); watch(context.thisNode.ref, context.owner) },
     onUnmountCallback(_ => {
-      root.set(None); boxes.set(Map.empty)
+      root.set(None);
+      boxes.set(Map.empty)
     }),
     relationships,
     // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.

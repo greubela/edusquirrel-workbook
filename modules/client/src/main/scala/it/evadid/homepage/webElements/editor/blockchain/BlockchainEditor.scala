@@ -63,7 +63,9 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     div(cls := "blockchain-actions",
       button(typ := "button", text <-- textFor("blockReset"), disabled <-- locked,
         onClick --> (_ => {
-          mining.cancel(); invalidNonceDrafts.set(Map.empty); state.set(initial)
+          mining.cancel();
+          invalidNonceDrafts.set(Map.empty);
+          state.set(initial)
         })),
       button(typ := "button", text <-- textFor("blockStop"), disabled <-- locked.combineWith(mining.running.signal).map((disabled, busy) => disabled || !busy),
         onClick --> (_ => mining.cancel()))),

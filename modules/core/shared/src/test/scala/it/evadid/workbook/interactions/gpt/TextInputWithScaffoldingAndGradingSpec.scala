@@ -239,7 +239,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val started = Promise[Unit]()
     val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId) = {
-        started.trySuccess(()); pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+        started.trySuccess(());
+        pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
       }
     }
     val result = f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(List(f.client), languageMapIdResolver = Some(resolver)))

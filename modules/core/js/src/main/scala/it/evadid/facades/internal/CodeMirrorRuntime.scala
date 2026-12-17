@@ -224,13 +224,15 @@ private[evadid] object CodeMirrorRuntime {
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None
     themeObserver.foreach(_.observe(themeTarget.get,
       new dom.MutationObserverInit {
-        attributes = true; attributeFilter = js.Array(themeAttribute)
+        attributes = true;
+        attributeFilter = js.Array(themeAttribute)
       }))
     private val fontObserver = new dom.MutationObserver((_, _) =>
       if !destroyed then view.requestMeasure())
     fontObserver.observe(config.parent,
       new dom.MutationObserverInit {
-        attributes = true; attributeFilter = js.Array("style", "class")
+        attributes = true;
+        attributeFilter = js.Array("style", "class")
       })
 
     def setDoc(value: String): Unit = {

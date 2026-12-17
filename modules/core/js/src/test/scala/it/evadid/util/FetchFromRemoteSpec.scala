@@ -31,7 +31,8 @@ class FetchFromRemoteSpec extends JsDomSuite {
   private def withFetch[A](answer: String => js.Promise[dom.Response])(body: Var[List[String]] => Future[A]): Future[A] = {
     val requests = Var(List.empty[String])
     withGlobal("fetch", ((url: String) => {
-      requests.update(_ :+ url); answer(url)
+      requests.update(_ :+ url);
+      answer(url)
     }): js.Function1[String, js.Promise[dom.Response]]) {
       body(requests)
     }
@@ -129,7 +130,8 @@ class FetchFromRemoteSpec extends JsDomSuite {
       override def asUrlString = "inline.txt"
 
       override def loadData(): Future[LoadedFile] = {
-        loads.update(_ + 1); Future.successful(LoadedFile(this, Array[Byte](7)))
+        loads.update(_ + 1);
+        Future.successful(LoadedFile(this, Array[Byte](7)))
       }
 
       override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo) = None

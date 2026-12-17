@@ -6,7 +6,8 @@ case class HSBColor(hue: Double, saturation: Double, brightness: Double) extends
 
   def toRGB: RGBColor = {
 
-    assert(saturation >= 0 && saturation <= 1 && brightness >= 0 && brightness <= 1, "checking bounding condition of HSB")
+    require(hue.isFinite && saturation >= 0 && saturation <= 1 && brightness >= 0 && brightness <= 1,
+      "HSB components must be finite; saturation and brightness must be between 0 and 1")
 
     if (saturation == 0) convert(brightness, brightness, brightness)
     else {
@@ -24,11 +25,7 @@ case class HSBColor(hue: Double, saturation: Double, brightness: Double) extends
       else if (i == 2) convert(p, brightness, t)
       else if (i == 3) convert(p, q, brightness)
       else if (i == 4) convert(t, p, brightness)
-      else if (i == 5) convert(brightness, p, q)
-      else {
-        println("WARNING: NOT POSSIBLE (HSBCOLOR30)")
-        null
-      }
+      else convert(brightness, p, q)
 
     }
 
@@ -37,7 +34,7 @@ case class HSBColor(hue: Double, saturation: Double, brightness: Double) extends
   def toHSB: HSBColor = this
 
   private def convert(red: Double, green: Double, blue: Double, alpha: Double = 1.0): RGBColor = {
-    assert(red >= 0 && red <= 1 && green >= 0 && green <= 1 && blue >= 0 && blue <= 1 && alpha >= 0 && alpha <= 1, "Bad RGB values")
+    require(red >= 0 && red <= 1 && green >= 0 && green <= 1 && blue >= 0 && blue <= 1 && alpha >= 0 && alpha <= 1, "Bad RGB values")
     val redval = Math.round(255 * red).asInstanceOf[Int]
     val greenval = Math.round(255 * green).asInstanceOf[Int]
     val blueval = Math.round(255 * blue).asInstanceOf[Int]

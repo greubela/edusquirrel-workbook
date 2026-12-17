@@ -11,7 +11,8 @@ class SyncPhasesSpec extends FunSuite {
     val finished = Promise[Unit]()
 
     def run(): Future[Unit] = {
-      started.trySuccess(()); finished.future
+      started.trySuccess(());
+      finished.future
     }
   }
 

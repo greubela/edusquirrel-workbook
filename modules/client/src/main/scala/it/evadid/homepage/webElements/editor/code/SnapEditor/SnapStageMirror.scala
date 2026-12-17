@@ -38,7 +38,8 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
         try ide.stopAllScripts() catch case NonFatal(_) => ()
         try stage.clearPenTrails() catch case NonFatal(_) => ()
         val started = try {
-          ide.runScripts(); true
+          ide.runScripts();
+          true
         } catch case NonFatal(_) => false
         if !started then restoreStepping()
         else {

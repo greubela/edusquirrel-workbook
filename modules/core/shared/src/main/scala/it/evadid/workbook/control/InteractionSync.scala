@@ -121,7 +121,8 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
   private def batch(state: InteractionInfo, keys: Seq[String], forceFlush: Boolean)(operation: String => Future[Unit]): Future[Unit] = {
     val operations = keys.map(key => SyncPhases.attempt(operation(key)))
     val flushing = if forceFlush then SyncPhases.attempt {
-      state.connection.flush(); Future.unit
+      state.connection.flush();
+      Future.unit
     } else Future.unit
     SyncPhases.settled(operations :+ flushing)
   }

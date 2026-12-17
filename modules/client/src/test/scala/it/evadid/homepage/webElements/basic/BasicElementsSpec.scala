@@ -77,7 +77,8 @@ class BasicElementsSpec extends UiDomSuite {
     val answer = Var(0)
     val seen = Var(List.empty[Int])
     val button = HtmlButtonElement.withLabel(Val("Apply"), _ => {
-      answer.set(1); seen.update(_ :+ answer.now())
+      answer.set(1);
+      seen.update(_ :+ answer.now())
     }, Val(ButtonState()))
     mounted(button.getDomElement()) { root =>
       click(root)

@@ -51,13 +51,15 @@ class SerializerPackageSpec extends FunSuite {
     }
     val mapped = fatal.map(identity, identity)
     val writeError = try {
-      mapped.serialize("x"); None
+      mapped.serialize("x");
+      None
     } catch {
       case e: LinkageError => Some(e)
     }
     assertEquals(writeError.map(_.getMessage), Some("fatal serialize"))
     val readError = try {
-      mapped.deserialize("x"); None
+      mapped.deserialize("x");
+      None
     } catch {
       case e: LinkageError => Some(e)
     }

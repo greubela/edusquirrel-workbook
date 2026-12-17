@@ -42,11 +42,13 @@ object SqlBlocks {
       } else if quote != ' ' then {
         masked(index) = ' '
         if current == '\\' && next != 0.toChar then {
-          masked(index + 1) = ' '; index += 1
+          masked(index + 1) = ' ';
+          index += 1
         }
         else if current == quote then {
           if next == quote then {
-            masked(index + 1) = ' '; index += 1
+            masked(index + 1) = ' ';
+            index += 1
           }
           else quote = ' '
         }
@@ -62,10 +64,12 @@ object SqlBlocks {
         index += 1;
         blockComment = true
       } else if current == '(' then {
-        depth += 1; masked(index) = ' '
+        depth += 1;
+        masked(index) = ' '
       }
       else if current == ')' then {
-        depth = math.max(0, depth - 1); masked(index) = ' '
+        depth = math.max(0, depth - 1);
+        masked(index) = ' '
       }
       else if depth > 0 then masked(index) = ' '
       index += 1

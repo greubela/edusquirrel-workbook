@@ -11,7 +11,8 @@ case class MiningEnergyEstimate(annualKilowattHours: BigDecimal, transactionsPer
 
 object MiningEnergyEstimate {
   private def nonnegative(value: BigDecimal): BigDecimal = {
-    require(value >= 0); value
+    require(value >= 0);
+    value
   }
 
   def terawattHoursToKilowattHours(value: BigDecimal): BigDecimal = nonnegative(value) * BigDecimal(10).pow(9)

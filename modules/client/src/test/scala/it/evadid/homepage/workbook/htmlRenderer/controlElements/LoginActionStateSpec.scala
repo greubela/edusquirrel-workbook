@@ -15,7 +15,8 @@ class LoginActionStateSpec extends FunSuite {
     assertEquals(state.messageKey.now(), "login/statusPending")
     var duplicateExecuted = false
     state.run({
-      duplicateExecuted = true; Future.successful(())
+      duplicateExecuted = true;
+      Future.successful(())
     }, "done", "error")
     assert(!duplicateExecuted)
     promise.success(())

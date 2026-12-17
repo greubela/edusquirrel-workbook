@@ -15,7 +15,8 @@ case class BlockchainInteraction(elementId: String, title: LanguageMapContentId,
   override val defaultValue = initial
 
   override def validateState(value: TeachingChain): Unit = {
-    validate(value); ()
+    validate(value);
+    ()
   }
 
   private def validate(value: TeachingChain): TeachingChain = {

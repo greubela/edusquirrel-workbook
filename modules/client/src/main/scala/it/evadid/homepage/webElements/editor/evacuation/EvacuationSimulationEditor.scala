@@ -26,7 +26,9 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private def resetPlayback(): Unit = {
-    playback.clear(); editing.set(true); error.set("")
+    playback.clear();
+    editing.set(true);
+    error.set("")
   }
 
   private def settingsSpeed(value: String): Option[Double] = EvacuationSettings.parseSpeed(value)
@@ -94,7 +96,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         disabled <-- locked.combineWith(playback.atEnd.signal, labelDraft.signal, answer.signal)
           .map((disabled, done, label, value) => disabled || !done || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
         onClick --> (_ => {
-          answer.update(_.record(playback.measurement(labelDraft.now()))); labelDraft.set("")
+          answer.update(_.record(playback.measurement(labelDraft.now())));
+          labelDraft.set("")
         }))),
     div(cls := "evacuation-measurements", child <-- answer.signal.map(value => table(
       thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- textFor(key))))),
@@ -105,7 +108,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         td(run.remainingPeople.toString), td(text <-- textFor(s"evacuation${run.outcome}Name")),
         td(button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRestoreRun"),
           onClick --> (_ => {
-            resetPlayback(); answer.update(_.copy(floor = run.floor, settings = run.settings))
+            resetPlayback();
+            answer.update(_.copy(floor = run.floor, settings = run.settings))
           })),
           button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRemoveRun"),
             onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),

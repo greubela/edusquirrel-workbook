@@ -38,7 +38,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     val original = console.warn
     val warnings = js.Array[String]()
     console.warn = ((message: String, _: js.Any) => {
-      warnings.push(message); ()
+      warnings.push(message);
+      ()
     }): js.Function2[String, js.Any, Unit]
     val result = try body(warnings) catch {
       case NonFatal(error) => console.warn = original; throw error
@@ -261,7 +262,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val measures = Var(0)
       val original = view.requestMeasure
       view.requestMeasure = (() => {
-        measures.update(_ + 1); original.call(view)
+        measures.update(_ + 1);
+        original.call(view)
       }): js.Function0[Unit]
       parent.setAttribute("style", "font-size: 20px")
       tick().flatMap { _ =>
@@ -312,7 +314,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         val view = viewIn(libs, parent)
         val names = js.Array[String]()
         libs.syntaxTree(view.state).iterate(js.Dynamic.literal(enter = ((node: js.Dynamic) => {
-          names.push(node.name.asInstanceOf[String]); ()
+          names.push(node.name.asInstanceOf[String]);
+          ()
         }): js.Function1[js.Dynamic, Unit]))
         handle.destroy()
         names.mkString(",")
@@ -382,7 +385,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       }
       val handle = facade.createEditor(js.Dynamic.literal(parent = charted, doc = "x = 1", language = "python",
         onDocChange = ((value: String) => {
-          changes.push(value); ()
+          changes.push(value);
+          ()
         }): js.Function1[String, Unit], firstLineNumber = 3,
         flowchart = analysis)).asInstanceOf[CodeMirrorHandle]
       waitUntil(charted.querySelector(".cm-flowchart-row[title='Start']") != null).map { _ =>

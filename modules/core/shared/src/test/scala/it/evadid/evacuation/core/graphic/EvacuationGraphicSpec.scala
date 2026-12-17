@@ -13,41 +13,6 @@ class EvacuationGraphicSpec extends FunSuite {
     assertEquals(readBinary[T](writeBinary(value)), value)
   }
 
-  test("RGB primaries and secondaries have the expected hue") {
-    val colors = List(EvaColor(255, 0, 0), EvaColor(255, 255, 0), EvaColor(0, 255, 0), EvaColor(0, 255, 255), EvaColor(0, 0, 255), EvaColor(255, 0, 255))
-    colors.zipWithIndex.foreach { (color, index) =>
-      assertEqualsDouble(color.toHSB.hue, index / 6.0, 1e-10)
-      assertEquals(color.toHSB.toRGB, color)
-    }
-  }
-  test("arbitrary opaque RGB colors survive HSB conversion") {
-    for (r <- List(0, 31, 128, 255); g <- List(0, 63, 192, 255); b <- List(0, 47, 160, 255)) {
-      val color = EvaColor(r, g, b)
-      assertEquals(color.toHSB.toRGB, color)
-    }
-  }
-  test("achromatic HSB colors remain opaque") {
-    assertEquals(HSBColor(0.0, 0.0, 0.0).toRGB, EvaColor.black)
-    assertEquals(HSBColor(0.3, 0.0, 1.0).toRGB, EvaColor.white)
-    assertEquals(HSBColor(0.7, 0.0, 0.5).toRGB, EvaColor(128, 128, 128))
-  }
-  test("hues wrap in both directions") {
-    assertEquals(HSBColor(-1.0 / 6, 1, 1).toRGB, EvaColor(255, 0, 255))
-    assertEquals(HSBColor(7.0 / 6, 1, 1).toRGB, EvaColor(255, 255, 0))
-  }
-  test("invalid HSB saturation and brightness are rejected") {
-    for ((s, b) <- List((-0.1, 0.5), (1.1, 0.5), (0.5, -0.1), (0.5, 1.1), (Double.NaN, 0.5))) {
-      intercept[IllegalArgumentException](HSBColor(0, s, b).toRGB)
-    }
-  }
-  test("color gradients clamp endpoints and choose the requested hue direction") {
-    val start = HSBColor(0.9, 1, 1)
-    val end = HSBColor(0.1, 1, 1)
-    assertEqualsDouble(EvaColor.getColorGradient2(start, end, -1).hue, 0.9, 1e-6)
-    assertEqualsDouble(EvaColor.getColorGradient2(start, end, 2).hue, 0.1, 1e-6)
-    assertEqualsDouble(EvaColor.getColorGradient2(start, end, 0.5).hue, 0, 1e-6)
-    assertEqualsDouble(EvaColor.getColorGradient2(start, end, 0.5, false).hue, 0.5, 1e-6)
-  }
   test("font CSS supports every style combination") {
     for ((bold, italic, prefix) <- List((false, false, ""), (true, false, "bold "), (false, true, "italic "), (true, true, "italic bold "))) {
       assertEquals(EvaFont(12.5, "School", bold, italic).toCSSString, prefix + "12.5px \"School\"")

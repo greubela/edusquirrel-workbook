@@ -36,10 +36,12 @@ object BrowserLoading {
       result.tryFailure(new RuntimeException(s"Script load timed out: $url"))
     }
     script.onload = _ => {
-      result.trySuccess(()); ()
+      result.trySuccess(());
+      ()
     }
     script.addEventListener("error", (_: dom.Event) => {
-      result.tryFailure(new RuntimeException(s"Failed to load $url")); ()
+      result.tryFailure(new RuntimeException(s"Failed to load $url"));
+      ()
     })
     result.future.onComplete { outcome =>
       clearTimeout(timeout)

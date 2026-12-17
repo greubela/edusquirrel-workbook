@@ -40,7 +40,8 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
         history.typedAs(format).events.values.toList
       }.fold(
         error => {
-          logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error); None
+          logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error);
+          None
         },
         events => Some(key -> events))
     }
@@ -51,7 +52,8 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
     : Future[SyncSuccess[EventId]] =
       handler.storeHistories(values.flatMap((key, history) => Try(InteractionHistoryJson.fromHistory(format, history)).fold(
         error => {
-          logger.logExceptionWarn(s"Left out the history of ${key.keyForSerialisation} that cannot be encoded", error); None
+          logger.logExceptionWarn(s"Left out the history of ${key.keyForSerialisation} that cannot be encoded", error);
+          None
         },
         encoded => Some(key -> encoded))), removed)
 

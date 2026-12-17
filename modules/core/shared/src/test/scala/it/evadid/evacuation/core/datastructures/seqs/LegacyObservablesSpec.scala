@@ -57,7 +57,8 @@ class LegacyObservablesSpec extends FunSuite {
     val seq = new MutableObservableSeq[Int]
     val seen = ListBuffer.empty[String]
     lazy val first: Int => Any = _ => {
-      seen += "first"; seq.removeAddedListener(first)
+      seen += "first";
+      seq.removeAddedListener(first)
     }
     seq.addAddedListener(first)
     seq.addAddedListener(_ => seen += "second")
@@ -99,7 +100,8 @@ class LegacyObservablesSpec extends FunSuite {
     val value = ObservableVar("first")
     val seen = ListBuffer.empty[String]
     lazy val listener: (String, String) => Any = (_, _) => {
-      seen += "first"; value.removeListener(listener)
+      seen += "first";
+      value.removeListener(listener)
     }
     value.addListener(listener)
     value.addListener((_, _) => seen += "second")

@@ -25,7 +25,8 @@ class LanguageCacheStartupSpec extends FunSuite {
     def start(strategy: LanguageMapStorageControl.STARTUP_STRATEGY) = LanguageCacheStartup.run(
       strategy, () => local.future, triples => installed = installed :+ triples,
       () => {
-        refreshCalls += 1; remote.future
+        refreshCalls += 1;
+        remote.future
       },
       work => scheduled = scheduled :+ work,
       error => errors = errors :+ error)

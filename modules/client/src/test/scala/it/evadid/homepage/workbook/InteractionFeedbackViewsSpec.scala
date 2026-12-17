@@ -94,7 +94,8 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(sidebar.ref.querySelectorAll(".feedback-entry.feedback-status--incorrect").length, 1)
         assertEquals(sidebar.ref.querySelector(".feedback-score-chip").textContent, s"1/${exercise.gradingElements.size}")
       } finally {
-        close(); fullInfo.displayControl.changeHumanLanguage(previous)
+        close();
+        fullInfo.displayControl.changeHumanLanguage(previous)
       }
     }
   }

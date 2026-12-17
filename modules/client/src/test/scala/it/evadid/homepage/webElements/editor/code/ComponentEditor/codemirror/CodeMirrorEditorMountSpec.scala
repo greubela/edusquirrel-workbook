@@ -34,7 +34,8 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
         js.Dynamic.literal(
           getDoc = (() => doc.now()): js.Function0[String],
           setDoc = ((value: String) => {
-            documentWrites.update(_ + 1); doc.set(value)
+            documentWrites.update(_ + 1);
+            doc.set(value)
           }): js.Function1[String, Unit],
           setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],

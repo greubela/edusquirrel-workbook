@@ -28,7 +28,8 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
     var terminated = false
     private val raw = js.Dynamic.literal(
       postMessage = ((message: String) => {
-        sent += message; ()
+        sent += message;
+        ()
       }): js.Function1[String, Unit],
       terminate = (() => {
         terminated = true

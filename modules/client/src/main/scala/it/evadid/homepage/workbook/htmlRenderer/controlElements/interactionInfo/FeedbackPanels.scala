@@ -90,7 +90,8 @@ object FeedbackPanels {
     val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
       ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
     HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => {
-      onGrading(); view.requestGrading()
+      onGrading();
+      view.requestGrading()
     },
       cls := "feedback-action feedback-action--primary",
       title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),

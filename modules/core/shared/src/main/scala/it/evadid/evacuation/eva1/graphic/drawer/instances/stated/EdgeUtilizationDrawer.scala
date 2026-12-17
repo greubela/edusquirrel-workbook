@@ -1,6 +1,6 @@
 package it.evadid.evacuation.eva1.graphic.drawer.instances.stated
 
-import it.evadid.evacuation.core.graphic.model.EvaColor
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.evacuation.eva1.algorithm.events.traits.PersonEvent
 import it.evadid.evacuation.eva1.algorithm.routing.CapacityInformation
 import it.evadid.evacuation.eva1.graphic.drawer.traits.StatedEdgeDrawer
@@ -21,7 +21,7 @@ case class EdgeUtilizationDrawer(canvas: EvaCanvas[?]) extends StatedEdgeDrawer 
 
       val percent: Double = edgeInformation(edge).onPosition.size * 1.0 / edgeInformation(edge).maxCapacity
 
-      val utilizationColor = EvaColor.getColorGradient(EvaColor(0, 128, 0), EvaColor(255, 0, 0), percent, false)
+      val utilizationColor = RGBColor.getColorGradientRGB(RGBColor(0, 128, 0), RGBColor(255, 0, 0), percent, false)
 
       // println("EdgeUtilizationDrawer::drawEdges. edge: " + edge + ", capacity: " + edge.content.capacityPerSecond + ", width: " + width)
 

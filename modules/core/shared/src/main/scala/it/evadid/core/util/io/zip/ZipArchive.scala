@@ -32,8 +32,20 @@ object ZipArchive {
   /** A file of the archive as stored: read its content with [[content]]. */
   final case class Entry(path: String, method: Int, checksum: Int, size: Int, compressed: Array[Byte])
 
-  private def check(condition: Boolean, reason: String, path: Option[String] = None): Unit =
+  private[zip] def check(condition: Boolean, reason: String, path: Option[String] = None): Unit =
     if !condition then throw ZipArchiveError(reason, path)
+
+  /** The unsigned little-endian 16-bit value at `at`, as ZIP and gzip store their numbers; `truncated` is the error when
+    * the bytes end before it.
+    */
+  private[zip] def u16(bytes: Array[Byte], at: Int, truncated: String): Int = {
+    check(at >= 0 && at.toLong + 2 <= bytes.length, truncated)
+    (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8)
+  }
+
+  /** The unsigned little-endian 32-bit value at `at`, see [[u16]]. */
+  private[zip] def u32(bytes: Array[Byte], at: Int, truncated: String): Long =
+    u16(bytes, at, truncated).toLong | (u16(bytes, at + 2, truncated).toLong << 16)
 
   private def decodeName(bytes: Array[Byte]): String = {
     val text = new String(bytes, UTF_8)
@@ -52,11 +64,9 @@ object ZipArchive {
   def entries(bytes: Array[Byte], limits: Limits): Vector[Entry] = {
     def range(at: Int, size: Int): Unit = check(at >= 0 && size >= 0 && at.toLong + size <= bytes.length, "Truncated ZIP archive.")
 
-    def u16(at: Int): Int = {
-      range(at, 2); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8)
-    }
+    def u16(at: Int): Int = ZipArchive.u16(bytes, at, "Truncated ZIP archive.")
 
-    def u32(at: Int): Long = u16(at).toLong | (u16(at + 2).toLong << 16)
+    def u32(at: Int): Long = ZipArchive.u32(bytes, at, "Truncated ZIP archive.")
 
     def index(at: Int): Int = {
       val value = u32(at)

@@ -93,7 +93,8 @@ class SnapSpec extends JsDomSuite {
     val failedOnce = Var(false)
     val unreachableOnce: String => Boolean = src =>
       src.endsWith("/xml.js") && !failedOnce.now() && {
-        failedOnce.set(true); true
+        failedOnce.set(true);
+        true
       }
     BrowserScripts.using(runtime(unreachableOnce)) { scripts =>
       Snap.load().failed.flatMap { error =>

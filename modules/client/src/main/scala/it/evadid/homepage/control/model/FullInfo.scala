@@ -75,7 +75,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
     // Stores run after the current task, so changes made together share one write.
     val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)),
       run => {
-        scala.scalajs.js.timers.setTimeout(0)(run()); ()
+        scala.scalajs.js.timers.setTimeout(0)(run());
+        ()
       })
     controller.bind(scopeFor(defaultInfo))
     controller

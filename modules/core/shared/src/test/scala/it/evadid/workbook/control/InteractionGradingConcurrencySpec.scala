@@ -40,7 +40,9 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val graded = State(Vector.empty[String])
 
     def gate(answer: String): Promise[Unit] = gates.now().getOrElse(answer, {
-      val created = Promise[Unit](); gates.update(_.updated(answer, created)); created
+      val created = Promise[Unit]();
+      gates.update(_.updated(answer, created));
+      created
     })
 
     override val key = "gated"

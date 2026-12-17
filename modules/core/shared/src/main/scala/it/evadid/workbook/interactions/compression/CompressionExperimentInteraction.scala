@@ -12,7 +12,8 @@ case class CompressionExperimentInteraction(elementId: String, title: LanguageMa
   override lazy val childrenOfThisElement = Nil
 
   override def validateState(value: CompressionExperiment): Unit = {
-    checked(value); ()
+    checked(value);
+    ()
   }
 
   private def checked(value: CompressionExperiment): CompressionExperiment = {

@@ -90,7 +90,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   /** The diagram's classes, in UML Mode. */
   private def classes(root: dom.Element) = {
-    diagram(root); all(root, ".uml-class")
+    diagram(root);
+    all(root, ".uml-class")
   }
 
   /** The class as the editor shows it, committed or not. */
@@ -309,7 +310,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       runMain = Some(main => runs.update(_ :+ main)))
     mountedAsync(view(component)) { root =>
       def flags = {
-        diagram(root); all(root, ".uml-entry__run")
+        diagram(root);
+        all(root, ".uml-entry__run")
       }
 
       eventually(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
@@ -372,7 +374,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
       mode = EditorMode.InExercise(exercise)))) { root =>
       def deleteButtons = {
-        diagram(root); all(root, "button").filter(_.textContent == "Delete")
+        diagram(root);
+        all(root, "button").filter(_.textContent == "Delete")
       }
 
       click(entry(root, "~other()"))
@@ -388,11 +391,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = config))) { root =>
       def entries = {
-        diagram(root); all(root, ".uml-entry").map(_.textContent)
+        diagram(root);
+        all(root, ".uml-entry").map(_.textContent)
       }
 
       def addButtons = {
-        diagram(root); all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*"))
+        diagram(root);
+        all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*"))
       }
 
       assertEquals(status(root), "Class diagram view")
@@ -435,7 +440,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
 
       def pick(setting: Int, caption: String) = {
-        val input = radio(setting, caption); input.checked = true; dispatch(input, "change")
+        val input = radio(setting, caption);
+        input.checked = true;
+        dispatch(input, "change")
       }
 
       assert(radio(0, "UML").checked, "the buttons show the configuration")
@@ -461,7 +468,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     private def written(importance: UpdateImportance): Var[ProgrammingStateTextBased] =
       value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => {
-        writes.update(_ :+ importance); next
+        writes.update(_ :+ importance);
+        next
       })
 
     val major: Var[ProgrammingStateTextBased] = written(UpdateImportance.MAJOR)
@@ -523,7 +531,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = central.editor(template = Some(template))
     mountedAsync(view(component)) { root =>
       def resets = {
-        diagram(root); all(root, ".uml-entry__reset")
+        diagram(root);
+        all(root, ".uml-entry__reset")
       }
 
       val reset = english("classdiagram-resetfunction")

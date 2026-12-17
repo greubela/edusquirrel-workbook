@@ -48,7 +48,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("a program runs as traced Python on a worker of its own; parts arrive while it runs and the worker closes") {
     val log = Seq(entry(ProgramLogKind.Output, "hello\n"), entry(ProgramLogKind.Call, "Turtle -> forward(10)"))
     val isolated = Isolated((_, report) => {
-      report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log))
+      report(log.take(1));
+      report(log.drop(1));
+      Future.successful(RunPythonResult(ujson.Null, log))
     })
     val parts = State(Vector.empty[ProgramTrace])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)

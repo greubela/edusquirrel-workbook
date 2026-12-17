@@ -50,15 +50,18 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
           obj.value
         }): js.Function3[String, js.Array[js.Dynamic], js.Dynamic, js.Dynamic],
         update = (() => {
-          updateCalls += (("update", objects.size)); ()
+          updateCalls += (("update", objects.size));
+          ()
         }): js.Function0[Unit]
       )
       if batchUpdates then
         created.updateDynamic("suspendUpdate")((() => {
-          updateCalls += (("suspend", objects.size)); ()
+          updateCalls += (("suspend", objects.size));
+          ()
         }): js.Function0[Unit])
         created.updateDynamic("unsuspendUpdate")((() => {
-          updateCalls += (("resume", objects.size)); ()
+          updateCalls += (("resume", objects.size));
+          ()
         }): js.Function0[Unit])
       created
 

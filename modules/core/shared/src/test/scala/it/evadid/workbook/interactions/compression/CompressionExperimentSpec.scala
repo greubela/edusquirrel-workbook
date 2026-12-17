@@ -50,6 +50,7 @@ class CompressionExperimentSpec extends munit.FunSuite {
     assertEquals(CompressionAlgorithms.imageBlocks(rgb, 2, 2, 1, 1), rgb)
     assertEquals(CompressionAlgorithms.imageBlocks(rgb, 2, 2, 2, 2).distinct.size, 1)
     assert(CompressionAlgorithms.imageBlocks(rgb, 2, 2, 1, 2).distinct.size > 1)
+    assertEquals(CompressionAlgorithms.imageBlocks(rgb, 2, 2, 2, 2, separateChannels = false), Vector.fill(4)((128, 128, 128)))
     assertEquals(ImageBlocks("image.jpg").sampleBytes, 1843200)
     assertEquals(ImageBlocks("image.jpg", 64, 64).sampleBytes, 450)
     intercept[IllegalArgumentException](ImageBlocks("image.jpg", 3))

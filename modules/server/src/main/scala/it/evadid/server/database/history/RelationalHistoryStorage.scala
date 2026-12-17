@@ -62,7 +62,8 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
           rows.collect { case ((table, id), event) if id > reached(table) => event.eventId }.toSet
         })
       }.fold(error => {
-        logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error); None
+        logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error);
+        None
       }, Some(_))
     }.toMap
 
@@ -76,7 +77,8 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
         Try(storedEvent(format, table.name, eventId, row.getString("timestamp_nano"), row.getString("serialized_data"),
           row.getString("annotation_format")))
           .fold(error => {
-            logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None
+            logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error);
+            None
           },
             event => Some((table, row.getLong("id")) -> event))
       }.flatten

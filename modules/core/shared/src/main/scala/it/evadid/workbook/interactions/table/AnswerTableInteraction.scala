@@ -44,7 +44,8 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
   override val defaultValue = TableAnswer(List.fill(editableCells.size)(""))
 
   override def validateState(value: TableAnswer): Unit = {
-    checked(value); ()
+    checked(value);
+    ()
   }
 
   private def checked(answer: TableAnswer): TableAnswer = {

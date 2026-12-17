@@ -37,7 +37,8 @@ object JavaTestRuntime {
     }
 
     def run[A](inspect: CompiledProgram => A): A = {
-      ran; inspect(this)
+      ran;
+      inspect(this)
     }
   }
 

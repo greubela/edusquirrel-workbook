@@ -145,7 +145,8 @@ class InteractionControllerSpec extends FunSuite {
     val answers = controllerFor(essay)
     val seen = State(Vector.empty[(String, String)])
     answers.applyUserChange(essay, "a", change => {
-      seen.update(_ :+ (change.lastState.value -> change.newState.value)); MAJOR
+      seen.update(_ :+ (change.lastState.value -> change.newState.value));
+      MAJOR
     })
     answers.applyUserChange(essay, "a", _ => MINOR)
     assertEquals(seen.now(), Vector("" -> "a"))

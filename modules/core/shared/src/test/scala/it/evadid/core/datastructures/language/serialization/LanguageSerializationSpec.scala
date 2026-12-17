@@ -100,7 +100,8 @@ class LanguageSerializationSpec extends FunSuite {
 
     def thrownBy(action: => Any): Option[LinkageError] =
       try {
-        action; None
+        action;
+        None
       } catch {
         case error: LinkageError => Some(error)
       }

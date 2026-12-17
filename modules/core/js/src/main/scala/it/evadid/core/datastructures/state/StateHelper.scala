@@ -95,7 +95,8 @@ object StateHelper {
     */
   def fromStateToAirstreamVar[T](state: State[T]): Var[T] =
     new LazyDerivedVar[Unit, T](Var(()), StateSignal(state), (unit, next) => {
-      if state.now() != next then state.set(next); unit
+      if state.now() != next then state.set(next);
+      unit
     }, ".state")
 
   /** A lazily observing signal whose current value is always the state's value. */

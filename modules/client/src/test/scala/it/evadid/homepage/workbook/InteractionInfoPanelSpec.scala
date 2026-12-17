@@ -86,7 +86,8 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
       assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
     } finally {
-      fullInfo.displayControl.changeHumanLanguage(originalLanguage); close()
+      fullInfo.displayControl.changeHumanLanguage(originalLanguage);
+      close()
     }
   }
 

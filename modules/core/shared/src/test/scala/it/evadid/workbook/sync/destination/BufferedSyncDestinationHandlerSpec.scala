@@ -45,7 +45,8 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val started = Promise[Unit]()
     val gate = Promise[SyncSuccess[EventId]]()
     destination.storeResult.set(() => {
-      started.trySuccess(()); gate.future
+      started.trySuccess(());
+      gate.future
     })
     (started, gate)
   }

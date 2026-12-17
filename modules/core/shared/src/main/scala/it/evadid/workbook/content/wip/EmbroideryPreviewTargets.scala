@@ -153,7 +153,8 @@ object EmbroideryPreviewTargets {
     for (i <- 1 to 11) {
       d.move((i - 1) * 80, 0)
       if (i % period == 0) {
-        d.turn(-60); d.polygon(3, 60)
+        d.turn(-60);
+        d.polygon(3, 60)
       }
       else d.house(30)
     }

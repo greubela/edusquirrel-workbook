@@ -350,7 +350,8 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val restored = read[MailCommands.SendMailRequest](json)
     assertEquals(restored.copy(attachments = Nil), request.copy(attachments = Nil))
     val attachment = {
-      assertEquals(restored.attachments.size, 1); restored.attachments.head
+      assertEquals(restored.attachments.size, 1);
+      restored.attachments.head
     }
     assert(attachment.isInstanceOf[NamedDataFileDescription])
     assertEquals(attachment.description.filenameWithExtension, "report.pdf")

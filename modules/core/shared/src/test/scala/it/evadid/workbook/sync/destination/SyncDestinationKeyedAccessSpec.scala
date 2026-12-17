@@ -17,7 +17,8 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
   private val integer = Serializer.fromUpickleJson(using upickle.default.readwriter[Int])
   private val positive = new Serializer[Int] {
     def serialize(value: Int): String = {
-      require(value > 0, "not positive"); value.toString
+      require(value > 0, "not positive");
+      value.toString
     }
 
     def deserialize(value: String): Int = value.toInt

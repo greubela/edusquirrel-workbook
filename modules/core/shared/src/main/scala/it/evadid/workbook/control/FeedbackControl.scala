@@ -281,7 +281,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
           case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
           case Success(run) =>
             annotationStops.update(_.updated(running.request, () => {
-              finish(AnnotationStatus.Stopped, identity); run.cancel()
+              finish(AnnotationStatus.Stopped, identity);
+              run.cancel()
             }))
             run.result.onComplete {
               case Success(value) if InteractionEntry.isMissing(value) =>

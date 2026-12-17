@@ -24,7 +24,9 @@ class WorkerExecutionTest extends FunSuite {
     val sent = ListBuffer.empty[String]
 
     def connect(message: Any => Unit, failure: Throwable => Unit): Fake = {
-      receive = message; fail = failure; this
+      receive = message;
+      fail = failure;
+      this
     }
 
     override def postMessage(message: String): Unit = sent += message
@@ -67,7 +69,8 @@ class WorkerExecutionTest extends FunSuite {
     assert(fake.terminated)
     intercept[SerializedException](worker.executeResponse(logger, command).value.get.get)
     a.failed.zip(b.failed).map((x, y) => {
-      assertEquals(x.getMessage, "crashed"); assertEquals(y.getMessage, "crashed")
+      assertEquals(x.getMessage, "crashed");
+      assertEquals(y.getMessage, "crashed")
     })
   }
   test("malformed responses and explicit close do not leave unresolved promises") {
@@ -108,7 +111,8 @@ class WorkerExecutionTest extends FunSuite {
     assertEquals(read[WorkerExecutionProtocol.Request](fake.sent.head).command.json.str, "外\nGrüße")
     fake.reply(0, "factory result")
     reply.map(value => {
-      assertEquals(value.result, "factory result"); worker.close()
+      assertEquals(value.result, "factory result");
+      worker.close()
     })
   }
   test("closing fails in-flight requests and prevents reuse") {
