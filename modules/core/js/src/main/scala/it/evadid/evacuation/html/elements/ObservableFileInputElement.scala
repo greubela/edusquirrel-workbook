@@ -1,7 +1,7 @@
 package it.evadid.evacuation.html.elements
 
 import it.evadid.evacuation.core.graphic.model.EvaFileInformation
-import it.evadid.util.JsHelpers
+import it.evadid.util.FetchFromRemote
 import org.scalajs.dom
 import org.scalajs.dom.html.Input
 import org.scalajs.dom.{Event, document}
@@ -25,7 +25,7 @@ case class ObservableFileInputElement(id: String, onFileSelected: EvaFileInforma
 
   def handleOnChange(e: Event): Unit = {
     val file = getElement.files(0)
-    JsHelpers.fileBytes(file).foreach(bytes => onFileSelected(EvaFileInformation(file.name, bytes)))
+    FetchFromRemote.singleton.readFile(file).foreach(bytes => onFileSelected(EvaFileInformation(file.name, bytes)))
   }
 
 

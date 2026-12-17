@@ -8,27 +8,16 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{PipelineMessage, PipelineResult}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.util.DownloadToDisc
+import it.evadid.util.{DownloadTo, DownloadToDisc}
 
 import java.time.Instant
 
 /**
  * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
  * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
- * tree's JSON for Eva. The browser steps are injectable so the flow can be tested without a real download.
+ * tree's JSON for Eva. The download is injectable so the flow can be tested without a real download.
  */
 object ProjectDownload {
-  /** Starts a browser download of `bytes` named `fileName`. */
-  trait Saver {
-    def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit
-  }
-
-  /** The browser's download, through [[DownloadToDisc]]. */
-  object BrowserSaver extends Saver {
-    override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit =
-      DownloadToDisc.instance.downloadFile(fileName, bytes, mimeType)
-  }
-
   /** The project format of a download in `language` named `title`, if `language` has one. */
   def format(language: ProgrammingLanguage, title: String): Option[ProgrammingProjectFormat] = {
     def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
@@ -51,14 +40,14 @@ object ProjectDownload {
     * (a [[it.evadid.vm.conversion.project.ProjectError]] fails the packing step).
     */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
-      saver: Saver = BrowserSaver, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
+      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
     format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
       s"${language.name}-Projekte können nicht heruntergeladen werden."))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>
             val fileName = s"${InfoUtil.fileNameSafe(title)}.${format.fileExtension}"
-            saver.save(fileName, mimeTypes.getOrElse(format.fileExtension, "text/plain"), bytes)
+            downloader.downloadFile(fileName, bytes, mimeTypes.getOrElse(format.fileExtension, "text/plain"))
             Right(fileName)
           case failed: PipelineResult.Failed => Left(failed.error.message)
         }

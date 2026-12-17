@@ -62,16 +62,6 @@ object JsHelpers {
 
   def byteArrayToBase64String(in: Array[Byte]): String = java.util.Base64.getEncoder.encodeToString(in)
 
-  /** The bytes of a file the user chose or dropped, read by the browser's file reader. */
-  def fileBytes(file: dom.File): Future[Array[Byte]] = {
-    val p = Promise[Array[Byte]]()
-    val reader = new dom.FileReader()
-    reader.onload = (_: dom.Event) => p.trySuccess(decodeArrayBuffer(reader.result.asInstanceOf[ArrayBuffer]))
-    reader.onerror = (event: dom.Event) => p.tryFailure(new Exception(s"Could not read '${file.name}': ${event.toString}"))
-    reader.readAsArrayBuffer(file)
-    p.future
-  }
-
   def blobToDataUrl(blob: dom.Blob): Future[String] = {
     val p = Promise[String]()
     val reader = new dom.FileReader()

@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.util.JsHelpers
+import it.evadid.util.FetchFromRemote
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 
@@ -48,7 +48,7 @@ object ProjectImportDialog {
 
   /** The import button; the dialog exists only while it is open. `libraries` are the ones an import may depend on. */
   def button(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels,
-      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = JsHelpers.fileBytes): Element = {
+      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = FetchFromRemote.singleton.readFile): Element = {
     val open = Var(false)
     span(cls := "eva-editor__import",
       L.button(typ := "button", title <-- labels.button, aria.hasPopup := true, UiIcon.Upload.element, span(child.text <-- labels.button),
