@@ -17,6 +17,9 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
+import org.scalajs.dom
+import scala.concurrent.duration.*
 
 class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   private def reference(state: ProgrammingState) =
@@ -81,6 +84,35 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     assertEquals(state.toJavaCode, code)
     val empty = previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java)).get
     assert(!empty.matches)
+  }
+
+  test("while the program cannot be drawn, the shape preview keeps its last drawing and reports why") {
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    def python(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
+
+    val answer = Var(python("forward("))
+    val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
+      TurtleDrawingPolicy.Strokes, 20.millis, LocalWorker.analyzer()).getDomElement()
+    val close = mount(element)
+    val root = element.ref
+
+    def alert = Option(root.querySelector("[role=alert]"))
+
+    def board = Option(root.querySelector("[aria-busy]")).filter(_.parentNode.asInstanceOf[dom.html.Element].style.display != "none")
+
+    (for {
+      _ <- eventually(alert.isDefined, root.innerHTML)
+      _ = assertEquals(board, None, "before any success the error stands alone")
+      _ = answer.set(python("forward(12)"))
+      _ <- eventually(alert.isEmpty && board.isDefined, root.innerHTML)
+      drawn = board.get
+      _ = answer.set(python("forward(12)\nforward("))
+      _ <- eventually(alert.isDefined, root.innerHTML)
+      _ = assert(board.exists(_ eq drawn), "the last valid drawing stays shown")
+      _ = answer.set(python("forward(12)"))
+      _ <- eventually(alert.isEmpty, root.innerHTML)
+      _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
+    } yield ()).andThen(_ => close())
   }
 
   test("shape preview assesses supported turtle commands") {
