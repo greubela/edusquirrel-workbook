@@ -194,9 +194,9 @@ object InteractionFormat {
     case _ => ()
   }
 
-  /** Programs can be run, with their console log as annotation. */
+  /** Programs can be run, statically and in Pyodide, each with its console log as annotation. */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
-    Seq(AnnotationFormat.ProgramTraceFormat)
+    AnnotationFormat.ProgramTraceFormat.all
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
 

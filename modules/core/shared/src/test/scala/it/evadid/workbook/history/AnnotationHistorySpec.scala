@@ -5,7 +5,7 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.*
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
@@ -28,10 +28,10 @@ class AnnotationHistorySpec extends FunSuite {
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
 
   private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
-    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3, None), time)
+    AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 3, None), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
-    val requested = AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat)
+    val requested = AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat)
     val generated = AnnotationGeneratedEvent[F](record(AnnotationStatus.Failed("boom")))
     Seq[InteractionEvent[F]](requested, generated).foreach { event =>
       val text = codecs.eventSerializer.serialize(event)
@@ -51,13 +51,13 @@ class AnnotationHistorySpec extends FunSuite {
     val json = ujson.read(write[AnnotationRecord[?]](record()))
     json("format") = "Unknown"
     intercept[Exception](read[AnnotationRecord[?]](json))
-    assertEquals(read[AnnotationFormat[?, ?]](ujson.Str("ProgramTrace")), ProgramTraceFormat)
+    assertEquals(read[AnnotationFormat[?, ?]](ujson.Str("ProgramTrace")), PyodideTraceFormat)
   }
 
   test("requests of every kind are kept as MAJOR events") {
     assertEquals(GradingStartedEvent[F](ref(program), at, GraderReference("g")).updateImportance, UpdateImportance.MAJOR)
     assertEquals(ScaffoldingStartedEvent[F](ref(program), at, FeedbackEntity.LlmEntity).updateImportance, UpdateImportance.MAJOR)
-    assertEquals(AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat).updateImportance, UpdateImportance.MAJOR)
     assertEquals(AnnotationGeneratedEvent[F](record()).updateImportance, UpdateImportance.MAJOR)
   }
 
@@ -65,16 +65,16 @@ class AnnotationHistorySpec extends FunSuite {
     val typed = ProgrammingState.fromRaw("print(2)\n", Python)
     val history = InteractionHistory.empty(format)
       .addState(InteractionState(program, UpdateImportance.MAJOR, at))
-      .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(1))
+      .addAnnotationRequest(program, PyodideTraceFormat, at.plusSeconds(1))
       .addAnnotation(record(time = at.plusSeconds(2)))
       .addState(InteractionState(typed, UpdateImportance.TEMPORARY, at.plusSeconds(3)))
-      .addAnnotationRequest(typed, ProgramTraceFormat, at.plusSeconds(4))
+      .addAnnotationRequest(typed, PyodideTraceFormat, at.plusSeconds(4))
       .addState(InteractionState(program, UpdateImportance.MAJOR, at.plusSeconds(5)))
     val cleaned = history.cleanedHistory()
     assertEquals(cleaned.annotationEvents.map(_.state), Set(ref(program)), "the superseded TEMPORARY answer's request goes")
     assertEquals(cleaned.latestAnswerEvents.collect { case event: AnnotationEvent[F] => event }, cleaned.annotationEvents)
-    assertEquals(history.annotationForState(ProgramTraceFormat, typed), Some(AnnotationState.Requested(at.plusSeconds(4))))
-    assertEquals(history.completedAnnotation(ProgramTraceFormat, typed), None)
+    assertEquals(history.annotationForState(PyodideTraceFormat, typed), Some(AnnotationState.Requested(at.plusSeconds(4))))
+    assertEquals(history.completedAnnotation(PyodideTraceFormat, typed), None)
   }
 
   test("cleaning drops stopped and failed annotations that a completed one of the same answer and format supersedes") {
@@ -90,11 +90,11 @@ class AnnotationHistorySpec extends FunSuite {
     val cleaned = answered.addAnnotation(record(time = at.plusSeconds(2)))
       .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
       .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
-      .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(4))
-      .addAnnotation(AnnotationRecord(ref(typed), ProgramTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, None), at.plusSeconds(5)))
+      .addAnnotationRequest(program, PyodideTraceFormat, at.plusSeconds(4))
+      .addAnnotation(AnnotationRecord(ref(typed), PyodideTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, None), at.plusSeconds(5)))
       .cleanedHistory()
     assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
-    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+    assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
     assertEquals(statuses(cleaned, typed), Set[AnnotationStatus](AnnotationStatus.Stopped), "without a completed result a stop stays")
     assertEquals(cleaned.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1, "requests stay")
   }
@@ -105,7 +105,7 @@ class AnnotationHistorySpec extends FunSuite {
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
 
     def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
-      AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
+      AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
 
     def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
       case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramTrace].main
@@ -119,10 +119,10 @@ class AnnotationHistorySpec extends FunSuite {
       .cleanedHistory()
     assertEquals(runs(cleaned), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Stopped -> main("First"),
       AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
-    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(main("Second")))
-    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program, _.main == main("First")).map(_.status), Some(AnnotationStatus.Stopped),
+    assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(main("Second")))
+    assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program, _.main == main("First")).map(_.status), Some(AnnotationStatus.Stopped),
       "an earlier annotation answering another request is found")
-    assertEquals(cleaned.annotationForState(ProgramTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
+    assertEquals(cleaned.annotationForState(PyodideTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
       ProgramTrace(log, 0, main("Second")), at.plusSeconds(2))))
     val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
     assertEquals(runs(completedFirst), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Completed -> main("First"),
@@ -135,27 +135,27 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(trace.entries.size, ProgramTrace.maxEntries)
     assertEquals(trace.omitted, 7)
     assertEquals(trace.entries.head.message, "8\n")
-    val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
+    val parts = PyodideTraceFormat.append(PyodideTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
     assertEquals(parts, trace)
     intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
     // Parts name the main method their run started at; the trace keeps it.
     val main = StructurePath.moduleCode / StructureDefinition(
       StructureType.Function, "main")
-    val started = ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
-    assertEquals(ProgramTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
+    val started = PyodideTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
+    assertEquals(PyodideTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
     assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))
   }
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
     assertEquals(InteractionFormat.knownFormats.filter(_.annotationFormats.nonEmpty).map(_.name).toSet, Set("ProgrammingExerciseFormat",
       "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat", "EvacuationFlowInteractionFormat"))
-    assertEquals(format.annotationFormats, Seq(ProgramTraceFormat))
+    assertEquals(format.annotationFormats, AnnotationFormat.ProgramTraceFormat.all)
     type T = InteractionFormat.TextInteractionFormat.type
     val text = InteractionFormat.TextInteractionFormat
-    val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, ProgramTraceFormat)
+    val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, PyodideTraceFormat)
     intercept[IllegalArgumentException](InteractionHistory.empty(text).addEvent(foreign))
     // A saved event of an unlisted annotation cannot be read into the history.
-    val saved = ujson.read(codecs.eventSerializer.serialize(AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat))).render()
+    val saved = ujson.read(codecs.eventSerializer.serialize(AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat))).render()
     intercept[IllegalArgumentException](InteractionFormat.codecsFor(text).eventSerializer.deserialize(saved))
   }
 }

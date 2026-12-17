@@ -19,6 +19,8 @@ import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.interactions.slideshow.SlideshowState
+import it.evadid.workbook.serialization.WorkbookElementReference
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
@@ -44,7 +46,8 @@ import scala.util.Try
   * is read by the current tree codec, whose schema extends the deployed one. Reading it meanwhile (graders, runs) reads
   * that conversion. A run keeps its log ([[programTrace]]), and its history names the main method it ran, the
   * program's start ([[annotation]]). Answers of other formats keep the reference that version's feedback uses
-  * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A message
+  * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
+  * answer is the slide it showed ([[slideshowState]]). A message
   * names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
   */
@@ -113,7 +116,7 @@ object GdpDeployedData {
 
   /** The reference deployed feedback uses for an answer of another format the deployed version wrote as `json`, where
     * the current codec writes it otherwise, as `current`: that version named the answer by the key of its JSON as
-    * written, which lists a set (a slideshow's events, a floor's people) in the order that version kept it, while the
+    * written, which lists a set (a floor's people) in the order that version kept it, while the
     * current codecs write sets in one order. `None` where the two agree but for the order of object members, as for
     * every answer the current version wrote.
     */
@@ -143,6 +146,21 @@ object GdpDeployedData {
   }
 
   private final case class DeployedTrace(entries: Vector[ProgramLogEvent], omitted: Int) derives ReadWriter
+
+  /** A slideshow answer `json` the deployed version wrote: its slides and the navigation recorded up to it
+    * (`allPanels`, `events` of `oldPanel`, `newPanel` and `proceededAt`), read as the slide it showed, the latest
+    * navigation's target, or its first slide before any. Each navigation wrote a new answer, so the history keeps every
+    * slide shown, which [[it.evadid.workbook.interactions.slideshow.SlideshowGrader]] reads. `None` for any other JSON.
+    */
+  def slideshowState(json: ujson.Value): Option[SlideshowState] =
+    Try(JsonText.read[DeployedSlideshow](json)).toOption.flatMap(deployed =>
+      deployed.events.maxByOption(_.proceededAt).map(_.newPanel).orElse(deployed.allPanels.headOption)).map(SlideshowState(_))
+
+  private final case class DeployedSlideshowEvent(oldPanel: WorkbookElementReference, newPanel: WorkbookElementReference,
+      proceededAt: Instant) derives ReadWriter
+
+  private final case class DeployedSlideshow(allPanels: Seq[WorkbookElementReference], events: Seq[DeployedSlideshowEvent])
+    derives ReadWriter
 
   /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
