@@ -128,7 +128,8 @@ class EvacuationPlaybackSpec extends FunSuite {
     var pending = List.empty[() => Unit]
     var cancelled = 0
     val player = new EvacuationPlayback(callback => {
-      pending = pending :+ callback; () => cancelled += 1
+      pending = pending :+ callback;
+      () => cancelled += 1
     })
     player.prepare(EvacuationExperiment(corridor))
     player.play();

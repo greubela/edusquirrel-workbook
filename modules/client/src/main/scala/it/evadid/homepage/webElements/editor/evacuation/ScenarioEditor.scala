@@ -45,12 +45,14 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
         button(typ := "button", text <-- textFor("evacuationScenarioLoad"),
           disabled <-- locked.combineWith(parsed).map((disabled, plan) => disabled || plan.isFailure),
           onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
-            answer.set(plan); draft.set(plan.scenario)
+            answer.set(plan);
+            draft.set(plan.scenario)
           }))),
         button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
         button(typ := "button", text <-- textFor("evacuationReset"), disabled <-- locked,
           onClick --> (_ => {
-            answer.set(initial); draft.set(initial.scenario)
+            answer.set(initial);
+            draft.set(initial.scenario)
           }))),
       p(text <-- textFor("evacuationScenarioPresets")),
       div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
