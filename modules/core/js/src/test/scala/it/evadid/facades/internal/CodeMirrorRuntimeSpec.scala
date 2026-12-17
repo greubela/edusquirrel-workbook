@@ -161,6 +161,31 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
+  test("Python indentation that Python rejects is repaired once the cursor leaves its line, its own line once the editor loses focus") {
+    withLibraries { libs =>
+      val parent = host()
+      val changes = js.Array[String]()
+      val handle = editor(parent, "for i in range(4):\n    forward(5)\nright(90)", changes = changes)
+      val view = viewIn(libs, parent)
+      handle.focus()
+      select(view, 34, 34)
+      edit(view, 34, 34, " ")
+      assertEquals(handle.getDoc(), "for i in range(4):\n    forward(5)\n right(90)", "the line being typed stays as it is")
+      select(view, 0, 0)
+      assertEquals(handle.getDoc(), "for i in range(4):\n    forward(5)\nright(90)")
+      edit(view, 0, 0, "  ")
+      assertEquals(handle.getDoc(), "  for i in range(4):\n    forward(5)\nright(90)")
+      view.contentDOM.blur()
+      val repaired = Promise[Unit]()
+      js.timers.setTimeout(20)(repaired.success(()))
+      repaired.future.map { _ =>
+        assertEquals(handle.getDoc(), "for i in range(4):\n    forward(5)\nright(90)")
+        assertEquals(changes.toList.last, handle.getDoc())
+        handle.destroy()
+      }
+    }
+  }
+
   test("line numbers start at the configured line and later changes are not undoable") {
     withLibraries { libs =>
       val parent = host()

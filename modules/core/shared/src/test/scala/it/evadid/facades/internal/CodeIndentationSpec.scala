@@ -65,4 +65,60 @@ class CodeIndentationSpec extends munit.FunSuite {
     assertEquals(CodeIndentation.closingBrace("        ", unit), Some("    "))
     assertEquals(CodeIndentation.closingBrace("    a();", unit), None)
   }
+
+  /** `source` with its Python indentation repaired, leaving the lines `kept` (from 1) as they are. */
+  private def repaired(source: String, kept: Int*): String = {
+    val lines = source.split("\n", -1).toVector
+    CodeIndentation.pythonRepairs(source, unit, index => kept.contains(index + 1)).foldLeft(lines)((current, repair) =>
+      current.updated(repair.line, repair.indent + current(repair.line).drop(repair.width))).mkString("\n")
+  }
+
+  test("Python indentation is repaired to levels Python accepts, leaving valid indentation as it is") {
+    val program =
+      """ import turtle
+        |
+        |def square(size):
+        |  # odd, but valid
+        |  for _ in range(4):
+        |        turtle.forward(size)
+        |     turtle.left(90)
+        |  return size
+        |if True:
+        |print("then:")
+        |else:
+        |      x = [1,
+        |   2]
+        |      y = '''text:
+        |no indentation'''
+        |      if x: pass
+        |         z = 1 \
+        |  + 2
+        |→→print(x, y, z)""".stripMargin.replace("→", "\t")
+    assertEquals(repaired(program),
+      """import turtle
+        |
+        |def square(size):
+        |  # odd, but valid
+        |  for _ in range(4):
+        |        turtle.forward(size)
+        |  turtle.left(90)
+        |  return size
+        |if True:
+        |    print("then:")
+        |else:
+        |      x = [1,
+        |   2]
+        |      y = '''text:
+        |no indentation'''
+        |      if x: pass
+        |      z = 1 \
+        |  + 2
+        |      print(x, y, z)""".stripMargin)
+  }
+
+  test("the line being typed keeps its indentation and counts as a statement, even blank") {
+    assertEquals(repaired("if x:\n    \nprint(x)", 2), "if x:\n    \nprint(x)")
+    assertEquals(repaired("if x:\n\nprint(x)"), "if x:\n\n    print(x)")
+    assertEquals(repaired("a = 1\n b = 2\nc = 3", 2), "a = 1\n b = 2\nc = 3")
+  }
 }

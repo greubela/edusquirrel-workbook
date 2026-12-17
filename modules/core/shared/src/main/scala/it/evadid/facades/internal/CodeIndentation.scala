@@ -3,7 +3,8 @@ package it.evadid.facades.internal
 import scala.annotation.tailrec
 
 /** VS Code's indentation on Enter and on a closing brace, decided from the text around the cursor only,
-  * so it also holds in method snippets and unfinished code that a syntax tree cannot parse.
+  * so it also holds in method snippets and unfinished code that a syntax tree cannot parse; and the repair of
+  * Python indentation that Python would reject ([[pythonRepairs]]).
   */
 private[evadid] object CodeIndentation {
   private val closers = Map('{' -> '}', '(' -> ')', '[' -> ']')
@@ -82,5 +83,72 @@ private[evadid] object CodeIndentation {
       opening.fold(leading(before.substring(lineStart)).dropRight(unit.length))(index =>
         leading(before.substring(before.lastIndexOf('\n', index) + 1)))
     }
+  }
+
+  /** Replace the first `width` characters of line `line` (from 0) by `indent`. */
+  final case class Reindent(line: Int, width: Int, indent: String)
+
+  /** Where a Python line scan stands: open brackets, an open string's quote, a backslash continuing the line and the
+    * last character of code in the logical line so far.
+    */
+  private final case class PythonScan(depth: Int, quote: Option[String], continued: Boolean, last: Option[Char]) {
+    def ended: Boolean = depth == 0 && quote.isEmpty && !continued
+  }
+
+  /** `scan` after `line`. */
+  @tailrec private def scanPython(line: String, index: Int, scan: PythonScan): PythonScan =
+    if index >= line.length then
+      // A one-quote string ends with its line; a backslash outside strings continues the logical line.
+      if scan.quote.exists(_.length == 1) then scan.copy(quote = None, continued = false)
+      else scan.copy(continued = scan.quote.isEmpty && line.endsWith("\\"))
+    else scan.quote match {
+      case Some(quote) =>
+        if line.startsWith(quote, index) then scanPython(line, index + quote.length, scan.copy(quote = None))
+        else scanPython(line, index + (if line(index) == '\\' then 2 else 1), scan)
+      case None => line(index) match {
+        case '#' => scanPython(line, line.length, scan)
+        case quote@('"' | '\'') =>
+          val triple = quote.toString * 3
+          val opened = if line.startsWith(triple, index) then triple else quote.toString
+          scanPython(line, index + opened.length, scan.copy(quote = Some(opened), last = Some(quote)))
+        case c if c.isWhitespace => scanPython(line, index + 1, scan)
+        case c@('(' | '[' | '{') => scanPython(line, index + 1, scan.copy(depth = scan.depth + 1, last = Some(c)))
+        case c@(')' | ']' | '}') => scanPython(line, index + 1, scan.copy(depth = (scan.depth - 1).max(0), last = Some(c)))
+        case c => scanPython(line, index + 1, scan.copy(last = Some(c)))
+      }
+    }
+
+  /** The indentation repairs that make `text`'s indentation valid Python, whether or not the result is meaningful:
+    * a line indented after a colon stays deeper than its block's line and otherwise gets one `unit` more; any other
+    * line moves to the deepest open block level not deeper than it, so an unexpected indent becomes the previous
+    * line's level and an unmatched dedent the next enclosing level. Indentation with tabs becomes spaces. Blank and
+    * comment lines, continuation lines (in brackets, strings or after a backslash) and the lines `kept` stay as they are;
+    * a kept line counts as a statement at its indentation, even when blank (the line being typed).
+    */
+  def pythonRepairs(text: String, unit: String, kept: Int => Boolean): Seq[Reindent] = {
+    // Open block levels, innermost first, whether the last logical line opened a block, and the repairs so far.
+    final case class Levels(scan: PythonScan, open: List[Int], colon: Boolean, repairs: Vector[Reindent])
+    text.split("\n", -1).zipWithIndex.foldLeft(Levels(PythonScan(0, None, continued = false, None), List(0), colon = false, Vector.empty)) {
+      case (levels, (line, number)) =>
+        val starts = levels.scan.ended
+        val scan = scanPython(line, 0, if starts then levels.scan.copy(last = None) else levels.scan)
+        val statement = starts && (scan.last.nonEmpty || kept(number))
+        // A logical line spanning several lines decides on its colon where it ends.
+        if !statement then levels.copy(scan = scan, colon = if !starts && scan.ended then scan.last.contains(':') else levels.colon)
+        else {
+          val lead = leading(line)
+          val width = lead.foldLeft(0)((column, c) => if c == '\t' then (column / unit.length + 1) * unit.length else column + 1)
+          val top = levels.open.head
+          val target =
+            if kept(number) then width
+            else if levels.colon then (if width > top then width else top + unit.length)
+            else levels.open.find(_ <= width).getOrElse(0)
+          val outer = levels.open.dropWhile(_ > target)
+          val open = if outer.headOption.contains(target) then outer else target :: outer
+          val repairs = if kept(number) || (target == width && !lead.contains('\t')) then levels.repairs
+          else levels.repairs :+ Reindent(number, lead.length, " " * target)
+          Levels(scan, open, colon = scan.ended && scan.last.contains(':'), repairs)
+        }
+    }.repairs
   }
 }
