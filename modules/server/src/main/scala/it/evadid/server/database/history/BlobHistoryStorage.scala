@@ -23,15 +23,13 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     val incoming = request.history.typedAs[format.type](format)
     val codec = InteractionFormat.codecsFor[format.type](format).historySerializer
     val empty = InteractionHistory.empty[format.type](format)
-    val (previous, other) = lockedContextRow(request.syncContext, format, Seq(codec.serialize(empty))) { (row, sameFormat) =>
-      if sameFormat then InteractionHistoryJson(format, row.getString("history_json")).typedAs[format.type](format) -> None
-      else empty -> Some(InteractionHistoryJson(InteractionFormat.fromName(row.getString("format")), row.getString("history_json")))
+    // A history of an earlier format is replaced (see HistorySql.lockedContextRow).
+    val previous = lockedContextRow(request.syncContext, format, Seq(codec.serialize(empty))) { (row, sameFormat) =>
+      if sameFormat then InteractionHistoryJson(format, row.getString("history_json")).typedAs[format.type](format) else empty
     }
-    other.filter(_.eventIds.nonEmpty).fold {
-      val merged = previous.mergeWith(incoming)
-      statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
-      SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
-    }(stored => ignoredFormat(request.syncContext, format, stored.format.name))
+    val merged = previous.mergeWith(incoming)
+    statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
+    SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
   }
 
   protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =

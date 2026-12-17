@@ -25,12 +25,9 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     val format = request.history.format
     val history = request.history.typedAs[format.type](format)
     val (sync, storedFormat) = lockedContextRow(request.syncContext, format, Nil)((row, _) => row.getLong("id") -> row.getString("format"))
-    val holdsEvents = storedFormat != format.name && EventTable.values.exists(table => statements.query(table.anyEvent, sync)(_ => ()).nonEmpty)
-    if holdsEvents then ignoredFormat(request.syncContext, format, storedFormat) else {
-      if storedFormat != format.name then statements.update(updateFormat, format.name, sync)
-      history.events.values.toList.map(event => storeEvent[format.type](sync, format)(event))
-        .foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_))
-    }
+    if storedFormat != format.name then statements.update(updateFormat, format.name, sync)
+    history.events.values.toList.map(event => storeEvent[format.type](sync, format)(event))
+      .foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_))
   }
 
   /** Events are immutable: a stored equal event is confirmed unchanged, a different one under its ID is rejected. */
@@ -138,34 +135,30 @@ object RelationalHistoryStorage {
     // Events follow their context through ON DELETE CASCADE.
     delete = "DELETE FROM sync_context_id WHERE program_id=? AND user_id=? AND (?=1 OR scenario_id=?) AND (?=0 OR variable_id=?)")
 
-  /** The table of each event kind with its constant statements; `selectAll` and `anyEvent` take the sync ID,
+  /** The table of each event kind with its constant statements; `selectAll` takes the sync ID,
     * `deleteEvent` the sync ID and an event ID.
     */
   private enum EventTable(val name: String, val selectEvent: String, val insertEvent: String, val selectAll: String,
-      val anyEvent: String, val deleteEvent: String) {
+      val deleteEvent: String) {
     case Answer extends EventTable("answer_event",
       "SELECT serialized_data FROM answer_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO answer_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM answer_event WHERE sync_id=?",
-      "SELECT 1 FROM answer_event WHERE sync_id=? LIMIT 1",
       "DELETE FROM answer_event WHERE sync_id=? AND event_id=?")
     case Grading extends EventTable("grading_event",
       "SELECT serialized_data FROM grading_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO grading_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM grading_event WHERE sync_id=?",
-      "SELECT 1 FROM grading_event WHERE sync_id=? LIMIT 1",
       "DELETE FROM grading_event WHERE sync_id=? AND event_id=?")
     case Scaffolding extends EventTable("scaffolding_event",
       "SELECT serialized_data FROM scaffolding_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO scaffolding_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM scaffolding_event WHERE sync_id=?",
-      "SELECT 1 FROM scaffolding_event WHERE sync_id=? LIMIT 1",
       "DELETE FROM scaffolding_event WHERE sync_id=? AND event_id=?")
     case Annotation extends EventTable("annotation_event",
       "SELECT serialized_data FROM annotation_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO annotation_event (sync_id,event_id,timestamp_nano,serialized_data,annotation_format) VALUES (?,?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano,annotation_format FROM annotation_event WHERE sync_id=?",
-      "SELECT 1 FROM annotation_event WHERE sync_id=? LIMIT 1",
       "DELETE FROM annotation_event WHERE sync_id=? AND event_id=?")
   }
 

@@ -62,8 +62,8 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   }
 
   /** Inserts the context's row unless present, then locks it until the transaction ends and reads it. `read` also
-    * receives whether the stored format is `format`: a context keeps one format, so events of another are ignored
-    * while it holds any (see [[ignoredFormat]]).
+    * receives whether the stored format is `format`. The server does not check formats: the client knows each
+    * exercise's current one, so a context takes the format sent last, and events of an earlier one stop being read.
     */
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
     (read: (ResultSet, Boolean) => A): A = {
@@ -91,13 +91,6 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   : Map[SyncContext, InteractionHistoryJson] =
     InteractionHistoryJson.readable(stored)(decode, strategy,
       (key, error) => logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))
-
-  /** Reports a history sent under another format than its context's, which holds events: it is not stored. */
-  protected final def ignoredFormat(context: SyncContext, sent: InteractionFormat, stored: String): SyncSuccess[EventId] = {
-    logger.logExceptionWarn(s"Ignored the history of ${context.keyForSerialisation} to store",
-      IllegalArgumentException(s"It has the format ${sent.name}, the stored one $stored"))
-    SyncSuccess.emptyNow[EventId]()
-  }
 
   protected final def transaction[A](run: => A): A = Database.transaction(connection)(run)
 }

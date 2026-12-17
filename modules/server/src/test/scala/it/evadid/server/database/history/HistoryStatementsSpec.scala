@@ -249,23 +249,18 @@ class HistoryStatementsSpec extends FunSuite {
       Vector(Seq(format.name, historyJson(format, stored.mergeWith(delta))) ++ identity(sync)))
   }
 
-  test("a history under another format is ignored while its context holds events, and adopts the format once it holds none") {
+  test("a history under another format is stored unchecked: its context takes the sent format") {
     val checkbox = InteractionHistory.empty(LabeledCheckboxInteractionFormat)
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val request = StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox), BackendDatabase, RelationalFormat)
-    val holding = Scripted(relationalContext().orElse { case (sql, _) if sql.startsWith("SELECT 1 FROM answer_event") => Seq(Seq("1" -> 1L)) })
-    assertEquals(storage(RelationalFormat, holding).store(request).elementsStored, Set.empty[EventId])
-    assertEquals(holding.statements.filter(sent => sent.sql.startsWith("INSERT INTO answer_event") || sent.sql.startsWith("UPDATE")), Vector.empty)
-    val emptied = Scripted(relationalContext())
-    assertEquals(storage(RelationalFormat, emptied).store(request).elementsAdded, checkbox.events.ids)
-    assertEquals(emptied.matching("UPDATE sync_context_id").map(_.values), Vector(Seq(LabeledCheckboxInteractionFormat.name, 7L)))
+    val relational = Scripted(relationalContext())
+    assertEquals(storage(RelationalFormat, relational).store(request).elementsAdded, checkbox.events.ids)
+    assertEquals(relational.matching("UPDATE sync_context_id").map(_.values), Vector(Seq(LabeledCheckboxInteractionFormat.name, 7L)))
 
+    // The blob of the earlier format is replaced, not merged.
     val blob = Scripted(blobStored(historyJson(format, history())))
-    assertEquals(storage(BlobFormat, blob).store(request.copy(databaseFormat = BlobFormat)).elementsStored, Set.empty[EventId])
-    assertEquals(blob.matching("UPDATE blob_history"), Vector.empty)
-    val emptyBlob = Scripted(blobStored(historyJson(format, InteractionHistory.empty(format))))
-    storage(BlobFormat, emptyBlob).store(request.copy(databaseFormat = BlobFormat))
-    assertEquals(emptyBlob.matching("UPDATE blob_history").map(_.values.take(2)),
+    assertEquals(storage(BlobFormat, blob).store(request.copy(databaseFormat = BlobFormat)).elementsAdded, checkbox.events.ids)
+    assertEquals(blob.matching("UPDATE blob_history").map(_.values.take(2)),
       Vector(Seq(LabeledCheckboxInteractionFormat.name, historyJson(LabeledCheckboxInteractionFormat, checkbox))))
   }
 
