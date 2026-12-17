@@ -6,7 +6,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionK
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** The shared tree tells overloads apart by their number of parameters, as `BeDefineFunction`'s equality does: Java's

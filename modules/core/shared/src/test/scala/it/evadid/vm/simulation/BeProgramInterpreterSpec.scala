@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, ProgrammingState}
+import it.evadid.vm.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 import it.evadid.vm.code.errors.BeExpressionUnsupported

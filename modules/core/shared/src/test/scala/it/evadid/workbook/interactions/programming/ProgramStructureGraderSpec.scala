@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import ProgramStructureRequirement.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}

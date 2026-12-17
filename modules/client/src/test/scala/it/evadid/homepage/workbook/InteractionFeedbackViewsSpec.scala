@@ -15,10 +15,9 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.reports.GradingSummary.Group
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.editorSidePanel.InteractionInfoSidebar
-import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import java.time.{Duration, Instant, LocalDateTime}
@@ -64,7 +63,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   test("sidebar omits hidden details, updates public feedback language, and keeps its list across result updates") {
     val public = grader("public-description")
     val hidden = grader("SECRET-HIDDEN-DESCRIPTION", true)
-    val exercise = ProgrammingExercise.free("feedback-sidebar", graders = ProgrammingGraders(Some(ProgrammingTestSuite(List(public, hidden))).toSeq.flatMap(_.graders)))
+    val exercise = ProgrammingExercise.free("feedback-sidebar", graders = ProgrammingGraders(List(public, hidden)))
     inOpenWorkbook(exercise) {
       val source = fullInfo.interactions.currentValue(exercise)
       val publicResult = GradingResult(public, source, GradingStatus.Correct, Some(WorkbookContent(feedback)), None, date)
@@ -138,7 +137,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
 
   test("overview panel and editor sidebar render the same results from the shared reporter") {
     val tests = List(grader("first"), grader("second"), grader("secret", true))
-    val exercise = ProgrammingExercise.free("feedback-shared-source", graders = ProgrammingGraders(Some(ProgrammingTestSuite(tests)).toSeq.flatMap(_.graders)))
+    val exercise = ProgrammingExercise.free("feedback-shared-source", graders = ProgrammingGraders(tests))
     inOpenWorkbook(exercise) {
       val reporter = GradingReporter(exercise, fullInfo.interactions)
       val overview = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
@@ -164,7 +163,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
 
   test("sidebar never presents old feedback as a result for a changed answer") {
     val test = grader("visible")
-    val exercise = ProgrammingExercise.free("feedback-current-answer", graders = ProgrammingGraders(Some(ProgrammingTestSuite(List(test))).toSeq.flatMap(_.graders)))
+    val exercise = ProgrammingExercise.free("feedback-current-answer", graders = ProgrammingGraders(List(test)))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(_.addGrading(GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("FEEDBACK-FOR-OLD-ANSWER"))), None, Instant.now())))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()

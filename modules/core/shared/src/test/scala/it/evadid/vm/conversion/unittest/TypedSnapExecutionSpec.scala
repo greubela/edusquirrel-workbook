@@ -3,8 +3,8 @@ package it.evadid.vm.conversion.unittest
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured, SnapStateMetaInformation}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, SnapStateMetaInformation}
+import it.evadid.vm.state.snap.SnapScalaModel
 import munit.FunSuite
 
 class TypedSnapExecutionSpec extends FunSuite {

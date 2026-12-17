@@ -2,7 +2,7 @@ package it.evadid.vm.simulation.python
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.GdpDeployedData
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import scala.util.Try
 import upickle.default.*
 
@@ -12,7 +12,7 @@ import upickle.default.*
   * a chosen main method alike ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat]]); none
   * for a program without one (Python module code, Snap, block programs), which runs from its start. A run the version
   * deployed for the GdP course recorded holds none; its history names it
-  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.annotation]]).
+  * ([[it.evadid.workbook.interactions.programming.GdpDeployedData.annotation]]).
   */
 final case class ProgramTrace(entries: Vector[ProgramLogEvent], omitted: Int, main: Option[StructurePath]) {
   require(omitted >= 0 && entries.size <= ProgramTrace.maxEntries, "A trace keeps at most its latest entries")
@@ -41,7 +41,7 @@ object ProgramTrace {
   def of(log: Seq[ProgramLogEvent], main: Option[StructurePath] = None): ProgramTrace = empty.copy(main = main).appended(log)
 
   /** Writes and reads the current schema, or else a run written by the version deployed for the GdP course
-    * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.programTrace]]).
+    * ([[it.evadid.workbook.interactions.programming.GdpDeployedData.programTrace]]).
     */
   given ReadWriter[ProgramTrace] = {
     val current: ReadWriter[ProgramTrace] = macroRW

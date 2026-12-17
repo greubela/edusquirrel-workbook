@@ -1,5 +1,7 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -17,7 +19,7 @@ import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
@@ -73,7 +75,7 @@ object GdpDeployedData {
     * whenever it derives their answers' feedback.
     */
   private val starts = EvaDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
-    SyncCacheFunction(ProgramTraceAnnotator.startMain), capacity = Some(4096))
+    SyncCacheFunction(ProgramAnalysis.startMain), capacity = Some(4096))
 
   /** The fingerprint the deployed version derived from the answer `json`, which its feedback references hash; `None`
     * for any other JSON.
@@ -134,7 +136,7 @@ object GdpDeployedData {
 
   /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
     * record: a run started at the program's start, the main method a plain Run starts at
-    * ([[ProgramTraceAnnotator.startMain]]); none for a program without main methods.
+    * ([[ProgramAnalysis.startMain]]); none for a program without main methods.
     */
   def annotation[A](record: AnnotationRecord[A], answer: Any): AnnotationRecord[A] = (record.value, answer) match {
     // The record's format determines its value's type.

@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter

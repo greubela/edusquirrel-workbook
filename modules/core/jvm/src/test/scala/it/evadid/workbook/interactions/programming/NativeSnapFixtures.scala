@@ -3,8 +3,8 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, StandardCopyOption}
 import scala.jdk.CollectionConverters.*

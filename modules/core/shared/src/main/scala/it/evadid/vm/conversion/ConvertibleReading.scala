@@ -5,11 +5,11 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
-import it.evadid.workbook.interactions.programming.state.{
+import it.evadid.vm.state.{
   ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
   ProgrammingStateTextBased, PseudoProgrammingState
 }
-import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState.{
+import it.evadid.vm.state.ConvertibleToProgrammingState.{
   CodeEditorState, LegacySource, LegacyProgrammingState,
   RawText
 }

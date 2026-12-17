@@ -1,5 +1,7 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.user.UserConfig
 import it.evadid.vm.code.defining.BeDependency
@@ -123,7 +125,7 @@ class GdpDeployedDataSpec extends FunSuite {
         history.annotationForState(AnnotationFormat.PyodideTraceFormat, event.newState) match {
           case Some(AnnotationState.Generated(status, trace, _)) =>
             // That version did not record the main method; its run started at the program's start.
-            assertEquals(trace.main, ProgramTraceAnnotator.startMain(event.newState), s"$format $name: main")
+            assertEquals(trace.main, ProgramAnalysis.startMain(event.newState), s"$format $name: main")
             // A block program's tree converts to Java as well.
             assertEquals(trace.main.isDefined, name.startsWith("java") || name.startsWith("blocks"),
               s"$format $name: a Java program has a main method")
@@ -161,7 +163,7 @@ class GdpDeployedDataSpec extends FunSuite {
   test("a deployed run of a program with a main method answers a plain Run and a Run of that main without running again") {
     val (history, saved) = sample("ProgrammingExerciseFormat")
     val java = saved("java")._1.newState
-    val main = ProgramTraceAnnotator.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
+    val main = ProgramAnalysis.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
     val runs = State(0)
     val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
       val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.PyodideTraceFormat
@@ -206,7 +208,7 @@ class GdpDeployedDataSpec extends FunSuite {
       AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, main), time)
 
     // That version did not record the main method; its run started at the program's start.
-    val started = stopped(ProgramTraceAnnotator.startMain(event.newState))
+    val started = stopped(ProgramAnalysis.startMain(event.newState))
     val other = stopped(Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Other"),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
     val records = history.addAnnotation(started).addAnnotation(other).cleanedHistory().annotationEvents.collect {

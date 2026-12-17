@@ -22,7 +22,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}

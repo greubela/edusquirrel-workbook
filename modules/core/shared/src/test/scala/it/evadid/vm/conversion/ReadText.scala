@@ -4,7 +4,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 
 /** Tests' reading of one Java or Python text as written as a state's only module, through the conversion API
   * ([[ProgrammingStateConverter.read]]).

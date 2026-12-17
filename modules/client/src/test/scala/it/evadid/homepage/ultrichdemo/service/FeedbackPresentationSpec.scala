@@ -12,7 +12,7 @@ import it.evadid.homepage.ultrichdemo.runtime.PythonRunStatus
 import it.evadid.homepage.ultrichdemo.service.{BlockFeedbackFeedbackBuilder, BlockFeedbackTestPlan}
 import it.evadid.homepage.ultrichdemo.model.FeedbackStatus
 import munit.FunSuite
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 final class FeedbackPresentationSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(

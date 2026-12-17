@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
 import it.evadid.workbook.abstractions.grading.{GradingResult, *}
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ONLY_MANUALLY
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 

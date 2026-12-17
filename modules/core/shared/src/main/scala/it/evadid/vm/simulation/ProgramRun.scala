@@ -9,8 +9,7 @@ import it.evadid.vm.modules.{BeModules, ModuleCommand, SystemCommand}
 import it.evadid.vm.simulation.data.ListCommand
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
 import java.time.Instant
@@ -18,7 +17,7 @@ import scala.util.control.NonFatal
 
 /** One static run of a program on the shared interpreter ([[BeProgramInterpreter]]): where it starts and within which
   * limits. A startup run starts at the main method `main`, none for the program's first one
-  * ([[ProgramTraceAnnotator.startMain]]); a call ignores it. A run is an annotation of the answer
+  * ([[ProgramAnalysis.startMain]]); a call ignores it. A run is an annotation of the answer
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat]]): Eva's static Run requests the
   * startup run, graders the runs they judge ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.RunProgram]]),
   * so all that ask for the same run share it.
@@ -29,7 +28,7 @@ final case class ProgramRunConfig(entry: ProgramEntry = ProgramEntry.Startup,
     * program's first, a call none, so equal runs have equal configurations.
     */
   def normalized(state: ProgrammingState): ProgramRunConfig = entry match {
-    case ProgramEntry.Startup => copy(main = main.filterNot(ProgramTraceAnnotator.startMain(state).contains))
+    case ProgramEntry.Startup => copy(main = main.filterNot(ProgramAnalysis.startMain(state).contains))
     case _: ProgramEntry.Call => copy(main = None)
   }
 }

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.test.ProgrammingTestInvocation
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
@@ -16,7 +17,6 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.Logger
-import it.evadid.vm.test.SampleBeTest
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
@@ -24,7 +24,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWithLlmScaffoldingAndGrading
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -112,7 +112,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   private def exercise(answer: ProgrammingState, tests: Boolean = false): Answered = {
-    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(SampleBeTest("assert sum(1, 2) == 3")).toSeq.flatMap(_.graders), Some(task)))
+    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert sum(1, 2) == 3")).toSeq, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, answer, UpdateImportance.MAJOR)
     Answered(element, answers)

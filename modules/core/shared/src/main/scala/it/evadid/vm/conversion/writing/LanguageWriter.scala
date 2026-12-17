@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.javacode.{JavaStatementsWriter, JavaWriter}
 import it.evadid.vm.conversion.pythoncode.PythonWriter

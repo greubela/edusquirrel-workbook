@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 import java.util.regex.Pattern

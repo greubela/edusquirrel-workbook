@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
   * class and function editors and the dialogs that add classes and members. The class diagram is the shown program's

@@ -10,7 +10,7 @@ import upickle.default.*
 
 import java.time.Instant
 import scala.util.{Failure, Try}
-import it.evadid.workbook.interactions.programming.state.GdpDeployedData
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 /** A learner's saved session: identity, public configuration, workbook definition and format-coded histories. */
 case class SessionData(
@@ -33,7 +33,7 @@ case class SessionData(
 
 object SessionData {
   /** A session file's `text`: the current format, else a file the version deployed for the GdP course wrote, continued
-    * in the current definition of its workbook (`workbook`, by its id; [[it.evadid.workbook.interactions.programming.state.GdpDeployedData.session]]).
+    * in the current definition of its workbook (`workbook`, by its id; [[it.evadid.workbook.interactions.programming.GdpDeployedData.session]]).
     * upickle reads a JSON `null` as a null reference: a file with one where a part is expected is not readable, so that
     * no null reaches its readers.
     */

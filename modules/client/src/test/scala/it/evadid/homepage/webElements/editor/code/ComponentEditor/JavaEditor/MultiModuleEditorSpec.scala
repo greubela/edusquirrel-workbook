@@ -9,7 +9,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 

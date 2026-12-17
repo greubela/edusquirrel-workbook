@@ -11,7 +11,7 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramTestAnnotator, ProgrammingTestGrader}

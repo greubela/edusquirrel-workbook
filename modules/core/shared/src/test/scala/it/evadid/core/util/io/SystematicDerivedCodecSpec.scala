@@ -46,7 +46,7 @@ class SystematicDerivedCodecSpec extends FunSuite {
   }
 
   test("Snap primitive defaults round-trip as JSON numbers, strings and booleans") {
-    import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.*
+    import it.evadid.vm.state.snap.SnapTurtleCatalog.*
     Primitives.foreach(roundTrip(_))
     val value = ExtraBlockSpec("example", "motion", List(ujson.Num(10), ujson.Num(1.25), ujson.Bool(true), ujson.Str("学校")))
     roundTrip(value)
@@ -54,7 +54,7 @@ class SystematicDerivedCodecSpec extends FunSuite {
   }
 
   test("Snap primitive defaults reject structured and non-finite JSON values") {
-    import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.ExtraBlockSpec
+    import it.evadid.vm.state.snap.SnapTurtleCatalog.ExtraBlockSpec
     List(ujson.Null, ujson.Arr(1), ujson.Obj("x" -> 1), ujson.Num(Double.NaN),
       ujson.Num(Double.PositiveInfinity), ujson.Num(Double.NegativeInfinity)).foreach { invalid =>
       intercept[IllegalArgumentException](ExtraBlockSpec("invalid", "motion", List(invalid)))

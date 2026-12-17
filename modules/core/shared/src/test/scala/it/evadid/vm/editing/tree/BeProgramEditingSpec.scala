@@ -12,7 +12,7 @@ import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 import it.evadid.vm.code.defining.BeDefineFunction
 

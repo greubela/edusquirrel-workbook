@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
 
 /** A program's main methods as a pipeline fact ([[ProgrammingStateConverter.mainEntries]]) and runs started at a chosen

@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingTestGrader}
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.workbook.elements.display.ResourceLocation
@@ -11,7 +11,6 @@ import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.user.User
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
@@ -22,7 +21,7 @@ import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, Matchin
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
@@ -128,21 +127,21 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
     * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
-  private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
+  private def editorTask(id: String, lead: String, tests: List[ProgrammingTestGrader] = Nil,
       policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
     List(text(lead), ProgrammingExercise.recreateTurtleShape(
       "monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
       comparisonPolicy = policy, editorConfig = EditorConfig,
-      graders = ProgrammingGraders(tests.toSeq.flatMap(_.graders)), instructionText = Some(lm(lead))))
+      graders = ProgrammingGraders(tests), instructionText = Some(lm(lead))))
 
-  private def snowflakeTests: ProgrammingTestSuite = {
+  private def snowflakeTests: List[ProgrammingTestGrader] = {
     import ProgrammingUnitTestGrader.DrawingTest
     def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
       ProgrammingUnitTestGrader(s"monks-k4-$id", s"""assert run_function("koch", [$length, $depth])["status"] == 'Completed'""",
         sharedProgram = true,
         drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
 
-    ProgrammingTestSuite(List(
+    List(
       curve("base", 90, 0).copy(publicDescription = Some(lm("sec4KochBaseCheck")), publishInvocationArguments = true),
       curve("curve", 135, 1).copy(publicDescription = Some(lm("sec4KochCurveCheck")), publishInvocationArguments = true),
       ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
@@ -152,7 +151,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
         """assert (run_function("koch", [135, 3], trace_calls=True)["recursiveCallCount"] >
           |        run_function("koch", [135, 1], trace_calls=True)["recursiveCallCount"])""".stripMargin,
         publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgram = true),
-      curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST)))
+      curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST))
   }
 
   // Building once makes IDs and state references stable across createWorkbook/createEverything calls.
@@ -222,7 +221,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
             table("k1", List("kochSegmentsColumn0", "kochSegmentsColumn1"),
               List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "kochSegmentsRowHeader"))),
         container(key("sec4Ex2Title"),
-          editorTask("k4", "sec4Ex2Instr1", Some(snowflakeTests), TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
+          editorTask("k4", "sec4Ex2Instr1", snowflakeTests, TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
 
       section("finishTitle", key("finishTitle"), List[WorkbookElement](
         container(key("closingTitle"), List(text("closingText"))),

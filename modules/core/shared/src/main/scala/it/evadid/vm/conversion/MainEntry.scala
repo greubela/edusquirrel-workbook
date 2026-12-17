@@ -4,7 +4,7 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.javacode.{JavaMethodDef, JavaToNeutral, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}

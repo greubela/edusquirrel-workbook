@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineLayer, PipelineStepInfo, PipelineSteps, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateSnapStructured, SnapStateMetaInformation}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateSnapStructured, SnapStateMetaInformation}
+import it.evadid.vm.state.snap.SnapScalaModel
 
 /** Snap project XML: the whole program is one project, its global code, with its meta information in the scene header
   * ([[ProgrammingStateSnapStructured.projectXml]]); it is not split into modules. Its steps apply its patterns

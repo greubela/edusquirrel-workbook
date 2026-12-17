@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.util.FetchFromRemote
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import org.scalajs.dom
 
 import scala.concurrent.Future

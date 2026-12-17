@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** An intrinsic binds only where its receiver is the one it belongs to: the turtle library's `forward`, a list's `get`.

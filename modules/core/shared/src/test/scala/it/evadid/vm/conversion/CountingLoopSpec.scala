@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.types.BeDataValueLiteral
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** Counting loops become the most specific shared loop: a fixed repetition when the counter is never

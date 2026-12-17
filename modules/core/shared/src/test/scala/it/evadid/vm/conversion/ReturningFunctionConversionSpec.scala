@@ -6,13 +6,13 @@ import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{BlockDefinition, Block}
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockType
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.SnapScalaModel.{BlockDefinition, Block}
+import it.evadid.vm.state.snap.SnapVocabulary.BlockType
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.{Forward, Left}
 import munit.FunSuite
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.state.SnapStateMetaInformation
 
 /** Functions that return a value convert between Python, Java and Snap, where they are reporter and predicate blocks. */
 class ReturningFunctionConversionSpec extends FunSuite {

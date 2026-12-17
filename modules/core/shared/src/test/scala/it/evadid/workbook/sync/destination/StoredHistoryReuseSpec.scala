@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
+import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.support.GatedHistoryStore
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson

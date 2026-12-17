@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
+import it.evadid.vm.state.ProgrammingStateSnapStructured
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js

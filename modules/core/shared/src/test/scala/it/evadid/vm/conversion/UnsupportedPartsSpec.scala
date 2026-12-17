@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
 
 /** Readable code the shared expression cannot represent converts with the smallest statement or expression that has no

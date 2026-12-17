@@ -2,8 +2,8 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
-import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.snap.SnapGeneratedImages
 
 import com.raquo.airstream.ownership.{ManualOwner, Owner}
 import com.raquo.laminar.api.L.*

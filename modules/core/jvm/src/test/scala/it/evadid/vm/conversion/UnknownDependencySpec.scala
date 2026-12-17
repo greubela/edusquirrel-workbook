@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.conversion.dependencies.UnknownDependencies.UnknownCall
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 import java.nio.file.Files

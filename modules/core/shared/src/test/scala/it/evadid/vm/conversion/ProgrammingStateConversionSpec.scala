@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
@@ -18,7 +18,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.modules.BeModules
 
 class ProgrammingStateConversionSpec extends FunSuite {
-  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+  private def reference(state: it.evadid.vm.state.ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */

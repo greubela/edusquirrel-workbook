@@ -4,8 +4,8 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
-import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
+import it.evadid.vm.state.snap.SnapNodes.*
+import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
 
 /** Small native Snap reporters for shared operations with no primitive block. No XML is read by the writer. */
 private[snapcode] object SnapIntrinsicBlocks {

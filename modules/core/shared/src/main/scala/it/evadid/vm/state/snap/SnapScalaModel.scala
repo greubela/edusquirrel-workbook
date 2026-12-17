@@ -1,9 +1,9 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 import upickle.default.ReadWriter
 import it.evadid.core.util.Markup.escape
 import it.evadid.vm.conversion.snapxml.SnapXmlText.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.*
+import it.evadid.vm.state.snap.SnapVocabulary.*
 import upickle.implicits.key
 
 /** Complete, immutable Snap serialization tree. Unknown extension nodes are first-class data.

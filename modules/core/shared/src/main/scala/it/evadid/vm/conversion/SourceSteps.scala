@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.PipelineSteps.step
 import it.evadid.vm.conversion.snapcode.{SnapDocumentStep, SnapSourceStructured}
 import it.evadid.vm.conversion.snapcode.SyntaxFailure
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 
 /** The steps that read Snap's XML as written, beside the reading route ([[Pipelines]], whose text readings read Java
   * and Python as written: [[Pipelines.TextReading]]). Snap's reader ([[snapcode.SourceParsing]]) runs them.

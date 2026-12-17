@@ -5,7 +5,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

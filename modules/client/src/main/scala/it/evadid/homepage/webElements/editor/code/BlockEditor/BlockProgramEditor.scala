@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Drag-and-drop block editor bound directly to a program; every edit replaces the program in `program`.
   * It edits one body at a time, `main` or the function or method chosen above the workspace, with the program's free

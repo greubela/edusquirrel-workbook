@@ -19,7 +19,7 @@ import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, Neutral
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
 import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, PythonUmlClasses, PythonUmlDiagram}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps

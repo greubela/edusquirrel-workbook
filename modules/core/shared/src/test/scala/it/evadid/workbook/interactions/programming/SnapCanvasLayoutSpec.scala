@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
+import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import munit.FunSuite
 
 class SnapCanvasLayoutSpec extends FunSuite {

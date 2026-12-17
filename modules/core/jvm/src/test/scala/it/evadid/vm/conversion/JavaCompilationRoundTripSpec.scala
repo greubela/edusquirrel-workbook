@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** Printed Java compiles and runs as the shared program does; every program of the suite is compiled in one run. */

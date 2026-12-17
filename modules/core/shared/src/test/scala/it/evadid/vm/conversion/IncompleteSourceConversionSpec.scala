@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 import scala.util.control.NonFatal
 import it.evadid.core.datastructures.language.AppLanguage

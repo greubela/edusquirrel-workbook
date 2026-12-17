@@ -3,8 +3,8 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
-import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapTurtleCatalog}
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
 /** A primitive in the Snap palette.

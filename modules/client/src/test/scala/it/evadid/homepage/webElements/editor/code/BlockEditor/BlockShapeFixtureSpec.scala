@@ -19,7 +19,7 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 import scala.scalajs.js.URIUtils.decodeURIComponent
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {

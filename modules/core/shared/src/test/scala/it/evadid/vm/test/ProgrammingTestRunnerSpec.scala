@@ -9,9 +9,9 @@ import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, Run
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.vm.simulation.python.ProgramLogEvent
-import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation
-import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation.Scalar
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.test.ProgrammingTestInvocation
+import it.evadid.vm.test.ProgrammingTestInvocation.Scalar
+import it.evadid.vm.state.ProgrammingState
 import java.time.Instant
 import munit.FunSuite
 

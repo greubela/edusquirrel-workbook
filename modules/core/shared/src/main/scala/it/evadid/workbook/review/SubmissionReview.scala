@@ -1,11 +1,12 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.programming.state.{
-  ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
+import it.evadid.vm.state.{
+  ConvertibleToProgrammingState, ProgrammingState,
   ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState
 }
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}

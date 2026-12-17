@@ -4,8 +4,8 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
-import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
+import it.evadid.vm.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
+import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.Phase
 import it.evadid.vm.types.BeDataType

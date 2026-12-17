@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.layer.PipelineSteps.step
 import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 

@@ -1,7 +1,7 @@
-package it.evadid.workbook.interactions.programming
+package it.evadid.vm.test
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import upickle.default.ReadWriter
 
 case class ProgrammingTestProgramObservation(commandCount: Int, commands: Seq[TurtleCommand[Double]]) derives ReadWriter {

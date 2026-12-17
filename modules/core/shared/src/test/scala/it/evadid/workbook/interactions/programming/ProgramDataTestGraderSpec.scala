@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.DataExpectation.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import munit.FunSuite
 import upickle.default.*

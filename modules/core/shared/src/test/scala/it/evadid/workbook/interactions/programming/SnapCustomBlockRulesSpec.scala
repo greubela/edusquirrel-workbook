@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.Python
 
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 
 import munit.FunSuite
 import scala.util.Try

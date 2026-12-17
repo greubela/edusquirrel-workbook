@@ -1,5 +1,6 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.*
 import it.evadid.core.util.io.TestFiles
 
 /** The samples of data the version deployed for the GdP course wrote. */

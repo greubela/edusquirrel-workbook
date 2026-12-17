@@ -4,7 +4,7 @@ User request 2026-12-05: separate what *is* a programming state from what can on
 as close to their text as possible, serialize libraries by name, and hold legacy and temporary editor data as
 `PseudoProgrammingState` only. Binding once agreed; [GOALS.md](GOALS.md) D10 points here.
 
-## Types (core, `workbook/interactions/programming/state/ProgrammingState.scala`)
+## Types (core, `vm/state/ProgrammingState.scala`)
 
 ```scala
 // Can be converted, is not a state yet. Converting is a pipeline (vm/conversion), never editor logic.

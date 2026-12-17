@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogs
 import it.evadid.vm.conversion.{ConvertedState, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** A structure editor's question about each module of its `central` answer written in another language than its own
   * (`language`), which it does not show: what converting the module reports (the pipeline's

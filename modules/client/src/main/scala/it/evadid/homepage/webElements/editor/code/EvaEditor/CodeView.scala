@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, Snap
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorEditor, StatementPicking}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.text.ProgramEntryPoint
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

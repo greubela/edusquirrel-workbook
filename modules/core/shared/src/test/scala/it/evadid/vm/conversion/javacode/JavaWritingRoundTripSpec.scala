@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Writing Java through Snap: after one route through Snap, a further round trip of the written text gives the same

@@ -21,8 +21,8 @@ import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeChildRole, BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
-import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapPalette
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** How much of the control flow is drawn next to the blocks. */

@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.code.abstractions.BeExpression
@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.types.BeUseValueReference
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 
 /** Snap's palette: the categories it shows blocks in, in its order and colours. The one place for this, used by the
   * native Snap editor's grouped palette (with the category Snap stores for each selector) and by the block editor's

@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.programming.state.GdpDeployedData
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*

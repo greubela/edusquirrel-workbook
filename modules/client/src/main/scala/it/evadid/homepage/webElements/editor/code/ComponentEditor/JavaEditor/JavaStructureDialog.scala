@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The modal dialogs that add a class or a member to a structured Java answer or edit an attribute, and the deletion
   * of a selected method.

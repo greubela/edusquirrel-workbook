@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionException}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.modules.SetFunctionality
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Set algebra: Python's operators and methods and Java's copy with `addAll`/`retainAll`/`removeAll` read into the same

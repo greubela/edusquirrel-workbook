@@ -1,8 +1,8 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
+import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
 
 /**
   * Composes turtle primitives with Snap control/operator/variable language blocks

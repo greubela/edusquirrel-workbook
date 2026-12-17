@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
   * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],

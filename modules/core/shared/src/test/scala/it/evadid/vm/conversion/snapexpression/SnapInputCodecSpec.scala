@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
 

@@ -5,7 +5,7 @@ import it.evadid.vm.test.{BeTestResult, ProgramTestRun}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTestRunFormat
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 

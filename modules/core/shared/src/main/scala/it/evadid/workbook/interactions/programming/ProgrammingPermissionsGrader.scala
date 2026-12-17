@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 

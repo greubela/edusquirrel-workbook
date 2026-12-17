@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** A language editor that keeps drafts locally until it commits them into the answer (the structure editors). Eva
   * analyses what a forced commit would write instead of the answer, so its language tabs and Run warn of what converting

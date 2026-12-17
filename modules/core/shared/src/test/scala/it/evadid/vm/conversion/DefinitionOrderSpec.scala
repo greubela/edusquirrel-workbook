@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** [[DefinitionOrder]] as Python's module texts read it: definitions move above the script statements in source order,

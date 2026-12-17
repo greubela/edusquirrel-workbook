@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 

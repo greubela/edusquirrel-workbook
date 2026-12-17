@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.PipelineLayer
 import munit.FunSuite

@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 import munit.FunSuite
 
 class ProgramCommitsSpec extends FunSuite {

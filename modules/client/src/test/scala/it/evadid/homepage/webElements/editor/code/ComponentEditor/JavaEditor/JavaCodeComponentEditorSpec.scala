@@ -21,7 +21,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingEditorConfig, ProgrammingExercise}
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.vm.conversion.dependencies.KnownDependencies

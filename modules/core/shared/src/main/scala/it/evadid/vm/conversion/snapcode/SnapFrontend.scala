@@ -15,8 +15,8 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateSnapStructured, SnapStateMetaInformation}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.{ProgrammingStateSnapStructured, SnapStateMetaInformation}
+import it.evadid.vm.state.snap.SnapScalaModel
 
 /** Snap's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.LanguageFrontend]]): a document
   * with its meta information ([[parse]], the one way into the Parsed layer), which a program's Snap module is read to

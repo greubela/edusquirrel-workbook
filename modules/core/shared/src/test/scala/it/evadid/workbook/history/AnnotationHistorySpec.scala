@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseForm
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 import upickle.default.*

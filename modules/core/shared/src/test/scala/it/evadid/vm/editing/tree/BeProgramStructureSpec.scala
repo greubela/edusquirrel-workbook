@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class BeProgramStructureSpec extends FunSuite {

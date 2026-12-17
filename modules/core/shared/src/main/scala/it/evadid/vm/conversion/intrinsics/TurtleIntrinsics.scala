@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
 import it.evadid.vm.modules.{TurtleFunctionality, TurtleOperation}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 /** Turtle commands ([[TurtleFunctionality.operations]]), the shared `turtle.<command>` (`turtle.pen_up`): Python's
   * standard `turtle` module (`turtle.penup`), Java's `Turtle` class of the turtle library (`Turtle.turnRight`) and

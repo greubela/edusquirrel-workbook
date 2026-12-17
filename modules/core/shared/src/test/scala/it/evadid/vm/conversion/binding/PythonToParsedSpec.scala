@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralTree, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralOperator

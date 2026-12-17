@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.blocks.{BlockKeywords, BlockLook, ControlFlowDisplay}
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.editing.tree.BeValueInput.Kind
 
 /** UI strings of the block editor and the header texts of its blocks; supply them with [[fromContent]] from a workbook renderer. */

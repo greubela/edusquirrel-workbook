@@ -3,7 +3,7 @@ package it.evadid.vm.test
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}

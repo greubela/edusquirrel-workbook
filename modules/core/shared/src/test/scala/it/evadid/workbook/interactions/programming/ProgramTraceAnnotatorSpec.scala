@@ -13,7 +13,7 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 

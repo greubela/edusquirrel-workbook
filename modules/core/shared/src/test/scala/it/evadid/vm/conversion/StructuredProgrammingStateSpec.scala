@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.vm.code.defining.{BeDefineClass}
 import it.evadid.vm.code.others.{BeStartProgram}
 import munit.FunSuite
@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.workbook.abstractions.InteractionFormat
 
 class StructuredProgrammingStateSpec extends FunSuite {
-  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+  private def reference(state: it.evadid.vm.state.ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def name(value: String) = BeEntityName.fromCodeString(value)

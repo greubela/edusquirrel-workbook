@@ -10,7 +10,7 @@ import munit.FunSuite
 import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.distribution.formats.WorkerExecutionProtocol
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 
 class BackendWorkerTest extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

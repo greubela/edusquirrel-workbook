@@ -1,13 +1,13 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.SnapElement
-import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
+import it.evadid.vm.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel.SnapElement
+import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasScript
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
+import it.evadid.vm.state.snap.SnapCanvasLayout
+import it.evadid.vm.state.snap.SnapCanvasScript
+import it.evadid.vm.state.snap.SnapVocabulary
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -24,11 +24,11 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 
 /**
   * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
@@ -88,7 +88,7 @@ object BeToSnap {
     */
   def metaInformation(program: BeExpression, dependencies: Set[BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
   : SnapStateMetaInformation = {
-    import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
+    import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
     def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
 
     val expression = lowered(SnapStaticMembers.flattened(program))

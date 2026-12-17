@@ -14,7 +14,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Danish}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.Future

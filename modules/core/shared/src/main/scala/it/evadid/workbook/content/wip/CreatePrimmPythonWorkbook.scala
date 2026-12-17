@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreview, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** The PRIMM Python course by Maximilian Droste (Git submodule `resources/programs/20260223MaxDrostePrimm`), one section
   * per worksheet. [[PrimmPythonCourse]] and the language map `primmPythonWorkbook` are generated from the worksheets by

@@ -5,10 +5,10 @@ import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import munit.FunSuite
 import upickle.default.*
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.*
+import it.evadid.vm.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.SnapStateMetaInformation
 
 class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.

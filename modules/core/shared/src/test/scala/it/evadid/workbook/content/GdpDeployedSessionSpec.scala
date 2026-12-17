@@ -1,7 +1,8 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
 import it.evadid.workbook.review.{ReviewDecisions, ReviewFacts, ReviewedSubmission, Submission}
 import it.evadid.workbook.session.SessionData

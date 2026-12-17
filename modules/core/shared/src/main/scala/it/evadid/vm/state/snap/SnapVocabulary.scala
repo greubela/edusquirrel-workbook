@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 /** Closed attribute vocabularies of the bundled Snap/TurtleStitch serializer
   * (`resources/programs/20260212TurtleStitch/turtlestitchsrc/store.js`).

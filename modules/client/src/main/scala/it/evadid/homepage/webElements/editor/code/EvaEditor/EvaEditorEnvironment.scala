@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.history.AnswerNavigation
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** What the surrounding page supplies to Eva and, through [[EvaEditorContext]], to every language editor: logging,
   * labels and the display language; the answer carries its libraries itself. `mode` says whether Eva edits the answer

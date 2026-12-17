@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.conversion.layer.SourceLines
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.snap.SnapScalaModel.*
 
 /** Step 2: a fastparse XML grammar that keeps every node's lexical spelling (attribute spacing, quotes, closing
   * tags). DTDs are retained as text and never resolved or fetched.

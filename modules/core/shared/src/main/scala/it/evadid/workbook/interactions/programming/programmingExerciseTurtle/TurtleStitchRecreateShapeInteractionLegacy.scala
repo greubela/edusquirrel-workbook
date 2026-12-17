@@ -8,7 +8,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.*
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 
 /** A shape to recreate in TurtleStitch, outside the workbook: the answer is the uploaded project, a Snap state read by the
   * convert pipeline ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]) with every library an exercise can

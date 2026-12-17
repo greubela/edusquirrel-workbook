@@ -7,7 +7,7 @@ import it.evadid.core.util.InfoUtil
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{PipelineMessage, PipelineResult}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.util.{DownloadTo, DownloadToDisc}
 
 import java.time.Instant

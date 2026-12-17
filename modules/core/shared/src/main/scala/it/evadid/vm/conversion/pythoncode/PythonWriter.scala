@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
   * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot

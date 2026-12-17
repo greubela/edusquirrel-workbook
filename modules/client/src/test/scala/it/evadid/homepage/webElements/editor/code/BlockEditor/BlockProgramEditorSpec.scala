@@ -11,7 +11,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeProgramStructure, BeSequenceSlot, BeValueInput}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import org.scalajs.dom
 
 import scala.scalajs.js

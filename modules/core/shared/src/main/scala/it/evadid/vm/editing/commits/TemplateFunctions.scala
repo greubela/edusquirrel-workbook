@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The functions of a Java or Python program that differ from an exercise's template (its starting program) and
   * resetting one of them to the template's. A function's template is the function the template defines at the same

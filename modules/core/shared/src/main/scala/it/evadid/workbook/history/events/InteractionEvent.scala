@@ -39,7 +39,7 @@ sealed trait AnswerEvent[F <: InteractionFormat] extends InteractionEvent[F] {
 }
 
 /** `gdpDeployedReference` is set only for an answer written by the version deployed for the GdP course
-  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]): the reference that version's feedback uses for
+  * ([[it.evadid.workbook.interactions.programming.GdpDeployedData]]): the reference that version's feedback uses for
   * it, which the history resolves to the converted answer ([[it.evadid.workbook.history.InteractionHistory.stateOf]]).
   */
 @key("AnswerChangedEvent")

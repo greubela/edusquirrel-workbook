@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRun
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.history.events.{AnnotationGeneratedEvent, AnnotationRequestedEvent}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.model.InteractionScope
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}

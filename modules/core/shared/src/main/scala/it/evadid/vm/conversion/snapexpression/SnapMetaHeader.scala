@@ -10,8 +10,8 @@ import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.util.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
-import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.vm.conversion.snapcode.SnapBlockSyntax
 import scala.util.Try
 

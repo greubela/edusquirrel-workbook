@@ -6,7 +6,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.core.util.Markup.escape
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Attribute, Document, Element, Node, SnapElement, Text, classify}
+import it.evadid.vm.state.snap.SnapScalaModel.{Attribute, Document, Element, Node, SnapElement, Text, classify}
 
 /** Snap's command blocks numbered in document order (1-based, a block before the blocks in its slots), which is how a
   * [[ChosenStatement]] names a block, as a line names a statement of a text.

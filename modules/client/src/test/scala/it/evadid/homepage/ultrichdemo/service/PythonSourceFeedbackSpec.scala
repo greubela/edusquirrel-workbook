@@ -12,7 +12,7 @@ import munit.FunSuite
 
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 final class PythonSourceFeedbackSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(

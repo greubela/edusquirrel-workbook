@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.vm.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDependency, BeVisibility}

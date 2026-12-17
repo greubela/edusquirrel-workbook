@@ -4,7 +4,7 @@ import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
 import upickle.default.*
 

@@ -4,8 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, BlockRenderingConfig}
-import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapPalette
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram

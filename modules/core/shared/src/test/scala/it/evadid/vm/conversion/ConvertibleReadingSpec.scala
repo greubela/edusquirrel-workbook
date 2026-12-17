@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
+import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDependency
@@ -9,7 +11,7 @@ import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, StructurePath}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** Converting what is no programming state yet ([[ProgrammingStateConverter.convert]]): raw text, a deployed GdP answer
@@ -101,7 +103,7 @@ class ConvertibleReadingSpec extends FunSuite {
     val written = upickle.default.write[ProgrammingState](pseudo)
     assert(written.startsWith("{\"$type\":\"Pseudo\"") && written.contains("\"GdpDeployedAnswer\"") && !written.contains("usesDependencies"), written)
     assertEquals(upickle.default.read[ProgrammingState](written), pseudo)
-    assertEquals(ProgrammingState.reference(pseudo).map(_.fingerprint), Some("sha256:deployed"))
+    assertEquals(InteractionFormat.programReference(pseudo).map(_.fingerprint), Some("sha256:deployed"))
   }
 
   test("an editor's state converts by committing its drafts; drafts that do not read are dropped with a loss") {

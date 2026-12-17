@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import upickle.default.ReadWriter
 
 /** Persistable programming checks and the public task used for optional hints.

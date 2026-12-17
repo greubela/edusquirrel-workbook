@@ -9,7 +9,7 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import scala.util.Try
 
 /** The routes that change the modules of a text-based state ([[ProgrammingStateConverter.convertModule]],

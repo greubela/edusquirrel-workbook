@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
 import scala.concurrent.ExecutionContext

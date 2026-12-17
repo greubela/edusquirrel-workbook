@@ -2,8 +2,8 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class ProgramEntryPointSpec extends FunSuite {

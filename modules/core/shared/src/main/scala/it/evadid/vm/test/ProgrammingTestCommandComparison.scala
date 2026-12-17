@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming
+package it.evadid.vm.test
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import scala.util.Try

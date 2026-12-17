@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, TargetConversion}
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 import it.evadid.core.datastructures.language.AppLanguage

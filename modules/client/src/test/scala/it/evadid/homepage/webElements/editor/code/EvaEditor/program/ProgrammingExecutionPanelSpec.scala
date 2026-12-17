@@ -26,7 +26,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.vm.simulation.ProgramRun
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import org.scalajs.dom

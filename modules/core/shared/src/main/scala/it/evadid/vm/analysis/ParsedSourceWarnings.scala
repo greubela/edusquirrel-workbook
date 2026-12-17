@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceLines, SourceSpan}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Warnings at the spans reading records: what it cannot represent and what binding leaves unsupported. */
 private[analysis] object ParsedSourceWarnings {

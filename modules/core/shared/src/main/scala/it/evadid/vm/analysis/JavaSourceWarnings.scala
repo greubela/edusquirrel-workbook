@@ -2,7 +2,7 @@ package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Locates uses of unknown dependencies, unreadable statements, redeclared locals and unsupported parts of a Java text,
   * as the conversion API reads them.

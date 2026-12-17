@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.snap.SnapScalaModel
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** Where a program starts, per language: editors open there and previews show only that part, so a large program
   * with several classes is never shown whole. Each language decides it here and nowhere else.

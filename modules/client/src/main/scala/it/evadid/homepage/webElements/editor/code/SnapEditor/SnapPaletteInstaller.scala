@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.airstream.state.Var
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.SnapExtraPrimitives
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 

@@ -17,7 +17,7 @@ import scala.util.hashing.MurmurHash3
   * ([[InteractionHistoryJson.fromHistory]]) holds the history it was written from, and the envelopes derived from it
   * ([[merge]], [[selected]], [[only]]) keep its events' JSON and text, so that they encode and render only events new to them.
   * JSON read from elsewhere is written anew: it may hold data of the version deployed for the GdP course
-  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]).
+  * ([[it.evadid.workbook.interactions.programming.GdpDeployedData]]).
   */
 case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.Value) derives ReadWriter {
   /** Computed once: the structural hash walks the whole JSON tree, and envelopes are kept in sets and maps (e.g.

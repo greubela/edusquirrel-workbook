@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EditorMode}
 
 import com.raquo.laminar.api.L.*
@@ -11,7 +12,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import org.scalajs.dom
 
 import scala.concurrent.Future

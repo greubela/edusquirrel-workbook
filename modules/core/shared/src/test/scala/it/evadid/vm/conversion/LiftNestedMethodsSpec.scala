@@ -5,7 +5,7 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaCompilationUnit, JavaFrontend, JavaMethodCall, JavaMethodDef, JavaNew, JavaProgramParser, LiftNestedMethods}
 import it.evadid.vm.conversion.layer.{GenericAstElement, Phase, Program}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class LiftNestedMethodsSpec extends FunSuite {

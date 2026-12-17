@@ -3,8 +3,8 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.naming.NamingStyle
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
 import munit.FunSuite
 
 class SnapTurtleCatalogSpec extends FunSuite {
@@ -65,7 +65,7 @@ class SnapTurtleCatalogSpec extends FunSuite {
   }
 
   test("palette catalogs and custom palette validation exclude embroidery entirely") {
-    import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette}
+    import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette}
     val removed = List("runningStitch", "crossStitch", "beanStitch", "zigzagStitch", "ZStitch", "satinStitch",
       "tatamiStitch", "jumpStitch", "tieStitch", "trimStitch", "stopRunning")
     assert(!SnapTurtleCatalog.PaletteTab.values.exists(_.toString == "Embroidery"))

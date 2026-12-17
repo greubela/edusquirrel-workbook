@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.ReadText
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 
 import it.evadid.vm.conversion.binding.SymbolTable

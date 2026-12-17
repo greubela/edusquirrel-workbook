@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.vm.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.usage.BeFunctionCall

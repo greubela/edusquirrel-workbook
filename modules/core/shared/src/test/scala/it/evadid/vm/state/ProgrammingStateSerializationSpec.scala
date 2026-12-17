@@ -1,5 +1,6 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.vm.state
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}

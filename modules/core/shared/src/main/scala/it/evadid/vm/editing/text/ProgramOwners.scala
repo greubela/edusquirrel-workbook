@@ -2,7 +2,7 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.{DefinitionOrder, ParsedProgram, ProgrammingStateConverter}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 

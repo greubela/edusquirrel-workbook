@@ -8,8 +8,8 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.BeFreeScripts
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.ProgramEntry
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Script
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.SnapScalaModel.Script
 import munit.FunSuite
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 

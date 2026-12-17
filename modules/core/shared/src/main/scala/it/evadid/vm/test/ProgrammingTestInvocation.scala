@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.programming
+package it.evadid.vm.test
 
 import scala.util.Try
 import upickle.default.{ReadWriter, readwriter}

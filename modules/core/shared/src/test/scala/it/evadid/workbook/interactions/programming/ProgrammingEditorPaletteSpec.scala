@@ -1,10 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic}
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
+import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import upickle.default.*
 import munit.FunSuite

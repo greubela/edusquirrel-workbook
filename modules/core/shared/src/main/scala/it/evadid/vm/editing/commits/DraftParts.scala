@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath}
 import it.evadid.vm.editing.commits.ProgramCommits.{Drafts, outline, ownerPath, shown, showing, withMethods}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 import scala.util.chaining.scalaUtilChainingOps
 

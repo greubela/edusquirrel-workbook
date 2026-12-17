@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentN
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import com.raquo.laminar.api.L.Val
 import munit.FunSuite
 

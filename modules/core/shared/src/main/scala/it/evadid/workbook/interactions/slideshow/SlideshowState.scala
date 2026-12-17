@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.interactions.programming.state.GdpDeployedData
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.serialization.WorkbookElementReference
 import upickle.default.*
 

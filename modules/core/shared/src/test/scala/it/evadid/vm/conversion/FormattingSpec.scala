@@ -3,8 +3,8 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.layer.{PipelineResult, StructurePath}
 import it.evadid.vm.conversion.roundtrip.{JavaCorpus, PythonCorpus, RoundTripCase}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Formatting ([[ProgrammingStateConverter.formatted]]) lays out the whitespace between tokens and nothing else; the
   * style itself is documented (docs/programming-conversions.md#formatting), and the writers follow it.

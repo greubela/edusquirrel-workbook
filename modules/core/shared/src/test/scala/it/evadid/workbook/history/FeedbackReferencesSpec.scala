@@ -17,7 +17,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.neuron.NeuronParameters
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
 import it.evadid.workbook.sync.UpdateImportance

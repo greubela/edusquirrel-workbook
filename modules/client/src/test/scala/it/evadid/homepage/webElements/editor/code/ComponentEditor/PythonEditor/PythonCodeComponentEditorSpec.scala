@@ -10,7 +10,7 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.{Future, Promise}
@@ -261,7 +261,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
     import it.evadid.workbook.abstractions.annotation.AnnotationRequest
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
-    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import it.evadid.vm.state.ProgrammingState
     import org.scalajs.dom
     // The first task's Python answer, converted from its empty Snap project.
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,

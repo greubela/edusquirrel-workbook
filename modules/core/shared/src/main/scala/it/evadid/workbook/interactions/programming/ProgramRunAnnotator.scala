@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.distribution.command.SerializedException
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
@@ -7,7 +8,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.grading.GradingEvidence
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
@@ -40,7 +41,7 @@ object ProgramRunAnnotator {
     */
   def console(state: ProgrammingState, run: AnnotationState[ProgramRun]): AnnotationState[ProgramTrace] = {
     def trace(value: ProgramRun, at: Instant) = {
-      val main = value.run.main.orElse(ProgramTraceAnnotator.startMain(state))
+      val main = value.run.main.orElse(ProgramAnalysis.startMain(state))
       ProgramTrace.of(ProgramTraceAnnotator.startNotes(state, main) ++ value.log(at), main)
     }
 

@@ -6,8 +6,8 @@ import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, N
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.FunctionConfig
-import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
+import it.evadid.vm.state.FunctionConfig
+import it.evadid.vm.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
 /** A custom block definition as a function: its inputs are parameters (typed by their slots or the meta information),
   * a reporter or predicate returns its result, and the script variables it declares first are its locals, which hide

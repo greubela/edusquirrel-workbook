@@ -13,8 +13,8 @@ import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.*
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.*
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage

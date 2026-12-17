@@ -7,7 +7,7 @@ import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.editing.text.ProgramOwners.Owners
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** A structure editor's drafts of a Java or Python program and their commits: pure functions over the committed
   * program and its [[ProgramCommits.Drafts]], the new text of definitions keyed by their path in the committed program

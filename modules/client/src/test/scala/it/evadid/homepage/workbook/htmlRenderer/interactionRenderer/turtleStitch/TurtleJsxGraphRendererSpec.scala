@@ -4,7 +4,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState}
+import it.evadid.vm.state.{ProgrammingState}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
@@ -58,7 +58,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
       val preview = TurtleDrawingGrading.assess(commands, target, policy)
-      val graded = TurtleGradingLogic.compare(state.toBeExpression.turtleGraphic, target, policy)
+      val graded = TurtleGradingLogic.compare(TurtleGraphic.drawnBy(state.toBeExpression), target, policy)
       assertEquals(preview.matches, graded.gradingStatus.isCorrect, clues(policy))
     }
   }

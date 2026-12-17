@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
@@ -10,14 +11,14 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.*
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.Instant
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
@@ -421,7 +422,7 @@ class EvaEditorSpec extends EditorDomSuite {
       click(tab("Python"))
       eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
     }.map { _ =>
-      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased].moduleTexts.head
+      assert(f.state.now().asInstanceOf[it.evadid.vm.state.ProgrammingStateTextBased].moduleTexts.head
         .contains("forward(2)"), "the switch converts the answer committed before it")
     }.andThen { case _ => f.close() }
   }

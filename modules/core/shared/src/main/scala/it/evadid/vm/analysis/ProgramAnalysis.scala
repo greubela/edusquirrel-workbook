@@ -8,7 +8,7 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -55,6 +55,9 @@ object ProgramAnalysis {
     case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value).toOption.getOrElse(Vector.empty)
     case _ => Vector.empty
   }
+
+  /** The main method a run of `state` starts at: its first ([[mainsOf]]); none for a program without main methods. */
+  def startMain(state: ProgrammingState): Option[StructurePath] = mainsOf(state).headOption.map(_.path)
 
   /** The shared tree of `answer` (a pseudo answer's conversion) started at its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default at its first one: what the interpreter runs.

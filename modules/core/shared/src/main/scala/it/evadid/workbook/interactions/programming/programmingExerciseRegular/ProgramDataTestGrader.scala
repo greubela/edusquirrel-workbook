@@ -10,7 +10,7 @@ import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.ReadWriter

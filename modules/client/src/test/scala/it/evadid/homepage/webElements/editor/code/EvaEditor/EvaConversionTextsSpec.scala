@@ -16,7 +16,7 @@ import it.evadid.vm.conversion.layer.{
 import it.evadid.vm.conversion.layer.{PipelineLocation, SourceSpan}
 import munit.FunSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",

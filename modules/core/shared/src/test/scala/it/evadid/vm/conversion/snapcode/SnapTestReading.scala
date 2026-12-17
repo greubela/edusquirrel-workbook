@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.Pipelines
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
+import it.evadid.vm.state.SnapStateMetaInformation
+import it.evadid.vm.state.snap.SnapCanvasLayout
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 /** Native projects use all frontend phases, just as XML input does, read as programs depending on every library an

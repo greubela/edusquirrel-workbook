@@ -15,8 +15,9 @@ import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader, ProgrammingTestInvocation, ProgrammingTestProgramObservation}
+import it.evadid.vm.state.*
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
+import it.evadid.vm.test.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
@@ -122,14 +123,14 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
       matching.nonEmpty && matching.forall(_.gradingStatus == GradingStatus.Correct)
     }
     val (templateLanguage, template) = sourceOf(exercise.defaultValue)
-    val editorLanguage = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state).associatedLanguage.name
+    val editorLanguage = it.evadid.vm.state.ProgrammingState.readable(state).associatedLanguage.name
     Context(sourceLanguage, source, sourceLines, checks, latest, hiddenChecksPassed, editorLanguage, templateLanguage -> template)
   }
 
   /** The source language's name and the code it is discussed in: a text-based program's module texts, separated by a
     * blank line.
     */
-  private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+  private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.vm.state.ProgrammingState.readable(state) match {
     case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.moduleTexts.mkString("\n\n")
     // Blocks and Snap projects are discussed as the Python they correspond to.
     case other => Python.name -> other.toPythonCode

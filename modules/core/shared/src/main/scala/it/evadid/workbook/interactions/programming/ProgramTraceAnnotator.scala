@@ -11,7 +11,7 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
@@ -77,11 +77,11 @@ object ProgramTraceAnnotator {
   def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator())
 
-  /** The main method a run for `request` starts at: the requested one, else the program's start ([[startMain]]). A
+  /** The main method a run for `request` starts at: the requested one, else the program's start ([[ProgramAnalysis.startMain]]). A
     * requested main method the program does not have is the reason the run fails.
     */
   def mainToRun(state: ProgrammingState, request: AnnotationRequest): Either[String, Option[StructurePath]] = request match {
-    case AnnotationRequest.OfAnswer => Right(startMain(state))
+    case AnnotationRequest.OfAnswer => Right(ProgramAnalysis.startMain(state))
     case AnnotationRequest.RunMain(main) => Either.cond(ProgramAnalysis.mainsOf(state).exists(_.path == main), Some(main),
       s"The program has no main method ${main.label}.")
     case AnnotationRequest.RunTest(_) => Left("A program run starts at a main method, not at a test.")
@@ -89,10 +89,6 @@ object ProgramTraceAnnotator {
     case AnnotationRequest.SimulateFlow(_) => Left("A program is run, not simulated as an evacuation.")
   }
 
-  /** Where a plain Run of `state` starts: its first main method ([[ProgramAnalysis.mainsOf]]); none for a program
-    * without main methods (Python module code, Snap, block programs), which runs from its start.
-    */
-  def startMain(state: ProgrammingState): Option[StructurePath] = ProgramAnalysis.mainsOf(state).headOption.map(_.path)
 
   /** A warning before the output of a program with several main methods (Java classes holding a `main`): only `main`
     * ran.

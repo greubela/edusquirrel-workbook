@@ -1,12 +1,12 @@
-package it.evadid.workbook.interactions.programming.state
+package it.evadid.vm.state
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.util.io.{JsonText, Serializer}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.workbook.interactions.programming.*
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
@@ -14,7 +14,6 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
 import it.evadid.util.logging.BasicLogger
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import upickle.default.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
@@ -30,7 +29,6 @@ import upickle.implicits.key
 import scala.util.hashing.MurmurHash3
 import scala.util.Try
 import scala.collection.immutable.VectorMap
-import it.evadid.workbook.abstractions.StateReference
 import it.evadid.vm.simulation.python.PythonTurtleCalls
 import it.evadid.vm.simulation.{BeProgramInterpreter, ProgramEntry, ProgramExecution}
 import it.evadid.vm.modules.{BeModule, BeModules}
@@ -208,14 +206,6 @@ object ProgrammingState {
   def fromRaw(rawString: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingState =
     ProgrammingStateConverter.readState(rawString, language, dependencies).orThrow
 
-  /** The reference feedback uses for `state` ([[it.evadid.workbook.abstractions.InteractionFormat.referenceOf]]): a
-    * pseudo state's hash; `None` for states whose fingerprint is the content key of their JSON.
-    */
-  def reference(state: ProgrammingState): Option[StateReference] = state match {
-    case pseudo: PseudoProgrammingState => Some(StateReference(pseudo.hash))
-    case _ => None
-  }
-
   /** `state` as graders, runs and analyses read it: a pseudo state's conversion to its own language
     * ([[PseudoProgrammingState.converted]], kept per input; itself when it does not convert), which is not written
     * back; any other state itself.
@@ -274,7 +264,7 @@ object ProgrammingState {
   * conversion ([[converted]]) without writing it; the answer changes only when the student converts it (Eva's dialog,
   * a save; [[ProgrammingState.settled]] for an editor's state).
   *
-  * `hash` is its identity, the reference feedback uses for it ([[ProgrammingState.reference]]): for a deployed answer
+  * `hash` is its identity, the reference feedback uses for it ([[it.evadid.workbook.abstractions.InteractionFormat.programReference]]): for a deployed answer
   * the fingerprint that version derived ([[ConvertibleToProgrammingState.LegacyProgrammingState.hash]]), for an editor
   * state the content key of its JSON ([[PseudoProgrammingState.of]]).
   */
@@ -337,8 +327,6 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   lazy val turtleCommandSites = TurtleProgramAnalysis.commandSites(expression)
   lazy val turtleCommandExecutionInfo: TurtleCommandExecutionInfo[Double] = TurtleCommandExecutionInfo(
     programExecution.moduleCommands(BeModules.Turtle), turtleCommandSites, programExecution.status)
-  /** The drawing of the completed commands of the startup run. */
-  lazy val turtleGraphic: TurtleGraphic = TurtleGraphic(turtleCommandExecutionInfo.completedCommands)
 
   /** The startup run. */
   lazy val programExecution: ProgramExecution = execute()

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineMessage, PipelineResult}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, ProjectError, RawProgram, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.{ExecutionContext, Future}
 

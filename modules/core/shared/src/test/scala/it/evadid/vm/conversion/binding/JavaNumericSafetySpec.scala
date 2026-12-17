@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class JavaNumericSafetySpec extends FunSuite {

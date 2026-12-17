@@ -1,7 +1,7 @@
-package it.evadid.workbook.interactions.programming.state.snap
+package it.evadid.vm.state.snap
 
 import it.evadid.core.util.Markup
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Attribute, Element, Node, SnapElement, Text}
+import it.evadid.vm.state.snap.SnapScalaModel.{Attribute, Element, Node, SnapElement, Text}
 
 /** Builds Snap documents node by node, as the parser reads them, so writers never read XML text again. */
 object SnapNodes {

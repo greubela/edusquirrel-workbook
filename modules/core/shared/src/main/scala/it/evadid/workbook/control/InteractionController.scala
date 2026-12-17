@@ -16,7 +16,7 @@ import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
 import scala.util.Try
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import scala.concurrent.{ExecutionContext, Future}
 
 /** Every change of the [[InteractionInfo]] held by `store`, and the feedback computed for it.
@@ -195,7 +195,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it; a program held as an
     * editor's pseudo state is committed as its conversion (no saved answer is a pseudo state,
-    * [[it.evadid.workbook.interactions.programming.state.ProgrammingState.settled]]).
+    * [[it.evadid.vm.state.ProgrammingState.settled]]).
     */
   def commitCurrentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)

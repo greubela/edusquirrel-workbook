@@ -1,7 +1,7 @@
 package it.evadid.vm.simulation
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class InterpreterValuesSpec extends FunSuite {
