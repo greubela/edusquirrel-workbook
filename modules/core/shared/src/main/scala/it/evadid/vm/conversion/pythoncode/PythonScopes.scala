@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.conversion.layer.{Children, FunctionDeclaration, Scopes}
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -49,7 +49,7 @@ private[conversion] object PythonScopes extends Scopes[PythonAstElement[Parsed]]
   override val implicitMembers: Boolean = false
 
   /** The writer's spellings ([[PythonNames]]); the shared tree's names in the default human language. */
-  private val names = PythonNames(AppLanguage.default())
+  private val names = PythonNames(LanguageSelection.defaultHuman)
 
   override def typeName(dataType: BeDataType): String = names.typeName(dataType)
 

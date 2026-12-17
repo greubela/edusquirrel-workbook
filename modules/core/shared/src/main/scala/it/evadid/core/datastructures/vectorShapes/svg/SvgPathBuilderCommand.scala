@@ -14,7 +14,9 @@ trait SvgPathBuilderCommand[T: Fractional] {
 
 object SvgPathBuilderCommand {
 
-  case class StartPathCommand[T: Fractional](absoluteStartPos: Point[T])
+  case class StartPathCommand[T: Fractional](absoluteStartPos: Point[T]) {
+    def getPathDString(): String = s"M ${pt(absoluteStartPos)}"
+  }
 
   trait AbsoluteCommand[T: Fractional] extends SvgPathBuilderCommand[T] {
     def positionAfterCommand: Point[T]
