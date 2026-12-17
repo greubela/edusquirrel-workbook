@@ -15,16 +15,19 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.javacode.JavaCountingLoops.{assigned, mentions}
 
 /** A member of a global script, lowered: the name it declares in the namespace global scripts share (`name`), its
-  * lowering and what it is when an earlier script declares that name (`declaredBefore`).
+  * lowering, what it is when an earlier script declares that name (`declaredBefore`) and the comments before it, which
+  * stay with it either way.
   */
-private[conversion] final case class JavaScriptMember(name: Option[String], lowered: Seq[NeutralStatement], declaredBefore: NeutralStatement)
+private[conversion] final case class JavaScriptMember(name: Option[String], lowered: Seq[NeutralStatement], declaredBefore: NeutralStatement,
+    comments: Seq[NeutralStatement] = Nil)
 
 /** A global script (the members of a class with a program start) lowered without its place among the program's scripts:
   * its members but the start, the start as a function (its body is the script's startup code where the start runs as
-  * such), how many methods it names `main`, whether the start is empty, and the names it declares.
+  * such) with the comments before it, the comments after the last member, how many methods it names `main`, whether
+  * the start is empty, and the names it declares.
   */
-private[conversion] final case class JavaScriptPart(members: Vector[JavaScriptMember], start: NeutralStatement.FunctionDef, mains: Int, empty: Boolean,
-    declared: Set[String])
+private[conversion] final case class JavaScriptPart(members: Vector[JavaScriptMember], start: NeutralStatement.FunctionDef,
+    startComments: Seq[NeutralStatement], trailing: Seq[NeutralStatement], mains: Int, empty: Boolean, declared: Set[String])
 
 /** One module of a Java program lowered with the whole program's facts ([[JavaProgramFacts]]): its object classes
   * (top-level, then nested ones), its loose statements (each marked whether it defines part of the program's module),
@@ -100,15 +103,18 @@ private[conversion] object JavaToNeutral {
   private def script(scripts: Vector[JavaScriptPart], index: Int, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = {
     val part = scripts(index)
     val declaredBefore = scripts.take(index).flatMap(_.declared).toSet
-    val declarations = part.members.flatMap(member => if member.name.exists(declaredBefore) then Seq(member.declaredBefore) else member.lowered) ++ unused
+    val declarations = part.members.flatMap(member =>
+      member.comments ++ (if member.name.exists(declaredBefore) then Seq(member.declaredBefore) else member.lowered)) ++ unused
     val calledStart = index == 0 && part.mains > 1 && !part.empty && scripts.size > 1 && !scripts.flatMap(_.declared).contains(overloadedStartName)
     val name = if calledStart then overloadedStartName else startName(index)
-    if index == 0 && (part.mains > 1 || part.empty) && !calledStart then declarations ++ part.start.body
-    else if part.empty then declarations
-    else {
-      val entry = part.start.copy(name = name)
-      if index == 0 then declarations :+ entry :+ S.Evaluate(E.Call(Seq(name), Nil)) else declarations :+ entry
-    }
+    val start =
+      if index == 0 && (part.mains > 1 || part.empty) && !calledStart then part.start.body
+      else if part.empty then Nil
+      else {
+        val entry = part.start.copy(name = name)
+        if index == 0 then Seq(entry, S.Evaluate(E.Call(Seq(name), Nil))) else Seq(entry)
+      }
+    declarations ++ part.startComments ++ start ++ part.trailing
   }
 }
 
@@ -252,7 +258,15 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     def undeclared(statements: Seq[NeutralStatement]) = JavaScriptMember(None, statements, S.Pass)
 
-    val declarations = members.filterNot(_ eq main).map {
+    // Each member with the comments before it, and the comments after the last member.
+    val (commented, trailing) = unit.statements.foldLeft((Vector.empty[(Vector[NeutralStatement], JavaStatement[Adjusted])], Vector.empty[NeutralStatement])) {
+      case ((done, pending), JavaComment(_, comment)) => (done, pending :+ S.Comment(comment))
+      case ((done, pending), member) if member.isTrivia => (done, pending)
+      case ((done, pending), member) => (done :+ (pending -> member), Vector.empty)
+    }
+    val startComments = commented.collectFirst { case (comments, member) if member eq main => comments }.getOrElse(Vector.empty)
+
+    def lowered(member: JavaStatement[Adjusted]): JavaScriptMember = member match {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => undeclared(Seq(S.Unsupported(member.span.relativeText(source(member)),
         "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition)))
@@ -262,8 +276,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case method: JavaMethodDef[Adjusted] => declared(method, Seq(moduleFunction(method, scope)))
       case other => undeclared(Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false)))
     }
+
+    val declarations = commented.filterNot((_, member) => member eq main).map((comments, member) => lowered(member).copy(comments = comments))
     JavaScriptPart(declarations, function(main.copy(name = JavaToNeutral.startName(0), parameters = Vector.empty), NeutralFunctionKind.Function, startScope),
-      mains.size, main.statements.forall(_.isTrivia), unit.statements.flatMap(declaredName).toSet)
+      startComments, trailing, mains.size, main.statements.forall(_.isTrivia), unit.statements.flatMap(declaredName).toSet)
   }
 
   /** A member declaring a name of the shared namespace, and what it is when an earlier script declares that name. */
