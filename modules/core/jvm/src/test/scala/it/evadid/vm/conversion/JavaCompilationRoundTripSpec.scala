@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.convertedAllowingLoss
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -8,9 +9,6 @@ import munit.FunSuite
 
 /** Printed Java compiles and runs as the shared program does; every program of the suite is compiled in one run. */
 class JavaCompilationRoundTripSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage) =
-    ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.getOrElse(fail(s"no $language state for $state"))
-
   private val objects = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python, KnownDependencies.libraries)
 
   private lazy val localsThroughSnap = ProgrammingState.fromRaw(ProgrammingState.fromRaw(
@@ -83,7 +81,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   private def counterName(source: ProgrammingState, route: ProgrammingLanguage) = s"counters from ${source.associatedLanguage} via $route"
 
   // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
-  private lazy val untypedSnapLoop = converted(ProgrammingState.fromRaw(converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
+  private lazy val untypedSnapLoop = convertedAllowingLoss(ProgrammingState.fromRaw(convertedAllowingLoss(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
     SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries), Java)
 
   private val staticMembers = ProgrammingState.fromRaw(
@@ -136,7 +134,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     "untyped Snap loop" -> (() => untypedSnapLoop.toString),
     "URL" -> (() => javaOf(ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python, KnownDependencies.libraries))),
     "conditions" -> (() => javaOf(conditions))) ++
-    counterRoutes.map((source, route) => counterName(source, route) -> (() => converted(converted(source, route), Java).toString)) ++
+    counterRoutes.map((source, route) => counterName(source, route) -> (() => convertedAllowingLoss(convertedAllowingLoss(source, route), Java).toString)) ++
     staticRoutes.map(route => route.mkString(" -> ") -> (() => staticPrinted(route).toString)))
 
   private def distances(name: String): Vector[Double] =
@@ -180,12 +178,12 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       assertEquals(lengths(counterName(source, route)), drawn(source).map(math.round), counterName(source, route))
     }
     // The Java counter types survive Python (an annotation before the loop) and Snap (its header).
-    val javaText = converted(javaCounters, Java).toString
-    for route <- List(Python, SnapLanguage) do assertEquals(converted(converted(javaCounters, route), Java).toString, javaText, s"via $route")
-    assert(converted(javaCounters, Python).toString.contains("    d: float\n    for d in range(2):"), converted(javaCounters, Python).toString)
-    val pythonText = converted(pythonCounters, Python).toString
-    assertEquals(converted(converted(pythonCounters, Java), Python).toString, pythonText)
-    val viaJava = converted(pythonCounters, Java).toString
+    val javaText = convertedAllowingLoss(javaCounters, Java).toString
+    for route <- List(Python, SnapLanguage) do assertEquals(convertedAllowingLoss(convertedAllowingLoss(javaCounters, route), Java).toString, javaText, s"via $route")
+    assert(convertedAllowingLoss(javaCounters, Python).toString.contains("    d: float\n    for d in range(2):"), convertedAllowingLoss(javaCounters, Python).toString)
+    val pythonText = convertedAllowingLoss(pythonCounters, Python).toString
+    assertEquals(convertedAllowingLoss(convertedAllowingLoss(pythonCounters, Java), Python).toString, pythonText)
+    val viaJava = convertedAllowingLoss(pythonCounters, Java).toString
     assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 < n; j2 = j2 + 1) {\n            j = j2;"), viaJava)
     assert(untypedSnapLoop.toString.contains("static double i") && !untypedSnapLoop.toString.contains("Object"), untypedSnapLoop.toString)
     assertEquals(lengths("untyped Snap loop"), List(1L, 2L, 3L))

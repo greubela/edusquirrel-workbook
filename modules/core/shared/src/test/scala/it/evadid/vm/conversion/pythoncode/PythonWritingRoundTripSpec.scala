@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, ProgrammingLanguage, SnapLanguage}
@@ -17,12 +17,6 @@ import munit.FunSuite
 class PythonWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
     Pipelines.python.comparable(PythonFrontend.single(text)).toEither.fold(error => fail(error.getMessage), identity)
-
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
-    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-  }
 
   private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Python, KnownDependencies.libraries).toBeExpression, Python).toPythonState.toString
 

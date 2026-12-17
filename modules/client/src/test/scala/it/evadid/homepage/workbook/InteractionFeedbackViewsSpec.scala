@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.sync.{UpdateImportance}
@@ -121,18 +122,14 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
 
   test("a permission check's feedback lists the elements the program may not use by their labels or as written in code") {
     import ProgrammingPermissionsGrader.Violation
-    val english = ujson.read(Dynamic.global.selectDynamic("require")("fs")
-        .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-      .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-
-    def text(id: LanguageMapContentId) = L.Val(english(id.entryKey))
+    def text(id: LanguageMapContentId) = L.Val(InteractionEditorTexts(id))
 
     val found = Seq(Violation.Structure(ProgramStructure.WhileLoop), Violation.Command("left"), Violation.UnknownDependency("math.sqrt"))
     val shown = InteractionFeedbackView.notPermitted(found, text)
     val listed = found.map(_.label.fold(text(_).now(), identity))
     assertEquals(listed.drop(1), Seq("left", "math.sqrt"))
     assertEquals(shown.observe(using L.unsafeWindowOwner).now(),
-      english(ProgrammingPermissionsGrader.failed.entryKey).replace("{elements}", listed.mkString(", ")))
+      InteractionEditorTexts.english(ProgrammingPermissionsGrader.failed.entryKey).replace("{elements}", listed.mkString(", ")))
   }
 
   test("overview panel and editor sidebar render the same results from the shared reporter") {

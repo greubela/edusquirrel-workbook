@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -18,14 +19,9 @@ import it.evadid.vm.state.snap.*
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
-import scala.util.Try
 import it.evadid.vm.code.usage.BeFunctionCall
 
 class SnapExpressionSupportSpec extends FunSuite {
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
-
   /** Snap XML converted from `python`; fails the test when the conversion is rejected. */
   private def snapXml(python: String): String = {
     val result = snapOf(python)

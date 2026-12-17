@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -8,8 +9,6 @@ import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class BeToSnapRoundTripSpec extends FunSuite {
-  private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
-
   /** Snap variables are untyped, so the round trip is compared by the drawing and the kept control structure. */
   private val programs = Seq(
     "negated condition" -> ("ready = 0\nif not ready:\n    forward(10)\n", "if not ready:"),
@@ -25,14 +24,14 @@ class BeToSnapRoundTripSpec extends FunSuite {
       val snap = python.toSnapStructured
       assertEquals(snap.associatedLanguage, SnapLanguage)
       assert(snap.toPythonCode.contains(kept), snap.toPythonCode)
-      assertEquals(commands(snap), commands(python))
+      assertEquals(drawing(snap), drawing(python))
     }
   }
 
   test("helper functions that return values become Snap reporters") {
     val python = ProgrammingState.fromRaw("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n", Python, KnownDependencies.libraries)
-    assertEquals(commands(python.toSnapStructured), commands(python))
-    assertEquals(commands(python).map(_.args), List(List(5.0)))
+    assertEquals(drawing(python.toSnapStructured), drawing(python))
+    assertEquals(drawing(python).map(_.args), List(List(5.0)))
   }
 
   test("recursive custom blocks keep their numeric locals across calls") {
@@ -49,9 +48,9 @@ class BeToSnapRoundTripSpec extends FunSuite {
         |}""".stripMargin, Java, KnownDependencies.libraries)
     val snap = java.toSnapStructured
     val result = snap.toJavaState
-    assertEquals(commands(java).map(_.args), List.fill(4)(List(9.0)))
-    assertEquals(commands(snap), commands(java))
-    assertEquals(commands(result), commands(java))
+    assertEquals(drawing(java).map(_.args), List.fill(4)(List(9.0)))
+    assertEquals(drawing(snap), drawing(java))
+    assertEquals(drawing(result), drawing(java))
     assert(result.toJavaCode.contains("double part"), result.toJavaCode)
     assert(result.toJavaCode.contains("int remaining"), result.toJavaCode)
     assert(!result.toJavaCode.contains("static Object"), result.toJavaCode)
@@ -69,14 +68,14 @@ class BeToSnapRoundTripSpec extends FunSuite {
     assertEquals(converted.toOption, None)
     assert(converted.messages.exists(_.text.contains("'remaining' needs a whole-number value")))
     val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries)
-    assertEquals(commands(native).map(_.args), List(List(1.5)))
+    assertEquals(drawing(native).map(_.args), List(List(1.5)))
   }
 
   test("a counting loop can assign its counter to an integer local") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
         "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java, KnownDependencies.libraries)
-    assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0)))
+    assertEquals(drawing(java.toSnapStructured).map(_.args), List(List(2.0)))
   }
 
   test("locals sharing a name across branches are not marked integer if their types differ") {
@@ -84,7 +83,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       "class Main { public static void main(String[] args) { draw(1); draw(2); } " +
         "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
         "else { double step = 2.5; Turtle.forward(step); } } }", Java, KnownDependencies.libraries)
-    assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0), List(2.5)))
+    assertEquals(drawing(java.toSnapStructured).map(_.args), List(List(2.0), List(2.5)))
   }
 
   test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {
@@ -95,9 +94,9 @@ class BeToSnapRoundTripSpec extends FunSuite {
     assertEquals(result.messages, Vector.empty)
     val snap = result.toOption.getOrElse(fail(result.messages.toString))
     val back = snap.toJavaState
-    assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))
-    assertEquals(commands(snap), commands(java), "-7 / 2 is -3, not floor's -4")
-    assertEquals(commands(back), commands(java))
+    assertEquals(drawing(java).map(_.args), List(List(3.0), List(-3.0)))
+    assertEquals(drawing(snap), drawing(java), "-7 / 2 is -3, not floor's -4")
+    assertEquals(drawing(back), drawing(java))
     assert(back.toJavaCode.contains("int steps"), back.toJavaCode)
   }
 
@@ -110,6 +109,6 @@ class BeToSnapRoundTripSpec extends FunSuite {
         |}""".stripMargin, Java, KnownDependencies.libraries)
     val snap = java.toSnapStructured
     for state <- Seq(java, snap, snap.toJavaState) do
-      assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))
+      assertEquals(drawing(state).map(_.args), List(List(3.0), List(7.0)))
   }
 }

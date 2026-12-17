@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
@@ -12,13 +13,8 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
-import scala.util.Try
 
 class PythonTypeHintConversionSpec extends FunSuite {
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
-
   private def converted(source: String): ProgrammingState =
     ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.toPythonState
 

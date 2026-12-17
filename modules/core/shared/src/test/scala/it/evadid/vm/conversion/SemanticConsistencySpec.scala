@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -12,17 +13,10 @@ import munit.FunSuite
   * reserved words, multi-value printing and Unicode names.
   */
 class SemanticConsistencySpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
-  }
-
   private def text(state: ProgrammingState) = state.toString.split("\nclass Turtle")(0)
 
-  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-
   private def everyLanguage(state: ProgrammingState): Seq[ProgrammingState] =
-    Seq(Python, Java, SnapLanguage).map(converted(state, _))
+    Seq(Python, Java, SnapLanguage).map(convertedAllowingLoss(state, _))
 
   private def source(members: String, main: String) = s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
 
@@ -38,8 +32,8 @@ class SemanticConsistencySpec extends FunSuite {
   test("Main's static fields are the program's: methods assign them, and a local hiding one read as Main.n has no shared form") {
     val counting = javaClass("    static double count = 0;\n    static void step() {\n        count = count + 1;\n        Turtle.forward(count);\n    }",
       "        step();\n        step();")
-    assert(text(converted(counting, Python)).contains("    count = count + 1"), text(converted(counting, Python)))
-    (counting +: everyLanguage(counting)).foreach(state => assertEquals(drawing(state), List(1.0, 2.0), state.toString))
+    assert(text(convertedAllowingLoss(counting, Python)).contains("    count = count + 1"), text(convertedAllowingLoss(counting, Python)))
+    (counting +: everyLanguage(counting)).foreach(state => assertEquals(distances(state), List(1.0, 2.0), state.toString))
     val qualified = javaClass("static int n = 7; static void draw(int n) { Turtle.forward(Main.n / 2); Turtle.forward(n); }", "draw(5);")
     assertEquals(ProgrammingStateConverter.convertToLanguage(qualified, Python).toOption, None)
   }
@@ -47,12 +41,12 @@ class SemanticConsistencySpec extends FunSuite {
   test("a helper that assigns a module variable updates it in every language") {
     val fromJava = java("    static double count = 0;\n    static void step() {\n        count = count + 1;\n        Turtle.forward(count);\n    }",
       "        step();\n        step();")
-    val python = converted(fromJava, Python)
+    val python = convertedAllowingLoss(fromJava, Python)
     assert(text(python).contains("def step():\n    global count\n    count = count + 1"), text(python))
     val fromPython = ProgrammingState.fromRaw("count = 0\ndef step():\n    global count\n    count = count + 1\n    forward(count)\nstep()\nstep()\n", Python, KnownDependencies.libraries)
     Seq(fromJava, fromPython).foreach { source =>
-      assertEquals(drawing(source), List(1.0, 2.0))
-      everyLanguage(source).foreach(state => assertEquals(drawing(state), List(1.0, 2.0), state.toString))
+      assertEquals(distances(source), List(1.0, 2.0))
+      everyLanguage(source).foreach(state => assertEquals(distances(state), List(1.0, 2.0), state.toString))
     }
   }
 
@@ -66,54 +60,54 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("text is compared by content in Java and read back as equality") {
     val python = ProgrammingState.fromRaw("name = \"ab\"\nif name == \"ab\":\n    forward(10)\nif name != \"x\":\n    forward(1)\n", Python, KnownDependencies.libraries)
-    val javaText = text(converted(python, Java))
+    val javaText = text(convertedAllowingLoss(python, Java))
     assert(javaText.contains("if (name.equals(\"ab\")) {") && javaText.contains("if (!name.equals(\"x\")) {"), javaText)
-    assert(text(converted(converted(python, Java), Python)).contains("if name == \"ab\":"))
+    assert(text(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python)).contains("if name == \"ab\":"))
     val fromJava = java("", "        String s = \"ab\";\n        if (!s.isEmpty() && s.equals(\"ab\")) {\n            Turtle.forward(3);\n        }")
-    assert(text(converted(fromJava, Python)).contains("if (s != \"\") and (s == \"ab\"):"), text(converted(fromJava, Python)))
-    assertEquals(drawing(fromJava), List(3.0))
+    assert(text(convertedAllowingLoss(fromJava, Python)).contains("if (s != \"\") and (s == \"ab\"):"), text(convertedAllowingLoss(fromJava, Python)))
+    assertEquals(distances(fromJava), List(3.0))
   }
 
   test("numbers used as conditions compare with zero in Java") {
     val python = ProgrammingState.fromRaw("count = 3\nwhile count:\n    forward(count)\n    count = count - 1\nif not count:\n    forward(9)\n", Python, KnownDependencies.libraries)
-    val javaText = text(converted(python, Java))
+    val javaText = text(convertedAllowingLoss(python, Java))
     assert(javaText.contains("while (count != 0) {") && javaText.contains("if (!(count != 0)) {"), javaText)
-    everyLanguage(python).foreach(state => assertEquals(drawing(state), List(3.0, 2.0, 1.0, 9.0), state.toString))
+    everyLanguage(python).foreach(state => assertEquals(distances(state), List(3.0, 2.0, 1.0, 9.0), state.toString))
   }
 
   test("chained comparisons mean each pair holds") {
     val python = ProgrammingState.fromRaw("x = 5\nif 0 < x < 10:\n    forward(x)\nif 0 < x < 3:\n    forward(1)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("if ((0 < x) && (x < 10)) {"), text(converted(python, Java)))
-    everyLanguage(python).foreach(state => assertEquals(drawing(state), List(5.0), state.toString))
+    assert(text(convertedAllowingLoss(python, Java)).contains("if ((0 < x) && (x < 10)) {"), text(convertedAllowingLoss(python, Java)))
+    everyLanguage(python).foreach(state => assertEquals(distances(state), List(5.0), state.toString))
   }
 
   test("names reserved in the target language get a trailing underscore and read back") {
     val python = ProgrammingState.fromRaw("new = 5\ndouble = 2\nforward(new * double)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("int new_ = 5;"), text(converted(python, Java)))
-    assert(text(converted(converted(python, Java), Python)).contains("new: int = 5"))
+    assert(text(convertedAllowingLoss(python, Java)).contains("int new_ = 5;"), text(convertedAllowingLoss(python, Java)))
+    assert(text(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python)).contains("new: int = 5"))
     val fromJava = java("", "        double lambda = 3;\n        double pass = 2;\n        Turtle.forward(lambda * pass);")
-    assert(text(converted(fromJava, Python)).contains("lambda_: float = 3"), text(converted(fromJava, Python)))
-    everyLanguage(python).foreach(state => assertEquals(drawing(state), List(10.0), state.toString))
+    assert(text(convertedAllowingLoss(fromJava, Python)).contains("lambda_: float = 3"), text(convertedAllowingLoss(fromJava, Python)))
+    everyLanguage(python).foreach(state => assertEquals(distances(state), List(10.0), state.toString))
   }
 
   test("print with several values joins them with spaces in Java, and Python converts non-text operands") {
     val python = ProgrammingState.fromRaw("x = 3\nprint(\"x is\", x)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("System.out.println(\"x is\" + \" \" + x);"), text(converted(python, Java)))
+    assert(text(convertedAllowingLoss(python, Java)).contains("System.out.println(\"x is\" + \" \" + x);"), text(convertedAllowingLoss(python, Java)))
     val fromJava = java("", "        double n = 3;\n        System.out.println(\"n=\" + n);")
-    assert(text(converted(fromJava, Python)).contains("print(\"n=\" + str(n))"), text(converted(fromJava, Python)))
+    assert(text(convertedAllowingLoss(fromJava, Python)).contains("print(\"n=\" + str(n))"), text(convertedAllowingLoss(fromJava, Python)))
   }
 
   test("Unicode names are ordinary names in Python and Java") {
     val python = ProgrammingState.fromRaw("länge = 30\ngrößeX = 2\nforward(länge * größeX)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("int länge = 30;"), text(converted(python, Java)))
-    everyLanguage(python).foreach(state => assertEquals(drawing(state), List(60.0), state.toString))
+    assert(text(convertedAllowingLoss(python, Java)).contains("int länge = 30;"), text(convertedAllowingLoss(python, Java)))
+    everyLanguage(python).foreach(state => assertEquals(distances(state), List(60.0), state.toString))
   }
 
   test("remainders retain the original language's sign through Python, Java and Snap") {
     val python = ProgrammingState.fromRaw("forward(-7 % 3)\nforward(7 % -3)\nforward(-7.5 % 3.0)\n", Python, KnownDependencies.libraries)
     val native = java("", "Turtle.forward(-7 % 3); Turtle.forward(7 % -3); Turtle.forward(-7.5 % 3.0);")
     Seq(python -> List(2.0, -2.0, 1.5), native -> List(-1.0, 1.0, -1.5)).foreach { (source, expected) =>
-      everyLanguage(source).foreach(state => assertEquals(drawing(state), expected, state.toString))
+      everyLanguage(source).foreach(state => assertEquals(distances(state), expected, state.toString))
     }
   }
 
@@ -122,46 +116,46 @@ class SemanticConsistencySpec extends FunSuite {
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage)
     assertEquals(snap.toOption, None)
     assert(snap.messages.exists(_.text.contains("cannot represent the remainder")), snap.toString)
-    assertEquals(drawing(converted(source, Java)), List(1.0))
+    assertEquals(distances(convertedAllowingLoss(source, Java)), List(1.0))
   }
 
   test("a Java remainder evaluates its operands once and introduces no learner methods") {
     val source = java("static int count = 0; static int left() { count += 1; return -7; } static int right() { count += 10; return 3; }",
       "Turtle.forward(left() % right()); Turtle.forward(count);")
-    val python = converted(source, Python)
-    assertEquals(drawing(python), List(-1.0, 11.0))
+    val python = convertedAllowingLoss(source, Python)
+    assertEquals(distances(python), List(-1.0, 11.0))
     assertEquals(text(python).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 2)
     assertEquals(ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption, None)
-    assertEquals(text(converted(java("", "Turtle.forward(-7 % 3);"), Python)).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 0)
+    assertEquals(text(convertedAllowingLoss(java("", "Turtle.forward(-7 % 3);"), Python)).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 0)
   }
 
   test("saved arithmetic and exported Python retain Java's signed rest and decimal division") {
     val source = java("static void check(double d) { Turtle.forward(7.0 / d); Turtle.forward(-7.5 % d); }", "check(2.0); Turtle.forward(-7 % 3);")
     val saved = upickle.default.read[ProgrammingState](upickle.default.write[ProgrammingState](source.toBeExpression))
-    Seq(source, saved, converted(saved, Python), converted(saved, Java)).foreach { state =>
-      assertEquals(drawing(state), List(3.5, -1.5, -1.0), state.toString)
+    Seq(source, saved, convertedAllowingLoss(saved, Python), convertedAllowingLoss(saved, Java)).foreach { state =>
+      assertEquals(distances(state), List(3.5, -1.5, -1.0), state.toString)
     }
   }
 
   test("a decimal division or remainder stops at zero in Java as in Python, and computes alike otherwise") {
     for op <- Seq("/", "%") do {
       val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
-      Seq(source, converted(source, Python)).foreach { state =>
+      Seq(source, convertedAllowingLoss(source, Python)).foreach { state =>
         val run = state.toBeExpression.programExecution
         assert(!run.completed && run.status.toString.contains("zero"), s"$op: ${run.status}")
       }
     }
     val python = ProgrammingState.fromRaw("def f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n",
       Python, KnownDependencies.libraries)
-    assertEquals(drawing(converted(python, Java)), drawing(python))
+    assertEquals(distances(convertedAllowingLoss(python, Java)), distances(python))
   }
 
   test("Python's floor division keeps decimal rounding and both division operators stop at zero") {
     val decimal = ProgrammingState.fromRaw("forward(1.0 // 0.1)\nforward(-7.0 // 2.0)\n", Python, KnownDependencies.libraries)
-    Seq(decimal, converted(decimal, Java)).foreach(state => assertEquals(drawing(state), List(9.0, -4.0)))
+    Seq(decimal, convertedAllowingLoss(decimal, Java)).foreach(state => assertEquals(distances(state), List(9.0, -4.0)))
     for op <- Seq("/", "//", "%") do {
       val zero = ProgrammingState.fromRaw(s"n = 0\nforward(2 $op n)\nforward(99)\n", Python, KnownDependencies.libraries)
-      Seq(zero, converted(zero, Java)).foreach { state =>
+      Seq(zero, convertedAllowingLoss(zero, Java)).foreach { state =>
         val run = state.toBeExpression.programExecution
         assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
       }
@@ -169,7 +163,7 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("Java programs carrying the generated Turtle class convert without a loss") {
-    val generated = converted(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\n", Python, KnownDependencies.libraries), Java)
+    val generated = convertedAllowingLoss(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\n", Python, KnownDependencies.libraries), Java)
     val result = ProgrammingStateConverter.convertToLanguage(generated, Python)
     assert(!result.losesFunctionality, result.messages.toString)
   }
@@ -177,8 +171,8 @@ class SemanticConsistencySpec extends FunSuite {
   test("Java integer division truncates in Python and the shared program, also before widening into a double") {
     val source = java("static void draw(int steps) { Turtle.forward(steps / 2); steps /= 3; Turtle.forward(steps); }",
       "draw(-7); Turtle.forward(7 / 2); Turtle.forward(Math.floor(-7 / 2)); Turtle.forward(-7 / 2.0);")
-    Seq(source, converted(source, Python), converted(source, Python).toBeExpression).foreach { form =>
-      assertEquals(drawing(form), List(-3.0, -2.0, 3.0, -3.0, -3.5))
+    Seq(source, convertedAllowingLoss(source, Python), convertedAllowingLoss(source, Python).toBeExpression).foreach { form =>
+      assertEquals(distances(form), List(-3.0, -2.0, 3.0, -3.0, -3.5))
     }
   }
 
@@ -198,7 +192,7 @@ class SemanticConsistencySpec extends FunSuite {
   test("a Java parameter can shadow a module field and keep its local value") {
     val source = java("static double distanz = 100; static void quadrat(double distanz) { distanz /= 2; Turtle.forward(distanz); }",
       "quadrat(24); Turtle.forward(distanz);")
-    Seq(source, converted(source, Python)).foreach(state => assertEquals(drawing(state), List(12.0, 100.0)))
+    Seq(source, convertedAllowingLoss(source, Python)).foreach(state => assertEquals(distances(state), List(12.0, 100.0)))
     val qualified = java("static int n = 7; static void draw(int n) { Turtle.forward(Main.n / 2); }", "draw(5);")
     assertEquals(ProgrammingStateConverter.convertToLanguage(qualified, Python).toOption, None)
   }
@@ -206,7 +200,7 @@ class SemanticConsistencySpec extends FunSuite {
   test("Java division uses method returns and the selected field or local declaration") {
     val source = java("static int field = 7; static int size() { return 7; } static double length() { return 7.0; }",
       "double n = 5.0; Turtle.forward(n / 2); Turtle.forward(Main.field / 2); Turtle.forward(size() / 2); Turtle.forward(length() / 2);")
-    assertEquals(drawing(converted(source, Python)), List(2.5, 3.0, 3.0, 3.5))
+    assertEquals(distances(convertedAllowingLoss(source, Python)), List(2.5, 3.0, 3.0, 3.5))
     val hidden = ProgrammingStateConverter.convertToLanguage(java("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);"), Python)
     assertEquals(hidden.toOption, None)
     assert(hidden.messages.exists(_.text.contains("hides a module field")), hidden.messages.toString)
@@ -216,7 +210,7 @@ class SemanticConsistencySpec extends FunSuite {
     val python = ProgrammingState.fromRaw(
       "word = \"ab\" + str(3)\nif word == \"ab3\" and word:\n    forward(7 // 2)\nforward(2 ** 3)\nforward(int(\"4\"))\n", Python, KnownDependencies.libraries)
     // Snap has no blocks for text joining, floor division or powers, so only Python and Java run it.
-    Seq(python, converted(python, Java)).foreach(state => assertEquals(drawing(state), List(3.0, 8.0, 4.0), state.toString))
+    Seq(python, convertedAllowingLoss(python, Java)).foreach(state => assertEquals(distances(state), List(3.0, 8.0, 4.0), state.toString))
     assert(ProgrammingStateConverter.convertToLanguage(python, SnapLanguage).losesFunctionality)
     val failed = ProgrammingState.fromRaw("distance = \"far\"\nforward(distance)\n", Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.executionStatus
     assert(failed.toString.contains("is not a number"), failed.toString)
@@ -229,19 +223,19 @@ class SemanticConsistencySpec extends FunSuite {
   test("Snap slots keep Snap's meaning: empty conditions are false, slot text is text, repeat counts may be computed") {
     val emptyCondition = snap("""<block s="doIf"><l/><script><block s="forward"><l>10</l></block></script><list></list></block>""")
     val falseLiteral = snap("""<block s="doIf"><l><bool>false</bool></l><script><block s="forward"><l>10</l></block></script><list></list></block>""")
-    Seq(emptyCondition, falseLiteral).foreach(state => assertEquals(drawing(state), Nil))
+    Seq(emptyCondition, falseLiteral).foreach(state => assertEquals(distances(state), Nil))
     val computedRepeat = snap("""<block s="doSetVar"><l>n</l><l>3</l></block><block s="doRepeat"><block var="n"/><script><block s="forward"><l>5</l></block></script></block>""",
       """<variable name="n"><l>0</l></variable>""")
-    everyLanguage(computedRepeat).foreach(state => assertEquals(drawing(state), List(5.0, 5.0, 5.0), state.toString))
-    assert(text(converted(computedRepeat, Python)).contains("for _ in range(n):"))
+    everyLanguage(computedRepeat).foreach(state => assertEquals(distances(state), List(5.0, 5.0, 5.0), state.toString))
+    assert(text(convertedAllowingLoss(computedRepeat, Python)).contains("for _ in range(n):"))
     val textSlot = snap("""<block s="bubble"><l>A &amp; B &lt;3 &#228;</l></block>""")
-    assert(text(converted(textSlot, Python)).contains("print(\"A & B <3 ä\")"), text(converted(textSlot, Python)))
+    assert(text(convertedAllowingLoss(textSlot, Python)).contains("print(\"A & B <3 ä\")"), text(convertedAllowingLoss(textSlot, Python)))
     val wordInOperator = snap("""<block s="doIf"><block s="reportVariadicEquals"><list><l>abc</l><l>abc</l></list></block><script><block s="forward"><l>1</l></block></script><list></list></block>""")
-    assert(text(converted(wordInOperator, Python)).contains("if \"abc\" == \"abc\":"), "slot words are text, not variables")
-    assertEquals(drawing(wordInOperator), List(1.0))
+    assert(text(convertedAllowingLoss(wordInOperator, Python)).contains("if \"abc\" == \"abc\":"), "slot words are text, not variables")
+    assertEquals(distances(wordInOperator), List(1.0))
     val spacedName = snap("""<block s="doSetVar"><l>my size</l><l>7</l></block><block s="forward"><block var="my size"/></block>""",
       """<variable name="my size"><l>0</l></variable>""")
-    val python = text(converted(spacedName, Python))
+    val python = text(convertedAllowingLoss(spacedName, Python))
     assert(python.contains("my_size: float = 7") && python.contains("turtle.forward(my_size)") && !python.contains("my size"), python)
   }
 

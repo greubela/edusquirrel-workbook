@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -88,8 +89,6 @@ class GdpDeployedDataSpec extends FunSuite {
         saved(id)("newState"))
     }.toMap
   }
-
-  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   test("deployed evacuation floors are rejected, so that storage discards them") {
     discarded.foreach(name => assert(Try(InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))).isFailure, name))

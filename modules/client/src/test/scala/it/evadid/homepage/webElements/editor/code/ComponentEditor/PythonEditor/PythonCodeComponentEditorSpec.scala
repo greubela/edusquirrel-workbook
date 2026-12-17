@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
@@ -43,10 +44,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     all(root, ".uml-class")
   }
 
-  private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
 
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
@@ -200,7 +198,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         val library = boxes("turtle")(0)
         val unknown = boxes("turtle")(1)
         assert(library.classList.contains("uml-class--library"))
-        assertEquals(library.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
+        assertEquals(library.querySelector(".uml-class__stereotype").textContent, "«" + InteractionEditorTexts.english("classdiagram-libraryclass") + "»")
         assert(all(library, ".uml-entry").exists(_.textContent == "+forward(distance)"))
         assertEquals(all(library, ".uml-entry--implied").size, 0)
         assertEquals(all(library, "button.uml-entry").size, 0)
@@ -286,8 +284,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 
-    val unavailable = english("programexecution-unavailable")
-    val unread = english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
+    val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
+    val unread = InteractionEditorTexts.english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
         tab("Output")
         assert(valueOf(field).startsWith("def main():"), "main's editor is open")

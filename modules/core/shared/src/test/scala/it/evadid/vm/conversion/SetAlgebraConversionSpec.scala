@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -15,8 +16,6 @@ import munit.FunSuite
   * set of two sets, so a union, intersection or difference is the whole value of an assignment.
   */
 class SetAlgebraConversionSpec extends FunSuite {
-  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-
   private def java(main: String) =
     ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
 

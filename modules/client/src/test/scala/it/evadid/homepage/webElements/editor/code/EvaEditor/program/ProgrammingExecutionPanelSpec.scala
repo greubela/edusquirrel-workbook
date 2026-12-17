@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
@@ -98,11 +99,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         labels, ProgramTraceSource.of(interactions, interaction, BasicLogger()), reveal = reveal).getDomElement()
   }
 
-  /** The English `interactionEditor` map, for the located warnings a reason lists. */
-  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId))).copy(execution = labels)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id))).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
@@ -386,7 +383,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
-        english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+        InteractionEditorTexts.english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

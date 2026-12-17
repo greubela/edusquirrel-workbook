@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -25,10 +26,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   private val logger = Logger.withNameAndPrefixes(Some("multi-module-test"), PrintToStdLogger.printNothing)
-  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)))
 
   private val mainText = "public class Main {\n  public static void main(String[] args) {\n    forward(new Helper().size);\n  }\n}\n"
   private val helperText = "class Helper {\n  int size = 3;\n}\n"
@@ -255,7 +253,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
     val toolsText = "def helper():\n    return 2\n\nprint(helper())\n"
     val state = Var(ProgrammingStateTextBased(Vector(python("main.py", "print(1)\n"), python("lib/tools.py", toolsText)), Set.empty))
-    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))),
+    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(InteractionEditorTexts(id)))),
       logger, state, Val("Loading"), commitDelay = 200)
 
     def text(path: String) = state.now().modules.find(_.id.name == path).get.text

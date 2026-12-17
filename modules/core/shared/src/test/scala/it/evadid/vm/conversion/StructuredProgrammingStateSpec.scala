@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -38,12 +39,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       |}
       |""".stripMargin
 
-  private def distances(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-
   private val languages = Seq(SnapLanguage, Python, Java)
-
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"$state could not be converted to $language"))
 
   private def assertEmptyIn(state: ProgrammingState, language: ProgrammingLanguage, clue: String): Unit = language match {
     case SnapLanguage =>
@@ -72,7 +68,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assert(isEmpty(raw), s"raw empty $origin")
       // Every conversion chain of length three, starting from the empty raw source.
       for (first <- languages; second <- languages; third <- languages) {
-        val chain = Seq(first, second, third).scanLeft(raw: ProgrammingState)(converted).tail
+        val chain = Seq(first, second, third).scanLeft(raw: ProgrammingState)(convertedAllowingLoss).tail
         chain.zip(Seq(first, second, third)).foreach { (state, language) =>
           val clue = s"raw $origin -> $first -> $second -> $third, at $language"
           assertEmptyIn(state, language, clue)

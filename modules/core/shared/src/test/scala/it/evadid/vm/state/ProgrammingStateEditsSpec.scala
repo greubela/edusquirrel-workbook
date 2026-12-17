@@ -1,5 +1,6 @@
 package it.evadid.vm.state
 
+import it.evadid.vm.state.ProgramFixtures.distances
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -11,8 +12,6 @@ import munit.FunSuite
 
 /** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
-  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-
   private def module(java: ProgrammingStateTextBased) = java
 
   private val java = module(ProgrammingStateTextBased.fromRaw(
@@ -28,12 +27,12 @@ class ProgrammingStateEditsSpec extends FunSuite {
 
   test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the libraries") {
     val replaced = java.mergeInto("step", "static void step(double size) {\n    Turtle.forward(2 * size);\n}")
-    assertEquals(drawing(replaced), List(20.0))
+    assertEquals(distances(replaced), List(20.0))
     assert(replaced.toString.contains("    static void step(double size) {\n        Turtle.forward(2 * size);\n    }"), replaced.toString)
     assertEquals(replaced.availableDependencies, java.availableDependencies)
     val added = java.mergeInto("twice", "static double twice(double x) {\n    return 2 * x;\n}")
       .mergeInto("main", "public static void main(String[] args) {\n    step(twice(10));\n}")
-    assertEquals(drawing(added), List(20.0))
+    assertEquals(distances(added), List(20.0))
     assert(!added.toPythonCode.contains("class Main"), added.toPythonCode)
     intercept[IllegalArgumentException](java.mergeInto("step", "static void other() {}"))
   }
@@ -51,7 +50,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   test("Java: a second main overloads the start as a helper; a main that is no start leaves Main a class") {
     val overloaded = java.mergeInto("main", "static void main(int times) {\n    step(times);\n}")
     assertEquals(overloaded.toString.split("void main\\(").length - 1, 2)
-    assertEquals(drawing(overloaded), drawing(java))
+    assertEquals(distances(overloaded), distances(java))
     assert(!overloaded.toPythonCode.contains("class Main"), overloaded.toPythonCode)
     val noStart = java
       .mergeInto("main", "public void main(String[] args) {\n    step(1);\n}")
@@ -62,10 +61,10 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val python = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef step(size: float):\n    forward(size)\n\ndef main():\n    step(10)\n\nmain()\n", Python,
       Set(KnownDependencies.system, KnownDependencies.turtle))
     val replaced = python.mergeInto("step", "def step(size: float):\n    forward(3 * size)")
-    assertEquals(drawing(replaced), List(30.0))
+    assertEquals(distances(replaced), List(30.0))
     assertEquals(replaced.availableDependencies, python.availableDependencies)
     val added = python.mergeInto("twice", "def twice(x: float) -> float:\n    return 2 * x").mergeInto("main", "def main():\n    step(twice(10))")
-    assertEquals(drawing(added), List(20.0))
+    assertEquals(distances(added), List(20.0))
     assert(added.mainScript.contains("def main():\n    step(twice(10))\n\n") &&
       added.mainScript.trim.endsWith("def twice(x: float) -> float:\n    return 2 * x\n\nmain()"), added.mainScript)
     intercept[IllegalArgumentException](python.mergeInto("step", "x = 1"))
@@ -83,12 +82,12 @@ class ProgrammingStateEditsSpec extends FunSuite {
   test("Snap: a block's script variable named like a program variable is renamed in its block, as Snap keeps them apart") {
     val state = ProgrammingStateSnapStructured.fromRaw(conflict, KnownDependencies.libraries)
     // Snap draws 2 with the block's own k, then 5 with the project's.
-    assertEquals(drawing(state), List(2.0, 5.0))
+    assertEquals(distances(state), List(2.0, 5.0))
     val xml = state.toSnapXml
     assert(xml.contains("<l>k2</l>") && xml.contains("""<block var="k2"/>""") && xml.contains("""<block s="doSetVar"><l>k</l><l>5</l></block>"""), xml)
     for language <- Seq(Python, Java) do {
       val converted = ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"no $language form"))
-      assertEquals(drawing(converted), List(2.0, 5.0), language.toString)
+      assertEquals(distances(converted), List(2.0, 5.0), language.toString)
     }
     assert(state.toPythonCode.contains("    k2: int = 2"), state.toPythonCode)
   }
@@ -106,7 +105,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     assertEquals(edited.metaInformation.functions("step").variables, Map("k2" -> BeDataType.Int))
     assertEquals(edited.metaInformation.variables("count"), answer.metaInformation.variables("count"))
     assert(!edited.metaInformation.variables.contains("k"), "a variable added in Snap is the program's by default")
-    assertEquals(drawing(edited), List(6.0))
+    assertEquals(distances(edited), List(6.0))
     assert(edited.toPythonCode.contains("    count: int = 3") && edited.toPythonCode.linesIterator.exists(_.startsWith("k: ")), edited.toPythonCode)
     // Without an edit the answer stays as it is.
     assertEquals(answer.withModel(answer.model), answer)
@@ -125,7 +124,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val raised = ProgrammingStateBeExpression.of(ProgrammingStateConverter.withEntryFunction(original, edited))
     assert(ProgrammingStateConverter.entryFunction(raised.expression.asInstanceOf[BeStartProgram]).nonEmpty)
     assert(raised.toPythonCode.contains("def main():\n    step: int = 3\n    turtle.forward(size * step)\n    turtle.forward(1)"), raised.toPythonCode)
-    assertEquals(drawing(raised), List(6.0, 1.0))
+    assertEquals(distances(raised), List(6.0, 1.0))
     // An edit of the statements before the body leaves the program as startup code.
     val reordered = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = extra ++ sequence.body)))
     assertEquals(ProgrammingStateConverter.withEntryFunction(original, reordered), reordered)

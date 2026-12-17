@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -48,11 +49,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
 
-  /** The English `interactionEditor` map, so the assertions read the texts users see. */
-  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)))
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[BeDependency] = Set(KnownDependencies.turtle)) =
@@ -288,13 +285,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
         assertEquals(all(box("ScoreBoard").get, "button.uml-entry").size, 0)
         // Only the program's own class has an "Add function" footer.
-        assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
+        assertEquals(withText(root, ".uml-class__actions button", InteractionEditorTexts.english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
         val owner = ManualOwner()
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
           owner.killSubscriptions()
         }
       }
@@ -535,7 +532,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         all(root, ".uml-entry__reset")
       }
 
-      val reset = english("classdiagram-resetfunction")
+      val reset = InteractionEditorTexts.english("classdiagram-resetfunction")
       assertEquals(resets.map(_.getAttribute("aria-label")),
         List(s"$reset: Main.main(String[])", s"$reset: Main.twice(int)", s"$reset: Helper.other()"))
       click(resets(1))
@@ -588,7 +585,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("a declaration typed beside the function in Function Mode waits for an explicit commit, which shows its class") {
     val central = Central()
     val component = central.editor()
-    val hint = english("codecomponenteditor-commitswitchesviewhint")
+    val hint = InteractionEditorTexts.english("codecomponenteditor-commitswitchesviewhint")
 
     def note(root: dom.Element) = all(root, ".java-function-editor__draft-warning")
       .filterNot(_.classList.contains("java-function-editor__draft-warning--hidden")).map(_.textContent)
@@ -702,7 +699,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
 
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
@@ -815,8 +812,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
 
-    val unavailable = english("programexecution-unavailable")
-    val left = english("programexecution-draftsleft") + "\n• Main.main(String[])"
+    val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
+    val left = InteractionEditorTexts.english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
       tab("Output")
       eventually(isDisabled(run) && status.startsWith(unavailable), s"the committed answer cannot run: $status", attempts = 1000)
@@ -906,7 +903,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
     // The shown answer has a line more above the definition than the analysed one.
     val state = answer("// shapes\n" + analysedText)
-    val prefix = english("codecomponenteditor-transformation").takeWhile(_ != '{')
+    val prefix = InteractionEditorTexts.english("codecomponenteditor-transformation").takeWhile(_ != '{')
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
       conversion = Val(Some(analysed)))
     mounted(view(component)) { root =>
