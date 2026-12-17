@@ -6,23 +6,16 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import it.evadid.llm.LlmConfiguration
+import it.evadid.server.database.JdbcFakes.{Rows, fake}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage
 import it.evadid.util.logging.BasicLogger
-import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.net.InetAddress
-import java.sql.{Connection, PreparedStatement, ResultSet}
+import java.sql.{Connection, PreparedStatement}
 import java.time.Instant
 import scala.util.Success
-import scala.util.chaining.*
 import upickle.default.{read, writeJs}
 
 class CommandLogWriterSpec extends munit.FunSuite {
-  private def fake[T](kind: Class[T])(handle: (String, Array[AnyRef]) => AnyRef): T =
-    Proxy.newProxyInstance(kind.getClassLoader, Array(kind), new InvocationHandler {
-      override def invoke(proxy: Any, method: Method, args: Array[AnyRef]): AnyRef =
-        handle(method.getName, Option(args).getOrElse(Array.empty[AnyRef]))
-    }).asInstanceOf[T]
-
   /** The generated key the fixture reports for inserted rows. */
   private val generatedKey = 42L
 
@@ -30,24 +23,14 @@ class CommandLogWriterSpec extends munit.FunSuite {
   private def logConnection(rows: Int): (Connection, State[Vector[Map[Int, String]]]) = {
     val parameters = State(Map.empty[Int, String])
     val writes = State(Vector.empty[Map[Int, String]])
-    val key = State(true)
-    val generated = fake(classOf[ResultSet]) { (method, _) =>
-      method match {
-        case "next" => Boolean.box(key.now()).tap(_ => key.set(false))
-        case "getLong" => Long.box(generatedKey)
-        case "close" => null
-        case other => throw new UnsupportedOperationException(other)
-      }
-    }
     val statement = fake(classOf[PreparedStatement]) { (method, args) =>
       method match {
         case "setString" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).asInstanceOf[String])); null
         case "setLong" => parameters.update(_ + (args(0).asInstanceOf[Integer].intValue -> args(1).toString)); null
-        case "getGeneratedKeys" => generated
+        case "getGeneratedKeys" => Rows(Seq(Seq("key" -> generatedKey))).resultSet
         case "executeUpdate" => writes.update(_ :+ parameters.now()); Int.box(rows)
         case "clearParameters" => parameters.set(Map.empty); null
         case "close" => null
-        case "toString" => "commandLog fixture: " + writes.now().lastOption
         case other => throw new UnsupportedOperationException(other)
       }
     }
