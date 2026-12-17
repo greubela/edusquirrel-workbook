@@ -464,7 +464,7 @@ object CodeMirror {
   }
 
   def preload(): Future[Unit] =
-    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261211CodeMirror/codemirror.mjs")).toFuture)
+    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261211CodeMirror/codemirror.js")).toFuture)
 
   /** Imports the libraries with `importing` unless they are available or an import is running. The result fails
     * after `timeoutMillis` (a later consumer then imports again), but libraries that arrive late are still published:
