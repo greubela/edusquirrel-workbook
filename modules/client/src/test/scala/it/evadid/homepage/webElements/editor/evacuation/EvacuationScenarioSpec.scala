@@ -2,90 +2,91 @@ package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.core.datastructures.matrix.*
 import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
-import it.evadid.evacuation.eva2.model.Person
+import it.evadid.evacuation.eva2.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite
 
 class EvacuationScenarioSpec extends FunSuite {
-  private val adapter = EvacuationFloorAdapter
-  test("answer adapter preserves mixed tiles, persons and dimensions") {
-    val plan = EvacuationFloorPlan(3, 2, List(EvacuationTile.Floor, EvacuationTile.Wall, EvacuationTile.Exit,
-      EvacuationTile.Exit, EvacuationTile.Floor, EvacuationTile.Floor), Set(0, 2, 4))
-    val map = adapter.decode(plan)
-    assertEquals(adapter.encode(map), plan)
-    assertEquals(map.persons.map(_.id), Set(0, 1, 2))
-    assert(map.floorMatrix.get(MatrixPosition(1, 0)).get.properties.isFullyClosed())
-    assert(map.floorMatrix.get(MatrixPosition(2, 0)).get.isSave)
-    assertEquals(adapter.encode(adapter.decode(EvacuationFloorPlan.empty(1, 1))), EvacuationFloorPlan.empty(1, 1))
+  private val sprites = EvacuationFloorPlan.empty(1, 1).spriteMap
+  private val wall = sprites.tiles.find(_.name == "closed").get
+  private val exit = sprites.tiles.find(_.name == "save_single").get
+  private val person = sprites.persons.find(_.name == "person_male").get
+
+  private def plan(map: EvaFloorMap): EvacuationFloorPlan = EvacuationFloorPlan.of(sprites, map)
+
+  private def floor(rows: String*): EvaFloorMap = EvacuationFloorPlan.sketched(rows *).floorMap
+
+  test("saved scenarios decode to EVA2's real sprites and movement properties") {
+    val sketched = EvacuationFloorPlan.sketched(".#E", "PSP")
+    assertEquals(sketched.floorMap.persons.map(_.id), Set(0, 1, 2))
+    assert(sketched.floorMap.floorMatrix.get(MatrixPosition(1, 0)).get.properties.isFullyClosed())
+    assert(sketched.floorMap.floorMatrix.get(MatrixPosition(2, 0)).get.isSave)
+    assertEquals(sketched.exitCount, 2)
+    assertEquals(plan(sketched.floorMap), sketched)
   }
-  test("injected EVA2 mode edits only its own floor, toggles persons and paints walls") {
-    var first = adapter.decode(EvacuationFloorPlan.empty(2, 2))
-    val other = adapter.decode(EvacuationFloorPlan.empty(2, 2))
-    val mode = ScenarioEditorMode(() => first, updated => first = adapter.decode(adapter.encode(updated)),
-      () => adapter.sprites, () => ())
+  test("injected EVA2 mode edits only its own floor, toggles persons and paints any sprite") {
+    var first = floor("..", "..")
+    val other = floor("..", "..")
+    val mode = ScenarioEditorMode(() => first, updated => first = updated, () => sprites, () => ())
     val pos = first.floorMatrix.dim.positions.head
 
     def click(): Unit = mode.mainAreaTileMapController.onMouseClickingOnTile(pos)
 
-    mode.selectSprite(adapter.person);
+    mode.selectSprite(person);
     click()
-    assertEquals(adapter.encode(first).people, Set(0))
+    assertEquals(plan(first), EvacuationFloorPlan.sketched("P.", ".."))
     click();
     assertEquals(first.persons.size, 0)
-    click();
-    mode.selectSprite(adapter.wall);
+    mode.selectSprite(wall);
     click()
-    assertEquals(first.persons.size, 0)
-    assertEquals(adapter.encode(first).tiles.head, EvacuationTile.Wall)
-    mode.selectSprite(adapter.exit);
+    assertEquals(plan(first), EvacuationFloorPlan.sketched("#.", ".."))
+    mode.selectSprite(exit);
     click()
-    assertEquals(adapter.encode(first).exitCount, 1)
-    assertEquals(adapter.encode(other), EvacuationFloorPlan.empty(2, 2))
+    assertEquals(plan(first).exitCount, 1)
+    assertEquals(plan(other), EvacuationFloorPlan.sketched("..", ".."))
+    mode.onLeavingMode();
+    mode.selectSprite(wall);
     mode.onLeavingMode();
     click()
-    assertEquals(adapter.encode(first).exitCount, 1)
+    assertEquals(plan(first).exitCount, 1)
   }
   test("locked injected mode refuses painting and resizing, and the dimension limit is enforced") {
-    var floor = adapter.decode(EvacuationFloorPlan.empty(2, 2))
+    var current = floor("..", "..")
     var locked = true
-    val mode = ScenarioEditorMode(() => floor, updated => floor = updated, () => adapter.sprites,
-      () => (), () => !locked, Some(3))
-    mode.selectSprite(adapter.exit)
-    mode.mainAreaTileMapController.onMouseClickingOnTile(floor.floorMatrix.dim.positions.head)
+    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => (), () => !locked, Some(3))
+    mode.selectSprite(exit)
+    mode.mainAreaTileMapController.onMouseClickingOnTile(current.floorMatrix.dim.positions.head)
     mode.handleExtend(true, true, false, false)
     mode.handleShrink(true, true, false, false)
-    assertEquals(adapter.encode(floor), EvacuationFloorPlan.empty(2, 2))
+    assertEquals(plan(current), EvacuationFloorPlan.sketched("..", ".."))
     locked = false
     mode.handleExtend(false, false, true, true)
-    assertEquals(floor.floorMatrix.dim, MatrixDimension(3, 3))
+    assertEquals(current.floorMatrix.dim, MatrixDimension(3, 3))
     mode.handleExtend(false, false, true, true)
-    assertEquals(floor.floorMatrix.dim, MatrixDimension(3, 3))
+    assertEquals(current.floorMatrix.dim, MatrixDimension(3, 3))
   }
-  test("extending top and left translates people and uses the injected empty tile") {
-    val floor = adapter.decode(EvacuationFloorPlan.empty(2, 2).copy(people = Set(0, 3)))
-    val bigger = floor.extendMatrix(true, true, false, false, adapter.floor)
-    assertEquals(adapter.encode(bigger).people, Set(4, 8))
-    assertEquals(bigger.shrinkMatrix(true, true, false, false), floor)
+  test("extending top and left translates people and uses the sprite map's empty tile") {
+    val small = floor("P.", ".P")
+    val bigger = small.extendMatrix(true, true, false, false, sprites.defaultEmpty)
+    assertEquals(plan(bigger), EvacuationFloorPlan.sketched("...", ".P.", "..P"))
+    assertEquals(plan(bigger.shrinkMatrix(true, true, false, false)), plan(small))
   }
   test("shrinking two rows and columns to one shifts survivors and removes cropped people") {
-    val floor = adapter.decode(EvacuationFloorPlan.empty(2, 2).copy(people = Set(0, 1, 2, 3)))
-    val smaller = floor.shrinkMatrix(true, true, false, false)
+    val full = floor("PP", "PP")
+    val smaller = full.shrinkMatrix(true, true, false, false)
     assertEquals(smaller.persons.size, 1)
     assertEquals(smaller.persons.head.pos.cPos, MatrixPosition(0, 0))
-    assertEquals(smaller.persons.head.id, floor.persons.find(_.pos.cPos == MatrixPosition(1, 1)).get.id)
+    assertEquals(smaller.persons.head.id, full.persons.find(_.pos.cPos == MatrixPosition(1, 1)).get.id)
     assertEquals(smaller.shrinkMatrix(true, true, true, true), smaller)
   }
   test("removing bottom and right drops occupants without moving remaining people") {
-    val floor = adapter.decode(EvacuationFloorPlan.empty(2, 2).copy(people = Set(0, 3)))
-    val smaller = floor.shrinkMatrix(false, false, true, true)
-    assertEquals(adapter.encode(smaller).people, Set(0))
+    assertEquals(plan(floor("P.", ".P").shrinkMatrix(false, false, true, true)), EvacuationFloorPlan.sketched("P"))
   }
   test("injected hover redraws locally and stale or out-of-range clicks are ignored") {
-    var floor = adapter.decode(EvacuationFloorPlan.empty(2, 2))
+    var current = floor("..", "..")
     var redraws = 0
-    val mode = ScenarioEditorMode(() => floor, updated => floor = updated, () => adapter.sprites,
-      () => redraws += 1)
-    val oldPos = floor.floorMatrix.dim.positions.head
+    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => redraws += 1)
+    val oldPos = current.floorMatrix.dim.positions.head
     val controller = mode.mainAreaTileMapController
     controller.onMouseEnteringTileMap(oldPos)
     assertEquals(redraws, 1)
@@ -93,20 +94,15 @@ class EvacuationScenarioSpec extends FunSuite {
     controller.onMouseLeavingTileMap(oldPos)
     assertEquals(redraws, 2)
     assertEquals(mode.getOverlays().size, 0)
-    mode.selectSprite(adapter.exit)
+    mode.selectSprite(exit)
     mode.handleExtend(false, false, true, false)
     controller.onMouseClickingOnTile(oldPos)
-    controller.onMouseClickingOnTile(MatrixPosition(-1, 0).in(floor.floorMatrix.dim))
-    assertEquals(adapter.encode(floor).exitCount, 0)
+    controller.onMouseClickingOnTile(MatrixPosition(-1, 0).in(current.floorMatrix.dim))
+    assertEquals(plan(current).exitCount, 0)
   }
-  test("adapter rejects unsupported sprites, invalid positions and wrapped floors") {
-    val map = adapter.decode(EvacuationFloorPlan.empty(2, 2))
-    intercept[IllegalArgumentException](adapter.encode(map.copy(floorMatrix =
-      map.floorMatrix.replace(MatrixPosition(0, 0), adapter.floor.copy(name = "unsupported")))))
-    val outside = Person(0, MatrixPosition(-1, 0).in(map.floorMatrix.dim), adapter.person)
-    intercept[IllegalArgumentException](adapter.encode(map.copy(persons = Set(outside))))
-    intercept[IllegalArgumentException](adapter.encode(map.copy(floorMatrix =
-      Matrix(MatrixDimension(2, 2, true), map.floorMatrix.elements))))
+  test("EVA2's presets load into the workbook's sprite maps") {
+    for ((key, scenario) <- ScenarioEditor.presets)
+      assert(EvacuationFloorPlan.fromScenario(scenario).isSuccess, s"$key: ${EvacuationFloorPlan.fromScenario(scenario)}")
   }
 
 }

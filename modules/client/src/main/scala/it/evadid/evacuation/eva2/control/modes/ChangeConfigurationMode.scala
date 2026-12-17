@@ -31,8 +31,8 @@ case class ChangeConfigurationMode() extends Eva2ControlMode {
 
     control.appendChild(EvaHtmlFactory.createPropertyTickBox(ProgramState.instance.config.showAnimations))
 
-    val func: SpriteMapResourceIdentifier => Boolean = _.layout == ProgramState.instance.graphicConfig.spriteMapProperty.getValue.value.layout
-    println("cur Val:" + ProgramState.instance.graphicConfig.spriteMapProperty.getValue.value)
+    val func: SpriteMapResourceIdentifier => Boolean = _.layout == ProgramState.instance.graphicConfig.spriteMapProperty.value.layout
+    println("cur Val:" + ProgramState.instance.graphicConfig.spriteMapProperty.value)
     control.appendChild(EvaHtmlFactory.createRadioButtonForm(ProgramState.instance.graphicConfig.spriteMapProperty, func))
     control
 

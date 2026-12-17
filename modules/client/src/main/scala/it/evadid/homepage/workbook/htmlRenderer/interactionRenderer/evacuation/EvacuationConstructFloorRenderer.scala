@@ -20,7 +20,7 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
     val preview = p(cls := "evacuation-preview", role := "status",
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationPreview")))
         .map((plan, template) => template.replace("{cols}", plan.cols.toString).replace("{rows}", plan.rows.toString)
-          .replace("{people}", plan.people.size.toString).replace("{exits}", plan.exitCount.toString)),
+          .replace("{people}", plan.peopleCount.toString).replace("{exits}", plan.exitCount.toString)),
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
         Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))

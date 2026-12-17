@@ -6,6 +6,8 @@
   "squareParameterTitle": "Un corazón para cuadrados",
   "squareParameterTask": "Reproduce el corazón sin cambiar “main”.",
   "callsIntro": "¡En las funciones, la definición y la llamada tienen que encajar!",
+  "findLineTitle": "Comprensión: encuentra la instrucción que dibuja una línea",
+  "findLineInstruction": {"markdown": "¿Qué instrucción dibuja la **línea resaltada** del dibujo? Señala los bloques o las líneas del programa y haz clic en la instrucción. Después comprueba tu elección. Puedes cambiar entre Snap!, Python y Java."},
   "squaresAndDotsTitle": "Cuadrados y octógonos",
   "squaresAndDotsTask": "Escribe “main” para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Los octógonos y los cuadrados están cada uno a 60 pasos de la figura anterior.",
   "yourTurnIntro": "¡Ahora te toca a ti!",

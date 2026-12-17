@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{
+  import scala.util.Try
   AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
   WorkbookInteractionAnnotator
 }
@@ -42,12 +43,14 @@ class GdpDeployedDataSpec extends FunSuite {
     "TurtleRecreateShapeInteractionFormat")
   private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
     "ChoiceInteractionFormat", "CodeTaskToggleInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
-    "EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat", "LabeledCheckboxInteractionFormat",
+    "LabeledCheckboxInteractionFormat",
     "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "MessagingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortListExerciseFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
+  /** Evacuation floors are EVA2 scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
+  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
   private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =
     (references.map(name => s"persisted-histories/$name") ++ programFormats.map(name => s"samples/$name")).map { name =>
@@ -85,6 +88,10 @@ class GdpDeployedDataSpec extends FunSuite {
   }
 
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
+  test("deployed evacuation floors are rejected, so that storage discards them") {
+    discarded.foreach(name => assert(Try(InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))).isFailure, name))
+  }
 
   test("every deployed history is read with all its events, and written again in the current format") {
     histories.foreach { (name, json, read) =>

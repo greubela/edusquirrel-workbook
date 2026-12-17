@@ -6,11 +6,11 @@ import it.evadid.util.FileFactory.{InternetResourceFileDescription, UploadedReso
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
-import org.scalajs.dom.File
 
 import java.io.IOException
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js.typedarray.ArrayBuffer
+import scala.scalajs.js.Thenable.Implicits.*
 
 object FetchFromRemote {
   lazy val singleton = FetchFromRemote(
@@ -19,32 +19,22 @@ object FetchFromRemote {
   )
 }
 
-case class FetchFromRemote(logger: Logger, ec: ExecutionContext) {
+/** The browser's [[FetchFrom]]: fetches URLs and reads files the user chose or dropped. */
+case class FetchFromRemote(logger: Logger, ec: ExecutionContext) extends FetchFrom {
 
   given ExecutionContext = ec
 
-  private[util] def fetch(fileDescription: FileDescription, forceReload: Boolean = false): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
+  override def fetch(fileDescription: FileDescription, forceReload: Boolean): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
 
   private val cache: EvaDataCache[FileDescription, LoadedFile] = EvaDataCache(logger, AsyncCacheFunction(file => file.match {
-  case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
-  case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
+  case u: UploadedResourceFileDescription => readFile(u.file).map(LoadedFile(file, _))
+  case i: InternetResourceFileDescription => fetchBytes(i.url.href).map(LoadedFile(file, _))
   case _ => file.loadData()
   }))
 
 
-  private[util] def executeFetch(file: File): Future[Array[Byte]] = {
-    val reader = new dom.FileReader()
-    reader.readAsArrayBuffer(file)
-
-    val promise = Promise[Array[Byte]]()
-    reader.onload = _ => promise.success(JsHelpers.decodeArrayBuffer(reader.result.asInstanceOf[ArrayBuffer]))
-    reader.onerror = event => promise.failure(new Exception(s"Could not read '${file.name}': ${event.toString}"))
-    promise.future
-  }
-
-
-  private[util] def executeFetch(url: String): Future[Array[Byte]] = {
-    JsHelpers.promiseToFuture(dom.fetch(url))
+  override def fetchBytes(url: String): Future[Array[Byte]] = {
+    dom.fetch(url).toFuture
       .recoverWith { case err =>
         Future.failed(new IOException(s"Unknown Error while fetching '$url': ${err.toString}"))
       }(using ec)
@@ -52,11 +42,19 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext) {
         if (!response.ok)
           Future.failed(new IOException(s"IO Error while fetching '$url': response status ${response.status}"))
         else
-          JsHelpers.promiseToFuture(response.arrayBuffer()).map(JsHelpers.decodeArrayBuffer).recoverWith { case err =>
+          response.arrayBuffer().toFuture.map(JsHelpers.decodeArrayBuffer).recoverWith { case err =>
             Future.failed(new IOException(s"Error loading buffer after fetching '$url': ${err.toString}"))
           }
       }
   }
+
+  /** The bytes of a file the user chose or dropped, read by the browser's file reader. */
+  def readFile(file: dom.File): Future[Array[Byte]] = {
+    val p = Promise[Array[Byte]]()
+    val reader = new dom.FileReader()
+    reader.onload = (_: dom.Event) => p.trySuccess(JsHelpers.decodeArrayBuffer(reader.result.asInstanceOf[ArrayBuffer]))
+    reader.onerror = (event: dom.Event) => p.tryFailure(new Exception(s"Could not read '${file.name}': ${event.toString}"))
+    reader.readAsArrayBuffer(file)
+    p.future
+  }
 }
-
-

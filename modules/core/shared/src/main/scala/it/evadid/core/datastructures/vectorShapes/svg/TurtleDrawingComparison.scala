@@ -15,7 +15,7 @@ import scala.collection.mutable.ListBuffer
 object TurtleDrawingComparison {
 
   final case class Segment(from: Point[Double], to: Point[Double]) {
-    def length: Double = math.hypot(to.x - from.x, to.y - from.y)
+    def length: Double = from.distanceTo(to)
   }
 
   final case class TurtleComparisonResult(
@@ -53,14 +53,14 @@ object TurtleDrawingComparison {
       case MoveAbs(p) =>
         current = p
       case LineAbs(p) =>
-        if distance(current, p) > 1e-9 then out += Segment(current, p)
+        if current.distanceTo(p) > 1e-9 then out += Segment(current, p)
         current = p
       case other =>
         other.toAbsoluteCommand(current) match
           case MoveAbs(p) =>
             current = p
           case LineAbs(p) =>
-            if distance(current, p) > 1e-9 then out += Segment(current, p)
+            if current.distanceTo(p) > 1e-9 then out += Segment(current, p)
             current = p
           case abs =>
             current = abs.positionAfterCommand
@@ -152,11 +152,11 @@ object TurtleDrawingComparison {
     val dx = segment.to.x - segment.from.x
     val dy = segment.to.y - segment.from.y
     val len2 = dx * dx + dy * dy
-    if len2 < 1e-18 then distance(point, segment.from)
+    if len2 < 1e-18 then point.distanceTo(segment.from)
     else
       val raw = ((point.x - segment.from.x) * dx + (point.y - segment.from.y) * dy) / len2
       val t = math.max(0.0, math.min(1.0, raw))
-      distance(point, Point(segment.from.x + t * dx, segment.from.y + t * dy))
+      point.distanceTo(Point(segment.from.x + t * dx, segment.from.y + t * dy))
   }
 
   private def finiteMax(a: Double, b: Double): Double =
@@ -166,6 +166,4 @@ object TurtleDrawingComparison {
       case (false, true) => b
       case _ => 0.0
 
-  private[svg] def distance(a: Point[Double], b: Point[Double]): Double =
-    math.hypot(a.x - b.x, a.y - b.y)
 }

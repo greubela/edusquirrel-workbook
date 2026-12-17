@@ -14,9 +14,9 @@ import org.scalajs.dom.{Element, document}
 
 /** State injection lets workbook editors reuse the EVA2 controls without changing the live simulator. */
 case class ScenarioEditorMode(
-    readFloor: () => EvaFloorMap = () => ProgramState.instance.floorMap.currentValue,
-    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.setValue(floor),
-    readSprites: () => EvaSpriteMap = () => ProgramState.instance.spriteMap.currentValue,
+    readFloor: () => EvaFloorMap = () => ProgramState.instance.floorMap.now(),
+    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.set(floor),
+    readSprites: () => EvaSpriteMap = () => ProgramState.instance.spriteMap.now(),
     redraw: () => Unit = () => Eva2Control.requestRedrawTiles(),
     canEdit: () => Boolean = () => true,
     maxDimension: Option[Int] = None) extends Eva2ControlMode {
@@ -159,17 +159,17 @@ case class ScenarioEditorMode(
 
     val addControl = control
 
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionTL", "ArrowTL", _ => handleExtend(true, true, false, false)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionT", "ArrowT", _ => handleExtend(true, false, false, false)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionTR", "ArrowTR", _ => handleExtend(true, false, false, true)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionTL", "ArrowTL", _ => handleExtend(true, true, false, false)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionT", "ArrowT", _ => handleExtend(true, false, false, false)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionTR", "ArrowTR", _ => handleExtend(true, false, false, true)).createImage())
 
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionL", "ArrowL", _ => handleExtend(false, true, false, false)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionEP", "Plus", _ => handleExtend(true, true, true, true)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionR", "ArrowR", _ => handleExtend(false, false, false, true)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionL", "ArrowL", _ => handleExtend(false, true, false, false)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionEP", "Plus", _ => handleExtend(true, true, true, true)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionR", "ArrowR", _ => handleExtend(false, false, false, true)).createImage())
 
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionBL", "ArrowBL", e => handleExtend(false, true, true, false)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionB", "ArrowB", e => handleExtend(false, false, true, false)).createImage())
-    addControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionBR", "ArrowBR", e => handleExtend(false, false, true, true)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionBL", "ArrowBL", e => handleExtend(false, true, true, false)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionB", "ArrowB", e => handleExtend(false, false, true, false)).createImage())
+    addControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionBR", "ArrowBR", e => handleExtend(false, false, true, true)).createImage())
 
     addControl
   }
@@ -183,17 +183,17 @@ case class ScenarioEditorMode(
 
     val remControl = control
 
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionTL", "ArrowBR", e => handleShrink(true, true, false, false)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionB", "ArrowB", e => handleShrink(true, false, false, false)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionTR", "ArrowBL", e => handleShrink(true, false, false, true)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionTL", "ArrowBR", e => handleShrink(true, true, false, false)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionB", "ArrowB", e => handleShrink(true, false, false, false)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionTR", "ArrowBL", e => handleShrink(true, false, false, true)).createImage())
 
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionL", "ArrowR", e => handleShrink(false, true, false, false)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionEM", "Minus", e => handleShrink(true, true, true, true)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionR", "ArrowL", e => handleShrink(false, false, false, true)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionL", "ArrowR", e => handleShrink(false, true, false, false)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionEM", "Minus", e => handleShrink(true, true, true, true)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionR", "ArrowL", e => handleShrink(false, false, false, true)).createImage())
 
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionBL", "ArrowTR", e => handleShrink(false, true, true, false)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionB", "ArrowT", e => handleShrink(false, false, true, false)).createImage())
-    remControl.appendChild(ImageConfigFactory.forExtensionButton("ExtensionBR", "ArrowTL", e => handleShrink(false, false, true, true)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionBL", "ArrowTR", e => handleShrink(false, true, true, false)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionB", "ArrowT", e => handleShrink(false, false, true, false)).createImage())
+    remControl.appendChild(ImageConfigFactory.forExtensionButton(spriteMap.resourceRoot, "ExtensionBR", "ArrowTL", e => handleShrink(false, false, true, true)).createImage())
 
     remControl
   }

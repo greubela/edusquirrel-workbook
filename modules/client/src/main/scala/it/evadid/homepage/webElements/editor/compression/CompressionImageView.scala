@@ -57,7 +57,8 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
           loading.addEventListener("error", (_: dom.Event) => if image.now().contains(loading) then failed.set(true))
           loading.src = fullInfo.contentControl.fileFactory.relativeToTechnicalResources(imageResource).asUrlString
         }), onUnmountCallback(_ => {
-          image.now().foreach(_.onload = null); image.set(None)
+          image.now().foreach(_.onload = null);
+          image.set(None)
         }))),
       p(role := "status", text <-- LabelSelection(failed.signal.combineWith(source.signal.map(_.nonEmpty)), Seq("imageLoadFailed", "imageLoading"),
         CompressionExperimentView.localized(fullInfo, _))((error, loaded) => if error then Some("imageLoadFailed") else Option.when(!loaded)("imageLoading"))))

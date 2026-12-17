@@ -35,7 +35,8 @@ case class RunLengthText(text: String = "AAABBBCCDDDDDA", achieved: Seq[Int] = N
   }
 
   def edit(next: String): RunLengthText = {
-    val v = copy(text = next); v.copy(achieved = (achieved ++ v.challenges.zipWithIndex.collect { case (true, i) => i }).distinct.sorted)
+    val v = copy(text = next);
+    v.copy(achieved = (achieved ++ v.challenges.zipWithIndex.collect { case (true, i) => i }).distinct.sorted)
   }
 }
 

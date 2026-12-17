@@ -2,7 +2,7 @@ package it.evadid.evacuation.eva1.algorithm.events.eventtypes
 
 import it.evadid.evacuation.eva1.algorithm.events.traits.PersonEvent
 import it.evadid.evacuation.eva1.model.evagraph.EvaGraphTypes.{EvaEdge, EvaGraph}
-import it.evadid.evacuation.eva1.model.evagraph.{ObservableEvaGraphModel, EvaPerson}
+import it.evadid.evacuation.eva1.model.evagraph.EvaPerson
 
 case class PersonSentEvent(person: EvaPerson, edge: EvaEdge, graph: EvaGraph, eventStartTimestamp: Long, val simulationStartedTimestampInMs: Long) extends PersonEvent {
   override def toString: String = {

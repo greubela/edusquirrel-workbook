@@ -1,7 +1,7 @@
 package it.evadid.evacuation.eva1.algorithm.events.traits
 
 import it.evadid.evacuation.eva1.model.evagraph.EvaGraphTypes.EvaGraph
-import it.evadid.evacuation.eva1.model.evagraph.{ObservableEvaGraphModel, EvaPerson}
+import it.evadid.evacuation.eva1.model.evagraph.EvaPerson
 
 trait PersonEvent extends Event {
   def person: EvaPerson

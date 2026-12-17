@@ -1,26 +1,34 @@
 package it.evadid.evacuation.eva1.model.evagraph
 
-import upickle.default.ReadWriter
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.graph.Positionable
+import upickle.default.{ReadWriter, readwriter}
 
-import it.evadid.core.datastructures.graph.{Positionable}
-import it.evadid.evacuation.core.datastructures.graphs.{Position}
-
-case class Router(pos: Position, initCapacity: Int, maxCapacity: Int, isExit: Boolean) extends Positionable derives ReadWriter {
+case class Router(pos: Point[Double], initCapacity: Int, maxCapacity: Int, isExit: Boolean) extends Positionable {
   override def toString: String = "R[" + pos.x + "|" + pos.y + "]"
 
-  def changeX(newVal: Int): Router = new Router(Position(newVal, pos.y), initCapacity, maxCapacity, isExit)
+  def changeX(newVal: Int): Router = copy(pos = Point(newVal.toDouble, pos.y))
 
-  def changeY(newVal: Int): Router = new Router(Position(pos.x, newVal), initCapacity, maxCapacity, isExit)
+  def changeY(newVal: Int): Router = copy(pos = Point(pos.x, newVal.toDouble))
 
-  def changeInit(newVal: Int): Router = new Router(Position(pos.x, pos.y), newVal, maxCapacity, isExit)
+  def changeInit(newVal: Int): Router = copy(initCapacity = newVal)
 
-  def changeMax(newVal: Int): Router = new Router(Position(pos.x, pos.y), initCapacity, newVal, isExit)
+  def changeMax(newVal: Int): Router = copy(maxCapacity = newVal)
 
-  def setExit(newVal: Boolean): Router = new Router(Position(pos.x, pos.y), initCapacity, maxCapacity, newVal)
+  def setExit(newVal: Boolean): Router = copy(isExit = newVal)
 
 }
 
 object Router {
+  // Stored graphs keep the position as an {"x", "y"} object.
+  private case class StoredPosition(x: Double, y: Double) derives ReadWriter
+
+  private case class StoredRouter(pos: StoredPosition, initCapacity: Int, maxCapacity: Int, isExit: Boolean) derives ReadWriter
+
+  given ReadWriter[Router] = readwriter[StoredRouter].bimap(
+    router => StoredRouter(StoredPosition(router.pos.x, router.pos.y), router.initCapacity, router.maxCapacity, router.isExit),
+    stored => Router(Point(stored.pos.x, stored.pos.y), stored.initCapacity, stored.maxCapacity, stored.isExit))
+
   given ReadWriter[EvaGraphTypes.EvaGraph] = upickle.default.readwriter[EvaGraphModel].bimap(
     graph => {
       require(graph.edges.forall(edge => graph.getDistFromEdge(edge) == edge.content.delayInMs.toDouble),
@@ -28,9 +36,10 @@ object Router {
       EvaGraphModel(graph.nodes.toList, graph.edges.toList)
     }, graph => graph)
 
-  def apply(pos: Position, initCapacity: Int = 0, maxCapacity: Int = 10000, isExit: Boolean = false): Router = new Router(pos, initCapacity, maxCapacity, isExit)
+  def apply(pos: Point[Double], initCapacity: Int = 0, maxCapacity: Int = 10000, isExit: Boolean = false): Router = new Router(pos, initCapacity, maxCapacity, isExit)
 
-  def apply(x: Double, y: Double): Router = apply(Position(x, y))
+  def at(x: Double, y: Double, initCapacity: Int = 0, maxCapacity: Int = 10000, isExit: Boolean = false): Router =
+    Router(Point(x, y), initCapacity, maxCapacity, isExit)
 
   // Todo remove maxCapacity
 

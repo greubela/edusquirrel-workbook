@@ -2,7 +2,7 @@ package it.evadid.evacuation.eva2.io
 
 import it.evadid.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapConfig
-import it.evadid.evacuation.core.io.instances.eva.config.TopDownMetaConfig
+import it.evadid.evacuation.core.io.instances.eva.config.{SpriteMapDefinitions, TopDownMetaConfig}
 import it.evadid.evacuation.core.io.util.LocalResourceReader
 
 import java.awt.Color
@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage
 import java.io.{ByteArrayInputStream, File, InputStream}
 import java.nio.file.Path
 import javax.imageio.ImageIO
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 object SpriteMapExpander {
 
@@ -61,7 +61,7 @@ object SpriteMapExpander {
     val resourceName = "tilesets/topdown24technical.png"
     val fImgStream = LocalResourceReader.getResourceBytes(resourceName).map(arr => new ByteArrayInputStream(arr))
 
-    val fConfigLines = LocalResourceReader.getResourceLines("defs/2022-04-26-TopdownTilemap.txt")
+    val fConfigLines = Future.successful(SpriteMapDefinitions.topdown.split("\n").toList)
 
     val baseDir = new File("C:\\Users\\musterhafter\\Pictures\\Pixelart\\export").toPath
 

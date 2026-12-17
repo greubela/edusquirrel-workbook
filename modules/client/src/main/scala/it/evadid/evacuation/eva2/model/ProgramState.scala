@@ -1,23 +1,26 @@
 package it.evadid.evacuation.eva2.model
 
-import it.evadid.evacuation.core.datastructures.utility.ObservableVar
-import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResourceIdentifier}
+import it.evadid.core.datastructures.state.State
+import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.eva2.configuration.{Eva2Config, Eva2GraphicConfig}
 import it.evadid.evacuation.eva2.control.Eva2Control
-import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache, ServerResourceReader}
+import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache}
+
+import it.evadid.core.datastructures.matrix.{Matrix, MatrixDimension}
+import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
-case class ProgramState(cache: ScenarioCache, spriteMap: ObservableVar[EvaSpriteMap], floorMap: ObservableVar[EvaFloorMap], config: Eva2Config, graphicConfig: Eva2GraphicConfig) {
+case class ProgramState(cache: ScenarioCache, spriteMap: State[EvaSpriteMap], floorMap: State[EvaFloorMap], config: Eva2Config, graphicConfig: Eva2GraphicConfig) {
 
   private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def setScenario(sid: SpriteMapResourceIdentifier, sm: EvaSpriteMap, fm: EvaFloorMap): Unit = {
 
-    graphicConfig.spriteMapProperty.setValue(sid)
+    graphicConfig.spriteMapProperty.set(sid)
 
-    spriteMap.setValue(sm)
-    floorMap.setValue(fm)
+    spriteMap.set(sm)
+    floorMap.set(fm)
     Eva2Control.adjustSpriteSize()
     Eva2Control.reload()
   }
@@ -32,9 +35,9 @@ case class ProgramState(cache: ScenarioCache, spriteMap: ObservableVar[EvaSprite
   def changeSpriteMap(id: SpriteMapResourceIdentifier): Unit = {
     val sm = cache.loadSpriteMap(id)
     sm.onComplete(newSpriteMap =>
-      if (id.layout == spriteMap.currentValue.id.layout) spriteMap.setValue(newSpriteMap.get)
+      if (id.layout == spriteMap.now().id.layout) spriteMap.set(newSpriteMap.get)
       else {
-        val newFloor = FloorMapTransformer.basicTransform(spriteMap.currentValue, newSpriteMap.get, floorMap.currentValue)
+        val newFloor = FloorMapTransformer.basicTransform(spriteMap.now(), newSpriteMap.get, floorMap.now())
         setScenario(id, newSpriteMap.get, newFloor)
       })
   }
@@ -43,6 +46,11 @@ case class ProgramState(cache: ScenarioCache, spriteMap: ObservableVar[EvaSprite
 
 object ProgramState {
 
-  val instance: ProgramState = new ProgramState(new ScenarioCache(ServerResourceReader), new ObservableVar[EvaSpriteMap](), new ObservableVar[EvaFloorMap](), new Eva2Config(), new Eva2GraphicConfig())
+  /** Starts on an empty floor until the application loads its first scenario. */
+  val instance: ProgramState = {
+    val sprites = EvaSpriteMaps.load(EvacuationFloorPlan.defaultSpriteMap).get
+    val emptyFloor = EvaFloorMap(Matrix(MatrixDimension(1, 1), List(sprites.defaultEmpty)), Set.empty)
+    new ProgramState(ScenarioCache.instance, State(sprites), State(emptyFloor), new Eva2Config(), new Eva2GraphicConfig())
+  }
 
 }

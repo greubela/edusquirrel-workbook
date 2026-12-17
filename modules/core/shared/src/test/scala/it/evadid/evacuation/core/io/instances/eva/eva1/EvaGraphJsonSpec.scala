@@ -1,7 +1,7 @@
 package it.evadid.evacuation.core.io.instances.eva.eva1
 
 import it.evadid.core.datastructures.graph.PositionableEdge
-import it.evadid.evacuation.core.datastructures.graphs.Position
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.evacuation.core.graphic.model.{EvaImage, EvaFileInformation}
 import it.evadid.evacuation.core.io.instances.eva.eva1.EvaGraphFlowJsonConverter.{GraphData, SimpleEdge}
 import it.evadid.evacuation.eva1.model.evagraph.*
@@ -9,8 +9,8 @@ import munit.FunSuite
 import upickle.default.*
 
 class EvaGraphJsonSpec extends FunSuite {
-  private val a = Router(Position(-3, 4), 2, 10, false)
-  private val b = Router(Position(9, 10), 0, 100, true)
+  private val a = Router.at(-3, 4, 2, 10, false)
+  private val b = Router.at(9, 10, 0, 100, true)
   private val edge = SimpleEdge(a, b, ConnectionInfo(1, 250))
 
   private def roundTrip[T: ReadWriter](value: T): Unit = {
@@ -24,7 +24,7 @@ class EvaGraphJsonSpec extends FunSuite {
     roundTrip(GraphData(Nil, Nil))
   }
   test("graph JSON round trips preserve nodes, isolated nodes, directions and edge metadata") {
-    val isolated = Router(Position(30, 40))
+    val isolated = Router.at(30, 40)
     val graph = EvaGraphModel(List(a, b, isolated), List(new PositionableEdge(a, b, edge.content), new PositionableEdge(b, a, ConnectionInfo(2, 500))))
     val encoded = EvaGraphFlowJsonConverter.encode(graph)
     val decoded = EvaGraphFlowJsonConverter.decode(encoded)
@@ -40,7 +40,7 @@ class EvaGraphJsonSpec extends FunSuite {
   test("legacy graph JSON fields remain readable") {
     val json = """{"nodes":[{"pos":{"x":0,"y":0},"initCapacity":1,"maxCapacity":10,"isExit":false}],"edges":[]}"""
     val decoded = EvaGraphFlowJsonConverter.decode(json)
-    assertEquals(decoded.nodesList, List(Router(Position(0, 0), 1, 10, false)))
+    assertEquals(decoded.nodesList, List(Router.at(0, 0, 1, 10, false)))
     assertEquals(ujson.read(EvaGraphFlowJsonConverter.encode(decoded)), ujson.read(json))
   }
   test("positionable edges and graph models have default codecs with restored graph behavior") {

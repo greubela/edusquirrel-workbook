@@ -6,20 +6,24 @@ import it.evadid.evacuation.core.graphic.spritemap.SpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
 import it.evadid.evacuation.eva2.configuration.ui.PersonDrawingInformation
 import it.evadid.evacuation.eva2.control.traits.TileMapController
-import it.evadid.evacuation.eva2.model.{Person, ProgramState}
+import it.evadid.evacuation.eva2.model.Person
 import it.evadid.evacuation.html.elements.EvaWebCanvas
 import it.evadid.evacuation.shared.traits.graphic.EvaMouseListener
 import org.scalajs.dom.Element
 
-case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprite], tileMapController: TileMapController) extends FloorMap {
+/** Draws the current `matrix()` on every redraw; its dimension stays the one at construction (owners recreate it when that changes). */
+case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: () => Matrix[Sprite], tileMapController: TileMapController,
+    showAnimations: () => Boolean, animationCounter: () => Long) extends FloorMap {
 
-  private val canvas = new EvaWebCanvas(spriteMap.spriteSize * matrix.dim.cols, spriteMap.spriteSize * matrix.dim.rows)
+  private val dim = matrix().dim
+
+  private val canvas = new EvaWebCanvas(spriteMap.spriteSize * dim.cols, spriteMap.spriteSize * dim.rows)
 
   private def pixToPos(xPixelPos: Double, yPixelPos: Double): PositionInMatrix = {
 
     val xPos = (xPixelPos / spriteMap.spriteSize).toInt
     val yPos = (yPixelPos / spriteMap.spriteSize).toInt
-    MatrixPosition(xPos, yPos).in(matrix)
+    MatrixPosition(xPos, yPos).in(dim)
   }
 
   canvas.addMouseListener(new EvaMouseListener {
@@ -58,7 +62,7 @@ case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprit
 
     canvas.clear()
 
-    matrix.elementsAtPosition.foreach(tup => {
+    matrix().elementsAtPosition.foreach(tup => {
       val (sprite, pos) = tup
       //   println("drawn: " + sprite.filename)
       canvas.drawImage(pos.cPos.x * spriteMap.spriteSize, pos.cPos.y * spriteMap.spriteSize, EvaImage.fromPath(spriteMap.getFullSpritePath(sprite.frameData)))
@@ -69,14 +73,14 @@ case class ControllableCanvasFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprit
       canvas.drawImageWithAlpha(pos.cPos.x * spriteMap.spriteSize, pos.cPos.y * spriteMap.spriteSize, sprite.opacityUpTo255, EvaImage.fromPath(spriteMap.getFullSpritePath(sprite.frameData)))
     })
 
-    if (ProgramState.instance.config.showAnimations.getValue.value) {
+    if (showAnimations()) {
       // println("[WARN] CCFP doesnot implement draw animated persons!")
       persons.foreach(person => {
         if (personInformation.contains(person.id)) {
           val info = personInformation(person.id)
 
           val op = if (info.doesMoveInCurrentStep) 255 else 100
-          val animCount = ProgramState.instance.graphicConfig.animationCounter.getValue.value
+          val animCount = animationCounter()
           val frameData = if (info.toMoveInStep) person.sprite.getFrame(animCount, info.directionToMove) else person.sprite.getFrame(0, info.directionToMove)
           val path = EvaImage.fromPath(spriteMap.getFullSpritePath(frameData))
 

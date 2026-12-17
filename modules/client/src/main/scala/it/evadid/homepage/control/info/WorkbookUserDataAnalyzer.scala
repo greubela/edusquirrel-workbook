@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.model.InteractionInfo
 
 import it.evadid.homepage.control.model.*
-import it.evadid.util.DownloadToDisc
+import it.evadid.util.DownloadTo
 import it.evadid.util.logging.Logger
 
 object WorkbookUserDataAnalyzer {
@@ -18,7 +18,7 @@ case class WorkbookUserDataAnalyzer() {
     downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger, fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info)
   }
 
-  def downloadAllData(logger: Logger, downloadToDisc: DownloadToDisc, homepageInfo: HomepageInfo, answers: InteractionInfo): Unit = {
+  def downloadAllData(logger: Logger, downloadToDisc: DownloadTo, homepageInfo: HomepageInfo, answers: InteractionInfo): Unit = {
     logger.logInfo("WorkbookUserDataAnalyzer: now downloading all session data!")
     val dataOp = homepageInfo.toSessionData(answers)
     if (dataOp.nonEmpty) {

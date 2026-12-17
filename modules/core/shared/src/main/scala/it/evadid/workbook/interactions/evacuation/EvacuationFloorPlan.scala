@@ -1,35 +1,91 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.core.util.io.serializer.DefaultSerializer
+import it.evadid.core.datastructures.matrix.{Matrix, MatrixDimension, MatrixPosition}
+import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
+import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, PersonSprite}
+import it.evadid.evacuation.eva2.io.FloorMapIO
+import it.evadid.evacuation.eva2.model.{EvaFloorMap, FloorMatrix, Person}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
 import upickle.default.*
-import upickle.implicits.key
 
-/** Browser-independent answer format. Rendering and simulation use the existing EVA2 floor model. */
-enum EvacuationTile derives ReadWriter {
-  @key("Floor") case Floor
-  @key("Wall") case Wall
-  @key("Exit") case Exit
-}
+import scala.concurrent.ExecutionContext
+import scala.util.Try
 
-case class EvacuationFloorPlan(cols: Int, rows: Int, tiles: Seq[EvacuationTile], people: Set[Int] = Set.empty) derives ReadWriter {
-  require(cols >= 1 && cols <= EvacuationFloorPlan.maxDimension && rows >= 1 && rows <= EvacuationFloorPlan.maxDimension,
-    "Floor dimensions must be between 1 and 40")
-  require(tiles.size == cols * rows, "The floor must have one tile per cell")
-  require(people.forall(i => i >= 0 && i < tiles.size && tiles(i) != EvacuationTile.Wall),
-    "People must occupy distinct walkable cells")
+/** A saved floor: EVA2's scenario string (`<sprite map>:<tiles>:<persons>`, EVA2's "Scenario as String"), with real sprites
+  * and their movement properties. Everything else is decoded from it; editors and playback work on the decoded EVA2 floor. */
+case class EvacuationFloorPlan(scenario: String) derives ReadWriter {
+  private val decoded = EvacuationFloorPlan.decodings.tryLoadingSync(scenario)(using ExecutionContext.global)
+  require(decoded.isSuccess, "The scenario must be a valid EVA2 scenario in its canonical form: " + decoded.failed.map(_.getMessage).getOrElse(""))
 
-  def exitCount: Int = tiles.count(_ == EvacuationTile.Exit)
+  val spriteMap: EvaSpriteMap = decoded.get._1
+  val floorMap: EvaFloorMap = decoded.get._2
+  require(EvacuationFloorPlan.spriteMaps.contains(spriteMap.id), "The workbook supports the sprite maps " +
+    EvacuationFloorPlan.spriteMaps.map(_.id).mkString(", "))
+  require(cols <= EvacuationFloorPlan.maxDimension && rows <= EvacuationFloorPlan.maxDimension,
+    s"Floor dimensions must be at most ${EvacuationFloorPlan.maxDimension}")
+
+  def cols: Int = floorMap.floorMatrix.dim.cols
+
+  def rows: Int = floorMap.floorMatrix.dim.rows
+
+  def peopleCount: Int = floorMap.persons.size
+
+  /** Cells people leave the floor through (EVA2's save tiles). */
+  def exitCount: Int = new FloorMatrix(floorMap.floorMatrix).savePositions.size
 }
 
 object EvacuationFloorPlan {
-  val maxDimension = 40
+  val maxDimension = 64
 
-  // Hand-written: the people's cells are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
+  /** The sprite maps whose images the workbook ships (`resources/workbookresources/evacuation/eva2/img/tiles`). */
+  val spriteMaps: Seq[SpriteMapResourceIdentifier] = List("default16", "topdown32").flatMap(SpriteMapResourceIdentifier.getFrom)
+  val defaultSpriteMap: SpriteMapResourceIdentifier = spriteMaps.head
 
-  def empty(cols: Int = 8, rows: Int = 6): EvacuationFloorPlan = {
-    require(cols >= 1 && cols <= maxDimension && rows >= 1 && rows <= maxDimension,
-      "Floor dimensions must be between 1 and 40")
-    EvacuationFloorPlan(cols, rows, List.fill(cols * rows)(EvacuationTile.Floor))
+  /** Decoding for the model only: the resource root is the client's concern. */
+  private val modelRoot = "./"
+
+  /** Each scenario's sprite map and floor, if it is written in EVA2's canonical form (people in position order); editors
+    * write a scenario per change, so [[of]] adds the scenarios it writes. */
+  private val decodings = EvaDataCache[String, (EvaSpriteMap, EvaFloorMap)](ConsoleLogger("EvacuationFloorPlans"),
+    SyncCacheFunction(scenario => {
+      val (spriteMap, floorMap) = FloorMapIO.decodeScenario(scenario, modelRoot).get
+      require(scenario == FloorMapIO(spriteMap).encode(floorMap), "The scenario is not written in EVA2's canonical form")
+      (spriteMap, floorMap)
+    }), capacity = Some(64))
+
+  def of(spriteMap: EvaSpriteMap, floorMap: EvaFloorMap): EvacuationFloorPlan = {
+    val scenario = FloorMapIO(spriteMap).encode(floorMap)
+    // Decoded again, so that people are numbered as when the scenario is read.
+    decodings.informAboutResult(scenario, (spriteMap, FloorMapIO(spriteMap).decode(scenario)))
+    EvacuationFloorPlan(scenario)
+  }
+
+  /** The same floor in a supported sprite map of the same layout (EVA2's presets come in several sizes), if there is one. */
+  def fromScenario(scenario: String): Try[EvacuationFloorPlan] = FloorMapIO.decodeScenario(scenario, modelRoot).flatMap((spriteMap, floor) =>
+    Try(spriteMaps.find(_.layout == spriteMap.id.layout)
+      .getOrElse(throw new IllegalArgumentException(s"The workbook does not support the sprite map ${spriteMap.id.id}")))
+      .flatMap(EvaSpriteMaps.load(_, modelRoot)).flatMap(supported => Try(of(supported, floor))))
+
+  /** A floor in the default sprite map, drawn row by row: `#` wall, `.` floor, `E` exit, `P` a person on floor, `S` a person on an exit. */
+  def sketched(rows: String*): EvacuationFloorPlan = {
+    val sprites = EvaSpriteMaps.load(defaultSpriteMap, modelRoot).get
+
+    def named[S](name: String): S = sprites.sprites.find(_.name == name).get.asInstanceOf[S]
+
+    val tiles = Map('#' -> named[FloorSprite]("closed"), '.' -> sprites.defaultEmpty, 'E' -> named[FloorSprite]("save_single"),
+      'P' -> sprites.defaultEmpty, 'S' -> named[FloorSprite]("save_single"))
+    require(rows.nonEmpty && rows.forall(row => row.length == rows.head.length && row.forall(tiles.contains)),
+      "A sketch has rows of equal length made of # . E P S")
+    val dim = MatrixDimension(rows.head.length, rows.size)
+    val cells = for ((row, y) <- rows.zipWithIndex; (cell, x) <- row.zipWithIndex) yield (MatrixPosition(x, y), cell)
+    val person = named[PersonSprite]("person_male")
+    of(sprites, EvaFloorMap(Matrix(dim, cells.map((_, cell) => tiles(cell))),
+      cells.filter((_, cell) => cell == 'P' || cell == 'S').zipWithIndex.map { case ((pos, _), id) => Person(id, pos.in(dim), person) }.toSet))
+  }
+
+  def empty(cols: Int = 8, rows: Int = 6, spriteMap: SpriteMapResourceIdentifier = defaultSpriteMap): EvacuationFloorPlan = {
+    val sprites = EvaSpriteMaps.load(spriteMap, modelRoot).get
+    of(sprites, EvaFloorMap(Matrix(MatrixDimension(cols, rows), List.fill(cols * rows)(sprites.defaultEmpty)), Set.empty))
   }
 }

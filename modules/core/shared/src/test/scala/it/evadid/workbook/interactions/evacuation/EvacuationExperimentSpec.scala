@@ -5,7 +5,7 @@ import scala.util.Try
 import upickle.default.*
 
 class EvacuationExperimentSpec extends FunSuite {
-  private val floor = EvacuationFloorPlan(3, 1, List(EvacuationTile.Floor, EvacuationTile.Floor, EvacuationTile.Exit), Set(0))
+  private val floor = EvacuationFloorPlan.sketched("P.E")
   test("model time uses 0.5 metre cells and the saved speed, not playback wall time") {
     assertEquals(EvacuationSettings().secondsFor(6), 3.0)
     assertEquals(EvacuationSettings(speedMetresPerSecond = 3).secondsFor(6), 1.0)
@@ -26,7 +26,7 @@ class EvacuationExperimentSpec extends FunSuite {
     val original = EvacuationExperiment(floor)
     val run = EvacuationMeasurement("Baseline", floor, original.settings, 2, 0, EvacuationOutcome.Evacuated)
     val saved = original.record(run)
-    val changed = saved.copy(floor = floor.copy(people = Set(1)), settings = EvacuationSettings(speedMetresPerSecond = 2))
+    val changed = saved.copy(floor = EvacuationFloorPlan.sketched(".PE"), settings = EvacuationSettings(speedMetresPerSecond = 2))
     assertEquals(changed.measurements.head.floor, floor)
     assertEquals(changed.measurements.head.seconds, 1.0)
     intercept[IllegalArgumentException](changed.record(run))

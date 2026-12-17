@@ -1,7 +1,7 @@
 package it.evadid.util
 
 import org.scalajs.dom
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.Uint8Array
@@ -32,15 +32,24 @@ class DownloadToDiscSpec extends JsDomSuite {
     downloads(0)
   }
 
-  private def revoked(download: Download): Boolean = js.isUndefined(buffer.resolveObjectURL(download.href))
+  private def revoked(href: String): Boolean = js.isUndefined(buffer.resolveObjectURL(href))
+
+  /** Completes once the click has been handled, when the object URL is revoked. */
+  private def afterClick: Future[Unit] = {
+    val done = Promise[Unit]()
+    js.timers.setTimeout(0)(done.success(()))
+    done.future
+  }
 
   test("text downloads use a hidden anchor with the desired name and revoke their object URL") {
     val download = capture(DownloadToDisc.instance.downloadFile("notes.txt", "Grüße 🐿"))
     assertEquals(download.name, "notes.txt")
     assert(download.hidden && download.attached)
     assertEquals(download.mime, "text/plain;charset=utf-8")
-    assert(revoked(download))
-    download.content.map(text => assertEquals(text, "Grüße 🐿"))
+    download.content.zip(afterClick).map { (text, _) =>
+      assertEquals(text, "Grüße 🐿")
+      assert(revoked(download.href))
+    }
   }
 
   test("SVG downloads keep the SVG media type") {
@@ -75,6 +84,6 @@ class DownloadToDiscSpec extends JsDomSuite {
     finally js.special.delete(body, "appendChild")
     assertEquals(urls.length, 1)
     assert(urls(0).startsWith("blob:"))
-    assert(js.isUndefined(buffer.resolveObjectURL(urls(0))))
+    afterClick.map(_ => assert(revoked(urls(0))))
   }
 }

@@ -17,9 +17,9 @@ import scala.collection.mutable
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: Evacuation, evacuationMetaData: EvacuationMetaData,
-    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.setValue(floor),
-    showAnimations: () => Boolean = () => ProgramState.instance.config.showAnimations.getValue.value,
-    movementOption: () => Int = () => ProgramState.instance.config.showMovementOption.getValue.value,
+    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.set(floor),
+    showAnimations: () => Boolean = () => ProgramState.instance.config.showAnimations.value,
+    movementOption: () => Int = () => ProgramState.instance.config.showMovementOption.value,
     redraw: () => Unit = () => Eva2Control.requestRedrawTiles(),
     onFailure: () => Unit = () => Eva2Control.setNewControlMode(ScenarioEditorMode())) extends Eva2ControlMode {
 
@@ -133,7 +133,7 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
     movement.map(tup => {
       val person = tup._1
       val dir = tup._2
-      val dirSprite = ProgramState.instance.spriteMap.currentValue.directionSprite(dir)
+      val dirSprite = ProgramState.instance.spriteMap.now().directionSprite(dir)
       if (dirSprite.isEmpty) {
         println("dirSprite empty for dir: " + dir)
       }
@@ -212,7 +212,7 @@ object ScenarioPlayerMode {
 
   def apply(): ScenarioPlayerMode = {
 
-    val enteringState = ProgramState.instance.floorMap.currentValue
+    val enteringState = ProgramState.instance.floorMap.now()
 
     val tup = EvacuationStep.calculateEvacuationAndMetadata()
     val evacuationSimulation = tup._1
