@@ -106,54 +106,29 @@ final class FeedbackDemoRestoreSpec extends FunSuite:
     assert(FeedbackDemoElement.canRestoreFeedback(state))
   }
 
-  test("old, missing and incorrectly typed cache versions are rejected") {
-    Seq[js.Any](1, js.undefined, null, "2").foreach { version =>
-      assert(!restorableAfter(_.feedbackVersion = version))
+  test("feedback is not restored when its version, task, source or any context field differs or is malformed") {
+    val malformed = Seq[js.Any](js.undefined, null, 42, false)
+    val versions = Seq[js.Any](1, js.undefined, null, "2").map { version =>
+      s"version $version" -> { (state: js.Dynamic) => state.feedbackVersion = version }
     }
-  }
-
-  test("feedback from another task is rejected even when the code matches") {
-    assert(!restorableAfter(_.feedback.exerciseId = "maximum"))
-  }
-
-  test("feedback for another source is rejected") {
-    assert(!restorableAfter(_.feedback.rawPython = source.replace("a + b", "a - b")))
-  }
-
-  test("source matching does not collapse whitespace inside Python literals") {
-    assert(!restorableAfter { state =>
-      state.code = "def text():\n    return 'a  b'\n"
-      state.feedback.rawPython = "def text():\n    return 'a b'\n"
-    })
-  }
-
-  test("source matching does not trim differences other than CRLF line endings") {
-    assert(!restorableAfter(_.feedback.rawPython = source.stripSuffix("\n")))
-  }
-
-  test("missing, null or non-string session context fields are rejected") {
-    for
-      field <- Seq("exerciseId", "language", "code")
-      invalid <- Seq[js.Any](js.undefined, null, 42, false)
-    do
-      assert(!restorableAfter(_.updateDynamic(field)(invalid)), field)
-  }
-
-  test("missing, null or non-string feedback context fields are rejected") {
-    for
-      field <- Seq("exerciseId", "language", "rawPython")
-      invalid <- Seq[js.Any](js.undefined, null, 42, false)
-    do
-      assert(!restorableAfter(_.feedback.updateDynamic(field)(invalid)), field)
-  }
-
-  test("missing, null and non-object feedback are rejected") {
-    Seq[js.Any](js.undefined, null, "feedback", 42, false).foreach { invalid =>
-      assert(!restorableAfter(_.feedback = invalid))
+    val contexts = Seq(
+      "another task" -> { (state: js.Dynamic) => state.feedback.exerciseId = "maximum" },
+      "another source" -> { (state: js.Dynamic) => state.feedback.rawPython = source.replace("a + b", "a - b") },
+      "collapsed whitespace in a literal" -> { (state: js.Dynamic) =>
+        state.code = "def text():\n    return 'a  b'\n"
+        state.feedback.rawPython = "def text():\n    return 'a b'\n"
+      },
+      "a trimmed line end" -> { (state: js.Dynamic) => state.feedback.rawPython = source.stripSuffix("\n") }
+    )
+    val sessionFields = for field <- Seq("exerciseId", "language", "code"); invalid <- malformed yield
+      s"session $field $invalid" -> { (state: js.Dynamic) => state.updateDynamic(field)(invalid) }
+    val feedbackFields = for field <- Seq("exerciseId", "language", "rawPython"); invalid <- malformed yield
+      s"feedback $field $invalid" -> { (state: js.Dynamic) => state.feedback.updateDynamic(field)(invalid) }
+    val feedbacks = (malformed :+ ("feedback": js.Any)).map { invalid =>
+      s"feedback $invalid" -> { (state: js.Dynamic) => state.feedback = invalid }
     }
-  }
-
-  test("null and empty session objects are rejected") {
+    val changes = versions ++ contexts ++ sessionFields ++ feedbackFields ++ feedbacks
+    changes.foreach((name, change) => assert(!restorableAfter(change), name))
     assert(!FeedbackDemoElement.canRestoreFeedback(null.asInstanceOf[js.Dynamic]))
     assert(!FeedbackDemoElement.canRestoreFeedback(js.Dynamic.literal()))
   }
