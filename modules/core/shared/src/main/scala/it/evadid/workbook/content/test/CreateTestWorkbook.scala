@@ -30,7 +30,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
-import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationGraphInteraction}
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 
@@ -215,7 +215,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   lazy val section5: WorkbookSection = section("evacuation-construction", "digitalWorkbooks/evacuationTitle", List(
     container("digitalWorkbooks/evacuationTitle", List(
       contentDisplay("digitalWorkbooks/evacuationExampleTask"),
-      EvacuationConstructFloorInteraction("evacuation-construct-floor")
+      EvacuationConstructFloorInteraction("evacuation-construct-floor"),
+      contentDisplay("digitalWorkbooks/evacuationGraphTask"),
+      EvacuationGraphInteraction("evacuation-graph")
     ))
   ))
 

@@ -6,6 +6,7 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
+import it.evadid.workbook.interactions.evacuation.EvacuationGraphInteraction
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
@@ -139,6 +140,7 @@ object WorkbookElementFactory {
     "BlockchainInteraction" -> BlockchainInteraction.factory,
     "EvacuationSimulationInteraction" -> EvacuationSimulationInteraction.factory,
     "EvacuationConstructFloorInteraction" -> EvacuationConstructFloorInteraction.factory,
+    "EvacuationGraphInteraction" -> EvacuationGraphInteraction.factory,
     "UnicodeComparisonInteraction" -> UnicodeComparisonInteraction.factory,
     "ThresholdNeuronInteraction" -> ThresholdNeuronInteraction.factory,
     "Workbook" -> Workbook.factory,

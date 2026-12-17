@@ -27,6 +27,19 @@ case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEd
   def closestRouter(pos: Point[Double], exclude: Option[Router] = None): Option[(Router, Double)] =
     Positionable.nearest(nodesList.filterNot(exclude.contains), pos, 1).headOption
 
+  /** Replaces the connections between `a` and `b`, in both directions, by one with `info`. */
+  def withConnection(a: Router, b: Router, info: ConnectionInfo): EvaGraphModel = deleteEdgesBetween(a, b).+=(a, b, info)
+
+  /** The connection whose line passes closest to `pos`, if it passes within `maxDistance`. */
+  def connectionNear(pos: Point[Double], maxDistance: Double): Option[PositionableEdge[Router, ConnectionInfo]] =
+    edgesList.map(edge => edge -> EvaGraphModel.distanceToSegment(pos, edge.start.pos, edge.dest.pos))
+      .filter(_._2 <= maxDistance).minByOption(_._2).map(_._1)
+
+  /** The people waiting at the routers when the evacuation starts. */
+  def peopleCount: Int = nodesList.map(_.initCapacity).sum
+
+  def exitCount: Int = nodesList.count(_.isExit)
+
   /** Recomputes every edge delay from its length for people moving at `speedInPxPerS`. */
   def withEdgeSpeed(speedInPxPerS: Int): EvaGraphModel = copy(edgesList = edgesList.map(edge =>
     createEdge(edge.start, edge.dest, ConnectionInfo(edge.content.maxParallelism, edge.pxDist * 1000.0 / speedInPxPerS))))
@@ -42,6 +55,13 @@ case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEd
 
 
 object EvaGraphModel {
+
+  private def distanceToSegment(pos: Point[Double], start: Point[Double], end: Point[Double]): Double = {
+    val lengthSquared = start.distanceToSquared(end)
+    val t = if (lengthSquared == 0) 0.0
+      else (((pos.x - start.x) * (end.x - start.x) + (pos.y - start.y) * (end.y - start.y)) / lengthSquared).max(0).min(1)
+    pos.distanceTo(start.between(end, t))
+  }
 
   def createInstance(nodes: Seq[Router], edges: Seq[PositionableEdge[Router, ConnectionInfo]]): EvaGraphModel = new EvaGraphModel(nodes.toList, edges.toList)
 
@@ -82,9 +102,6 @@ object EvaGraphModel {
       .+=(r9, r4, 3)
       .+=(r4, r10, 3)
       .+=(r10, r6, 2)
-
-    val savePositions = graph.nodes.filter(_.isExit)
-    println("### created graph -- nodes: " + graph.nodes.size + ", edges: " + graph.edges.size + ", save positions: " + savePositions)
 
     graph
 

@@ -4,7 +4,7 @@ import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCa
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
 import it.evadid.core.datastructures.graph.{PositionableEdge, WeightedNeighbourStructure}
 import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
-import it.evadid.evacuation.eva1.algorithm.events.eventtypes.PersonInsertedEvent
+import it.evadid.evacuation.eva1.algorithm.events.eventtypes.{PersonFinishedEvent, PersonInsertedEvent}
 import it.evadid.evacuation.eva1.algorithm.events.traits.PersonEvent
 import it.evadid.evacuation.eva1.algorithm.routing.FlowRoutingMap.FlowRoutingMap
 import it.evadid.evacuation.eva1.algorithm.strategy.ClosestGoalStrategy
@@ -22,6 +22,12 @@ class EvacuationFlowSimulation(states: List[EvacuationState]) {
 
   def getStateAt(timeInMs: Long): EvacuationState =
     states.tail.iterator.takeWhile(_.currenTimestamp <= timeInMs).foldLeft(states.head)((_, state) => state)
+
+  /** When the last person arrives at an exit, or the simulation stops because nobody can move any more. */
+  def durationInMs: Long = states.last.currenTimestamp
+
+  /** How many people have reached an exit by `timeInMs`. */
+  def evacuatedAt(timeInMs: Long): Int = getStateAt(timeInMs).handledEvents.count(_.isInstanceOf[PersonFinishedEvent])
 }
 
 
@@ -38,19 +44,8 @@ object EvacuationFlowSimulation {
   }
 
 
-  def simulateEvacuation(graph: EvaGraph, flowStrategy: FlowStrategy): EvacuationFlowSimulation = {
-
-    val startTime = System.nanoTime()
-
-    val states = collectStates(getInitialState(graph), flowStrategy)
-
-    val endTime = System.nanoTime()
-    val diff = (endTime - startTime) / 1000000 / 100 / 10.0
-
-    System.out.println("Finished evacuation in " + diff + "s")
-
-    new EvacuationFlowSimulation(states)
-  }
+  def simulateEvacuation(graph: EvaGraph, flowStrategy: FlowStrategy): EvacuationFlowSimulation =
+    new EvacuationFlowSimulation(collectStates(getInitialState(graph), flowStrategy))
 
   // Keep the existing bound, including its final recorded state, without computing an unused successor.
   private val MaxStates = 10000
@@ -83,7 +78,6 @@ object EvacuationFlowSimulation {
     val calculator = new RoutingOptionsToDestinationCalculator()
 
     val savePositions = graph.nodes.filter(_.isExit)
-    println("nodes: " + graph.nodes.size + ", edges: " + graph.edges.size + ", save positions: " + savePositions)
 
 
     val wgs: WeightedNeighbourStructure[Router, ConnectionInfo, PositionableEdge[Router, ConnectionInfo]] = graph

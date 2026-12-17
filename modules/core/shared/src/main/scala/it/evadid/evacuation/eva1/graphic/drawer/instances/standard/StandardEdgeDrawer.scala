@@ -7,20 +7,12 @@ import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 
 class StandardEdgeDrawer(canvas: EvaCanvas[?]) extends EdgeDrawer {
 
-  override def drawEdges(edges: Seq[EvaEdge]): Unit = if (edges.nonEmpty) {
-
-
-    val maxCapacity = edges.map(_.content.capacityPerSecond).max
-    val minCapacity = edges.map(_.content.capacityPerSecond).min
-
-    edges.foreach(edge => {
-      val width = 10.0 * (edge.content.capacityPerSecond - minCapacity) / (maxCapacity - minCapacity)
-      val standardColor = RGBColor(128, 128, 128)
-      canvas.setStrokeColor(standardColor)
-      canvas.setFillColor(standardColor)
-      canvas.drawLine(edge.start.pos.x, edge.start.pos.y, edge.dest.pos.x, edge.dest.pos.y, width)
-    })
-
+  override def drawEdges(edges: Seq[EvaEdge]): Unit = {
+    val width = EdgeDrawer.widths(edges)
+    val standardColor = RGBColor(128, 128, 128)
+    canvas.setStrokeColor(standardColor)
+    canvas.setFillColor(standardColor)
+    edges.foreach(edge => canvas.drawLine(edge.start.pos.x, edge.start.pos.y, edge.dest.pos.x, edge.dest.pos.y, width(edge)))
   }
 
 }

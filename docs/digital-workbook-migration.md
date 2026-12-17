@@ -157,6 +157,13 @@ binds it to the answer and adds EVA2's "Scenario as String" with its presets. Th
 workbook ships EVA2's images for the `default16` and `topdown32` sprite maps in
 `resources/workbookresources/evacuation/eva2/`.
 
+EVA1's graph model (routers holding people, exits, connections with a width and a
+travel time; `modules/core/shared/.../evacuation/eva1/`) is the
+`EvacuationGraphInteraction`, whose answer is the immutable `EvaGraphModel`. Its line
+opens `EvacuationGraphEditor` and `EvacuationGraphPlayer` beside a preview; the player
+simulates with EVA1's flow simulation and its playback is not saved. It is in the test
+workbook only.
+
 The partial workbook includes construction, local playback, immutable saved run
 comparisons, locker/door experiments, coordinate graphs, budget proposals and
 model critique. Animation state is transient. Runs have finite budgets and retain
