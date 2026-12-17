@@ -2,15 +2,15 @@ package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.matrix.Neighbourhood
-import it.evadid.evacuation.eva2.algorithm.escaping.*
-import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy
-import it.evadid.evacuation.eva2.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
-import it.evadid.evacuation.eva2.configuration.ui.ShowMovementOption
-import it.evadid.evacuation.eva2.control.modes.ScenarioPlayerMode
-import it.evadid.evacuation.eva2.model.EvaFloorMap
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.*
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
+import it.evadid.evacuation.evacuationGrid.configuration.ui.ShowMovementOption
+import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioPlayerMode
+import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 
-/** Playback delegates state navigation to EVA2. Scheduler injection makes cancellation testable. */
+/** Playback delegates state navigation to evacuationGrid. Scheduler injection makes cancellation testable. */
 class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
   val floor = Var(EvacuationFloorPlan.empty().floorMap)
   val step = Var(0)

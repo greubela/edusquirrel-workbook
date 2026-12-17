@@ -49,7 +49,7 @@ class GdpDeployedDataSpec extends FunSuite {
     "Sha256InteractionFormat", "SlideshowFormat", "SortListExerciseFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
-  /** Evacuation floors are EVA2 scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
+  /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
   private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
   private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =

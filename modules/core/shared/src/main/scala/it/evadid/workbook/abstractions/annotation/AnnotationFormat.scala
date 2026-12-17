@@ -5,6 +5,7 @@ import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
 import upickle.default.*
 
 /** What an annotation of answers of type `S` is and how it is saved: a workbook-independent singleton with a stable
@@ -81,6 +82,21 @@ object AnnotationFormat {
     */
   case object PyodideTraceFormat extends ProgramTraceFormat("ProgramTrace")
 
+  /** How a flow evacuation scenario evacuates with one strategy; each strategy's result is an annotation of its own,
+    * which a request for that strategy reuses. The result arrives as one part.
+    */
+  case object EvacuationFlowResultFormat extends Typed[EvacuationFlowScenario, EvacuationFlowResult]("EvacuationFlowResult") {
+    def empty(state: EvacuationFlowScenario, request: AnnotationRequest): EvacuationFlowResult =
+      EvacuationFlowResult.pending(EvacuationFlowAnnotator.strategyOf(request), state.graph)
+
+    def append(current: EvacuationFlowResult, part: EvacuationFlowResult): EvacuationFlowResult = part
+
+    def answers(state: EvacuationFlowScenario, value: EvacuationFlowResult, request: AnnotationRequest): Boolean =
+      value.strategy == EvacuationFlowAnnotator.strategyOf(request)
+
+    override def sameRequest(first: EvacuationFlowResult, second: EvacuationFlowResult): Boolean = first.strategy == second.strategy
+  }
+
   /** A unit-test run of the program ([[it.evadid.workbook.interactions.programming.ProgramTestAnnotator]]), one per
     * test ([[AnnotationRequest.RunTest]]), which the graders of that test read.
     */
@@ -124,7 +140,7 @@ object AnnotationFormat {
     }
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all ++ List(ProgramTestRunFormat, ProgramRunFormat)
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = ProgramTraceFormat.all ++ List(ProgramTestRunFormat, ProgramRunFormat, EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

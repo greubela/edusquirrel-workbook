@@ -25,8 +25,7 @@ import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
-import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan}
-import it.evadid.evacuation.eva1.model.evagraph.EvaGraphModel
+import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
@@ -270,8 +269,9 @@ object InteractionFormat {
 
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
-  /** EVA1's graph scenario. */
-  case object EvacuationGraphInteractionFormat extends Typed[EvaGraphModel, Unit, Unit]("EvacuationGraphInteractionFormat")
+  /** evacuationFlow's graph scenario. */
+  case object EvacuationFlowInteractionFormat extends Typed[EvacuationFlowScenario, Unit, Unit]("EvacuationFlowInteractionFormat",
+    annotations = Seq(AnnotationFormat.EvacuationFlowResultFormat))
 
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
@@ -310,7 +310,7 @@ object InteractionFormat {
     ProgrammingExerciseFormat,
     SortListExerciseFormat,
     EvacuationExperimentFormat,
-    EvacuationGraphInteractionFormat,
+    EvacuationFlowInteractionFormat,
     FindLineInteractionFormat
   )
 

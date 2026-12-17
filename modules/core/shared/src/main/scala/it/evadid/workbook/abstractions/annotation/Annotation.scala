@@ -11,6 +11,7 @@ import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.ProgramRunConfig
 import it.evadid.vm.test.ProgramTest
 import upickle.implicits.key
+import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 
 /** How the generation of an annotation ended. */
 enum AnnotationStatus derives ReadWriter {
@@ -71,6 +72,8 @@ enum AnnotationRequest {
     * judging the program's behaviour read.
     */
   case RunProgram(run: ProgramRunConfig)
+  /** A simulation of a flow evacuation scenario with `strategy`; [[OfAnswer]] simulates with the closest goal. */
+  case SimulateFlow(strategy: EvacuationFlowStrategy)
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
