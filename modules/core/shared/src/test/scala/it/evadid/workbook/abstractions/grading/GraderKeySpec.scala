@@ -8,6 +8,8 @@ import scala.collection.immutable.ListMap
 import upickle.default.*
 
 class GraderKeySpec extends munit.FunSuite {
+  private val slide = it.evadid.workbook.serialization.WorkbookElementReference("slide", Some("ContentDisplay"))
+
   test("identical content has the same key regardless of instance, variable or list position") {
     val first = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("test/first"), Map.empty)
     val second = first.copy(instructionForLlm = LanguageMapContentId("test/second"))
@@ -32,12 +34,16 @@ class GraderKeySpec extends munit.FunSuite {
   }
 
   test("content identity uses the same SHA-256 vector on JVM and JavaScript") {
-    assertEquals(SlideshowGrader(false).key, "sha256:e78ed6251c5fcce94479c1afd6f96fed4d265c8ebdbdd7b2dc999778cf7c3527")
+    assertEquals(SlideshowGrader(Seq(slide), false).key, "sha256:627cc69e58e804d7036f420ae363e951c4fc6eb86825ca2d99ab34e634190265")
   }
 
   test("a key is the grader's persisted type and parameters, not its class name") {
-    assertEquals(SlideshowGrader(false).key, ContentIdentity.key(
-      ujson.Obj("type" -> "SlideshowGrader", "parameters" -> ujson.Obj("isRequired" -> false))))
+    assertEquals(SlideshowGrader(Seq(slide), false).key, ContentIdentity.key(
+      ujson.Obj("type" -> "SlideshowGrader", "parameters" -> ujson.Obj(
+        "panels" -> ujson.Obj("sequence" -> ujson.Arr(ujson.Obj("constructor" -> "WorkbookElementReference", "parameters" -> ujson.Obj(
+          "referencedId" -> "slide",
+          "referencedType" -> ujson.Obj("constructor" -> "Some", "parameters" -> ujson.Obj("value" -> "ContentDisplay")))))),
+        "isRequired" -> false))))
   }
 
   test("graders of one type differ by their parameters, so two unit tests get two keys") {

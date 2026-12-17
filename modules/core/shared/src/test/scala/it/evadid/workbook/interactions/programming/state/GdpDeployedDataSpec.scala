@@ -215,33 +215,36 @@ class GdpDeployedDataSpec extends FunSuite {
     assert(!records.contains(started) && records.contains(other), "the deployed main's stop goes, another main's stays")
   }
 
-  // The current codecs write a set in one order; the deployed version wrote it in the order it kept it, and its feedback
-  // names the answer by the key of that JSON.
-  test("deployed feedback finds an answer whose sets that version wrote in another order") {
-    import it.evadid.workbook.interactions.slideshow.{SlideshowGrader, SlideshowState}
-    import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+  // That version saved a slideshow's navigation in its answer, a set of events in the order it kept them; each
+  // navigation wrote a new answer. Each reads as the slide it showed, and its feedback, which names it by the key of its
+  // JSON as written, still finds it.
+  test("deployed slideshow answers read as the slide they showed, and their feedback finds them") {
+    import it.evadid.workbook.interactions.slideshow.SlideshowState
     val format = InteractionFormat.SlideshowFormat
-    val panels = (1 to 3).map(index => WorkbookElementReference(s"panel-$index", None))
-    val answer = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, Instant.EPOCH)
-      .recordTransitionByIndex(1, 2, Instant.EPOCH.plusSeconds(1))
-    val grader = SlideshowGrader(false)
-    val time = Instant.parse("2026-11-28T12:00:00Z")
-    val current = ujson.read(InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)
-      .addState(InteractionState(answer, UpdateImportance.MAJOR, time))
-      .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))).serialized)
-    val events = current("historyJson")("events")("values").arr
-    val written = events.find(_.obj.contains("newState")).get("newState")
-    written("events") = ujson.Arr.from(written("events").arr.reverse)
-    val deployedKey = ContentIdentity.key(written)
-    val currentKey = InteractionFormat.referenceOf(format, answer).fingerprint
-    assertNotEquals(deployedKey, currentKey)
-    val deployed = current.render().replace(currentKey, deployedKey)
-    val history = InteractionHistoryJson.deserialize(deployed).typedAs(format)
-    assertEquals(history.answerEvents.collect { case event: AnswerChangedEvent[?] => event.gdpDeployedReference }, Set(Option(StateReference(deployedKey))))
-    assertEquals(history.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
-    // Written again, the answer is in the current order, and its feedback still finds it.
-    val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, history).serialized).typedAs(format)
-    assertEquals(again.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+    val panels = (1 to 3).map(index => s"ElementRef(ExerciseGroup/panel-$index)")
+    def event(from: Int, to: Int, second: Int) =
+      ujson.Obj("oldPanel" -> panels(from), "newPanel" -> panels(to), "proceededAt" -> s"2026-11-28T12:00:0${second}.000000000Z")
+    // Written in the order that version kept them: not in time order.
+    val written = Seq(ujson.Arr(), ujson.Arr(event(0, 0, 1)), ujson.Arr(event(0, 1, 2), event(0, 0, 1)), ujson.Arr(event(1, 2, 3), event(0, 0, 1), event(0, 1, 2)))
+      .map(events => ujson.Obj("allPanels" -> ujson.Arr.from(panels.map(ujson.Str(_))), "events" -> events))
+    val keys = written.map(ContentIdentity.key)
+    val graded = keys(2)
+    val history = ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(
+      written.zipWithIndex.map((answer, index) => ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer,
+        "timestamp" -> s"2026-11-28T12:00:1${index}.000000000Z", "updateImportance" -> (if index == 0 then "DEFAULT" else "MAJOR"),
+        "eventId" -> s"00000000-0000-4000-8000-00000000000$index")) :+
+      ujson.Obj("$type" -> "GradingCompletedEvent", "record" -> ujson.Obj("grader" -> "GraderReference(sha256:any)",
+        "state" -> s"StateReference($graded)", "gradingStatus" -> "PartiallyCorrect", "feedbackInformation" -> ujson.Null,
+        "additionalData" -> ujson.Null, "gradingTime" -> "2026-11-28T12:00:20.000000000Z"), "eventId" -> "00000000-0000-4000-8000-000000000009")))))
+    val read = InteractionHistoryJson.deserialize(history.render()).typedAs(format)
+    val shown = read.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState.shownPanel.referencedId)
+    assertEquals(shown, Seq("panel-1", "panel-1", "panel-2", "panel-3"))
+    val second = read.answerEvents.toSeq.sortBy(_.timestamp).apply(2)
+    assertEquals(read.stateOf(read.gradingEvents.head), read.stateOf(second))
+    // Written again in the current format, the answers keep the references their feedback uses.
+    val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, read).serialized).typedAs(format)
+    assertEquals(again, read)
+    assert(again.answerEvents.forall(_.newState.isInstanceOf[SlideshowState]))
   }
 
   // The source text is kept; the current construction from it decides the structure (owners, main method). Libraries

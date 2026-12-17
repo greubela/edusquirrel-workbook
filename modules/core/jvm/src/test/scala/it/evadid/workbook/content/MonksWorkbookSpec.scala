@@ -75,14 +75,17 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   /** The Monks workbook has real answers behind it: they are stored under its exercises' keys and refer to the elements
-    * their defaults name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
+    * their defaults and graders name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
     * rewrite the file only for a deliberate change with `UPDATE_PERSISTED_SNAPSHOTS=1 sbt "coreJVM/testOnly *MonksWorkbookSpec"`.
     */
   test("exercise keys and the element IDs answers refer to stay as deployed") {
     val references = "ElementRef\\([^)]*\\)".r
     val ids = workbook.allInteractionsInThisInstance.flatMap { interaction =>
       val default = InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionEntry.defaultHistory(interaction)).serialized
-      interaction.keyForSerialization +: references.findAllIn(default).toSeq.map("  " + _)
+      // A slideshow's answer names the slide it shows; its grader names all slides an answer may show.
+      val graders = interaction.gradingElements.map(grader => it.evadid.core.util.io.JsonText.write(
+        grader.asInstanceOf[it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader[Any, Any]])).mkString
+      interaction.keyForSerialization +: (references.findAllIn(default) ++ references.findAllIn(graders)).toSeq.distinct.map("  " + _)
     }.mkString("", "\n", "\n")
     assert(Snapshots.matches("modules/core/shared/src/test/resources/monks-workbook-ids.txt", ids), ids)
   }
