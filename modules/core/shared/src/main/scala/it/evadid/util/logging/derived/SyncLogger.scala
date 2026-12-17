@@ -9,25 +9,22 @@ case class SyncLogger(underlyingLogger: Logger, namedSyncDest: Option[String] = 
   def forSyncDest(name: String): SyncLogger = SyncLogger(underlyingLogger, Some(name))
 
   private def prefixArrow(level: LoggingLevel, isOutgoingOption: Option[Boolean]): String = {
-    if (isOutgoingOption.isEmpty) level.match {
-      case INFO => "-----"
-      case WARN => "--?--"
-      case ERROR => "--|--"
-    } else level.match {
-      case INFO if isOutgoingOption.get => "--->>"
-      case INFO if !isOutgoingOption.get => "<<---"
-      case WARN if isOutgoingOption.get => "-?->>"
-      case WARN if !isOutgoingOption.get => "<<-?-"
-      case ERROR if isOutgoingOption.get => "-|->>"
-      case ERROR if !isOutgoingOption.get => "<<-|-"
-      case _ => "?????"
+    val mark = level match {
+      case INFO => "-"
+      case WARN => "?"
+      case ERROR => "|"
+    }
+    isOutgoingOption match {
+      case None => s"--$mark--"
+      case Some(true) => s"-$mark->>"
+      case Some(false) => s"<<-$mark-"
     }
   }
 
-  private lazy val syncDestStr = namedSyncDest.map(str => s" to '$str''").getOrElse("")
+  private lazy val syncDestStr = namedSyncDest.map(str => s" to '$str'").getOrElse("")
 
   def log(msg: String, level: LoggingLevel, isOutgoingOption: Option[Boolean]): Unit = {
-    underlyingLogger.log(s"[SyncLogger@${TimeAndNamePrefixedLogger.prefixTime}] Sync$syncDestStr ${prefixArrow(level, isOutgoingOption)} ${TimeAndNamePrefixedLogger.prefixLevel(level)}: $msg\n", level)
+    underlyingLogger.log(s"[SyncLogger@${TimeAndNamePrefixedLogger.prefixTime}] Sync$syncDestStr ${prefixArrow(level, isOutgoingOption)} $level: $msg\n", level)
   }
 
   override def log(msg: String, level: LoggingLevel): Unit = log(msg, level, None)

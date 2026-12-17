@@ -1,39 +1,28 @@
 package it.evadid.core.datastructures.color
 
 sealed trait WebColor extends AppColor {
+  def sixDigitHexString: String
 
-  def webStyleHexString: String
+  assert(sixDigitHexString.length == 6 && sixDigitHexString.matches("[0-9a-fA-F]{6}"))
+
+  def webStyleHexString: String = "#" + sixDigitHexString
 
   def webStyleNameOption: Option[String]
 
+  override def toRGB: RGBColor = RGBColor.fromPureSixDigitHex(sixDigitHexString)
+
+  override def toHSB: HSBColor = toRGB.toHSB
+
+  override def toWebColor: WebColor = this
 }
 
 private[color] case class WebColorHexString(sixDigitHexString: String) extends WebColor {
-  assert(sixDigitHexString.length == 6 && sixDigitHexString.matches("[0-9a-fA-F]{6}"))
-
-  val webStyleHexString: String = "#" + sixDigitHexString
-  lazy val webStyleNameOption: Option[String] = WebColor.reverseNameMap.get("#" + sixDigitHexString)
-
-  override def toRGB: RGBColor = RGBColor.fromPureSixDigitHex(sixDigitHexString)
-
-  override def toHSB: HSBColor = toRGB.toHSB
-
-  override def toWebColor: WebColor = this
+  lazy val webStyleNameOption: Option[String] = WebColor.reverseNameMap.get(webStyleHexString)
 }
 
 private case class WebColorNamed(name: String, sixDigitHexString: String) extends WebColor {
-  assert(sixDigitHexString.length == 6 && sixDigitHexString.matches("[0-9a-fA-F]{6}"))
-
-  val webStyleHexString: String = "#" + sixDigitHexString
   val webStyleNameOption: Option[String] = Some(name)
-
-  override def toRGB: RGBColor = RGBColor.fromPureSixDigitHex(sixDigitHexString)
-
-  override def toHSB: HSBColor = toRGB.toHSB
-
-  override def toWebColor: WebColor = this
 }
-
 
 object WebColor {
 

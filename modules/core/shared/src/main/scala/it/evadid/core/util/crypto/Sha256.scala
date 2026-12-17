@@ -1,5 +1,7 @@
 package it.evadid.core.util.crypto
 
+import it.evadid.core.util.Hex
+
 import java.nio.charset.StandardCharsets
 
 /** SHA-256 as specified in FIPS 180-4, shared by JVM and Scala.js without a crypto dependency. */
@@ -63,10 +65,7 @@ object Sha256 {
     (for (word <- hash; shift <- Array(24, 16, 8, 0)) yield (word >>> shift).toByte)
   }
 
-  def hex(bytes: Array[Byte]): String = {
-    val digits = "0123456789abcdef"
-    digest(bytes).iterator.map(b => s"${digits((b & 255) >>> 4)}${digits(b & 15)}").mkString
-  }
+  def hex(bytes: Array[Byte]): String = Hex.lower(digest(bytes))
 
   /** Text is hashed as UTF-8 without trimming or Unicode normalization. */
   def text(value: String): String = hex(value.getBytes(StandardCharsets.UTF_8))

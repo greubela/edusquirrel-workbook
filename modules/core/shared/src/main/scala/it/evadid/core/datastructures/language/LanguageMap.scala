@@ -9,8 +9,7 @@ import upickle.default.*
 final case class LanguageMap[K](entries: Seq[Entry[K]])(using val keys: LanguageKey[K]) {
 
   /** The content for exactly `key`, without falling back to another language. */
-  def contentIn(key: K): Option[LanguageMapContent] =
-    entries.filter(entry => keys.covers(entry.scope, key)).maxByOption(entry => keys.specificity(entry.scope)).map(_.content)
+  def contentIn(key: K): Option[LanguageMapContent] = LanguageMap.winner(entries, key).map(entries(_).content)
 
   /** The text for exactly `key`, or a note naming the available languages. */
   def getInLanguage(key: K): String = contentIn(key).map(_.asString).getOrElse(s"[no $key (available: ${availableLanguages.mkString(", ")})]")
@@ -30,10 +29,7 @@ final case class LanguageMap[K](entries: Seq[Entry[K]])(using val keys: Language
   def withFallback(fallback: LanguageMap[K]): LanguageMap[K] = {
     val combined = entries ++ fallback.entries
 
-    def winner(key: K): Option[Int] =
-      combined.indices.filter(index => keys.covers(combined(index).scope, key)).maxByOption(index => keys.specificity(combined(index).scope))
-
-    val winners = keys.all.flatMap(winner).toSet
+    val winners = keys.all.flatMap(LanguageMap.winner(combined, _)).toSet
     LanguageMap(combined.indices.filter(winners.contains).map(combined))
   }
 
@@ -46,7 +42,9 @@ object LanguageMap {
 
   def empty[K: LanguageKey]: LanguageMap[K] = LanguageMap(Nil)
 
-  /** `text` for every language. */
+  /** The index of the entry that holds `key`'s content: the most specific entry covering it, the earliest among equals. */
+  private def winner[K](entries: Seq[Entry[K]], key: K)(using keys: LanguageKey[K]): Option[Int] =
+    entries.indices.filter(index => keys.covers(entries(index).scope, key)).maxByOption(index => keys.specificity(entries(index).scope))
 
   /** `content` for every language. */
   def universal[K](content: LanguageMapContent)(using keys: LanguageKey[K]): LanguageMap[K] =

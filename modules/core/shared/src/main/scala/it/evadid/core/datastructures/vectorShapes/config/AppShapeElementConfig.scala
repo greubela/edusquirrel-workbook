@@ -8,7 +8,6 @@ trait AppShapeElementConfig[T: Fractional] {
 
   def useCustomPadding: Option[Dimension[T]]
 
-  // def useCustomMargin: Option[Dimension[T]]
 
   def font: AppFont
 
@@ -49,23 +48,6 @@ object AppShapeElementConfig {
     override def font: AppFont = AppFont.AnonymousPro
   }
 
-  def turtleSegment[T: Fractional](stroke: AppColor, width: T): AppShapeElementConfig[T] = new AppShapeElementConfig[T]() {
-    override def colorStroke: AppColor = stroke
-
-    override def colorFill: AppColor = RGBColor.transparent
-
-    override def colorFont: AppColor = RGBColor.black
-
-    override def strokeWidth: T = width
-
-    override def fillEnabled: Boolean = false
-
-    override def onMouseClicked(leftButton: Boolean): Unit = ()
-
-    override def useCustomPadding: Option[Dimension[T]] = None
-
-    override def font: AppFont = AppFont.AnonymousPro
-  }
 
 }
 

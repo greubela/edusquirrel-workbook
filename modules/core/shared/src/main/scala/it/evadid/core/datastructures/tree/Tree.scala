@@ -67,7 +67,6 @@ trait Tree[P <: TreePosition, D] {
   type TEC[O] = TreeFunctorExecutionContext[P, D, O]
   type TSEC[O] = TreeStructureAndExecutionContext[P, D, O]
 
-  def mapWithEnrichedContext[O, C <: TSEC[O]](function: C => O, enrichContext: TSEC[O] => C): Tree[P, O] = mapWithContext(context => function(enrichContext(context)))
 
   def mapWithContext[O](function: TSEC[O] => O): Tree[P, O] = {
 

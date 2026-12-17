@@ -6,6 +6,8 @@ import upickle.default.*
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 
+import it.evadid.core.util.Hex
+
 import java.security.SecureRandom
 import java.time.{Duration, Instant}
 import java.util.UUID
@@ -34,10 +36,7 @@ object User {
       val secureRandom = SecureRandom()
       val bytes = new Array[Byte](20)
       secureRandom.nextBytes(bytes)
-      val hexDigits = "0123456789abcdef"
-      val tokenStr = bytes.iterator.flatMap { byte =>
-        Iterator(hexDigits.charAt((byte & 0xff) >>> 4), hexDigits.charAt(byte & 0x0f))
-      }.mkString
+      val tokenStr = Hex.lower(bytes)
       val expiresAt = Instant.now().plus(Duration.ofMinutes(30))
       SingleAccessToken(tokenStr, expiresAt)
     }

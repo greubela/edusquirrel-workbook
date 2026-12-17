@@ -32,12 +32,14 @@ object AppLanguage {
 
   given rwP: ReadWriter[ProgrammingLanguage] = narrowed[ProgrammingLanguage]("programming")
 
-  sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage
+  /** `localeCode` names the language's files: the workbook's language maps (`map-<code>.json`) and the locales of the
+    * bundled Snap distribution, which are not all ISO codes (`ua`, `dk`).
+    */
+  sealed trait HumanLanguage(val name: String, val localeCode: String) extends AppLanguage
 
   /** `fileEnding` (without the dot) names the files of downloaded projects in this language. */
   sealed trait ProgrammingLanguage(val name: String, val fileEnding: String, val asJsLanguage: Option[String]) extends AppLanguage
 
-  def default(): HumanLanguage = English
 
   /** Every language, in display order. */
   def allLanguages: Seq[AppLanguage] = humanLanguages ++ programmingLanguages
@@ -46,21 +48,21 @@ object AppLanguage {
   val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, SQL, Rust, Lisp, EvaLanguage)
 
 
-  case object English extends HumanLanguage("English", "EN")
+  case object English extends HumanLanguage("English", "en")
 
-  case object German extends HumanLanguage("German", "DE")
+  case object German extends HumanLanguage("German", "de")
 
-  case object French extends HumanLanguage("French", "FR")
+  case object French extends HumanLanguage("French", "fr")
 
-  case object Ukrainian extends HumanLanguage("Ukrainian", "UK")
+  case object Ukrainian extends HumanLanguage("Ukrainian", "ua")
 
-  case object Russian extends HumanLanguage("Russian", "UK")
+  case object Russian extends HumanLanguage("Russian", "ru")
 
-  case object Turkish extends HumanLanguage("Turkish", "TR")
+  case object Turkish extends HumanLanguage("Turkish", "tr")
 
-  case object Danish extends HumanLanguage("Danish", "DK")
+  case object Danish extends HumanLanguage("Danish", "dk")
 
-  case object Spanish extends HumanLanguage("Spanish", "ES")
+  case object Spanish extends HumanLanguage("Spanish", "es")
 
 
   case object SnapLanguage extends ProgrammingLanguage("Snap", "xml", None)
@@ -82,15 +84,4 @@ object AppLanguage {
   case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 
   case object EvaLanguage extends ProgrammingLanguage("Eva Language", "evacode", None)
-
-  val turtleStitchLangMap: Map[HumanLanguage, String] = Map(
-    English -> "en",
-    German -> "de",
-    French -> "fr",
-    Ukrainian -> "ua",
-    Russian -> "ru",
-    Turkish -> "tr",
-    Danish -> "dk",
-    Spanish -> "es"
-  )
 }

@@ -37,10 +37,9 @@ object LanguageMapInputSource {
       availableFileSuffixes: Set[String])
 
   /** `map-universal.json` holds the entries that do not depend on the human language. */
-  private lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] = Map(
-    "en" -> English, "de" -> German, "fr" -> French, "ua" -> Ukrainian,
-    "ru" -> Russian, "tr" -> Turkish, "dk" -> Danish, "es" -> Spanish
-  ).view.mapValues(LanguageScope.Only(_)).toMap + ("universal" -> LanguageScope.AllLanguages)
+  private lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] =
+    humanLanguages.map(language => language.localeCode -> LanguageScope.Only(language)).toMap +
+      ("universal" -> LanguageScope.AllLanguages)
 
   private def buildEvaReader(source: EvaDirectorySource, language: LanguageScope[HumanLanguage], languageSuffix: String, ec: ExecutionContext): Option[LanguageMapSourceFileBased] =
     source.dirFileDescription.getChildrenFile(s"map-${languageSuffix}.json")
