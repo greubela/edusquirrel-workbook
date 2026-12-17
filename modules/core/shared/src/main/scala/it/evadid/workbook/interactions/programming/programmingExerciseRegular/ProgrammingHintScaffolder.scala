@@ -46,8 +46,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
             val task = publicTask(translations, locale)
             val verified = verifyChecks(currentState, evidence, context, locale)
 
-            def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding], message: String) =
-              resolver.resolveTranslations(InteractionEditorLabel.ProgrammingEditor(message)).map { messages =>
+            def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding], message: LanguageMapContentId) =
+              resolver.resolveTranslations(message).map { messages =>
                 val text = messages.contentIn(locale).map(_.asString).orElse(messages.contentIn(English).map(_.asString))
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
                 verifyChecks(currentState, evidence, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)
@@ -240,9 +240,9 @@ object ProgrammingHintScaffolder {
   /** The messages shown when there is no hint: all public and hidden checks pass, a drawing still differs from its
     * target, or neither is known.
     */
-  private val AllChecksPassed = "HintAllChecksPassed"
-  private val DrawingDiffers = "HintDrawingDiffers"
-  private val NoChange = "HintNoChange"
+  private val AllChecksPassed = InteractionEditorLabel.ProgrammingEditor("HintAllChecksPassed")
+  private val DrawingDiffers = InteractionEditorLabel.ProgrammingEditor("HintDrawingDiffers")
+  private val NoChange = InteractionEditorLabel.ProgrammingEditor("HintNoChange")
 
   private case class Check(id: String, grader: WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo],
       required: Boolean, latest: Seq[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]],
@@ -291,7 +291,7 @@ object ProgrammingHintScaffolder {
     def localizedChecks(language: HumanLanguage): Seq[PublicCheck] = checks.map(_.localized(language))
 
     /** The message shown when the model finds nothing to describe (see [[AllChecksPassed]]). */
-    def noHintMessage(language: HumanLanguage, hiddenPassed: Boolean): String = {
+    def noHintMessage(language: HumanLanguage, hiddenPassed: Boolean): LanguageMapContentId = {
       val public = localizedChecks(language)
       val required = public.filter(_.required)
       if public.exists(_.drawing.exists(_.differs)) then DrawingDiffers
