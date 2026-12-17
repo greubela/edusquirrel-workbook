@@ -54,6 +54,9 @@ val task = ProgrammingExercise(
 )
 ```
 
+Static checks (`ProgramStructureGrader`, command limits in code) judge only code that can run (`BeProgram.usedCode`):
+unused code, such as Snap scripts without a startup hat, neither satisfies nor violates them.
+
 `editorConfig.allowedChanges` ([`AllowedChanges`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/AllowedChanges.scala))
 says which parts of the starting program students may change: `WhitelistedMethods` (only these functions; all others,
 `main` included, are locked), `BlacklistedMethods` (all but these) or `NonModuleMethods` (the program's own code; what its

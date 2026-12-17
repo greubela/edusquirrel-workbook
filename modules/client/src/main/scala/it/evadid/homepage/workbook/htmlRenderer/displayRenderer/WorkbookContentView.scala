@@ -44,10 +44,9 @@ object WorkbookContentView {
       fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)),
       fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
 
-  /** A drawing's board in a container of class `css`, redrawn when its `name` changes. */
+  /** A drawing's board in a container of class `css`, labelled with its `name`; a new name keeps the board. */
   def drawing(content: WorkbookContent.DrawingContent, name: Signal[String], css: String): Element =
-    div(cls := css,
-      child <-- name.map(text => TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), text)))
+    div(cls := css, TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), name))
 
   /** Language-map content: text, code or an image. */
   private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean): Element = {
