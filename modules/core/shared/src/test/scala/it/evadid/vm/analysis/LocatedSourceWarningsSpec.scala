@@ -1,8 +1,8 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class LocatedSourceWarningsSpec extends FunSuite {

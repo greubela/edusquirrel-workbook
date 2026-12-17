@@ -114,20 +114,17 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(halves.angles.map(a => (a.lineBefore, a.lineAfter)), List((1, 2)))
   }
 
-  test("one state shares its comparison per target and policy, and grades with it") {
+  test("the recreate-shape grader compares the drawing of the program's startup run") {
     import it.evadid.core.datastructures.language.AppLanguage.Python
     import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
-    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import scala.concurrent.ExecutionContext.Implicits.global
     val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
-    val expression = state.toBeExpression
-    val strokes = expression.turtleComparison(target, TurtleDrawingPolicy.Strokes)
-    assert(strokes eq expression.turtleComparison(target, TurtleDrawingPolicy.Strokes))
-    assert(strokes ne expression.turtleComparison(target, TurtleDrawingPolicy.Coverage))
-    assert(strokes.actual eq expression.turtleGraphic, "the state's drawing is traced once")
+    val drawn = TurtleGraphic.drawnBy(state.toBeExpression)
+    val strokes = TurtleGradingLogic.compare(drawn, target, TurtleDrawingPolicy.Strokes)
     RecreateShapeGrader(target, REQUIRED_TEST).gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default)
       .map(result => assertEquals(result.gradingStatus, strokes.gradingStatus))
   }

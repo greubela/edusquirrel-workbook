@@ -32,7 +32,7 @@ import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
@@ -41,7 +41,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
-import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationGraphInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
 import it.evadid.workbook.elements.structure.ExerciseGroup
@@ -60,7 +60,6 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.workbook.interactions.emailSimulator.*
   import it.evadid.workbook.interactions.qr.*
   import it.evadid.workbook.interactions.qr.QrCode
-  import it.evadid.vm.test.SampleBeTest
   import it.evadid.vm.conversion.dependencies.KnownDependencies
 
   private def content(id: String) = LanguageMapContentId(id)
@@ -102,7 +101,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       Sha256Interaction("sha256", content("hash/sha256"), FindSha256Prefix(2), Sha256Answer("286")),
       EvacuationSimulationInteraction("evacuation-simulation"),
       EvacuationConstructFloorInteraction("evacuation"),
-      EvacuationGraphInteraction("evacuation-graph"),
+      EvacuationFlowInteraction("evacuation-flow"),
       UnicodeComparisonInteraction("unicode", content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction("chain", content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),
@@ -116,10 +115,10 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       ProgrammingExercise.exploreProject("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
       ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
-      ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(SampleBeTest("assert True").graders)),
+      ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
       FindLineProgrammingExercise("find-line",
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
-      ProgrammingExercise.java("java", graders = ProgrammingGraders(SampleBeTest("assert False").graders, None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
+      ProgrammingExercise.java("java", graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Set(KnownDependencies.fetchText)),

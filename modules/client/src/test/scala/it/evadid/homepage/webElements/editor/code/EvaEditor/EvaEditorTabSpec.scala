@@ -6,7 +6,7 @@ import munit.FunSuite
 import com.raquo.laminar.api.L.{Signal, Val}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels, EvaEditorTab}
 import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import com.raquo.airstream.ownership.ManualOwner

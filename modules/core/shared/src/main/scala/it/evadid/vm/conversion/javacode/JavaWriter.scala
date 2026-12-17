@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.writing.{LanguageWriter, WritingPattern, WrittenPart, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
 
 /** A writer of Java text of one source kind ([[BeToJava]]): one part per class and the global code. Each module starts
@@ -13,7 +13,7 @@ import scala.collection.immutable.VectorMap
 private[conversion] sealed abstract class JavaKindWriter(override val kind: SourceKind) extends LanguageWriter {
   override val splittable: Boolean = true
   /** One step for both kinds: they write the same Java. */
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben", "Écrire en Java")
 
   override private[conversion] val patterns: Vector[WritingPattern] = JavaWritingPatterns.all
 

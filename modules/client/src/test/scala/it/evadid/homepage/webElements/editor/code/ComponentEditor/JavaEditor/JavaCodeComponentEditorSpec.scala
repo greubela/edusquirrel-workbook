@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -21,7 +22,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingEditorConfig, ProgrammingExercise}
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -34,7 +35,7 @@ import scala.scalajs.js
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
-import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.vm.conversion.layer.StructurePath
 
@@ -48,11 +49,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
 
-  /** The English `interactionEditor` map, so the assertions read the texts users see. */
-  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
-    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)))
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[BeDependency] = Set(KnownDependencies.turtle)) =
@@ -288,13 +285,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
         assertEquals(all(box("ScoreBoard").get, "button.uml-entry").size, 0)
         // Only the program's own class has an "Add function" footer.
-        assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
+        assertEquals(withText(root, ".uml-class__actions button", InteractionEditorTexts.english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
         val owner = ManualOwner()
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
           owner.killSubscriptions()
         }
       }
@@ -535,7 +532,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         all(root, ".uml-entry__reset")
       }
 
-      val reset = english("classdiagram-resetfunction")
+      val reset = InteractionEditorTexts.english("classdiagram-resetfunction")
       assertEquals(resets.map(_.getAttribute("aria-label")),
         List(s"$reset: Main.main(String[])", s"$reset: Main.twice(int)", s"$reset: Helper.other()"))
       click(resets(1))
@@ -588,7 +585,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("a declaration typed beside the function in Function Mode waits for an explicit commit, which shows its class") {
     val central = Central()
     val component = central.editor()
-    val hint = english("codecomponenteditor-commitswitchesviewhint")
+    val hint = InteractionEditorTexts.english("codecomponenteditor-commitswitchesviewhint")
 
     def note(root: dom.Element) = all(root, ".java-function-editor__draft-warning")
       .filterNot(_.classList.contains("java-function-editor__draft-warning--hidden")).map(_.textContent)
@@ -702,13 +699,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
 
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
     val state = Var[ProgrammingState](read(mainClass))
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
+      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 1,
       "without a way to run the answer, Eva has no program output tab")
@@ -773,7 +771,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
   test("Eva's language tabs warn of what converting a draft changes; a language switch commits the drafts first") {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw(mainClass, Java))
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
+      AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
@@ -796,13 +795,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val broken = mainClass.replace("forward(10);", "int y = = ;")
     val state = Var[ProgrammingState](read(broken))
     val requests = Var(Vector.empty[AnnotationRequest])
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
+      AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
-    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run in Pyodide")
 
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
 
@@ -812,8 +812,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
 
-    val unavailable = english("programexecution-unavailable")
-    val left = english("programexecution-draftsleft") + "\n• Main.main(String[])"
+    val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
+    val left = InteractionEditorTexts.english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
       tab("Output")
       eventually(isDisabled(run) && status.startsWith(unavailable), s"the committed answer cannot run: $status", attempts = 1000)
@@ -862,8 +862,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val main = ProgrammingStateConverter.mainEntries(read(mainClass)).orThrow.head.path
     val annotation = Var(Option.empty[AnnotationState[ProgramTrace]])
     val requests = Var(Vector.empty[AnnotationRequest])
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(annotation.signal,
-      request => requests.update(_ :+ request), () => ())
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
+      AnnotationFormat.PyodideTraceFormat, annotation.signal, request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val owner = ManualOwner()
@@ -903,7 +903,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
     // The shown answer has a line more above the definition than the analysed one.
     val state = answer("// shapes\n" + analysedText)
-    val prefix = english("codecomponenteditor-transformation").takeWhile(_ != '{')
+    val prefix = InteractionEditorTexts.english("codecomponenteditor-transformation").takeWhile(_ != '{')
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
       conversion = Val(Some(analysed)))
     mounted(view(component)) { root =>

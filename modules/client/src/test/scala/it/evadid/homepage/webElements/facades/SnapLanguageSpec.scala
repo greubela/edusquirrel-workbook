@@ -11,7 +11,7 @@ class SnapLanguageSpec extends FunSuite {
     val expected = Map[HumanLanguage, String](English -> "en", German -> "de", French -> "fr",
       Ukrainian -> "ua", Russian -> "ru", Turkish -> "tr", Danish -> "dk", Spanish -> "es")
     assertEquals(expected.keySet, humanLanguages.toSet)
-    expected.foreach { (language, code) => assertEquals(Snap.languageCode(language), code) }
+    expected.foreach { (language, code) => assertEquals(language.localeCode, code) }
   }
 
   test("switching locales refreshes block specs once and retains other loaded dictionaries") {

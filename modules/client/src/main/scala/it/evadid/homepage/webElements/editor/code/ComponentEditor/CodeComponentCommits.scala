@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.vm.state.{ProgrammingStateTextBased, PseudoProgrammingState}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

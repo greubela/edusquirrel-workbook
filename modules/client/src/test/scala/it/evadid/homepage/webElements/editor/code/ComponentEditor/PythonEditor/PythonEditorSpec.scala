@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, Fractiona
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

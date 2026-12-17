@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
+import it.evadid.vm.conversion.layer.SyntaxShape
 import it.evadid.vm.conversion.layer.Program
 import munit.FunSuite
 
@@ -9,19 +9,10 @@ class JavaSourcePatternsSpec extends FunSuite {
 
   /** The single statement after `pattern`, without positions. */
   private def applied(pattern: JavaTreePattern, source: String): String =
-    shape(pattern.applyTo(program(source).map(NormalizeJava.unit))._1.classDefinitions.head.statements.head)
+    SyntaxShape.of(pattern.applyTo(program(source).map(NormalizeJava.unit))._1.classDefinitions.head.statements.head)
 
   /** The single statement after normalizing, without positions. */
-  private def normalized(source: String): String = shape(NormalizeJava.unit(program(source).classDefinitions.head).statements.head)
-
-  private def shape(value: Any): String = value match {
-    case product: Product if product.productArity == 0 => product.productPrefix
-    case Some(inner) => s"Some(${shape(inner)})"
-    case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
-    case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
-    case other => other.toString
-  }
+  private def normalized(source: String): String = SyntaxShape.of(NormalizeJava.unit(program(source).classDefinitions.head).statements.head)
 
   test("normalizing expands compound assignments, narrowing division and remainder") {
     assertEquals(normalized("x += 2;"), "JavaAssignment(JavaName(x) JavaBinary(JavaName(x) Plus JavaLiteral(Integer 2)))")
@@ -31,7 +22,7 @@ class JavaSourcePatternsSpec extends FunSuite {
   test("normalizing turns increments as statements and loop updates into assignments; others stay") {
     assertEquals(normalized("i++;"), "JavaAssignment(JavaName(i) JavaBinary(JavaName(i) Plus JavaLiteral(Integer 1)))")
     val loop = NormalizeJava.unit(program("for (int i = 0; i < 3; i--) {}").classDefinitions.head).statements.head.asInstanceOf[JavaFor[?]]
-    assertEquals(loop.update.map(shape), Vector("JavaAssignmentExpression(JavaName(i) JavaBinary(JavaName(i) Minus JavaLiteral(Integer 1)))"))
+    assertEquals(loop.update.map(SyntaxShape.of), Vector("JavaAssignmentExpression(JavaName(i) JavaBinary(JavaName(i) Minus JavaLiteral(Integer 1)))"))
     assert(normalized("x = a[i++];").contains("JavaUpdate("))
   }
 

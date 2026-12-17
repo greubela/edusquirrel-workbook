@@ -42,6 +42,12 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 case names, and travels as a `LanguageMapContentId`, not a key string. Workbook
 content stays in the workbook's group.
 
+The texts on blocks themselves (the headers `if _`, `repeat _ times`, `set _ to _`, …) are templates in their own
+`blockKeywords` group, one entry per
+[BlockKeywords.Keyword](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockKeywords.scala);
+each run of `_` marks where a value goes in that language's word order. `AuthoredLanguageMapsSpec` checks that every
+human language has every keyword with English's number of places.
+
 Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
 so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
 factory builds them, follow one rule there: Monks derives a task's keys from a descriptive stem while its

@@ -4,13 +4,14 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap.withSecond
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.state.observable.ObservableValue
+import it.evadid.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 import scala.util.control.NonFatal
 
-/** Resolves language-map IDs for the current [[LanguageSelection]]. */
-trait LanguageMapIdResolver(private val selection: ObservableValue[LanguageSelection]) {
+/** Resolves language-map IDs for the current [[LanguageSelection]]; `logger` reports ids it cannot resolve. */
+trait LanguageMapIdResolver(private val selection: ObservableValue[LanguageSelection], logger: Logger) {
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -33,7 +34,7 @@ trait LanguageMapIdResolver(private val selection: ObservableValue[LanguageSelec
   private def resolveEntry(id: LanguageMapContentId): Future[Option[(LanguageMapContentId, String)]] =
     Try(resolveToString(id)).fold(Future.failed, identity).map(text => Some(id -> text)).recover {
       case NonFatal(error) =>
-        println(s"Could not resolve language map $id: ${error.getMessage}")
+        logger.logWarn(s"Could not resolve language map $id: ${error.getMessage}")
         None
     }
 

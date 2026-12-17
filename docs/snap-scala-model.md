@@ -1,8 +1,8 @@
 # Full Snap project model in shared core
 
-`ProgrammingStateSnapStructured` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset, together with its [meta information](programming-state-meta-information.md), kept in the project's scene header. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapStructured.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `projectXml` (`toSnapXml` from any state).
+`ProgrammingStateSnapStructured` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset, together with its [meta information](programming-state-meta-information.md), kept in the project's scene header. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapStructured.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/vm/state/ProgrammingState.scala) and leaves through `projectXml` (`toSnapXml` from any state).
 
-[SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala)
+[SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapScalaModel.scala)
 models the bundled Snap/TurtleStitch serializer vocabulary as immutable persistence data: no Morphic objects, script
 execution or expanded cyclic references. Each node has one authoritative `Element` (ordered attributes and children);
 typed accessors read it without inventing defaults (`Option` for absent values) or overwriting unrecognized values, and
@@ -11,7 +11,7 @@ typed accessors read it without inventing defaults (`Option` for absent values) 
 ## Closed vocabularies
 
 Where the bundled serializer (`turtlestitchsrc/store.js`) writes a fixed set of values, the accessor is typed by
-[SnapVocabulary.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapVocabulary.scala):
+[SnapVocabulary.scala](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapVocabulary.scala):
 `PenPoint`, `RotationStyle`, `LineEnds`, `ColorModel`, `BlockType`, `WatcherStyle` and `BlockCategory`
 (Snap's built-ins, TurtleStitch's `embroidery`, or `Custom(name)` for a `<palette>` category; names are
 case-sensitive). Flags written only in one spelling are booleans (`Scene.unifiedPalette`, `BlockDefinition.isRuleHat`,
@@ -21,9 +21,9 @@ in the element. Slot types (`%n`, `%mult%s`, …) and a watcher's owner name rem
 ## Conversion and editing
 
 ```scala
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.snap.SnapScalaModel.*
 
 val typed = ProgrammingStateSnapStructured.fromRaw(
   "<project name='Example'><scenes><scene><stage><sprites>" +

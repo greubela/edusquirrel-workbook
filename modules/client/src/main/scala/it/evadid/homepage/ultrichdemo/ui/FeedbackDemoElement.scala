@@ -26,7 +26,6 @@ import scala.scalajs.js.JSON
 import scala.scalajs.js.timers.{SetIntervalHandle, clearInterval, setInterval}
 import scala.util.{Failure, Success}
 import scala.util.control.NonFatal
-import scala.collection.mutable.{ArrayBuffer, LinkedHashMap}
 import scala.util.matching.Regex
 
 object FeedbackDemoElement:
@@ -268,33 +267,20 @@ object FeedbackDemoElement:
   private def extractCodeSymbols(python: String): Map[String, String] =
     if python == null || python.trim.isEmpty then Map.empty
     else
-      val result = LinkedHashMap.empty[String, String]
+      def named(names: Iterator[String]): Seq[String] = names.filterNot(pythonKeywords.contains).toSeq
       val defRe = """def\s+([A-Za-z_]\w+)""".r
-      for m <- defRe.findAllMatchIn(python) do
-        val n = m.group(1)
-        if !pythonKeywords.contains(n) then result(n) = "fd-token-def"
       val paramRe = """def\s+[A-Za-z_]\w*\s*\(([^)]*)\)""".r
-      for m <- paramRe.findAllMatchIn(python) do
-        m.group(1).split(",").foreach { raw =>
-          val name = raw.trim.replaceAll("=.*", "").replaceAll(":.*", "").trim
-          if name.matches("[A-Za-z_]\\w+") && !pythonKeywords.contains(name) && !result.contains(name) then
-            result(name) = "fd-token-var"
-        }
       val assignRe = """^\s*([A-Za-z_]\w+)\s*=[^=]""".r
-      python.split("\n").foreach { line =>
-        assignRe.findFirstMatchIn(line).foreach { m =>
-          val n = m.group(1)
-          if !pythonKeywords.contains(n) && n.length > 1 && !result.contains(n) then
-            result(n) = "fd-token-var"
-        }
-      }
       // For-loop variables: for x in ...
       val forRe = """for\s+([A-Za-z_]\w+)\s+in""".r
-      for m <- forRe.findAllMatchIn(python) do
-        val n = m.group(1)
-        if !pythonKeywords.contains(n) && !result.contains(n) then
-          result(n) = "fd-token-var"
-      result.toMap
+      val functions = named(defRe.findAllMatchIn(python).map(_.group(1)))
+      val params = named(paramRe.findAllMatchIn(python).flatMap(_.group(1).split(","))
+        .map(_.trim.replaceAll("=.*", "").replaceAll(":.*", "").trim)
+        .filter(_.matches("[A-Za-z_]\\w+")))
+      val assigned = named(python.split("\n").iterator.flatMap(line => assignRe.findFirstMatchIn(line).map(_.group(1))))
+        .filter(_.length > 1)
+      val loopVariables = named(forRe.findAllMatchIn(python).map(_.group(1)))
+      (params ++ assigned ++ loopVariables).map(_ -> "fd-token-var").toMap ++ functions.map(_ -> "fd-token-def")
 
   /** Splits `text` into a sequence of spans. Tokens matching a code symbol get
     * a highlight class; the rest are plain unstyled spans. */
@@ -305,14 +291,13 @@ object FeedbackDemoElement:
       val sorted = symbols.keys.toSeq.sortBy(-_.length)
       val pattern = sorted.map(k => "\\b" + Regex.quote(k) + "\\b").mkString("|")
       val regex = pattern.r
-      val result = ArrayBuffer.empty[HtmlElement]
-      var last = 0
-      for m <- regex.findAllMatchIn(text) do
-        if m.start > last then result += span(text.substring(last, m.start))
-        result += span(cls := symbols.getOrElse(m.matched, "fd-token-var"), m.matched)
-        last = m.end
-      if last < text.length then result += span(text.substring(last))
-      if result.isEmpty then Seq(span(text)) else result.toSeq
+      val (pieces, end) = regex.findAllMatchIn(text).foldLeft((Vector.empty[HtmlElement], 0)) {
+        case ((done, from), m) =>
+          (done ++ Option.when(m.start > from)(span(text.substring(from, m.start))) :+
+            span(cls := symbols.getOrElse(m.matched, "fd-token-var"), m.matched), m.end)
+      }
+      val result = pieces ++ Option.when(end < text.length)(span(text.substring(end)))
+      if result.isEmpty then Seq(span(text)) else result
 
   def element(fullInfo: FullInfo): HtmlElement =
     // Start loading Pyodide in the background immediately so it is ready
@@ -355,7 +340,7 @@ object FeedbackDemoElement:
     val feedbackVar = Var(Option.empty[BlockFeedbackResult])
     val eventLogVar = Var(Vector.empty[String])
     val submissions = new FeedbackSubmissionTracker
-    var feedbackContext = Option.empty[(String, String)]
+    val feedbackContext = Var(Option.empty[(String, String)])
 
     def setEditorDiagnostics(diagnostics: Seq[CodeMirrorEditor.Diagnostic]): Unit =
       editorDiagnostics.set(diagnostics)
@@ -365,16 +350,16 @@ object FeedbackDemoElement:
 
     val typedTextVar = Var("")
     val typingDoneVar = Var(true)
-    var typingHandle: Option[SetIntervalHandle] = None
+    val typingHandle = Var(Option.empty[SetIntervalHandle])
 
     def stopTyping(): Unit =
-      typingHandle.foreach(clearInterval)
-      typingHandle = None
+      typingHandle.now().foreach(clearInterval)
+      typingHandle.set(None)
       typedTextVar.set("")
       typingDoneVar.set(true)
 
     def clearFeedback(): Unit =
-      feedbackContext = None
+      feedbackContext.set(None)
       setEditorDiagnostics(Nil)
       feedbackVar.set(None)
       errorVar.set(None)
@@ -387,16 +372,14 @@ object FeedbackDemoElement:
     def startTyping(fullText: String): Unit =
       stopTyping()
       typingDoneVar.set(false)
-      var idx = 0
-      typingHandle = Some(setInterval(32.0) {
-        if idx < fullText.length then
-          typedTextVar.update(_ + fullText.charAt(idx).toString)
-          idx += 1
+      typingHandle.set(Some(setInterval(32.0) {
+        val typed = typedTextVar.now().length
+        if typed < fullText.length then typedTextVar.set(fullText.take(typed + 1))
         else
-          typingHandle.foreach(clearInterval)
-          typingHandle = None
+          typingHandle.now().foreach(clearInterval)
+          typingHandle.set(None)
           typingDoneVar.set(true)
-      })
+      }))
 
     def nowLabel: String =
       try new js.Date().toLocaleTimeString()
@@ -411,7 +394,7 @@ object FeedbackDemoElement:
 
     def saveSession(): Unit =
       val currentFeedback = feedbackVar.now().filter { fb =>
-        feedbackContext.contains(currentContext) &&
+        feedbackContext.now().contains(currentContext) &&
           fb.rawPython.replace("\r\n", "\n") == pythonCodeVar.now().replace("\r\n", "\n")
       }
       val fbJson: js.Any = currentFeedback match
@@ -505,7 +488,7 @@ object FeedbackDemoElement:
             }
             val statusStr = fbD.status.asInstanceOf[String]
             val status = FeedbackStatus.values.find(_.toString == statusStr).getOrElse(FeedbackStatus.FINISHED)
-            feedbackContext = Some(currentContext)
+            feedbackContext.set(Some(currentContext))
             setEditorDiagnostics(restoredDiagnostics(fbD))
             feedbackVar.set(Some(BlockFeedbackResult(
               summary = fbD.summary.asInstanceOf[String],
@@ -579,7 +562,7 @@ object FeedbackDemoElement:
             isRunningVar.set(false)
             if isCurrent then result match
               case Success(feedback) =>
-                feedbackContext = Some(context)
+                feedbackContext.set(Some(context))
                 setEditorDiagnostics(diagnosticsFor(feedback))
                 feedbackVar.set(Some(feedback))
                 logEvent("Feedback generated")

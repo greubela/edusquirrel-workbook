@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext

@@ -1,7 +1,7 @@
 package it.evadid.homepage.ultrichdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection}
 import it.evadid.homepage.ultrichdemo.ai.{LlmClient, PromptTemplates, QualityGate}
 import it.evadid.homepage.ultrichdemo.config.{BlockFeedbackConfig, BlockFeedbackConfigProvider, BlockFeedbackExerciseRegistry}
 import it.evadid.homepage.ultrichdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
@@ -70,7 +70,7 @@ object BlockFeedbackService:
       exerciseId: String,
       studentProgram: BeExpression,
       submissionNr: Int,
-      humanLanguage: HumanLanguage = AppLanguage.default()
+      humanLanguage: HumanLanguage = LanguageSelection.defaultHuman
   ): BlockFeedbackRequest =
     val definitionOpt = BlockFeedbackExerciseRegistry.byExerciseId.get(exerciseId)
     val exerciseText = definitionOpt
@@ -145,7 +145,6 @@ object BlockFeedbackService:
       val decision = DecisionLayer.route(baseSignals, effectiveRequest.config.routerMode)
       val templateId = DecisionLayer.templateIdFor(decision.primaryIssue)
       val signals = baseSignals.copy(decision = Some(decision), templateId = Some(templateId))
-      BlockFeedbackSignals.maybeDebugLog(signals)
 
       val diagnosis0 = DiagnosisEngine.build(effectiveRequest, testPlan, signals, decision)
       val diagnosis = DiagnosisAdapters.applyAdapters(diagnosis0, effectiveRequest, testPlan, signals, decision)
@@ -270,23 +269,21 @@ object BlockFeedbackService:
 
       val basePlanHintsCount = testPlanEffective.derivedHints.size
 
-      var llmRewriteCount: Int = 0
-      var llmLastGateReasons: Seq[String] = Seq.empty
+      /** The plan with the AI hint, the number of LLM rewrites and the quality gate's last reasons. */
+      final case class PlanWithAi(plan: BlockFeedbackTestPlan, llmRewriteCount: Int = 0, llmLastGateReasons: Seq[String] = Seq.empty)
 
-      val planWithAiFuture: Future[BlockFeedbackTestPlan] =
+      val planWithAiFuture: Future[PlanWithAi] =
         if llmEligibleEffective && shouldUseProxyLlm then
           val prompt = promptOpt.get
 
-          def llmWithRetries(currentPrompt: String, attempt: Int): Future[String] =
+          def llmWithRetries(currentPrompt: String, attempt: Int): Future[PlanWithAi] =
             llmClient
               .complete(currentPrompt)
               .recover { case _ => fallbackCandidate }
               .flatMap { candidate =>
                 val gated = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
-                llmRewriteCount = attempt - 1
-                llmLastGateReasons = gated.reasons
                 if gated.passed || attempt >= QualityGate.maxRewriteAttempts then
-                  Future.successful(candidate)
+                  Future.successful(PlanWithAi(planWithCandidateOrFallback(candidate), attempt - 1, gated.reasons))
                 else
                   val correctionPrompt = QualityGate.buildCorrectionPrompt(
                     reasons = gated.reasons,
@@ -299,24 +296,23 @@ object BlockFeedbackService:
               }
 
           llmWithRetries(prompt.prompt, attempt = 1)
-            .map(planWithCandidateOrFallback)
 
         else if llmEligibleEffective then
           if llmPassReviewEligible then
             // No proxy LLM available: keep deterministic success messaging instead
             // of forcing a potentially misleading fallback rewrite.
-            Future.successful(testPlanEffective)
+            Future.successful(PlanWithAi(testPlanEffective))
           else
-            Future.successful(planWithCandidateOrFallback(fallbackCandidate))
+            Future.successful(PlanWithAi(planWithCandidateOrFallback(fallbackCandidate)))
         else if hasRuntimeOrTestIssue && !nameCheck.hasMismatch then
           // name mismatch: rename hint already present, skip unrelated fallback draft
-          Future.successful(testPlanEffective.copy(
+          Future.successful(PlanWithAi(testPlanEffective.copy(
             derivedHints = testPlanEffective.derivedHints ++ Seq(fallbackCandidate)
-          ))
+          )))
         else
-          Future.successful(testPlanEffective)
+          Future.successful(PlanWithAi(testPlanEffective))
 
-      planWithAiFuture.map { planWithAi =>
+      planWithAiFuture.map { case PlanWithAi(planWithAi, llmRewriteCount, llmLastGateReasons) =>
         val feedback = BlockFeedbackFeedbackBuilder.buildFeedback(
           effectiveRequest,
           planWithAi,

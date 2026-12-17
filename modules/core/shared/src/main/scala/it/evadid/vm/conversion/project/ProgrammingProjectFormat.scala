@@ -7,7 +7,7 @@ import upickle.default.*
 import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
-  * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.serializer]]).
+  * ([[it.evadid.vm.state.ProgrammingState.serializer]]).
   */
 enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) {
   case JavaCompilationUnit extends SourceKind(Java, "java", "java-compilation-unit")

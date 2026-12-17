@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.{
   AppliedPattern, LayerPatterns, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
   PipelineResult, PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline
 }
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** A writer's counterpart of a reading pattern: what a target language cannot hold as the shared tree has it, changed
   * explicitly and reported where it applied, so students learn what converting into the language changes or leaves

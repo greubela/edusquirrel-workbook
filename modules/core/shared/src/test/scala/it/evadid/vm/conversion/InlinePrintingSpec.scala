@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
 
 /** Printing without ending the line, the shared `print_inline` and `print_inline_to_err`: Java's `System.out.print` and

@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencie
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtlePathBuilder}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 import java.awt.Color
 

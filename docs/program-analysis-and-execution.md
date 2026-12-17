@@ -12,8 +12,14 @@ Programs are handled in two ways, independently of the editor language:
 - **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
   `ProgramAnalysis.turtle` (`completedCommands`, as graders compare them); no client component executes a program to
   draw.
-- **Console runs are always dynamic:** Python runs as written, other languages as the Python their BeExpression prints;
-  without a Python form `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
+- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`): the
+  static run (`ProgramRunFormat`, the interpreter on the BeExpression, run on the page as its limits end every run; a `ProgramRun` records the
+  calls of predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), as a drawing may hold thousands, so its log holds what the program printed and its turtle commands as calls,
+  `ProgramRunAnnotator.console`) and the dynamic run (`PyodideTraceFormat`, persisted as `ProgramTrace`). The static
+  run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
+  `ProgramRunConfig` (`ProgramRunFormat.canonical`), so they share one record. In the
+  dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
+  `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)),
   used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `EvaDataCache` with a
   capacity); a stopped worker is replaced on the next request, and results for outdated states are ignored.
@@ -21,15 +27,20 @@ Programs are handled in two ways, independently of the editor language:
 
 ## Runs
 
-A run may not end, so it is an [annotation](interaction-format.md#annotations) of the answer:
-[`ProgramTraceAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
-converts and runs the program on an isolated worker (`ExecutionContextInformation.isolatedExecution(timeout)`), which
+A run may not end, so it is an [annotation](interaction-format.md#annotations) of the answer, one format per kind of
+run (programming exercises have both, `ProgramTraceAnnotator.all`):
+[`ProgramRunAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
+runs it statically on the page, where the interpreter's limits end it, and
+[`PyodideTraceAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
+runs it on an isolated worker (`ExecutionContextInformation.isolatedExecution(timeout)`), which
 Stop or the `timeout` (default two minutes, recorded as a failure) terminates — Pyodide blocks its worker, so nothing
 else can stop it.
 
 - Programs run on request and after every change of at least MINOR importance; runs of earlier answers continue and
   are recorded for them. A completed run is recorded once per answer and main; Run reruns only after a stop or failure.
-  At most `maxConcurrentRuns` (3) run at once; another stops the oldest.
+  At most `maxConcurrentRuns` (3) Pyodide runs run at once; another stops the oldest. Static runs of different
+  configurations run side by side; one that cannot run, fails or exceeds the interpreter's limits is recorded as
+  completed with the reason (`ProgramRun.failure`), which the console shows as a failure.
 - A run starts at a [main method](programming-conversions.md#main-methods): the requested one
   (`AnnotationRequest.RunMain`), else the first (`ProgramTraceAnnotator.mainToRun`), passed as
   `ProgramAnalysisRequest.main` (`ProgrammingStateConverter.withEntry`); `ProgramTrace.main` records it and, with
@@ -38,16 +49,17 @@ else can stop it.
   [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
   [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
-  Stop replaces Run while a run is requested or running. The status answers every request (running, stopped,
+  Each kind has its own Run (statically, in Pyodide); the console shows the trace of the kind run last (its Run is
+  pressed), and a green flag runs that kind. Stop replaces a kind's Run while its run is requested or running. The status answers every request (running, stopped,
   finished, or the unchanged answer's recorded run shown again) and names the executed main method, linked to its
   definition in the editor:
 
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)
-feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true) // Run: reuses a completed run of the same answer
-feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(entry.path)) // a chosen main
-feedback.stopAnnotation(ProgramTraceFormat)                         // Stop
-val trace = fullInfo.interactions.annotationSignal(exercise, ProgramTraceFormat) // running parts, else recorded
+feedback.getOrCalculateAnnotation(PyodideTraceFormat, force = true) // Run in Pyodide: reuses a completed run of the same answer
+feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.RunMain(entry.path)) // a chosen main, statically
+feedback.stopAnnotation(PyodideTraceFormat)                         // Stop
+val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, request) // the run of that request, running or recorded
 ```
 
 ## Run state

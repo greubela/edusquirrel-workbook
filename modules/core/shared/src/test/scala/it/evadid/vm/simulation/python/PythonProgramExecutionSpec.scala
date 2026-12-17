@@ -3,7 +3,7 @@ package it.evadid.vm.simulation.python
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}

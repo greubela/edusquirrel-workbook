@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.core.datastructures.language.AppLanguage

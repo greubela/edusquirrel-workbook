@@ -324,7 +324,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     import it.evadid.workbook.history.InteractionHistory
     import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
     import it.evadid.workbook.interactions.basic.TextInteraction
-    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val names = Seq("restored", "noValue", "number", "brokenJson", "otherFormat", "otherSchema")

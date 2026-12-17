@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.{BeDataType, StringLiteral}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
   * numbers, so an empty number slot is 0 as in Snap.

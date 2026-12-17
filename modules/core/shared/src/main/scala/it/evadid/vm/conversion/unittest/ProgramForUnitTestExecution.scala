@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.unittest
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
+import it.evadid.vm.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateSnapStructured
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 import it.evadid.vm.conversion.{ProgrammingStateConverter, WritingSteps}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport

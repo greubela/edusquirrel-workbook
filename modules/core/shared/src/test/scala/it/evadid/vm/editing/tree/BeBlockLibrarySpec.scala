@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import munit.FunSuite
 
 /** The block editor's templates: each is a shared construct that converts to every language and runs. */

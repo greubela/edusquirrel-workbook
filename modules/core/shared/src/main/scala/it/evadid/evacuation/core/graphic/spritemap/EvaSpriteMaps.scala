@@ -8,7 +8,7 @@ import it.evadid.util.logging.derived.ConsoleLogger
 import scala.concurrent.ExecutionContext
 import scala.util.Try
 
-/** EVA2's sprite maps, decoded from [[SpriteMapDefinitions]] once per identifier and resource root. */
+/** evacuationGrid's sprite maps, decoded from [[SpriteMapDefinitions]] once per identifier and resource root. */
 object EvaSpriteMaps {
 
   private val decoded = EvaDataCache[(SpriteMapResourceIdentifier, String), EvaSpriteMap](ConsoleLogger("EvaSpriteMaps"),

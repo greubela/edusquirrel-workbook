@@ -10,9 +10,9 @@ import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerc
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
+import it.evadid.vm.state.snap.ProgrammingEditorPalette
 import it.evadid.homepage.webElements.basic.UiIcon
 
 /** Sorting counterpart of the recreate-turtle renderer: the shared programming line with a step-by-step replay of

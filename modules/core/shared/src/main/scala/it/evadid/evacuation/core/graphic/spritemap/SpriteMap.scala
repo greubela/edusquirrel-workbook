@@ -7,7 +7,7 @@ trait SpriteMap {
   val spriteSize: Int
   val sprites: List[Sprite]
   val id: SpriteMapResourceIdentifier
-  /** The directory holding EVA2's `img/` folder, ending with a slash. */
+  /** The directory holding evacuationGrid's `img/` folder, ending with a slash. */
   val resourceRoot: String
 
   def getFullSpritePath(frameData: FrameData): String = {

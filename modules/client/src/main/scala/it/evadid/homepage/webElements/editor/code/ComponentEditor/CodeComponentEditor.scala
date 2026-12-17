@@ -17,7 +17,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 /** Edits a structured answer of `language` (Java or Python) by its components in three modes: Function and Class Mode
   * show the selection in the language's function editor or class editor, UML Mode the class diagram of the whole

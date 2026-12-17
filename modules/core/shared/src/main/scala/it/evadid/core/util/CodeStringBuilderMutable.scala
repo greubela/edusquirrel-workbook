@@ -2,7 +2,7 @@ package it.evadid.core.util
 
 import scala.annotation.tailrec
 
-case class CodeStringBuilderMutable(initStr: String = "") {
+final class CodeStringBuilderMutable(initStr: String = "") {
 
   private var curIntLevel = 0
   private val curString = new StringBuilder(initStr)
@@ -62,9 +62,7 @@ case class CodeStringBuilderMutable(initStr: String = "") {
   }
 
   def changeForEach[O](seq: Seq[O], func: (CodeStringBuilderMutable, O) => CodeStringBuilderMutable): CodeStringBuilderMutable = {
-    var res = this
-    seq.foreach(elem => res = func(res, elem))
-    res
+    seq.foldLeft(this)(func)
   }
 
 }

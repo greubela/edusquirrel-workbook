@@ -88,6 +88,11 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
 
 object AnswerTableInteraction {
 
+  /** A table whose every cell the learner fills in, without expected answers. */
+  def editable(elementId: String, caption: LanguageMapContentId, rowLabels: Seq[LanguageMapContentId],
+      columnLabels: Seq[LanguageMapContentId]): AnswerTableInteraction =
+    AnswerTableInteraction(elementId, caption, rowLabels, columnLabels, rowLabels.map(_ => columnLabels.map(_ => EditableTableCell())))
+
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[AnswerTableInteraction] {
     override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader")
 

@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
   * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
@@ -44,10 +44,9 @@ object WorkbookContentView {
       fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)),
       fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
 
-  /** A drawing's board in a container of class `css`, redrawn when its `name` changes. */
+  /** A drawing's board in a container of class `css`, labelled with its `name`; a new name keeps the board. */
   def drawing(content: WorkbookContent.DrawingContent, name: Signal[String], css: String): Element =
-    div(cls := css,
-      child <-- name.map(text => TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), text)))
+    div(cls := css, TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), name))
 
   /** Language-map content: text, code or an image. */
   private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean): Element = {

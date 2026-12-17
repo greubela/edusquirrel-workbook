@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, WorkbookContent}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite

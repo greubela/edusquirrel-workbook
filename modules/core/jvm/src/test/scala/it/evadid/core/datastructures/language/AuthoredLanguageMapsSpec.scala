@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.core.datastructures.vectorShapes.blocks.BlockKeywords
 import munit.FunSuite
 
 import java.nio.file.{Files, Path}
@@ -24,6 +25,29 @@ class AuthoredLanguageMapsSpec extends FunSuite {
         _.flatMap((key, value) => Try(LanguageMapContent.readAuthored(value)).failed.toOption
           .map(error => s"${root.relativize(file)} '$key': ${error.getMessage}")))
     }
+    assert(problems.isEmpty, problems.mkString("\n"))
+  }
+
+  test("every human language has every block keyword, with as many value places as in English") {
+    def keywords(language: AppLanguage.HumanLanguage): Map[String, String] = {
+      val file = root.resolve(BlockKeywords.languageMapId).resolve(s"map-${language.localeCode}.json")
+      if Files.exists(file) then ujson.read(Files.readString(file)).obj.toMap.map((key, value) => key.toLowerCase -> value.str)
+      else Map.empty
+    }
+
+    def places(template: String) = "_+".r.findAllIn(template).size
+
+    val english = keywords(AppLanguage.English)
+    val problems = for {
+      language <- AppLanguage.humanLanguages
+      keyword <- BlockKeywords.Keyword.values.toSeq
+      key = keyword.id.entryKey
+      problem <- keywords(language).get(key) match {
+        case None => Some(s"$language lacks $key")
+        case Some(template) if english.get(key).exists(places(_) != places(template)) => Some(s"$language: '$template' has other value places")
+        case _ => None
+      }
+    } yield problem
     assert(problems.isEmpty, problems.mkString("\n"))
   }
 }

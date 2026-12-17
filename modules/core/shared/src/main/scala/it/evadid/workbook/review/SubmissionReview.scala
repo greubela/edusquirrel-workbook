@@ -1,11 +1,12 @@
 package it.evadid.workbook.review
 
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
-import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.programming.state.{
-  ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
+import it.evadid.vm.state.{
+  ConvertibleToProgrammingState, ProgrammingState,
   ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState
 }
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
@@ -77,14 +78,16 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   def regradable(regrade: ReviewRegrade[?]): Boolean = history.isSuccess && regrade.format == interaction.interactionFormat
 
   /** The answer graded again as `regrade` says, if [[regradable]], each grader as the check button runs it
-    * ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
+    * ([[WorkbookInteractionGrader.gradeStateSafe]]) with the answers its history recorded; recorded results are not
+    * consulted.
     */
   def regrade(regrade: ReviewRegrade[?], context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
 
     val graders = regraders(regrade)
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
-    Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
+    val answers = GradingEvidence.of(readable)
+    Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context, answers))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
   }
 

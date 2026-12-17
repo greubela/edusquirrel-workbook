@@ -4,7 +4,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.laminar.api.L.{canvasTag, *}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import org.scalajs.dom
 import com.raquo.airstream.ownership.Subscription
 import org.scalajs.dom.html.Canvas

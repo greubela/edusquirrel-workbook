@@ -2,7 +2,7 @@ package it.evadid.vm.editing.tree
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence

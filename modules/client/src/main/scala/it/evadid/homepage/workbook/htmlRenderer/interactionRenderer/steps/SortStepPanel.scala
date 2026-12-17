@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal

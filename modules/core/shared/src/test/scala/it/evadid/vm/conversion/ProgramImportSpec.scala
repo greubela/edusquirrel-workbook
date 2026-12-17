@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage,
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
-import it.evadid.workbook.interactions.programming.state.{
+import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured
 }

@@ -28,51 +28,9 @@ final case class BlockFeedbackSignals(
     stderrLineCount: Int,
     decision: Option[DecisionLayer.Decision] = None,
     templateId: Option[String] = None
-) {
-
-  def debugString: String =
-    val testsTotal = runtimeOutcome.tests.size
-    val testsPassed = runtimeOutcome.tests.count(_.passed)
-
-    val pyFailedWarn = BlockFeedbackSignals.countFailed(pythonRules, RuleSeverity.Warning)
-    val pyFailedErr = BlockFeedbackSignals.countFailed(pythonRules, RuleSeverity.Error)
-    val vmFailedWarn = BlockFeedbackSignals.countFailed(vmRules, RuleSeverity.Warning)
-    val vmFailedErr = BlockFeedbackSignals.countFailed(vmRules, RuleSeverity.Error)
-
-    val statusStr = runtimeOutcome.runStatus.map(_.toString).getOrElse("<none>")
-    val runtimeErrorStr = runtimeOutcome.runtimeError.getOrElse("")
-
-    val decisionStr = decision
-      .map(d => s"${d.primaryIssue} (conf=${d.confidence}, severity=${d.severity}, causes=${d.topCauses.mkString(";")})")
-      .getOrElse("<none>")
-
-    s"""BlockFeedbackSignals(
-       |  rawPythonChars=${rawPython.length}
-       |  linesOfCode=$linesOfCode
-       |  nonEmptyLineCount=$nonEmptyLineCount
-       |  commentLineCount=$commentLineCount
-       |  blankLineCount=$blankLineCount
-       |  printCount=$printCount
-       |  inputCallCount=$inputCallCount
-       |  randomCallCount=$randomCallCount
-       |  hasPassStatement=$hasPassStatement
-       |  boundaryHintScore=$boundaryHintScore
-       |  stdoutLineCount=$stdoutLineCount
-       |  stderrLineCount=$stderrLineCount
-       |  runtimeStatus=$statusStr
-       |  runtimeError=${if runtimeErrorStr.isEmpty then "<none>" else runtimeErrorStr}
-       |  testsPassed=$testsPassed/$testsTotal
-       |  pythonRulesFailed(warn/error)=$pyFailedWarn/$pyFailedErr
-       |  vmRulesFailed(warn/error)=$vmFailedWarn/$vmFailedErr
-       |  decision=$decisionStr
-       |  templateId=${templateId.getOrElse("<none>")}
-       |)""".stripMargin
-}
+)
 
 object BlockFeedbackSignals {
-
-  /** Flip to true locally when you want a single debug print in the pipeline. */
-  private[ml] val DebugLoggingEnabled: Boolean = false
 
   def from(
       request: BlockFeedbackRequest,
@@ -117,9 +75,6 @@ object BlockFeedbackSignals {
       stdoutLineCount = stdoutLines,
       stderrLineCount = stderrLines
     )
-
-  private[ultrichdemo] def maybeDebugLog(signals: BlockFeedbackSignals): Unit =
-    if DebugLoggingEnabled then println(signals.debugString)
 
   private def countOutputLines(output: String): Int =
     val normalized = Option(output).getOrElse("").replace("\r\n", "\n")

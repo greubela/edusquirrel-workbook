@@ -5,36 +5,15 @@ import munit.FunSuite
 
 final class PythonStaticRulesSpec extends FunSuite {
 
-  test("PY_EMPTY should be reported for empty code") {
-    val rules = PythonStaticRules.runAll("   \n  ")
-    val emptyRule = rules.find(_.id == "PY_EMPTY").getOrElse(
-      fail("Expected PY_EMPTY rule for empty code.")
-    )
-    assert(!emptyRule.passed, "PY_EMPTY should not pass for empty code.")
-  }
-
-  test("PY_NON_EMPTY should be reported for non-empty code") {
-    val rules = PythonStaticRules.runAll("x = 1\nprint(x)\n")
-    val nonEmptyRule = rules.find(_.id == "PY_NON_EMPTY").getOrElse(
-      fail("Expected PY_NON_EMPTY rule for non-empty code.")
-    )
-    assert(nonEmptyRule.passed, "PY_NON_EMPTY should pass for non-empty code.")
-  }
-
-  test("PY_LONG_LINES should warn when a line is very long") {
-    val longLine = List.fill(120)("a").mkString
-    val rules = PythonStaticRules.runAll(longLine)
-
-    val longRule = rules.find(_.id == "PY_LONG_LINES").getOrElse(
-      fail("Expected PY_LONG_LINES rule.")
-    )
-
-    assert(!longRule.passed, "PY_LONG_LINES should not pass when there is a very long line.")
-  }
-
   private def rule(code: String, id: String): RuleResult =
     PythonStaticRules.runAll(code, AppLanguage.English)
       .find(_.id == id).getOrElse(fail(s"Expected rule $id"))
+
+  test("blank code is empty, any statement is not, and a line of 120 characters is too long") {
+    assert(!rule("   \n  ", "PY_EMPTY").passed)
+    assert(rule("x = 1\nprint(x)\n", "PY_NON_EMPTY").passed)
+    assert(!rule("a" * 120, "PY_LONG_LINES").passed)
+  }
 
   test("metrics count non-empty lines and report trailing whitespace and blank-line streaks by line") {
     val code = "x = 1  \n\n\n\n\ny = 2\t\nprint(x)"

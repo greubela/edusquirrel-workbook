@@ -1,11 +1,12 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDefineClass
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 
@@ -14,13 +15,6 @@ import it.evadid.core.datastructures.language.AppLanguage
   * Python.
   */
 class StaticClassMembersSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
-    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
-  }
-
-  private def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
-
   private def classes(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }
 
   private val java = ProgrammingState.fromRaw(
@@ -50,18 +44,18 @@ class StaticClassMembersSpec extends FunSuite {
     assertEquals(counter.staticAttributes.map(_.name.universalInterpretation()), List("start", "step"))
     assertEquals(counter.attributes, Nil)
     // Counter.start is 2, then 5 and 8; main's own start is another variable.
-    assertEquals(drawn(java), List(5.0, 8.0, 108.0))
+    assertEquals(drawing(java).map(_.args.head), List(5.0, 8.0, 108.0))
   }
 
   test("static members survive Java -> Python -> Java; Python keeps them as class attributes and static methods") {
-    val python = converted(java, Python).toString
+    val python = convertedAllowingLoss(java, Python).toString
     Seq("class Counter:", "    start: ClassVar[int] = 2", "    step: ClassVar[int] = start + 1", "from typing import ClassVar", "    @staticmethod", "Counter.start = Counter.start + Counter.step")
       .foreach(line => assert(python.contains(line), s"$line in\n$python"))
     // Python cannot show package-private members or a public class: they change with a warning and stay changed.
     val changed = writing.LanguageWriter.forLanguage(Python).get.prepared(AppLanguage.English)(java.toBeExpression).orThrow
-    assertEquals(converted(converted(java, Python), Java).toString, converted(changed, Java).toString)
-    assertEquals(drawn(converted(java, Python)), drawn(java))
-    assertEquals(drawn(converted(converted(java, Python), Java)), drawn(java))
+    assertEquals(convertedAllowingLoss(convertedAllowingLoss(java, Python), Java).toString, convertedAllowingLoss(changed, Java).toString)
+    assertEquals(drawing(convertedAllowingLoss(java, Python)).map(_.args.head), drawing(java).map(_.args.head))
+    assertEquals(drawing(convertedAllowingLoss(convertedAllowingLoss(java, Python), Java)).map(_.args.head), drawing(java).map(_.args.head))
   }
 
   test("a Python class attribute used as Owner.name and never through self is static; one used through self stays an instance field") {
@@ -93,9 +87,9 @@ class StaticClassMembersSpec extends FunSuite {
     assertEquals(byName("settings").staticAttributes.map(_.name.universalInterpretation()), List("size", "double"))
     assertEquals(byName("box").staticAttributes, Nil)
     assertEquals(byName("box").attributes.map(_.name.universalInterpretation()), List("width"))
-    assertEquals(drawn(python), List(15.0, 20.0))
-    val normalized = converted(python, Python).toString
-    assertEquals(converted(converted(python, Java), Python).toString, normalized)
-    assert(converted(python, Java).toString.contains("static int size = 10;"), converted(python, Java).toString)
+    assertEquals(drawing(python).map(_.args.head), List(15.0, 20.0))
+    val normalized = convertedAllowingLoss(python, Python).toString
+    assertEquals(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python).toString, normalized)
+    assert(convertedAllowingLoss(python, Java).toString.contains("static int size = 10;"), convertedAllowingLoss(python, Java).toString)
   }
 }

@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView.Shown
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import org.scalajs.dom.html.Button
 import scala.concurrent.ExecutionContext
 

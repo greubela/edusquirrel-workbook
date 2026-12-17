@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import java.util.UUID
 
 /** Whether a run can run what it executes: the answer as a forced commit of the editor's drafts writes it ([[of]]).

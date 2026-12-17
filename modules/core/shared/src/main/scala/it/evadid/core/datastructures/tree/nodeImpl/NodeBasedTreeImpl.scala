@@ -71,19 +71,17 @@ class NodeBasedTreeImpl[D](protected val firstLayerNodes: List[NodeBasedTreeNode
     addSubtreeAsChildNr(insertAtPosition, existingChildren, subtree)
   }
 
-  override def removePosition(position: NodeBasedTreePosition): Tree[NodeBasedTreePosition, D] = if (position.isRoot) NodeBasedTreeImpl[D](List()) else {
-    def updateNode(curNode: NodeBasedTraversalInformation[D]): Option[NodeBasedTreeNode[D]] = if (curNode.curPosition == position) None else {
-      Some(NodeBasedTreeNode[D](curNode.curValue, curNode.traversalInfoForChildren.flatMap(updateNode)))
-    }
-
-    NodeBasedTreeImpl[D](firstLayerTravelInfo.flatMap(updateNode))
-  }
+  override def removePosition(position: NodeBasedTreePosition): Tree[NodeBasedTreePosition, D] =
+    if (position.isRoot) NodeBasedTreeImpl[D](List()) else keepingPositions(_ != position)
 
 
-  override def getSubtreeInclLevel(keepInclLevel: Int): Tree[NodeBasedTreePosition, D] = {
-    def updateNode(curNode: NodeBasedTraversalInformation[D]): Option[NodeBasedTreeNode[D]] = if (curNode.curPosition.level > keepInclLevel) None else {
-      Some(NodeBasedTreeNode[D](curNode.curValue, curNode.traversalInfoForChildren.flatMap(updateNode)))
-    }
+  override def getSubtreeInclLevel(keepInclLevel: Int): Tree[NodeBasedTreePosition, D] =
+    keepingPositions(_.level <= keepInclLevel)
+
+  /** This tree without the nodes whose position `keep` rejects, and their subtrees. */
+  private def keepingPositions(keep: NodeBasedTreePosition => Boolean): NodeBasedTreeImpl[D] = {
+    def updateNode(curNode: NodeBasedTraversalInformation[D]): Option[NodeBasedTreeNode[D]] =
+      Option.when(keep(curNode.curPosition))(NodeBasedTreeNode[D](curNode.curValue, curNode.traversalInfoForChildren.flatMap(updateNode)))
 
     NodeBasedTreeImpl[D](firstLayerTravelInfo.flatMap(updateNode))
   }

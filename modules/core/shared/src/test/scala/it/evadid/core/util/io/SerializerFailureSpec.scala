@@ -21,8 +21,8 @@ class SerializerFailureSpec extends FunSuite {
     assertEquals(failing.tryDeserializeAll(List("1", "two")), TypeConverter.ConverterResult(Set(1), Set("two")))
   }
 
-  test("constructor-like serializers wrap and unwrap their payload and reject other constructors") {
-    val wrapped = Serializer.constructorLikeSerializer[Int]("Box")(_.toString)(_.trim.toInt)
+  test("wrapping serializers wrap and unwrap their payload and reject other constructors") {
+    val wrapped = Serializer.wrapped[Int]("Box")(_.toString)(_.trim.toInt)
     assertEquals(wrapped.serialize(5), "Box(5)")
     assertEquals(wrapped.deserialize(" Box( 7 ) "), 7)
     intercept[SerializedException](wrapped.deserialize("Crate(7)"))

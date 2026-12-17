@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.test.ProgrammingTestProgramObservation
+import it.evadid.vm.test.ProgrammingTestInvocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.LanguageMap

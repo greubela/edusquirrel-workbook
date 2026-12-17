@@ -6,10 +6,10 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.{SnapGeneratedImages, SnapScalaModel}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.*
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.{SnapGeneratedImages, SnapScalaModel}
+import it.evadid.vm.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.snap.SnapVocabulary.*
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
 import munit.FunSuite

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
+import it.evadid.vm.state.ProgramFixtures.pythonProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import com.raquo.laminar.api.L.*
@@ -11,7 +12,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeProgramStructure, BeSequenceSlot, BeValueInput}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -22,10 +23,6 @@ import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
 
 class BlockProgramEditorSpec extends EditorDomSuite {
-  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateTextBased.single(AppLanguage.Python, source,
-      Set.empty)).orThrow.expression)
-
   override def beforeAll(): Unit = {
     super.beforeAll()
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
@@ -35,7 +32,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
-  private val program = python("forward(100)\nfor _ in range(4):\n    right(90)\n")
+  private val program = pythonProgram("forward(100)\nfor _ in range(4):\n    right(90)\n")
 
   private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView())))
 
@@ -171,7 +168,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   }
 
   test("the body chooser opens a function's body, where a new variable starts with its default") {
-    val (state, _, unmount) = editor(python("def spin(n: int):\n    print(n)\nspin(1)\n"))
+    val (state, _, unmount) = editor(pythonProgram("def spin(n: int):\n    print(n)\nspin(1)\n"))
     try {
       val chooser = root.querySelector(".block-editor__focus").asInstanceOf[dom.html.Select]
       assertEquals((0 until chooser.options.length).map(chooser.options(_).value), Seq("main", "spin"))
@@ -189,7 +186,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   }
 
   test("clicking an assignment's variable chooses among the known ones") {
-    val assigned = python("x = 0\nflag = True\nx = 5\n")
+    val assigned = pythonProgram("x = 0\nflag = True\nx = 5\n")
     val (state, _, unmount) = editor(assigned)
     try {
       val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }

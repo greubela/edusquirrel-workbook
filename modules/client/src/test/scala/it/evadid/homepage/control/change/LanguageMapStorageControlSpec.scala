@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageSelection
@@ -53,7 +54,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
     val storage = info.contentControl.languageStorage
     val factory = info.contentControl.fileFactory
 
-    def directory(name: String) = LanguageMapInputSource.forEvaLanguageMapFiles(Set(
+    def directory(name: String) = LanguageMapInputSource.forEvaLanguageMapFiles(ConsoleLogger("LanguageMapStorageControlSpec"), Set(
       EvaDirectorySource(name, factory.relativeToTechnicalResources(s"/languageMaps/eva/$name"), Set("en"))))
 
     val login = directory("login")

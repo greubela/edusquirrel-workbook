@@ -4,7 +4,7 @@ import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.{SnapExtraPrimitives, SnapHyperZipDefinition}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
+import it.evadid.vm.state.snap.SnapGeneratedImages
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*

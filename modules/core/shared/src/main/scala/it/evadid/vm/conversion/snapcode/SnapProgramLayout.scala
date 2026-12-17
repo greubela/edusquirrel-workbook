@@ -4,7 +4,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralProgram, NeutralStatement}

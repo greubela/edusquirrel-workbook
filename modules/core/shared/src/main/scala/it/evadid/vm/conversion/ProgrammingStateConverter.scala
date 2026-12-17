@@ -17,14 +17,14 @@ import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
 import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{
+import it.evadid.vm.state.snap.SnapScalaModel
+import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   SnapStateMetaInformation
 }
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState}
+import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
   * and read-only views of fixed layers. Reading is cached per program behind it; a program binds its library calls to its
@@ -66,10 +66,10 @@ object ProgrammingStateConverter {
     */
   def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
-  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen")
+  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen", "Prendre le langage du programme")
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
-    * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
+    * ([[it.evadid.vm.state.ProgrammingState.fromRaw]] throws its failure). Java and
     * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
     * ([[ProgrammingStateTextBased.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
@@ -96,7 +96,7 @@ object ProgrammingStateConverter {
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
     case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
-      s"$other-Quelltext hat keinen Programmzustand.")))
+      s"$other-Quelltext hat keinen Programmzustand.", s"Le code source $other n’a pas d’état de programmation.")))
   }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -147,7 +147,7 @@ object ProgrammingStateConverter {
 
   /** The known libraries `state`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]],
     * a tree's calls); none when it does not read. Reading never adds them: an editor or exercise reading text without a
-    * context adds them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.updateDependencies]]).
+    * context adds them explicitly ([[it.evadid.vm.state.ProgrammingState.updateDependencies]]).
     */
   def calledLibraries(state: ProgrammingState): Set[BeDependency] = StateConversion.reading(state).toOption.fold(Set.empty)(read =>
     read.reading.fold(dependencies.KnownDependencies.calledIn(read.program.expression).toSet)(_.calledLibraries))
@@ -168,7 +168,7 @@ object ProgrammingStateConverter {
   : PipelineResult[ProgrammingStateTextBased.SingleModule] =
     Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
       PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"${module.associatedLanguage} source cannot be formatted.",
-        s"${module.associatedLanguage}-Quelltext lässt sich nicht formatieren."))))(
+        s"${module.associatedLanguage}-Quelltext lässt sich nicht formatieren.", s"Le code source ${module.associatedLanguage} ne peut pas être formaté."))))(
       _.formatting((module.module, at)).map(module.withModuleText))
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one

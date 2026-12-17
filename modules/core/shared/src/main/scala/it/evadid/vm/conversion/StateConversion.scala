@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.layer.*
-import it.evadid.workbook.interactions.programming.state.{
+import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured, PseudoProgrammingState
 }
@@ -28,7 +28,7 @@ private[conversion] object StateConversion {
   }
 
   private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression,
-    "Check the program's classes against its libraries", "Die Klassen des Programms mit seinen Bibliotheken abgleichen")
+    "Check the program's classes against its libraries", "Die Klassen des Programms mit seinen Bibliotheken abgleichen", "Comparer les classes du programme avec ses bibliothèques")
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
     * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree. The
@@ -59,7 +59,7 @@ private[conversion] object StateConversion {
   }
 
   /** The step of a conversion to a language without a writer: the shared tree itself, or a language that has none. */
-  private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen")
+  private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen", "Prendre l’arbre commun")
 
   /** A read state written in `language`, converter 3, whose writing patterns report what the language changes or leaves
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
@@ -92,7 +92,7 @@ private[conversion] object StateConversion {
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
     case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-      s"Programming language '$other' cannot be converted.", s"Die Programmiersprache '$other' kann nicht umgewandelt werden."))))
+      s"Programming language '$other' cannot be converted.", s"Die Programmiersprache '$other' kann nicht umgewandelt werden.", s"Le langage de programmation '$other' ne peut pas être converti."))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its

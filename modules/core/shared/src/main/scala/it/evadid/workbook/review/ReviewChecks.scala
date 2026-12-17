@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 /** Checks a review scheme adds to programming tasks ([[ReviewRegrade.checks]]), which learners never meet: unit tests
   * on the program's methods by their Python names, run on the shared program, so Java, Python and Snap answers alike.

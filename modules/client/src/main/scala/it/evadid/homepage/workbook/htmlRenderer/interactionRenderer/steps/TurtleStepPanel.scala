@@ -16,7 +16,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.FiniteDuration

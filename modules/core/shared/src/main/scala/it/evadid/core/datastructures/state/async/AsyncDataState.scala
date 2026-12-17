@@ -21,8 +21,6 @@ sealed trait AsyncDataState[F, S] {
 
   def mapIfError[F2](func: F => F2): AsyncDataState[F2, S] = this.asInstanceOf[AsyncDataState[F2, S]]
 
-  // def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] = this.asInstanceOf[AsyncDataState[F, S2]]
-
 }
 
 object AsyncDataState {
@@ -52,9 +50,6 @@ object AsyncDataState {
         AsyncDataFailed(SerializedException(err), None)
       }
 
-    /*override def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] =
-      try AsyncDataSuccess(func(dataValue).get)
-      catch case e: Exception => AsyncDataFailed(SerializedException(e), None)*/
 
   }
 

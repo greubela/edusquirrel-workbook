@@ -5,7 +5,9 @@ import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
+import it.evadid.vm.state.ProgramFixtures.drawing
+import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import scala.util.control.NonFatal
 import it.evadid.core.datastructures.language.AppLanguage
@@ -139,5 +141,38 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python, KnownDependencies.libraries)
     assert(ProgrammingStateConverter.convertToLanguage(aliased, Java).losesFunctionality)
     assert(aliased.toBeExpression.turtleCommandExecutionInfo.executionStatus.toString.contains("cannot run"))
+  }
+
+  test("empty Snap projects convert without treating block containers as commands") {
+    val states = List[ProgrammingState](
+      ProgrammingStateSnapStructured.empty,
+      ProgrammingState.fromRaw("<project><blocks/><scripts/></project>", SnapLanguage, KnownDependencies.libraries),
+      ProgrammingState.fromRaw("<project><blocks></blocks><scripts><script/></scripts></project>", SnapLanguage, KnownDependencies.libraries)
+    )
+
+    states.foreach { state =>
+      assertEquals(drawing(state), Nil)
+      assertEquals(drawing(state.toPythonState), Nil)
+      assertEquals(drawing(state.toJavaState), Nil)
+      assertEquals(state.toSnapStructured, state)
+    }
+  }
+
+  test("unsupported Snap commands still fail conversion without changing their source") {
+    val sources = List(
+      """<project><scripts><script><block s="wait"><l>1</l></block></script></scripts></project>""",
+      """<project><blocks><block s="wait"><l>1</l></block></blocks></project>""",
+      """<project><blocks><custom-block s="unknown %n"><l>1</l></custom-block></blocks></project>"""
+    )
+
+    sources.foreach { xml =>
+      val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
+      val fingerprint = InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
+      intercept[IllegalArgumentException](state.toPythonState)
+      intercept[IllegalArgumentException](state.toJavaState)
+      assertEquals(state.toSnapXml, xml)
+      assertEquals(InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state), fingerprint)
+      assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)), state)
+    }
   }
 }

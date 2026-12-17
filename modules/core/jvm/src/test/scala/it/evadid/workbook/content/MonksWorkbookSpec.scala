@@ -10,8 +10,8 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
-import it.evadid.core.util.io.{Snapshots, TestFiles}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
+import it.evadid.core.util.io.{JsonText, Snapshots, TestFiles}
 import it.evadid.vm.test.CPythonRuntime
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.workbook.sync.UpdateImportance
@@ -25,6 +25,7 @@ import java.time.Instant
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.simulation.ProgramExecution
+import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
 class MonksWorkbookSpec extends FunSuite {
   private def shapeGrader(exercise: ProgrammingExercise): RecreateShapeGrader =
@@ -75,14 +76,17 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   /** The Monks workbook has real answers behind it: they are stored under its exercises' keys and refer to the elements
-    * their defaults name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
+    * their defaults and graders name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
     * rewrite the file only for a deliberate change with `UPDATE_PERSISTED_SNAPSHOTS=1 sbt "coreJVM/testOnly *MonksWorkbookSpec"`.
     */
   test("exercise keys and the element IDs answers refer to stay as deployed") {
     val references = "ElementRef\\([^)]*\\)".r
     val ids = workbook.allInteractionsInThisInstance.flatMap { interaction =>
       val default = InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionEntry.defaultHistory(interaction)).serialized
-      interaction.keyForSerialization +: references.findAllIn(default).toSeq.map("  " + _)
+      // A slideshow's answer names the slide it shows; its grader names all slides an answer may show.
+      val graders = interaction.gradingElements.map(grader => JsonText.write(
+        grader.asInstanceOf[WorkbookInteractionGrader[Any, Any]])).mkString
+      interaction.keyForSerialization +: (references.findAllIn(default) ++ references.findAllIn(graders)).toSeq.distinct.map("  " + _)
     }.mkString("", "\n", "\n")
     assert(Snapshots.matches("modules/core/shared/src/test/resources/monks-workbook-ids.txt", ids), ids)
   }

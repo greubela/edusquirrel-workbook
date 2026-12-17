@@ -1,16 +1,15 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
@@ -19,7 +18,9 @@ import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
+import it.evadid.vm.test.BeTestResult
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -47,13 +48,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
-  private val resolver = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
-    override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-      Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche.")))
-  }
+  private val resolver = TestLanguageMaps.resolver(State[HumanLanguage](English))(_ =>
+    Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche."))))
 
   test("worker outcomes become correct, incorrect and test-error grades") {
     val grader = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
@@ -69,6 +65,31 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
         case GradingStatus.TestError(message) => assert(message.contains("definition is invalid"), message)
         case other => fail(s"Unexpected $other")
       }
+    }
+  }
+
+  test("each test runs as an annotation of the graded answer, which its grader reads and later requests of that test reuse") {
+    val area = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
+    val other = ProgrammingUnitTestGrader("other", "assert area(1, 1) == 1")
+    val exercise = ProgrammingExercise.java("tested", initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
+    assert(exercise.annotators.exists(_.format == AnnotationFormat.ProgramTestRunFormat), "the graders' annotator is the exercise's")
+    val worker = new Worker(report("passed", ""))
+    val controller = OfflineController.of(TestExecutionContext(List(worker)), exercise)
+    val answered = ProgrammingState.fromRaw("def area(w, h):\n    return h * w\n", Python)
+    controller.setStateFromUserInteraction(exercise, answered, UpdateImportance.MAJOR)
+    val control = controller.feedback(exercise)
+    // The automatic grading of the change does not run the tests; the check button does.
+    control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).flatMap { graded =>
+      assertEquals(graded.graderResultMap.values.map(_.gradingStatus).toSet, Set[GradingStatus](GradingStatus.Correct), graded.toString)
+      assertEquals(worker.requests.now().size, 2, "the two tests ran side by side")
+      val history = controller.currentHistory(exercise)
+      for grader <- List(area, other) do
+        assertEquals(history.completedAnnotation(AnnotationFormat.ProgramTestRunFormat, answered, Some(AnnotationRequest.RunTest(grader.test)))
+          .map(record => (record.status, record.value.test)), Some((AnnotationStatus.Completed, grader.test.key)))
+      control.getOrCalculateAnnotation(AnnotationFormat.ProgramTestRunFormat, force = true, AnnotationRequest.RunTest(area.test))
+    }.map { record =>
+      assertEquals(record.value.result.map(_.result), Some(BeTestResult.Passed))
+      assertEquals(worker.requests.now().size, 2, "the recorded run answers the request")
     }
   }
 

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
   * ([[ProgramDeclarations]]).

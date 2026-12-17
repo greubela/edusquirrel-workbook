@@ -1,8 +1,8 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.core.datastructures.matrix.*
-import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
-import it.evadid.evacuation.eva2.model.EvaFloorMap
+import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioEditorMode
+import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite
 
@@ -16,7 +16,7 @@ class EvacuationScenarioSpec extends FunSuite {
 
   private def floor(rows: String*): EvaFloorMap = EvacuationFloorPlan.sketched(rows *).floorMap
 
-  test("saved scenarios decode to EVA2's real sprites and movement properties") {
+  test("saved scenarios decode to evacuationGrid's real sprites and movement properties") {
     val sketched = EvacuationFloorPlan.sketched(".#E", "PSP")
     assertEquals(sketched.floorMap.persons.map(_.id), Set(0, 1, 2))
     assert(sketched.floorMap.floorMatrix.get(MatrixPosition(1, 0)).get.properties.isFullyClosed())
@@ -24,7 +24,7 @@ class EvacuationScenarioSpec extends FunSuite {
     assertEquals(sketched.exitCount, 2)
     assertEquals(plan(sketched.floorMap), sketched)
   }
-  test("injected EVA2 mode edits only its own floor, toggles persons and paints any sprite") {
+  test("injected evacuationGrid mode edits only its own floor, toggles persons and paints any sprite") {
     var first = floor("..", "..")
     val other = floor("..", "..")
     val mode = ScenarioEditorMode(() => first, updated => first = updated, () => sprites, () => ())
@@ -100,7 +100,7 @@ class EvacuationScenarioSpec extends FunSuite {
     controller.onMouseClickingOnTile(MatrixPosition(-1, 0).in(current.floorMatrix.dim))
     assertEquals(plan(current).exitCount, 0)
   }
-  test("EVA2's presets load into the workbook's sprite maps") {
+  test("evacuationGrid's presets load into the workbook's sprite maps") {
     for ((key, scenario) <- ScenarioEditor.presets)
       assert(EvacuationFloorPlan.fromScenario(scenario).isSuccess, s"$key: ${EvacuationFloorPlan.fromScenario(scenario)}")
   }

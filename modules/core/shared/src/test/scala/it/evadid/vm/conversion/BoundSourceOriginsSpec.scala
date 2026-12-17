@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.layer.SourceIdentity
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 class BoundSourceOriginsSpec extends FunSuite {

@@ -20,14 +20,14 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Python's shorthand assignments and comparison chains become their plain forms.",
-    "Pythons Kurzformen von Zuweisungen und Vergleichsketten werden ihre einfachen Formen.")
+    "Pythons Kurzformen von Zuweisungen und Vergleichsketten werden ihre einfachen Formen.", "Les affectations abrégées et les chaînes de comparaisons de Python prennent leur forme simple.")
 
   /** Relevant: written back, `x += y` reads `x = x + y`. */
   val augmentedAssignment: PatternInfo = PatternInfo("python-augmented-assignment", relevant = true,
-    "An augmented assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
+    "An augmented assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.", "Une affectation augmentée x op= y devient x = x op y.")
   /** Relevant: written back, `a < b < c` reads `a < b and b < c`. */
   val comparisonChain: PatternInfo = PatternInfo("python-comparison-chain", relevant = true,
-    "A chained comparison a < b < c becomes a < b and b < c.", "Ein Vergleich a < b < c wird a < b and b < c.")
+    "A chained comparison a < b < c becomes a < b and b < c.", "Ein Vergleich a < b < c wird a < b and b < c.", "Une comparaison chaînée a < b < c devient a < b and b < c.")
 
   override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain)
 

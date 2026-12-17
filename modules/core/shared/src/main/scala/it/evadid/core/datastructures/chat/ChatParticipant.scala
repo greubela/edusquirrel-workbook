@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.chat
 import it.evadid.core.util.io.JsonText
 import upickle.default.*
 import it.evadid.core.datastructures.chat.ChatParticipant.BasicPerson
-import it.evadid.workbook.interactions.programming.state.GdpDeployedData
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import scala.util.Try
 
 trait ChatParticipant {
@@ -21,7 +21,7 @@ trait ChatParticipant {
 object ChatParticipant {
 
   /** Writes a participant as its [[BasicPerson]]; reads that, or else a participant written by the version deployed for
-    * the GdP course ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.chatParticipant]]).
+    * the GdP course ([[it.evadid.workbook.interactions.programming.GdpDeployedData.chatParticipant]]).
     */
   given ReadWriter[ChatParticipant] = readwriter[ujson.Value].bimap[ChatParticipant](participant => writeJs(participant.toBasic),
     json => Try(JsonText.read[BasicPerson](json)).fold(failure =>

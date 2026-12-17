@@ -23,70 +23,33 @@ final case class SoftmaxModel(
     if weights.nonEmpty then weights(0).length
     else featureIndex.valuesIterator.maxOption.map(_ + 1).getOrElse(0)
 
-  def predictProbs(features: Map[String, Double]): Array[Double] = {
-    val x = Array.fill[Double](numFeatures)(0.0)
-    features.foreach { case (name, value) =>
-      featureIndex.get(name).foreach { idx =>
-        if idx >= 0 && idx < x.length then x(idx) = value
-      }
+  /** The feature vector, standardized with `mean` and `std` when both fit. */
+  private def featureVector(features: Map[String, Double]): Vector[Double] = {
+    val byIndex = features.flatMap { case (name, value) =>
+      featureIndex.get(name).filter(idx => idx >= 0 && idx < numFeatures).map(_ -> value)
     }
-
+    val x = Vector.tabulate(numFeatures)(idx => byIndex.getOrElse(idx, 0.0))
     (mean, std) match {
       case (Some(m), Some(s)) if m.length == x.length && s.length == x.length =>
-        var i = 0
-        while i < x.length do
-          val denom = if s(i) == 0.0 then 1.0 else s(i)
-          x(i) = (x(i) - m(i)) / denom
-          i += 1
-      case _ =>
+        x.indices.map(i => (x(i) - m(i)) / (if s(i) == 0.0 then 1.0 else s(i))).toVector
+      case _ => x
     }
+  }
 
-    val logits = Array.fill[Double](numClasses)(0.0)
-    var c = 0
-    while c < numClasses do
-      var z = bias(c)
-      val w = weights(c)
-      var j = 0
-      while j < x.length do
-        z += w(j) * x(j)
-        j += 1
-      logits(c) = z
-      c += 1
-
+  def predictProbs(features: Map[String, Double]): Array[Double] = {
+    val x = featureVector(features)
+    val logits = (0 until numClasses).map(c => bias(c) + x.indices.map(j => weights(c)(j) * x(j)).sum)
     // numerically stable softmax
-    var max = Double.NegativeInfinity
-    c = 0
-    while c < numClasses do
-      if logits(c) > max then max = logits(c)
-      c += 1
-
-    var sum = 0.0
-    c = 0
-    while c < numClasses do
-      val e = math.exp(logits(c) - max)
-      logits(c) = e
-      sum += e
-      c += 1
-
-    c = 0
-    while c < numClasses do
-      logits(c) = if sum == 0.0 then 0.0 else logits(c) / sum
-      c += 1
-
-    logits
+    val max = logits.maxOption.getOrElse(Double.NegativeInfinity)
+    val exps = logits.map(z => math.exp(z - max))
+    val sum = exps.sum
+    exps.map(e => if sum == 0.0 then 0.0 else e / sum).toArray
   }
 
   def predictLabel(features: Map[String, Double]): (String, Double) = {
     val p = predictProbs(features)
-    var bestIdx = 0
-    var best = Double.NegativeInfinity
-    var i = 0
-    while i < p.length do
-      if p(i) > best then
-        best = p(i)
-        bestIdx = i
-      i += 1
-    (labels(bestIdx), best)
+    val bestIdx = p.indices.maxByOption(p(_)).getOrElse(0)
+    (labels(bestIdx), p.lift(bestIdx).getOrElse(Double.NegativeInfinity))
   }
 
   def topContributors(
@@ -97,24 +60,7 @@ final case class SoftmaxModel(
     val classIdx = labels.indexOf(classLabel)
     if classIdx < 0 || classIdx >= weights.length then return Nil
 
-    val x0 = Array.fill[Double](numFeatures)(0.0)
-    features.foreach { case (name, value) =>
-      featureIndex.get(name).foreach { idx =>
-        if idx >= 0 && idx < x0.length then x0(idx) = value
-      }
-    }
-
-    val x = x0.clone()
-    (mean, std) match {
-      case (Some(m), Some(s)) if m.length == x.length && s.length == x.length =>
-        var i = 0
-        while i < x.length do
-          val denom = if s(i) == 0.0 then 1.0 else s(i)
-          x(i) = (x(i) - m(i)) / denom
-          i += 1
-      case _ =>
-    }
-
+    val x = featureVector(features)
     val w = weights(classIdx)
     val contrib = featureIndex.iterator.map { case (name, idx) =>
       val v = if idx >= 0 && idx < x.length then x(idx) else 0.0

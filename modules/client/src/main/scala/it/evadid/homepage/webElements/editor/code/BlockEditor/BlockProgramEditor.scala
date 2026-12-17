@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Drag-and-drop block editor bound directly to a program; every edit replaces the program in `program`.
   * It edits one body at a time, `main` or the function or method chosen above the workspace, with the program's free
@@ -41,7 +41,8 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   private val focus: Signal[BeFocus] = program.signal.combineWith(chosen.signal)
     .map((current, at) => if BeProgramStructure.exists(current, at) then at else BeFocus.Main).distinct
 
-  private val rendering = language.distinct.combineWith(look.signal).map((human, shown) => BlockRenderingConfig(language = human, look = shown))
+  private val rendering = language.distinct.combineWith(labels.keywords.distinct, look.signal)
+    .map((human, keywords, shown) => BlockRenderingConfig(language = human, keywords = keywords, look = shown))
   private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering, focus)
     .map((current, display, config, at) => BlockDrawing.program(current, display, config, focus = at))
   private val roles = layout.map(BlockElements.roles)

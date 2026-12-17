@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EditorProgramOutputSideTab, EvaEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** The one rendering of programming exercises; renderers supply only what differs: Eva's configuration (languages
   * and Snap palette), the task text and their extra cards.

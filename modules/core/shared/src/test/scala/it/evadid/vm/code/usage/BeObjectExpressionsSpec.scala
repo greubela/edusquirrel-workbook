@@ -16,7 +16,7 @@ import it.evadid.vm.types.*
 import munit.FunSuite
 import upickle.default.*
 import it.evadid.vm.code.errors.BeExpressionUnsupported
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
 
 class BeObjectExpressionsSpec extends FunSuite {

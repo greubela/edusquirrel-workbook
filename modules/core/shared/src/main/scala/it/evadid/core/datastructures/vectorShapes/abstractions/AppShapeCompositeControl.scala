@@ -21,7 +21,6 @@ trait AppShapeCompositeControl[T: Fractional] {
 
 object AppShapeCompositeControl {
 
-  case class ResizingBehavior()
 
   def zeroDimension[T: Fractional]: Dimension[T] = {
     val zero = summon[Fractional[T]].fromInt(0)
@@ -35,17 +34,12 @@ object AppShapeCompositeControl {
     }
   }
 
-  def minimumRenderingDimension[T: Fractional](children: Iterable[AppElementMeasured[T]]): Dimension[T] =
-    maxDimension(children.map(_.minimumDimension.fullDimension))
 
   def dimensionChildrenAtMinimum[T: Fractional](children: List[AppElementMeasured[T]]): List[AppElementDimensioned[T]] =
     children.map(child => child.withTargetDimension(child.minimumDimension))
 
   def positionChild[T: Fractional](child: AppElementDimensioned[T], offset: Point[T]): AppElementPositioned[T] =
     child.withOffset(offset)
-
-  def positionAligned[T: Fractional](child: AppElementDimensioned[T], container: Dimension[T], alignment: AlignmentInParent): AppElementPositioned[T] =
-    positionChild(child, calculateOffset(container, child.adjustedRenderingSize.fullDimension, alignment))
 
 
   def calculateRelativeBounds[T: Fractional](targetDimension: Dimension[T], desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)]): RelativeBounds[T] = {

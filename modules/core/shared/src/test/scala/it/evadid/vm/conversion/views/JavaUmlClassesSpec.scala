@@ -5,7 +5,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.{PipelineResult, PipelineStepId}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class JavaUmlClassesSpec extends FunSuite {

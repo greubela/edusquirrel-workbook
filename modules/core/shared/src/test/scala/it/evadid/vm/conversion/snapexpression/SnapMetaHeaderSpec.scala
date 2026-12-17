@@ -1,11 +1,12 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.vm.state.ProgramFixtures.distances
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** A Snap state's meta information: an attribute, written into and read from one JSON scene header entry. */
@@ -16,8 +17,6 @@ class SnapMetaHeaderSpec extends FunSuite {
   private def name(text: String) = BeEntityName.fromCodeString(text)
 
   private def document(xml: String) = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), identity)
-
-  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   test("converter 3 records each variable's place and type and each block's types") {
     val snap = ProgrammingStateSnapStructured.of(python.toBeExpression)
@@ -36,7 +35,7 @@ class SnapMetaHeaderSpec extends FunSuite {
     val untyped = snap.copy(metaInformation = SnapStateMetaInformation(snap.availableDependencies))
     assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation))
     assert(untyped.toPythonState.toString.contains("count: float"), untyped.toPythonState.toString)
-    assertEquals(drawing(untyped), drawing(snap))
+    assertEquals(distances(untyped), distances(snap))
     // withMeta replaces the entry rather than adding one.
     val twice = SnapMetaHeader.withMeta(SnapMetaHeader.withMeta(snap.model, untyped.metaInformation), snap.metaInformation)
     assertEquals(twice.root.descendants.count(_.element.tag == SnapMetaHeader.Key), 1)
@@ -55,7 +54,7 @@ class SnapMetaHeaderSpec extends FunSuite {
     // both, so it stays untyped.
     Seq("n: float", "m: float", "flag: bool", "mixed: Any").foreach(line => assert(text.linesIterator.exists(_.startsWith(line)), s"$line in\n$text"))
     assert(!text.contains("    n: "), text)
-    assertEquals(drawing(state), List(4.0))
+    assertEquals(distances(state), List(4.0))
   }
 
   test("an unreadable entry is no meta information") {

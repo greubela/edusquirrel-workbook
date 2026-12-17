@@ -8,7 +8,7 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicUse}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
 import upickle.implicits.key
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -7,7 +8,7 @@ import it.evadid.vm.code.controlStructures.BeForEach
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionException}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Sets and dictionaries are objects of the built-in `Set` and `Dict` classes, like lists: Java and Python read and
@@ -15,8 +16,6 @@ import munit.FunSuite
   * dictionaries; it iterates lists with `for each`.
   */
 class SetDictConversionSpec extends FunSuite {
-  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-
   private def java(main: String, members: String = "") =
     ProgrammingState.fromRaw(s"import java.util.*;\n\nclass Main {\n$members\npublic static void main(String[] args) {\n$main\n}\n}\n", Java, KnownDependencies.libraries)
 

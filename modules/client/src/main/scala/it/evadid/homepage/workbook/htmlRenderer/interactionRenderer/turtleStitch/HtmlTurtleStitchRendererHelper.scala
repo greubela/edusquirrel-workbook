@@ -10,7 +10,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleProjectFormat
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file
 import it.evadid.core.datastructures.language.LanguageMapContentId

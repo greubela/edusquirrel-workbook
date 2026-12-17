@@ -9,7 +9,7 @@ import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
   * structured Python answer. A successful request writes the extended answer to `state` and passes the new entry to

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class JavaCallArithmeticSpec extends FunSuite {

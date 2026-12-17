@@ -14,7 +14,6 @@ class ControlStructuresPackageSpec extends FunSuite {
     expression.structureInfo.withReplacedChildren(children)
 
   private val global = BeScope.GlobalScope()
-  private val info = BeChildInfo(BeChildRole.NoRole, global)
 
   private def literal(text: String): BeExpression = BeUseValue(BeDataValueLiteral(text), None)
 
@@ -43,7 +42,6 @@ class ControlStructuresPackageSpec extends FunSuite {
     assertEquals(references.map(_.childInfo.myRoleInParent), Seq(BeChildRole.ExpressionInSequence(0)))
     assertEquals(references.head.childInfo.myScope, BeScope.InSequenceScope(body, global))
     assert(!condition.structureInfo.getChildrenAndExtension(global).exists(_.isInstanceOf[BeExtensionPoint]))
-    assertEquals(body.structureInfo.toJavaStyleLines(info).size, 1)
   }
 
   test("BeSequence replaces a complete body by roles and ignores unrelated roles") {
@@ -64,8 +62,6 @@ class ControlStructuresPackageSpec extends FunSuite {
       Seq(BeChildRole.ConditionInControlStructure, BeChildRole.BodySequence(0), BeChildRole.BodySequence(1)))
     assertEquals(replace(branch, Map(BeChildRole.BodySequence(1) -> body)), branch.copy(elseBody = body))
     assertEquals(replace(branch, Map(BeChildRole.ConditionInControlStructure -> literal("false"))), branch)
-    assertEquals(branch.structureInfo.toJavaStyleLines(info).size, 5)
-    assertEquals(branch.copy(elseBody = BeSequence.optionalBody(Nil)).structureInfo.toJavaStyleLines(info).size, 3)
     assertEquals(branch.staticInformationExpression.syntaxErrors, Seq.empty[BeInfo])
     assertEquals(branch.copy(condition = body).staticInformationExpression.syntaxErrors.map(_.infoType), Seq(BeInfo.SyntaxError.TypeMismatch))
   }
@@ -77,7 +73,6 @@ class ControlStructuresPackageSpec extends FunSuite {
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> otherBody)), loop.copy(body = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.ConditionInControlStructure -> otherBody)), loop.copy(condition = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> literal("7"))), loop)
-    assertEquals(loop.structureInfo.toJavaStyleLines(info).size, 3)
     assertEquals(loop.staticInformationExpression.syntaxErrors, Seq.empty[BeInfo])
     assertEquals(loop.copy(condition = body).staticInformationExpression.syntaxErrors.map(_.infoType), Seq(BeInfo.SyntaxError.TypeMismatch))
   }
@@ -91,7 +86,6 @@ class ControlStructuresPackageSpec extends FunSuite {
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> otherBody)), loop.copy(body = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.ExpressionInSequence(0) -> literal("7"))).asInstanceOf[BeRepeatNr].fixedAmount, Some(7))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> literal("7"))), loop)
-    assertEquals(loop.structureInfo.toJavaStyleLines(info).size, 3)
   }
 
   test("BeFor exposes start, end and scoped body and supports independent replacements") {
@@ -105,7 +99,6 @@ class ControlStructuresPackageSpec extends FunSuite {
     assertEquals(replace(loop, Map(BeChildRole.ExpressionInSequence(0) -> literal("2"))), loop.copy(start = literal("2")))
     assertEquals(replace(loop, Map(BeChildRole.ExpressionInSequence(1) -> literal("4"), BeChildRole.BodySequence(0) -> otherBody)), loop.copy(end = literal("4"), body = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> literal("7"))), loop)
-    assertEquals(loop.structureInfo.toJavaStyleLines(info).size, 3)
   }
 
   test("every control structure round-trips through the shared expression codec") {

@@ -1,8 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.SnapGeneratedImages
 import munit.FunSuite
 
 /** Removing images Snap regenerates ([[SnapGeneratedImages]]) from project XML before it becomes a state. */

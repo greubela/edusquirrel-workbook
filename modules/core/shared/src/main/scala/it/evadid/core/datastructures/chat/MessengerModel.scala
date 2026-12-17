@@ -28,12 +28,10 @@ object MessengerModel {
 
   def fromJson(json: String): MessengerModel = Serializer.fromUpickleJson(using MessengerModel.derived$ReadWriter).deserialize(json)
 
-  //def testCompletion: MessengerModel = MessengerModel(List(Message("Please write a short poem :)", Person("test", "test", SenderRole.USER, None))))
 
   lazy val empty: MessengerModel = MessengerModel(List())
 
   val pWorkbook = ChatParticipant("Workbook System", "workbook", SenderRole.SYSTEM, Some("SYS"))
-  //val pStudent = Person("Student", "student", SenderRole.USER, Some("ST"))
   val pAgent = ChatParticipant("AI Agent", "turtle-stitch-helper", SenderRole.AGENT, Some("AI"))
   val pTeacher = ChatParticipant("Teacher", "teacher", SenderRole.TEACHER, Some("T"))
   val pFallbackStudent = ChatParticipant("Student", "student", USER, Some("ST"))

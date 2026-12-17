@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter

@@ -32,7 +32,7 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
     "A while loop that counts with a variable of its own becomes a counting loop.",
-    "Eine while-Schleife, die mit einer eigenen Variable zählt, wird eine Zählschleife.")
+    "Eine while-Schleife, die mit einer eigenen Variable zählt, wird eine Zählschleife.", "Une boucle while qui compte avec sa propre variable devient une boucle de comptage.")
 
   override def matchesPattern(ast: NeutralProgram): Boolean = replaced(ast) != ast
 

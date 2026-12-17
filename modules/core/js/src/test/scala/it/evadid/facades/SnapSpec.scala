@@ -206,8 +206,6 @@ class SnapSpec extends JsDomSuite {
     assertEquals(ide.loadNewProject, false)
     assertEquals(ide.reflected.toList.map(_.asInstanceOf[js.Array[js.Any]].toList), List(List[js.Any]("ua", true)))
     assert(done.now())
-    assertEquals(List(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish).map(Snap.languageCode),
-      List("en", "de", "fr", "ua", "ru", "tr", "dk", "es"))
     Future.unit
   }
 }

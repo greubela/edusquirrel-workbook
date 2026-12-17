@@ -20,7 +20,7 @@ the GUI thread.
 ```scala
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 import scala.concurrent.{ExecutionContext, Future}
 
 def parseBlocks(fullInfo: FullInfo, xml: String)

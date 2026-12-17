@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
-import it.evadid.workbook.interactions.programming.state.snap.SnapNodes
-import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
+import it.evadid.vm.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
+import it.evadid.vm.state.snap.SnapNodes
+import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -19,8 +19,8 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
+import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics

@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Writing Java through Snap: after one route through Snap, a further round trip of the written text gives the same
@@ -17,12 +17,6 @@ import munit.FunSuite
 class JavaWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
     Pipelines.java.comparable(JavaFrontend.single(text)).toEither.fold(error => fail(error.getMessage), identity)
-
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
-    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-  }
 
   private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java, KnownDependencies.libraries).toBeExpression, Java).toJavaState.toString
 

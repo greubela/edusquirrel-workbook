@@ -71,7 +71,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
 
     val scene = Signal.fromFuture(Future(Try(TurtleDrawingGrading.highlightedLineScene(e.drawing, e.lineIndex)).toOption)).map(_.flatten)
     val drawing = div(cls := "find-line-drawing",
-      child.maybe <-- scene.combineWith(label(InteractionEditorLabel.FindLineEditor("Drawing"))).map((found, title) => found.map(TurtleJsxGraphRenderer.render(_, title))))
+      child.maybe <-- scene.map(_.map(TurtleJsxGraphRenderer.render(_, label(InteractionEditorLabel.FindLineEditor("Drawing"))))))
 
     AtomarLineRendering.cardLine(fullInfo, e, Seq(
       ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing),

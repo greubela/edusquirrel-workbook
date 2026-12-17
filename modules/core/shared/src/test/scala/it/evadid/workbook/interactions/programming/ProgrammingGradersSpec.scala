@@ -4,11 +4,10 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 import upickle.default.*
 
@@ -30,10 +29,10 @@ class ProgrammingGradersSpec extends FunSuite {
   test("recreate-shape retains its task grader keys, live format and hint conditions") {
     val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
     val structure = ProgramStructureGrader(ProgramStructureRequirement.NoLoops, "no-loops", task)
-    val suite = ProgrammingTestSuite(List(RecreateShapeGrader(target, REQUIRED_TEST, "extra")))
-    val exercise = ProgrammingExercise.recreateTurtleShape("live-shape", state, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ suite.graders), instructionText = Some(task))
+    val tests = List(RecreateShapeGrader(target, REQUIRED_TEST, "extra"))
+    val exercise = ProgrammingExercise.recreateTurtleShape("live-shape", state, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
     val expected = Seq(RecreateShapeGrader(target, REQUIRED_TEST, "live-shape-grader")) ++
-      Seq(structure) ++ suite.graders ++ CommandUsageGrader.forLimits("live-shape", limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions")
+      Seq(structure) ++ tests ++ CommandUsageGrader.forLimits("live-shape", limits) :+ ProgrammingPermissionsGrader(exercise.editorConfig, "live-shape-permissions")
     assertEquals(exercise.gradingElements, expected)
     assertEquals(exercise.gradingElements.map(_.key), expected.map(_.key))
     assertEquals(exercise.graders.hintTask, Some(task))
@@ -49,12 +48,12 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("free and Java exercises use the same check configuration without changing hint availability") {
-    val suite = ProgrammingTestSuite(List(RecreateShapeGrader(target, REQUIRED_TEST, "same")))
-    val free = ProgrammingExercise.free("free", graders = ProgrammingGraders(suite.graders))
-    val java = ProgrammingExercise.java("java", graders = ProgrammingGraders(suite.graders, Some(task)))
+    val tests = List(RecreateShapeGrader(target, REQUIRED_TEST, "same"))
+    val free = ProgrammingExercise.free("free", graders = ProgrammingGraders(tests))
+    val java = ProgrammingExercise.java("java", graders = ProgrammingGraders(tests, Some(task)))
     assertEquals(free.graders.availableGraders, java.graders.availableGraders)
-    assertEquals(free.graders.availableGraders, suite.graders)
-    assertEquals(java.graders.availableGraders, suite.graders)
+    assertEquals(free.graders.availableGraders, tests)
+    assertEquals(java.graders.availableGraders, tests)
     assert(free.scaffoldingElement.isEmpty)
     assert(java.scaffoldingElement.nonEmpty)
     assert(java.copy(graders = java.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)

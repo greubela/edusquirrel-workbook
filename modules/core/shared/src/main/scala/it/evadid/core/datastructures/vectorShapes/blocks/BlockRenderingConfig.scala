@@ -4,9 +4,9 @@ import it.evadid.core.datastructures.color.{AppColor, AppColorPalette, RGBColor,
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.workbook.interactions.programming.state.snap.{SnapPalette, SnapVocabulary}
+import it.evadid.vm.state.snap.{SnapPalette, SnapVocabulary}
 
-/** Sizes, font, palette and display language of block and control-flow drawings.
+/** Sizes, font, palette, display language and header texts ([[BlockKeywords]]) of block and control-flow drawings.
   * `segmentSize` is the unit of every control-flow width, height and stroke; flow lines are `flowStrokeFraction`
   * of a segment wide, the outlines of their symbols a sixth.
   */
@@ -15,6 +15,7 @@ final case class BlockRenderingConfig(
     paddingSmall: Dimension[Double] = Dimension(2.0, 2.0),
     palette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
     language: HumanLanguage = English,
+    keywords: BlockKeywords = BlockKeywords.empty,
     segmentSize: Double = 10,
     flowStrokeFraction: Double = 0.2,
     look: BlockLook = BlockLook.Eva

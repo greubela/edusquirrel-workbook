@@ -194,15 +194,15 @@ object PipelineResult {
 }
 
 object PipelineStepInfo {
-  /** A step of `layer` with its English and German description (other languages fall back to English). */
-  def apply(id: String, layer: PipelineLayer, english: String, german: String): PipelineStepInfo =
-    PipelineStepInfo(PipelineStepId(id), layer, PipelineMessage(english, german))
+  /** A step of `layer` with its English, German and French description (other languages fall back to English). */
+  def apply(id: String, layer: PipelineLayer, english: String, german: String, french: String): PipelineStepInfo =
+    PipelineStepInfo(PipelineStepId(id), layer, PipelineMessage(english, german, french))
 }
 
 object PipelineMessage {
-  /** An English and German message (other languages fall back to English). */
-  def apply(english: String, german: String): LanguageMap[HumanLanguage] = {
-    import it.evadid.core.datastructures.language.AppLanguage.{English, German}
-    LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german), english)
+  /** An English, German and French message (other languages fall back to English). */
+  def apply(english: String, german: String, french: String): LanguageMap[HumanLanguage] = {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, French, German}
+    LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german, French -> french), english)
   }
 }

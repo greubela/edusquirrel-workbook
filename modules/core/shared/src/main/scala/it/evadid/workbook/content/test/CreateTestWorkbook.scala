@@ -22,7 +22,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -30,7 +30,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
-import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationGraphInteraction}
+import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction}
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 
@@ -163,9 +163,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
         container(
           "testWorkbook/sec2cont1",
           List(
-            instructionLabeledPair("testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
-            instructionLabeledPair("testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
-            instructionLabeledPair("testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
+            labeledInstruction("testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
+            labeledInstruction("testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
+            labeledInstruction("testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
           )
         )
       )
@@ -174,7 +174,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   lazy val section3: WorkbookSection = section("qr-summary", InteractionEditorLabel.QrEditor("Title").fullId, List(
     container("interactionEditor/QrEditor-Title", List(
-      instructionLabeledPair("interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
+      labeledInstruction("interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
       CreateQrCodeInteraction("qr-summary-create", QrCodeRequirements(minBytes = 32))
     ))
   ))
@@ -216,8 +216,8 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     container("digitalWorkbooks/evacuationTitle", List(
       contentDisplay("digitalWorkbooks/evacuationExampleTask"),
       EvacuationConstructFloorInteraction("evacuation-construct-floor"),
-      contentDisplay("digitalWorkbooks/evacuationGraphTask"),
-      EvacuationGraphInteraction("evacuation-graph")
+      contentDisplay("digitalWorkbooks/evacuationFlowTask"),
+      EvacuationFlowInteraction("evacuation-flow")
     ))
   ))
 

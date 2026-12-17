@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.ProgramExecution
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 
 /** A program as written in one language, as the code view shows it, with the place of the statement that drew each line
   * the program draws ([[TurtleGraphic.renderLines]]): the innermost statement around the call that issued its command,

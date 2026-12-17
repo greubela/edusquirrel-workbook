@@ -1,23 +1,19 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.convertedAllowingLoss
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** Snap slots hold a string's text, not its source literal: a route through Snap must neither show the quotes in
   * the slot nor add them to the string's content when converting back.
   */
 class StringLiteralSnapRoundTripSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-  }
-
   /** Through Snap and back, also through the XML the Snap editor stores. */
   private def throughSnap(source: ProgrammingState): (String, Seq[ProgrammingState]) = {
-    val snap = converted(source, SnapLanguage)
+    val snap = convertedAllowingLoss(source, SnapLanguage)
     val xml = snap.toSnapXml
-    (xml, Seq(converted(snap, source.associatedLanguage), converted(ProgrammingState.fromRaw(xml, SnapLanguage), source.associatedLanguage)))
+    (xml, Seq(convertedAllowingLoss(snap, source.associatedLanguage), convertedAllowingLoss(ProgrammingState.fromRaw(xml, SnapLanguage), source.associatedLanguage)))
   }
 
   private val texts = Seq("Ada", "hello world", "!", "say \"hi\"", "it's", "back\\slash")
@@ -35,7 +31,7 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
       assert(python.contains("print(\"say \\\"hi\\\"\")") && python.contains("print(\"it's\")") && python.contains("print(\"back\\\\slash\")"), python)
       assert(python.contains("\"Hello \" + "), s"spaces belong to the string:\n$python")
       assert(!python.contains("\"\\\"Ada"), python)
-      assertEquals(converted(converted(state, SnapLanguage), Python).toPythonState.toString, python, "a second route changes nothing")
+      assertEquals(convertedAllowingLoss(convertedAllowingLoss(state, SnapLanguage), Python).toPythonState.toString, python, "a second route changes nothing")
     }
   }
 

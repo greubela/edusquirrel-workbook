@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -36,20 +37,19 @@ trait WorkbookFactory {
   def createEverything: AllWorkbookInfo = {
     val workbook = createWorkbook
     val section: Option[WorkbookSection] = workbook.sections.lift(defaultSectionActiveNr)
-    //println("section active: " + section + "(" + workbook.sections.size + ")")
     val config = WorkbookConfig(section)
     AllWorkbookInfo(workbook, config, estimatedDurations)
   }
 
-  private var id = 0
+  /** How many ids [[nextId]] has generated. */
+  private val generatedIds = State(0)
 
   /** A generated element ID, prefixed with [[workbookId]]: answers are stored by element ID, so two workbooks must never
     * generate the same ID for different exercises.
     */
   protected def nextId(prefix: String = "auto-id"): String = {
     require(workbookId != null, "workbookId must be initialized before elements are created")
-    id = id + 1
-    s"$workbookId-$prefix-$id"
+    s"$workbookId-$prefix-${generatedIds.update(_ + 1).now()}"
   }
 
   def createWorkbook: Workbook
@@ -85,7 +85,6 @@ trait WorkbookFactory {
   }
 
   protected def container(langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
-    //WorkbookElementGroup(List(containerTitle) ++ elements, Some(WorkbookGroupType.EXERCISE_CONTAINER))
     ExerciseContainer(nextId("container"), LanguageMapContentId(langIdContainerLabel), elements)
   }
 
@@ -126,9 +125,6 @@ trait WorkbookFactory {
     val instruction: WorkbookElement = contentDisplay(bodyMapId)
     LabeledWorkbookElement(nextId(), instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
   }
-
-  protected def instructionLabeledPair(titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
-    labeledInstruction(titleMapId, bodyMapId, labelType)
 
   protected def instructionCollapsibleHint(titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
     CollapsibleInstructionElement(nextId(), LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)

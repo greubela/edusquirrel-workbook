@@ -43,7 +43,6 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
   /** The canonical names, one shared object each. */
   val print: BeEntityName = byIntrinsic(BeIntrinsic.Print).name
   val printToErr: BeEntityName = byIntrinsic(BeIntrinsic.PrintErr).name
-  val printInline: BeEntityName = byIntrinsic(BeIntrinsic.PrintInline).name
   val printInlineToErr: BeEntityName = byIntrinsic(BeIntrinsic.PrintInlineErr).name
 
   /** The shared name of each console output intrinsic, as the intrinsic table spells it. */

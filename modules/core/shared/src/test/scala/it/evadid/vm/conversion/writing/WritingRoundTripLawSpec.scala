@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.layer.AppliedPattern
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 /** The round-trip law of each writer: reading a writer's output up to Normalized gives that output again.

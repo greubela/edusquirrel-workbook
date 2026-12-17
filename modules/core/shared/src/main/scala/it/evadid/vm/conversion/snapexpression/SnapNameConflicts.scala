@@ -2,8 +2,8 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper
 import it.evadid.vm.conversion.snapcode.SnapDefinitionLowering
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
-import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.SnapStateMetaInformation
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 
 /** In Snap, a custom block's script variable hides a project variable of its name; Python and Java cannot show a local
   * that hides a program variable, and variables are known by name. So a script variable named like a program variable

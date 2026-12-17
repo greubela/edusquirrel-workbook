@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.vm.code.errors.ProgrammingConversionException
 
 class ProgrammingLanguageConversionSpec extends FunSuite {

@@ -5,7 +5,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.AtomarModules
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState
+import it.evadid.vm.state.ConvertibleToProgrammingState
 import java.util.{Locale, UUID}
 import scala.util.hashing.MurmurHash3
 import upickle.default.*
@@ -131,7 +131,7 @@ object ModuleId {
 /** One module of a program: its text is all it holds (the text is the program's central form). Alone it is no state
   * yet: converting reads it ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]); a text-based state holds
   * its Java and Python source modules
-  * ([[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased]]).
+  * ([[it.evadid.vm.state.ProgrammingStateTextBased]]).
   */
 final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
   extends ConvertibleToProgrammingState.RawText {

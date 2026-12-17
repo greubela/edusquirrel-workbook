@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -7,7 +8,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.types.BeDataValueLiteral
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** Counting loops become the most specific shared loop: a fixed repetition when the counter is never
@@ -34,8 +35,6 @@ class CountingLoopSpec extends FunSuite {
 
   private def distances(state: ProgrammingState): Seq[Double] =
     state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-
-  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
 
   private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java, KnownDependencies.libraries)
 
@@ -139,11 +138,11 @@ class CountingLoopSpec extends FunSuite {
   }
 
   test("a while loop counting with its own variable becomes a counting loop in every language") {
-    val python = this.python("def draw():\n    i = 0\n    while i < 3:\n        forward(i)\n        i = i + 1\n\ndraw()\n")
-    assertEquals(loops(python), Vector(Loop.For("i", "0", "2")))
-    assertEquals(distances(python), Seq(0.0, 1.0, 2.0))
-    assert(python.toBeExpression.toPythonCode.contains("for i in range(3):"), python.toBeExpression.toPythonCode)
-    val down = this.python("k = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
+    val up = python("def draw():\n    i = 0\n    while i < 3:\n        forward(i)\n        i = i + 1\n\ndraw()\n")
+    assertEquals(loops(up), Vector(Loop.For("i", "0", "2")))
+    assertEquals(distances(up), Seq(0.0, 1.0, 2.0))
+    assert(up.toBeExpression.toPythonCode.contains("for i in range(3):"), up.toBeExpression.toPythonCode)
+    val down = python("k = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
     assertEquals(loops(down), Vector(Loop.Repeat(3)), "literal bounds and an unread counter are a fixed repetition")
     val java = this.java("int j = 3;\nwhile (j > 0) {\n    Turtle.forward(j);\n    j--;\n}")
     assertEquals(loops(java), Vector(Loop.For("j", "3", "1")))

@@ -20,6 +20,7 @@ import it.evadid.workbook.interactions.matching.MatchingGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.annotation.{AnnotationReader, WorkbookInteractionAnnotator}
 import upickle.default.*
 
 import scala.reflect.ClassTag
@@ -57,10 +58,16 @@ trait WorkbookInteractionGrader[T, GA] {
   def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean =
     forceGrading || runningBehavior.runsAutomatically(importance)
 
-  /** `importance` is the update importance the answer was recorded with. */
-  def gradeStateSafe(state: T, forceGrading: Boolean, importance: UpdateImportance, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]] =
+  /** `importance` is the update importance the answer was recorded with; `evidence` what the grader reads besides the
+    * answer ([[GradingEvidence]]). Without a reader of recorded annotations, the grader generates those it reads itself
+    * ([[annotators]]), unrecorded.
+    */
+  def gradeStateSafe(state: T, forceGrading: Boolean, importance: UpdateImportance, contextInformation: ExecutionContextInformation,
+      evidence: GradingEvidence[T] = GradingEvidence.none[T]): Future[GradingResult[T, GA]] =
     try {
-      if (shouldRunGrader(forceGrading, importance)) handleGrading(state, contextInformation).recoverWith {
+      val readable = if evidence.annotations.nonEmpty || annotators.isEmpty then evidence
+      else evidence.copy(annotations = Some(AnnotationReader.unrecorded(state, annotators, contextInformation)))
+      if (shouldRunGrader(forceGrading, importance)) handleGrading(state, readable, contextInformation).recoverWith {
         case err: Throwable => failWith(state, Right(err))
       }
       else Future.successful(GradingResult[T, GA](this, state, NotRequested))
@@ -70,6 +77,25 @@ trait WorkbookInteractionGrader[T, GA] {
     }
 
   protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]]
+
+  /** Grades `state` with what `evidence` holds besides it: the answers its history recorded, which only graders that
+    * read the history use ([[AnswersInHistoryGrader]]), and its annotations, which graders that read them ask for
+    * ([[annotators]]).
+    */
+  protected def handleGrading(state: T, evidence: GradingEvidence[T], contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]] =
+    handleGrading(state, contextInformation)
+
+  /** Whether the result depends on the answers recorded besides the graded one ([[AnswersInHistoryGrader]]): such a
+    * result holds for the history it read, so a grading request grades again although a result is recorded
+    * ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateGrading]]).
+    */
+  def readsHistory: Boolean = false
+
+  /** The annotators of the annotations this grader reads, e.g. a unit-test grader's test runs: an interaction holds them
+    * beside its own ([[it.evadid.workbook.abstractions.WorkbookInteractionElement.annotators]]), so its session
+    * records the annotations; grading outside a session generates them with these, unrecorded.
+    */
+  def annotators: Seq[WorkbookInteractionAnnotator[T, ?]] = Nil
 
   def importance: GradingImportance
 

@@ -8,11 +8,16 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleDrawingPolicy}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
+import it.evadid.workbook.history.events.AnnotationGeneratedEvent
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import munit.FunSuite
 
 class RecreateShapeGraderSpec extends FunSuite {
@@ -76,16 +81,28 @@ class RecreateShapeGraderSpec extends FunSuite {
     }
   }
 
-  test("edits do not run the shape comparison; only a requested grading does and records it") {
+  test("edits do not run the shape comparison; only a requested grading does, reading the run an edit's grader recorded") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
-    val interaction = ProgrammingExercise.recreateTurtleShape("manual-shape", ProgrammingState.fromRaw("forward(5)", Python, KnownDependencies.libraries), target)
+    val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
+    val interaction = ProgrammingExercise.recreateTurtleShape("manual-shape", ProgrammingState.fromRaw("forward(5)", Python,
+      KnownDependencies.libraries), target, graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
-    answers.setStateFromUserInteraction(interaction, ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries), MAJOR)
+    val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
+    answers.setStateFromUserInteraction(interaction, answered, MAJOR)
+    def runs = answers.currentHistory(interaction).annotationEvents.count {
+      case event: AnnotationGeneratedEvent[?] => event.format == AnnotationFormat.ProgramRunFormat
+      case _ => false
+    }
     answers.feedback(interaction).getOrCalculateGrading().flatMap { automatic =>
-      assertEquals(automatic.testsWithResults.head.gradingStatus, GradingStatus.NotRequested)
-      assert(!answers.currentHistory(interaction).gradingEvents.exists(_.grader == interaction.gradingElements.head.reference), "an edit records no shape grading")
+      val shape = interaction.gradingElements.head
+      assertEquals(automatic.graderResultMap(shape).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(automatic.graderResultMap(limit).gradingStatus, GradingStatus.Correct)
+      assert(!answers.currentHistory(interaction).gradingEvents.exists(_.grader == shape.reference), "an edit records no shape grading")
+      assertEquals(answers.currentHistory(interaction).completedAnnotation(AnnotationFormat.ProgramRunFormat, answered,
+        Some(AnnotationRequest.RunProgram(ProgramRunConfig()))).map(_.value.turtleCommands.size), Some(1), "the limit's run is recorded")
       answers.feedback(interaction).getOrCalculateGrading(forceGrading = true).map { requested =>
-        assertEquals(requested.testsWithResults.head.gradingStatus, GradingStatus.Correct)
+        assertEquals(requested.graderResultMap(shape).gradingStatus, GradingStatus.Correct)
+        assertEquals(runs, 1, "the shape grader read the recorded run")
       }
     }
   }

@@ -1,10 +1,11 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.support.TestLanguageMaps
+import it.evadid.vm.test.ProgrammingTestInvocation
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
@@ -16,7 +17,6 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.Logger
-import it.evadid.vm.test.SampleBeTest
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
@@ -24,7 +24,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWithLlmScaffoldingAndGrading
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -85,15 +85,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     German -> "Gib die Summe zweier positiver Zahlen zurück.", English -> "Return the sum of two positive integers.")
 
   private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
-    new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python))) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-
-      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-        if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
-        else if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then
-          Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
-        else Future.failed(java.util.NoSuchElementException(id.fullId))
+    TestLanguageMaps.resolver(State[HumanLanguage](language)) { id =>
+      if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
+      else if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then
+        Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
+      else Future.failed(java.util.NoSuchElementException(id.fullId))
     }
 
   /** A Java exercise holding `answer` in an offline controller of its own. */
@@ -112,7 +108,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   private def exercise(answer: ProgrammingState, tests: Boolean = false): Answered = {
-    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(SampleBeTest("assert sum(1, 2) == 3")).toSeq.flatMap(_.graders), Some(task)))
+    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert sum(1, 2) == 3")).toSeq, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, answer, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -287,15 +283,11 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend()
     val lookupStarted = Promise[Unit]()
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
-    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python))) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-
-      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-        if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then {
-          lookupStarted.success(())
-          fallbackText.future
-        } else resolver(German).resolveTranslations(id)
+    val maps = TestLanguageMaps.resolver(State[HumanLanguage](German)) { id =>
+      if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then {
+        lookupStarted.success(())
+        fallbackText.future
+      } else resolver(German).resolveTranslations(id)
     }
     val ctx = TestExecutionContext(List(backend), languageMapIdResolver = Some(maps))
     val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)

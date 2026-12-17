@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.*
 import it.evadid.vm.types.*

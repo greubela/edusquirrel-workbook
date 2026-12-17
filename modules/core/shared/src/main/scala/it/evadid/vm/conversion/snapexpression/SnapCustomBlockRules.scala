@@ -1,8 +1,8 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 
 /**
   * Port of the rules Snap applies when it loads a custom block, so generated XML
@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   * type (`byob.js` `CustomBlockDefinition.blockSpec`), defaulting to `%s` — which is
   * also the type Snap gives new slots in the Block Editor.
   */
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
+import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
 object SnapCustomBlockRules {
 

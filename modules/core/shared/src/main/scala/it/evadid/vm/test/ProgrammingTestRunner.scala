@@ -4,9 +4,8 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.workbook.interactions.programming.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -17,7 +16,7 @@ private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
       testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
       drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
-      drawingOwnerRanges: Seq[(Int, Int)] = Nil)
+      drawingOwnerRanges: Seq[(Int, Int)] = Nil) derives ReadWriter
 
   private given ExecutionContext = ExecutionContext.global
 

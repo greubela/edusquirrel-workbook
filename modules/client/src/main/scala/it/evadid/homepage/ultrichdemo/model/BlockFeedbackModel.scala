@@ -1,6 +1,6 @@
 package it.evadid.homepage.ultrichdemo.model
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 import it.evadid.vm.code.abstractions.BeExpression
@@ -26,7 +26,7 @@ final case class BlockFeedbackRequest(
     submissionNr: Int,
     config: BlockFeedbackConfig,
     meta: BlockFeedbackMeta = BlockFeedbackMeta(),
-    humanLanguage: HumanLanguage = AppLanguage.default()
+    humanLanguage: HumanLanguage = LanguageSelection.defaultHuman
 ) {
 
   /** Derives Python source from the VM expression tree. */

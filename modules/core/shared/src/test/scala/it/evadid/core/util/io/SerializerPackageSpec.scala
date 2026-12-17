@@ -11,7 +11,7 @@ class SerializerPackageSpec extends FunSuite {
     def deserialize(value: String): String = value
   }
   test("constructor-like wrappers trim outer whitespace without losing payload characters") {
-    val io = Serializer.constructorLikeSerializer("Value", plainString)
+    val io = Serializer.wrapped("Value", plainString)
     assertEquals(io.deserialize("  Value( payload )  "), " payload ")
     assertEquals(io.deserialize(io.serialize("a(b)c")), "a(b)c")
     assertEquals(io.deserialize("Value()"), "")

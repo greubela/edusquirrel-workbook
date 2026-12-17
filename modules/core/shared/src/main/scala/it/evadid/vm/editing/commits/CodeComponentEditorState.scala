@@ -8,8 +8,8 @@ import it.evadid.vm.conversion.layer.{PipelineResult, StructurePath}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
+import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.*
 

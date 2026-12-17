@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** Python declarations in the same UML model as Java, from the syntax tree ([[Pipelines.python.umlDiagram]]);

@@ -5,7 +5,7 @@ import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Lists and Java arrays share one form, the objects of the built-in `List` class; every language reads and prints

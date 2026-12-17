@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -10,12 +11,11 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapTestReading}
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
-import scala.util.Try
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 
 class SnapReadingSpec extends FunSuite {
@@ -30,10 +30,6 @@ class SnapReadingSpec extends FunSuite {
 
   private def assertSupported(project: SnapTestReading.Read): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
-
-  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
-  private def snapOf(python: String): Either[String, String] =
-    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   private def appliedXml(applied: Either[String, String]): String = {
     assert(applied.isRight, clue = applied)

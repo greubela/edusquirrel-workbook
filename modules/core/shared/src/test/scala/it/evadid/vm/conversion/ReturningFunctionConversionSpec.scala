@@ -1,18 +1,19 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{BlockDefinition, Block}
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockType
+import it.evadid.vm.state.*
+import it.evadid.vm.state.snap.SnapScalaModel.{BlockDefinition, Block}
+import it.evadid.vm.state.snap.SnapVocabulary.BlockType
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.{Forward, Left}
 import munit.FunSuite
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.state.SnapStateMetaInformation
 
 /** Functions that return a value convert between Python, Java and Snap, where they are reporter and predicate blocks. */
 class ReturningFunctionConversionSpec extends FunSuite {
@@ -34,19 +35,17 @@ class ReturningFunctionConversionSpec extends FunSuite {
     "a reporter calling a reporter and recursion" -> List(Forward(12.0)),
     "a Java method returning a value" -> List(Forward(20.0)))
 
-  private def turtle(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
-
   private def convert(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"No $language for:\n$state"))
 
   programs.foreach { (label, program) =>
     test(s"$label draws the same in every language and after converting back") {
-      val expected = turtle(program)
+      val expected = drawing(program)
       assertEquals(expected, drawings(label), "the source program itself draws the expected path")
       List(Python, Java, SnapLanguage).filterNot(_ == program.associatedLanguage).foreach { language =>
         val converted = convert(program, language)
-        assertEquals(turtle(converted), expected, s"$label in $language")
-        assertEquals(turtle(convert(converted, program.associatedLanguage)), expected, s"$label back from $language")
+        assertEquals(drawing(converted), expected, s"$label in $language")
+        assertEquals(drawing(convert(converted, program.associatedLanguage)), expected, s"$label back from $language")
       }
     }
   }
@@ -75,17 +74,17 @@ class ReturningFunctionConversionSpec extends FunSuite {
     val program = ProgrammingStateTextBased.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n", Python, KnownDependencies.libraries)
     val snap = convert(program, SnapLanguage)
     assert(snap.toSnapXml.contains("<option>this block</option>"))
-    assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
-    assertEquals(turtle(convert(snap, Python)), turtle(program))
-    assertEquals(turtle(convert(snap, Java)), turtle(program))
+    assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
+    assertEquals(drawing(convert(snap, Python)), drawing(program))
+    assertEquals(drawing(convert(snap, Java)), drawing(program))
   }
 
   test("an early return inside a loop exits the function rather than only the loop") {
     val program = ProgrammingStateTextBased.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n", Python, KnownDependencies.libraries)
     val snap = convert(program, SnapLanguage)
-    assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
-    assertEquals(turtle(convert(snap, Java)), turtle(program))
-    assertEquals(turtle(convert(snap, Python)), turtle(program))
+    assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
+    assertEquals(drawing(convert(snap, Java)), drawing(program))
+    assertEquals(drawing(convert(snap, Python)), drawing(program))
   }
 
   test("other stop choices cannot silently become a function return") {

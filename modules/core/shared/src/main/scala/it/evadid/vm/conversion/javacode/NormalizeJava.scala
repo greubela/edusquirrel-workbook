@@ -22,18 +22,18 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java's shorthand assignments and array brackets after names become their plain forms.",
-    "Javas Kurzformen von Zuweisungen und Array-Klammern nach Namen werden ihre einfachen Formen.")
+    "Javas Kurzformen von Zuweisungen und Array-Klammern nach Namen werden ihre einfachen Formen.", "Les affectations abrégées de Java et les crochets de tableau après les noms prennent leur forme simple.")
 
   /** Relevant: written back, `x += y` reads `x = x + y`. */
   val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", relevant = true,
-    "A compound assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
+    "A compound assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.", "Une affectation composée x op= y devient x = x op y.")
   /** Relevant: written back, `i++` reads `i = i + 1`. */
   val increment: PatternInfo = PatternInfo("java-increment", relevant = true, "An increment i++ becomes i = i + 1.",
-    "Ein Inkrement i++ wird i = i + 1.")
+    "Ein Inkrement i++ wird i = i + 1.", "Une incrémentation i++ devient i = i + 1.")
 
   /** Relevant: written back, `int a[]` reads `int[] a`. */
   val bracketsAfterName: PatternInfo = PatternInfo("java-array-brackets-after-name", relevant = true,
-    "Array brackets after a name, int a[], move to the type: int[] a.", "Array-Klammern nach einem Namen, int a[], gehören zum Typ: int[] a.")
+    "Array brackets after a name, int a[], move to the type: int[] a.", "Array-Klammern nach einem Namen, int a[], gehören zum Typ: int[] a.", "Les crochets de tableau après un nom, int a[], passent au type : int[] a.")
 
   override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment, bracketsAfterName)
 

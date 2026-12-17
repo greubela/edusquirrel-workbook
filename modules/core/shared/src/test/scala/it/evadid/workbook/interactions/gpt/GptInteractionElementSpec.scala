@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 
@@ -33,7 +34,7 @@ class GptInteractionElementSpec extends FunSuite {
   private val hint = LanguageMapContentId("test/gptHint")
   private val context = TestExecutionContext()
 
-  private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
+  private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
     override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
       humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
 

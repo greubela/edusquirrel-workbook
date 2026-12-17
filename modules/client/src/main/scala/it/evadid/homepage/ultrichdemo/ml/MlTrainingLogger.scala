@@ -1,6 +1,7 @@
 package it.evadid.homepage.ultrichdemo.ml
 
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
+import it.evadid.util.logging.Logger
 import scala.scalajs.js
 import scala.util.control.NonFatal
 
@@ -11,6 +12,9 @@ import scala.util.control.NonFatal
   * - Logging is optional and should be disabled by default.
   */
 object MlTrainingLogger:
+
+  /** Receives the examples that are not posted to a log URL. */
+  private val logger = Logger.withNameAndPrefixes(Some("ml-training"))
 
   final case class Example(
       timestampEpochMillis: Long,
@@ -90,7 +94,7 @@ object MlTrainingLogger:
 
     // In Node/Scala.js tests we can still POST if fetch exists.
     if !hasWindow && !hasFetch then
-      println(jsonLine)
+      logger.logInfo(jsonLine)
       return
 
     logUrl match
@@ -98,7 +102,7 @@ object MlTrainingLogger:
         try
           val fetch = js.Dynamic.global.selectDynamic("fetch")
           if js.isUndefined(fetch) || fetch == null then
-            js.Dynamic.global.console.log(jsonLine)
+            logger.logInfo(jsonLine)
           else
             val opts = js.Dynamic.literal(
               method = "POST",
@@ -108,7 +112,5 @@ object MlTrainingLogger:
             fetch(url, opts)
             ()
         catch
-          case NonFatal(_) => js.Dynamic.global.console.log(jsonLine)
-      case _ =>
-        try js.Dynamic.global.console.log(jsonLine)
-        catch case NonFatal(_) => println(jsonLine)
+          case NonFatal(_) => logger.logInfo(jsonLine)
+      case _ => logger.logInfo(jsonLine)

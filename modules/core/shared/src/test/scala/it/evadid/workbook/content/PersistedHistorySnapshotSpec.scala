@@ -9,6 +9,13 @@ import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, Scaffoldi
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
+import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
+import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
@@ -18,6 +25,8 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
 import it.evadid.core.util.io.Snapshots
+import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
+import it.evadid.workbook.interactions.evacuation.EvacuationFlowResult
 import munit.FunSuite
 
 /** Saved histories of every format used by a published workbook, compared with reference files. A difference is a
@@ -59,7 +68,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
         ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(English -> "Hint"))), scaffolder.scaffoldingEntity, None,
         time.plusNanos(3)).record(reference), eventId = id(4)))
     }
-    val annotated = interaction.annotationElements.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
+    val annotated = interaction.annotators.zipWithIndex.foldLeft(hinted) { case (history, (annotator, index)) =>
       history.addEvent(AnnotationRequestedEvent[F](reference, time.plusNanos(4), annotator.format, eventId = id(5 + 2 * index)))
         .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
           sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6 + 2 * index)))
@@ -74,18 +83,33 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     json.render(indent = 2) + "\n"
   }
 
+  /** One turtle command of each kind, as a run records them compactly. */
+  private val everyTurtleCommand: List[TurtleCommand[Double]] = {
+    import TurtleCommand.*
+    List(Forward(100), Backward(1.5), Left(90), Right(45), SetHeading(0), SetX(1), SetY(2), Dot(3), PenSize(4), Speed(5),
+      Goto(1, 2), Towards(3, 4), ArcLeft(10, 90), ArcRight(10, 180), PenUp, PenDown, ShowTurtle, HideTurtle, Home, Reset,
+      Clear, Circle(50), Circle(50, None, Some(6)), Circle(50, Some(180), Some(6)), Color("red"), Write("Hi 'there'"),
+      Stitch(TurtleStitchMode.Satin, Seq(2, 3), Seq("a")), Unsupported(BeEntityName.fromCodeString("wobble"), Seq(1), Seq("b")))
+  }
+
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
-    case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
+    case AnnotationFormat.PyodideTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+    case AnnotationFormat.ProgramRunFormat => ProgramRun(ProgramRunConfig(ProgramEntry.Call("sort", Seq(ProgramArgument.NumberList(Seq(2, 1))))),
+      None, TurtleExecutionStatus.Completed, Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
+      Map(BeCallableReference.turtle("forward") -> 1), List(ModuleCommand.System(SystemCommand.PrintToOut("Output\n")),
+        ModuleCommand.System(SystemCommand.PrintToErr("Error\n"))) ++ everyTurtleCommand.map(ModuleCommand.Turtle(_)))
+    case AnnotationFormat.EvacuationFlowResultFormat => EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal30, 2400, 3, 7,
+      List(900L, 1800L, 2400L))
   }
 
   test("published formats are covered") {
     assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
     val published = factories.flatMap((_, factory) => factory().createWorkbook.allInteractionsInThisInstance)
-    published.foreach(interaction => interaction.annotationElements.foreach(annotator =>
+    published.foreach(interaction => interaction.annotators.foreach(annotator =>
       assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
         s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
   }

@@ -83,7 +83,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
 }
 
 object CreateEvacuationWorkbook {
-  // Authored comparison layouts drawn with EVA2's default sprites: source PDF sports-hall geometry is not yet reproduced.
+  // Authored comparison layouts drawn with evacuationGrid's default sprites: source PDF sports-hall geometry is not yet reproduced.
 
   /** A walled room; `open` cells of the border are floor instead of wall. */
   private def room(cols: Int, rows: Int, exits: Set[(Int, Int)], walls: Set[(Int, Int)], people: Set[(Int, Int)],

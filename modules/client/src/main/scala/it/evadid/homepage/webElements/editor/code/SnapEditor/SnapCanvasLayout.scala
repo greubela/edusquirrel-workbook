@@ -17,12 +17,6 @@ private[SnapEditor] final class SnapCanvasLayout(mounted: () => Option[(Canvas, 
 
   private val handles = Var(Handles())
 
-  /** Fits the canvas now and once more after the dialog layout has settled. */
-  def fit(): Unit = {
-    apply()
-    fitAfterLayout()
-  }
-
   def fitAfterLayout(): Unit = {
     if handles.now().frame != 0 then dom.window.cancelAnimationFrame(handles.now().frame)
     handles.update(_.copy(frame = dom.window.requestAnimationFrame { _ =>

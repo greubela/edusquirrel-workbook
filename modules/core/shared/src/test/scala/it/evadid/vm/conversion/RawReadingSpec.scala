@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.defining.BeVisibility

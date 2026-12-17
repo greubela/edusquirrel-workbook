@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.grading.*
 import GradingStatus.*
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.distribution.command.SerializedException
 
 class GradingSummarySpec extends FunSuite {

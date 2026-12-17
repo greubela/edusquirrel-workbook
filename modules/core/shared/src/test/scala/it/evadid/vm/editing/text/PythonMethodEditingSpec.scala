@@ -3,7 +3,7 @@ package it.evadid.vm.editing.text
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.views.PythonUmlDiagram
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.vm.conversion.layer.SourceText
 

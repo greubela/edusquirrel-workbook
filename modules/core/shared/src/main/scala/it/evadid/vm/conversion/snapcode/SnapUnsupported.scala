@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.snapexpression.{SnapCustomBlockRules, SnapExpressionSupport, SnapMetaHeader}
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 
 /** Support decisions on native Snap nodes, before translation. No neutral program is built to validate syntax. */
 private[vm] object SnapUnsupported {

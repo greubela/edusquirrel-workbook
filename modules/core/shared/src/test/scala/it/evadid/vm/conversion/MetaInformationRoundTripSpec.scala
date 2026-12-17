@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -7,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.vm.naming.BeEntityName
 import scala.util.Try
@@ -22,14 +23,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
     languages.map(Seq(_)) ++ (for first <- languages; second <- languages yield Seq(first, second)) ++
       Seq(Seq(SnapLanguage, Python, Java), Seq(Python, SnapLanguage, Java), Seq(Java, SnapLanguage, Python), Seq(SnapLanguage, Java, SnapLanguage))
 
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
-    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
-  }
-
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
-
-  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   /** Each variable with its place and type; parameters are their function's signature, not places. */
   private def places(state: ProgrammingState): Set[(String, String, String)] = {
@@ -56,14 +50,14 @@ class MetaInformationRoundTripSpec extends FunSuite {
       .orElse(EntryFunction.of(program(state)).map(_ => "main()")).getOrElse("startup")
 
   private def assertKept(source: ProgrammingState, expectedStart: String)(using munit.Location): Unit = {
-    val (expectedPlaces, expectedDrawing) = (places(source), drawing(source))
+    val (expectedPlaces, expectedDrawing) = (places(source), distances(source))
     assertEquals(start(source), expectedStart)
     val problems = routes.flatMap { route =>
       val clue = route.mkString(" -> ")
-      Try(route.foldLeft(source)(converted)).fold(error => Seq(s"$clue: ${error.getMessage}"), result =>
+      Try(route.foldLeft(source)(convertedAllowingLoss)).fold(error => Seq(s"$clue: ${error.getMessage}"), result =>
         Option.when(places(result) != expectedPlaces)(s"$clue: places ${places(result).diff(expectedPlaces)} instead of ${expectedPlaces.diff(places(result))}").toSeq ++
           Option.when(start(result) != expectedStart)(s"$clue: starts with ${start(result)}").toSeq ++
-          Option.when(drawing(result) != expectedDrawing)(s"$clue: draws ${drawing(result)}").toSeq)
+          Option.when(distances(result) != expectedDrawing)(s"$clue: draws ${distances(result)}").toSeq)
     }
     assertEquals(problems, Nil)
   }
@@ -111,8 +105,8 @@ class MetaInformationRoundTripSpec extends FunSuite {
     assertKept(python, "main()")
   }
 
-  test("Java module code (a converted Main) keeps the same places and entry function") {
-    val module = converted(python, Java).asInstanceOf[ProgrammingStateTextBased]
+  test("Java module code (a convertedAllowingLoss Main) keeps the same places and entry function") {
+    val module = convertedAllowingLoss(python, Java).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(places(module), places(python))
     assertKept(module, "main()")
   }
@@ -123,6 +117,6 @@ class MetaInformationRoundTripSpec extends FunSuite {
   }
 
   test("Snap states made from each keep their places through the other languages") {
-    for source <- Seq(python, javaClass) do assertKept(converted(source, SnapLanguage), start(source))
+    for source <- Seq(python, javaClass) do assertKept(convertedAllowingLoss(source, SnapLanguage), start(source))
   }
 }

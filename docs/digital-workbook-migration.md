@@ -144,25 +144,31 @@ Important source corrections are retained in the lesson:
 
 ## Evacuation: reuse the existing simulator
 
-The EVA2 engine already exists in
-`modules/client/src/main/scala/it/evadid/evacuation/eva2/` and at
+The evacuationGrid engine already exists in
+`modules/client/src/main/scala/it/evadid/evacuation/evacuationGrid/` and at
 <https://evadid.it/eva2/>. Workbook editors reuse its construction and playback
 facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, player, strategies, movement rules) with injected local state; they must not change the standalone
-application's global state. A saved floor (`EvacuationFloorPlan`) is EVA2's scenario
-string; EVA2's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
+application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationGrid's scenario
+string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
-validated without the browser. `EvaScenarioEditor` edits a `Var[EvaFloorMap]` with EVA2's
+validated without the browser. `EvaScenarioEditor` edits a `Var[EvaFloorMap]` with evacuationGrid's
 layout (main canvas, extension/removal controls, sprite selection); `ScenarioEditor`
-binds it to the answer and adds EVA2's "Scenario as String" with its presets. The
-workbook ships EVA2's images for the `default16` and `topdown32` sprite maps in
-`resources/workbookresources/evacuation/eva2/`.
+binds it to the answer and adds evacuationGrid's "Scenario as String" with its presets. The
+workbook ships evacuationGrid's images for the `default16` and `topdown32` sprite maps in
+`resources/workbookresources/evacuation/evacuationGrid/`.
 
-EVA1's graph model (routers holding people, exits, connections with a width and a
-travel time; `modules/core/shared/.../evacuation/eva1/`) is the
-`EvacuationGraphInteraction`, whose answer is the immutable `EvaGraphModel`. Its line
-opens `EvacuationGraphEditor` and `EvacuationGraphPlayer` beside a preview; the player
-simulates with EVA1's flow simulation and its playback is not saved. It is in the test
-workbook only.
+The flow network (`evacuationFlow`, the original EVA1: routers holding people, exits,
+connections with a width and a travel time; `modules/core/shared/.../evacuation/evacuationFlow/`)
+is the `EvacuationFlowInteraction`. Its answer is an `EvacuationFlowScenario`: the graph, the
+size of its drawing area and an optional background image. How it evacuates is not part of the
+answer: each strategy (closest goal, multiple goals 30 %/50 %) is its own
+`EvacuationFlowResult` annotation (`EvacuationFlowAnnotator`, request
+`AnnotationRequest.SimulateFlow`), which the player shows for the chosen strategy and requests
+when none is recorded; a grader can ask whether a result of a strategy exists. Its line opens
+`EvacuationFlowEditor` and `EvacuationFlowPlayer` beside a preview. It is in the test workbook
+only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorithm, strategies,
+configuration and scenario cache in core; only its standalone page and canvas controls stay in
+the client.
 
 The partial workbook includes construction, local playback, immutable saved run
 comparisons, locker/door experiments, coordinate graphs, budget proposals and

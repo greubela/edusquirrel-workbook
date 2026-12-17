@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtlePathBuilder}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.SvgToTurtleProgram.convert
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import upickle.default.*
 import scala.collection.immutable.BitSet
 import upickle.implicits.key
@@ -27,6 +28,9 @@ sealed trait TurtleGraphic derives ReadWriter {
 }
 
 object TurtleGraphic {
+  /** The drawing of the completed commands of `state`'s startup run. */
+  def drawnBy(state: ProgrammingStateBeExpression): TurtleGraphic = TurtleGraphic(state.turtleCommandExecutionInfo.completedCommands)
+
 
   def apply[T: Fractional](lines: Seq[TurtleCommand[T]]): TurtleGraphic = {
     val res: Seq[TurtleCommand[Double]] = lines.map(_.asDouble)

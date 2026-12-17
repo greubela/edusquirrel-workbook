@@ -7,10 +7,11 @@ import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
-/** Eva's console, shown in its program output side tab: the trace annotation of the current answer
+/** Eva's console, shown in its program output side tab: a trace annotation of the current answer
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
-  * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
-  * trace; while one is requested or running, Stop takes Run's place and stops it (a run stops by itself only at its
+  * traced calls in the order they happened, each in its own colour, live while the program runs. Each kind of run
+  * (statically, in Pyodide) has its own Run, which requests a new trace of that kind and shows it in the console (the
+  * pressed Run is the one shown); while one is requested or running, Stop takes its Run's place and stops it (a run stops by itself only at its
   * time limit, [[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.timeout]]); the trace stays with its
   * answer. Run follows `run`, whether what a run executes can run
   * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
@@ -19,7 +20,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * unchanged program's completed run is shown again, not run again, and the status says so. The status names the
   * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
   * links that select them in the editor. The action bar starts with further `actions` (such as the answer history's reset),
-  * then holds two per row: the `transfers` (project download and import), then Run (or Stop) and Debug, which has no
+  * then holds two per row: the `transfers` (project download and import), then each kind's Run (or Stop) and Debug, which has no
   * function yet.
   */
 final class ProgrammingExecutionPanel(
@@ -34,53 +35,66 @@ final class ProgrammingExecutionPanel(
   import ProgrammingExecutionPanel.{executedMethod, lineClass, lines}
 
   override def getDomElement(): Element = {
-    /** Whether a run was requested and has no result yet: Stop then takes Run's place. */
-    val pending = trace.annotation.map(_.exists {
+    val shown = trace.shownRun
+
+    /** Whether a run of `kind` was requested and has no result yet: its Stop then takes its Run's place. */
+    def pendingOf(kind: ProgramTraceSource.Run): Signal[Boolean] = kind.annotation.map(_.exists {
       case _: AnnotationState.Generated[?] => false
       case _ => true
     }).distinct
-    val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning")
-    // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say why
-    // it cannot run.
-    val runButton = button(typ := "button", hidden <-- pending, UiIcon.Run.element, runEntry.button,
-      span(child.text <-- labels.run), onClick --> (_ => trace.run(AnnotationRequest.OfAnswer)))
-    val stopButton = button(typ := "button", hidden <-- pending.map(!_), title <-- labels.stop, UiIcon.Stop.element,
-      span(child.text <-- labels.stop), onClick --> (_ => trace.stop()))
+
+    /** A kind's Run and Stop, Run pressed while the console shows its trace. The button taking the other's place keeps
+      * the keyboard focus.
+      */
+    def controls(kind: ProgramTraceSource.Run): Seq[Modifier[HtmlElement]] = {
+      val pending = pendingOf(kind)
+      val label = labels.run(kind.format)
+      val runEntry = ProgramRunState.entry(run, label, labelShown = true, "programming-execution__warning")
+      // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say why
+      // it cannot run.
+      val runButton = button(typ := "button", hidden <-- pending, UiIcon.Run.element, runEntry.button,
+        aria.pressed <-- trace.shown.signal.map(_ == kind.format).map(_.toString),
+        span(child.text <-- label), onClick --> (_ => trace.run(kind.format, AnnotationRequest.OfAnswer)))
+      val stopButton = button(typ := "button", hidden <-- pending.map(!_), title <-- labels.stop.combineWith(label).map((stop, of) => s"$stop: $of"),
+        UiIcon.Stop.element, span(child.text <-- labels.stop), onClick --> (_ => kind.stop()))
+      Seq(runButton, stopButton, runEntry.description, pending.changes.delay(0) --> { now =>
+        val (from, to) = if now then (runButton, stopButton) else (stopButton, runButton)
+        if org.scalajs.dom.document.activeElement == from.ref then to.ref.focus()
+      })
+    }
+
+    val annotation = shown.flatMapSwitch(_.annotation)
+    val requested = shown.flatMapSwitch(_.requested)
 
     /** Running, stopped, why the program cannot run, or finished (without output when the console stays empty). A
-      * completed trace recorded before the latest request answered it unchanged ([[ProgramTraceSource.requested]]): the
-      * status says so before it.
+      * completed trace recorded before the latest request answered it unchanged ([[ProgramTraceSource.Run.requested]]):
+      * the status says so before it.
       */
-    val state: Signal[String] = trace.annotation.combineWith(trace.requested, run.map(_.reason)).flatMapSwitch {
+    val state: Signal[String] = annotation.combineWith(requested, run.map(_.reason)).flatMapSwitch {
       case (Some(_: (AnnotationState.Running[?] | AnnotationState.Requested[?])), _, _) => labels.running
       case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _) => labels.stopped
       case (_, _, Some(reason)) => Val(reason)
-      case (shown@Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requested, _) =>
-        val finished = if lines(shown).isEmpty then labels.finishedWithoutOutput else labels.finished
-        if requested.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
+      case (shownTrace@Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requestedAt, _) =>
+        val finished = if lines(shownTrace).isEmpty then labels.finishedWithoutOutput else labels.finished
+        if requestedAt.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
       case _ => Val("")
     }
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        actions, transfers, runButton, stopButton, runEntry.description,
+        actions, transfers, trace.runs.flatMap(controls),
         button(typ := "button", disabled := true, UiIcon.Debug.element, span(child.text <-- labels.debug),
           title <-- labels.debugUnavailable)),
-      // The button taking the other's place keeps the keyboard focus.
-      pending.changes.delay(0) --> { now =>
-        val (from, to) = if now then (runButton, stopButton) else (stopButton, runButton)
-        if org.scalajs.dom.document.activeElement == from.ref then to.ref.focus()
-      },
       p(cls := "programming-execution__status", role := "status",
         // Each request shows the status anew, so Run visibly answers even when it shows the recorded run again.
-        child <-- trace.requested.map(time => span(cls := "programming-execution__state",
+        child <-- requested.map(time => span(cls := "programming-execution__state",
           cls("programming-execution__state--requested") := time.nonEmpty, child.text <-- state)),
-        child.maybe <-- trace.annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
+        child.maybe <-- annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
           .combineWith(labels.executedMethod).map((main, text) => main.map(executedMethod(text, _, reveal)))),
       // Read-only log: output as printed, errors and traced calls in their own colours.
       pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
         // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-        children <-- trace.annotation.map(lines).split(_.index)((_, _, line) =>
+        children <-- annotation.map(lines).split(_.index)((_, _, line) =>
           span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text)))))
   }
 }

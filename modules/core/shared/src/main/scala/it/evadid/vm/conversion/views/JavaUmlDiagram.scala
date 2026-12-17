@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.vm.editing.text.PythonMethodEditing
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** Java classes in the language-independent UML model, from the syntax tree ([[Pipelines.java.umlDiagram]]). */
 private[conversion] object JavaUmlDiagram {

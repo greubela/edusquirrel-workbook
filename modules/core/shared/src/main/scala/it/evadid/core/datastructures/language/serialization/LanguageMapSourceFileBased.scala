@@ -35,9 +35,9 @@ trait LanguageMapSourceFileBased(
 
   private def loadFile(logger: Logger): Future[Option[LoadedFile]] =
     Try(fileDescription.loadData()).fold(Future.failed, identity).map(file => Some(file)).recover {
+      // A language-map source does not need to exist.
       case NonFatal(error) =>
-        logger.logExceptionInfo(s"Could not fetch $logName because of IO Error: ${error.getMessage}",
-          "A language-map source does not need to exist", error)
+        logger.logExceptionInfo(s"Could not fetch $logName because of IO Error: ${error.getMessage}", error)
         None
     }
 
@@ -72,12 +72,12 @@ object LanguageMapSourceFileBased {
       override def parseValues(logger: Logger, loadedFile: LoadedFile): Seq[(String, ujson.Value)] = parser(logger, loadedFile)
     }
 
-  def forEvaFile(info: LanguageMapFileBasedSourceInfo): Option[LanguageMapSourceFileBased] = {
+  def forEvaFile(logger: Logger, info: LanguageMapFileBasedSourceInfo): Option[LanguageMapSourceFileBased] = {
     val extension = info.fileDescription.structure.extensionOrEmpty.toLowerCase
     extension match {
       case "json" => Some(apply(info, (_, file) => parseJson(file.fileDataAsUtf8String)))
       case _ =>
-        println(s"Unsupported language-map extension '$extension'; expected JSON")
+        logger.logWarn(s"Unsupported language-map extension '$extension'; expected JSON")
         None
     }
   }

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.test.CPythonRuntime
 import it.evadid.workbook.abstractions.grading.GradingStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}

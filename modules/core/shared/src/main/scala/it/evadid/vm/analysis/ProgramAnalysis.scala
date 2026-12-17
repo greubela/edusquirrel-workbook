@@ -8,7 +8,7 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -56,6 +56,21 @@ object ProgramAnalysis {
     case _ => Vector.empty
   }
 
+  /** The main method a run of `state` starts at: its first ([[mainsOf]]); none for a program without main methods. */
+  def startMain(state: ProgrammingState): Option[StructurePath] = mainsOf(state).headOption.map(_.path)
+
+  /** The shared tree of `answer` (a pseudo answer's conversion) started at its main method `main`
+    * ([[ProgrammingStateConverter.withEntry]]), by default at its first one: what the interpreter runs.
+    */
+  def expression(answer: ProgrammingState, main: Option[StructurePath] = None): Either[String, ProgrammingStateBeExpression] = {
+    val state = ProgrammingState.readable(answer)
+    val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
+    main.fold(read)(path => read.flatMap(_ => state match {
+      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(reason)
+      case _ => Left(s"The program has no main method ${path.label}.")
+    }))
+  }
+
   /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
     * most one main method, its start.
@@ -63,11 +78,7 @@ object ProgramAnalysis {
   def of(answer: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
     // A pseudo answer is analysed as its conversion.
     val state = ProgrammingState.readable(answer)
-    val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
-    val expression = main.fold(read)(path => read.flatMap(_ => state match {
-      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(reason)
-      case _ => Left(s"The program has no main method ${path.label}.")
-    }))
+    val expression = ProgramAnalysis.expression(state, main)
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
     // A Python program of one module runs as written; one of several modules (or languages) as the written conversion.

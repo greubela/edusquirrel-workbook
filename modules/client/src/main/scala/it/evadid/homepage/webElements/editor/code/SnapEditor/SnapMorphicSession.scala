@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
+import it.evadid.vm.state.ProgrammingStateSnapStructured
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
@@ -166,8 +166,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     ensureMissingGlobalVariables(ide, project, refreshPalette = false)
     palette.retagCustomBlockCategories(ide)
     ide
-
-  override def fitEditorToContainer(): Unit = layout.fit()
 
   override def startWorldCycles(): Unit =
     if !resources.now().cyclesRunning && resources.now().editorWorld.nonEmpty then

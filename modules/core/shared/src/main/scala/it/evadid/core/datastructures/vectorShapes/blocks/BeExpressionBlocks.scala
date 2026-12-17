@@ -1,9 +1,9 @@
 package it.evadid.core.datastructures.vectorShapes.blocks
 
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
-import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.vectorShapes.blocks.BlockKeywords.Keyword
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
 import it.evadid.core.datastructures.vectorShapes.blocks.BlockArrangement.*
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
@@ -21,8 +21,8 @@ import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeChildRole, BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
-import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapPalette
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** How much of the control flow is drawn next to the blocks. */
@@ -106,9 +106,9 @@ object BeExpressionBlocks {
 
     def background: BlockPaint = if muted then paints.mutedBackground else paints.controlFlowBackground
 
-    /** A C-block header from a template whose underscore runs mark where `values` go, in the language's word order. */
-    def header(template: LanguageMap[HumanLanguage], values: List[AppShapeElement[Double]]): List[AppShapeElement[Double]] = {
-      val words = localized(template).split("_+", -1).toList.map(part => Option(part.trim).filter(_.nonEmpty).map(text(_, label)).toList)
+    /** A C-block header from its keyword's template, whose underscore runs mark where `values` go, in the language's word order. */
+    def header(keyword: Keyword, values: List[AppShapeElement[Double]]): List[AppShapeElement[Double]] = {
+      val words = rendering.keywords(keyword).split("_+", -1).toList.map(part => Option(part.trim).filter(_.nonEmpty).map(text(_, label)).toList)
       words.head ++ words.tail.zip(values).flatMap((after, value) => value :: after) ++ values.drop(words.size - 1)
     }
 
@@ -230,7 +230,7 @@ object BeExpressionBlocks {
   private def started(body: List[Block], context: Context, hat: Option[(String, BlockCategory)] = None): Block = {
     val column = BlockElements.composite(Column(context.rendering, false, Horizontal.Left), body.map(_.element), context.config(context.paints.control))
     val element = if context.snap then {
-      val (label, category) = hat.getOrElse(context.localized(Keywords.whenFlagClicked).replace("_", "⚑") -> BlockCategory.Control)
+      val (label, category) = hat.getOrElse(context.rendering.keywords(Keyword.WhenFlagClicked).replace("_", "⚑") -> BlockCategory.Control)
       val top = around(BlockContainer.SnapHat, context.text(label, context.label), context.mutedOnDrag(context.paints.snap(category)), None, context)
       BlockElements.composite(Stacked(context.rendering.snapShapes.overlap), top :: body.map(_.element), context.config(context.paints.control))
     } else if context.withoutFlow then column else BlockElements.composite(PlainColumn,
@@ -251,8 +251,8 @@ object BeExpressionBlocks {
       val condition = conditionExpression(expression, path, ConditionInControlStructure, context)
       val thenBody = child(expression, path, BodySequence(0), context).toList
       val elseBody = child(expression, path, BodySequence(1), context).toList
-      if context.withoutFlow then cBlock(List(context.header(Keywords.ifThen, List(condition)) -> thenBody,
-        context.header(Keywords.elseWord, Nil) -> elseBody), context.block(expression, context.paints.function), role, context)
+      if context.withoutFlow then cBlock(List(context.header(Keyword.IfThen, List(condition)) -> thenBody,
+        context.header(Keyword.Else, Nil) -> elseBody), context.block(expression, context.paints.function), role, context)
       else nested(List(FlowShape.IfElseSplit, FlowShape.IfElseCross, FlowShape.IfElseUnion), List(Some(condition), None, None),
         List(thenBody, elseBody), role, context,
         (FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false)) -> Some(condition)) ::
@@ -260,23 +260,23 @@ object BeExpressionBlocks {
             elseBody.flatMap(_.lines)) :+ (FlowLine.Decrease(FlowShape.IfElseUnion) -> None))
     case BeWhile(_, _) =>
       val condition = conditionExpression(expression, path, ConditionInControlStructure, context)
-      loop(expression, path, condition, context.header(Keywords.repeatWhile, List(condition)), role, context)
+      loop(expression, path, condition, context.header(Keyword.RepeatWhile, List(condition)), role, context)
     case BeRepeatNr(_, _) =>
       val amount = child(expression, path, ExpressionInSequence(0), context, value).flatMap(_.expression)
         .getOrElse(throw IllegalArgumentException("A repetition needs an amount."))
-      loop(expression, path, amount, context.header(Keywords.repeatTimes, List(amount)), role, context)
+      loop(expression, path, amount, context.header(Keyword.RepeatTimes, List(amount)), role, context)
     case BeForEach(item, _, _) =>
       val collection = child(expression, path, ExpressionInSequence(0), context, value).flatMap(_.expression)
         .getOrElse(throw IllegalArgumentException("A loop over a collection needs the collection."))
       val name = context.text(context.localized(item.name.asLanguageMap(NamingStyle.SnakeCase)), context.label)
-      loop(expression, path, collection, context.header(Keywords.forEachIn, List(name, collection)), role, context)
+      loop(expression, path, collection, context.header(Keyword.ForEachIn, List(name, collection)), role, context)
     case call: BeFunctionCall => single(FlowShape.FunctionCall, functionCall(call, path, context, role), context)
     case used: BeUseValue => single(FlowShape.Empty, useValue(used, context, role), context)
     case variable: BeDefineVariable => single(FlowShape.Empty, defineVariable(variable, context), context)
     case BeAssignVariable(target, _) if context.snap =>
       val assigned = child(expression, path, ValueInAssignment, context, value).flatMap(_.expression).toList
       val content = BlockElements.composite(Row(context.rendering),
-        context.header(Keywords.setTo, defineVariable(target, context, Some(BlockRole.Target(path))) :: assigned), context.config(context.paints.control))
+        context.header(Keyword.SetTo, defineVariable(target, context, Some(BlockRole.Target(path))) :: assigned), context.config(context.paints.control))
       single(FlowShape.Directed(true, true), around(BlockContainer.SnapCommand, content, context.block(expression, context.paints.function), role, context), context)
     case BeAssignVariable(target, _) =>
       val assigned = child(expression, path, ValueInAssignment, context, value).flatMap(_.expression).toList
@@ -528,33 +528,6 @@ object BeExpressionBlocks {
       path.verticalLineWithHeight(header).horizontalLineWithWidth(-inner).verticalLineWithHeight(body).horizontalLineWithWidth(inner)
     }
     sides.verticalLineWithHeight(footer).horizontalLineWithWidth(-bounds.width).closePath()
-  }
-
-  /** The headers of C-blocks as templates: `_` marks where the condition or count goes in each language. */
-  private object Keywords {
-    private def template(english: String, german: String, french: String, ukrainian: String, russian: String,
-        turkish: String, danish: String, spanish: String): LanguageMap[HumanLanguage] = {
-      def content(text: String) = LanguageMapContent.Text(text, LanguageMapContent.TextFormat.Template)
-
-      LanguageMap.tabulate[HumanLanguage](Map(AppLanguage.English -> english, AppLanguage.German -> german,
-          AppLanguage.French -> french, AppLanguage.Ukrainian -> ukrainian, AppLanguage.Russian -> russian,
-          AppLanguage.Turkish -> turkish, AppLanguage.Danish -> danish, AppLanguage.Spanish -> spanish).view.mapValues(content).toMap)
-        .withFallback(LanguageMap.universal(content(english)))
-    }
-
-    val ifThen: LanguageMap[HumanLanguage] = template("if _", "falls _", "si _", "якщо _", "если _", "eğer _ ise", "hvis _", "si _")
-    val elseWord: LanguageMap[HumanLanguage] = template("else", "sonst", "sinon", "інакше", "иначе", "değilse", "ellers", "si no")
-    val repeatTimes: LanguageMap[HumanLanguage] = template("repeat _ times", "wiederhole _ mal", "répéter _ fois", "повторити _ разів",
-      "повторить _ раз", "_ kez tekrarla", "gentag _ gange", "repetir _ veces")
-    val repeatWhile: LanguageMap[HumanLanguage] = template("repeat while _", "wiederhole solange _", "répéter tant que _", "повторювати поки _",
-      "повторять пока _", "_ olduğu sürece tekrarla", "gentag mens _", "repetir mientras _")
-    // As Snap's dictionaries (lang-xx.js) translate its `set` and `when … clicked` blocks.
-    val setTo: LanguageMap[HumanLanguage] = template("set _ to _", "setze _ auf _", "mettre _ à _", "надати _ значення _",
-      "установить _ знач. _", "_ ayarını _ yap", "sæt _ til _", "fijar _ a _")
-    val whenFlagClicked: LanguageMap[HumanLanguage] = template("when _ clicked", "Wenn _ angeklickt", "Quand _ est pressé",
-      "коли натиснуто _", "при нажатии на _", "_ tıklanınca", "når _ klikkes", "cuando se pulse _")
-    val forEachIn: LanguageMap[HumanLanguage] = template("for each _ in _", "für jedes _ in _", "pour chaque _ dans _", "для кожного _ у _",
-      "для каждого _ в _", "her _ için _ içinde", "for hver _ i _", "para cada _ en _")
   }
 
   private def nestedBackground(bounds: Bounds[Double], changeHeights: List[Double], bodyHeights: List[Double],

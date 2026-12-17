@@ -72,7 +72,7 @@ class JsonTextSpec extends FunSuite {
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.workbook.abstractions.InteractionFormat
     import it.evadid.workbook.history.events.AnswerChangedEvent
-    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.sync.UpdateImportance
     import upickle.default.{ReadWriter, write as upickleWrite}
 

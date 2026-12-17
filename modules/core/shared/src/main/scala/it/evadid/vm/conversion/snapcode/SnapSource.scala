@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.SourceSteps
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.state.snap.SnapScalaModel
 import scala.util.Try
 
 /** Snap's steps ([[SourceParsing.snap]]): lexical tokens, the XML document and the TurtleStitch project. A Snap state or

@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectIm
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.history.AnswerNavigation
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 /** The console beside Eva, with project download and import, Run (Stop while running), Debug and the answer's
   * history (reset, back, forward, latest). It runs what was committed, never

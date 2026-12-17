@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
@@ -27,7 +27,7 @@ final case class FindLineProgrammingExercise(override val elementId: String, pro
   override val gradingElements: Seq[FindLineGrader] = Seq(FindLineGrader(program, lineIndex))
 
   /** The drawing shown, whose line `lineIndex` is highlighted. */
-  lazy val drawing: TurtleGraphic = program.toBeExpression.turtleGraphic
+  lazy val drawing: TurtleGraphic = TurtleGraphic.drawnBy(program.toBeExpression)
 
   override def validateState(state: FindLineAnswer): Unit =
     require(state.chosen.forall(chosen => languages.contains(chosen.language) && chosen.place >= 1),

@@ -1,66 +1,25 @@
 package it.evadid.workbook.interactions.slideshow
 
-
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.DefaultSerializer
-import it.evadid.workbook.abstractions.WorkbookDisplayElement
-import it.evadid.workbook.interactions.slideshow.SlideshowState.*
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.serialization.WorkbookElementReference
 import upickle.default.*
 
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import java.time.Instant
+import scala.util.Try
 
-/**
-  * Stores the interaction history for a slideshow without owning any UI rendering details.
-  * Transition recording lives here so renderers only decide when navigation happened while the model decides how that navigation is represented.
+/** A slideshow's answer: the slide it shows. Which slides were seen is what its history recorded
+  * ([[SlideshowGrader]]); the answer holds no record of the navigation.
   */
-case class SlideshowState(
-    allPanels: Seq[WorkbookElementReference],
-    events: Set[SlideshowProceededEvent]
-) derives ReadWriter {
-
-  lazy val seenPanels: Set[WorkbookElementReference] = events.flatMap(state => List(state.newPanel, state.oldPanel)).toSet
-
-  lazy val unseenPanels: Set[WorkbookElementReference] = allPanels.filter(curPanel => !seenPanels.contains(curPanel)).toSet
-
-  private lazy val eventsSorted: Seq[SlideshowProceededEvent] = events.toList.sortBy(_.proceededAt)
-
-  /**
-    * Records that the user moved from one panel index to another and returns the updated slideshow state.
-    * Both indices are resolved against `allPanels`, keeping event creation tied to the model's panel list rather than to a specific renderer.
-    */
-  def recordTransitionByIndex(oldPanelIndex: Int, newPanelIndex: Int, proceededAt: Instant = Instant.now()): SlideshowState = {
-    val event = SlideshowProceededEvent(allPanels(oldPanelIndex), allPanels(newPanelIndex), proceededAt)
-    copy(events = events + event)
-  }
-
-  def timestampsWhereUserSwitchedFromOrToPanel(panel: WorkbookDisplayElement): Set[Instant] =
-    timestampsWhereUserSwitchedFromPanel(panel) ++ timestampsWhereUserSwitchedToPanel(panel)
-
-  private def timestampsWhereUserSwitchedFromPanel(panel: WorkbookDisplayElement): Set[Instant] =
-    eventsSorted.filter(_.oldPanel == panel.asRef).map(_.proceededAt).toSet
-
-  private def timestampsWhereUserSwitchedToPanel(panel: WorkbookDisplayElement): Set[Instant] =
-    eventsSorted.filter(_.newPanel == panel.asRef).map(_.proceededAt).toSet
-
-  def serializer(): Serializer[SlideshowState] = new Serializer[SlideshowState] {
-    override def serialize(obj: SlideshowState): String = JsonText.write(obj)
-
-    override def deserialize(str: String): SlideshowState = JsonText.read(str)
-  }
-
-}
+final case class SlideshowState(shownPanel: WorkbookElementReference)
 
 object SlideshowState {
+  private val current: ReadWriter[SlideshowState] = macroRW
 
-
-  case class SlideshowProceededEvent(oldPanel: WorkbookElementReference, newPanel: WorkbookElementReference, proceededAt: Instant) derives ReadWriter {
-
-  }
-
-  // Hand-written: the events are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[SlideshowProceededEvent]] = DefaultSerializer.canonicalSet(readwriter[SlideshowProceededEvent])
-
+  /** The answers the version deployed for the GdP course wrote are read after the current reader failed
+    * ([[GdpDeployedData.slideshowState]]).
+    */
+  given ReadWriter[SlideshowState] = readwriter[ujson.Value].bimap[SlideshowState](
+    state => writeJs(state)(using current),
+    json => Try(JsonText.read[SlideshowState](json)(using current))
+      .fold(failure => GdpDeployedData.slideshowState(json).getOrElse(throw failure), identity))
 }

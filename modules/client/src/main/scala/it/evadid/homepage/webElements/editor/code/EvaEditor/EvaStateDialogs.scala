@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.ConvertedState
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, PseudoProgrammingState}
+import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState, PseudoProgrammingState}
 
 import java.util.UUID
 import scala.concurrent.Future

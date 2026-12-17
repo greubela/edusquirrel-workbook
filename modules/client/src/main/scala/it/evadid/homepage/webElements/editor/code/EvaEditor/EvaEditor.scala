@@ -9,7 +9,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.Sho
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
-import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState, PseudoProgrammingState}
+import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 import scala.concurrent.Future
 
@@ -189,7 +190,7 @@ final case class EvaEditor(
       conversion.binders,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
-          trace.run(AnnotationRequest.RunMain(main))
+          trace.runShown(AnnotationRequest.RunMain(main))
           mainRuns.emit(main)
       }),
       language.map(_.signal.distinct --> (follow(_))),

@@ -1,13 +1,13 @@
-/* Workbook construction view of EVA2. Geometry and colors belong here, not in Laminar. */
+/* Workbook construction view of evacuationGrid. Geometry and colors belong here, not in Laminar. */
 .evacuation-editor { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); min-width: 0; max-height: 100%; }
 .evacuation-editor h2, .evacuation-editor p { margin: 0; }
 .evacuation-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .evacuation-tools button[aria-pressed="true"] { background: var(--color-background-colored); border-color: var(--color-focus); }
-/* EVA2's scenario editor: main area (canvas floor map) beside its control area, as in EVA2 (#eva-main, #eva-control).
+/* evacuationGrid's scenario editor: main area (canvas floor map) beside its control area, as in evacuationGrid (#eva-main, #eva-control).
    --eva-tile-size and --eva-selection-cols come from the sprite map. */
 .eva-scenario-editor { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }
 .eva-main { overflow: auto; max-height: 70vh; min-width: 0; padding: var(--space-sm); background: var(--color-evacuation-main); border-radius: var(--radius-editor-shell); }
-/* Sprites are shown at least --evacuation-tile-min-size wide; EVA2 maps the pointer back to canvas pixels. */
+/* Sprites are shown at least --evacuation-tile-min-size wide; evacuationGrid maps the pointer back to canvas pixels. */
 .eva-main canvas { display: block; margin: auto; image-rendering: pixelated;
   width: calc(var(--eva-cols) * max(var(--eva-tile-size), var(--evacuation-tile-min-size)));
   height: calc(var(--eva-rows) * max(var(--eva-tile-size), var(--evacuation-tile-min-size))); }
@@ -40,18 +40,22 @@
 .evacuation-experiment .evacuation-tools label { min-width: 0; max-width: 100%; }
 .evacuation-experiment .evacuation-tools input, .evacuation-experiment .evacuation-tools select { box-sizing: border-box; min-width: 0; max-width: 100%; }
 
-/* EVA1's graph scenario: the line's preview, the scenario editor and the scenario player share one canvas size, shown scaled. */
-.evacuation-graph-canvas { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--space-sm); }
-.evacuation-graph-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
-.evacuation-graph-preview p { margin: 0; color: var(--color-text-secondary); }
-.evacuation-graph-workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }
-.evacuation-graph-main { min-width: 0; max-width: 60rem; }
-.evacuation-graph-editor .evacuation-graph-main:not(.evacuation-graph-main--locked) canvas { cursor: crosshair; }
-.evacuation-graph-side { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; }
-.evacuation-graph-side p { margin: 0; }
-.evacuation-graph-selection { display: flex; flex-direction: column; gap: var(--space-sm); }
-.evacuation-graph-selection label { display: flex; flex-direction: column; gap: var(--space-xs); }
-.evacuation-graph-selection label.evacuation-graph-checkbox { flex-direction: row; align-items: center; }
-.evacuation-graph-player label { display: flex; flex-direction: column; gap: var(--space-xs); }
-.evacuation-graph-time input { width: 100%; max-width: 60rem; }
-@media (max-width: 50rem) { .evacuation-graph-workspace { grid-template-columns: minmax(0, 1fr); } }
+/* The flow evacuation scenario: the line's preview, the scenario editor and the scenario player share one canvas size, shown scaled. */
+.evacuation-flow-canvas { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--space-sm); }
+.evacuation-flow-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.evacuation-flow-preview p { margin: 0; color: var(--color-text-secondary); }
+.evacuation-flow-workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }
+.evacuation-flow-main { min-width: 0; max-width: 60rem; }
+.evacuation-flow-editor .evacuation-flow-main:not(.evacuation-flow-main--locked) canvas { cursor: crosshair; }
+.evacuation-flow-side { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; }
+.evacuation-flow-side p { margin: 0; }
+.evacuation-flow-selection { display: flex; flex-direction: column; gap: var(--space-sm); }
+.evacuation-flow-selection label { display: flex; flex-direction: column; gap: var(--space-xs); }
+.evacuation-flow-selection label.evacuation-flow-checkbox { flex-direction: row; align-items: center; }
+.evacuation-flow-player label { display: flex; flex-direction: column; gap: var(--space-xs); }
+.evacuation-flow-player label.evacuation-flow-checkbox { flex-direction: row; align-items: center; }
+.evacuation-flow-canvas-area { min-width: 0; }
+.evacuation-flow-selection textarea { box-sizing: border-box; width: 100%; font-family: var(--font-mono, monospace); }
+.evacuation-flow-selection input[type="file"] { max-width: 100%; }
+.evacuation-flow-time input { width: 100%; max-width: 60rem; }
+@media (max-width: 50rem) { .evacuation-flow-workspace { grid-template-columns: minmax(0, 1fr); } }

@@ -14,7 +14,8 @@ import it.evadid.workbook.interactions.matching.{MatchingInteraction, MatchingIn
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.{GdpDeployedFixtures, ProgrammingState}
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.GdpDeployedFixtures
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.sync.{SyncContext, UpdateImportance}

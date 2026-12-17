@@ -19,41 +19,17 @@ final class VmStaticRulesSpec extends FunSuite {
     BeDefineVariable(BeEntityName.fromMapInCodeNotation(nameMap), BeDataType.AnyType)
   }
 
-  test("VM_EMPTY_PROGRAM rule should fail for completely empty program") {
-    val prog = BeStartProgram()
-    val results = VmStaticRules.runAll(prog)
+  private def rule(program: BeStartProgram, id: String): RuleResult =
+    VmStaticRules.runAll(program).find(_.id == id).getOrElse(fail(s"Expected rule $id"))
 
-    val emptyRuleOpt = results.find(_.id == "VM_EMPTY_PROGRAM")
-    assert(emptyRuleOpt.nonEmpty, "VM_EMPTY_PROGRAM rule should be present.")
-    assert(!emptyRuleOpt.get.passed, "VM_EMPTY_PROGRAM should not pass for empty program.")
+  test("an empty program fails, and a variable is unused until something reads it") {
+    assert(!rule(BeStartProgram(), "VM_EMPTY_PROGRAM").passed)
+    val variable = mkVar("x")
+    assert(!rule(BeStartProgram(BeSequence.optionalBody(List(variable))), "VM_UNUSED_VARIABLES").passed)
+    val read = BeUseValue(BeUseValueReference(variable), Some(variable))
+    assert(rule(BeStartProgram(BeSequence.optionalBody(List(variable, read))), "VM_UNUSED_VARIABLES").passed)
   }
 
-  test("VM_UNUSED_VARIABLES should detect unused variable") {
-    val v = mkVar("x")
-    val seq = BeSequence.optionalBody(List(v))
-    val prog = BeStartProgram(seq)
-
-    val results = VmStaticRules.runAll(prog)
-    val ruleOpt = results.find(_.id == "VM_UNUSED_VARIABLES").getOrElse(
-      fail("Expected VM_UNUSED_VARIABLES rule.")
-    )
-
-    assert(!ruleOpt.passed, "VM_UNUSED_VARIABLES should fail when variable is never used.")
-  }
-
-  test("VM_UNUSED_VARIABLES should pass when variable is used") {
-    val v = mkVar("x")
-    val useExpr = BeUseValue(BeUseValueReference(v), Some(v))
-    val seq = BeSequence.optionalBody(List(v, useExpr))
-    val prog = BeStartProgram(seq)
-
-    val results = VmStaticRules.runAll(prog)
-    val ruleOpt = results.find(_.id == "VM_UNUSED_VARIABLES").getOrElse(
-      fail("Expected VM_UNUSED_VARIABLES rule.")
-    )
-
-    assert(ruleOpt.passed, "VM_UNUSED_VARIABLES should pass when variable is used at least once.")
-  }
   test("statements after return are unreachable but a final return is valid") {
     val variable = mkVar("unreachable")
     val unreachable = BeStartProgram(BeSequence.optionalBody(List(BeReturn(None), variable)))

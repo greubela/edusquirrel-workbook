@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 /** A name a Snap project spells beyond any naming style (`my var`) keeps its spelling when the program is written to

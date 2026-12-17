@@ -250,19 +250,9 @@ $originalPrompt
     else {
       // Remove fenced blocks (``` ... ```), preserving surrounding text.
       val fence = "```"
-      val sb = new StringBuilder
-      var i = 0
-      var inFence = false
-      while i < text.length do
-        if text.startsWith(fence, i) then
-          inFence = !inFence
-          i += fence.length
-        else if inFence then i += 1
-        else {
-          sb.append(text.charAt(i))
-          i += 1
-        }
-      sb.toString
+      // Every second part lies inside a fence.
+      text.split(java.util.regex.Pattern.quote(fence), -1).zipWithIndex
+        .collect { case (part, index) if index % 2 == 0 => part }.mkString
         .replaceAll("\n{3,}", "\n\n")
         .trim
     }

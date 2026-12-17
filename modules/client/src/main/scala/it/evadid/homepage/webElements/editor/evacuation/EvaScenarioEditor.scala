@@ -4,13 +4,13 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.OverlaySprite
-import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
-import it.evadid.evacuation.eva2.model.EvaFloorMap
+import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioEditorMode
+import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import org.scalajs.dom
 
-/** EVA2's scenario editor on a local `floorMap`: the main area is EVA2's canvas floor map, the control area EVA2's
+/** evacuationGrid's scenario editor on a local `floorMap`: the main area is evacuationGrid's canvas floor map, the control area evacuationGrid's
   * extension and removal controls and sprite selection. Editing is [[ScenarioEditorMode]]'s, with injected state.
-  * `side` is shown below the controls, like EVA2's other control panels. */
+  * `side` is shown below the controls, like evacuationGrid's other control panels. */
 object EvaScenarioEditor {
 
   def apply(spriteMap: EvaSpriteMap, floorMap: Var[EvaFloorMap], locked: StrictSignal[Boolean], maxDimension: Option[Int],

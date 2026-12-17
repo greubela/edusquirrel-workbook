@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter

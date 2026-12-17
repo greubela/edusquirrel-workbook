@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** What differs per language in reading a structure editor's state ([[CodeComponentEditorState]]) as the named
   * sources a [[FragmentCodeEditor]] edits: its classes and its module code (Python's, a `.jsh` module's loose

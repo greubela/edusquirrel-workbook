@@ -5,39 +5,81 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
 import scala.concurrent.ExecutionContext
 
-/** How Eva runs the program: `run` asks the editors to commit their drafts ([[InteractionController.requestCommit]]: up
-  * to unreadable statements, [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new trace annotation of the
-  * exercise's current answer, from its first main method (the output tab's Run, [[AnnotationRequest.OfAnswer]]) or a
-  * chosen one (a main method's green flag, [[AnnotationRequest.RunMain]]); `stop` stops it, and `annotation` is that
-  * answer's trace, running or recorded. `requested` is when `run` was last called: an unchanged answer's completed
-  * trace is not run again ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateAnnotation]]), so a trace
-  * recorded before it answered that request. The feedback control owns the run; the tab only shows it.
+/** How Eva runs the program: once per kind of run the exercise offers ([[AnnotationFormat.programRuns]], statically and
+  * in Pyodide), each an annotation of its own that the console shows as a trace. The console shows the trace of one
+  * kind, `shown`: the kind run last, at first the first one. [[runShown]] runs that kind (a main method's green flag).
   */
-final case class ProgramTraceSource(annotation: Signal[Option[AnnotationState[ProgramTrace]]], run: AnnotationRequest => Unit, stop: () => Unit,
-    requested: Signal[Option[Instant]] = Val(None))
+final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run]) {
+  require(runs.nonEmpty, "A program runs in at least one way")
+
+  /** The kind of run the console shows. */
+  val shown: Var[AnnotationFormat[ProgrammingState, ?]] = Var(runs.head.format)
+
+  val shownRun: Signal[ProgramTraceSource.Run] = shown.signal.map(format => runs.find(_.format == format).getOrElse(runs.head))
+
+  /** Runs `format`'s kind of run for `request` and shows it. */
+  def run(format: AnnotationFormat[ProgrammingState, ?], request: AnnotationRequest): Unit = runs.find(_.format == format).foreach { found =>
+    shown.set(format)
+    found.run(request)
+  }
+
+  /** Runs the kind of run the console shows for `request`. */
+  def runShown(request: AnnotationRequest): Unit = run(shown.now(), request)
+}
 
 object ProgramTraceSource {
-  /** The trace annotations of `exercise` in the feedback control of `interactions`' current session. */
+  /** One kind of run, of the annotation `format`: `run` asks the editors to commit their drafts
+    * ([[InteractionController.requestCommit]]: up to unreadable statements, [[it.evadid.vm.editing.commits.CommitSize]])
+    * and requests a new annotation of `format` for the exercise's current answer, from its first main method (Run,
+    * [[AnnotationRequest.OfAnswer]]) or a chosen one (a main method's green flag, [[AnnotationRequest.RunMain]]); `stop`
+    * stops it, and `annotation` is the trace of that answer's run for the latest request, running or recorded.
+    * `requested` is when `run` was last called: an unchanged answer's completed run is not run again
+    * ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateAnnotation]]), so a run recorded before it answered
+    * that request. The feedback control owns the run; the console only shows it.
+    */
+  final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[Option[AnnotationState[ProgramTrace]]],
+      run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None))
+
+  /** The runs of `exercise`, one per kind of run it has an annotator of, in the feedback control of `interactions`'
+    * current session.
+    */
   def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger)
     (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
-    val format = programs.substituteContra[[S] =>> AnnotationFormat[S, ProgramTrace]](AnnotationFormat.ProgramTraceFormat)
-    val requested = Var(Option.empty[Instant])
+    val offered: Set[AnnotationFormat[?, ?]] = exercise.annotators.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
+    ProgramTraceSource(AnnotationFormat.programRuns.filter(kind => offered.contains(kind)).map {
+      case AnnotationFormat.ProgramRunFormat => runOf(interactions, exercise, AnnotationFormat.ProgramRunFormat, logger)(ProgramRunAnnotator.console)
+      case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) => trace)
+      case other => throw IllegalArgumentException(s"${other.name} is not a kind of run")
+    })
+  }
 
-    def run(request: AnnotationRequest): Unit = {
+  /** The run of `kind`, whose annotations the console shows as `shown` makes them traces. */
+  private def runOf[F <: InteractionFormat, A](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
+      kind: AnnotationFormat[ProgrammingState, A], logger: Logger)(shown: (ProgrammingState, AnnotationState[A]) => AnnotationState[ProgramTrace])
+    (using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
+    val format = programs.substituteContra[[S] =>> AnnotationFormat[S, A]](kind)
+    val requested = Var(Option.empty[Instant])
+    val request = Var[AnnotationRequest](AnnotationRequest.OfAnswer)
+
+    def run(asked: AnnotationRequest): Unit = {
       requested.set(Some(Instant.now()))
+      request.set(asked)
       interactions.requestCommit(exercise)
-      interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true, request).failed
-        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run", error))(using ExecutionContext.parasitic)
+      interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true, asked).failed
+        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run (${kind.name})", error))(using ExecutionContext.parasitic)
     }
 
-    ProgramTraceSource(interactions.annotationSignal(exercise, format), run, () => interactions.feedback(exercise).stopAnnotation(format),
-      requested.signal)
+    val annotation = request.signal.flatMapSwitch(asked => interactions.annotationSignal(exercise, format, asked)
+      .combineWith(interactions.historySignal(exercise).map(_.latestAnswer.map(answer => programs(answer.value))))
+      .map((state, answer) => state.zip(answer).map((value, program) => shown(program, value))))
+    Run(kind, annotation, run, () => interactions.feedback(exercise).stopAnnotation(format, request.now()), requested.signal)
   }
 }

@@ -10,9 +10,12 @@ trait Logger {
 
   private def afterOther: String = "\n ~~~[End of externally Inserted Messages]~~~\n\n"
 
-  def logFromExternalInfo(other: String): Unit = if (other.replace("\\s+", "").trim.nonEmpty) log(prefixOther + other.trim + afterOther, INFO)
+  def logFromExternalInfo(other: String): Unit = logFromExternal(other, INFO)
 
-  def logFromExternalError(other: String): Unit = if (other.replace("\\s+", "").trim.nonEmpty) log(prefixOther + other.trim + afterOther, ERROR)
+  def logFromExternalError(other: String): Unit = logFromExternal(other, ERROR)
+
+  private def logFromExternal(other: String, level: LoggingLevel): Unit =
+    if (other.trim.nonEmpty) log(prefixOther + other.trim + afterOther, level)
 
   def logOutputFrom(other: Logger): Unit = if (other.getOut().trim.nonEmpty) logFromExternalInfo(other.getOut())
 
@@ -29,7 +32,7 @@ trait Logger {
     exceptionToString(None, exception)
   )
 
-  def logExceptionInfo(msgRecover: String, expectedBecause: String, exception: Throwable): Unit = logInfo(
+  def logExceptionInfo(msgRecover: String, exception: Throwable): Unit = logInfo(
     exceptionToString(Some(msgRecover), exception)
   )
 
@@ -69,9 +72,8 @@ trait Logger {
 object Logger {
 
   def formatPerformance(performanceName: String, countA: Long, countB: Long, nameA: String, nameB: String): String = {
-    val successRatio: String = s"%.${2}f".format((countA * 1.0 / countB)) + "%"
-    val ratioPerformance = s"$performanceName performance ($nameA / $nameB): $countA / $countB (= $nameB succeeded so far (=$successRatio)"
-    ratioPerformance
+    val successRatio = if countB == 0 then "-" else "%.2f%%".format(countA * 100.0 / countB)
+    s"$performanceName performance ($nameA / $nameB): $countA / $countB ($successRatio)"
   }
 
   def withNameAndPrefixes(name: Option[String] = None, printMap: Map[LoggingLevel, Boolean] = PrintToStdLogger.printEverything): Logger = {

@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.turtlestitchexpression
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English

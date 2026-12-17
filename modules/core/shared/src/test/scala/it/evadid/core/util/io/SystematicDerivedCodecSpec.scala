@@ -6,22 +6,18 @@ import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
 import upickle.default.*
 
 class SystematicDerivedCodecSpec extends FunSuite {
-  private def copies[T: ReadWriter](value: T): List[T] =
-    List(read[T](write(value)), readBinary[T](writeBinary(value)))
-
-  private def roundTrip[T: ReadWriter](value: T): Unit = copies(value).foreach(assertEquals(_, value))
-
   test("protocol request records expose their own derived codec") {
-    roundTrip(SendMailRequest("a@example.com", "学校", "body\nline two", Nil))
+    assertRoundTrips(SendMailRequest("a@example.com", "学校", "body\nline two", Nil))
   }
   test("workbook containers round-trip through the canonical element codec") {
     val panel = TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))
-    roundTrip(panel)
-    copies[WorkbookElement](panel).foreach(decoded => assertEquals(decoded, panel))
+    assertRoundTrips(panel)
+    assertRoundTrips[WorkbookElement](panel)
   }
   test("workbook interface readers reject incompatible element kinds") {
     val panel: WorkbookElement = TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))
@@ -35,8 +31,8 @@ class SystematicDerivedCodecSpec extends FunSuite {
     val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("first/title")), List(TextInteraction("one")))
     val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("second/title"), List(first), List(first)),
       List(TwoColumnPanel("panel", TextInteraction("left"), TextInteraction("right"))))
-    roundTrip(second)
-    copies[WorkbookElement](second).foreach(value => assertEquals(value, second))
+    assertRoundTrips(second)
+    assertRoundTrips[WorkbookElement](second)
   }
 
   test("workbook snapshots reject conflicting definitions with the same id") {
@@ -46,15 +42,15 @@ class SystematicDerivedCodecSpec extends FunSuite {
   }
 
   test("Snap primitive defaults round-trip as JSON numbers, strings and booleans") {
-    import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.*
-    Primitives.foreach(roundTrip(_))
+    import it.evadid.vm.state.snap.SnapTurtleCatalog.*
+    Primitives.foreach(assertRoundTrips(_))
     val value = ExtraBlockSpec("example", "motion", List(ujson.Num(10), ujson.Num(1.25), ujson.Bool(true), ujson.Str("学校")))
-    roundTrip(value)
+    assertRoundTrips(value)
     assertEquals(read[ExtraBlockSpec](write(value)).defaults, value.defaults)
   }
 
   test("Snap primitive defaults reject structured and non-finite JSON values") {
-    import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.ExtraBlockSpec
+    import it.evadid.vm.state.snap.SnapTurtleCatalog.ExtraBlockSpec
     List(ujson.Null, ujson.Arr(1), ujson.Obj("x" -> 1), ujson.Num(Double.NaN),
       ujson.Num(Double.PositiveInfinity), ujson.Num(Double.NegativeInfinity)).foreach { invalid =>
       intercept[IllegalArgumentException](ExtraBlockSpec("invalid", "motion", List(invalid)))
@@ -67,23 +63,21 @@ class SystematicDerivedCodecSpec extends FunSuite {
     import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
     import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
     def compatible[T: ReadWriter](value: T, serializer: it.evadid.core.util.io.Serializer[T]): Unit = {
-      roundTrip(value)
+      assertRoundTrips(value)
       assertEquals(writeJs(value), ujson.read(serializer.serialize(value)))
       assertEquals(read[T](serializer.serialize(value)), value)
     }
 
     compatible(MatchingInteractionState(List(Some(1), None)), MatchingInteractionState.serializer)
-    roundTrip(CodeTaskToggleState(false, "print('hello')"))
-    roundTrip(SortingReasonInteractionState.initial(3))
+    assertRoundTrips(CodeTaskToggleState(false, "print('hello')"))
+    assertRoundTrips(SortingReasonInteractionState.initial(3))
   }
 
   test("atomic type codecs restore registered executable literal policies") {
     import it.evadid.vm.types.BeDataType
     for (value <- List(BeDataType.String, BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean)) {
-      copies(value).foreach { decoded =>
-        assert(decoded eq value)
-        assertEquals(decoded.isValidLiteral("12"), value.isValidLiteral("12"))
-      }
+      assert(assertRoundTrips(value) eq value)
+      assert(readBinary[BeDataType](writeBinary(value)) eq value)
     }
   }
 }

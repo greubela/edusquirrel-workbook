@@ -4,7 +4,7 @@ import it.evadid.workbook.interactions.programming.{ProgramStructure, Programmin
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.core.datastructures.language.WorkbookContent
@@ -46,15 +46,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def createExploreExerciseDownloadInteraction(filename: String): WorkbookElement = {
     val fileRelToResources = "workbookresources/embroidery/existingProjects/" + filename + ".xml"
-    //TurtleStitchExploreProjectExercise.createElementLine(fullInfo, fileDesc)
     ProgrammingExercise.exploreProject(nextId("exploreProject"), fileRelToResources)
   }
 
   private def createRecreateShapeUploadInteraction(imageName: String): WorkbookElement = {
-    //val fileDesc = fullInfo.contentControl.fileFactory.relativeToResourceFolder("workbookresources/embroidery/desiredShapes/" + imageName + ".png")
     val nameRelToResources = "workbookresources/embroidery/desiredShapes/" + imageName + ".png"
-    //val imgElement = HtmlImageElement(fileDesc, fullInfo)
-    //TurtleStitchRecreateShapeExercise.createInteractionElement(fullInfo, nextId("recreateShape"), imgElement)
     TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape"), nameRelToResources)
   }
 
@@ -369,7 +365,6 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         container("embroideryWorkbook/sec5Ex1Title", List(
           contentDisplay("embroideryWorkbook/sec5Ex1Instr1"),
-          //HtmlButtonElement.withTextLabel(fullInfo, "embroideryWorkbook/downloadWorkbookButton", _ => DownloadHelper.downloadFromUrl("workbook.pdf", URL("https://evadid.it/edusquirrel/resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf")))
         ))
       ))
 

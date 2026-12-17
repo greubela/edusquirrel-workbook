@@ -19,14 +19,11 @@ private[core] case class ObservableValueImpl[T](initValue: Option[T]) extends Ob
 
   private[core] def onNewValueArrived(newValueTry: Try[T]): Unit = syncLock.synchronized {
     if (lastValuePropagated.isEmpty || lastValuePropagated.get != newValueTry) {
-      //  println("ObservableValueImpl::onNewValueArrived: " + newValueTry + " (last: " + lastValuePropagated + ", observers: " + allObserversSorted().size + " = " + observers.size + " + " + oneTimeObservers.size + ")")
       lastValuePropagated = Some(newValueTry)
       // Detach one-time listeners before callbacks can reenter or register new ones.
       val pendingObservers = allObserversSorted()
       oneTimeObservers.clear()
       pendingObservers.foreach(curObserver => fireObserver(newValueTry, curObserver))
-    } else {
-      //  println("ObserableValueImpl::onNewValueArrived: suppressed update '" + newValueTry + "'!")
     }
   }
 
@@ -54,7 +51,6 @@ private[core] case class ObservableValueImpl[T](initValue: Option[T]) extends Ob
   }
 
   def addObserver(observer: Observer[T]): Subscription[T] = syncLock.synchronized {
-    // println("observers added by: " + Exception().getStackTrace().mkString("->"))
     observers += observer
     lastValuePropagated.foreach(result => fireObserver(result, observer))
     Subscription(this, observer)

@@ -1,29 +1,31 @@
 package it.evadid.homepage.ultrichdemo.ui
 
+import com.raquo.laminar.api.L.Var
+
 private[ultrichdemo] final class FeedbackSubmissionTracker:
-  private var revision = 0L
-  private var nextId = 0L
-  private var active = Option.empty[FeedbackSubmissionTracker.Submission]
+  import FeedbackSubmissionTracker.{Submission, Tracking}
 
-  def begin(): Option[FeedbackSubmissionTracker.Submission] =
-    if active.nonEmpty then None
+  private val tracking = Var(Tracking(revision = 0L, lastId = 0L, active = None))
+
+  def begin(): Option[Submission] =
+    val current = tracking.now()
+    if current.active.nonEmpty then None
     else
-      nextId += 1
-      val submission = FeedbackSubmissionTracker.Submission(nextId, revision)
-      active = Some(submission)
-      active
+      val submission = Submission(current.lastId + 1, current.revision)
+      tracking.set(current.copy(lastId = submission.id, active = Some(submission)))
+      Some(submission)
 
-  def invalidate(): Unit = revision += 1
+  def invalidate(): Unit = tracking.update(current => current.copy(revision = current.revision + 1))
 
-  def finish(submission: FeedbackSubmissionTracker.Submission): Option[Boolean] =
-    if !active.contains(submission) then None
+  def finish(submission: Submission): Option[Boolean] =
+    val current = tracking.now()
+    if !current.active.contains(submission) then None
     else
-      active = None
-      Some(submission.revision == revision)
+      tracking.set(current.copy(active = None))
+      Some(submission.revision == current.revision)
 
-  def dispose(): Unit =
-    invalidate()
-    active = None
+  def dispose(): Unit = tracking.update(current => current.copy(revision = current.revision + 1, active = None))
 
 private[ultrichdemo] object FeedbackSubmissionTracker:
   final case class Submission private[ui](id: Long, revision: Long)
+  private final case class Tracking(revision: Long, lastId: Long, active: Option[Submission])

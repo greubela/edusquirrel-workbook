@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.roundtrip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8

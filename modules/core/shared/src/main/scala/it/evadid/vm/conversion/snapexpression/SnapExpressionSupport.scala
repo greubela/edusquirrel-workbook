@@ -1,8 +1,8 @@
 package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapCanvasLayout
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.abstractions.BeExpression

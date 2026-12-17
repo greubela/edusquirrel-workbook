@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapmodelxml
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.vm.state.snap.SnapScalaModel.*
 
 /** Lossless XML emission retains the lexical spelling carried by the immutable Snap model. */
 object SnapModelToXml {

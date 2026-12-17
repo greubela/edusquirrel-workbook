@@ -3,8 +3,7 @@ package it.evadid.vm.code.usage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 
@@ -20,8 +19,6 @@ case class BeAssignVariable(target: BeDefineVariable, value: BeExpression) exten
       }
       replacement.map(expr => copy(value = expr)).getOrElse(BeAssignVariable.this)
     }
-
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, myInfo)
 
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = List(
       BeExpressionReference(BeChildInfo(BeChildRole.ValueInAssignment, myScope), value)

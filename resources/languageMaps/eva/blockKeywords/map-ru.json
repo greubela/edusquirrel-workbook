@@ -1,0 +1,9 @@
+{
+  "BlockKeyword-IfThen": "если _",
+  "BlockKeyword-Else": "иначе",
+  "BlockKeyword-RepeatTimes": "повторить _ раз",
+  "BlockKeyword-RepeatWhile": "повторять пока _",
+  "BlockKeyword-SetTo": "установить _ знач. _",
+  "BlockKeyword-WhenFlagClicked": "при нажатии на _",
+  "BlockKeyword-ForEachIn": "для каждого _ в _"
+}

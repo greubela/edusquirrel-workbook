@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 import scala.util.control.NonFatal
 import it.evadid.core.datastructures.language.AppLanguage
@@ -20,12 +21,6 @@ import it.evadid.vm.types.BeDataType
   * against content hidden in unsupported placeholders.
   */
 class CrossLanguageRoundTripSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
-    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-  }
-
   private def rendered(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonState.toString
     case Java => state.toJavaState.toString

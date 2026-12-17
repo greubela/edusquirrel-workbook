@@ -153,7 +153,7 @@ DEPLOYED_FOR_GDP_DO_NOT_CHANGE version.
 
 That version (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served the Monks workbook
 (`CreateMonksWorkbook`; histories keyed by program `edusquirrel`, scenario `MonksWorkbook`, `<elementId>_history`;
-element IDs unchanged). [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/GdpDeployedData.scala)
+element IDs unchanged). [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/GdpDeployedData.scala)
 has one reader per record kind whose schema changed; each runs only after the current reader fails, and only the
 current format is written. Current codecs read the rest unchanged.
 
@@ -162,7 +162,8 @@ current format is written. Current codecs read the rest unchanged.
 | Answers (`ProgrammingState`, saved with `usesDependencies`) | A `PseudoProgrammingState` of `GdpDeployedData.DeployedAnswer`: plain program text (Java classes, Python classes and module code joined as that version did; Snap project XML with type headers) or a block tree, libraries, and that version's fingerprint as hash. Rewritten as `{"$type":"Pseudo",…,"convertible":{"$type":"GdpDeployedAnswer",…}}`. Converted only when the student asks (Eva's dialog, save) by `ProgrammingStateConverter.convert` from the text: the text is kept, the current construction decides structure (owners, main); Snap type headers become meta information; a block tree converts to Java, which always has a main class. Eva sets the workbook's language to a converted answer's, so reopening does not convert it again. Graders and runs read the conversion (`ProgrammingState.readable`) without writing it. |
 | Withdrawn libraries (`IeeeDivide`, …) | Left out, as in every program's libraries (`KnownDependencies`). |
 | TurtleStitch uploads (`TurtleProjectFormat`, `{"programXml":…}` or `{}`) | A deployed answer of its XML (Snap, `TurtleStitchRecreateShapeInteractionLegacy.dependencies`) under the key of its JSON. |
-| Runs (`ProgramTrace` without `main`) | Run from the program's start; the history names the plain Run's main (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`). |
+| Slideshow answers (`{"allPanels":…,"events":…}`, the navigation up to the answer) | The slide the answer showed (`GdpDeployedData.slideshowState`): the latest navigation's target, else the first slide. Each navigation wrote an answer, so the history keeps every slide shown. Feedback finds the answer by the key of its JSON as written. |
+| Runs (`ProgramTrace` without `main`) | Run from the program's start; the history names the plain Run's main (`GdpDeployedData.annotation`, `ProgramAnalysis.startMain`). |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
 | Message authors (chats, LLM feedback transcripts) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
 | Session files | The deployed workbook copy is ignored; the session continues in the current Monks workbook (`GdpDeployedData.session`, used by `UserSessionControl`). |

@@ -1,9 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
+import it.evadid.homepage.control.info.HomepageLoggerInfo
 import com.raquo.airstream.state.Var
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.SnapExtraPrimitives
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
@@ -95,7 +96,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
         createTemplateBlock(data) match
           case Some(block) => List(block)
           case None =>
-            println(s"Snap library: skipping unknown block selector '${data.id}'")
+            HomepageLoggerInfo.singleton.uiAndDomLogger.logWarn(s"Snap library: skipping unknown block selector '${data.id}'")
             Nil
       }
       // Snap's palette appends the tab's custom blocks itself (SnapCustomBlocks.templatesForCategory).

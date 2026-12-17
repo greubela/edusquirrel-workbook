@@ -1,0 +1,9 @@
+{
+  "BlockKeyword-IfThen": "falls _",
+  "BlockKeyword-Else": "sonst",
+  "BlockKeyword-RepeatTimes": "wiederhole _ mal",
+  "BlockKeyword-RepeatWhile": "wiederhole solange _",
+  "BlockKeyword-SetTo": "setze _ auf _",
+  "BlockKeyword-WhenFlagClicked": "Wenn _ angeklickt",
+  "BlockKeyword-ForEachIn": "für jedes _ in _"
+}

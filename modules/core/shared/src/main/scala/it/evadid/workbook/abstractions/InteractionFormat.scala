@@ -12,7 +12,8 @@ import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, Mailb
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineAnswer
-import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
+import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractionState
@@ -25,8 +26,7 @@ import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
-import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan}
-import it.evadid.evacuation.eva1.model.evagraph.EvaGraphModel
+import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
@@ -77,7 +77,7 @@ object InteractionFormat {
     * it, and nothing for other answers ([[GdpDeployedData.writtenReference]]): answers the version deployed for the GdP
     * course wrote, and programs naming libraries withdrawn since. `ownReference` gives an answer that names its
     * reference itself, which then needs no other: a
-    * [[it.evadid.workbook.interactions.programming.state.PseudoProgrammingState]] its hash ([[ProgrammingState.reference]]),
+    * [[it.evadid.vm.state.PseudoProgrammingState]] its hash ([[programReference]]),
     * which for an answer of the deployed version is the reference its feedback uses.
     */
   sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
@@ -195,9 +195,19 @@ object InteractionFormat {
     case _ => ()
   }
 
-  /** Programs can be run, with their console log as annotation. */
+  /** Programs can be run, statically and in Pyodide, each run an annotation (the static ones also those graders judge),
+    * and tested, each test run an annotation that unit-test graders read.
+    */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
-    Seq(AnnotationFormat.ProgramTraceFormat)
+    AnnotationFormat.programRuns :+ AnnotationFormat.ProgramTestRunFormat
+
+  /** The reference feedback uses for a program answer that names it itself: a pseudo state's hash; `None` for states
+    * whose fingerprint is the content key of their JSON.
+    */
+  def programReference(state: ProgrammingState): Option[StateReference] = state match {
+    case pseudo: PseudoProgrammingState => Some(StateReference(pseudo.hash))
+    case _ => None
+  }
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
 
@@ -209,7 +219,7 @@ object InteractionFormat {
 
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
 
-  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, ownReference = ProgrammingState.reference)
+  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, ownReference = programReference)
 
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
 
@@ -218,7 +228,7 @@ object InteractionFormat {
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
 
   /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
-  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = ProgrammingState.reference)
+  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = programReference)
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
 
@@ -260,16 +270,17 @@ object InteractionFormat {
 
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
 
-  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, ownReference = ProgrammingState.reference)
+  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, ownReference = programReference)
 
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference)
 
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
+  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = programReference)
 
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
-  /** EVA1's graph scenario. */
-  case object EvacuationGraphInteractionFormat extends Typed[EvaGraphModel, Unit, Unit]("EvacuationGraphInteractionFormat")
+  /** evacuationFlow's graph scenario. */
+  case object EvacuationFlowInteractionFormat extends Typed[EvacuationFlowScenario, Unit, Unit]("EvacuationFlowInteractionFormat",
+    annotations = Seq(AnnotationFormat.EvacuationFlowResultFormat))
 
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
@@ -308,7 +319,7 @@ object InteractionFormat {
     ProgrammingExerciseFormat,
     SortListExerciseFormat,
     EvacuationExperimentFormat,
-    EvacuationGraphInteractionFormat,
+    EvacuationFlowInteractionFormat,
     FindLineInteractionFormat
   )
 

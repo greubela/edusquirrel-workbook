@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
-import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import scala.annotation.tailrec
 
 private[simulation] object TurtleCommandSites {

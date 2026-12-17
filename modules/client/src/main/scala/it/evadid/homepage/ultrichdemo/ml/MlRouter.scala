@@ -1,12 +1,20 @@
 package it.evadid.homepage.ultrichdemo.ml
 
+import com.raquo.laminar.api.L.Var
 import scala.scalajs.js
 import scala.util.control.NonFatal
 
 object MlRouter:
 
-  @volatile private var model: Option[SoftmaxModel] = None
-  @volatile private var loadStarted: Boolean = false
+  private enum Loading:
+    case Idle, Started
+    case Loaded(model: SoftmaxModel)
+
+  private val loading = Var[Loading](Loading.Idle)
+
+  private def model: Option[SoftmaxModel] = loading.now() match
+    case Loading.Loaded(model) => Some(model)
+    case _ => None
 
   private def hasWindow: Boolean =
     try !js.isUndefined(js.Dynamic.global.selectDynamic("window")) && js.Dynamic.global.selectDynamic("window") != null
@@ -14,13 +22,13 @@ object MlRouter:
 
   /** Starts loading the model in the background (best effort). */
   def ensureLoading(modelUrl: Option[String]): Unit =
-    if model.nonEmpty || loadStarted then return
+    if loading.now() != Loading.Idle then return
     if !hasWindow then return
 
     val url = modelUrl.map(_.trim).filter(_.nonEmpty)
     if url.isEmpty then return
 
-    loadStarted = true
+    loading.set(Loading.Started)
 
     try
       val fetch = js.Dynamic.global.selectDynamic("fetch")
@@ -31,17 +39,17 @@ object MlRouter:
         .`then`((resp: js.Dynamic) => resp.text())
         .`then`((txt: js.Dynamic) => {
           val text = txt.toString
-          model = Some(SoftmaxModel.fromJson(text))
+          loading.set(Loading.Loaded(SoftmaxModel.fromJson(text)))
           ()
         })
         .`catch`((_: js.Dynamic) => {
           // allow retry on next call
-          loadStarted = false
+          loading.set(Loading.Idle)
           ()
         })
       ()
     catch
-      case NonFatal(_) => loadStarted = false
+      case NonFatal(_) => loading.set(Loading.Idle)
 
   def isReady: Boolean = model.nonEmpty
 

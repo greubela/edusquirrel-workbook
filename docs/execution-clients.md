@@ -104,8 +104,8 @@ type the file name decides.
 
 ```sh
 sbt buildClientDev buildWorkerDev
-sbt 'coreJVM/testOnly *ExecutionInfoIntegrationTest'
-sbt 'coreJS/testOnly *WorkerExecutionTest'
+sbt 'coreJVM/testOnly *ExecutionInfoIntegrationSpec'
+sbt 'coreJS/testOnly *WorkerExecutionSpec'
 sbt 'worker/testOnly *BackendWorkerTest'
 npm run test:workbooks -- worker-execution
 ```

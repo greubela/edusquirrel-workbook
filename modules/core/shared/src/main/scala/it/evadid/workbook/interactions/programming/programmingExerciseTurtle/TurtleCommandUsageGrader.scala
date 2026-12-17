@@ -10,10 +10,15 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
-import scala.concurrent.Future
+import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.vm.BeProgram
+import it.evadid.vm.simulation.turtle.{TurtleCommandExecutionInfo, TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.ReadWriter
 
 import java.time.Instant
@@ -42,28 +47,40 @@ case class TurtleCommandUsageGrader(
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity: FeedbackEntity = FeedbackEntity.TestEntity
 
+  /** Calls during execution are counted in the startup run, an annotation of the answer ([[ProgramRunAnnotator]]). */
+  override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
+    if measure == CommandUsageMeasure.CallsDuringExecution then List(ProgramRunAnnotator()) else Nil
+
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation)
-  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val program = state.toBeExpression
-    val expression = program.expression
-    val malformed = expression.subtree.exists {
-      case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
-      case _ => false
-    }
-    require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    handleGrading(state, GradingEvidence.none[ProgrammingState], contextInformation)
+
+  override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
+      contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
+    given ExecutionContext = contextInformation.futureExecutionContext
+
     val count = measure match {
-      case CommandUsageMeasure.OccurrencesInCode =>
-        program.turtleCommandSites.count(_.name == canonicalCommand)
-      case CommandUsageMeasure.CallsDuringExecution =>
-        val info = program.turtleCommandExecutionInfo
-        val _ = info.completedCommands // A partial trace must never satisfy an execution limit.
-        info.nrOfCommandExecutedIgnoreParameter(canonicalCommand)
+      case CommandUsageMeasure.OccurrencesInCode => Future {
+        val program = state.toBeExpression
+        // Unused code never runs, so it neither counts nor keeps the count from being taken.
+        val malformed = BeProgram.usedCode(program.expression).exists {
+          case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
+          case _ => false
+        }
+        require(!malformed, "Command usage cannot be determined for an unsupported or unfinished program.")
+        TurtleProgramAnalysis.usedCommandSites(program.expression).count(_.name == canonicalCommand)
+      }
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
+        // A partial trace must never satisfy an execution limit.
+        TurtleCommandExecutionInfo(run.completedTurtleCommands, Nil, TurtleExecutionStatus.Completed)
+          .nrOfCommandExecutedIgnoreParameter(canonicalCommand)
+      }
     }
-    val status = if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect
-    val res: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] =
+    count.map { count =>
+      val status = if count <= maximum then GradingStatus.Correct else GradingStatus.Incorrect
       GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, Some(WorkbookContent(description(count))), None, Instant.now())
-    res
-  }(using contextInformation.futureExecutionContext)
+    }
+  }
 
   private def description(count: Int): LanguageMap[HumanLanguage] =
     LanguageMap.mapBasedLanguageMap(AppLanguage.humanLanguages.map { language =>

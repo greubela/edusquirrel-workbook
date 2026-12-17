@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Progra
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram

@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
-import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
+import it.evadid.vm.state.snap.SnapVocabulary
 import upickle.implicits.key
 
 /**
-  * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
+  * The program view of a Snap document ([[it.evadid.vm.state.snap.SnapScalaModel.Document]],
   * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
-  * holds and no meta information: that stays the state's [[it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation]].
+  * holds and no meta information: that stays the state's [[it.evadid.vm.state.SnapStateMetaInformation]].
   *
   * Important upstream references in TurtleStitch/Snap (for compatibility audits):
   * - `src/scenes.js`: `Project` / `Scene` constructors (lines ~65 and ~114).

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import org.scalajs.dom.html.Canvas
 import scala.util.Try
 
@@ -54,9 +54,6 @@ trait SnapCodeEditorImpl {
 
   /** Pause between blocks during Execute, in milliseconds (>= 0). */
   def setGreenFlagStepMs(ms: Double): Unit
-
-  /** Match the canvas bitmap and CSS size to its container and relayout Morphic. */
-  def fitEditorToContainer(): Unit
 
   /** Remove custom tabs and, when requested, Snap's standard library too. */
   def removeAllLibraries(includeDefaultLibraries: Boolean = false): Unit

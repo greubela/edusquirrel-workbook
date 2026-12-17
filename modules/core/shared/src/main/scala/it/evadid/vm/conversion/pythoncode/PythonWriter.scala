@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
   * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot
@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 private[conversion] object PythonWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
   override val splittable: Boolean = true
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben", "Écrire en Python")
 
   override private[conversion] val patterns: Vector[WritingPattern] = PythonWritingPatterns.all
 

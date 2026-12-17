@@ -44,6 +44,12 @@ object BlockFeedbackExerciseRegistry {
   private val english = AppLanguage.English
   private val german = AppLanguage.German
 
+  /** The configuration all registered exercises share: static checks, unit tests and the AI summary. */
+  private def tested(visibleTests: Seq[BlockFeedbackPythonTest], hiddenTests: Seq[BlockFeedbackPythonTest],
+      timeoutMs: Int = 4000, isScriptExercise: Boolean = false): BlockFeedbackConfig =
+    BlockFeedbackConfig(enableUnitTests = true, enableAiSummary = true, visibleTests = visibleTests,
+      hiddenTests = hiddenTests, timeoutMs = timeoutMs, isScriptExercise = isScriptExercise)
+
   // @exercise val=addTwoNumbers id=block:add-two-numbers
   // ──────────────────────────────────────────────────────────────────────
   // Add two numbers  ·  block:add-two-numbers
@@ -60,11 +66,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `add(a, b)`, das die Summe zweier Zahlen zurückgibt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "add_small_positive",
@@ -85,10 +87,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Also handle negative numbers."),
               hintDE = Some("Achte auch auf negative Zahlen.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end addTwoNumbers
@@ -109,11 +108,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `max_in_list(xs)`, das das Maximum einer Liste zurückgibt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "simple_list",
@@ -132,10 +127,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Your function must also work when all values are negative."),
               hintDE = Some("Deine Funktion muss auch funktionieren, wenn alle Werte negativ sind.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end maxInList
@@ -156,11 +148,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `balanced_brackets(s)`, das True zurückgibt genau dann, wenn alle (), [], {} Klammern in `s` korrekt ausgeglichen und verschachtelt sind. Ignoriere alle Nicht-Klammer-Zeichen."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "empty",
@@ -207,10 +195,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Deeply nested and consecutive balanced groups must all be handled correctly."),
               hintDE = Some("Tief verschachtelte und aufeinanderfolgende Klammergruppen müssen alle korrekt behandelt werden.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end balancedBrackets
@@ -231,11 +216,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `two_sum_indices(nums, target)`, das ein Tupel `(i, j)` (0-basiert, mit `i < j`) zurückgibt, sodass `nums[i] + nums[j] == target`. Du darfst annehmen, dass es genau eine Lösung gibt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "classic",
@@ -267,10 +248,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Your function must correctly search through a longer list to find the matching pair."),
               hintDE = Some("Deine Funktion muss auch in einer längeren Liste das passende Paar finden.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end twoSumIndices
@@ -291,11 +269,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `is_palindrome(s)`, das True zurückgibt genau dann, wenn `s` vorwärts und rückwärts gleich ist. Ignoriere Groß-/Kleinschreibung und alle nicht-alphanumerischen Zeichen."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "simple_true",
@@ -327,10 +301,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Digits count as alphanumeric; non-alphanumeric characters like hyphens must be stripped."),
               hintDE = Some("Ziffern zählen als alphanumerisch; Nicht-Buchstaben/Ziffern wie Bindestriche müssen entfernt werden.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end palindrome
@@ -351,11 +322,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `gcd(a, b)`, das den größten gemeinsamen Teiler von zwei ganzen Zahlen `a` und `b` zurückgibt (nicht-negatives Ergebnis)."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "basic",
@@ -387,10 +354,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("gcd(0, 0) should return 0 by convention."),
               hintDE = Some("gcd(0, 0) soll per Konvention 0 zurückgeben.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end gcd
@@ -411,11 +375,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `count_vowels(s)`, das zurückgibt, wie viele Vokale (a,e,i,o,u) in `s` vorkommen (Groß-/Kleinschreibung egal)."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "empty",
@@ -447,10 +407,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("A string with no vowels at all should return 0."),
               hintDE = Some("Ein String ohne Vokale muss 0 zurückgeben.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end countVowels
@@ -471,11 +428,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `rle_encode(s)`, das eine Lauflängenkodierung von `s` als Liste von Tupeln `(zeichen, anzahl)` zurückgibt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "empty",
@@ -508,8 +461,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Eine Folge gleicher Zeichen muss unabhängig von ihrer Länge korrekt gezählt werden.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -531,11 +482,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `merge_sorted(a, b)`, das zwei sortierte Listen `a` und `b` zu einer neuen sortierten Liste zusammenführt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "both_empty",
@@ -568,8 +515,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Dein Merge muss die korrekte Reihenfolge auch bei negativen Zahlen erhalten.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -591,11 +536,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `unique(xs)`, das eine neue Liste ohne Duplikate zurückgibt und dabei die Reihenfolge der ersten Vorkommen beibehält."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "empty",
@@ -628,8 +569,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Null ist ein gültiger Wert und Duplikate davon müssen ebenfalls entfernt werden.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -651,11 +590,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `roman_to_int(s)`, das eine römische Zahl (I,V,X,L,C,D,M) in eine ganze Zahl umwandelt. Du darfst gültige Eingaben (1..3999) annehmen."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "simple",
@@ -688,8 +623,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Mehrere Subtraktionspaare in einer Zahl (CD, XL, IV) müssen alle korrekt behandelt werden.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -711,11 +644,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `int_to_roman(n)`, das eine ganze Zahl `n` (1..3999) in eine römische Zahl mit Standard-Subtraktionsschreibweise umwandelt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "one",
@@ -748,8 +677,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Zahlen mit mehreren Subtraktionsschritten (CD=400, XL=40, IV=4) müssen alle korrekt umgewandelt werden.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -771,11 +698,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `normalize_whitespace(s)`, das führende/abschließende Leerzeichen entfernt und interne Whitespace-Folgen durch genau ein Leerzeichen ersetzt."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "already_clean",
@@ -807,10 +730,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Multiple consecutive whitespace characters of any kind (spaces, tabs, newlines) must collapse to a single space."),
               hintDE = Some("Mehrere aufeinanderfolgende Whitespace-Zeichen jeder Art (Leerzeichen, Tabs, Zeilenumbrüche) müssen zu einem einzigen Leerzeichen zusammengefasst werden.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end normalizeWhitespace
@@ -831,11 +751,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `rotate(xs, k)`, das die Liste `xs` um `k` Schritte nach rechts rotiert und die neue Liste zurückgibt. `k` darf größer als die Länge sein."
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "k_zero",
@@ -868,8 +784,6 @@ object BlockFeedbackExerciseRegistry {
               hintDE = Some("Eine Liste mit einem einzigen Element muss bei jeder Rotation unverändert bleiben.")
             )
           ),
-          fixtures = Nil,
-          packages = Nil,
           timeoutMs = 5000
         )
     )
@@ -894,11 +808,7 @@ object BlockFeedbackExerciseRegistry {
           "und in eine Liste `ergebnisse` schreibt: `\"Fizz\"` für Vielfache von 3, `\"Buzz\"` " +
           "für Vielfache von 5, `\"FizzBuzz\"` für Vielfache von beiden, sonst die Zahl selbst.")
       ),
-      config = BlockFeedbackConfig(
-        enableVmStaticChecks = true,
-        enablePythonStaticChecks = true,
-        enableUnitTests = true,
-        enableAiSummary = true,
+      config = tested(
         visibleTests = Seq(
           BlockFeedbackPythonTest(
             name = "fizz",
@@ -961,9 +871,6 @@ object BlockFeedbackExerciseRegistry {
             hintDE = Some("Baue die Liste mit einer Schleife \u00fcber 1\u201320 auf, nicht durch direktes Eintippen.")
           )
         ),
-        fixtures = Nil,
-        packages = Nil,
-        timeoutMs = 4000,
         isScriptExercise = true
       )
     )
@@ -988,11 +895,7 @@ object BlockFeedbackExerciseRegistry {
           "alle ungeraden Zahlen herausfiltert und die Quadrate der geraden Zahlen " +
           "in einer Liste `ergebnisse` speichert.")
       ),
-      config = BlockFeedbackConfig(
-        enableVmStaticChecks = true,
-        enablePythonStaticChecks = true,
-        enableUnitTests = true,
-        enableAiSummary = true,
+      config = tested(
         visibleTests = Seq(
           BlockFeedbackPythonTest(
             name = "result",
@@ -1035,9 +938,6 @@ object BlockFeedbackExerciseRegistry {
             hintDE = Some("Berechne die Quadrate mit einer Schleife oder List Comprehension, nicht durch direktes Eintippen der Liste.")
           )
         ),
-        fixtures = Nil,
-        packages = Nil,
-        timeoutMs = 4000,
         isScriptExercise = true
       )
     )
@@ -1062,11 +962,7 @@ object BlockFeedbackExerciseRegistry {
           "und in einer Liste `fibonacci` speichert. " +
           "Die Folge beginnt mit 1 und 1; jede weitere Zahl ist die Summe der beiden vorherigen.")
       ),
-      config = BlockFeedbackConfig(
-        enableVmStaticChecks = true,
-        enablePythonStaticChecks = true,
-        enableUnitTests = true,
-        enableAiSummary = true,
+      config = tested(
         visibleTests = Seq(
           BlockFeedbackPythonTest(
             name = "start",
@@ -1114,9 +1010,6 @@ object BlockFeedbackExerciseRegistry {
             hintDE = Some("Berechne die Fibonacci-Zahlen mit einer Schleife, nicht durch direktes Eintippen der Liste.")
           )
         ),
-        fixtures = Nil,
-        packages = Nil,
-        timeoutMs = 4000,
         isScriptExercise = true
       )
     )
@@ -1141,11 +1034,7 @@ object BlockFeedbackExerciseRegistry {
           "in aufsteigender Reihenfolge in eine Liste `primzahlen` sammelt. " +
           "Eine Primzahl ist eine nat\u00fcrliche Zahl gr\u00f6\u00dfer als 1, die nur durch 1 und sich selbst teilbar ist.")
       ),
-      config = BlockFeedbackConfig(
-        enableVmStaticChecks = true,
-        enablePythonStaticChecks = true,
-        enableUnitTests = true,
-        enableAiSummary = true,
+      config = tested(
         visibleTests = Seq(
           BlockFeedbackPythonTest(
             name = "non_empty",
@@ -1231,8 +1120,6 @@ object BlockFeedbackExerciseRegistry {
             hintDE = Some("Berechne die Primzahlen mit einer Schleife, nicht durch direktes Eintippen der Liste.")
           )
         ),
-        fixtures = Nil,
-        packages = Nil,
         timeoutMs = 5000,
         isScriptExercise = true
       )
@@ -1260,11 +1147,7 @@ object BlockFeedbackExerciseRegistry {
           "und das Ergebnis in einem Dictionary `wortanzahl` speichert, das jedes Wort auf seine Anzahl abbildet. " +
           "W\u00f6rter werden durch Leerzeichen getrennt; die Gro\u00df-/Kleinschreibung bleibt erhalten.")
       ),
-      config = BlockFeedbackConfig(
-        enableVmStaticChecks = true,
-        enablePythonStaticChecks = true,
-        enableUnitTests = true,
-        enableAiSummary = true,
+      config = tested(
         visibleTests = Seq(
           BlockFeedbackPythonTest(
             name = "die_count",
@@ -1327,9 +1210,6 @@ object BlockFeedbackExerciseRegistry {
             hintDE = Some("Z\u00e4hle die W\u00f6rter mit einer Schleife, nicht durch direktes Eintippen des Dictionarys.")
           )
         ),
-        fixtures = Nil,
-        packages = Nil,
-        timeoutMs = 4000,
         isScriptExercise = true
       )
     )
@@ -1351,11 +1231,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `flatten(xs)`, das eine beliebig tief verschachtelte Liste entgegennimmt und eine flache Liste aller Zahlen in Reihenfolge zurückgibt.\n\nBeispiel: `flatten([1, [2, [3, 4]], 5])` → `[1, 2, 3, 4, 5]`"
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "flat_input",
@@ -1415,10 +1291,7 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("The original left-to-right order must be preserved exactly."),
               hintDE = Some("Die ursprüngliche Reihenfolge von links nach rechts muss exakt erhalten bleiben.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end flattenNested
@@ -1439,11 +1312,7 @@ object BlockFeedbackExerciseRegistry {
         german -> "Implementiere `caesar(text, shift)`, das einen String mit einer Caesar-Verschlüsselung kodiert: Verschiebe jeden Buchstaben um `shift` Positionen im Alphabet (mit Umbruch). Groß-/Kleinschreibung bleibt erhalten; Nicht-Buchstaben bleiben unverändert.\n\nBeispiel: `caesar('Hello, World!', 3)` → `'Khoor, Zruog!'`"
       ),
       config =
-        BlockFeedbackConfig(
-          enableVmStaticChecks = true,
-          enablePythonStaticChecks = true,
-          enableUnitTests = true,
-          enableAiSummary = true,
+        tested(
           visibleTests = Seq(
             BlockFeedbackPythonTest(
               name = "classic_rot3",
@@ -1522,42 +1391,41 @@ object BlockFeedbackExerciseRegistry {
               hint = Some("Encoding and then decoding with the opposite shift must restore the original text."),
               hintDE = Some("Kodieren und anschließendes Dekodieren mit der entgegengesetzten Verschiebung muss den Originaltext wiederherstellen.")
             )
-          ),
-          fixtures = Nil,
-          packages = Nil,
-          timeoutMs = 4000
+          )
         )
     )
   // @end caesarCipher
 
   // @byExerciseId ────────────────────────────────────────────────────────
-  // Lookup map and public API – add new exercises here after defining them.
+  // All exercises and the lookup by id – add new exercises to `all` after defining them.
   // ──────────────────────────────────────────────────────────────────────
-  val byExerciseId: Map[String, FeedbackExerciseDefinition] =
-    Map(
-      addTwoNumbersExerciseId -> addTwoNumbers,
-      maxInListExerciseId -> maxInList,
-      balancedBracketsExerciseId -> balancedBrackets,
-      twoSumIndicesExerciseId -> twoSumIndices,
-      palindromeExerciseId -> palindrome,
-      gcdExerciseId -> gcd,
-      countVowelsExerciseId -> countVowels,
-      runLengthEncodeExerciseId -> runLengthEncode,
-      mergeSortedExerciseId -> mergeSorted,
-      uniquePreserveOrderExerciseId -> uniquePreserveOrder,
-      romanToIntExerciseId -> romanToInt,
-      intToRomanExerciseId -> intToRoman,
-      normalizeWhitespaceExerciseId -> normalizeWhitespace,
-      rotateListExerciseId -> rotateList,
-      // Script exercises
-      fizzBuzzScriptExerciseId -> fizzBuzzScript,
-      evenSquaresScriptExerciseId -> evenSquaresScript,
-      fibonacciScriptExerciseId -> fibonacciScript,
-      primesScriptExerciseId -> primesScript,
-      wordCountScriptExerciseId -> wordCountScript,
-      flattenNestedExerciseId -> flattenNested,
-      caesarCipherExerciseId -> caesarCipher
+  val all: Seq[FeedbackExerciseDefinition] =
+    Seq(
+      addTwoNumbers,
+      maxInList,
+      balancedBrackets,
+      twoSumIndices,
+      palindrome,
+      gcd,
+      countVowels,
+      runLengthEncode,
+      mergeSorted,
+      uniquePreserveOrder,
+      romanToInt,
+      intToRoman,
+      normalizeWhitespace,
+      rotateList,
+      fizzBuzzScript,
+      evenSquaresScript,
+      fibonacciScript,
+      primesScript,
+      wordCountScript,
+      flattenNested,
+      caesarCipher
     )
+
+  val byExerciseId: Map[String, FeedbackExerciseDefinition] =
+    all.map(exercise => exercise.id -> exercise).toMap
 
   /** Lookup an exercise definition by id. */
   def getExercise(exerciseId: String): Option[FeedbackExerciseDefinition] =

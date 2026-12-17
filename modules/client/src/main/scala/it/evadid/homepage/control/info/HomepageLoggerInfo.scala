@@ -15,11 +15,9 @@ case class HomepageLoggerInfo() {
 
   lazy val syncControlLogger: SyncLogger = SyncLogger(PrintToStdLogger(BasicLogger(), PrintToStdLogger.printEverything))
 
-  lazy val syncCacheLogger: Logger = Logger.withNameAndPrefixes(Some("SyncCacheLogger"), PrintToStdLogger.printWarnAndError)
 
   lazy val fileDataStorageLogger: Logger = Logger.withNameAndPrefixes(Some("FileDataStorage"), PrintToStdLogger.printError)
 
-  lazy val debugFuncLogger: Logger = Logger.withNameAndPrefixes(Some("DEBUG_FUNC_LOGGER"), PrintToStdLogger.printEverything)
 
 }
 

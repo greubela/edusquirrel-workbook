@@ -3,25 +3,25 @@ package it.evadid.homepage.webElements.editor.evacuation
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
-import it.evadid.evacuation.eva2.model.{DefaultFloors, EvaFloorMap}
+import it.evadid.evacuation.evacuationGrid.model.{DefaultFloors, EvaFloorMap}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
 
-/** EVA2's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
-  * and the control area adds EVA2's "Scenario as String" with its presets (as in EVA2's scenario manager). */
+/** evacuationGrid's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
+  * and the control area adds evacuationGrid's "Scenario as String" with its presets (as in evacuationGrid's scenario manager). */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
   extends HtmlAppElement {
   private val isLocked = Var(false)
-  /** The scenario text box: what Load reads, Store writes and presets fill, as in EVA2. */
+  /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
   private val draft = Var(answer.now().scenario)
 
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
-  /** One editor per sprite map, as EVA2 reloads its controls when the sprite map changes. */
+  /** One editor per sprite map, as evacuationGrid reloads its controls when the sprite map changes. */
   private def editor(id: SpriteMapResourceIdentifier): HtmlElement = {
     val spriteMap = EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get
     val floorMap = Var(answer.now().floorMap)
@@ -70,11 +70,11 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
 
 object ScenarioEditor {
 
-  /** Where the workbook serves EVA2's images (`img/tiles`, `img/icons`). */
+  /** Where the workbook serves evacuationGrid's images (`img/tiles`, `img/icons`). */
   def resourceRoot(fullInfo: FullInfo): String =
-    fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, "evacuation/eva2/").asUrlString
+    fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, "evacuation/evacuationGrid/").asUrlString
 
-  /** EVA2's scenario manager presets that fit the workbook's floor size, by their label's text key. */
+  /** evacuationGrid's scenario manager presets that fit the workbook's floor size, by their label's text key. */
   val presets: Seq[(String, String)] = List(
     "evacuationPresetDefault" -> DefaultFloors.default,
     "evacuationPresetSportsHallTopdown" -> DefaultFloors.tdSportsHall40,

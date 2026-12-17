@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
 
 /** A program's main methods as a pipeline fact ([[ProgrammingStateConverter.mainEntries]]) and runs started at a chosen
@@ -28,8 +29,6 @@ class MainEntrySpec extends FunSuite {
 
   private def javaMain(owner: String) =
     path((StructureType.Class, owner, None), (StructureType.Function, "main", Some(Vector("String[]"))))
-
-  private def drawing(program: ProgrammingStateBeExpression): List[TurtleCommand[Double]] = program.turtleCommandExecutionInfo.completedCommands
 
   test("Java: each class's static main(String[]) in source order, with its definition's path and span") {
     val found = mains(twoMains, Java)

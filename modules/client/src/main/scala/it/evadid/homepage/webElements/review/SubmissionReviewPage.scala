@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewSheet, ReviewedSubmission}
 
 /** The grading page for teachers ([[SubmissionReviewState]]): load session files or ZIP archives of them, step through

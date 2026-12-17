@@ -18,7 +18,6 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   private val normalizedLevel: Int = math.max(1, math.min(6, level))
 
   private val clsStringContainer = if (isMainContainer) s"container-exercise style-vbox container-level-$normalizedLevel" else s"container-sub container-level-$normalizedLevel"
-  private val clsStringTitle = s"workbook-element container-title-level-$normalizedLevel"
 
 
   private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer): Seq[Element] = try {
@@ -26,8 +25,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
     List(title) ++ rest
   } catch case NonFatal(err) => {
-    val errMsg = "Error at drawing HtmlExerciseContainer: " + err.getLocalizedMessage
-    println("err: " + errMsg)
+    fullInfo.loggerSystemInfo.workbookElementLogger.logExceptionWarn(s"Could not draw the exercise container ${container.elementId}", err)
     List(div("err"))
   }
 

@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured, SnapStateMetaInformation}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, SnapStateMetaInformation}
 import munit.FunSuite
 
 class SnapSourceSpec extends FunSuite {

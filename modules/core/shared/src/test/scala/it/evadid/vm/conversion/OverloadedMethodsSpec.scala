@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionKind}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer}
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import munit.FunSuite
 
 /** The shared tree tells overloads apart by their number of parameters, as `BeDefineFunction`'s equality does: Java's
@@ -19,12 +20,6 @@ class OverloadedMethodsSpec extends FunSuite {
   private val unsupportedStatement = PipelineDiagnosticKind.AppliedPattern(PatternId("java-unsupported-statement"), relevant = true)
 
   private def state(text: String, language: ProgrammingLanguage = Java) = ProgrammingState.fromRaw(text, language, KnownDependencies.libraries)
-
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = ProgrammingStateConverter.convertToLanguage(state, language)
-    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
-    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-  }
 
   /** The functions and methods the expression defines, as name and number of parameters. */
   private def defined(state: ProgrammingState): Vector[(String, Int)] = state.toBeExpression.expression.subtree.collect {

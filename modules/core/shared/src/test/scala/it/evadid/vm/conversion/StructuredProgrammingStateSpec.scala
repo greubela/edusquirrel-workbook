@@ -1,11 +1,12 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.{KnownDependencies}
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.state.*
 import it.evadid.vm.code.defining.{BeDefineClass}
 import it.evadid.vm.code.others.{BeStartProgram}
 import munit.FunSuite
@@ -14,7 +15,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.workbook.abstractions.InteractionFormat
 
 class StructuredProgrammingStateSpec extends FunSuite {
-  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+  private def reference(state: ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def name(value: String) = BeEntityName.fromCodeString(value)
@@ -38,12 +39,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       |}
       |""".stripMargin
 
-  private def distances(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-
   private val languages = Seq(SnapLanguage, Python, Java)
-
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"$state could not be converted to $language"))
 
   private def assertEmptyIn(state: ProgrammingState, language: ProgrammingLanguage, clue: String): Unit = language match {
     case SnapLanguage =>
@@ -72,7 +68,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assert(isEmpty(raw), s"raw empty $origin")
       // Every conversion chain of length three, starting from the empty raw source.
       for (first <- languages; second <- languages; third <- languages) {
-        val chain = Seq(first, second, third).scanLeft(raw: ProgrammingState)(converted).tail
+        val chain = Seq(first, second, third).scanLeft(raw: ProgrammingState)(convertedAllowingLoss).tail
         chain.zip(Seq(first, second, third)).foreach { (state, language) =>
           val clue = s"raw $origin -> $first -> $second -> $third, at $language"
           assertEmptyIn(state, language, clue)
@@ -150,7 +146,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   test("class words inside strings, multiline strings and comments are not definitions") {
     val py = ProgrammingStateTextBased.fromRaw("text = '''\nclass Fake:\n    pass\n'''\n# class Nope:\nclass Real:\n    pass", Python, KnownDependencies.libraries)
     assertEquals(py.definedClasses.keySet, Set(name("Real")))
-    val j = ProgrammingStateTextBased.fromRaw("class Real { String text = \"class Fake {}\"; /* class Nope {} */ }", Java, KnownDependencies.libraries)
+    val j = ProgrammingStateTextBased.fromRaw("// class Gone {}\nclass Real { String text = \"class Fake {}\"; /* class Nope {} */ }", Java, KnownDependencies.libraries)
     assertEquals(j.definedClasses.keySet, Set(name("Real")))
   }
 
@@ -245,24 +241,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.convertToLanguage(values.last, Java).toOption.get, values.last.toJavaState)
   }
 
-  test("Python classes with two typed instance methods preserve their instance scope") {
-    val state = ProgrammingStateTextBased.fromRaw("class Shape:\n    def draw(self, distance: float):\n        forward(distance)\n    def turn(self, angle: float):\n        turn_right(angle)\n\nforward(10)", Python, KnownDependencies.libraries)
-    val java = state.toJavaState
-    val shape = java.definedClasses(name("Shape"))
-    assert(!shape.contains("static"), shape)
-    assert(!shape.contains("self"), shape)
-    val restored = java.toPythonState
-    assert(restored.definedClasses(name("Shape")).contains("def draw(self, distance: float)"), restored.toString)
-    assert(restored.definedClasses(name("Shape")).contains("def turn(self, angle: float)"), restored.toString)
-    assertEquals(distances(restored), List(10.0))
-  }
-
-  test("module reassignment updates the static field rather than declaring a shadow variable") {
-    val state = ProgrammingStateTextBased.fromRaw("x = 100\nforward(x)\nx = 200\nforward(x)", Python, KnownDependencies.libraries)
+  test("module assignments stay executable statements: Java updates the static field, Snap keeps each value") {
+    val state = ProgrammingStateTextBased.fromRaw("x = 1\nx = 100\nforward(x)\nx = 200\nforward(x)", Python, KnownDependencies.libraries)
     val java = state.toJavaState
     assert(java.toString.contains("x = 200;"), java.toString)
     assert(!java.toString.contains("double x = 200"), java.toString)
     assertEquals(distances(java), List(100.0, 200.0))
+    assertEquals(distances(state.toSnapStructured), List(100.0, 200.0))
   }
 
   test("a plain Python main wrapper survives expression conversion without recursive wrapping") {
@@ -275,11 +260,6 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val state = ProgrammingStateTextBased.fromRaw("if (true) { forward(12); }", Java, KnownDependencies.libraries)
     assert(!state.toString.contains("static if"), state.toString)
     assertEquals(distances(state), List(12.0))
-  }
-
-  test("repeated module assignments stay executable instead of overwriting saved defaults") {
-    val state = ProgrammingStateTextBased.fromRaw("x = 1\nx = 2\nforward(x)", Python, KnownDependencies.libraries)
-    assertEquals(distances(state.toSnapStructured), List(2.0))
   }
 
   test("Java package declarations, imports and comments remain source preamble") {

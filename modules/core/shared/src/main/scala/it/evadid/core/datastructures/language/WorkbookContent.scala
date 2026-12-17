@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.WorkbookContent.*
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -27,11 +27,6 @@ object WorkbookContent {
 
   def apply(languageMap: LanguageMap[HumanLanguage]): WorkbookContent = {
     LanguageMapBasedContent(languageMap)
-  }
-
-  def apply(str: String): WorkbookContent = {
-    println("[UGLY WARN] LanguageMapContent: Hardcoded string!")
-    HardcodedContent(str)
   }
 
   def apply(id: LanguageMapContentId): WorkbookContent = {
