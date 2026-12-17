@@ -7,7 +7,7 @@ import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
 import it.evadid.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
 import it.evadid.evacuation.evacuationGrid.model.*
-import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person, ProgramState}
+import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
 
 import scala.collection.mutable
 import scala.collection.mutable.ListBuffer
@@ -20,20 +20,6 @@ case class EvacuationStep(microSteps: Seq[EvaFloorMap]) {
 }
 
 object EvacuationStep {
-
-  def calculateEvacuationAndMetadata[I, J](): (Evacuation, EvacuationMetaData) = {
-
-    val initialState = ProgramState.instance.floorMap.now()
-
-    val timeStart: Long = System.nanoTime()
-    val eva = calculateEvacuation(initialState, ProgramState.instance.config.neighbourhood.value, ProgramState.instance.config.strategy.value)
-    val timeEnd: Long = System.nanoTime()
-
-    val diffInMs = (timeEnd - timeStart) / 1000000
-
-    val meta = EvacuationMetaData(eva, diffInMs, ProgramState.instance.config.neighbourhood.selected.toPrint, ProgramState.instance.config.strategy.selected.toPrint)
-    (eva, meta)
-  }
 
   def calculateEvacuation[I, J](initialState: EvaFloorMap, neighbour: Neighbourhood, evacuationStrategy: EvacuationStrategy[I, J], maxSteps: Int = 10000): Evacuation = {
     require(maxSteps > 0, "Step limit must be positive")

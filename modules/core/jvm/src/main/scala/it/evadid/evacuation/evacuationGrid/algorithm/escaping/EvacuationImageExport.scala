@@ -3,6 +3,7 @@ package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 import it.evadid.core.datastructures.matrix.*
 import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCalculator
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.MultipleGoalStrategy
 import it.evadid.evacuation.evacuationGrid.graphic.EvaMapDrawer
 import it.evadid.evacuation.evacuationGrid.io.{FloorMapIO, ScenarioCache}
 import it.evadid.evacuation.evacuationGrid.model.*
@@ -13,64 +14,8 @@ import java.nio.file.Path
 import java.util.Date
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
-case class Evacuation(initialState: EvaFloorMap, states: List[EvaFloorMap], steps: List[Int]) {
-
-  def stepNr(stateNr: Int): Int =
-    steps.count(_ <= stateNr)
-
-  def nextMicroStep(curStep: Int): Int = {
-    if (curStep >= states.size - 1) states.size - 1
-    else if (curStep < 0) 0
-    else curStep + 1
-  }
-
-  def previousMicroStep(curStep: Int): Int = {
-    if (curStep >= states.size) states.size - 1
-    else if (curStep < 1) 0
-    else curStep - 1
-  }
-
-  def nextStep(curStep: Int): Int = {
-    steps.filter(_ > curStep).minOption.getOrElse(states.size - 1)
-  }
-
-  def stepBeginOfState(curState: Int): Int = {
-    if (steps.contains(curState)) {
-      curState
-    } else {
-      previousStep(curState)
-    }
-  }
-
-  def previousStep(curStep: Int): Int = {
-    steps.filter(_ < curStep).maxOption.getOrElse(0)
-  }
-
-  def getStepsAsList(): List[EvaFloorMap] =
-    steps.map(states(_))
-
-  def tracePerson(id: Integer): List[PositionInMatrix] = getStepsAsList().flatMap(_.getPositionOfPerson(id))
-
-  def getNextDirectionOfPerson(currentState: Integer, id: Integer): Option[Direction] = {
-
-    val curPos = states(currentState).getPositionOfPerson(id)
-
-    var nextState = nextStep(currentState)
-    var nextPos = states(nextState).getPositionOfPerson(id)
-
-    while (nextPos.nonEmpty && curPos == nextPos && nextState != states.length - 1) {
-      nextState = nextStep(nextState)
-      nextPos = states(nextState).getPositionOfPerson(id)
-    }
-
-    if (curPos.isDefined && nextPos.isDefined) Direction.fromPosition(nextPos.get.cPos.sub(curPos.get))
-    else None
-
-
-  }
-}
-
-object Evacuation {
+/** Developer tool: simulates sample grid scenarios on the JVM and writes each state as an image. */
+object EvacuationImageExport {
 
   implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
@@ -123,7 +68,7 @@ object Evacuation {
 
   def getEvacuation(spriteMap: EvaSpriteMap, floorMap: EvaFloorMap): Evacuation = {
     val timeStart: Long = System.nanoTime()
-    val eva = EvacuationStep.calculateEvacuation(floorMap, ProgramState.instance.config.neighbourhood.value, ProgramState.instance.config.strategy.value)
+    val eva = EvacuationStep.calculateEvacuation(floorMap, Neighbourhood.neumann, MultipleGoalStrategy(PersonOrderSelector.getRandomSelector, 1.3))
     val timeEnd: Long = System.nanoTime()
 
     //  println("diff: " + (timeEnd - timeStart) / 1000000 / 1000.0 + "s, using strategy: " + eva.strategyName)

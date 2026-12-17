@@ -214,9 +214,11 @@ object ScenarioPlayerMode {
 
     val enteringState = ProgramState.instance.floorMap.now()
 
-    val tup = EvacuationStep.calculateEvacuationAndMetadata()
-    val evacuationSimulation = tup._1
-    val evacuationMetaData = tup._2
+    val config = ProgramState.instance.config
+    val timeStart: Long = System.nanoTime()
+    val evacuationSimulation = EvacuationStep.calculateEvacuation(enteringState, config.neighbourhood.value, config.strategy.value)
+    val diffInMs = (System.nanoTime() - timeStart) / 1000000
+    val evacuationMetaData = EvacuationMetaData(evacuationSimulation, diffInMs, config.neighbourhood.selected.toPrint, config.strategy.selected.toPrint)
 
     new ScenarioPlayerMode(enteringState, evacuationSimulation, evacuationMetaData)
   }
