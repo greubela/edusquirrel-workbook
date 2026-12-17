@@ -327,29 +327,25 @@
     background-color: rgba(128, 128, 128, 0.14);
     cursor: not-allowed;
 }
-/* Uncommitted changes: a faint background on added (green) and changed (blue) characters, a thin red marker
-   where characters were removed. Text fields share the colours (below). */
+/* Uncommitted changes: faint grey stripes on added and changed characters, a thin grey marker where characters were
+   removed. Grey judges nothing (green read as "correct"); the stripes set drafts apart from locked code's flat grey.
+   Text fields share the colour (below); editor themes give it (editor-appearance.css). */
 :root {
-    --edusquirrel-uncommitted-added: 64, 190, 96;
-    --edusquirrel-uncommitted-changed: 80, 150, 255;
-    --edusquirrel-uncommitted-removed: 235, 80, 80;
-    --edusquirrel-uncommitted-alpha: 0.12;
+    --edusquirrel-uncommitted: 104, 112, 128;
 }
-.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-added {
-    background-color: rgba(var(--edusquirrel-uncommitted-added), var(--edusquirrel-uncommitted-alpha));
-}
-.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-changed {
-    background-color: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+.edusquirrel-code-mirror :is(.cm-edusquirrel-uncommitted-added, .cm-edusquirrel-uncommitted-changed) {
+    background-image: repeating-linear-gradient(135deg, rgba(var(--edusquirrel-uncommitted), 0.2) 0 3px,
+        rgba(var(--edusquirrel-uncommitted), 0.06) 3px 6px);
 }
 .edusquirrel-code-mirror .cm-edusquirrel-uncommitted-removed {
     display: inline-block;
     width: 0;
     height: 1.2em;
     vertical-align: text-bottom;
-    border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
+    border-left: 2px solid rgba(var(--edusquirrel-uncommitted), 0.65);
     pointer-events: none;
 }
-/* A text field whose draft is not committed yet (TextDraftEditor) shows an icon in the colour of changed code over its
+/* A text field whose draft is not committed yet (TextDraftEditor) shows an icon in the colour of uncommitted code over its
    bottom right corner; it takes no space, so nothing moves when it appears. */
 .simple-text-editor-field {
     position: relative;
@@ -365,8 +361,8 @@
     padding: 2px;
     box-sizing: border-box;
     border-radius: 50%;
-    color: rgb(var(--edusquirrel-uncommitted-changed));
-    background: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+    color: rgb(var(--edusquirrel-uncommitted));
+    background: rgba(var(--edusquirrel-uncommitted), 0.14);
     cursor: help;
 }
 .simple-text-editor-field__uncommitted[hidden] { display: none; }
