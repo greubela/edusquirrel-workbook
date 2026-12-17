@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.test.ProgrammingTestInvocation
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
@@ -85,7 +86,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     German -> "Gib die Summe zweier positiver Zahlen zurück.", English -> "Return the sum of two positive integers.")
 
   private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
-    new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python))) {
+    new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
 
@@ -287,7 +288,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend()
     val lookupStarted = Promise[Unit]()
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
-    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python))) {
+    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
 

@@ -24,10 +24,11 @@ object LanguageMapInputSource {
       ec: ExecutionContext
   )
 
-  def forEvaLanguageMapFiles(directoryNames: Set[EvaDirectorySource])(implicit ec: ExecutionContext): LanguageMapCollectionSource = {
+  /** The language maps of `directoryNames`; `logger` reports files that cannot be read as a language map. */
+  def forEvaLanguageMapFiles(logger: Logger, directoryNames: Set[EvaDirectorySource])(implicit ec: ExecutionContext): LanguageMapCollectionSource = {
     val files: Set[LanguageMapInputSource] = directoryNames.flatMap { source =>
       source.availableFileSuffixes.flatMap { suffix =>
-        languageByEvaFileSuffix.get(suffix).flatMap(language => buildEvaReader(source, language, suffix, ec))
+        languageByEvaFileSuffix.get(suffix).flatMap(language => buildEvaReader(logger, source, language, suffix, ec))
       }
     }
     LanguageMapCollectionSource(files, ec)
@@ -41,9 +42,9 @@ object LanguageMapInputSource {
     humanLanguages.map(language => language.localeCode -> LanguageScope.Only(language)).toMap +
       ("universal" -> LanguageScope.AllLanguages)
 
-  private def buildEvaReader(source: EvaDirectorySource, language: LanguageScope[HumanLanguage], languageSuffix: String, ec: ExecutionContext): Option[LanguageMapSourceFileBased] =
+  private def buildEvaReader(logger: Logger, source: EvaDirectorySource, language: LanguageScope[HumanLanguage], languageSuffix: String, ec: ExecutionContext): Option[LanguageMapSourceFileBased] =
     source.dirFileDescription.getChildrenFile(s"map-${languageSuffix}.json")
       .map(LanguageMapFileBasedSourceInfo(_, source.languageMapName, language, ec))
-      .flatMap(LanguageMapSourceFileBased.forEvaFile)
+      .flatMap(LanguageMapSourceFileBased.forEvaFile(logger, _))
 
 }

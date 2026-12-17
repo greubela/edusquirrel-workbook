@@ -115,7 +115,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override lazy val availableExecutionClients: Seq[ExecutionClient] = List(defaults.workerExecuter, defaults.backendExecutorWithCredentials(token))
 
-      override lazy val languageMapIdResolver: Option[LanguageMapIdResolver] = Some(new LanguageMapIdResolver(languageSelectionObservable) {
+      override lazy val languageMapIdResolver: Option[LanguageMapIdResolver] = Some(new LanguageMapIdResolver(languageSelectionObservable, loggerSystemInfo.contentControlLogger) {
         override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] = Future {
           homepage.now().languageMapStore.languageMaps(id)
         }(using ExecutionContext.global)

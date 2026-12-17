@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
@@ -49,7 +50,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
-  private val resolver = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
+  private val resolver = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
     override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
       humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
 
