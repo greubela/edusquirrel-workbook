@@ -56,7 +56,7 @@ class FetchFromRemoteSpec extends JsDomSuite {
   test("HTTP error statuses fail with the URL and status") {
     withFetch(_ => js.Promise.resolve[dom.Response](js.Dynamic.newInstance(js.Dynamic.global.Response)("missing",
       js.Dynamic.literal(status = 404)).asInstanceOf[dom.Response])) { _ =>
-      downloader.executeFetch("https://example.org/missing.png").failed.map { error =>
+      downloader.fetchBytes("https://example.org/missing.png").failed.map { error =>
         assert(error.isInstanceOf[IOException])
         assert(error.getMessage.contains("https://example.org/missing.png"))
         assert(error.getMessage.contains("status 404"))
@@ -71,8 +71,8 @@ class FetchFromRemoteSpec extends JsDomSuite {
       if url.endsWith("offline") then js.Promise.reject("network down").asInstanceOf[js.Promise[dom.Response]]
       else js.Promise.resolve[dom.Response](broken.asInstanceOf[dom.Response])) { _ =>
       val fetcher = downloader
-      fetcher.executeFetch("https://example.org/offline").failed
-        .zip(fetcher.executeFetch("https://example.org/broken").failed).map { (offline, interrupted) =>
+      fetcher.fetchBytes("https://example.org/offline").failed
+        .zip(fetcher.fetchBytes("https://example.org/broken").failed).map { (offline, interrupted) =>
           assert(offline.getMessage.startsWith("Unknown Error while fetching 'https://example.org/offline'"))
           assert(offline.getMessage.contains("network down"))
           assert(interrupted.getMessage.startsWith("Error loading buffer after fetching 'https://example.org/broken'"))
@@ -96,7 +96,7 @@ class FetchFromRemoteSpec extends JsDomSuite {
   test("unreadable uploads fail with the file name") {
     val file = js.Dynamic.newInstance(window.File)(js.Array("x"), "locked.bin").asInstanceOf[dom.File]
     withGlobal("FileReader", js.constructorOf[UnreadableFileReader]) {
-      downloader.executeFetch(file).failed.map(error =>
+      FetchFromRemote.singleton.readFile(file).failed.map(error =>
         assertEquals(error.getMessage, "Could not read 'locked.bin': NotReadableError"))
     }
   }

@@ -24,18 +24,6 @@ class JsHelpersSpec extends JsDomSuite {
     assertEquals(JsHelpers.decodeArrayBuffer(new Int8Array(0).buffer).length, 0)
   }
 
-  test("JavaScript promises complete Scala futures with their value or rejection") {
-    val resolved = JsHelpers.promiseToFuture(js.Promise.resolve[Int](42))
-    val rejected = JsHelpers.promiseToFuture(js.Promise.reject("offline").asInstanceOf[js.Promise[Int]])
-    resolved.zip(rejected.failed).map { (value, error) =>
-      assertEquals(value, 42)
-      error match {
-        case js.JavaScriptException(reason) => assertEquals(reason, "offline": Any)
-        case other => fail(s"unexpected failure $other")
-      }
-    }
-  }
-
   test("blobs convert to data URLs through the browser file reader") {
     val blob = js.Dynamic.newInstance(window.Blob)(js.Array("hi"), js.Dynamic.literal(`type` = "text/plain"))
     JsHelpers.blobToDataUrl(blob.asInstanceOf[org.scalajs.dom.Blob]).map(url =>

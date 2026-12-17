@@ -10,12 +10,12 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.util.FetchFromRemote
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.scalajs.js.typedarray.Int8Array
 import scala.util.{Failure, Success}
 
 /** Imports a program into the answer ([[ProgramImport]]): a button beside the project download opening a modal dialog
@@ -46,12 +46,9 @@ object ProjectImportDialog {
   private final case class Preview(name: Option[String], detected: Option[ProgrammingLanguage],
       plan: Either[ProgramImport.Unreadable, ProgramImport.Plan])
 
-  /** The bytes of a chosen or dropped file. */
-  def browserBytes(file: dom.File): Future[Array[Byte]] = file.arrayBuffer().toFuture.map(buffer => new Int8Array(buffer).toArray)
-
   /** The import button; the dialog exists only while it is open. `libraries` are the ones an import may depend on. */
   def button(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels,
-      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = browserBytes): Element = {
+      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = FetchFromRemote.singleton.readFile): Element = {
     val open = Var(false)
     span(cls := "eva-editor__import",
       L.button(typ := "button", title <-- labels.button, aria.hasPopup := true, UiIcon.Upload.element, span(child.text <-- labels.button),

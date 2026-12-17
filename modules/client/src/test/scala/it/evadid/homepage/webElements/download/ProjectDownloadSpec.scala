@@ -8,15 +8,16 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.util.DownloadTo
 import org.scalajs.dom
 
 import scala.scalajs.js
 
 class ProjectDownloadSpec extends EditorDomSuite {
-  private final class Recorder extends ProjectDownload.Saver {
+  private final class Recorder extends DownloadTo {
     val calls = com.raquo.airstream.state.Var(Vector.empty[(String, String, Array[Byte])])
     def saved: Vector[(String, String, Int)] = calls.now().map((name, mime, bytes) => (name, mime, bytes.length))
-    override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes)))
+    override def downloadFile(fileName: String, bytes: Array[Byte], mimeType: String): Unit = calls.update(_ :+ ((fileName, mimeType, bytes)))
   }
 
   /** Each entry of a stored ZIP, read through its central directory: its header fields (checked against its local
@@ -104,7 +105,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
   test("a Snap project is saved as its XML file") {
     val recorder = Recorder()
-    assertEquals(ProjectDownload.download(ProgrammingStateSnapStructured.mini, SnapLanguage, "Hallo Welt", saver = recorder), Right("Hallo_Welt.xml"))
+    assertEquals(ProjectDownload.download(ProgrammingStateSnapStructured.mini, SnapLanguage, "Hallo Welt", downloader = recorder), Right("Hallo_Welt.xml"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
 
@@ -147,13 +148,13 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
   test("nothing is saved for a language without a project format") {
     val recorder = Recorder()
-    val reason = ProjectDownload.download(program, Rust, "x", saver = recorder).swap.toOption.get
+    val reason = ProjectDownload.download(program, Rust, "x", downloader = recorder).swap.toOption.get
     assertEquals(reason.getInLanguage(German), "Rust-Projekte können nicht heruntergeladen werden.")
     assertEquals(reason.getInLanguage(English), "Downloading Rust projects is not supported.")
     assertEquals(recorder.saved, Vector.empty)
   }
 
-  test("the browser saver clicks a temporary download link for a blob and removes it") {
+  test("the browser download clicks a temporary download link for a blob and removes it") {
     val clicked = js.Array[String]()
     val listener: js.Function1[dom.Event, Unit] = event => {
       val link = event.target.asInstanceOf[dom.HTMLAnchorElement]

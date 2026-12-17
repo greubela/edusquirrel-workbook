@@ -71,21 +71,6 @@ object JsHelpers {
     p.future
   }
 
-  def promiseToFuture[A](p: js.Promise[A]): Future[A] = {
-    val pr = Promise[A]()
-    p.`then`[Unit](
-      (value: A) => {
-        pr.success(value)
-        ()
-      },
-      (err: Any) => {
-        pr.failure(js.JavaScriptException(err))
-        ()
-      }
-    )
-    pr.future
-  }
-
   def asStringSeq(value: js.Any): Seq[String] =
     if value == null || js.isUndefined(value) then Seq.empty
     else value.asInstanceOf[js.Array[String]].toSeq
