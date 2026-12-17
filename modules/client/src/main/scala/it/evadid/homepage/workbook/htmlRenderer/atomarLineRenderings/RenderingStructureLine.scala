@@ -7,8 +7,6 @@ import it.evadid.workbook.abstractions.WorkbookStructureElement
 
 case class RenderingStructureLine(structureElement: WorkbookStructureElement[?], content: DomElementCollection, additionalCssStr: String) extends AtomarLineRendering {
 
-  protected val lineCssStr: String = getCssString(structureElement)
-
   override lazy val render: L.Element =
     div(
       cls := elementCssString + " " + structureCssString + " " + additionalCssStr,

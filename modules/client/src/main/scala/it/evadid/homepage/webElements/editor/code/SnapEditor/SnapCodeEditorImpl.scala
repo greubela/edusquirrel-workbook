@@ -55,9 +55,6 @@ trait SnapCodeEditorImpl {
   /** Pause between blocks during Execute, in milliseconds (>= 0). */
   def setGreenFlagStepMs(ms: Double): Unit
 
-  /** Match the canvas bitmap and CSS size to its container and relayout Morphic. */
-  def fitEditorToContainer(): Unit
-
   /** Remove custom tabs and, when requested, Snap's standard library too. */
   def removeAllLibraries(includeDefaultLibraries: Boolean = false): Unit
 

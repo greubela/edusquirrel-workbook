@@ -167,8 +167,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     palette.retagCustomBlockCategories(ide)
     ide
 
-  override def fitEditorToContainer(): Unit = layout.fit()
-
   override def startWorldCycles(): Unit =
     if !resources.now().cyclesRunning && resources.now().editorWorld.nonEmpty then
       resources.update(value => value.copy(cyclesRunning = true))
