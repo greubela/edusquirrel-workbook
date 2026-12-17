@@ -46,7 +46,7 @@
 
     /* The largest height of an element in a workbook's overview (a card line's card, a matching preview); taller
        content scrolls inside it. */
-    --overview-max-height: 30vh;
+    --overview-max-height: 40vh;
 
     --radius-sm: 8px;
     --radius-md: 12px;
