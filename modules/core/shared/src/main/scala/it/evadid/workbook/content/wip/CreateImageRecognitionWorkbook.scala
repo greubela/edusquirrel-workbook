@@ -107,7 +107,7 @@ object CreateImageRecognitionWorkbook {
       PixelPreset(id("invertedOne"), invertedOne)) ++ digitImages.zipWithIndex.map((image, digit) => PixelPreset(id(s"pixelDigit$digit"), image)))
 
   private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction(elementId, id(title), rows.map(id), columns.map(id), rows.map(_ => columns.map(_ => EditableTableCell())))
+    AnswerTableInteraction.editable(elementId, id(title), rows.map(id), columns.map(id))
 
   val robustnessObservations = reflectionTable("image-robustness-observations", "robustnessTable",
     List("originalOne", "missingPixelOne", "invertedOne"), List("humanInterpretation", "detectorOutput", "robustnessReason"))

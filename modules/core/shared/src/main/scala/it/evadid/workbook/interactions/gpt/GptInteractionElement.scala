@@ -69,24 +69,19 @@ case class GptInteractionElement(
     if (curMessages.nonEmpty) Future.successful(curMessages.last.author.role == USER)
     else resolver.resolveAll(allContentIds.toSeq).transform {
       case Success((map, lang)) =>
-        // if (map.keySet.size != allContentIds.size) syncControl.syncLogger.logWarn("Could not resolve all content ids. Resolved: " + map.keySet.mkString(", ") + " not: " + allContentIds.filter(!map.contains(_)).mkString(", "))
         Success(initScaffoldingIfEmpty(answers, curUser, map, lang))
       case Failure(err) =>
-        //  syncControl.syncLogger.logExceptionWarn(s"GptInteractionElement: failure while resolving language map strings for $elementId, init will be ignored now!", err)
         Success(false)
     }
   }
 
   def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, resolvedIds: Map[LanguageMapContentId, String], resolvedLanguage: HumanLanguage): Boolean =
     if (answers.currentValue(scaffoldingInteraction).messengerModel.orderedMessages.nonEmpty) false else {
-      //logger.logInfo("GptInteractionElement has resolved the following ids: " + resolvedIds.keys.mkString(", "))
-
       val exText: String = resolvedIds.getOrElse(exerciseText, "[unresolved: " + exerciseText.fullId + "]")
       val scaffHints: Seq[String] = scaffoldingHints.map(id => resolvedIds.getOrElse(id, s"[unresolved: $id]"))
       val curInput: String = answers.currentValue(underlyingTextInteraction)
       val msg: MessengerModel = MessengerModel.getScaffoldingInitMessage(curUser, exText, curInput, scaffHints, resolvedLanguage)
       val msgSc: MessengerModelScaffolding = MessengerModelScaffolding(msg)
-      // syncControl.syncLogger.logInfo(s"GptInteractionElement: setting scaffolding messenger for $elementId to init state (was empty before, now ${msgSc.messengerModel.messages.size} messages)")
       answers.setStateFromUserInteraction(scaffoldingInteraction, msgSc, MAJOR, Instant.now())
       msg.messages.exists(_.author.role == USER)
     }

@@ -60,11 +60,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val image = wiringSlideImage(i)
     val description = if (Set(3, 4, 8).contains(i)) {
       TwoColumnPanel(nextId("wiring-columns"),
-        instructionLabeledPair("plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),
-        instructionLabeledPair("plantWorkshop/rightColumnLabel", s"plantWorkshop/wiringSlideTextR$i", HintLabel)
+        labeledInstruction("plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),
+        labeledInstruction("plantWorkshop/rightColumnLabel", s"plantWorkshop/wiringSlideTextR$i", HintLabel)
       )
     } else {
-      instructionLabeledPair(
+      labeledInstruction(
         if (i == 5) "plantWorkshop/wiringSlideCurrentStatus" else "plantWorkshop/wiringSlideHelp",
         s"plantWorkshop/wiringSlideText$i", HintLabel
       )
@@ -111,14 +111,14 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val container1 = container(
       "plantWorkshop/section1Title",
       List(
-        instructionLabeledPair("plantWorkshop/section1ChecklistIntro", "plantWorkshop/section1WiringHint", TaskLabel)
+        labeledInstruction("plantWorkshop/section1ChecklistIntro", "plantWorkshop/section1WiringHint", TaskLabel)
       ) ++ componentChecklist
     )
 
     val container2 = container(
       "plantWorkshop/section1Subtitle1",
       List(
-        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section1SafetyText", SafetyLabel),
+        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section1SafetyText", SafetyLabel),
         wiringSlideshowPhaseA
       )
     )
@@ -366,7 +366,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val downloadContainer = container(
       "plantWorkshop/section2Subtitle3",
       List(
-        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section2DownloadSteps"),
         sketchDownload(
           "plantWorkshop/section2DownloadButton",
@@ -381,7 +381,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val measurementContainer = container(
       "plantWorkshop/section2Subtitle4",
       List(
-        instructionLabeledPair("plantWorkshop/section2MeasurementTitle", "plantWorkshop/section2MeasurementText", TaskLabel)
+        labeledInstruction("plantWorkshop/section2MeasurementTitle", "plantWorkshop/section2MeasurementText", TaskLabel)
       )
     )
 
@@ -394,9 +394,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         container(
           "plantWorkshop/section2Subtitle1",
           List(
-            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
-            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section2InstructionText", TaskLabel),
-            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
+            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
+            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section2InstructionText", TaskLabel),
+            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
           )
         ),
         container("plantWorkshop/section2Subtitle2", List(
@@ -441,7 +441,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val wiringPhaseBContainer = container(
       "plantWorkshop/section4WiringPhaseBTitle",
       List(
-        instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section4WiringPhaseBHint", TaskLabel),
+        labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section4WiringPhaseBHint", TaskLabel),
         wiringSlideshowPhaseB
       )
     )
@@ -449,7 +449,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val downloadContainer = container(
       "plantWorkshop/section4DownloadTitle",
       List(
-        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section4DownloadSteps"),
         sketchDownload(
           "plantWorkshop/section4DownloadButton",
@@ -469,9 +469,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         container(
           "plantWorkshop/section4Subtitle1",
           List(
-            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
-            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section4InstructionText", TaskLabel),
-            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
+            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
+            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section4InstructionText", TaskLabel),
+            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
           )
         ),
         container("plantWorkshop/section4Subtitle2", List(
@@ -546,7 +546,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val moistureDownloadContainer = container(
       "plantWorkshop/section3Subtitle4",
       List(
-        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section3DownloadSteps"),
         sketchDownload(
           "plantWorkshop/section3DownloadButton",
@@ -565,9 +565,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         container(
           "plantWorkshop/section3Subtitle1",
           List(
-            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
-            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section3InstructionText", TaskLabel),
-            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
+            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
+            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section3InstructionText", TaskLabel),
+            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
           )
         ),
         container("plantWorkshop/section3Subtitle2", List(
@@ -658,7 +658,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     val combinedDownloadContainer = container(
       "plantWorkshop/section5Subtitle4",
       List(
-        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        labeledInstruction("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
         contentDisplay("plantWorkshop/section6DownloadSteps"),
         sketchDownload(
           "plantWorkshop/section6DownloadButton",
@@ -677,9 +677,9 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
         container(
           "plantWorkshop/section5Subtitle1",
           List(
-            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
-            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section5InstructionText", TaskLabel),
-            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
+            labeledInstruction("plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
+            labeledInstruction("plantWorkshop/instructionTitle", "plantWorkshop/section5InstructionText", TaskLabel),
+            labeledInstruction("plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
           )
         ),
         container("plantWorkshop/section5Subtitle2", List(

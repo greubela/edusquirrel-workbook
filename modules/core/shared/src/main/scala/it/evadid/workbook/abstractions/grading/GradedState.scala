@@ -13,7 +13,6 @@ case class GradedState[T, GA]
 ) {
 
   lazy val testsWithResults: Set[GradingResult[T, GA]] = graderResultMap.values.toSet
-  val timestampLatestTest: Instant = testsWithResults.map(_.gradingTime).maxOption.getOrElse(Instant.MIN)
 
   def totalEvaluation(): GradingStatus =
     GradingSummary(graderResultMap.keys.toSeq, this).status
