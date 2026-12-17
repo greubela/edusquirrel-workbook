@@ -4,8 +4,7 @@ import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.BeDefineFunction.*
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
@@ -26,21 +25,11 @@ case class BeDefineFunction(
     visibility: BeVisibility = BeVisibility.Public
 ) extends BeDefineStructure derives upickle.default.ReadWriter {
 
-  /*
-  toSnapPattern
-   */
 
   /** The function's name as the shared tree spells it, an operator's symbol (`+`, `and`). */
   def universalName: String = functionTypeInfo.displayName.universalInterpretation()
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
-    /*
-        if (!body.canEvaluateTo.exists(curPossibleReturnValue => BeDataType.validForType(body.canEvaluateTo, curPossibleReturnValue))) {
-          List(BeInfo(LanguageMap.universalMap("Function Signature Requires [" + canEvaluateTo.mkString(", ") + "] but body returns one of [" + body.canEvaluateTo + "]"), BeInfo.SyntaxError.TypeMismatch))
-        } else {
-          List()
-        }
-      }*/
 
     override def hasSideEffects: Boolean = true
   }
@@ -53,9 +42,6 @@ case class BeDefineFunction(
       copy(body = newBody)
     }
 
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] =
-      asExpressionLine(ControlFlowDown, myInfo)
-
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] =
       List(BeExpressionReference(BeChildInfo(BeChildRole.BodySequence(0), InSequenceScope(body, myScope)), body))
   }
@@ -63,28 +49,6 @@ case class BeDefineFunction(
 
 
 
-  /*
-  override val toString: String = {
-
-    s"""BeDefineStaticFunction(
-       |  ${inputs.map(_.canEvaluateTo.toString).mkString("(", ", ", ")")} => ${outputs.map(_.toString).getOrElse("()")},
-       |  $body
-       |)""".stripMargin
-  }*/
-
-  /*override def getChildren(withExtensions: Boolean, myScope: BeScope): List[BeExpressionNode] = {
-    List(
-      BeExpressionReference(BeChildInfo(BeChildRole.BodySequence(0), InSequenceScope(body, myScope)), body),
-    )
-  }*/
-
-  /*
-  override def withReplacedChildren(newChildren: List[(BeChildRole, BeExpression)]): BeExpression = {
-    newChildren.collectFirst {
-      case (BodySequence(0), expr) => expr
-    }.map(replacement => copy(body = replacement.asInstanceOf[BeSequence])).getOrElse(BeDefineFunction.this)
-  }
-*/
 }
 
 object BeDefineFunction {

@@ -3,10 +3,8 @@ package it.evadid.vm.code.defining
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import scala.util.hashing.MurmurHash3
 
@@ -25,7 +23,6 @@ final case class BeDependency(
 
   def definition(language: ProgrammingLanguage): Option[String] = addDefinitions.get(language)
 
-  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeDependency](this) {
     override def withReplacedChildren(children: Map[BeChildRole, BeExpression]): BeDependency = {
       val updated = allDefinedStructures.zipWithIndex.map((value, index) =>
@@ -34,8 +31,6 @@ final case class BeDependency(
         definedFunctions = updated.collect { case value: BeDefineFunction => value },
         definedVariables = updated.collect { case value: BeDefineVariable => value })
     }
-
-    override def toJavaStyleLines(info: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, info)
 
     override def getChildrenAndExtension(scope: BeScope): Seq[BeExpressionNode] =
       allDefinedStructures.zipWithIndex.map((value, index) => BeExpressionReference(BeChildInfo(BeChildRole.ExpressionInSequence(index), scope), value))

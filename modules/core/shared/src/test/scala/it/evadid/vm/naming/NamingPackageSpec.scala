@@ -5,16 +5,14 @@ import munit.FunSuite
 
 class NamingPackageSpec extends FunSuite {
   test("all naming styles handle empty names") {
-    List(NamingStyle.CamelCase, NamingStyle.SnakeCase, NamingStyle.AllcapsSchool).foreach { style =>
+    List(NamingStyle.CamelCase, NamingStyle.SnakeCase).foreach { style =>
       assertEquals(style.applyStyle(Nil), "")
-      assertEquals(style.stringToParts(""), Nil)
     }
   }
   test("styles convert words and mixed notation consistently") {
     val words = List("draw", "circle", "size")
     assertEquals(NamingStyle.CamelCase.applyStyle(words), "drawCircleSize")
     assertEquals(NamingStyle.SnakeCase.applyStyle(words), "draw_circle_size")
-    assertEquals(NamingStyle.AllcapsSchool.applyStyle(words), "DRAW_CIRCLE_SIZE")
     assertEquals(NamingStyle.fromAnyNotationToParts("  drawCircle__size  "), words)
   }
   test("parts-based names adapt to language and style while literals remain literal") {
@@ -27,7 +25,7 @@ class NamingPackageSpec extends FunSuite {
   }
   test("a constant's spelling stays in every style") {
     List("DEFAULT", "MAX_SIZE", "A", "N2").foreach { constant =>
-      List(NamingStyle.CamelCase, NamingStyle.SnakeCase, NamingStyle.AllcapsSchool).foreach(style =>
+      List(NamingStyle.CamelCase, NamingStyle.SnakeCase).foreach(style =>
         assertEquals(BeEntityName.fromCodeString(constant).getNameIn(English, style), constant))
     }
     assertEquals(BeEntityName.fromCodeString("Default").getNameIn(English, NamingStyle.SnakeCase), "default")

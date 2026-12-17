@@ -3,10 +3,7 @@ package it.evadid.vm.code.controlStructures
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
-import it.evadid.vm.controlflow.ControlFlowType.{ControlFlowUp, RepeatBranch, RepeatUnion}
-import it.evadid.vm.io.BeSegmentedCodeElement.BeControlFlowLine
-import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
-import it.evadid.vm.static.BeExpressionStaticInformation
+import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeScope.InSequenceScope
 import upickle.ReadWriter
@@ -21,7 +18,6 @@ case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body:
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
 
-  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo(this) {
 
@@ -38,13 +34,6 @@ case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body:
       }.getOrElse(body)
       copy(collection = newCollection, body = newBody)
     }
-
-    override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] =
-      List(
-        BeControlFlowLine(RepeatBranch),
-        getChildrenAsReference(myInfo.myScope).last.toSegment(Some(ControlFlowUp)),
-        BeControlFlowLine(RepeatUnion)
-      )
   }
 }
 
