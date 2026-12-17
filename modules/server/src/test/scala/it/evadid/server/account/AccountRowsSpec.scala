@@ -1,5 +1,6 @@
 package it.evadid.server.account
 
+import it.evadid.server.database.SqlStatements
 import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 
@@ -11,13 +12,13 @@ class AccountRowsSpec extends FunSuite {
 
   List("2026-10-13T01:40:00.000000000Z", "2026-10-13T01:40:00.123456789Z").foreach { value =>
     test(s"token expiry accepts $value") {
-      assertEquals(AccountRows.parseDatabaseTimestamp(value), Instant.parse(value))
+      assertEquals(SqlStatements.instant(value), Instant.parse(value))
     }
   }
 
   test("unsupported expiry formats are rejected rather than interpreted as legacy data") {
     List("not a timestamp", "2026-10-13T01:40:00", "2026-10-13T01:40:00Z", "2026-10-13 01:40:00.123456", "2026-10-13T01:40:00.123456Z").foreach(value =>
-      intercept[RuntimeException](AccountRows.parseDatabaseTimestamp(value)))
+      intercept[RuntimeException](SqlStatements.instant(value)))
   }
 
   private def stub[T](kind: Class[T])(handle: (String, Array[AnyRef]) => AnyRef): T =

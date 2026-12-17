@@ -80,7 +80,7 @@ final class AccountRows(connection: Connection, logger: Logger) {
   /** The login code of the current row; a blank code or unsupported expiry is discarded so a new one can be requested. */
   private def readToken(row: ResultSet): Option[SingleAccessToken] = readable("login code") {
     val code = Option(row.getString("token")).filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Empty login code"))
-    SingleAccessToken(code, parseDatabaseTimestamp(row.getString("tokenExpires")))
+    SingleAccessToken(code, SqlStatements.instant(row.getString("tokenExpires")))
   }
 
   private def readable[A](kind: String)(read: => A): Option[A] = Try(read).fold(error => {
@@ -91,10 +91,6 @@ final class AccountRows(connection: Connection, logger: Logger) {
 
 object AccountRows {
   def normalizedMail(mail: String): String = mail.trim.toLowerCase
-
-  /** Reads a stored time such as `2026-10-13T01:40:00.123456789Z`; other forms are rejected. */
-  private[server] def parseDatabaseTimestamp(databaseTimestampString: String): Instant =
-    SqlStatements.instant(databaseTimestampString)
 
   private val selectUserById = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `id` = ?"
   private val selectUserByMail = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `mail` = ?"

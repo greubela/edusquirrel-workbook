@@ -18,7 +18,6 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   private val normalizedLevel: Int = math.max(1, math.min(6, level))
 
   private val clsStringContainer = if (isMainContainer) s"container-exercise style-vbox container-level-$normalizedLevel" else s"container-sub container-level-$normalizedLevel"
-  private val clsStringTitle = s"workbook-element container-title-level-$normalizedLevel"
 
 
   private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer): Seq[Element] = try {

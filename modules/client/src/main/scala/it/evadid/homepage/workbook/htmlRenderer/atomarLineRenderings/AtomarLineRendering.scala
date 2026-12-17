@@ -21,11 +21,6 @@ trait AtomarLineRendering extends HtmlAppElement {
   protected val interactionContentCssString: String = "interaction-element-content"
   protected val structureCssString: String = "structure-element"
 
-  protected def getCssString(workbookElement: WorkbookElement): String = workbookElement match {
-    case d: WorkbookDisplayElement => displayCssString
-    case i: WorkbookInteractionElement[? <: InteractionFormat] => interactionCssString
-    case s: WorkbookStructureElement[?] => structureCssString
-  }
 }
 
 object AtomarLineRendering {

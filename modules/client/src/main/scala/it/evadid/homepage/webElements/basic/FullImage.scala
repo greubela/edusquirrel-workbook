@@ -45,17 +45,6 @@ object FullImage {
     }
   }
 
-  case class DataSourceImage(dataSource: String, fileFormat: String) extends FullImage {
-
-    assert(dataSource.startsWith("data:image/"), "dataSource must start with 'data:image/'")
-
-    override def imageSourceString: String = dataSource
-
-    override def newDomImage: Element = img(
-      src := imageSourceString
-    )
-  }
-
   case class LoadedFileImage(loadedFile: LoadedFile) extends FullImage {
 
     override lazy val imageSourceString: String = {

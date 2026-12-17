@@ -69,8 +69,6 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
 
     override def setGreenFlagStepMs(ms: Double): Unit = ()
 
-    override def fitEditorToContainer(): Unit = ()
-
     override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = {
       librariesCleared += 1
     }

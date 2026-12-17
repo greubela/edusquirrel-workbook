@@ -6,8 +6,6 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.*
 
 case class RenderingAsContainerTitle(title: Signal[String], level: Int) extends AtomarLineRendering {
 
-  val isInteraction: Boolean = false
-
   private def normalizedLevel: Int = math.max(0, math.min(5, level))
 
   private def headingElement(content: String): Element = normalizedLevel match {
