@@ -461,7 +461,7 @@ class MalformedDataSpec extends FunSuite {
     val foreign = new Grader((_, state) => Future.successful(GradingResult(other, state, GradingStatus.Correct)))
     val throwing = new Grader((_, _) => Future.unit.map(_ => ???)) {
       override def gradeStateSafe(state: String, forceGrading: Boolean, importance: UpdateImportance, context: ExecutionContextInformation,
-          history: GradingHistory[String]): Future[Result] =
+          history: GradingEvidence[String]): Future[Result] =
         throw IllegalStateException("broken grader")
     }
     val good = correct

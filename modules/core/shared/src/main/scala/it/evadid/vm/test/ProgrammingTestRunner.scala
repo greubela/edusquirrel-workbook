@@ -17,7 +17,7 @@ private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
       testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
       drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
-      drawingOwnerRanges: Seq[(Int, Int)] = Nil)
+      drawingOwnerRanges: Seq[(Int, Int)] = Nil) derives ReadWriter
 
   private given ExecutionContext = ExecutionContext.global
 

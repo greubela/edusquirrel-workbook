@@ -14,9 +14,8 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, Evac
 import scala.concurrent.ExecutionContext.Implicits.global
 
 /** The flow scenario player: shows how `scenario`, the current answer of `interaction`, evacuates with the chosen
-  * strategy. Its figures are that strategy's annotation ([[EvacuationFlowAnnotator]]): a recorded one is shown,
-  * otherwise it is requested. The animation plays the same simulation ([[EvacuationFlowResult.simulation]]); playback
-  * is not part of the answer.
+  * strategy. Its figures are that strategy's annotation ([[EvacuationFlowAnnotator]]), recorded or requested. The
+  * animation plays the same simulation ([[EvacuationFlowResult.simulation]]); playback is not part of the answer.
   */
 case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowInteraction, scenario: EvacuationFlowScenario)
     extends HtmlAppElement {
@@ -35,7 +34,7 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
   /** The chosen strategy's completed annotation of the scenario. */
   private val result: Signal[Option[EvacuationFlowResult]] =
     fullInfo.interactions.historySignal(interaction).combineWith(strategy.signal, arrived.signal).map((history, chosen, here) =>
-      history.completedAnnotation(format, scenario, _.strategy == chosen).filter(_.status == AnnotationStatus.Completed).map(_.value)
+      history.completedAnnotation(format, scenario, Some(AnnotationRequest.SimulateFlow(chosen))).filter(_.status == AnnotationStatus.Completed).map(_.value)
         .orElse(here.get(chosen))).distinct
   /** The chosen strategy's simulation once it is ready. */
   private val shown: Signal[Option[(EvacuationFlowResult, EvacuationFlowSimulation)]] =
@@ -45,14 +44,13 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
 
   private def seconds(ms: Long): String = f"${ms / 1000.0}%.1f"
 
-  /** Shows `chosen`: requests its annotation unless one is recorded, and simulates it for the animation. */
+  /** Shows `chosen`: gets its annotation, recorded or new, and simulates it for the animation. */
   private def choose(chosen: EvacuationFlowStrategy): Unit = {
     running.set(false)
     time.set(0)
     failed.set(None)
-    val recorded = fullInfo.interactions.historySignal(interaction).now().completedAnnotation(format, scenario, _.strategy == chosen)
-      .exists(_.status == AnnotationStatus.Completed)
-    if (!recorded) fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
+    // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
+    fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
       .foreach(record => if (record.status == AnnotationStatus.Completed) arrived.update(_.updated(chosen, record.value))
         else failed.set(Some(record.status.toString)))
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))

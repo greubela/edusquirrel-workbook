@@ -23,9 +23,9 @@ case class SlideshowGrader(panels: Seq[WorkbookElementReference], isRequired: Bo
 
   override protected def conditions: Seq[SlideshowState => Boolean] = panels.map(panel => (state: SlideshowState) => state.shownPanel.referencedId == panel.referencedId)
 
-  override protected def feedback(met: Int, total: Int): Option[WorkbookContent] = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[AppLanguage.HumanLanguage](
-    if met == total then Map(AppLanguage.English -> "All slides viewed.", AppLanguage.German -> "Alle Folien angesehen.")
-    else Map(AppLanguage.English -> s"${total - met} slides remain.", AppLanguage.German -> s"${total - met} Folien fehlen noch."))))
+  override protected def feedback(met: Int, total: Int): Option[WorkbookContent] = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap(
+    if met == total then Map[AppLanguage.HumanLanguage, String](AppLanguage.English -> "All slides viewed.", AppLanguage.German -> "Alle Folien angesehen.")
+    else Map[AppLanguage.HumanLanguage, String](AppLanguage.English -> s"${total - met} slides remain.", AppLanguage.German -> s"${total - met} Folien fehlen noch."))))
 }
 
 object SlideshowGrader {

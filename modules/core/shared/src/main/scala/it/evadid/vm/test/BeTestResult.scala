@@ -1,6 +1,10 @@
 package it.evadid.vm.test
 
-enum BeTestResult {
-  case Passed, Failed
-  case Error(message: String)
+import upickle.default.ReadWriter
+import upickle.implicits.key
+
+enum BeTestResult derives ReadWriter {
+  @key("Passed") case Passed
+  @key("Failed") case Failed
+  @key("Error") case Error(message: String)
 }
