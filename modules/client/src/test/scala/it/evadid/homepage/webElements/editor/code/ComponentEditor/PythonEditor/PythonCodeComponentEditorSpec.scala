@@ -20,6 +20,7 @@ import org.scalajs.dom.{Element, Event}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 
 class PythonCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
@@ -266,7 +267,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,
       ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
-    val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat,
+    val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(AnnotationFormat.PyodideTraceFormat,
       Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())

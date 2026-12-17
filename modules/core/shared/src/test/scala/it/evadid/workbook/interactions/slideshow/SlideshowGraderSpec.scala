@@ -3,8 +3,10 @@ package it.evadid.workbook.interactions.slideshow
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.workbook.abstractions.grading.{GradingEvidence, GradingStatus}
 import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
+import java.time.Instant
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -46,7 +48,7 @@ class SlideshowGraderSpec extends FunSuite {
 
   test("graded without its history, only the shown slide counts; with it, every answer it recorded") {
     val grader = deck.gradingElements.head
-    val history = GradingEvidence((0 to 1).map(index => it.evadid.workbook.history.InteractionState(showing(index), MAJOR, java.time.Instant.EPOCH)))
+    val history = GradingEvidence((0 to 1).map(index => InteractionState(showing(index), MAJOR, Instant.EPOCH)))
     for {
       alone <- grader.gradeStateSafe(showing(2), false, MAJOR, TestExecutionContext())
       single <- Slideshow("single", Seq(slide(0))).gradingElements.head.gradeStateSafe(Slideshow("single", Seq(slide(0))).defaultValue, false, MAJOR,

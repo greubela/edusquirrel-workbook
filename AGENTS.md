@@ -91,6 +91,18 @@ that take space, or transforms on hover (the generic `button:hover` once framed 
 the editor jump). Highlight a hovered element by changing its background colour; recolouring an existing border
 is fine.
 
+## Code style
+
+Format before every commit: run `tools/dev/format-scala.sh`, which formats the Scala and sbt files changed against
+`origin/dev` exactly like IntelliJ's Reformat Code with the repository's [.editorconfig](.editorconfig) (pass files to
+format others). The first run downloads IntelliJ IDEA with the Scala plugin into ignored `tmp/work/tooling/`. Commit
+the formatted files, not a separate formatting commit.
+
+Refer to classes and objects through imports, not by fully qualified names: `import java.time.Instant` and
+`Instant.parse(…)`, not `java.time.Instant.parse(…)`. Keep a name qualified only where an import would clash with
+another name in the file (such as `java.util.List` next to Scala's `List`) and in `derives` clauses; library prefixes
+of one segment (`ujson.Obj`) stay as they are.
+
 ## Pull requests
 
 Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).

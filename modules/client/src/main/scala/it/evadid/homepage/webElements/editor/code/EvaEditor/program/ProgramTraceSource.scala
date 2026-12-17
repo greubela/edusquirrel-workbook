@@ -55,7 +55,7 @@ object ProgramTraceSource {
   }
 
   private def runOf[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], kind: ProgramTraceFormat,
-      logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
+                                               logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
     val format = programs.substituteContra[[S] =>> AnnotationFormat[S, ProgramTrace]](kind)
     val requested = Var(Option.empty[Instant])
 
