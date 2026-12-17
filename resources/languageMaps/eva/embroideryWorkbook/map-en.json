@@ -6,6 +6,8 @@
   "squareParameterTitle": "A heart for squares",
   "squareParameterTask": "Recreate the heart without changing “main”.",
   "callsIntro": "With functions, definition and call have to work together correctly!",
+  "findLineTitle": "Comprehension: find the statement that draws a line",
+  "findLineInstruction": {"markdown": "Which statement draws the **highlighted line** of the drawing? Point at the blocks or lines of the program and click the statement. Then check your choice. You can switch between Snap!, Python and Java."},
   "squaresAndDotsTitle": "Squares and octagons",
   "squaresAndDotsTask": "Write “main” so that it draws the pattern. The squares have side length 40, the octagons side length 10. Each octagon and square is 60 steps away from the previous figure.",
   "yourTurnIntro": "Now it’s your turn!",

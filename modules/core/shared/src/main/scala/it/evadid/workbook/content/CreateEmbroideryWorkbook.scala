@@ -5,6 +5,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, TurtleGraphic}
@@ -228,6 +229,28 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           program("def square(length: int) -> None:\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
             fourSquares(25, 100))(heart),
           program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto")),
+        container("embroideryWorkbook/findLineTitle", List(
+          contentDisplay("embroideryWorkbook/findLineInstruction"),
+          FindLineProgrammingExercise("find-line-roof", pythonTurtle(
+            """from turtle import *
+              |
+              |def square(side: float):
+              |    for i in range(4):
+              |        forward(side)
+              |        left(90)
+              |
+              |def roof(side: float):
+              |    left(45)
+              |    forward(side * 0.7)
+              |    right(90)
+              |    forward(side * 0.7)
+              |
+              |square(100)
+              |penup()
+              |goto(0, 100)
+              |pendown()
+              |roof(100)
+              |""".stripMargin), lineIndex = 4))),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
           "embroidery-squares-and-dots", "squaresAndDotsTask",
           program(squareWithLength, octagon)("    square(40)\n"),

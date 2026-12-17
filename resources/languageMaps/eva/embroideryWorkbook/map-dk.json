@@ -6,6 +6,8 @@
   "squareParameterTitle": "Et hjerte for firkanter",
   "squareParameterTask": "Tegn hjertet efter uden at ændre „main“.",
   "callsIntro": "Ved funktioner skal definition og kald passe sammen!",
+  "findLineTitle": "Forståelse: find sætningen, der tegner en linje",
+  "findLineInstruction": {"markdown": "Hvilken sætning tegner tegningens **fremhævede linje**? Peg på programmets blokke eller linjer, og klik på sætningen. Kontrollér derefter dit valg. Du kan skifte mellem Snap!, Python og Java."},
   "squaresAndDotsTitle": "Kvadrater og ottekanter",
   "squaresAndDotsTask": "Skriv „main“, så mønsteret opstår. Kvadraterne har sidelængden 40, ottekanterne sidelængden 10. Ottekanterne og kvadraterne ligger hver 60 skridt fra den forrige figur.",
   "yourTurnIntro": "Nu er det din tur!",

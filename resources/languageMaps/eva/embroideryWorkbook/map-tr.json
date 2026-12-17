@@ -6,6 +6,8 @@
   "squareParameterTitle": "Kareler için bir kalp",
   "squareParameterTask": "“main”i değiştirmeden kalbi yeniden çiz.",
   "callsIntro": "Fonksiyonlarda tanım ile çağrının birbirine uyması önemlidir!",
+  "findLineTitle": "Anlama: bir çizgiyi çizen komutu bul",
+  "findLineInstruction": {"markdown": "Çizimdeki **vurgulanan çizgiyi** hangi komut çiziyor? Programın bloklarını veya satırlarını göster ve komuta tıkla. Ardından seçimini kontrol et. Snap!, Python ve Java arasında geçiş yapabilirsin."},
   "squaresAndDotsTitle": "Kareler ve sekizgenler",
   "squaresAndDotsTask": "Deseni oluşturacak şekilde “main”i yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Sekizgenler ve kareler bir önceki şekilden her biri 60 adım uzaktadır.",
   "yourTurnIntro": "Şimdi sıra sende!",

@@ -15,7 +15,7 @@ mark on mouse-over), then checks.
 | `lineIndex: Int` | The highlighted line: index into the drawing's pen-down lines in drawing order (`TurtleGraphic.renderLines`, 0-based); an arc's chords count one by one |
 | `languages: Seq[ProgrammingLanguage]` | The languages offered as tabs, Snap, Python and Java (default all three); the workbook's language is shown where offered, else the first |
 
-The task text is a `ContentDisplay` before it. Example: the test workbook's first section (`find-line-roof`).
+The task text is a `ContentDisplay` before it. Example: the embroidery workbook's functions section (`find-line-roof`).
 
 ## Answer and format
 

@@ -6,6 +6,8 @@
   "squareParameterTitle": "Un cœur pour les carrés",
   "squareParameterTask": "Reproduis le cœur sans modifier « main ».",
   "callsIntro": "Avec les fonctions, la définition et l’appel doivent bien fonctionner ensemble !",
+  "findLineTitle": "Compréhension : trouver l'instruction qui trace une ligne",
+  "findLineInstruction": {"markdown": "Quelle instruction trace la **ligne mise en évidence** du dessin ? Pointe les blocs ou les lignes du programme et clique sur l'instruction. Vérifie ensuite ton choix. Tu peux passer de Snap! à Python et Java."},
   "squaresAndDotsTitle": "Carrés et octogones",
   "squaresAndDotsTask": "Écris « main » pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Les octogones et les carrés sont chacun à 60 pas de la figure précédente.",
   "yourTurnIntro": "À toi de jouer !",
