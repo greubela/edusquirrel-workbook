@@ -40,7 +40,7 @@
 .evacuation-experiment .evacuation-tools label { min-width: 0; max-width: 100%; }
 .evacuation-experiment .evacuation-tools input, .evacuation-experiment .evacuation-tools select { box-sizing: border-box; min-width: 0; max-width: 100%; }
 
-/* evacuationFlow's graph scenario: the line's preview, the scenario editor and the scenario player share one canvas size, shown scaled. */
+/* The flow evacuation scenario: the line's preview, the scenario editor and the scenario player share one canvas size, shown scaled. */
 .evacuation-flow-canvas { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--space-sm); }
 .evacuation-flow-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 .evacuation-flow-preview p { margin: 0; color: var(--color-text-secondary); }
@@ -53,5 +53,9 @@
 .evacuation-flow-selection label { display: flex; flex-direction: column; gap: var(--space-xs); }
 .evacuation-flow-selection label.evacuation-flow-checkbox { flex-direction: row; align-items: center; }
 .evacuation-flow-player label { display: flex; flex-direction: column; gap: var(--space-xs); }
+.evacuation-flow-player label.evacuation-flow-checkbox { flex-direction: row; align-items: center; }
+.evacuation-flow-canvas-area { min-width: 0; }
+.evacuation-flow-selection textarea { box-sizing: border-box; width: 100%; font-family: var(--font-mono, monospace); }
+.evacuation-flow-selection input[type="file"] { max-width: 100%; }
 .evacuation-flow-time input { width: 100%; max-width: 60rem; }
 @media (max-width: 50rem) { .evacuation-flow-workspace { grid-template-columns: minmax(0, 1fr); } }

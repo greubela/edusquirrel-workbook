@@ -18,6 +18,8 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
 import it.evadid.core.util.io.Snapshots
+import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
+import it.evadid.workbook.interactions.evacuation.EvacuationFlowResult
 import munit.FunSuite
 
 /** Saved histories of every format used by a published workbook, compared with reference files. A difference is a
@@ -80,6 +82,8 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+    case AnnotationFormat.EvacuationFlowResultFormat => EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal30, 2400, 3, 7,
+      List(900L, 1800L, 2400L))
   }
 
   test("published formats are covered") {

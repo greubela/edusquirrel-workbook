@@ -226,14 +226,16 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** The latest generated annotation of `format` for `state`; completion wins a timestamp tie (a coarse clock, as
+  /** The latest generated annotation of `format` for `state` whose value is `matching` (by default any: e.g. the run
+    * of a requested main method or the simulation with a requested strategy); completion wins a timestamp tie (a coarse clock, as
     * Scala.js's, can give a run the time of the run of another main method stopped for it).
     */
-  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
+  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F],
+      matching: A => Boolean = (_: A) => true): Option[AnnotationRecord[A]] = {
     val answer = referenceOf(state)
     // The format determines the value's type.
     annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
-      .maxByOption(InteractionHistory.recency).map(_.asInstanceOf[AnnotationRecord[A]])
+      .map(_.asInstanceOf[AnnotationRecord[A]]).filter(record => matching(record.value)).maxByOption(InteractionHistory.recency)
   }
 
   /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie, a

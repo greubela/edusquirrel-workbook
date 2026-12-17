@@ -9,6 +9,7 @@ import java.time.Instant
 import scala.concurrent.Future
 import it.evadid.vm.conversion.layer.StructurePath
 import upickle.implicits.key
+import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 
 /** How the generation of an annotation ended. */
 enum AnnotationStatus derives ReadWriter {
@@ -63,6 +64,8 @@ enum AnnotationRequest {
   case OfAnswer
   /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
   case RunMain(main: StructurePath)
+  /** A simulation of a flow evacuation scenario with `strategy`; [[OfAnswer]] simulates with the closest goal. */
+  case SimulateFlow(strategy: EvacuationFlowStrategy)
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to

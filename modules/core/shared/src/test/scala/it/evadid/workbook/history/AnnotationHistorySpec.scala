@@ -120,6 +120,8 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(runs(cleaned), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Stopped -> main("First"),
       AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
     assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(main("Second")))
+    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program, _.main == main("First")).map(_.status), Some(AnnotationStatus.Stopped),
+      "an earlier annotation answering another request is found")
     assertEquals(cleaned.annotationForState(ProgramTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
       ProgramTrace(log, 0, main("Second")), at.plusSeconds(2))))
     val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
@@ -146,7 +148,7 @@ class AnnotationHistorySpec extends FunSuite {
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
     assertEquals(InteractionFormat.knownFormats.filter(_.annotationFormats.nonEmpty).map(_.name).toSet, Set("ProgrammingExerciseFormat",
-      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat"))
+      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat", "EvacuationFlowInteractionFormat"))
     assertEquals(format.annotationFormats, Seq(ProgramTraceFormat))
     type T = InteractionFormat.TextInteractionFormat.type
     val text = InteractionFormat.TextInteractionFormat

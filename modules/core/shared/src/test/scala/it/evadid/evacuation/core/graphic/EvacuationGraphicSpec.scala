@@ -7,7 +7,7 @@ import it.evadid.evacuation.core.graphic.spritemap.*
 import munit.FunSuite
 import upickle.default.*
 
-class EvacuationFlowicSpec extends FunSuite {
+class EvacuationGraphicSpec extends FunSuite {
   private def roundTrip[T: ReadWriter](value: T): Unit = {
     assertEquals(read[T](write(value)), value)
     assertEquals(readBinary[T](writeBinary(value)), value)

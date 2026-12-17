@@ -12,7 +12,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
-/** evacuationFlow's graph scenario: the buttons opening the scenario editor and the scenario player, beside a preview of the scenario.
+/** A flow evacuation scenario: the buttons opening the scenario editor and the scenario player, beside a preview of the scenario.
   * Both open in fullscreen and are created on opening, so they start from the current answer. */
 case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationFlowInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationFlowInteraction): AtomarLineRendering = {
@@ -22,10 +22,10 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
         EvacuationFlowEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
-        _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, state.now()))).getDomElement()))
+        _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
     val preview = ElementCard(fullInfo, key("evacuationFlowPreview"), div(cls := "evacuation-flow-preview",
-      EvacuationFlowCanvas(state.signal, EvacuationFlowCanvas.drawGraph),
-      p(role := "status", text <-- state.signal.combineWith(fullInfo.signals.textSignal(key("evacuationFlowSummary"))).map((graph, template) =>
+      EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
+      p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(key("evacuationFlowSummary"))).map((graph, template) =>
         template.replace("{routers}", graph.nodesList.size.toString).replace("{people}", graph.peopleCount.toString)
           .replace("{exits}", graph.exitCount.toString)))))
     AtomarLineRendering.cardLine(fullInfo, e, List(actions, preview))
