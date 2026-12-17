@@ -4,9 +4,12 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** A located problem in a program's source: `subject` (e.g. the dotted path `System.out2.println`) from line/column
-  * `startLine`:`startColumn` to `endLine`:`endColumn` (1-based, end exclusive), as the parser located it.
+  * `startLine`:`startColumn` to `endLine`:`endColumn` (1-based, end exclusive), as the parser located it; an
+  * unsupported part's `reason`, in English as reading states it ([[it.evadid.vm.conversion.UnsupportedReason]]), when it
+  * names one.
   */
-final case class SourceWarning(kind: SourceWarning.Kind, subject: String, startLine: Int, startColumn: Int, endLine: Int, endColumn: Int)
+final case class SourceWarning(kind: SourceWarning.Kind, subject: String, startLine: Int, startColumn: Int, endLine: Int, endColumn: Int,
+    reason: Option[String] = None)
   derives ReadWriter
 
 object SourceWarning {

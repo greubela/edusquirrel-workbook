@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
@@ -260,7 +261,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case member: JavaUnsupportedStatement => undeclared(statement(member, scope))
       case field: JavaVariableDeclaration[Adjusted] => declared(field, moduleField(field, scope))
       case method: JavaMethodDef[Adjusted] => declared(method, Seq(moduleFunction(method, scope)))
-      case other => undeclared(Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false)))
+      case other => undeclared(Seq(S.Unsupported(text(other), UnsupportedReason.ClassMember.english, unparsable = false)))
     }
     JavaScriptPart(declarations, function(main.copy(name = JavaToNeutral.startName(0), parameters = Vector.empty), NeutralFunctionKind.Function, startScope),
       mains.size, main.statements.forall(_.isTrivia), unit.statements.flatMap(declaredName).toSet)
@@ -312,15 +313,15 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[Adjusted]])
     val memberReason = members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }
     if memberReason.nonEmpty then S.Unsupported(source, memberReason.get, unparsable = false)
-    else if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, "Abstract classes have no shared form.", unparsable = false)
-    else if definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, "Inheritance", unparsable = false)
+    else if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, UnsupportedReason.AbstractClass.english, unparsable = false)
+    else if definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, UnsupportedReason.Inheritance.english, unparsable = false)
     else {
       val fields = members.collect { case field: JavaVariableDeclaration[Adjusted] => field }
       val methods = members.collect { case method: JavaMethodDef[Adjusted] => method }
       if members.exists(_.isInstanceOf[JavaUnparsable[Adjusted]]) then
         S.Unsupported(source, "This class contains unfinished syntax.", unparsable = true)
-      else if members.size != fields.size + methods.size then S.Unsupported(source, "Class-body statements", unparsable = false)
-      else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)
+      else if members.size != fields.size + methods.size then S.Unsupported(source, UnsupportedReason.JavaClassBody.english, unparsable = false)
+      else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, UnsupportedReason.ObjectMethods.english, unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
       else if methods.exists(unsupportedSignature(_).nonEmpty) then
