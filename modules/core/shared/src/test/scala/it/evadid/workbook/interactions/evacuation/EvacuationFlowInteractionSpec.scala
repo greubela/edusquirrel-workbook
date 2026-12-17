@@ -50,7 +50,9 @@ class EvacuationFlowInteractionSpec extends FunSuite {
   test("scenarios outside their area, with unknown routers or an unsupported background are rejected") {
     val inside = Router.at(100, 100)
     val interaction = EvacuationFlowInteraction("graph")
+
     def scenario(graph: EvaGraphModel) = EvacuationFlowScenario(graph)
+
     intercept[IllegalArgumentException](interaction.validateState(scenario(EvaGraphModel(List(Router.at(-1, 100)), Nil))))
     intercept[IllegalArgumentException](interaction.validateState(scenario(EvaGraphModel(List(Router.at(100, 100, 100)), Nil))))
     intercept[IllegalArgumentException](interaction.validateState(scenario(EvaGraphModel(List(inside), EvaGraphModel.emptyGraph().+=(inside, Router.at(200, 100), 1).edgesList))))
@@ -69,20 +71,20 @@ class EvacuationFlowInteractionSpec extends FunSuite {
     val format = AnnotationFormat.EvacuationFlowResultFormat
     Future.sequence(EvacuationFlowStrategy.values.toList.map(strategy => EvacuationFlowAnnotator()
       .annotate(scenario, AnnotationRequest.SimulateFlow(strategy), ExecutionContextInformation.default, _ => ()).result)).map { results =>
-    assertEquals(results.map(_.strategy), EvacuationFlowStrategy.values.toList)
-    results.foreach { result =>
-      assertEquals(result.people, scenario.graph.peopleCount)
-      assert(result.everyoneEvacuated, result.strategy.toString)
-      assertEquals(result.arrivalsInMs.max, result.durationInMs)
-      assert(result.movementEvents >= result.people, result.strategy.toString)
-      EvacuationFlowStrategy.values.foreach(asked => assertEquals(
-        format.answers(scenario, result, AnnotationRequest.SimulateFlow(asked)), asked == result.strategy))
-    }
-    assert(format.answers(scenario, results.head, AnnotationRequest.OfAnswer))
-    assert(!format.sameRequest(results(0), results(1)))
-    assertEquals(format.empty(scenario, AnnotationRequest.SimulateFlow(EvacuationFlowStrategy.MultipleGoal50)),
-      EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal50, 0, scenario.graph.peopleCount, 0, Nil))
-    assertEquals(upickle.default.read[EvacuationFlowResult](upickle.default.write(results(2))), results(2))
+      assertEquals(results.map(_.strategy), EvacuationFlowStrategy.values.toList)
+      results.foreach { result =>
+        assertEquals(result.people, scenario.graph.peopleCount)
+        assert(result.everyoneEvacuated, result.strategy.toString)
+        assertEquals(result.arrivalsInMs.max, result.durationInMs)
+        assert(result.movementEvents >= result.people, result.strategy.toString)
+        EvacuationFlowStrategy.values.foreach(asked => assertEquals(
+          format.answers(scenario, result, AnnotationRequest.SimulateFlow(asked)), asked == result.strategy))
+      }
+      assert(format.answers(scenario, results.head, AnnotationRequest.OfAnswer))
+      assert(!format.sameRequest(results(0), results(1)))
+      assertEquals(format.empty(scenario, AnnotationRequest.SimulateFlow(EvacuationFlowStrategy.MultipleGoal50)),
+        EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal50, 0, scenario.graph.peopleCount, 0, Nil))
+      assertEquals(upickle.default.read[EvacuationFlowResult](upickle.default.write(results(2))), results(2))
     }
   }
 

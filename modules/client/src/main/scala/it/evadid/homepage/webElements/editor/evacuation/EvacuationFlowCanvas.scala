@@ -17,7 +17,7 @@ import org.scalajs.dom
 object EvacuationFlowCanvas {
 
   def apply[T](value: Signal[T], scenarioOf: T => EvacuationFlowScenario, draw: (EvaCanvas[?], T) => Unit,
-      onClickAt: Option[Point[Double] => Unit] = None): HtmlElement = {
+                  onClickAt: Option[Point[Double] => Unit] = None): HtmlElement = {
     val background = value.map(scenarioOf(_).background).distinct.flatMapSwitch(loaded)
     div(cls := "evacuation-flow-canvas-area",
       child <-- value.map(scenarioOf).map(scenario => (scenario.width, scenario.height)).distinct.map((width, height) =>
@@ -25,12 +25,15 @@ object EvacuationFlowCanvas {
   }
 
   private def canvasOf[T](width: Int, height: Int, value: Signal[(T, Option[(dom.html.Image, Int)])], draw: (EvaCanvas[?], T) => Unit,
-      onClickAt: Option[Point[Double] => Unit]): HtmlElement = {
+                             onClickAt: Option[Point[Double] => Unit]): HtmlElement = {
     val canvas = new EvaWebCanvas(width, height)
     onClickAt.foreach(click => canvas.addMouseListener(new EvaMouseListener {
       override def onMouseEntered(x: Double, y: Double): Unit = ()
+
       override def onMouseExited(x: Double, y: Double): Unit = ()
+
       override def onMouseMoved(x: Double, y: Double): Unit = ()
+
       override def onMouseClicked(x: Double, y: Double, primaryButton: Boolean): Unit = if (primaryButton) click(Point(x, y))
     }))
     foreignHtmlElement(canvas.getCanvasElement).amend(cls := "evacuation-flow-canvas",

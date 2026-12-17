@@ -13,7 +13,7 @@ import scala.util.Try
   * simulation of it is an annotation per strategy ([[EvacuationFlowAnnotator]]).
   */
 case class EvacuationFlowInteraction(elementId: String, initial: EvacuationFlowScenario = EvacuationFlowInteraction.sportsHall)
-    extends WorkbookInteractionElement[EvacuationFlowInteractionFormat.type] {
+  extends WorkbookInteractionElement[EvacuationFlowInteractionFormat.type] {
 
   EvacuationFlowInteraction.validate(initial)
 

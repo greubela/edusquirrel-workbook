@@ -18,7 +18,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
   * animation plays the same simulation ([[EvacuationFlowResult.simulation]]); playback is not part of the answer.
   */
 case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowInteraction, scenario: EvacuationFlowScenario)
-    extends HtmlAppElement {
+  extends HtmlAppElement {
 
   private val format = AnnotationFormat.EvacuationFlowResultFormat
   private val strategy = Var(EvacuationFlowAnnotator.defaultStrategy)
@@ -52,7 +52,7 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
     // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
     fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
       .foreach(record => if (record.status == AnnotationStatus.Completed) arrived.update(_.updated(chosen, record.value))
-        else failed.set(Some(record.status.toString)))
+      else failed.set(Some(record.status.toString)))
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))
   }
 
@@ -86,7 +86,9 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
         disabled <-- ready.combineWith(running.signal).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
       button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- running.signal.map(!_), onClick --> (_ => running.set(false))),
       button(typ := "button", text <-- textFor("evacuationRestart"), disabled <-- ready.map(!_),
-        onClick --> (_ => { running.set(false); time.set(0) })),
+        onClick --> (_ => {
+          running.set(false); time.set(0)
+        })),
       label(span(text <-- textFor("evacuationFlowPlaybackSpeed")), select(value <-- speed.signal.map(_.toString),
         EvacuationFlowPlayer.speeds.map(factor => option(value := factor.toString, s"$factor×")),
         onChange.mapToValue --> (value => value.toIntOption.foreach(speed.set)))),
@@ -95,7 +97,9 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
     label(cls := "evacuation-flow-time", span(text <-- textFor("evacuationFlowTime")),
       input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
-        onInput.mapToValue --> (value => value.toLongOption.foreach(ms => { running.set(false); time.set(ms) })))),
+        onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
+          running.set(false); time.set(ms)
+        })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {
       case (Some(reason), _) => textFor("evacuationFlowFailed").map(_.replace("{reason}", reason))
       case (None, None) => textFor("evacuationFlowComputing")
