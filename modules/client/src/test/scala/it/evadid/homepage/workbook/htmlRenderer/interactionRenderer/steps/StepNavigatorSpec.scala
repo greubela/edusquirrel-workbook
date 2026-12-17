@@ -5,14 +5,17 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
+import scala.concurrent.duration.{DurationInt, FiniteDuration}
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
+import scala.scalajs.js.timers.setTimeout
 
 class StepNavigatorSpec extends EditorDomSuite {
   private def text(id: LanguageMapContentId): Signal[String] = Val(if id.entryKey == "stepnavigator-position" then "Step {step} of {total}" else id.entryKey)
 
   private final class Fixture(initialTotal: Int) {
     val total = Var(initialTotal)
-    val navigator = new StepNavigator(total.signal, text)
+    val navigator = new StepNavigator(total.signal, text, playInterval = 10.millis)
     val shown = Var(-1)
     val element = div(navigator.element, navigator.step --> shown.writer)
 
@@ -79,5 +82,34 @@ class StepNavigatorSpec extends EditorDomSuite {
       assertEquals(fixture.shown.now(), 0)
       assert(fixture.button("stepnavigator-previous").disabled && fixture.button("stepnavigator-next").disabled)
     } finally close()
+  }
+
+  private def after(time: FiniteDuration): Future[Unit] = {
+    val done = Promise[Unit]()
+    setTimeout(time)(done.success(()))
+    done.future
+  }
+
+  test("play advances to the last step and stops there; from the end it starts over; navigating pauses it") {
+    given scala.concurrent.ExecutionContext = scala.scalajs.concurrent.JSExecutionContext.queue
+
+    val fixture = Fixture(3)
+    val close = mount(fixture.element)
+
+    def play = fixture.root.querySelector("button[aria-pressed]").asInstanceOf[dom.HTMLButtonElement]
+
+    play.click()
+    assertEquals(play.getAttribute("aria-pressed"), "true")
+    (for {
+      _ <- after(150.millis)
+      _ = assertEquals(fixture.shown.now(), 3)
+      _ = assertEquals(play.getAttribute("aria-pressed"), "false", "stops at the last step")
+      _ = play.click()
+      _ = assertEquals(fixture.shown.now(), 0, "starts over from the last step")
+      _ = fixture.key("Home")
+      _ <- after(80.millis)
+      _ = assertEquals(play.getAttribute("aria-pressed"), "false", "navigating pauses")
+      _ = assertEquals(fixture.shown.now(), 0)
+    } yield ()).andThen(_ => close())
   }
 }

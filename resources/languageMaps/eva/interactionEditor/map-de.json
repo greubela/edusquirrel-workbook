@@ -89,6 +89,8 @@
   "StepNavigator-Previous": "Schritt zurück",
   "StepNavigator-Next": "Nächster Schritt",
   "StepNavigator-Last": "Zum Ende",
+  "StepNavigator-Play": "Schritte abspielen",
+  "StepNavigator-Pause": "Pause",
   "StepNavigator-Position": "Schritt {step} von {total}",
   "TurtleSteps-Command": "Schritt {step}: {command}",
   "TurtleSteps-Title": "Schrittweise",
