@@ -23,15 +23,15 @@ object EvacuationStep {
 
   def calculateEvacuationAndMetadata[I, J](): (Evacuation, EvacuationMetaData) = {
 
-    val initialState = ProgramState.instance.floorMap.currentValue
+    val initialState = ProgramState.instance.floorMap.now()
 
     val timeStart: Long = System.nanoTime()
-    val eva = calculateEvacuation(initialState, ProgramState.instance.config.neighbourhood.getValue.value, ProgramState.instance.config.strategy.getValue.value)
+    val eva = calculateEvacuation(initialState, ProgramState.instance.config.neighbourhood.value, ProgramState.instance.config.strategy.value)
     val timeEnd: Long = System.nanoTime()
 
     val diffInMs = (timeEnd - timeStart) / 1000000
 
-    val meta = EvacuationMetaData(eva, diffInMs, ProgramState.instance.config.neighbourhood.getValue.toPrint, ProgramState.instance.config.strategy.getValue.toPrint)
+    val meta = EvacuationMetaData(eva, diffInMs, ProgramState.instance.config.neighbourhood.selected.toPrint, ProgramState.instance.config.strategy.selected.toPrint)
     (eva, meta)
   }
 

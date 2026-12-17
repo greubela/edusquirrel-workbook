@@ -87,6 +87,15 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(seen.toList, List(1, 2))
   }
 
+  test("a change observer skips the current value and sees every later one") {
+    val source = ObservableValueImpl[Int](Some(0))
+    val seen = ListBuffer.empty[Int]
+    source.addChangeObserver(n => seen += n)
+    source.onNewValueArrived(Success(1))
+    source.onNewValueArrived(Success(2))
+    assertEquals(seen.toList, List(1, 2))
+  }
+
   test("a reentrant update does not invoke an already-fired one-time observer again") {
     val source = ObservableValueImpl[Int](None)
     val seen = ListBuffer.empty[Int]

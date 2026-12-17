@@ -1,8 +1,8 @@
 package it.evadid.evacuation.eva1.model.evagraph
 
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.graph.{ImmutableGraphListImpl, Positionable, PositionableEdge, WeightedNeighbourStructure}
 import upickle.default.ReadWriter
-
-import it.evadid.core.datastructures.graph.{ImmutableGraphListImpl, PositionableEdge, WeightedNeighbourStructure}
 
 case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEdge[Router, ConnectionInfo]]) extends ImmutableGraphListImpl[Router, ConnectionInfo, PositionableEdge[Router, ConnectionInfo]](nodesList, edgesList) with WeightedNeighbourStructure[Router, ConnectionInfo, PositionableEdge[Router, ConnectionInfo]] derives ReadWriter {
 
@@ -11,7 +11,25 @@ case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEd
     new EvaGraphModel(graph.nodes.toList, graph.edges.toList)
   }
 
+  /** Connects the routers at both positions, creating a router where none stands yet. */
+  def +=(start: Point[Double], dest: Point[Double], parallelism: Integer): EvaGraphModel =
+    this.+=(routerAt(start), routerAt(dest), parallelism)
+
+  def +=(start: Router, dest: Router, info: ConnectionInfo): EvaGraphModel = {
+    val graph = this.addEdge(start, dest, info)
+    new EvaGraphModel(graph.nodes.toList, graph.edges.toList)
+  }
+
   override def getDistFromEdge(edge: PositionableEdge[Router, ConnectionInfo]): Double = edge.content.delayInMs
+
+  def routerAt(pos: Point[Double]): Router = nodesList.find(_.pos == pos).getOrElse(Router(pos))
+
+  def closestRouter(pos: Point[Double], exclude: Option[Router] = None): Option[(Router, Double)] =
+    Positionable.nearest(nodesList.filterNot(exclude.contains), pos, 1).headOption
+
+  /** Recomputes every edge delay from its length for people moving at `speedInPxPerS`. */
+  def withEdgeSpeed(speedInPxPerS: Int): EvaGraphModel = copy(edgesList = edgesList.map(edge =>
+    createEdge(edge.start, edge.dest, ConnectionInfo(edge.content.maxParallelism, edge.pxDist * 1000.0 / speedInPxPerS))))
 
   //override protected def createInstance(nodes: Seq[Router], edges: Seq[Edge[Router, ConnectionInfo]]): EvaGraphModel=  new EvaGraphModel(nodes.toList, edges.toList)
 
@@ -31,23 +49,23 @@ object EvaGraphModel {
 
   def createQuickTest(): EvaGraphModel = {
 
-    val left = Router((100, 100), 0, 10000, true)
-    val right = Router((700, 100), 0, 10000, true)
+    val left = Router.at(100, 100, 0, 10000, true)
+    val right = Router.at(700, 100, 0, 10000, true)
 
-    val r1 = Router((200, 50), 10)
-    val r2 = Router((200, 100))
+    val r1 = Router.at(200, 50, 10)
+    val r2 = Router.at(200, 100)
 
-    val r3 = Router((400, 50), 10)
-    val r4 = Router((400, 100), 2)
+    val r3 = Router.at(400, 50, 10)
+    val r4 = Router.at(400, 100, 2)
 
-    val r5 = Router((600, 50), 10)
-    val r6 = Router((600, 100))
+    val r5 = Router.at(600, 50, 10)
+    val r6 = Router.at(600, 100)
 
-    val r7 = Router((300, 150), 10)
-    val r8 = Router((500, 150), 10)
+    val r7 = Router.at(300, 150, 10)
+    val r8 = Router.at(500, 150, 10)
 
-    val r9 = Router((300, 100))
-    val r10 = Router((500, 100))
+    val r9 = Router.at(300, 100)
+    val r10 = Router.at(500, 100)
 
     val graph = emptyGraph()
       .+=(r1, r2, 1)
@@ -74,28 +92,28 @@ object EvaGraphModel {
 
   def createSportsHall(offsetX: Int = 0, offsetY: Int = 0): EvaGraphModel = {
 
-    val sportHallNode1 = Router((offsetX + 75 + 0 * 90, offsetY + 120), 4)
-    val sportHallNode2 = Router((offsetX + 75 + 1 * 90, offsetY + 120), 4)
-    val sportHallNode3 = Router((offsetX + 75 + 2 * 90, offsetY + 120), 4)
+    val sportHallNode1 = Router.at(offsetX + 75 + 0 * 90, offsetY + 120, 4)
+    val sportHallNode2 = Router.at(offsetX + 75 + 1 * 90, offsetY + 120, 4)
+    val sportHallNode3 = Router.at(offsetX + 75 + 2 * 90, offsetY + 120, 4)
 
-    val connectionNode = Router((offsetX + 75 + 3 * 90, offsetY + 120))
+    val connectionNode = Router.at(offsetX + 75 + 3 * 90, offsetY + 120)
 
-    val topNode = Router((offsetX + 75 + 3 * 90, offsetY + 120 - 90), 5)
-    val bottomNode = Router((offsetX + 75 + 3 * 90, offsetY + 120 + 90), 5)
+    val topNode = Router.at(offsetX + 75 + 3 * 90, offsetY + 120 - 90, 5)
+    val bottomNode = Router.at(offsetX + 75 + 3 * 90, offsetY + 120 + 90, 5)
 
-    val middleHallwayNode = Router((offsetX + 75 + 4 * 90, offsetY + 120))
-    val rightHallwayNode = Router((offsetX + 75 + 5 * 90, offsetY + 120))
+    val middleHallwayNode = Router.at(offsetX + 75 + 4 * 90, offsetY + 120)
+    val rightHallwayNode = Router.at(offsetX + 75 + 5 * 90, offsetY + 120)
 
-    val exitNode = Router((offsetX + 75 + 6 * 90, offsetY + 120), 0, 10000, true)
+    val exitNode = Router.at(offsetX + 75 + 6 * 90, offsetY + 120, 0, 10000, true)
 
-    val sportHallNode1t = Router((offsetX + 75 + 0 * 90, offsetY + 120 - 90), 3)
-    val sportHallNode1b = Router((offsetX + 75 + 0 * 90, offsetY + 120 + 90), 3)
+    val sportHallNode1t = Router.at(offsetX + 75 + 0 * 90, offsetY + 120 - 90, 3)
+    val sportHallNode1b = Router.at(offsetX + 75 + 0 * 90, offsetY + 120 + 90, 3)
 
-    val sportHallNode2t = Router((offsetX + 75 + 1 * 90, offsetY + 120 - 90), 3)
-    val sportHallNode2b = Router((offsetX + 75 + 1 * 90, offsetY + 120 + 90), 3)
+    val sportHallNode2t = Router.at(offsetX + 75 + 1 * 90, offsetY + 120 - 90, 3)
+    val sportHallNode2b = Router.at(offsetX + 75 + 1 * 90, offsetY + 120 + 90, 3)
 
-    val sportHallNode3t = Router((offsetX + 75 + 2 * 90, offsetY + 120 - 90), 3)
-    val sportHallNode3b = Router((offsetX + 75 + 2 * 90, offsetY + 120 + 90), 3)
+    val sportHallNode3t = Router.at(offsetX + 75 + 2 * 90, offsetY + 120 - 90, 3)
+    val sportHallNode3b = Router.at(offsetX + 75 + 2 * 90, offsetY + 120 + 90, 3)
 
 
     emptyGraph()
@@ -119,5 +137,33 @@ object EvaGraphModel {
       .+=(sportHallNode3b, sportHallNode3, 10)
   }
 
+  def createQuickTest2(): EvaGraphModel = {
+    val r1 = Router.at(100, 100, 2)
+    val r2 = Router.at(200, 200, 1)
+    val r3 = Router.at(300, 200, 1)
+    val r4 = Router.at(400, 100, isExit = true)
+    emptyGraph()
+      .+=(r1, r2, ConnectionInfo(2, 750))
+      .+=(r2, r3, ConnectionInfo(2, 500))
+      .+=(r3, r4, ConnectionInfo(3, 750))
+  }
+
+  def createHalfMindGraph(): EvaGraphModel = {
+    val connections = List(
+      (620, 160, 560, 160), (620, 160, 620, 215), (620, 215, 675, 200), (620, 215, 675, 240), (620, 215, 620, 410),
+      (620, 410, 560, 410), (620, 410, 560, 450), (620, 410, 560, 450), (620, 410, 620, 520),
+      // left (purple)
+      (475, 660, 620, 520), (475, 660, 435, 630), (475, 660, 440, 700), (440, 700, 485, 720), (440, 700, 450, 750),
+      (440, 700, 290, 850), (290, 850, 250, 800), (290, 850, 250, 800), (290, 850, 250, 880), (250, 880, 285, 920),
+      // right (blue)
+      (650, 490, 620, 520), (735, 520, 620, 520), (735, 520, 710, 570), (735, 520, 750, 570), (888, 520, 735, 520),
+      (888, 520, 870, 480), (888, 520, 900, 480), (888, 520, 1050, 520), (1050, 520, 1020, 560), (1050, 520, 1060, 560),
+      (1050, 520, 1190, 520), (1190, 520, 1190, 470),
+      // escape (green)
+      (1190, 520, 1250, 520), (250, 880, 130, 1000), (620, 160, 620, 40))
+    connections.foldLeft(emptyGraph()) { case (graph, (x1, y1, x2, y2)) =>
+      graph.+=(Point[Double](x1 / 2, y1 / 2), Point[Double](x2 / 2, y2 / 2), 1)
+    }
+  }
 
 }

@@ -14,9 +14,9 @@ import org.scalajs.dom.{Element, document}
 
 /** State injection lets workbook editors reuse the EVA2 controls without changing the live simulator. */
 case class ScenarioEditorMode(
-    readFloor: () => EvaFloorMap = () => ProgramState.instance.floorMap.currentValue,
-    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.setValue(floor),
-    readSprites: () => EvaSpriteMap = () => ProgramState.instance.spriteMap.currentValue,
+    readFloor: () => EvaFloorMap = () => ProgramState.instance.floorMap.now(),
+    writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.set(floor),
+    readSprites: () => EvaSpriteMap = () => ProgramState.instance.spriteMap.now(),
     redraw: () => Unit = () => Eva2Control.requestRedrawTiles(),
     canEdit: () => Boolean = () => true,
     maxDimension: Option[Int] = None) extends Eva2ControlMode {

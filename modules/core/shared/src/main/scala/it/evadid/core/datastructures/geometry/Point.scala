@@ -29,6 +29,11 @@ final case class Point[T: Fractional](x: T, y: T) {
     dx * dx + dy * dy
   }
 
+  def distanceTo(other: Point[T]): Double = math.sqrt(distanceToSquared(other).toDouble)
+
+  /** The point at fraction `t` of the way to `other` (0 = this, 1 = other). */
+  def between(other: Point[T], t: T): Point[T] = Point(x + (other.x - x) * t, y + (other.y - y) * t)
+
 }
 
 object Point {
