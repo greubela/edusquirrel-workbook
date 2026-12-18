@@ -86,6 +86,8 @@ inspectorContext.setupFileInspectorWidget(widgets.fileInspector);
 const formattedLetter=inspectorDocument.querySelector('[style*="font-family:Calibri"]');
 for(const e of formattedLetter.querySelectorAll('[style]'))e.removeAttribute('style');
 map.inspectorFormattedLetter=formattedLetter.innerHTML;
+// The workbook numbers its tasks itself (Workbook.taskNumbers), so task titles drop the source's own "Aufgabe N".
+for(const k of Object.keys(map))if(/^source.*Title$/.test(k)&&typeof map[k]==='string')map[k]=map[k].replace(/^Aufgabe\s*\d+\s*(?:[-–:]\s*)?/,'');
 Object.assign(map,JSON.parse(fs.readFileSync(path.join(root,'resources/workbookresources/compression/source-corrections.json'),'utf8')));
 for(const mode of ['efficiency','lossyClosing'])widgets[mode].files.forEach((f,i)=>map[key(`widget.${mode}.files.${i}.nativeLabel`)]=f.label+' — '+f.desc);
 for(const hint of inventory.hints)map[key(hint)]=new JSDOM(map[key(hint)]).window.document.body.textContent;

@@ -3,19 +3,25 @@ package it.evadid.workbook.elements.structure
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** Where the section overview places each section: the one source of section positions. Explicit cells leave room to
-  * draw dependencies between sections (`WorkbookSectionMetadata.sectionsRequiredBefore`) in the overview later.
+/** Where the section overview places each section: the one source of section positions. The overview shows the
+  * sections column by column, each column centred vertically, so sections in one column read as parallel; explicit
+  * cells leave room to draw dependencies between sections (`WorkbookSectionMetadata.sectionsRequiredBefore`) later.
   */
 enum SectionLayout derives ReadWriter {
   /** The sections side by side in reading order. */
   @key("line") case Line
-  /** Each section in its cell, by section id; sections without a cell take the next free ones. */
+  /** Each section in its cell, by section id; a cell's row orders the sections within its column. Sections without a
+    * cell take columns of their own after the placed ones.
+    */
   @key("grid") case Grid(cells: Map[String, SectionLayout.Cell])
 
-  /** The cell of `section`, the `index`-th (from 0) in reading order, if this layout places it. */
-  def cellOf(section: WorkbookSection, index: Int): Option[SectionLayout.Cell] = this match {
-    case Line => Some(SectionLayout.Cell(index + 1, 1))
-    case Grid(cells) => cells.get(section.sectionId)
+  /** `sections` column by column from the left, each column's sections from the top. */
+  def columns(sections: Seq[WorkbookSection]): Seq[Seq[WorkbookSection]] = this match {
+    case Line => sections.map(Seq(_))
+    case Grid(cells) =>
+      val (placed, unplaced) = sections.partition(section => cells.contains(section.sectionId))
+      placed.groupBy(section => cells(section.sectionId).column).toSeq.sortBy(_._1)
+        .map((_, column) => column.sortBy(section => cells(section.sectionId).row)) ++ unplaced.map(Seq(_))
   }
 }
 

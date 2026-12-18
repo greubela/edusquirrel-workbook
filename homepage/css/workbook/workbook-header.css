@@ -175,39 +175,105 @@
 
 /* HEADER --> SECTION */
 
-/* Each section shows its number in the grid cell its workbook's SectionLayout gives it; its title, the button's
-   accessible name, appears below the line on hover or keyboard focus without moving anything. Its background shows
-   the least progress of the section's interactions (--progress-color, workbook-structure.css). */
+/* The progress path (SectionSelectionLine): each section an oval with one point per task, coloured by the task's least
+   progress (--progress-color, workbook-structure.css); below it the section's number, for the current section followed
+   by as much of its title as fits under the oval, which is at least wide enough for "5 · …". The current section's oval
+   is framed in the text colour, like the chosen language. The whole title appears below on hover or keyboard focus
+   without moving anything. Sections stand in the SectionLayout's columns, each column centred vertically. */
 .section-overview {
     position: relative;
-    display: grid;
+    display: flex;
     justify-content: center;
+    align-items: center;
     gap: var(--space-md);
 }
 
-.section-overview .section-block {
+.section-overview-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-sm);
+}
+
+.section-slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.section-tasks {
     box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    gap: var(--space-xs);
+    min-width: 3.5rem;
+    height: 1.5rem;
+    padding: 0 var(--space-sm);
+    background: var(--color-background-workarea-display);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.section-tasks:hover {
+    background: var(--color-surface-base);
+}
+
+.section-slot.active .section-tasks {
+    border-color: var(--textcolor-regular);
+}
+
+.section-overview .section-task[type]:is(button, :hover, :focus) {
+    box-sizing: border-box;
+    width: 10px;
+    min-width: 0;
+    height: 10px;
     padding: 0;
-    font-size: 1.25rem;
-    background: var(--progress-color, var(--color-background-workarea-display));
-    border: var(--space-borders) solid var(--color-background-colored-accented);
-    border-radius: var(--space-lg);
+    background: var(--progress-color, var(--color-progress-open));
+    border: none;
+    border-radius: 50%;
+    box-shadow: none;
+    transform: none;
+    cursor: pointer;
+}
+
+/* A ring drawn outside the point takes no space. */
+.section-overview .section-task[type]:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 2px var(--textcolor-regular);
+}
+
+/* The label is exactly as wide as the oval above it: it takes no width of its own and fills its slot. */
+.section-overview .section-block[type]:is(button, :hover, :focus) {
+    position: relative;
+    display: block;
+    width: 0;
+    min-width: 100%;
+    padding: 0;
+    color: var(--textcolor-regular);
+    font-size: 0.8rem;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    transform: none;
+    cursor: pointer;
 }
 
 .section-overview .section-block.active {
-    border-color: var(--color-background-colored-accented-strong);
     font-weight: 600;
 }
 
-.section-overview .section-block:hover,
-.section-overview .section-block:focus-visible {
-    background: var(--color-background-colored);
-    border-color: var(--color-background-colored-accented-strong);
+.section-overview .section-block-label {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.section-overview .section-block:not(.active) .section-block-title {
+    display: none;
 }
 
 .section-overview .section-block-description {
@@ -229,7 +295,7 @@
 }
 
 /* A hovered section's title wins over a focused one's, so only one shows. */
-.section-overview .section-block:hover > .section-block-description,
+.section-overview .section-slot:hover .section-block-description,
 .section-overview:not(:hover) .section-block:focus-visible > .section-block-description {
     opacity: 1;
 }
@@ -273,10 +339,6 @@
     gap: var(--space-sm);
 }
 
-.workbook-jump-rail__anchor {
-    position: relative;
-}
-
 .workbook-jump-rail .workbook-jump-rail__button[type]:is(button, :hover, :focus) {
     display: flex;
     align-items: center;
@@ -293,70 +355,12 @@
     transform: none;
 }
 
-.workbook-jump-rail .workbook-jump-rail__button[type]:hover:not(:disabled),
-.workbook-jump-rail .workbook-jump-rail__button[aria-expanded="true"] {
+.workbook-jump-rail .workbook-jump-rail__button[type]:hover:not(:disabled) {
     background: var(--color-text-primary);
 }
 
 .workbook-jump-rail .workbook-jump-rail__button[type]:focus-visible {
     box-shadow: var(--shadow-focus);
-}
-
-.workbook-jump-rail .workbook-jump-rail__button .collapsible__chevron {
-    width: 10px;
-    height: 10px;
-}
-
-.workbook-jump-rail .workbook-jump-rail__button[aria-expanded] .collapsible__chevron {
-    transform: rotate(-90deg);
-}
-
-.workbook-jump-rail .workbook-jump-rail__button[aria-expanded="true"] .collapsible__chevron {
-    transform: rotate(90deg);
-}
-
-/* The section's exercises open to the right of the rail. */
-.workbook-jump-rail__menu {
-    position: absolute;
-    left: calc(100% + var(--space-sm));
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    min-width: 14rem;
-    max-width: min(24rem, calc(100vw - 72px));
-    max-height: 70vh;
-    overflow-y: auto;
-    padding: var(--space-xs);
-    background: var(--color-surface-base);
-    color: var(--color-text-primary);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-medium);
-}
-
-.workbook-jump-rail__menu[hidden] {
-    display: none;
-}
-
-.workbook-jump-rail .workbook-jump-rail__item[type]:is(button, :hover, :focus) {
-    display: block;
-    width: 100%;
-    padding: var(--space-sm) var(--space-md);
-    text-align: left;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-sm);
-    box-shadow: none;
-    transform: none;
-}
-
-.workbook-jump-rail .workbook-jump-rail__item[type]:is(:hover, :focus-visible) {
-    background: var(--color-background-colored);
-}
-
-.workbook-jump-rail__empty {
-    padding: var(--space-sm) var(--space-md);
-    color: var(--color-text-secondary);
 }
 
 /* A revealed exercise is briefly outlined. */
@@ -369,18 +373,12 @@
     to { box-shadow: 0 0 0 4px transparent; }
 }
 
-/* On narrow screens the rail sits at the bottom left, its list opening upwards. */
+/* On narrow screens the rail sits at the bottom left. */
 @media (max-width: 1100px) {
     .workbook-jump-rail {
         top: auto;
         bottom: var(--space-lg);
         transform: none;
-    }
-
-    .workbook-jump-rail__menu {
-        top: auto;
-        bottom: 0;
-        max-height: 60vh;
     }
 }
 

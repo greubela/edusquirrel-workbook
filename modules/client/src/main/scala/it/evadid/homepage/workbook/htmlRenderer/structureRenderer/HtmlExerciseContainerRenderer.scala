@@ -21,7 +21,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
 
 
   private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer): Seq[Element] = try {
-    val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container.containerTitle).render
+    val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container).render
     val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
     List(title) ++ rest
   } catch case NonFatal(err) => {
@@ -34,6 +34,8 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     //L.cls := "container-exercise style-vbox",
     // L.cls := s"container-level-$normalizedLevel",
     cls := clsStringContainer,
+    // A container without interactions is reading matter: no number, no point in the progress path, a quieter title.
+    cls("container-exercise--reading") := workbookElement.allInteractionsInThisInstance.isEmpty,
     dataAttr("element-id") := workbookElement.elementId,
     children <-- Var(renderAllChildren(fullInfo, workbookElement)).signal
   )

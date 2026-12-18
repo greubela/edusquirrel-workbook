@@ -33,6 +33,20 @@ case class Workbook(
   lazy val interactionsInReadingOrder: Seq[(WorkbookSection, WorkbookInteractionElement[? <: InteractionFormat])] =
     sections.flatMap(section => section.allInteractionsInThisInstance.map(section -> _))
 
+  /** The number the progress path and the page show for each section, by section id: its place in reading order,
+    * counted from 0.
+    */
+  lazy val sectionNumbers: Map[String, Int] = sections.zipWithIndex.map((section, index) => section.sectionId -> index).toMap
+
+  /** The number of each numbered task, by its container's element id: "N.M", N its section's number, M counting the
+    * containers among its section's [[WorkbookSection.tasks]] from 1. Containers without interactions and interactions
+    * outside containers have none, so each number names exactly one point of the progress path.
+    */
+  lazy val taskNumbers: Map[String, String] = sections.flatMap { section =>
+    section.tasks.collect { case container: ExerciseContainer => container }.zipWithIndex
+      .map((container, index) => container.elementId -> s"${sectionNumbers(section.sectionId)}.${index + 1}")
+  }.toMap
+
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
 
 

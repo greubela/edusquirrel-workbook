@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.workbook.abstractions.*
+import it.evadid.workbook.elements.structure.ExerciseContainer
 
 trait AtomarLineRendering extends HtmlAppElement {
 
@@ -25,8 +26,10 @@ trait AtomarLineRendering extends HtmlAppElement {
 
 object AtomarLineRendering {
 
-  def exerciseContainerTitleLine(fullInfo: FullInfo, content: LanguageMapContentId): AtomarLineRendering = {
-    RenderingAsContainerTitle(fullInfo.signals.textSignal(content), 1)
+  /** A container's title, a level below the section's heading on the page, with the container's task number. */
+  def exerciseContainerTitleLine(fullInfo: FullInfo, container: ExerciseContainer): AtomarLineRendering = {
+    val number = fullInfo.signals.workbook.map(_.flatMap(_.loadedWorkbook.taskNumbers.get(container.elementId))).distinct
+    RenderingAsContainerTitle(fullInfo.signals.textSignal(container.containerTitle), 2, number)
   }
 
   def cardLineContent(workbookElement: WorkbookElement, cards: Seq[ElementCard]): Element = {

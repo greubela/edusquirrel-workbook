@@ -110,13 +110,13 @@
     "html": "<a href=\"https://futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791\" target=\"_blank\" rel=\"noreferrer\">futurezone.at/netzpolitik/edward-snowden-schmuggelte-daten-mit-zauberwuerfeln-raus/400605791</a>"
   },
   "sourceSection0Task1Title": {
-    "html": "Aufgabe 1 - Wie viel Video passt auf die SD-Karte?"
+    "html": "Wie viel Video passt auf die SD-Karte?"
   },
   "sourceSection0Task2Title": {
-    "html": "Aufgabe 2 - Wie viele Fotos würden passen?"
+    "html": "Wie viele Fotos würden passen?"
   },
   "sourceSection0Task3Title": {
-    "html": "Aufgabe 3 - Was hat Kompression damit zu tun?"
+    "html": "Was hat Kompression damit zu tun?"
   },
   "sourceSection0TaskText": {
     "html": "Mit dem Rechner kannst du ermitteln, wie viel Video auf eine 2-GB-SD-Karte passt. Probiere verschiedene Bitraten und Videolängen aus."
@@ -172,7 +172,7 @@
     "html": "Ente Ente Ente Ente Ente Ente Ente Ente Ente Ente Fuchs Dachs Dachs Dachs Dachs"
   },
   "sourceLosslessTask1Title": {
-    "html": "Aufgabe 1"
+    "html": "Einen Text beschreiben"
   },
   "sourceLosslessTask1Question": {
     "html": "Wie würdest du diesen Text einer Person beschreiben, die ihn gerade nicht sehen kann?"
@@ -182,7 +182,7 @@
     "html": "Wie viel Platz eine Datei benötigt, hängt nicht nur von ihrem Inhalt ab, sondern auch davon, wie dieser Inhalt beschrieben wird. Es gibt Strategien, denselben Inhalt mit weniger Bits darzustellen, ohne irgendetwas wegzulassen. Solche Verfahren nennt man Kompression."
   },
   "sourceLosslessTask2Title": {
-    "html": "Aufgabe 2 - Run-Length Encoding (RLE)"
+    "html": "Run-Length Encoding (RLE)"
   },
   "sourceLosslessTask2Intro": {
     "html": "Run-Length Encoding (RLE) arbeitet mit genau der Idee von oben. Öffne die Simulation, experimentiere mit Zeichenketten und beobachte, wie sich Wiederholungen als Tupel darstellen lassen. Löse außerdem die Challenges in der Seitenleiste."
@@ -207,7 +207,7 @@
   },
   "sourceLosslessTask2BSkeleton": "def encode(text):\n    result = []  # 2D-Array: z.B. [[Zeichen, Anzahl], ...]\n    i = 0\n    while i < len(text):\n        # TODO\n    return result\n\ndef decode(tuples):\n    result = \"\"\n    for item in tuples:\n        # TODO\n    return result",
   "sourceLosslessTask3Title": {
-    "html": "Aufgabe 3 - Wörterbuchkompression"
+    "html": "Wörterbuchkompression"
   },
   "sourceLosslessTask3Intro": {
     "html": "Als Nächstes wird RLE auf einen normalen Fließtext angewendet. Schau dir die Darstellung an und beantworte danach die Fragen."
@@ -226,7 +226,7 @@
   },
   "sourceLosslessTask3CSkeleton": "def compress(text):\n    dictionary = []  # 2D-Array: z.B. [[Code, Wort], ...]\n    result = []\n    next_code = 1\n    for word in text:\n        # TODO\n    return result, dictionary\n\ndef decompress(data, dictionary):\n    result = \"\"\n    for item in data:\n        # TODO\n    return result",
   "sourceLosslessTask4Title": {
-    "html": "Aufgabe 4 - Verschlüsselung und Kompression"
+    "html": "Verschlüsselung und Kompression"
   },
   "sourceLosslessTask4Intro": {
     "html": "Verschlüsselung hat ein anderes Ziel als Kompression: Sie soll verhindern, dass jemand Muster im Inhalt erkennt. Gute Verschlüsselung macht Daten absichtlich zufällig aussehend, also versucht sichtbare Strukturen der Daten zu verstecken. Mehr dazu findest du in der Zusatzsektion \"Verschlüsselung\"."
@@ -251,7 +251,7 @@
   },
   "sourceLosslessOptionalHeading": "Zusatz: Verschlüsselung",
   "sourceLosslessOptionalTask1Title": {
-    "html": "Aufgabe 1 - Muster in den Daten"
+    "html": "Muster in den Daten"
   },
   "sourceLosslessOptionalTask1Intro": {
     "html": "Erinnere dich an RLE und das Wörterbuchverfahren aus Sektion 1."
@@ -264,7 +264,7 @@
   },
   "sourceLosslessOptionalTask1Hint": "Denk an die Ente-Fuchs-Dachs-Zeichenkette und an den Fließtext aus Sektion 1. Was wurde dort jeweils ausgenutzt, und was haben beide Fälle gemeinsam?",
   "sourceLosslessOptionalTask2Title": {
-    "html": "Aufgabe 2 - Verschlüsselung und Strukturen"
+    "html": "Verschlüsselung und Strukturen"
   },
   "sourceLosslessOptionalTask2Intro": {
     "html": "Vergleiche die drei Texte."
@@ -300,7 +300,7 @@
     "html": "In Sektion 1 ging es darum, Dateien exakt zu verkleinern. Manchmal reicht das nicht, oder die Daten enthalten gar keine einfachen Wiederholungen. Dann kommen andere Werkzeuge ins Spiel."
   },
   "sourceLossyTask1Title": {
-    "html": "Aufgabe 1 - Bitfehler in Passwort und Bild"
+    "html": "Bitfehler in Passwort und Bild"
   },
   "sourceLossyTask1Intro": {
     "html": "Bevor du verlustbehaftete Verfahren am Bild ausprobierst, schau dir an, was passiert, wenn in einem Passwort oder Bild genau ein Bit verändert wird."
@@ -312,7 +312,7 @@
     "html": "Verfahren wie JPEG nutzen Eigenschaften des menschlichen Auges: Wir nehmen nicht alle Bildinformationen gleich genau wahr. Verlustbehaftete Verfahren entfernen gezielt Informationen, die kaum wahrgenommen werden. Das nennt man <span class=\"gloss\" title=\"Irrelevanzminderung: Es werden Daten entfernt, die für den Zweck der Datei voraussichtlich nicht gebraucht werden, etwa feine Farbunterschiede, die das Auge kaum sieht.\">Irrelevanzminderung</span>. Dazu muss man jedoch zunächst herausfinden, welche Informationen man weglassen kann."
   },
   "sourceLossyTask2Title": {
-    "html": "Aufgabe 2 - Wie JPEG grob funktioniert"
+    "html": "Wie JPEG grob funktioniert"
   },
   "sourceLossyTask2Intro": {
     "html": "Blättere durch die Folien und lies die Erklärungen Schritt für Schritt."
@@ -324,7 +324,7 @@
   "sourceLossyTask2Slides4Caption": "JPEG arbeitet zusätzlich mit einer mathematischen Transformation und anschließender verlustfreien Kompression. Das Blockmodell in dieser Sektion erklärt deshalb nur das Grundprinzip, nicht jeden Schritt des echten Verfahrens.",
   "sourceLossyTask2Slides5Caption": "Bei einigen Verfahren wie MJPEG (Motion JPEG) wird jedes Einzelbild eines Videos komprimiert.",
   "sourceLossyTask3Title": {
-    "html": "Aufgabe 3 - Was nimmt das Auge wahr?"
+    "html": "Was nimmt das Auge wahr?"
   },
   "sourceLossyTask3Intro": {
     "html": "Öffne die Simulation. Experimentiere zuerst frei und löse die Challenges in der Seitenleiste. Beantworte danach die Fragen."
@@ -348,7 +348,7 @@
     "html": "b) Dein Freund schlägt nun vor, beide Regler nur ein bisschen zu reduzieren, also auf 4×4 Pixel zu setzen. Man kann noch ganz gut erkennen, was auf dem Bild ist, und spart etwas Platz ein. Würdest du das genauso machen?"
   },
   "sourceLossyTask4Title": {
-    "html": "Aufgabe 4 - Wie viel Ersparnis, und wann?"
+    "html": "Wie viel Ersparnis, und wann?"
   },
   "sourceLossyTask4Intro": {
     "html": "In dieser Simulation kannst du die Blockgröße schrittweise erhöhen und die geschätzte Dateigröße beobachten. Probiere die Stufen aus und beantworte danach die Fragen."
@@ -360,7 +360,7 @@
     "html": "b) Dein Freund schlägt vor, ein Beweisfoto so lange zu komprimieren, bis Details gerade noch erkennbar sind, da er so am meisten Speicher spare. Beurteile diesen Vorschlag anhand deiner Erkenntnisse aus Aufgabe 4a."
   },
   "sourceLossyTask5Title": {
-    "html": "Aufgabe 5 - Verlustbehaftete Kompression bei Texten"
+    "html": "Verlustbehaftete Kompression bei Texten"
   },
   "sourceLossyTask5Intro": {
     "html": "Bisher hast du verlustbehaftete Verfahren am Bild kennengelernt: Sie entfernen Informationen, die das Auge kaum wahrnimmt. Ob dasselbe bei Textdokumenten sinnvoll ist, hängt von einer anderen Frage ab: Was passiert, wenn einzelne Bits verändert werden?"
@@ -368,7 +368,7 @@
   "sourceLossyTask5AText": {
     "html": "a) In Aufgabe 1 dieser Sektion hast du gesehen, was passiert, wenn genau ein Bit in einem Passwort oder Bild verändert wird. Stelle dir nun vor, ein <span class=\"gloss\" title=\"Verfahren, die Daten verkleinern, indem sie Informationen absichtlich entfernen oder verändern, wie bei den Bildreglern in Aufgabe 3 und 4.\">verlustbehaftetes Verfahren</span> würde dasselbe mit einem Text tun und einzelne Bits verändern oder entfernen.<br><br>Was würde bei einem <span class=\"gloss\" title=\"Ein normaler Fließtext, den du mit einem Textprogramm lesen kannst, wie z. B. eine .txt-Datei mit einem Bericht.\">lesbaren Text</span> passieren? Und was bei einer <span class=\"gloss\" title=\"Eine Tabelle mit strukturierten Einträgen wie Namen, Telefonnummern oder Adressen, z. B. als .csv-Datei. Jeder Wert muss exakt stimmen, sonst ist der Eintrag unbrauchbar.\">Kontakttabelle</span>? Beschreibe den Unterschied."
   },
-  "sourceLossyTask5AHint": "Orientiere dich an deinen Beobachtungen aus Aufgabe 1: Bei welchem Dateityp war ein einzelner Bitfehler sofort sichtbar bzw. fatal? Bei lesbarem Text hängt jeder Buchstabe von exakt den richtigen Bits ab, was passiert, wenn eines davon verändert wird?Beispiel: Aus dem Satz \"Die Überwachung wurde fortgesetzt\" könnte \"Die Üxerwachung wurde fortgesetzt\" werden – der Text bleibt oft noch verständlich.Bei einer Kontakttabelle kann ein einzelner Bitfehler eine Telefonnummer oder Adresse verfälschen. Überlege, ob der Eintrag dann noch brauchbar ist – ähnlich wie beim Passwort in Aufgabe 1.",
+  "sourceLossyTask5AHint": "Orientiere dich an deinen Beobachtungen aus der Aufgabe zu Bitfehlern: Bei welchem Dateityp war ein einzelner Bitfehler sofort sichtbar bzw. fatal? Bei lesbarem Text hängt jeder Buchstabe von exakt den richtigen Bits ab, was passiert, wenn eines davon verändert wird?Beispiel: Aus dem Satz \"Die Überwachung wurde fortgesetzt\" könnte \"Die Üxerwachung wurde fortgesetzt\" werden – der Text bleibt oft noch verständlich.Bei einer Kontakttabelle kann ein einzelner Bitfehler eine Telefonnummer oder Adresse verfälschen. Überlege, ob der Eintrag dann noch brauchbar ist – ähnlich wie beim Passwort in der Aufgabe zu Bitfehlern.",
   "sourceLossyTask5BText": {
     "html": "b) Dein Freund schlägt daraufhin vor, statt der Textdatei ein Foto des Textes zu verwenden, da Bilder verlustbehaftet gut komprimiert werden können. Schaue dir im Material-Ordner (<code>Sektion 2</code>) die beiden Dateien im Dateiexplorer an: <code>test.txt</code> und <code>Screenshot.jpg</code> (JPEG-Screenshot eines Ausschnitts desselben Textes). Betrachte die Dateigrößen. Man könnte das Bild auch noch stärker komprimieren, als JPEG es standardmäßig tut. Das kannst du anhand des Simulators ausprobieren. Beurteile, ob er damit wirklich Speicherplatz einsparen kann."
   },
@@ -405,7 +405,7 @@
     "html": "Dateiformate entscheiden darüber, welche Informationen zusätzlich zum eigentlichen Inhalt gespeichert werden. Diese nennt man <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span>, und sie bestimmen mit, wie der Inhalt gespeichert wird. Manche dieser Zusatzinformationen sind nützlich. Manche können in bestimmten Situationen jedoch gefährlich werden."
   },
   "sourceFiletypesTask1Title": {
-    "html": "Aufgabe 1 - Overhead in Dateiformaten"
+    "html": "Overhead in Dateiformaten"
   },
   "sourceFiletypesTask1Intro": {
     "html": "Das Werkzeug zeigt dir zwei Dateien mit identischem Textinhalt: einmal als .txt, einmal als .docx."
@@ -421,7 +421,7 @@
   },
   "sourceFiletypesTask1CHint": "Denke an Situationen, in denen die Formatierung Teil der Information ist, etwa Tabellen, Überschriften, Fußnoten oder ein festes Layout, das in .txt verloren geht.",
   "sourceFiletypesTask2Title": {
-    "html": "Aufgabe 2 - Metadaten als Sicherheitsrisiko"
+    "html": "Metadaten als Sicherheitsrisiko"
   },
   "sourceFiletypesTask2Intro": {
     "html": "Schaue dir im Material-Ordner die Word-Datei an und lies die <span class=\"gloss\" title=\"Metadaten sind Zusatzinformationen zu einer Datei, z. B. Autor, Erstellungsdatum, Kameraeinstellungen oder Bearbeitungshistorie. Sie sind nicht der eigentliche Inhalt, können aber Rückschlüsse auf die Quelle zulassen.\">Metadaten</span> aus:<br><strong>Windows:</strong> Rechtsklick → Eigenschaften → Details<br><strong>macOS:</strong> Datei markieren → ⌘+I → Weitere Informationen<br><strong>Linux:</strong> Bei den meisten Desktop-Umgebungen wie bei Windows: Rechtsklick → Eigenschaften. Sonst frag deine Lehrkraft."
@@ -434,7 +434,7 @@
   },
   "sourceFiletypesTask2CHint": "Eine .txt-Datei speichert nur den lesbaren Text als Zeichenfolge. Autor, Bearbeitungsverlauf und andere Metadaten aus der .docx werden beim Export in .txt nicht mit übernommen. Die Originaldatei bleibt dabei unverändert.",
   "sourceFiletypesTask3Title": {
-    "html": "Aufgabe 3 - Offene vs. <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäre</span> Formate"
+    "html": "Offene vs. <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäre</span> Formate"
   },
   "sourceFiletypesTask3Intro": {
     "html": "Im Material-Ordner liegen <code>kontakte.csv</code> und <code>kontakte.accdb</code> mit denselben Daten. Öffne beide mit einem Texteditor und vergleiche."
@@ -494,7 +494,7 @@
     "html": "c) In welcher Situation könnte ein Whistleblower trotzdem ein <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäres</span> Format wie .psd weitergeben müssen?"
   },
   "sourceFiletypesTask4Title": {
-    "html": "Aufgabe 4 - Containerformate"
+    "html": "Containerformate"
   },
   "sourceFiletypesTask4Intro": {
     "html": "Archivformate wie ZIP, 7z oder RAR sind weltweit verbreitet, um Dateien weiterzugeben. Ein solches Format kombiniert zwei Funktionen in einem Schritt: Es fungiert als Container, fügt also viele Dateien zu einer Datei zusammen, und komprimiert den Inhalt verlustfrei. Dabei nutzt es unter anderem das Wörterbuchverfahren, das du bereits kennst, jedoch mit einer Erweiterung. Es erstellt das Wörterbuch dateiübergreifend für den gesamten Container, anstatt für jede Datei einzeln von vorn zu beginnen.<p><strong>Fachlicher Hinweis:</strong> ZIP komprimiert Dateien in der Regel einzeln. Ein gemeinsames Wörterbuch über mehrere Dateien ist beispielsweise bei soliden 7z- oder RAR-Archiven möglich.</p>"
@@ -531,7 +531,7 @@
     "html": "Du kennst jetzt die Werkzeuge. In dieser Sektion geht es darum, sie auf ein echtes Dateipaket anzuwenden."
   },
   "sourceFinalTask1Title": {
-    "html": "Aufgabe 1 - Überblick verschaffen"
+    "html": "Überblick verschaffen"
   },
   "sourceFinalTask1Note": {
     "html": "Es gibt drei verschiedene Pakete auf unterschiedlichen Datenträgern (plus Tutorial). Dein Ziel ist es, die jeweiligen Daten vollständig auf eine 16-GB-Speicherkarte zu bekommen und problematische Metadaten zu entfernen. Jedes Paket erfordert dafür andere Maßnahmen. Genauere Informationen zu den Dateien erhälst du beim drüberhovern. Schaue dir ersteinmal die Szenarien an und schau, ob du alle Dateitypen kennst. Falls nicht: Es gibt unten eine Erklärung zu allen Dateitypen."
@@ -561,7 +561,7 @@
     "html": "Was würdest du ihm jetzt empfehlen?"
   },
   "sourceFinalClosingTitle": {
-    "html": "Aufgabe 2 - Reflexion"
+    "html": "Reflexion"
   },
   "sourceFinalClosingAgree": "Ich stimme zu",
   "sourceFinalClosingDisagree": "Ich stimme nicht zu",

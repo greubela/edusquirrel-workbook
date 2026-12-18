@@ -44,7 +44,6 @@ after(async () => {
 });
 
 const rail = () => page.getByRole('navigation', {name: basic['JumpRail-Navigation']});
-const exerciseList = () => rail().getByRole('button', {name: basic['JumpRail-ToExercise']});
 /** Waits until the element lies in the viewport, below the sticky header. */
 const revealed = async elementId => {
   await page.locator(`[data-element-id="${elementId}"]`).first().waitFor();
@@ -64,27 +63,13 @@ test('from the last section, the jump rail reveals the workbook\'s first unfinis
   await revealed(firstOpen);
 });
 
-test('the jump rail lists the section\'s exercises; choosing one reveals it and closes the list', async () => {
-  await exerciseList().click();
-  const items = rail().getByRole('menu').getByRole('menuitem');
-  const containerIds = await page.locator('.workbook-body .container-exercise').evaluateAll(nodes => nodes.map(node => node.dataset.elementId));
-  assert.ok(containerIds.length > 1, 'the section has several exercises');
-  assert.equal(await items.count(), containerIds.length);
-  await items.last().click();
-  assert.equal(await exerciseList().getAttribute('aria-expanded'), 'false');
-  await revealed(containerIds.at(-1));
-});
-
-test('Escape and an outside click close the jump rail\'s exercise list', async () => {
-  const menu = rail().getByRole('menu');
-  await exerciseList().click();
-  await menu.waitFor();
-  await page.keyboard.press('Escape');
-  await menu.waitFor({state: 'hidden'});
-  await exerciseList().click();
-  await menu.waitFor();
-  await page.locator('.workbook-title-line').click();
-  await menu.waitFor({state: 'hidden'});
+test('a task\'s point in the header\'s progress path reveals that task', async () => {
+  const tasks = page.locator('.workbook-body .container-exercise:has(.interaction-element)');
+  assert.ok(await tasks.count() > 1, 'the section has several tasks');
+  const last = tasks.last();
+  const title = (await last.getByRole('heading').first().textContent()).trim();
+  await page.getByRole('navigation', {name: basic['WorkbookNavigation-Sections']}).getByRole('button', {name: title}).last().click();
+  await revealed(await last.getAttribute('data-element-id'));
   assert.deepEqual(errors, []);
 });
 

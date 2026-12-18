@@ -8,15 +8,14 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{Collapsible, UiIcon}
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** The rail beside the workbook. Its first button lists the exercise containers of the current section; the next two
-  * step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
+/** The rail beside the workbook. Its first two buttons step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
   * ([[WorkbookJumpRail.Direction.shortcutOf]]); the last jumps to the first interaction that is not
   * [[it.evadid.homepage.control.info.interaction.GradingReporter.Report.finished finished]]. Each switches section
   * where needed.
@@ -24,8 +23,6 @@ import scala.scalajs.js
 final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extends HtmlAppElement {
 
   import WorkbookJumpRail.*
-
-  private val menu = Collapsible(initiallyExpanded = false)
 
   private val tasks: Seq[Target] = workbook.interactionsInReadingOrder.map(Target(_, _))
 
@@ -47,16 +44,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     }).map(_.flatten.headOption)
   }
 
-  /** Shows `target.element` in its section: the section is selected first, the page scrolls once it is drawn. */
-  private def goTo(target: Target): Unit = {
-    menu.set(false)
-    if !fullInfo.signals.activeSection.now().contains(target.section) then
-      fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = Some(target.section)))
-    dom.window.requestAnimationFrame(_ => rendering(target).foreach { element =>
-      val (from, to) = reveal(element)
-      lastJump.set(Some(Jump(target, from, to)))
-    })
-  }
+  private def goTo(target: Target): Unit = show(fullInfo, target)((from, to) => lastJump.set(Some(Jump(target, from, to))))
 
   /** Where the reader is in the active section: on the last jump's target while the page is on its way there or has
     * stayed there, otherwise on the last task whose top has passed the reading line below the header (where [[reveal]]
@@ -89,25 +77,6 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     )
   }
 
-  private def containerItem(section: WorkbookSection, container: ExerciseContainer): Element = button(
-    typ := "button", role := "menuitem", cls := "workbook-jump-rail__item",
-    text <-- fullInfo.signals.textSignal(container.containerTitle),
-    onClick --> (_ => goTo(Target(section, container)))
-  )
-
-  private def containerItems(section: Option[WorkbookSection]): Seq[Element] = {
-    val items = section.toSeq.flatMap(current => current.exerciseContainers.map(containerItem(current, _)))
-    if items.nonEmpty then items else Seq(div(cls := "workbook-jump-rail__empty", text <-- label(WorkbookLabel.JumpRail("NoExercises"))))
-  }
-
-  private def containerMenu: Element = div(
-    cls := "workbook-jump-rail__anchor",
-    menu.toggle(cls := "workbook-jump-rail__button", aria.label <-- label(WorkbookLabel.JumpRail("ToExercise")), title <-- label(WorkbookLabel.JumpRail("ToExercise")),
-      UiIcon.Outline.element),
-    menu.body(cls := "workbook-jump-rail__menu", role := "menu", aria.label <-- label(WorkbookLabel.JumpRail("ToExercise")),
-      children <-- fullInfo.signals.activeSection.map(containerItems))
-  )
-
   private def nextOpenButton: Element = {
     val nextLabel = firstOpen.map(_.isEmpty).flatMapSwitch(done => label(if done then WorkbookLabel.JumpRail("AllFinished") else WorkbookLabel.JumpRail("ToNextOpen")))
     button(
@@ -122,18 +91,13 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   private val domElement: Element = navTag(
     cls := "workbook-jump-rail",
     aria.label <-- label(WorkbookLabel.JumpRail("Navigation")),
-    containerMenu,
     stepButton(Direction.Previous),
     stepButton(Direction.Next),
     nextOpenButton,
     documentEvents(_.onKeyDown).map(event => Direction.shortcutOf(event).map(event -> _)) --> (_.foreach { (event, direction) =>
       event.preventDefault()
       step(direction)
-    }),
-    // The list closes on Escape and on any click outside the rail.
-    documentEvents(_.onKeyDown).filter(_.key == "Escape") --> (_ => menu.set(false)),
-    inContext(rail => documentEvents(_.onClick).filter(event => !rail.ref.contains(event.target.asInstanceOf[dom.Node]))
-      --> (_ => menu.set(false)))
+    })
   )
 
   override def getDomElement(): L.Element = domElement
@@ -142,6 +106,16 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 object WorkbookJumpRail {
   /** A workbook element and the section it is shown in. */
   final case class Target(section: WorkbookSection, element: WorkbookElement)
+
+  /** Shows `target.element` in its section: the section is selected first, the page scrolls once it is drawn, then
+    * `shown` receives the scroll's start and end. The rail and the header's progress path ([[SectionSelectionLine]])
+    * jump through here.
+    */
+  def show(fullInfo: FullInfo, target: Target)(shown: (Double, Double) => Unit = (_, _) => ()): Unit = {
+    if !fullInfo.signals.activeSection.now().contains(target.section) then
+      fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = Some(target.section)))
+    dom.window.requestAnimationFrame(_ => rendering(target).foreach(element => shown.tupled(reveal(element))))
+  }
 
   /** A jump to `target`, scrolling the page from `from` to `to`. */
   private final case class Jump(target: Target, from: Double, to: Double) {
