@@ -10,7 +10,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.HtmlAttr
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -22,7 +21,6 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
 
   override protected def createRendering(fullInfo: FullInfo, e: AnswerTableInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val disabledSignal = e.isDisabledState.toAirstreamVar.signal
     // Cells that a failed check found wrong are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
 
@@ -34,11 +32,11 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
           .combineWith(fullInfo.signals.textSignal(e.columnLabels(column))).map((r, c) => s"$r · $c")
         val valueSignal = state.signal.map(_.values(index))
         val control = if editable.choices.nonEmpty then select(
-          aria.label <-- label, disabled <-- disabledSignal, value <-- valueSignal,
+          aria.label <-- label, value <-- valueSignal,
           onChange.mapToValue --> (value => state.update(e.update(_, row, column, value))),
           option(value := "", text <-- fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/tableChoose"))),
           editable.choices.map(choice => option(value := choice, choice)))
-        else input(typ := "text", aria.label <-- label, disabled <-- disabledSignal,
+        else input(typ := "text", aria.label <-- label,
           controlled(value <-- valueSignal, onInput.mapToValue --> (value => state.update(e.update(_, row, column, value)))))
         td(cls("answer-part--wrong") <-- wrong.map(_.contains(index)), control)
     }

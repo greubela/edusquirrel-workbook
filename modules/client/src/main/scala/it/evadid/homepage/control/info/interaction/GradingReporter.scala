@@ -13,8 +13,7 @@ import it.evadid.workbook.reports.InteractionReport
 final class GradingReporter private(
     val isGradingSupported: Boolean,
     val isScaffoldingSupported: Boolean,
-    val report: Signal[InteractionReport[?]],
-    val disabled: Signal[Boolean]
+    val report: Signal[InteractionReport[?]]
 ) {
   val summary = report.map(_.grading)
   val scaffolding = report.map(_.scaffolding)
@@ -33,6 +32,6 @@ object GradingReporter {
       report: InteractionReport[?]
     }
     new GradingReporter(interaction.gradingElements.nonEmpty, interaction.scaffoldingElement.nonEmpty,
-      report, interaction.isDisabledState.observable.toSignal(interaction.isDisabledState.now()))
+      report)
   }
 }

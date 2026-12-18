@@ -94,8 +94,8 @@ object FeedbackPanels {
 
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
-    val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
-      ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
+    val state = view.grading.map(_.pending).combineWith(view.gradingRequestable).map((pending, requestable) =>
+      ButtonState(Some(FeedbackIcon.Check), enabled = requestable, loading = pending))
     HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => {
       onGrading();
       view.requestGrading()
@@ -112,9 +112,9 @@ object FeedbackPanels {
       case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
       case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
     }
-    val state = status.combineWith(view.disabled).map((current, disabled) => ButtonState(
+    val state = status.map(current => ButtonState(
       Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
-      enabled = !disabled, loading = current == ScaffoldingReport.Status.Pending))
+      enabled = true, loading = current == ScaffoldingReport.Status.Pending))
     HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
       tone(status.map(_.tone), "feedback-action scaffolding-info"),
       title <-- view.scaffoldingText,

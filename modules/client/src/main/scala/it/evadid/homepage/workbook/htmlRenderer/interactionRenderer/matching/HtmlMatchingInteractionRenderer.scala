@@ -8,7 +8,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -73,7 +72,6 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
 
   override protected def createRendering(fullInfo: FullInfo, e: MatchingInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val locked = e.isDisabledState.toAirstreamVar
     val selected = Var(Option.empty[End])
     val drag = Var(Option.empty[Drag])
     val dropTarget = Var(Option.empty[End])
@@ -86,7 +84,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
       state.signal.map(_.selectedRightIndex(leftIndex, e.left.size, e.right.size)).distinct
 
     def connect(leftIndex: Int, rightIndex: Option[Int]): Unit =
-      if !locked.now() then state.update(e.connect(_, leftIndex, rightIndex))
+      state.update(e.connect(_, leftIndex, rightIndex))
 
     /** Connects two items of different columns, given in either order. */
     def connectEnds(a: End, b: End): Unit = (a.side, b.side) match {
@@ -132,16 +130,15 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
       cls("matching-item--target") <-- dropTarget.signal.map(_.contains(end)),
       cls("matching-item--awaiting") <-- selected.signal.map(_.exists(_.side != end.side)),
       aria.pressed <-- selected.signal.map(_.contains(end).toString),
-      disabled <-- locked.signal,
       onPointerDown.filter(_.button == 0) --> { event =>
-        if !locked.now() then board.now().foreach { root =>
+        board.now().foreach { root =>
           val point = relative(root, event)
           drag.set(Some(Drag(end, point, point, moved = false)))
         }
       },
       onClick --> { _ =>
         if drag.now().exists(_.dropped) then drag.set(None)
-        else if !locked.now() then selected.now() match {
+        else selected.now() match {
           case Some(other) if other.side != end.side =>
             connectEnds(other, end)
             selected.set(None)
@@ -156,7 +153,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         // so connecting does not change the item width and move the anchors.
         button(typ := "button", cls := "matching-remove",
           visibility <-- connectionOf(index).map(connection => if connection.isEmpty then "hidden" else "visible"),
-          disabled <-- locked.signal.combineWith(connectionOf(index)).map((isLocked, connection) => isLocked || connection.isEmpty),
+          disabled <-- connectionOf(index).map(_.isEmpty),
           aria.label <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
           title <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
           onClick --> (_ => connect(index, None)),
