@@ -21,6 +21,8 @@ directories.
 
 - Use canonical definitions and API names. Update callers when moving or renaming code; do not add compatibility aliases, re-exports or forwarding methods merely to retain old source names.
 
+- Place logic in core unless it needs the DOM: everything that does not touch the DOM, Laminar or browser-only APIs (grading, evaluation, answer and history rules, simulations, editing transitions, format handling) belongs in the core modules, so the client only renders, binds signals and adapts browser APIs. Package dependencies point downwards only (client → workbook → vm → core utilities); do not add imports against that direction; existing ones are being removed.
+
 - Keep documentation concise: focus on architectural decisions, contracts, key code locations and a few useful examples. Link to source or focused guides for implementation details; avoid method-by-method explanations, extensive prose and repetition.
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
