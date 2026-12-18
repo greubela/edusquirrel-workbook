@@ -10,6 +10,7 @@ import it.evadid.vm.editing.tree.BeFreeScripts
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.core.datastructures.language.MapTexts.english
 
 /** An archive's unused code ([[ArchiveLayout.unusedCode]]): a module of its own that reads back as the `unused_code`
   * functions.
@@ -69,7 +70,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       case PipelineResult.Succeeded(raw, warnings) =>
         assertEquals(raw.modules.map(_.id.name), Vector("main.py"))
         assert(!raw.modules.exists(_.text.contains("unused_code")))
-        assert(warnings.flatMap(_.diagnostics).exists(_.text.contains("detached scripts")), warnings.toString)
+        assert(warnings.flatMap(_.diagnostics).exists(_.english.contains("detached scripts")), warnings.toString)
       case failed => fail(failed.toString)
     }
   }

@@ -6,6 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.IntrinsicThemeId
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Where reading binds code to shared built-ins, per line ([[ConversionAnalysis.intrinsics]]). */
 class IntrinsicLinesSpec extends FunSuite {

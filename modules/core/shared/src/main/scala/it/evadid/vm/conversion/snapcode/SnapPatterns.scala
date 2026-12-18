@@ -1,8 +1,10 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineMessage, SameTypePattern}
+import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, Messages, SameTypePattern}
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 
@@ -36,7 +38,7 @@ private[snapcode] object SnapPatterns {
 
   /** A pattern replacing single blocks: `replaced` gives a block's replacement with the message reporting it. */
   sealed trait BlockPattern extends SameTypePattern[SnapProgram[Normalized]] {
-    protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])]
+    protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)]
 
     override def matchesPattern(ast: SnapProgram[Normalized]): Boolean = ast.project.allBlocks.exists(replaced(_).nonEmpty)
 
@@ -55,15 +57,11 @@ private[snapcode] object SnapPatterns {
 
     override val relevant: Boolean = false
 
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "A variable reporter reportGetVar becomes the variable block it reads.",
-      "Ein Variablen-Reporter reportGetVar wird der Variablenblock, den er liest.", "Un rapporteur de variable reportGetVar devient le bloc de variable qu’il lit.")
 
-    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+    override protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)] = block match {
       case PrimitiveBlock(Some("reportGetVar"), variable, inputs, comment) =>
         val name = variable.filter(_.trim.nonEmpty).orElse(inputs.collectFirst { case Literal(text) if text.trim.nonEmpty => text.trim }).getOrElse("x")
-        Some(PrimitiveBlock(None, Some(name), Vector.empty, comment) -> PipelineMessage(s"reportGetVar $name becomes the variable block $name.",
-          s"reportGetVar $name wird der Variablenblock $name.", s"reportGetVar $name devient le bloc de variable $name."))
+        Some(PrimitiveBlock(None, Some(name), Vector.empty, comment) -> Messages("SnapVariableGetter", "name" -> Messages.code(name)))
       case _ => None
     }
   }
@@ -76,18 +74,15 @@ private[snapcode] object SnapPatterns {
 
     override val relevant: Boolean = true
 
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "A say or think block with a duration becomes the block without one; the shared form has no time.",
-      "Ein Sage- oder Denke-Block mit Dauer wird der Block ohne Dauer; die gemeinsame Form kennt keine Zeit.", "Un bloc dire ou penser avec une durée devient le bloc sans durée ; la forme commune n’a pas de temps.")
 
-    private val untimed = Map("doSayFor" -> ("bubble", "say … for … secs", "say …", "sage … für … Sek.", "sage …"),
-      "doThinkFor" -> ("doThink", "think … for … secs", "think …", "denke … für … Sek.", "denke …"))
+    /** Each timed block's untimed replacement, both named by their entries `Message-SnapBlock-<selector>`. */
+    private val untimed = Map("doSayFor" -> "bubble", "doThinkFor" -> "doThink")
 
-    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+    override protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)] = block match {
       case primitive@PrimitiveBlock(Some(selector), _, inputs, _) if untimed.contains(selector) =>
-        val (replacement, timed, plain, timedGerman, plainGerman) = untimed(selector)
-        Some(primitive.copy(selector = Some(replacement), inputs = inputs.take(1)) -> PipelineMessage(
-          s"'$timed' becomes '$plain'; its duration is dropped.", s"'$timedGerman' wird '$plainGerman'; seine Dauer entfällt.", s"'$timed' devient '$plain' ; sa durée est abandonnée."))
+        val replacement = untimed(selector)
+        Some(primitive.copy(selector = Some(replacement), inputs = inputs.take(1)) -> Messages("SnapTimedSpeech",
+          "timed" -> Messages.text(Messages(s"SnapBlock-$selector")), "plain" -> Messages.text(Messages(s"SnapBlock-$replacement"))))
       case _ => None
     }
   }
@@ -101,19 +96,15 @@ private[snapcode] object SnapPatterns {
 
     override val relevant: Boolean = true
 
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "A comparison of more than two values, a < b < c, becomes (a < b) and (b < c).",
-      "Ein Vergleich von mehr als zwei Werten, a < b < c, wird (a < b) und (b < c).", "Une comparaison de plus de deux valeurs, a < b < c, devient (a < b) et (b < c).")
 
     private val comparisons = Set("reportVariadicLessThan", "reportVariadicGreaterThan", "reportVariadicEquals",
       "reportVariadicLessThanOrEquals", "reportVariadicGreaterThanOrEquals", "reportVariadicNotEquals")
 
-    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+    override protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)] = block match {
       case primitive@PrimitiveBlock(Some(selector), _, Vector(ListLiteral(items)), _) if comparisons(selector) && items.size > 2 =>
         val pairs = items.sliding(2).toVector.map(pair => NestedBlock(PrimitiveBlock(Some(selector), inputs = Vector(ListLiteral(pair)))))
-        Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> PipelineMessage(
-          s"The comparison '$selector' of ${items.size} values becomes an 'and' of the ${items.size - 1} neighbouring pairs.",
-          s"Der Vergleich '$selector' von ${items.size} Werten wird ein 'und' der ${items.size - 1} benachbarten Paare.", s"La comparaison '$selector' de ${items.size} valeurs devient un 'et' des ${items.size - 1} paires voisines."))
+        Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> Messages("SnapComparisonChain", "selector" -> Messages.code(selector), "count" -> Messages.number(items.size),
+          "pairs" -> Messages.number(items.size - 1)))
       case _ => None
     }
   }
@@ -127,9 +118,6 @@ private[snapcode] object SnapPatterns {
 
     override val relevant: Boolean = false
 
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "The definitions of the helper blocks for shared operations (text split, …) are dropped; their calls are the operations.",
-      "Die Definitionen der Hilfsblöcke für gemeinsame Operationen (text split, …) entfallen; ihre Aufrufe sind die Operationen.", "Les définitions des blocs auxiliaires pour les opérations communes (découper un texte, …) sont abandonnées ; leurs appels sont les opérations.")
 
     private def helpers(project: Project): Vector[CustomBlockDefinition] =
       project.scenes.flatMap(_.customBlocks.filter(block => SnapIntrinsicBlocks.owns(block.spec)))
@@ -140,27 +128,21 @@ private[snapcode] object SnapPatterns {
       in.withProject(SnapUnsupported.withoutIntrinsicHelpers(in.project))
 
     override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] = helpers(ast.project).map(helper =>
-      AppliedPattern.unlocated(info, PipelineMessage(s"The definition of the helper block '${helper.spec}' is dropped; its calls are the operation.",
-        s"Die Definition des Hilfsblocks '${helper.spec}' entfällt; seine Aufrufe sind die Operation.", s"La définition du bloc auxiliaire '${helper.spec}' est abandonnée ; ses appels sont l’opération.")))
+      AppliedPattern.unlocated(info, Messages("SnapHelperDropped", "block" -> Messages.code(helper.spec))))
   }
 
   /** Adjusted: a block without a shared form, which makes the whole project unsupported ([[AdjustSnapUnsupported]]).
     * Relevant: the project cannot be converted at all.
     */
-  val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block", relevant = true,
-    "A block without a shared form is reported with its reason; a project with one has no shared form.",
-    "Ein Block ohne gemeinsame Form wird mit seinem Grund gemeldet; ein Projekt mit einem solchen hat keine gemeinsame Form.", "Un bloc sans forme commune est signalé avec sa raison ; un projet qui en contient un n’a pas de forme commune.")
+  val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block", relevant = true)
 
   /** Lowered: the green-flag scripts are one program, their commands in the project's order ([[SnapProgramLayout]]);
     * the canvas layout keeps them apart for Snap. Relevant: Snap runs them at the same time, the program one after
     * another.
     */
-  val greenFlagScriptsInOrder: PatternInfo = PatternInfo("snap-green-flag-scripts-in-order", relevant = true,
-    "Several green-flag scripts become one program that runs them one after another; Snap runs them at the same time.",
-    "Mehrere Grüne-Flagge-Skripte werden ein Programm, das sie nacheinander ausführt; Snap führt sie gleichzeitig aus.", "Plusieurs scripts du drapeau vert deviennent un programme qui les exécute l’un après l’autre ; Snap les exécute en même temps.")
+  val greenFlagScriptsInOrder: PatternInfo = PatternInfo("snap-green-flag-scripts-in-order", relevant = true)
 
   /** [[greenFlagScriptsInOrder]] applied to a project with `scripts` green-flag scripts, if several. */
   def greenFlagScriptsRunInOrder(scripts: Int): Option[PipelineDiagnostic] = Option.when(scripts > 1)(AppliedPattern.unlocated(greenFlagScriptsInOrder,
-    PipelineMessage(s"The $scripts green-flag scripts run one after another, in the project's order; Snap runs them at the same time.",
-      s"Die $scripts Grüne-Flagge-Skripte laufen nacheinander, in der Reihenfolge des Projekts; Snap führt sie gleichzeitig aus.", s"Les $scripts scripts du drapeau vert s’exécutent l’un après l’autre, dans l’ordre du projet ; Snap les exécute en même temps.")))
+    Messages("SnapGreenFlagScriptsInOrder", "count" -> Messages.number(scripts))))
 }

@@ -6,11 +6,10 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.DeferredRendering
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleJsxGraphRenderer, TurtleLegend}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -25,10 +24,10 @@ import scala.concurrent.duration.FiniteDuration
   * Replays how the turtle drawing of the central answer state is created, one command per step, on the
   * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
   * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker with an arrow shows where the
-  * turtle stands and which way it looks.
+  * turtle stands and which way it looks. A `target` lies beneath as the template and stays in view.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
-    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil) extends HtmlAppElement {
+    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
@@ -43,10 +42,16 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
+  private val template = target.fold(Nil)(TurtleJsxGraphRenderer.template)
+
+  private val scenes: Signal[Scene] =
+    commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
+
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
     rendering.status(text),
     // Each program and step gets a fresh board in its default view.
-    TurtleJsxGraphRenderer.render(commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(frame = frame)), "Turtle steps"),
+    TurtleJsxGraphRenderer.render(scenes, "Turtle steps"),
+    TurtleLegend(scenes.map(TurtleLegend.steps), text, single = true),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil

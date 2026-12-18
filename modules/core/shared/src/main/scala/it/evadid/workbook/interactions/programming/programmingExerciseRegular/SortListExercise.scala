@@ -17,7 +17,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
-import it.evadid.vm.simulation.ProgramEntry
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
 import upickle.implicits.key
 
 /** How a sorting solution must work, beyond producing the sorted list. */
@@ -59,9 +59,9 @@ case class SortListExercise(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 
-  /** The call the editor replays. */
-  def exampleCall: ProgramEntry.Call =
-    ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList)))
+  /** The call the editor replays, as a static run. */
+  def exampleRun: ProgramRunConfig =
+    ProgramRunConfig(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList))))
 
   /** The checks every sort test applies besides the sorted result. */
   def methodExpectations(list: Seq[Int]): Seq[DataExpectation] = method match {

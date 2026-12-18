@@ -73,8 +73,8 @@ which accepts each mail address once per minute ([backend contracts](backend-ser
 1. derives a [SimpleSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SimpleSubmission.scala)
    from the session's [SubmittedInteraction](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/SubmittedInteraction.scala)s:
    the claimed user and request address, plus the latest answer and combined authored-grader
-   status of each answered interaction of the session's own workbook, in workbook order
-   (DEFAULT answers are not answers), and the numbers of the workbook's interactions and of those
+   status of each answered interaction of the session's own workbook, in workbook order, as the page and the review
+   report them (`SubmittedInteraction.report`, an `InteractionReport`), and the numbers of the workbook's interactions and of those
    with graders; unreadable histories are logged and left out. Both mails state how many tasks were
    answered, are missing, and were graded correct out of the graded ones;
 2. mails the full credential-free session (`.eva`, importable via session continuation once

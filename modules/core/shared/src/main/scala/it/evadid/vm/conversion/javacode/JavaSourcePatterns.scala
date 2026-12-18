@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.conversion.layer.Phase.Normalized
@@ -11,9 +11,8 @@ import it.evadid.vm.conversion.layer.Phase.Normalized
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
   */
-private[conversion] sealed abstract class JavaTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String, french: String)
+private[conversion] sealed abstract class JavaTreePattern(override val id: String, override val relevant: Boolean)
   extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german, french)
 
   /** This pattern, as the origin of the nodes it creates names it. */
   protected val step: PatternId = PatternId(id)
@@ -38,8 +37,7 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
   * is `a != b`, and `s.isEmpty()` is `s == ""` (`!s.isEmpty()` is `s != ""`). Relevant: written back, `s.isEmpty()`
   * reads `s.equals("")`, and `equals` on what is not known as text reads `==`.
   */
-private[conversion] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true,
-  "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.", "Les comparaisons de textes avec equals et isEmpty deviennent == et !=.") {
+private[conversion] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true) {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
     case JavaMethodCall(origin, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(origin.replacedBy(step), JavaLiteralKind.Text, "\"\""))
@@ -64,8 +62,7 @@ private[conversion] object TextComparisonsToOperators extends JavaTreePattern("j
   * initializer, argument, condition or index) and around an arithmetic operation that binds tightly enough where it
   * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
   */
-private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("java-redundant-parentheses-left-out", relevant = true,
-  "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.", "Les parenthèses qui ne changent rien sont omises.") {
+private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("java-redundant-parentheses-left-out", relevant = true) {
   private type Expression = JavaExpression[Normalized]
 
   private def primary(value: Expression): Boolean = value match {
@@ -116,10 +113,6 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
 private[conversion] object NonCountingForToWhile extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
   override val id = "java-non-counting-for-to-while"
   override val relevant = true
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-    "A for loop that does not count by a whole step towards a bound with <, <=, > or >= (for example i != 3) becomes a while loop.",
-    "Eine for-Schleife, die nicht mit <, <=, > oder >= in ganzen Schritten auf eine Grenze zuzählt (zum Beispiel i != 3), wird eine while-Schleife.",
-    "Une boucle for qui ne compte pas par pas entiers vers une borne avec <, <=, > ou >= (par exemple i != 3) devient une boucle while.")
 
   private def loops(ast: Program[JavaCompilationUnit[Normalized]]): Seq[JavaFor[Normalized]] = ast.subtree.collect {
     case loop: JavaFor[Normalized] @unchecked if JavaCountingLoops.header(loop).isEmpty &&

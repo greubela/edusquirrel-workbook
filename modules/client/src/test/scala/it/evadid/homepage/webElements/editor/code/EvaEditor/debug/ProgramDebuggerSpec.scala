@@ -21,7 +21,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 class ProgramDebuggerSpec extends EditorDomSuite {
   private val text: LanguageMapContentId => Signal[String] = id => Val(InteractionEditorTexts(id))
-  private val labels = EvaEditorLabels.fromContent(text)
+  private val labels = EvaEditorLabels.fromContent(text, InteractionEditorTexts.texts)
   private val at = Instant.EPOCH
 
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)

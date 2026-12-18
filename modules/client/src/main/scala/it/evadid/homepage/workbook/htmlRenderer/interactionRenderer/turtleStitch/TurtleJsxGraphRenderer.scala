@@ -120,11 +120,28 @@ object TurtleJsxGraphRenderer:
 
   /** `marker` shows the turtle's position, e.g. after the current step of a replay, and `heading` (degrees,
     * 0 pointing right, counterclockwise) adds an arrow from it in the direction the turtle looks. `frame` lists
-    * points that stay visible whatever is drawn (e.g. the target drawing), so a partial or empty program does not
-    * zoom in. `texts` are what the turtle wrote.
+    * points that stay visible whatever is drawn, so a partial or empty program does not zoom in. `template` is the
+    * target drawn as a broad band beneath everything else. `texts` are what the turtle wrote.
     */
   final case class Scene(lines: Seq[RenderedLine], angles: Seq[RenderedAngle], marker: Option[Point[Double]] = None,
-      frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil, heading: Option[Double] = None)
+      frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil, heading: Option[Double] = None,
+      template: Seq[RenderedLine] = Nil)
+
+  /** `graphic`'s drawn lines as a template band. */
+  def template(graphic: TurtleGraphic): Seq[RenderedLine] =
+    graphic.renderMovements.filterNot(_.jump).map(movement => RenderedLine(movement.start, movement.end, LineResult.Neutral, jump = false))
+
+  /** The layer a line is drawn in, from the bottom (after the grid and the template): pen-up travel, the drawing
+    * itself, its deviations from the target, later steps and the current step; the turtle comes last. One place
+    * decides it, so every view stacks its lines alike.
+    */
+  private[turtleStitch] def layer(line: RenderedLine): Int =
+    if line.jump then 0
+    else line.result match
+      case LineResult.Neutral | LineResult.Correct | LineResult.Missing => 1
+      case LineResult.Unexpected | LineResult.Duplicate => 2
+      case LineResult.Upcoming => 3
+      case LineResult.Current => 4
 
   /** The turtle's heading arrow in JSXGraph coordinates: a shaft from the turtle to the base of a filled head. */
   private[turtleStitch] final case class HeadingArrow(shaft: (Point[Double], Point[Double]), head: List[Point[Double]])
@@ -207,7 +224,8 @@ object TurtleJsxGraphRenderer:
     buildScene(graphic(program), expected, tolerance, gradeJumps)
 
   private[turtleStitch] def buildScene(comparison: TurtleGraphicComparison): Scene =
-    Scene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels)
+    Scene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels,
+      template = template(comparison.expected))
 
   private[turtleStitch] def buildScene(actual: TurtleGraphic, expected: TurtleGraphic, tolerance: Double, gradeJumps: Boolean): Scene = {
     val comparison = TurtleGraphicComparison(actual, expected, tolerance, gradeJumps)
@@ -259,7 +277,8 @@ object TurtleJsxGraphRenderer:
 
   /** JSXGraph bounds of the scene; rejects coordinates the board cannot display. */
   private def displayBounds(scene: Scene): Array[Double] =
-    val points = scene.lines.flatMap(line => List(line.start, line.end)) ++ scene.marker ++ scene.frame ++ scene.texts.map(_.position)
+    val points = (scene.lines ++ scene.template).flatMap(line => List(line.start, line.end)) ++ scene.marker ++ scene.frame ++
+      scene.texts.map(_.position)
     if points.exists(point => !point.x.isFinite || !point.y.isFinite) then
       throw IllegalArgumentException("The drawing contains non-finite coordinates.")
     val bounds = boundingBox(points.map(toBoard))
@@ -328,11 +347,19 @@ object TurtleJsxGraphRenderer:
           cssClass = "turtle-point", highlightCssClass = "turtle-point is-emphasized"))
       }.toMap
 
-    val segments = scene.lines.map { line =>
-      val classes = lineClasses(line)
-      board.create("segment", js.Array(pointObjects(line.start), pointObjects(line.end)), js.Dynamic.literal(
-        cssClass = classes, highlightCssClass = classes, fixed = true))
+    // The template lies beneath everything and takes no part in hovering.
+    scene.template.foreach { line =>
+      board.create("segment", js.Array(js.Array(line.start.x, -line.start.y), js.Array(line.end.x, -line.end.y)), js.Dynamic.literal(
+        cssClass = "turtle-line turtle-line--template", highlightCssClass = "turtle-line turtle-line--template", fixed = true,
+        withLabel = false, point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
     }
+
+    // Created layer by layer, as SVG stacks them; the scene's order stays the index of each line.
+    val segments: Map[Int, js.Dynamic] = scene.lines.zipWithIndex.sortBy((line, _) => layer(line)).map { (line, index) =>
+      val classes = lineClasses(line)
+      index -> board.create("segment", js.Array(pointObjects(line.start), pointObjects(line.end)), js.Dynamic.literal(
+        cssClass = classes, highlightCssClass = classes, fixed = true))
+    }.toMap
 
     val sectors: Map[Int, (js.Dynamic, AngleSector, Double)] = visibleAngles(scene.angles).map { case (angle, index) =>
       val radius = sectorRadius(scene, angle, bounds)
@@ -364,18 +391,25 @@ object TurtleJsxGraphRenderer:
         fixed = true, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
     }
 
-    val labels = Var(Map.empty[Int, js.Dynamic])
+    def angleLabel(index: Int, sector: AngleSector, radius: Double, emphasized: Boolean): js.Dynamic = {
+      val position = sectorLabelPosition(toBoard(scene.angles(index).vertex), sector, radius)
+      val classes = if emphasized then "turtle-angle-label is-emphasized" else "turtle-angle-label"
+      board.create("text", js.Array(position.x, position.y, s"${format(sector.degrees)}°"),
+        js.Dynamic.literal(fixed = true, display = "internal", anchorX = "middle", anchorY = "middle",
+          cssClass = classes, highlightCssClass = classes))
+    }
+
+    // Angles show while the board is hovered and always when enlarged (CSS), so a few have their degrees from the start;
+    // measuring many text labels while drawing is costly, so with many they appear on first hover.
+    val labels = Var(if sectors.size > 64 then Map.empty[Int, js.Dynamic]
+    else sectors.map { case (index, (_, sector, radius)) => index -> angleLabel(index, sector, radius, emphasized = false) })
 
     def hoverAngle(index: Int, active: Boolean): Unit = sectors.get(index).foreach { (curve, sector, radius) =>
       curve.setAttribute(js.Dynamic.literal(cssClass = if active then "turtle-angle is-emphasized" else "turtle-angle"))
       labels.now().get(index) match {
-        case Some(label) => label.setAttribute(js.Dynamic.literal(visible = active))
-        case None if active =>
-          // Created on first hover: measuring many text labels while drawing is costly.
-          val position = sectorLabelPosition(toBoard(scene.angles(index).vertex), sector, radius)
-          labels.update(_.updated(index, board.create("text", js.Array(position.x, position.y, s"${format(sector.degrees)}°"),
-            js.Dynamic.literal(fixed = true, display = "internal", anchorX = "middle", anchorY = "middle",
-              cssClass = "turtle-hover-label", highlightCssClass = "turtle-hover-label"))))
+        case Some(label) => label.setAttribute(js.Dynamic.literal(
+          cssClass = if active then "turtle-angle-label is-emphasized" else "turtle-angle-label"))
+        case None if active => labels.update(_.updated(index, angleLabel(index, sector, radius, emphasized = true)))
         case None => ()
       }
     }
@@ -389,7 +423,7 @@ object TurtleJsxGraphRenderer:
         .foreach((_, angleIndex) => hoverAngle(angleIndex, active))
     }
 
-    segments.zipWithIndex.foreach { (segment, index) =>
+    segments.foreach { (index, segment) =>
       segment.on("over", (_: js.Any) => {
         hoverLine(index, active = true);
         board.update()
