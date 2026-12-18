@@ -24,10 +24,10 @@ import scala.concurrent.Future
 
 /** Choosing a statement of the shown code by pointer: the statement covering the hovered line is marked, a click on it
   * chooses it. `statementOn` gives the statement a line belongs to, `chosen` the first line of the chosen statement;
-  * `choose` receives that first line. Nothing is chosen while `locked`.
+  * `choose` receives that first line.
   */
 final case class StatementPicking(statementOn: Signal[Int => Option[SourceSpan]], chosen: Signal[Option[Int]],
-    choose: Int => Unit, locked: Signal[Boolean])
+    choose: Int => Unit)
 
 /** CodeMirror showing `content` highlighted as `language`: an answer the reader edits or code only shown
   * ([[CodeMirrorEditor.Content]]). The native editor follows the text and the overlays below and is released on unmount.
@@ -122,20 +122,20 @@ case class CodeMirrorEditor(
   private def lineAt(event: dom.MouseEvent): Option[Int] = handle.now().flatMap(_.lineAt(event.clientX, event.clientY).toOption)
 
   private def pickingModifiers(picking: StatementPicking): Seq[Modifier[HtmlElement]] = Seq(
-    cls("code-mirror-display--picking") <-- picking.locked.map(!_),
+    cls := "code-mirror-display--picking",
     onMouseMove --> (event => hoveredLine.set(lineAt(event))),
     onMouseLeave --> (_ => hoveredLine.set(None)),
-    onClick.compose(_.withCurrentValueOf(picking.statementOn, picking.locked)) --> { (event, statementOn, locked) =>
-      if !locked then lineAt(event).flatMap(statementOn).foreach(span => picking.choose(span.startLine))
+    onClick.compose(_.withCurrentValueOf(picking.statementOn)) --> { (event, statementOn) =>
+      lineAt(event).flatMap(statementOn).foreach(span => picking.choose(span.startLine))
     })
 
   private def mark(startLine: Int, endLine: Int, kind: String): js.Object = js.Dynamic.literal(startLine = startLine, endLine = endLine, kind = kind)
 
   /** The hovered and chosen statements on their whole lines. */
   private val pickedMarks: Signal[Seq[js.Object]] = picking.fold(Val(Nil)) { picking =>
-    picking.statementOn.combineWith(picking.chosen, hoveredLine.signal, picking.locked).map { (statementOn, chosen, hovered, locked) =>
+    picking.statementOn.combineWith(picking.chosen, hoveredLine.signal).map { (statementOn, chosen, hovered) =>
       val chosenMark = chosen.flatMap(statementOn).filter(span => chosen.contains(span.startLine)).map(span => mark(span.startLine, span.endLine, "chosen"))
-      val hoveredMark = hovered.filterNot(_ => locked).flatMap(statementOn).map(span => mark(span.startLine, span.endLine, "hovered"))
+      val hoveredMark = hovered.flatMap(statementOn).map(span => mark(span.startLine, span.endLine, "hovered"))
       hoveredMark.toSeq ++ chosenMark.toSeq
     }
   }

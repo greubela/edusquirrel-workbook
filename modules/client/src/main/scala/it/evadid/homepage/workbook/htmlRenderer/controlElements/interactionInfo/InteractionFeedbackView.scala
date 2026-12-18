@@ -35,7 +35,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 ) {
   private given ExecutionContext = ExecutionContext.global
 
-  val disabled = reporter.disabled
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
   val gradingRequestable: Signal[Boolean] = reporter.report.map(_.gradingRequestable).distinct

@@ -6,7 +6,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.reorderExercise.{ReorderInteraction, ReorderInteractionState}
@@ -15,23 +14,22 @@ import org.scalajs.dom
 
 object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction] {
   override protected def createRendering(fullInfo: FullInfo, reorder: ReorderInteraction.ReorderCodeInteraction | ReorderInteraction.ReorderMapIdInteraction): AtomarLineRendering = {
-    val disabled = reorder.isDisabledState.toAirstreamVar
     // Items that a failed check found misplaced are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(reorder).grading.checks.map(_.wrongParts).distinct
     val dom = reorder match {
       case exercise: ReorderInteraction.ReorderCodeInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), disabled, wrong,
+        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
           (state, index) => div(cls := "reorder-item-content", pre(code(state.elements(index))),
             exercise.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id)))),
           "reorder-item--code")
       case exercise: ReorderInteraction.ReorderMapIdInteraction =>
-        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), disabled, wrong,
+        renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), wrong,
           (state, index) => span(text <-- fullInfo.signals.textSignal(state.elements(index))), "")
     }
     AtomarLineRendering.basicLine(fullInfo, reorder, dom)
   }
 
-  private def renderReorder[T](state: Var[ReorderInteractionState[T]], disabled: Var[Boolean], wrong: Signal[Set[Int]],
+  private def renderReorder[T](state: Var[ReorderInteractionState[T]], wrong: Signal[Set[Int]],
                                   content: (ReorderInteractionState[T], Int) => Element, itemCss: String): Element = {
     val dragging = Var(Option.empty[Int])
     val hover = Var(Option.empty[Int])
@@ -47,10 +45,10 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
     div(cls := "workbook-interaction reorder-interaction",
       div(cls := "reorder-list",
         onDragOver.preventDefault --> { event =>
-          if !disabled.now() then hover.set(Some(dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)))
+          hover.set(Some(dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)))
         },
         onDrop.preventDefault --> { event =>
-          if !disabled.now() then dragging.now().foreach { index =>
+          dragging.now().foreach { index =>
             val target = dropIndex(event.currentTarget.asInstanceOf[dom.html.Div], event.clientY)
             state.update(_.moveElementToIndex(index, target))
           }
@@ -68,8 +66,8 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
               cls := s"reorder-item $itemCss",
               cls("reorder-item--dragging") <-- dragging.signal.map(_.contains(index)),
               cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-              draggable <-- disabled.signal.map(!_),
-              onDragStart --> { event => if disabled.now() then event.preventDefault() else dragging.set(Some(index)) },
+              draggable := true,
+              onDragStart --> (_ => dragging.set(Some(index))),
               onDragEnd --> (_ => {
                 dragging.set(None);
                 hover.set(None)

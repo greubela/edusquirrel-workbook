@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.blockchain.*
 import org.scalajs.dom
 
-case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initial: TeachingChain, zeros: Int, locked: Signal[Boolean])
+case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initial: TeachingChain, zeros: Int)
   extends HtmlAppElement {
   private val invalidNonceDrafts = Var(Map.empty[Int, String])
   private val mining = new BlockchainMiningController(state, zeros, callback => {
@@ -25,12 +25,12 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     cls <-- state.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),
     h3(text <-- textFor("blockNumber").map(_.replace("{index}", index.toString))),
     label(span(text <-- textFor("blockData")), textArea(maxLength := TeachingChain.maxDataLength,
-      disabled <-- locked, controlled(value <-- state.signal.map(_.blocks(index).data),
+      controlled(value <-- state.signal.map(_.blocks(index).data),
         onInput.mapToValue --> (value => {
           mining.cancel()
           state.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
         })))),
-    label(span(text <-- textFor("blockNonce")), input(typ := "text", maxLength := 10, disabled <-- locked,
+    label(span(text <-- textFor("blockNonce")), input(typ := "text", maxLength := 10,
       aria.invalid <-- invalidNonceDrafts.signal.map(_.contains(index).toString),
       value <-- state.signal.combineWith(invalidNonceDrafts.signal).map((chain, drafts) => drafts.getOrElse(index, chain.blocks(index).nonce.toString)),
       onInput.mapToValue --> (value => {
@@ -51,23 +51,22 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
       textFor)(chain => Some(if chain.validPrefixLength(zeros) > index then "blockValid"
     else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
     button(typ := "button", text <-- textFor("blockMine"),
-      disabled <-- locked.combineWith(mining.running.signal, invalidNonceDrafts.signal)
-        .map((disabled, busy, drafts) => disabled || busy || drafts.contains(index)),
+      disabled <-- mining.running.signal.combineWith(invalidNonceDrafts.signal)
+        .map((busy, drafts) => busy || drafts.contains(index)),
       onClick --> (_ => mining.start(index))))
 
   override def getDomElement(): Element = div(cls := "blockchain-editor",
-    onMountCallback(ctx => locked.changes.foreach(value => if value then mining.cancel())(using ctx.owner)),
     onUnmountCallback(_ => mining.cancel()),
     h2(text <-- textFor("blockEditorTitle")),
     p(text <-- textFor("blockEditorExplanation").map(_.replace("{zeros}", zeros.toString))),
     div(cls := "blockchain-actions",
-      button(typ := "button", text <-- textFor("blockReset"), disabled <-- locked,
+      button(typ := "button", text <-- textFor("blockReset"),
         onClick --> (_ => {
           mining.cancel();
           invalidNonceDrafts.set(Map.empty);
           state.set(initial)
         })),
-      button(typ := "button", text <-- textFor("blockStop"), disabled <-- locked.combineWith(mining.running.signal).map((disabled, busy) => disabled || !busy),
+      button(typ := "button", text <-- textFor("blockStop"), disabled <-- mining.running.signal.map(!_),
         onClick --> (_ => mining.cancel()))),
     p(cls := "blockchain-mining-status", role := "status", aria.live := "polite",
       text <-- LabelSelection.formatted(mining.message.signal.combineWith(mining.attempts.signal), BlockchainMiningController.messages, textFor)(

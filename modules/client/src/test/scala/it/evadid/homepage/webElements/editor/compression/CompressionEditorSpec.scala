@@ -13,9 +13,9 @@ class CompressionEditorSpec extends UiDomSuite {
 
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
 
-  private def editor(initial: CompressionExperiment, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
+  private def editor(initial: CompressionExperiment): (Var[CompressionExperiment], Element) = {
     val answer = Var(initial)
-    val created = CompressionEditor(pageInfo, answer, initial, locked)
+    val created = CompressionEditor(pageInfo, answer, initial)
     assert(!created.dismissOnOutsideClick)
     answer -> created.getDomElement()
   }
@@ -47,7 +47,7 @@ class CompressionEditorSpec extends UiDomSuite {
     }
   }
 
-  test("photo and archive budgets edit their fields; a locked editor disables them") {
+  test("photo and archive budgets edit their fields") {
     val (photo, photoElement) = editor(PhotoBudget())
     mounted(photoElement) { root =>
       typeInto(numbers(root).head, "0,5")
@@ -60,8 +60,6 @@ class CompressionEditorSpec extends UiDomSuite {
       List("20", "2048", "0", "5", "4096").zip(numbers(root)).foreach((value, field) => typeInto(field, value))
       assertEquals(archive.now(), ArchiveBudget(20, 2048, 0, 5, 4096))
     }
-    val (_, lockedElement) = editor(ArchiveBudget(), Val(true))
-    mounted(lockedElement)(root => assert(numbers(root).forall(isDisabled) && isDisabled(buttonNamed(root, text("resetExperiment")))))
   }
 
   test("run-length text shows its runs, decoding and the challenges it achieved") {

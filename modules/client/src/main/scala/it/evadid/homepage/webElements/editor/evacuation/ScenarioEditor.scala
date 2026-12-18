@@ -12,10 +12,9 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, Evacuati
 
 /** evacuationGrid's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
   * and the control area adds evacuationGrid's "Scenario as String" with its presets (as in evacuationGrid's scenario manager). */
-case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
+case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan,
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
   extends HtmlAppElement {
-  private val isLocked = Var(false)
   /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
   private val draft = Var(answer.now().scenario)
 
@@ -25,7 +24,7 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
   private def editor(id: SpriteMapResourceIdentifier): HtmlElement = {
     val spriteMap = EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get
     val floorMap = Var(answer.now().floorMap)
-    EvaScenarioEditor(spriteMap, floorMap, isLocked.signal, Some(EvacuationFloorPlan.maxDimension),
+    EvaScenarioEditor(spriteMap, floorMap, Some(EvacuationFloorPlan.maxDimension),
       floorMap.signal.changes --> (floor => if (!floor.sameLayout(answer.now().floorMap)) answer.set(EvacuationFloorPlan.of(spriteMap, floor))),
       answer.signal.changes --> (plan => if (plan.spriteMap.id == id && !plan.floorMap.sameLayout(floorMap.now())) floorMap.set(plan.floorMap)),
       scenarioPanel)
@@ -43,13 +42,13 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
           "people" -> plan.peopleCount.toString, "exits" -> plan.exitCount.toString, "spriteMap" -> plan.spriteMap.id.description))))),
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- textFor("evacuationScenarioLoad"),
-          disabled <-- locked.combineWith(parsed).map((disabled, plan) => disabled || plan.isFailure),
+          disabled <-- parsed.map(_.isFailure),
           onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
             answer.set(plan);
             draft.set(plan.scenario)
           }))),
         button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
-        button(typ := "button", text <-- textFor("evacuationReset"), disabled <-- locked,
+        button(typ := "button", text <-- textFor("evacuationReset"),
           onClick --> (_ => {
             answer.set(initial);
             draft.set(initial.scenario)
@@ -60,7 +59,6 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
   }
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
-    onMountCallback(ctx => locked.foreach(isLocked.set)(using ctx.owner)),
     h2(text <-- textFor("evacuationTitle")), p(text <-- textFor("evacuationTask").map(_.replace("{minPeople}", requirements.minPeople.toString)
       .replace("{minExits}", requirements.minExits.toString))),
     child <-- answer.signal.map(_.spriteMap.id).distinct.map(editor))

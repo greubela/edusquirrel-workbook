@@ -176,7 +176,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       } finally close()
     }
   }
-  test("available hints open automatically and disabled interactions cannot request feedback") {
+  test("available hints open automatically and can be requested") {
     import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
     import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
     import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
@@ -194,8 +194,6 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(sidebar.ref.querySelector(".side-panel-hints .feedback-hint-text").textContent.contains("PUBLIC-HINT"))
         val request = sidebar.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
         assert(!request.disabled)
-        exercise.isDisabledState.set(true)
-        assert(request.disabled)
       } finally close()
     }
   }

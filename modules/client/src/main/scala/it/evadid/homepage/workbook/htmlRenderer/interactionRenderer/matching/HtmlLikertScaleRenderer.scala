@@ -7,7 +7,6 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -21,7 +20,6 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
 
   override protected def createRendering(fullInfo: FullInfo, e: LikertScaleInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val locked = e.isDisabledState.toAirstreamVar
     val clearLabel = fullInfo.signals.textSignal(InteractionEditorLabel.LikertScale("Clear"))
 
     def rating(row: Int): Signal[Option[Int]] =
@@ -36,13 +34,12 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
           label(cls := "likert-option",
             input(typ := "radio", nameAttr := s"${e.elementId}-$row",
               checked <-- rating(row).map(_.contains(column)),
-              disabled <-- locked.signal,
               onChange.mapToChecked.filter(identity) --> (_ => state.update(e.rate(_, row, Some(column))))),
             span(cls := "likert-option__label", text <-- fullInfo.signals.textSignal(point)))
         },
         button(typ := "button", cls := "likert-row__clear",
           visibility <-- rating(row).map(answer => if answer.isEmpty then "hidden" else "visible"),
-          disabled <-- locked.signal.combineWith(rating(row)).map((isLocked, answer) => isLocked || answer.isEmpty),
+          disabled <-- rating(row).map(_.isEmpty),
           onClick --> (_ => state.update(e.rate(_, row, None))),
           text <-- clearLabel))
     }
