@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.vm.editing.text.ProgramOwners
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
@@ -570,7 +571,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field(root), edited)
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
         val current = component.state.now()
-        assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
+        assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramOwners.path(main) -> CommitSize.Easy),
           "an addition to the class, not an impossible draft of the next method")
         val marked = UncommittedChanges.of(Java, current.focused.text, current.definedClasses.toSeq, current.written).spans
         assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
@@ -974,7 +975,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       Val("Sprachwechsel: {description}"), Val("{meanings}"), silentShown.signal)(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
+
     def warnings = notes.now().filter(_.severity == "warning").map(note => note.line -> note.message)
+
     assertEquals(warnings.map(_._1), Seq(4), warnings)
     assert(warnings.head._2.startsWith("long-Werte rechnen wie Pythons ganze Zahlen"), warnings)
     silentShown.set(true)

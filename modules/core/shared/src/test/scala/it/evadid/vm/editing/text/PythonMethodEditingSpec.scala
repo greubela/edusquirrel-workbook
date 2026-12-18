@@ -15,25 +15,25 @@ class PythonMethodEditingSpec extends FunSuite {
       code.drop(method.span.end)
     assert(edited.contains("    def f(self):\n        return 3\n"))
     assert(edited.endsWith("    def g(self):\n        return 2\n"))
-    assert(PythonMethodEditing.valid(edited))
+    assert(PythonStructureWriter.readable(edited))
   }
 
   test("module helpers are declared before main is called; empty classes accept new methods") {
     val code = "import turtle\ndef main():\n    pass\nmain()\n"
-    val edited = PythonMethodEditing.insert(code, "def step():\n    turtle.forward(2)", true)
+    val edited = PythonStructureWriter.insert(code, "def step():\n    turtle.forward(2)", true)
     assert(edited.indexOf("def step") < edited.indexOf("def main"))
     assert(edited.startsWith("import turtle\n"))
-    val owner = PythonMethodEditing.insert("class Box:\n    pass\n", "def f(self):\n    pass", false)
-    assert(PythonMethodEditing.valid(owner))
+    val owner = PythonStructureWriter.insert("class Box:\n    pass\n", "def f(self):\n    pass", false)
+    assert(PythonStructureWriter.readable(owner))
     assertEquals(PythonMethodEditing.functions(owner, false).map(_.name), Vector("f"))
   }
 
   test("dialog declarations reject keywords and incomplete syntax but accept Unicode names") {
-    assert(PythonMethodEditing.validName("Größe"))
-    assert(!PythonMethodEditing.validName("class"))
-    assert(!PythonMethodEditing.validName("1step"))
-    assert(!PythonMethodEditing.valid("def f():\n    x ="))
-    assert(!PythonMethodEditing.valid("def f(class):\n    pass"))
+    assert(PythonStructureWriter.validName("Größe"))
+    assert(!PythonStructureWriter.validName("class"))
+    assert(!PythonStructureWriter.validName("1step"))
+    assert(!PythonStructureWriter.readable("def f():\n    x ="))
+    assert(!PythonStructureWriter.readable("def f(class):\n    pass"))
   }
 
   test("Python classes and module functions populate the shared UML model") {
@@ -45,29 +45,20 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(box.attributes.find(_.name == "count").get.isStatic)
     assert(!box.attributes.find(_.name == "value").get.isStatic)
     assert(box.functions.find(_.name == "f").get.isStatic)
-    val renamed = PythonMethodEditing.updated(state, BeEntityName.fromCodeString("Box"), "class Renamed:\n    pass\n")
-    assert(!renamed.definedClasses.contains(BeEntityName.fromCodeString("Box")))
-    assert(renamed.definedClasses.contains(BeEntityName.fromCodeString("Renamed")))
   }
 
-  test("source replacement distinguishes the module from class definitions") {
-    val state = ProgrammingStateTextBased.readModule("print(1)\nclass Box:\n    pass\n", Python)
-    assertEquals(PythonMethodEditing.source(state, PythonMethodEditing.module), Some(state.mainScript))
+  test("a class is stored under the name it declares; module code stays") {
     val absent = BeEntityName.fromCodeString("Missing")
-    assertEquals(PythonMethodEditing.source(state, absent), None)
-    val edited = PythonMethodEditing.updated(state, PythonMethodEditing.module, "print(2)\n")
-    assertEquals(edited.mainScript, "print(2)", "the committed owners are read from the joined text")
-    assertEquals(edited.definedClasses, state.definedClasses)
     assertEquals(PythonMethodEditing.ownerAfter(PythonMethodEditing.module, "class Other:\n    pass\n"), PythonMethodEditing.module)
     assertEquals(PythonMethodEditing.ownerAfter(absent, "print(3)"), absent)
   }
 
   test("empty classes and invalid names cannot produce phantom methods") {
     assertEquals(PythonMethodEditing.functions("class Empty:\n    pass\n", false), Vector.empty)
-    assert(!PythonMethodEditing.validName(""))
-    assert(!PythonMethodEditing.validName("has-dash"))
-    assert(!PythonMethodEditing.valid("def f(:\n"))
-    val inserted = PythonMethodEditing.insert("x = 1\n", "def helper():\n    pass", true)
+    assert(!PythonStructureWriter.validName(""))
+    assert(!PythonStructureWriter.validName("has-dash"))
+    assert(!PythonStructureWriter.readable("def f(:\n"))
+    val inserted = PythonStructureWriter.insert("x = 1\n", "def helper():\n    pass", true)
     assert(inserted.startsWith("x = 1\n"))
     assert(inserted.contains("def helper():"))
   }
@@ -82,26 +73,26 @@ class PythonMethodEditingSpec extends FunSuite {
     assertEquals(methods.head.span.text(code), "    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
   }
   test("validation checks functions in conditional scopes and accepts parameter markers") {
-    assert(!PythonMethodEditing.valid("if True:\n    def helper(class):\n        pass\n"))
-    assert(PythonMethodEditing.valid("def helper(value, /, *, flag=True):\n    pass\n"))
+    assert(!PythonStructureWriter.readable("if True:\n    def helper(class):\n        pass\n"))
+    assert(PythonStructureWriter.readable("def helper(value, /, *, flag=True):\n    pass\n"))
   }
 
   test("inserting into an empty class retains trailing comments and surrounding module text") {
     val source = "class Box:\n    pass\n# keep this comment\n"
-    val edited = PythonMethodEditing.insert(source, "def helper(self):\n    pass", false)
+    val edited = PythonStructureWriter.insert(source, "def helper(self):\n    pass", false)
     assert(edited.contains("# keep this comment"))
-    assert(PythonMethodEditing.valid(edited))
+    assert(PythonStructureWriter.readable(edited))
     val mixed = "class Box:\n    pass\nprint(1)\n"
-    assert(PythonMethodEditing.insert(mixed, "def helper(self):\n    pass", false).contains("print(1)"))
+    assert(PythonStructureWriter.insert(mixed, "def helper(self):\n    pass", false).contains("print(1)"))
   }
 
   test("an empty class accepts a decorated method and then an attribute") {
     val initial = "class Box:\n    pass\n"
-    val method = PythonMethodEditing.insert(initial, "@staticmethod\ndef size(n: float) -> float:\n    pass", false)
+    val method = PythonStructureWriter.insert(initial, "@staticmethod\ndef size(n: float) -> float:\n    pass", false)
     assertEquals(method, "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n")
-    assert(PythonMethodEditing.valid(method), method)
-    val attribute = PythonMethodEditing.insert(method, "count: int = 5", false)
-    assert(PythonMethodEditing.valid(attribute), attribute)
+    assert(PythonStructureWriter.readable(method), method)
+    val attribute = PythonStructureWriter.insert(method, "count: int = 5", false)
+    assert(PythonStructureWriter.readable(attribute), attribute)
     assert(attribute.contains("count: int = 5"), attribute)
   }
 

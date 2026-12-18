@@ -196,7 +196,7 @@ source for implementation details rather than listing classes and methods.
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
 - [Messages: diagnostics and consequences](docs/messages.md) (design): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
-- [Structure edits](docs/structure-edits.md) (design): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
+- [Turtle operations](docs/turtle-operations.md) (design): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
 - [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
