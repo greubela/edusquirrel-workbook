@@ -368,5 +368,6 @@
   "evacuationFlowStrategyMultipleGoal30": "Mehrere Ausgänge (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Mehrere Ausgänge (50 %)",
   "evacuationFlowLoop": "Animation wiederholen",
-  "evacuationFlowFailed": {"template": "Die Simulation ist fehlgeschlagen: _"}
+  "evacuationFlowFailed": {"template": "Die Simulation ist fehlgeschlagen: _"},
+  "pixelTargetGrader": "Das Bild stimmt mit dem Zielbild überein"
 }

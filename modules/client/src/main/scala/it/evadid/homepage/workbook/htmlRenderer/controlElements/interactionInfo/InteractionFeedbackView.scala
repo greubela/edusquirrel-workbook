@@ -19,6 +19,8 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Co
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.interactions.matching.MatchingGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
+import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
+import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
@@ -36,7 +38,6 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 ) {
   private given ExecutionContext = ExecutionContext.global
 
-  val disabled = reporter.disabled
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
   val gradingRequestable: Signal[Boolean] = reporter.report.map(_.gradingRequestable).distinct
@@ -52,6 +53,10 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
     case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor("GraderDescription"))
+    case grader: Sha256PrefixGrader => label(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader")).map(_.filledIn(Seq(grader.zeros.toString)))
+    case _: HashCollisionGrader => label(LanguageMapContentId("blockchainWorkbook/collisionGrader"))
+    case grader: HashPreimageGrader => label(LanguageMapContentId("blockchainWorkbook/preimageGrader")).map(_.filledIn(Seq(grader.target)))
+    case _: PixelTargetGrader => label(LanguageMapContentId("digitalWorkbooks/pixelTargetGrader"))
     case _: MailSortingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>

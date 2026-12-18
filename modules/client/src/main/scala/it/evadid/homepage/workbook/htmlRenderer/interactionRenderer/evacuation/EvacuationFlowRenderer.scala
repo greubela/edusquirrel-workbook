@@ -5,8 +5,8 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.evacuation.{EvacuationFlowCanvas, EvacuationFlowEditor, EvacuationFlowPlayer}
@@ -22,10 +22,12 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationFlowInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, MAJOR)
 
-    val actions = ElementCard(fullInfo, WorkbookContent(DigitalWorkbooks("evacuationFlowActions")), div(cls := "editor-actions",
-      HtmlButtonElement.withTextLabel(fullInfo, DigitalWorkbooks("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
-        EvacuationFlowEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),
-      HtmlButtonElement.withTextLabel(fullInfo, DigitalWorkbooks("evacuationFlowOpenPlayer"),
+    def key(name: String) = LanguageMapContentId(s"digitalWorkbooks/$name")
+
+    val actions = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
+      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
+        EvacuationFlowEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e)))).getDomElement(),
+      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
         _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
     val preview = ElementCard.preview(fullInfo, WorkbookContent(DigitalWorkbooks("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),

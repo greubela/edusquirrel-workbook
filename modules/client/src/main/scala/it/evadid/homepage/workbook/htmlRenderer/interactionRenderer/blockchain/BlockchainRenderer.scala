@@ -8,7 +8,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.blockchain.BlockchainEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -23,6 +23,6 @@ case object BlockchainRenderer extends LineBasedRenderingFactory[BlockchainInter
         .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("blockchainWorkbook/blockProgress")))
         .map((count, template) => template.filledIn(Seq(count.toString, e.initial.blocks.size.toString, e.difficultyZeros.toString))))
     AtomarLineRendering.editorCardLine(fullInfo, e, e.title, summary,
-      () => BlockchainEditor(fullInfo, state, e.initial, e.difficultyZeros, e.isDisabledState.toAirstreamVar.signal))
+      () => BlockchainEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.difficultyZeros))
   }
 }

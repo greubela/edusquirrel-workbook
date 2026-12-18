@@ -6,6 +6,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.webElements.editor.neuron.ThresholdNeuronEditor
@@ -21,6 +22,6 @@ case object ThresholdNeuronRenderer extends LineBasedRenderingFactory[ThresholdN
       .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/neuronProgress")))
       .map((count, text) => text.filledIn(Seq(count.toString, e.examples.size.toString))))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
-      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, e.initial))
+      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, AnswerReset.of(fullInfo.interactions, e)))
   }
 }

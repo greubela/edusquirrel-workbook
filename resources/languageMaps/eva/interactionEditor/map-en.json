@@ -29,6 +29,7 @@
   "ProgrammingEditor-TurtleOutput": "Turtle output",
   "TextEditor-Placeholder": "Insert Text here",
   "ChatEditor-SendButton": "Send",
+  "ChatEditor-ReplyFailed": "The assistant could not answer just now. Ask again later, or ask your teacher.",
   "ChatEditor-InputPlaceholder": "Type Question here",
   "ProgrammingEditor-GradingPanel": "Output vs. Expected",
   "QrEditor-Title": "Create a QR code",

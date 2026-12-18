@@ -5,12 +5,13 @@ import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
-case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], initial: NeuronParameters)
+case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], reset: AnswerReset)
   extends HtmlAppElement {
   private val draft = new NeuronEditorState(state, examples)
 
@@ -29,10 +30,7 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters
       },
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("threshold"))), input(typ := "number", stepAttr := "any", value <-- draft.threshold.signal,
         onInput.mapToValue --> { value => draft.threshold.set(value); draft.commit() })),
-      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("reset")), onClick --> (_ => {
-        state.set(initial);
-        draft.restore(initial)
-      }))
+      reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("reset")))
     ),
     p(cls := "neuron-error", role := "alert", text <-- LabelSelection(draft.invalid.signal, Seq("invalidNumbers"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(Option.when(_)("invalidNumbers"))),
     div(cls := "neuron-results", table(

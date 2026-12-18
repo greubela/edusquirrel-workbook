@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.neuron
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.neuron.{NeuronExample, NeuronParameters}
@@ -21,7 +22,7 @@ class ThresholdNeuronEditorSpec extends UiDomSuite {
 
   test("weights and threshold drive the weighted sums, outputs and comparisons for every example") {
     val state = Var(initial)
-    val editor = ThresholdNeuronEditor(pageInfo, state, labels, examples, initial)
+    val editor = ThresholdNeuronEditor(pageInfo, state, labels, examples, AnswerReset.toValue(state, initial))
     assert(!editor.dismissOnOutsideClick)
     mounted(editor.getDomElement()) { root =>
       assertEquals(rows(root).map(_.take(4)), List(List("0", "0", "0", "0"), List("1", "0", "1", "1"), List("1", "1", "2", "1")))
@@ -39,7 +40,7 @@ class ThresholdNeuronEditorSpec extends UiDomSuite {
 
   test("invalid numbers are flagged and never saved; reset and restored answers replace the drafts") {
     val state = Var(initial)
-    mounted(ThresholdNeuronEditor(pageInfo, state, labels, examples, initial).getDomElement()) { root =>
+    mounted(ThresholdNeuronEditor(pageInfo, state, labels, examples, AnswerReset.toValue(state, initial)).getDomElement()) { root =>
       typeInto(inputs(root)(1), "heavy")
       assert(one(root, ".neuron-error").textContent.contains(loadingText("digitalWorkbooks/invalidNumbers")))
       assertEquals(state.now(), initial)

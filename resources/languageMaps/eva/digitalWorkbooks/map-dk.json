@@ -368,5 +368,6 @@
   "evacuationFlowStrategyMultipleGoal30": "Flere udgange (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Flere udgange (50 %)",
   "evacuationFlowLoop": "Gentag animation",
-  "evacuationFlowFailed": {"template": "Simuleringen mislykkedes: _"}
+  "evacuationFlowFailed": {"template": "Simuleringen mislykkedes: _"},
+  "pixelTargetGrader": "Billedet stemmer overens med målbilledet"
 }

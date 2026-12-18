@@ -97,20 +97,19 @@ class SnapSpec extends JsDomSuite {
         true
       }
     BrowserScripts.using(runtime(unreachableOnce)) { scripts =>
-      Snap.load().failed.flatMap { error =>
+      Snap.preload().failed.flatMap { error =>
         assert(error.getMessage.contains("turtlestitchsrc/xml.js"))
         assertEquals(scripts.scripts.last, base + "turtlestitchsrc/xml.js")
         assertEquals(scripts.scripts.head, base + "adjusted/adjustedMorphic.js")
-        assertEquals(globals.base_prog_dir.asInstanceOf[String], base)
         assert(intercept[IllegalArgumentException](Snap.world(dom.document.createElement("canvas")
           .asInstanceOf[dom.HTMLCanvasElement]).createLoadedInstance()).getMessage.contains("not been preloaded"))
-        tick().flatMap(_ => Snap.preload()).map(_ => scripts.scripts)
+        tick().flatMap(_ => Snap.preload()).flatMap(_ => Snap.preload()).map(_ => scripts.scripts)
       }.map { inserted =>
+        assertEquals(globals.base_prog_dir.asInstanceOf[String], base)
         assertEquals(inserted.count(_ == base + "adjusted/adjustedMorphic.js"), 1, "loaded scripts are reused")
         assertEquals(inserted.count(_ == base + "turtlestitchsrc/xml.js"), 2)
         assertEquals(inserted.last, base + "turtlestitchsrc/embroider.js")
-        assertEquals(inserted.size, 23)
-        assert(Snap.load() eq Snap.load(), "a successful runtime load is shared")
+        assertEquals(inserted.size, 23, "a successful runtime load is shared")
       }
     }
   }

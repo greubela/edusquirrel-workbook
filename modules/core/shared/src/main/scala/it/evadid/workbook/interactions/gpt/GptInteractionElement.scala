@@ -60,11 +60,11 @@ case class GptInteractionElement(
 
 
   /** Starts the hint chat from the task and current answer in `texts`, unless it already has messages; whether the
-    * chat's last message is the student's.
+    * assistant should answer the chat now ([[ScaffoldingChat.awaitsReply]]).
     */
   def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, texts: LanguageTexts): Boolean = {
-    val curMessages = answers.currentValue(scaffoldingInteraction).messengerModel.orderedMessages
-    if (curMessages.nonEmpty) curMessages.last.author.role == USER
+    val chat = answers.currentValue(scaffoldingInteraction).messengerModel
+    if (chat.orderedMessages.nonEmpty) ScaffoldingChat.awaitsReply(chat)
     else initScaffoldingIfEmpty(answers, curUser, allContentIds.toSeq.flatMap(id => texts.contentOption(id).map(id -> _.asString)).toMap, texts.human)
   }
 

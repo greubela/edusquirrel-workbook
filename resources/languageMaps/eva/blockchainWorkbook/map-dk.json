@@ -42,8 +42,6 @@
   "hash": "Hashq",
   "invalid": "Angiv et positivt helt tal på over 3 med højst 100 decimaler.",
   "explorationSaved": "Inddata gemt. Undersøgelsen vurderes ikke automatisk.",
-  "correct": "Ja.",
-  "tryAgain": "De gyldige input opfylder endnu ikke opgavekriteriet.",
   "trustTitle": "Hvem skal jeg stole på?",
   "photoStorage": "1.1: Hvor er dine smartphone fotos? Separér lokal hukommelse, cloud- hukommelse og sikkerhedskopier. Del ikke personlige billeder eller adgangsdata.",
   "cloudFailure": "1.2a: Forestil dig, at din foto cloud-udbyder er flad i morgen og vil slukke hans servere. Hvad kan der ske med dine billeder? Hvad ville ændre lokale kopier?",
@@ -122,7 +120,6 @@
   "shaPrefixOneTitle": "Afslutningsopgave: Find hash med førende nul",
   "shaPrefixTwoTitle": "Valgfri fordybning: Find to førende nuller",
   "shaPrefixTask": {"template": "Prøv input-tekst, indtil hashen indeholder mindst _ hexadecimale nul (n) begynder. Enhver passende indtastning accepteres. Ændr selve teksten; det kører ikke automatisk søgning."},
-  "shaTryAgain": "Hash har endnu ikke det krævede nulpræfiks. Prøv en anden indgang.",
   "shaDifficultyReflection": "Afslutningsopgave: Hvor meget længere ville du forvente for to førende hexadecimalnuller i stedet for én, og hvorfor? Forklar, hvorfor en kort præfikssøgning ikke betyder, at du kan vende en komplet 256 bit hash effektivt.",
   "shaDifficultyHintTitle": "Bemærk: Forventet antal forsøg",
   "shaDifficultyHint": "Hvert hexadecimal tal har 16 muligheder. I uafhængige, ligeligt fordelte forsøg forventes der ca. 16 forsøg med et førende nul og 256 forsøg med to (16 gange så mange). Det er et gennemsnit, ikke en garanteret ventetid. Når du søger efter et originalbillede til komplette 256 bit-hash værdier, er søgerummet betydeligt større.",
@@ -219,5 +216,8 @@
   "finalAssessment": "Afsluttende vurdering",
   "finalEvidence": "Bilag / Begrundelse/ændret udsigt",
   "energyFinalJudgment": "Afslutningsopgave: Hvor berettiget er Bitcoins ressourceforbrug efter bearbejdning af arbejdsbogen? Tænk på fordelene og ulemperne ved din påstandstabel, forskelle i fakta og værdidomme, usikkerhed og modargumenter.",
-  "outlook": "Du har undersøgt tillid, bogføring, pseudonymitet, hashing, proof of work og ressourceforbrug. Bitcoin er et eksempel på blokchainteknologi; andre systemer kan bruge andre konsensusmetoder, datamodeller og applikationer (herunder NFT'er). Ikke hver blokchain overtager Bitcoins mini- eller energiegenskaber. Den digitale transmission fortsætter med at være i gang, indtil man har undersøgt, om indholdet er ensartet, og den klassiske arbejdsbog og supplerende materialer er til rådighed."
+  "outlook": "Du har undersøgt tillid, bogføring, pseudonymitet, hashing, proof of work og ressourceforbrug. Bitcoin er et eksempel på blokchainteknologi; andre systemer kan bruge andre konsensusmetoder, datamodeller og applikationer (herunder NFT'er). Ikke hver blokchain overtager Bitcoins mini- eller energiegenskaber. Den digitale transmission fortsætter med at være i gang, indtil man har undersøgt, om indholdet er ensartet, og den klassiske arbejdsbog og supplerende materialer er til rådighed.",
+  "shaPrefixGrader": {"template": "Hashen starter med _ nul(ler)"},
+  "collisionGrader": "To forskellige tal med samme hash",
+  "preimageGrader": {"template": "Et tal med hashen _"}
 }

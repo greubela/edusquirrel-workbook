@@ -19,5 +19,7 @@ final case class CacheLoggingConfig[I, O](
   private def format[T](serializer: Option[Serializer[T]], value: T): String = serializer.fold(typeName(value))(
     _.trySerialize(value).fold(_ => typeName(value), text => if text.length <= printMaxChars then text else text.take(printMaxChars) + "…"))
 
-  private def typeName(value: Any): String = Option(value).fold("null")(_.getClass.getSimpleName)
+  // Scala.js has no class for plain JavaScript objects (such as a module namespace): their getClass is null.
+  private def typeName(value: Any): String =
+    Option(value).fold("null")(present => Option(present.getClass).fold("JavaScript object")(_.getSimpleName))
 }

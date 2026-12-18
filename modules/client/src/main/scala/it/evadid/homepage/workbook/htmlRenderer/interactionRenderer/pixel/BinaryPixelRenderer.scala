@@ -9,10 +9,10 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.HtmlAttr
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
@@ -24,7 +24,6 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
 
   override protected def createRendering(fullInfo: FullInfo, e: BinaryPixelInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val disabledSignal = e.isDisabledState.toAirstreamVar.signal
 
     def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = div(cls := "pixel-grid-scroll", table(
       cls := "pixel-grid", caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if editable then "pixelCanvas" else "pixelTarget"))),
@@ -35,7 +34,7 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
           val active = image.map(_.at(position))
           val label = fullInfo.signals.textSignal(DigitalWorkbooks("pixelCoordinate"), Seq((r + 1).toString, (c + 1).toString))
           td(if editable then button(typ := "button", cls := "pixel-cell", cls("pixel-cell--on") <-- active,
-            aria.label <-- label, aria.pressed <-- active.map(_.toString), disabled <-- disabledSignal,
+            aria.label <-- label, aria.pressed <-- active.map(_.toString),
             text <-- active.map(b => if b then "1" else "0"), onClick --> (_ => state.update(e.toggle(_, position))))
           else span(cls := "pixel-cell", cls("pixel-cell--on") <-- active, text <-- active.map(b => if b then "1" else "0")))
         }
@@ -47,8 +46,8 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
       p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("pixelHelp"))),
       div(cls := "pixel-canvases", grid(state.signal, true), e.expected.toList.map(target => grid(Val(target), false))),
       div(cls := "pixel-actions",
-        button(typ := "button", disabled <-- disabledSignal, text <-- fullInfo.signals.textSignal(DigitalWorkbooks("pixelReset")), onClick --> (_ => state.set(e.initial))),
-        e.presets.map(preset => button(typ := "button", disabled <-- disabledSignal,
+        AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(DigitalWorkbooks("pixelReset"))),
+        e.presets.map(preset => button(typ := "button",
           text <-- fullInfo.signals.textSignal(preset.label), onClick --> (_ => state.set(preset.image))))),
       e.probes.map(probe => p(cls := "pixel-probe", role := "status", aria.live := "polite",
         span(text <-- fullInfo.signals.textSignal(probe.label)), ": ",

@@ -36,11 +36,11 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  /** The first interaction that can be answered and is not finished; derived from the shared grading reporters. */
+  /** The first interaction that is not finished; derived from the shared grading reporters. */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
     Signal.combineSeq(workbook.interactionsInReadingOrder.flatMap { (section, interaction) =>
-      reporters.get(interaction).map(entry => entry.grading.report.combineWith(entry.grading.disabled).map((report, disabled) =>
-        Option.when(!disabled && !report.finished)(Target(section, interaction))))
+      reporters.get(interaction).map(entry => entry.grading.report.map(report =>
+        Option.when(!report.finished)(Target(section, interaction))))
     }).map(_.flatten.headOption)
   }
 

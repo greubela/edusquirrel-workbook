@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.StepResult
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 
-/** The layers a language's syntax tree passes through ([LAYERED_PIPELINE.md](../../../../../../../../../../tmp/pipeline-refactor/LAYERED_PIPELINE.md)),
+/** The layers a language's syntax tree passes through ([programming conversions](../../../../../../../../../../docs/programming-conversions.md)),
   * as the type index of its node family: a node that only one layer may hold extends the family at that phase, so the
   * compiler rejects it elsewhere and matches on a phase need no case for it.
   *

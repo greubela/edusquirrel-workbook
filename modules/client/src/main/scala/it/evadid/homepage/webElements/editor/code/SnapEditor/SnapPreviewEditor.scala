@@ -6,9 +6,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.vm.state.*
 import org.scalajs.dom
-import com.raquo.airstream.ownership.Subscription
 import org.scalajs.dom.html.Canvas
-import scala.util.Try
+import scala.util.{Failure, Success, Try}
 
 object SnapPreviewEditor {
   /** A Snap image's minimum height while nothing is `drawn`: `reservedHeight`, the height of what it replaces. Snap
@@ -50,18 +49,15 @@ case class SnapPreviewEditor(
       widthAttr := 1,
       heightAttr := 1,
       onMountCallback { ctx =>
-        val active = Var(true)
-        new Subscription(ctx.owner, () => active.set(false))
         val canvas: Canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
-        impl.whenReadyToPreview(language, () => {
-          if active.now() then
+        SnapCodeEditorImpl.whileMounted(impl.readyToPreview(language), ctx.owner) {
+          case Success(_) =>
             renderingError.set(None)
             impl.changeLanguage(language)
             impl.renderPreviewInto(xml, canvas, config)
             drawn.set(true)
-        }, error => {
-          if active.now() then Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
-        })
+          case Failure(error) => Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
+        }
       }
     )
   }
