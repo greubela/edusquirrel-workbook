@@ -124,6 +124,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   private def log(root: dom.Element) = text(root, "[role=log]")
 
+  /** The tab of the result captioned `caption`, if the results have tabs. */
+  private def resultTab(root: dom.Element, caption: String): Option[dom.html.Element] =
+    root.querySelectorAll("[role=tab]").toSeq.collectFirst { case tab: dom.html.Element if tab.getAttribute("aria-label") == caption => tab }
+
   /** The status without the executed main method. */
   private def state(root: dom.Element) = text(root, ".programming-execution__state")
 
@@ -160,7 +164,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
-  test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows the chosen kind's") {
+  test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows the chosen kind's, each kind's result in a tab once several have one") {
     val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
     val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     val panel = fixture.panel()
@@ -172,11 +176,21 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
       assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed))
       assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program), None)
+      assertEquals(resultTab(panel.ref, "statically"), None, "a single result has no tabs")
       fixture.runner.set(ProgramRunner.Pyodide)
       run(panel.ref).click()
       eventually(fixture.history.completedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 1)
+      resultTab(panel.ref, "statically").get.click()
+      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static result's tab shows it: " + panel.ref.textContent)
+    }.flatMap { _ =>
+      assertEquals(resultTab(panel.ref, "statically").map(_.getAttribute("aria-selected")), Some("true"))
+      run(panel.ref).click()
+      eventually(log(panel.ref) == "hello\n" && resultTab(panel.ref, "in Pyodide").exists(_.getAttribute("aria-selected") == "true"),
+        "Run shows the kind it runs again: " + panel.ref.textContent)
+    }.flatMap { _ =>
+      assertEquals(fixture.requests.now().size, 1, "the unchanged program's Pyodide run is shown again, not run again")
       fixture.runner.set(ProgramRunner.Static)
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>

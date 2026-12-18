@@ -18,7 +18,7 @@ final class EditorConfigSideTab(selectedEditor: Signal[Option[HtmlAppElement]], 
   override def icon: UiIcon = UiIcon.Settings
 
   private def runnerChoice(value: Var[ProgramRunner]): Element = EvaConfigControls.choice("runner", labels.execution.runner,
-    value.signal, Seq(ProgramRunner.Static -> labels.execution.runnerStatic, ProgramRunner.Pyodide -> labels.execution.runnerPyodide), value.set)
+    value.signal, ProgramRunner.values.toSeq.map(runner => runner -> labels.execution.runnerOf(runner)), value.set)
 
   /** The form groups each setting's radio buttons by their name, apart from those of other forms on the page. */
   override protected def body: Modifier[HtmlElement] = form(cls := "eva-settings", onSubmit.preventDefault --> (_ => ()),

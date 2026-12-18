@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.user.ProgramRunner
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
@@ -43,7 +44,13 @@ final case class ProgrammingExecutionLabels(
 
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
-)
+) {
+  /** The name of the setting's option `runner`, which also captions the tab of its result. */
+  def runnerOf(runner: ProgramRunner): Signal[String] = runner match {
+    case ProgramRunner.Static => runnerStatic
+    case ProgramRunner.Pyodide => runnerPyodide
+  }
+}
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(

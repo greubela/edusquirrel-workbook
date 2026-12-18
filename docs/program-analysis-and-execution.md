@@ -51,7 +51,8 @@ else can stop it.
   [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
   One Run runs the kind the user's setting chooses (`FractionalCodeEditorConfig.runner`: statically or in Pyodide,
   shown in Eva's settings where the exercise offers both); the console shows that kind's trace, and a green flag runs
-  that kind. A failed run of a program that can run links to the setting. Stop replaces a kind's Run while its run is requested or running. The status answers every request (running, stopped,
+  that kind. Once both kinds have a result for the answer, each is a tab (`HtmlTabbedElement`): another tab shows
+  its result until the next run (`ProgramTraceSource.view`). A failed run of a program that can run links to the setting. Stop replaces a kind's Run while its run is requested or running. The status answers every request (running, stopped,
   finished, or the unchanged answer's recorded run shown again) and names the executed main method, linked to its
   definition in the editor:
 
