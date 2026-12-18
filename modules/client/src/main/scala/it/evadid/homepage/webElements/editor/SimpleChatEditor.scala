@@ -10,7 +10,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.chat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.time.InfoUtil
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiIcon}
 import it.evadid.homepage.webElements.editor.SimpleChatEditor.ChatEditorConfig
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
@@ -65,7 +65,7 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
 
     div(
       cls := s"messenger-message ${cssStrPosition} ${cssStrRole}",
-      div(cls := "author-avatar", message.author.abbreviation.map(span(_)).getOrElse(fallbackAvatar)),
+      div(cls := "author-avatar", message.author.abbreviation.map(span(_)).getOrElse(UiIcon.Avatar.element)),
       div(
         cls := s"message-content",
         div(cls := s"message-author", message.author.name),
@@ -96,18 +96,6 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
       messageInput.set("")
     }
   }
-
-
-  private val fallbackAvatar: SvgElement =
-    svg.svg(
-      svg.viewBox := "0 0 40 40",
-      svg.cls := "chat-avatar",
-      svg.circle(
-        svg.cx := "20",
-        svg.cy := "20",
-        svg.r := "16"
-      )
-    )
 
 
 }

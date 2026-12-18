@@ -124,6 +124,8 @@
     gap: var(--space-md);
 }
 
+.select-language-line > div > .ui-icon { width: 30px; height: 22px; }
+
 /* A partly translated language stays selectable but is greyed out; its tooltip names the share. */
 .select-language-line__partly-translated {
     filter: grayscale(1);

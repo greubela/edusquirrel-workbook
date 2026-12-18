@@ -105,6 +105,17 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case FeedbackHint extends UiIcon("feedback-hint")
   case FeedbackHidden extends UiIcon("feedback-hidden")
   case FeedbackGrading extends UiIcon("feedback-grading")
+  // A chat message's author without an abbreviation
+  case Avatar extends UiIcon("avatar")
+  // The language picker's flags
+  case FlagGerman extends UiIcon("flag-de", logo = true)
+  case FlagEnglish extends UiIcon("flag-en", logo = true)
+  case FlagSpanish extends UiIcon("flag-es", logo = true)
+  case FlagDanish extends UiIcon("flag-dk", logo = true)
+  case FlagRussian extends UiIcon("flag-ru", logo = true)
+  case FlagUkrainian extends UiIcon("flag-uk", logo = true)
+  case FlagTurkish extends UiIcon("flag-tr", logo = true)
+  case FlagFrench extends UiIcon("flag-fr", logo = true)
 
   /** The icon's file, served with the workbook. */
   def url: String = FetchFromRemote.resourceUrl(s"icons/$file.svg")

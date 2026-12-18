@@ -109,7 +109,7 @@
 
 .svg-button { fill: none; }
 .svg-button path { stroke: var(--color-text-primary); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
-.chat-avatar { width: var(--space-2xl); height: var(--space-2xl); fill: var(--color-background-neutral); }
+.author-avatar > .ui-icon { width: var(--space-2xl); height: var(--space-2xl); color: var(--color-background-neutral); }
 
 .svg-overlay { fill: var(--color-accent-error); stroke: var(--color-accent-error); stroke-width: 2px; }
 .svg-underlay { fill: none; stroke: var(--color-accent-error); stroke-dasharray: 4 2; }
@@ -124,27 +124,6 @@
    drawn, and browsers may focus it later (Safari and Firefox autofocus it when a clicked tab keeps no focus). Fixed to
    the viewport, its focus never scrolls the page back there. Eva's Snap editor moves it below its canvas. */
 body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 0 !important; }
-
-/* Language picker flag artwork. */
-.flag-fill-black { fill: var(--color-flag-black); }
-.flag-fill-british-blue { fill: var(--color-flag-british-blue); }
-.flag-fill-british-red { fill: var(--color-flag-british-red); }
-.flag-fill-french-blue { fill: var(--color-flag-french-blue); }
-.flag-fill-french-red { fill: var(--color-flag-french-red); }
-.flag-fill-german-red { fill: var(--color-flag-german-red); }
-.flag-fill-german-yellow { fill: var(--color-flag-german-yellow); }
-.flag-fill-russian-blue { fill: var(--color-flag-russian-blue); }
-.flag-fill-russian-red { fill: var(--color-flag-russian-red); }
-.flag-fill-turkish-red { fill: var(--color-flag-turkish-red); }
-.flag-fill-ukrainian-blue { fill: var(--color-flag-ukrainian-blue); }
-.flag-fill-ukrainian-yellow { fill: var(--color-flag-ukrainian-yellow); }
-.flag-fill-white { fill: var(--color-flag-white); }
-.flag-stroke-british-red { stroke: var(--color-flag-british-red); }
-.flag-stroke-white { stroke: var(--color-flag-white); }
-
-.flag-stroke-width-2 { stroke-width: 2px; }
-.flag-stroke-width-4 { stroke-width: 4px; }
-.flag-stroke-width-6 { stroke-width: 6px; }
 
 /* Tooltips from a data-tooltip attribute. */
 .custom-tooltip-target {

@@ -97,8 +97,9 @@ Every icon is a `UiIcon` file in `resources/icons/` (E4): the info panel's sync 
 uncommitted pencil `uncommitted`, the step navigator's arrows `step-first`, `step-previous`, `step-next`,
 `step-last`, the close cross `close` and the chat's `help`. `InteractionInfoPanelIcons` and
 `HtmlButtonElement.withSvgContent` are gone; status icons keep their size classes. SVG that draws content (plots,
-diagrams, turtle drawings, block shapes) is no icon and stays inline. Not converted yet: the language flags (pictures
-in several theme colours, `LanguageSelectionLine`) and the chat's fallback avatar.
+diagrams, turtle drawings, block shapes) is no icon and stays inline. The language picker's flags (`flag-de`,
+`flag-en`, `flag-es`, `flag-dk`, `flag-ru`, `flag-uk`, `flag-tr`, `flag-fr`) are logos with their fixed colours, named
+per language in `LanguageSelectionLine.flag`; the chat's fallback avatar is `avatar`.
 
 ## Pull requests
 
