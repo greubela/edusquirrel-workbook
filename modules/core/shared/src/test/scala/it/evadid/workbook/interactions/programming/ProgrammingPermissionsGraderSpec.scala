@@ -100,6 +100,15 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     assertEquals(ProgrammingPermissionsGrader(forwardOnly, "math").violations(source), Nil)
   }
 
+  test("a negative number is no operator in any language, while negating anything else is") {
+    val noOperators = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "no-operators")
+    val negative = state("forward(-45)\nforward(-2.5)\n")
+    Seq(negative, negative.toSnapStructured, negative.toJavaState).foreach(program =>
+      assertEquals(noOperators.violations(program), Nil, program.associatedLanguage.name))
+    Seq("forward(-abs(4))\n", "forward(0 - 45)\n", "forward(--45)\n").foreach(code =>
+      assert(noOperators.violations(state(code)).contains(Violation.Structure(ProgramStructure.Operators)), code))
+  }
+
   test("inline console output is a system command, independently of operator permissions") {
     val source = state("class Main { public static void main(String[] args) { System.out.print(1); System.err.print(2); } }", true)
     val rules = ProgrammingEditorConfig(allowedStructures = Set.empty)

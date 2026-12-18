@@ -8,7 +8,8 @@ import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.modules.{ListFunctionality, SetFunctionality, DictFunctionality}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
@@ -80,6 +81,7 @@ final case class ProgrammingPermissionsGrader(
         SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) ||
         call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) =>
         forbidden(ProgramStructure.Collections)
+      case call: BeFunctionCall if ProgrammingPermissionsGrader.isNegativeNumber(call) => Nil
       case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists {
         case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
         case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
@@ -108,6 +110,15 @@ final case class ProgrammingPermissionsGrader(
 }
 
 object ProgrammingPermissionsGrader {
+  /** Whether `call` is a minus before a number literal (`-45`): a negative number, which Snap types into the slot, so no
+    * operator. A minus before anything else (`-x`) is the negation operator.
+    */
+  def isNegativeNumber(call: BeFunctionCall): Boolean =
+    call.operatorSymbol.contains("-") && call.funcDef.inputs.size == 1 && (call.parameterValueMap.values.toSeq match {
+      case Seq(BeUseValue(BeDataValueLiteral(literal), _)) => literal.trim.toDoubleOption.isDefined
+      case _ => false
+    })
+
   /** A program element an exercise does not permit: a kind of structure, code that cannot be checked, a command (by
     * name) or a call into a library the program does not depend on (by its path).
     */
