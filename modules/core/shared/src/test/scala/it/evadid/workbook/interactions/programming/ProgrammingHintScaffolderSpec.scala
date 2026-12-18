@@ -158,6 +158,23 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
+  test("a sample solution goes to the model in the answer's language, with the instruction never to reveal it") {
+    val backend = new LlmBackend(reply)
+    val solution = ProgrammingState.fromRaw("def sum(a, b):\n    return a + b\n", Python, KnownDependencies.libraries)
+    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(hintTask = Some(task),
+      sampleSolution = Some(solution)))
+    val answers = OfflineController.of(element)
+    answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR)
+    Answered(element, answers).hint(context(backend)).map { _ =>
+      val sent = backend.prompts.head("referenceSolution")
+      assertEquals(sent("language").str, Java.name, "compared like with like: the answer is Java")
+      assert(sent("code").str.contains("a + b"), sent("code").str)
+      assert(backend.requests.head.systemPrompt.contains("Never reveal"))
+      val written = upickle.default.read[ProgrammingGraders](upickle.default.write(element.graders))
+      assertEquals(written.sampleSolution.map(_.toBeExpression), Some(solution.toBeExpression))
+    }
+  }
+
   test("the stored hint is reused for the same answer without a second command") {
     val backend = new LlmBackend(reply)
     val element = exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
