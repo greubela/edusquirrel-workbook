@@ -91,7 +91,8 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause())),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), disabled <-- ready.map(!_),
         onClick --> (_ => {
-          playback.pause(); time.set(0)
+          playback.pause();
+          time.set(0)
         })),
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPlaybackSpeed"))), select(value <-- speed.signal.map(_.toString),
         EvacuationFlowPlayer.speeds.map(factor => option(value := factor.toString, s"$factor×")),
@@ -102,7 +103,8 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
       input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
-          playback.pause(); time.set(ms)
+          playback.pause();
+          time.set(ms)
         })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {
       case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowFailed"), Seq(reason))

@@ -90,11 +90,13 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
     */
   def getAsResources(ordered: Seq[NativeResource]): Future[Seq[js.Any]] = {
     hint(ordered)
+
     // The first resource starts at once; each later one when the previous has run.
     def runFrom(rest: List[NativeResource], results: Vector[js.Any]): Future[Seq[js.Any]] = rest match {
       case Nil => Future.successful(results)
       case next :: later => getAsResource(next).flatMap(result => runFrom(later, results :+ result))
     }
+
     runFrom(ordered.toList, Vector.empty)
   }
 

@@ -27,6 +27,6 @@ final class Playback[S](state: Signal[S], interval: Signal[FiniteDuration], step
     onUnmountCallback(_ => pause()),
     locked --> (isLocked => if isLocked then pause()),
     running.signal.combineWith(locked, interval).flatMapSwitch((on, isLocked, every) =>
-      if on && !isLocked then EventStream.periodic(every.toMillis.toInt, resetOnStop = true).drop(1) else EventStream.empty)
+        if on && !isLocked then EventStream.periodic(every.toMillis.toInt, resetOnStop = true).drop(1) else EventStream.empty)
       .sample(state) --> (current => if !step(current) then pause()))
 }

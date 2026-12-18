@@ -37,7 +37,6 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
   private val replyFailed: LanguageMapContentId = InteractionEditorLabel.ChatEditor("ReplyFailed")
 
 
-
   override protected def createRendering(fullInfo: FullInfo, workbookElement: GptInteractionElement): AtomarLineRendering = {
 
     // The chat button exists only for exercises with a scaffolding conversation.
