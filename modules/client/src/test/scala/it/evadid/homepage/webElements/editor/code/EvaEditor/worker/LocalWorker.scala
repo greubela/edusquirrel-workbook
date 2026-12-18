@@ -1,11 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
-import it.evadid.distribution.command.{ExecutionProgress, SerializedException}
+import it.evadid.distribution.command.ExecutionProgress
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
 import upickle.default.*
 

@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructurePath}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, UncommittedChanges}
 import it.evadid.vm.conversion.views.CodeCompletion

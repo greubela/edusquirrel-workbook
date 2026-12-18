@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageScope
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
 

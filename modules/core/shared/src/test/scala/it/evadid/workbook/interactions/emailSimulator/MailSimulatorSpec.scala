@@ -9,7 +9,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
 
 import java.time.Instant
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 class MailSimulatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

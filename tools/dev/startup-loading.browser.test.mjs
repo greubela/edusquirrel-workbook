@@ -10,7 +10,7 @@ const origin='http://localhost:9000';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
 // What loading needs a real browser for: requests, workers, script execution and drawing. Ordered and shared script
-// loading, low priorities, retries and resource locations are tested in sbt: BrowserLoadingSpec, AlgebriteLoadingSpec.
+// loading, low priorities, retries and resource locations are tested in sbt: FetchFromRemoteSpec, ExternalDependencySpec.
 // A failed dependency and its retry are tested in sbt: ExternalDependenciesSpec. The stalled startup runs under the
 // Pages prefix; its tests share one page and run in order.
 describe('startup loading', {concurrency:true}, () => {

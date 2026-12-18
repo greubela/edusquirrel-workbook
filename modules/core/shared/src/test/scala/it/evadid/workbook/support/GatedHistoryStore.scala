@@ -5,8 +5,8 @@ import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.model.InteractionScope
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.*

@@ -1,6 +1,6 @@
 package it.evadid.core.util.crypto
 
-import it.evadid.core.util.Hex
+import it.evadid.core.util.text.Hex
 
 import java.nio.charset.StandardCharsets
 

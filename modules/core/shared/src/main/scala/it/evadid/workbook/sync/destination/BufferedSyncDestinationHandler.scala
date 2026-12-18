@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
 import it.evadid.workbook.history.events.EventId
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit

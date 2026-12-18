@@ -22,7 +22,7 @@ import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}

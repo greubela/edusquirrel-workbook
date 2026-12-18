@@ -1,12 +1,13 @@
 package it.evadid.distribution.clients
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 import it.evadid.core.datastructures.state.State
 import scala.concurrent.{Future, Promise}
@@ -74,7 +75,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         }
       case Failure(err) =>
         val malformed = SerializedException("Malformed worker response", err)
-        text.flatMap(raw => Try(ujson.read(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
+        text.flatMap(raw => Try(JsonText.parse(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
           case Some(requestId) => finish(requestId, Failure(malformed))
           case None => stop(malformed)
         }

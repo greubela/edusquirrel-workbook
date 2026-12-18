@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.state.async
 
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 case class FailureInfo[F](error: SerializedException, data: Option[F]) {
   def map[F2](func: F => F2): FailureInfo[F2] = FailureInfo(error, data.map(func))

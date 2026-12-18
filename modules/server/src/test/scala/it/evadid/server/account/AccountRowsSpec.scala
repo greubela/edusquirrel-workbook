@@ -2,7 +2,7 @@ package it.evadid.server.account
 
 import it.evadid.server.database.JdbcFakes.{fake, rows}
 import it.evadid.server.database.SqlStatements
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 
 import java.sql.{Connection, PreparedStatement, ResultSet}

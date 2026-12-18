@@ -3,9 +3,13 @@ package it.evadid.workbook.interactions.blockchain
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.core.util.crypto.Sha256
+import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 
 class Sha256Spec extends FunSuite {
+  /** The interaction's own grader's verdict; `None` for an ungraded task. */
+  private def verdict(e: Sha256Interaction, answer: Sha256Answer): Option[Boolean] = e.gradingElements.headOption.map(_.isCorrect(answer))
+
   private val title = LanguageMapContentId("test/sha256")
   test("FIPS empty, short and multi-block text vectors") {
     for ((text, expected) <- List(
@@ -55,21 +59,23 @@ class Sha256Spec extends FunSuite {
   }
   test("prefix tasks grade actual hexadecimal digits and accept every matching input") {
     val task = Sha256Interaction("prefix", title, FindSha256Prefix(1))
-    assertEquals(task.isCorrect(Sha256Answer("39")), Some(true))
-    assertEquals(task.isCorrect(Sha256Answer("286")), Some(true))
-    assertEquals(task.isCorrect(Sha256Answer("abc")), Some(false))
-    assertEquals(task.isCorrect(Sha256Answer()), Some(false))
-    assertEquals(task.copy(task = FindSha256Prefix(2)).isCorrect(Sha256Answer("39")), Some(false))
-    assertEquals(task.copy(task = FindSha256Prefix(2)).isCorrect(Sha256Answer("286")), Some(true))
+    assertEquals(verdict(task, Sha256Answer("39")), Some(true))
+    assertEquals(verdict(task, Sha256Answer("286")), Some(true))
+    assertEquals(verdict(task, Sha256Answer("abc")), Some(false))
+    assertEquals(verdict(task, Sha256Answer()), Some(false))
+    assertEquals(verdict(task.copy(task = FindSha256Prefix(2)), Sha256Answer("39")), Some(false))
+    assertEquals(verdict(task.copy(task = FindSha256Prefix(2)), Sha256Answer("286")), Some(true))
+    // The verdict follows every edit of the answer, without a check request.
+    assert(task.gradingElements.forall(_.shouldRunGrader(false, UpdateImportance.MAJOR)))
     assertEquals(task.hashes(Sha256Answer("39")).size, 1)
     assertEquals(task.hashes(Sha256Answer("39")).head.length, 64)
     assert(task.hashes(Sha256Answer("286")).head.startsWith("00"))
   }
   test("comparison remains ungraded, including identical and empty inputs") {
     val task = Sha256Interaction("compare", title)
-    assertEquals(task.isCorrect(Sha256Answer()), None)
+    assertEquals(verdict(task, Sha256Answer()), None)
     assertEquals(task.hashes(Sha256Answer()), List.fill(2)(Sha256.text("")))
-    assertEquals(task.isCorrect(Sha256Answer("same", "same")), None)
+    assertEquals(verdict(task, Sha256Answer("same", "same")), None)
   }
   test("stored inputs are bounded and the complete maximum-size input is hashed") {
     val answer = Sha256Answer("a" * Sha256Interaction.maxTextLength)

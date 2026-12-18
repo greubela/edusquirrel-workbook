@@ -11,6 +11,10 @@ permissions:
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
+    # A called workflow gets at most these; its plan job reads pull request files (unused on push).
+    permissions:
+      contents: read
+      pull-requests: read
     with:
       build-pages: true
       coverage: true

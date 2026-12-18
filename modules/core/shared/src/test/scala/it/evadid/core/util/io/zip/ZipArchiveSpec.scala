@@ -5,7 +5,7 @@ import munit.FunSuite
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.{Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.ExecutionContext.Implicits.global
-import it.evadid.core.util.LocalZone
+import it.evadid.core.util.time.LocalZone
 
 class ZipArchiveSpec extends FunSuite {
   private val time = Instant.parse("2026-01-01T00:00:00Z")

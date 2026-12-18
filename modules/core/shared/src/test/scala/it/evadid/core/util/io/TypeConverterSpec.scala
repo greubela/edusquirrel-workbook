@@ -1,6 +1,6 @@
 package it.evadid.core.util.io
 
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import scala.collection.mutable.ListBuffer
 

@@ -15,8 +15,8 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.util.DownloadToDisc
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.browser.DownloadToDisc
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic}

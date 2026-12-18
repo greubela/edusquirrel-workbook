@@ -5,7 +5,7 @@ import it.evadid.evacuation.evacuationFlow.algorithm.events.eventtypes.{PersonFi
 import it.evadid.evacuation.evacuationFlow.algorithm.routing.EvacuationFlowSimulation
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import upickle.default.ReadWriter
 
 import scala.concurrent.{ExecutionContext, Future}

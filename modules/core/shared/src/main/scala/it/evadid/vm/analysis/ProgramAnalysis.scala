@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
@@ -17,7 +18,7 @@ import scala.util.Try
   *
   * Static facts come from the shared BeExpression: the turtle run (from the bounded interpreter, without
   * side effects), the dependencies it calls without anything defining them and the source
-  * it could not represent, with their located uses as `warnings` where the parser locates them (Java). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
+  * it could not represent, with the located `diagnostics` of a program of one text ([[ReadingDiagnostics]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
   * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
   */
@@ -26,7 +27,7 @@ final case class ProgramAnalysis(
     turtle: Either[String, ProgramAnalysis.TurtleRun],
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
-    warnings: Seq[SourceWarning],
+    diagnostics: Seq[Diagnostic],
     mains: Vector[MainEntry]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare. */
@@ -112,10 +113,8 @@ object ProgramAnalysis {
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
-    // Warnings are placed by line and column in a program's one text; several modules have none yet.
-    val warnings = single.fold(Nil) { (_, only) =>
-      if only.associatedLanguage == Java then JavaSourceWarnings.of(only, unknownPaths) else PythonSourceWarnings.of(only, unknownPaths)
-    }
-    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, mainsOf(state))
+    // Diagnostics are placed by line and column in a program's one text; several modules have none yet.
+    val diagnostics = single.fold(Nil)((_, only) => ReadingDiagnostics.of(only, unknownPaths))
+    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
   }
 }

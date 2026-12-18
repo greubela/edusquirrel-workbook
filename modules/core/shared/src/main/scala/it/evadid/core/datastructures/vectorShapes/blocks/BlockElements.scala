@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig,
 import it.evadid.core.datastructures.vectorShapes.helper.{AlignmentInParent, RenderingDimension}
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPath.BuilderBasedSvgPath
 import it.evadid.core.datastructures.vectorShapes.svg.{SvgPath, SvgPathBuilder}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.editing.tree.{BeNodePath, BeSequenceSlot}
 
 /** What an interactive element of a block drawing stands for. */

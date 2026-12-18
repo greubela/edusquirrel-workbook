@@ -1,9 +1,9 @@
 package it.evadid.homepage.control.startup
 
 import it.evadid.distribution.clients.RemoteExecutionConfig
-import it.evadid.facades.BrowserLoading
+import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.info.HomepageLoggerInfo
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -58,7 +58,7 @@ object ClientRuntimeConfig {
     val explicit = supplied
     if explicit.nonEmpty then result.success(defaults ++ explicit)
     else {
-      val url = new dom.URL("deployment/client/.env", BrowserLoading.siteRoot).href
+      val url = new dom.URL("deployment/client/.env", FetchFromRemote.siteRoot).href
       val timeout = setTimeout(1500) {
         result.trySuccess(defaults)
       }
@@ -87,5 +87,5 @@ object ClientRuntimeConfig {
   lazy val backend: Future[RemoteExecutionConfig] = load().map(backendFrom)
 
   def workerUrl: String = current.get("EDUSQUIRREL_BACKEND_MODULE_WORKER_SCRIPT")
-    .filter(_.nonEmpty).map(path => new dom.URL(path, dom.document.baseURI).href).getOrElse(BrowserLoading.worker)
+    .filter(_.nonEmpty).map(path => new dom.URL(path, dom.document.baseURI).href).getOrElse(FetchFromRemote.workerUrl)
 }

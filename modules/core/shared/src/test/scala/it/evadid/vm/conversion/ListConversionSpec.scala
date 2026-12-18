@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
@@ -116,8 +117,8 @@ class ListConversionSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java, KnownDependencies.libraries)
-    assertEquals(ProgramAnalysis.of(sieve).warnings.map(warning => (warning.kind, warning.subject, warning.startLine)),
-      Seq((SourceWarning.Kind.Redeclared, "p", 9)))
+    assertEquals(ProgramAnalysis.of(sieve).diagnostics.map(warning => (warning.kind, warning.subject, warning.location.startLine)),
+      Seq((DiagnosticKind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
       case ConversionChange(_, _, PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
         pattern.value -> at.span.startLine

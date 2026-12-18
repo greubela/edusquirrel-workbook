@@ -2,9 +2,9 @@ package it.evadid.workbook.sync.destination
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.io.Serializer
-import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.SyncSuccess
 import munit.FunSuite
 

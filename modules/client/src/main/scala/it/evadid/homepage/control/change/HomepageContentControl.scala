@@ -6,8 +6,8 @@ import it.evadid.core.datastructures.file.*
 import it.evadid.core.datastructures.file.CopyrightInfo.unknownCopyrightInfo
 import it.evadid.homepage.control.change.HomepageContentControl.HomepageFileFactory
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.util.logging.Logger
-import it.evadid.util.{DownloadToDisc, FetchFromRemote, FileFactory}
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.browser.{DownloadToDisc, FetchFromRemote, FileFactory}
 import org.scalajs.dom
 import org.scalajs.dom.URL
 

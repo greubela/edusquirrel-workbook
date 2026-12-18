@@ -120,6 +120,12 @@
 /* Compose Area */
 
 /* Vertical stack layout for the form */
+/* A notice of the chat's owner that is not part of the conversation, such as a reply that failed. */
+.messenger-notice {
+    margin: 0;
+    color: var(--feedback-incorrect);
+}
+
 .messenger-composer {
     display: flex;
     flex-direction: column;

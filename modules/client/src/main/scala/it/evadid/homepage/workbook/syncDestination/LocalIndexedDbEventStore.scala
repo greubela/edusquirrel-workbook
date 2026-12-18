@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.core.util.io.JsonText
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.history.events.EventId
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalIndexedDbSyncDefinition

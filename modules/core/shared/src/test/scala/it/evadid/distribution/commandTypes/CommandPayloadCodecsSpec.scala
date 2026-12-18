@@ -7,9 +7,10 @@ import java.time.Instant
 
 import it.evadid.sql.BackendDatabase
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionProgress, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionProgress}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile, NamedDataFileDescription}
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 import upickle.default.*
 

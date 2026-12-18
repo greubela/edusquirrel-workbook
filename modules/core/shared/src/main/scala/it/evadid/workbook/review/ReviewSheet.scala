@@ -1,8 +1,8 @@
 package it.evadid.workbook.review
 
-import it.evadid.core.util.Markup
+import it.evadid.core.util.text.Markup
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.core.util.io.zip.ZipArchive
 
 import java.nio.charset.StandardCharsets.UTF_8

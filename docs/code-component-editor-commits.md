@@ -40,7 +40,7 @@ final case class CodeComponentEditorState(
   or «Cancel».
 - **Conversion and reloads:** the state is a `ConvertibleToProgrammingState`; converting it is a forced commit
   ([states](programming-conversions.md#states-and-what-converts-to-them)). Drafts a forced commit leaves on hiding the
-  page or unmounting are kept as a TEMPORARY `PseudoProgrammingState` of the editor's state (D4 amended), so a reload
+  page or unmounting are kept as a TEMPORARY `PseudoProgrammingState` of the editor's state so a reload
   reopens them (`CodeComponentEditorState.opened`); Eva asks before converting it
   ([Eva](eva-editor-programming-state.md#state-and-conversion)). An explicit save writes its conversion.
 

@@ -79,11 +79,13 @@ case class InteractionHistory[F <: InteractionFormat](
     */
   lazy val latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] =
     InteractionHistory.latest(answerEvents).map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
+
   /** The latest answer the learner gave ([[InteractionHistory.isGiven]]); what the page, reviews and submission summaries
     * report ([[it.evadid.workbook.reports.InteractionReport]]).
     */
   def latestGiven: Option[InteractionState[InteractionFormat.State[F]]] =
     latestAnswer.filter(answer => InteractionHistory.isGiven(answer.updateImportance))
+
   /** Where the answer stands among the written ones ([[AnswerNavigation.of]]). */
   private[history] lazy val answerPlaces: AnswerNavigation.Places[InteractionFormat.State[F]] = AnswerNavigation.placesOf(this)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */

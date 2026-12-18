@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.StatementPicking
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
@@ -37,7 +36,6 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
 
   override protected def createRendering(fullInfo: FullInfo, e: FindLineProgrammingExercise): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val locked = e.isDisabledState.toAirstreamVar
     val choice = fullInfo.homepage.programmingLanguage
 
     def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
@@ -55,9 +53,9 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
     def picking(language: ProgrammingLanguage): Option[StatementPicking] = Some(StatementPicking(
       written.map(found => (line: Int) => found.collect { case source: WrittenStatements.Source if source.language == language => source }
         .flatMap(_.statementOn(line))),
-      chosenIn(language), choose(language), locked.signal))
+      chosenIn(language), choose(language)))
 
-    val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage), locked.signal)
+    val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage))
 
     val shown = written.map(_.map {
       case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text)

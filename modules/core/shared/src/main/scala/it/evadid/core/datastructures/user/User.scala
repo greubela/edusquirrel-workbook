@@ -6,7 +6,7 @@ import upickle.default.*
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 
-import it.evadid.core.util.Hex
+import it.evadid.core.util.text.Hex
 
 import java.security.SecureRandom
 import java.time.{Duration, Instant}

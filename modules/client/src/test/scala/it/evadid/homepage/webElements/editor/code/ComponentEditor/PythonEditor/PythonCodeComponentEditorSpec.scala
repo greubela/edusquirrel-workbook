@@ -8,8 +8,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
@@ -287,7 +287,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 
     val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
-    val unread = InteractionEditorTexts.english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
+    val unread = InteractionEditorTexts.english("message-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
         tab("Output")
         assert(valueOf(field).startsWith("def main():"), "main's editor is open")

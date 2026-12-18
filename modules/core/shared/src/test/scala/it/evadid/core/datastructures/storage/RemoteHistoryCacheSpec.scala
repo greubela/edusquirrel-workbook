@@ -4,8 +4,8 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRun
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.remote.*
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.EventSyncStatus
-import it.evadid.util.logging.{BasicLogger, Logger}
-import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.history.InteractionHistory

@@ -3,7 +3,8 @@ package it.evadid.vm.editing.commits
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath}
-import it.evadid.vm.editing.commits.ProgramCommits.{Drafts, outline, ownerPath, shown, showing, withMethods}
+import it.evadid.vm.editing.commits.ProgramCommits.{Drafts, outline, shown, showing, withMethods}
+import it.evadid.vm.editing.text.ProgramOwners
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 import scala.util.chaining.scalaUtilChainingOps
@@ -56,7 +57,7 @@ private[commits] object DraftParts {
 
     def distinct(found: ProgramCommits.Outline) = found.methods.map(_._1).distinct.size == found.methods.size
 
-    program.owners.find((owner, _) => ownerPath(owner) == path).flatMap { (_, before) =>
+    program.owners.find((owner, _) => ProgramOwners.path(owner) == path).flatMap { (_, before) =>
       outline(language, path, before).filter(distinct).zip(outline(language, path, draft).filter(distinct)).flatMap { (old, now) =>
         val committedText = old.methods.map((definition, span) => definition -> span.text(before)).toMap
         val drafted = now.methods.map((definition, span) => definition -> span.text(draft)).toMap
@@ -83,9 +84,9 @@ private[commits] object DraftParts {
     */
   private def methodPart(program: SingleModule, path: StructurePath, draft: String): Option[String] = {
     val language = program.associatedLanguage
-    program.owners.find((owner, _) => path.definitions.size == ownerPath(owner).definitions.size + 1 && path.startsWith(ownerPath(owner)))
+    program.owners.find((owner, _) => path.definitions.size == ProgramOwners.path(owner).definitions.size + 1 && path.startsWith(ProgramOwners.path(owner)))
       .flatMap { (owner, before) =>
-        outline(language, ownerPath(owner), before).flatMap(_.methods.find(_._1 == path.definitions.last)).flatMap { (_, span) =>
+        outline(language, ProgramOwners.path(owner), before).flatMap(_.methods.find(_._1 == path.definitions.last)).flatMap { (_, span) =>
           val edited = SourceText.replaced(before, span.start, span.end, draft)
           val end = span.start + draft.length
           statements(language, before, span.start, span.end).zip(statements(language, edited, span.start, end)).filter { (old, now) =>

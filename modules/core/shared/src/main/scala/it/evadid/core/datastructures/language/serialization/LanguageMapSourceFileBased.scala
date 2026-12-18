@@ -1,11 +1,12 @@
 package it.evadid.core.datastructures.language.serialization
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.file.{FileDescription, LoadedFile}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.LanguageMapFileBasedSourceInfo
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.annotation.tailrec
 import scala.concurrent.{ExecutionContext, Future}
@@ -174,6 +175,6 @@ object LanguageMapSourceFileBased {
     }
   }
 
-  private def parseJson(content: String): Seq[(String, ujson.Value)] = ujson.read(content).obj.toSeq
+  private def parseJson(content: String): Seq[(String, ujson.Value)] = JsonText.parse(content).obj.toSeq
 
 }

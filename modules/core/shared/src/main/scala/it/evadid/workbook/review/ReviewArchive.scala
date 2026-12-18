@@ -25,7 +25,7 @@ final case class ReviewArchive(files: Seq[(String, Array[Byte])], decisions: Rev
       decisions.marks.toSeq.sortBy(_._1).map { case ((submission, criterion), met) => SavedMark(submission, criterion, met) },
       decisions.notes.toSeq.sorted.map(SavedNote.apply),
       regraded.toSeq.sortBy(_._1).map { case ((submission, interaction), history) => SavedRegrading(submission, interaction, history) })
-    ZipArchive.write((ReviewFile -> ujson.write(writeJs(saved), indent = 2).getBytes(UTF_8)) +: paths.zip(files.map(_._2)), time)
+    ZipArchive.write((ReviewFile -> JsonText.render(writeJs(saved), indent = 2).getBytes(UTF_8)) +: paths.zip(files.map(_._2)), time)
   }
 }
 

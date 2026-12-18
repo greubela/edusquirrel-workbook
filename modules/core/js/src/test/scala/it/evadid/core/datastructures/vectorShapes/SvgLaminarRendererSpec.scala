@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig,
 import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
 import it.evadid.core.datastructures.vectorShapes.renderer.{SvgLaminarRenderer, SvgViewport}
 import it.evadid.core.datastructures.vectorShapes.TestShapes.*
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 import org.scalajs.dom
 import scala.scalajs.js

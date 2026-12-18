@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapJs
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 import scala.scalajs.js

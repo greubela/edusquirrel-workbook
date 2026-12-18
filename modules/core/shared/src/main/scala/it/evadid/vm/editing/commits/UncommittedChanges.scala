@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.commits.ProgramCommits.Sources
 import it.evadid.vm.editing.commits.SourceDiff.{Region, Span}
+import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.vm.editing.text.ProgramOwners
 
 /** What an editor shows uncommitted: the changes of its program text against the committed one, and the parts of the
@@ -28,7 +29,7 @@ object UncommittedChanges {
     }
 
   private def position(text: String, offset: Int): SourceDiff.Position = {
-    val before = text.substring(0, offset)
-    SourceDiff.Position(offset, before.count(_ == '\n') + 1, offset - (before.lastIndexOf('\n') + 1) + 1)
+    val lines = SourceLines(text)
+    SourceDiff.Position(offset, lines.line(offset), lines.column(offset))
   }
 }

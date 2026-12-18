@@ -2,7 +2,7 @@ package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.editing.text.PythonMethodEditing
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 import munit.FunSuite
@@ -10,7 +10,7 @@ import munit.FunSuite
 /** Automatic commits of the parts of held-back drafts ([[DraftParts]]). */
 class DraftPartsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
-  private val mainClass = ProgramCommits.ownerPath(main)
+  private val mainClass = ProgramOwners.path(main)
 
   private def java(source: String) = SingleModule.of(Java, source, Set.empty)
 
@@ -64,7 +64,7 @@ class DraftPartsSpec extends FunSuite {
     val box = BeEntityName.fromCodeString("Box")
     val source = "class Box:\n    size = 1\n\n    def a(self):\n        x = 1\n\n    def b(self):\n        y = 2"
     val edited = source.replace("size = 1", "size = = 1").replace("y = 2", "y = 3")
-    commitsPart(python(source), box, edited, source.replace("y = 2", "y = 3"), Set(ProgramCommits.ownerPath(box)), "a broken attribute")
+    commitsPart(python(source), box, edited, source.replace("y = 2", "y = 3"), Set(ProgramOwners.path(box)), "a broken attribute")
   }
 
   private val javaBody = javaClass.replace("int x = 1;", "int x = 1;\n    int w = 2;\n    int v = 3;")

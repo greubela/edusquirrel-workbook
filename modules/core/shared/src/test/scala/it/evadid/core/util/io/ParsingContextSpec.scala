@@ -5,7 +5,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 class ParsingContextSpec extends FunSuite {
   test("typed history failures identify the entity, trimmed input, and underlying reason") {

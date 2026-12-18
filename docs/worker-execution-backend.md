@@ -13,7 +13,7 @@ messages naming no request, closure and timeouts fail all pending requests. The 
 longer answers (a program that never yields) and terminates it, so obtain a new client. Execution never falls back to
 the GUI thread.
 
-`fullInfo.defaults.workerExecuter` claims a preheated worker or creates one
+`fullInfo.workers.execution` claims a preheated worker or creates one
 ([pool configuration](browser-startup-loading.md#configuration)); command definitions and backend selection:
 [execution clients](execution-clients.md).
 
@@ -26,7 +26,7 @@ import scala.concurrent.{ExecutionContext, Future}
 def parseBlocks(fullInfo: FullInfo, xml: String)
     (using ExecutionContext): Future[Seq[SnapScalaModel.Element]] =
   WorkerCommands.parseSnapXml.sendCommandTo(
-    fullInfo.defaults.workerExecuter, WorkerCommands.ParseSnapXmlRequest(xml, "block")
+    fullInfo.workers.execution, WorkerCommands.ParseSnapXmlRequest(xml, "block")
   ).map(_.result)
 ```
 
@@ -46,7 +46,7 @@ also run on the main thread (`createInstance()`), but CPU-intensive work belongs
 def pythonExample(fullInfo: FullInfo)
     (using ExecutionContext): Future[WorkerCommands.RunPythonResult] =
   WorkerCommands.runPython.sendCommandTo(
-    fullInfo.defaults.workerExecuter, WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
+    fullInfo.workers.execution, WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
   ).map(_.result) // value = 42, stdout = "Hello\n"
 ```
 

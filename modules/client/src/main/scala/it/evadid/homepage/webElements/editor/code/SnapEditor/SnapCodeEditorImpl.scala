@@ -5,21 +5,20 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.state.*
 import org.scalajs.dom.html.Canvas
+import com.raquo.airstream.ownership.Subscription
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
 trait SnapCodeEditorImpl {
 
-  /** DOM consumers must wait for the asynchronously loaded Snap scripts. */
-  def whenReady(render: () => Unit, onError: Throwable => Unit): Unit =
-    Try(render()).fold(onError, _ => ())
+  /** Completes once the native runtime and `language`'s dictionary are loaded: DOM consumers render then
+    * ([[SnapCodeEditorImpl.whileMounted]]).
+    */
+  def ready(language: HumanLanguage): Future[Unit] = Future.unit
 
-  /** Await the requested dictionary as well as the native runtime. */
-  def whenReady(language: HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
-    whenReady(render, onError)
-
-  /** Like `whenReady(language, …)`, for a preview: the native session lets the page respond between previews. */
-  def whenReadyToPreview(language: HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
-    whenReady(language, render, onError)
+  /** Like `ready`, for a preview: the native session lets the page respond between previews. */
+  def readyToPreview(language: HumanLanguage): Future[Unit] = ready(language)
 
   def changeLanguage(humanLanguage: HumanLanguage): Unit
 
@@ -50,4 +49,16 @@ trait SnapCodeEditorImpl {
   def removeAllLibraries(includeDefaultLibraries: Boolean = false): Unit
 
   def destroy(): Unit
+}
+
+object SnapCodeEditorImpl {
+
+  /** Hands `ready`'s outcome to `use` unless `owner` (a mounted element's) has ended before it completed. `use` runs
+    * outside any Airstream transaction, so the Vars it sets read back at once (as the native session's language must
+    * before it draws).
+    */
+  def whileMounted(ready: Future[Unit], owner: Owner)(use: Try[Unit] => Unit): Unit = {
+    val lifetime = new Subscription(owner, () => ())
+    ready.onComplete(outcome => if !lifetime.isKilled then use(outcome))
+  }
 }

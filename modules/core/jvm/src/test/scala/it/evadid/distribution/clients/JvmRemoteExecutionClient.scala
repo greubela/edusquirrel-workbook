@@ -3,7 +3,7 @@ package it.evadid.distribution.clients
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import java.net.URI
 import java.net.http.*

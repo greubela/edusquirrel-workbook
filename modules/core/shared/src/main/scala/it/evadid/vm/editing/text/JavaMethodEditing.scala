@@ -91,19 +91,4 @@ object JavaMethodEditing {
         case Vector(function) => Some(function)
         case _ => None
       case _ => None
-
-  def lineSeparator(source: String): String =
-    "\r\n|\r|\n".r.findFirstIn(source).getOrElse("\n")
-
-  def methodDeclaration(returnType: String, name: String, parameters: String, isStatic: Boolean): String = {
-    val modifiers = if isStatic then "public static" else "public"
-    s"$modifiers $returnType $name($parameters) {\n    \n  }"
-  }
-
-  def insertMethod(source: String, owner: ClassDeclaration, declaration: String): String = {
-    val brace = owner.body.end
-    val newline = lineSeparator(source)
-    val inserted = declaration.replaceAll("\r\n|\r|\n", newline)
-    source.substring(0, brace) + s"$newline  $inserted$newline" + source.substring(brace)
-  }
 }

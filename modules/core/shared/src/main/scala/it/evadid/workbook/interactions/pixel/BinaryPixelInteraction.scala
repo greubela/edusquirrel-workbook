@@ -43,16 +43,14 @@ case class BinaryPixelInteraction(elementId: String, title: LanguageMapContentId
 
   override val associatedFactory = BinaryPixelInteraction.factory
 
+  /** With a target, the image is checked against it on every change; without one the canvas is ungraded. */
+  override val gradingElements: Seq[PixelTargetGrader] = expected.map(PixelTargetGrader(_)).toList
+
   def toggle(image: BinaryPixelImage, position: PixelPosition): BinaryPixelImage = checked(image).toggle(position)
 
   def matchingPixels(image: BinaryPixelImage): Option[Int] = {
     val valid = checked(image)
     expected.map(valid.matchingPixels)
-  }
-
-  def isCorrect(image: BinaryPixelImage): Option[Boolean] = {
-    checked(image)
-    expected.map(_ == image)
   }
 
   def outputs(image: BinaryPixelImage): Seq[Boolean] = {

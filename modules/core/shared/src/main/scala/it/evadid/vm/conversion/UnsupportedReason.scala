@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.Messages
 
 /** Reasons reading gives for code without a shared form that the editors show translated: each is stated in English
-  * where reading finds it (`english`, as [[UnsupportedPart.reason]] carries it) and translated in the editor's language
+  * where reading finds it (`english`, as reading's unsupported nodes carry it) and translated in the editor's language
   * maps under `Message-Reason<id>` ([[text]]), `id` being the case's name. Other reasons are shown as stated.
   */
 enum UnsupportedReason(val english: String) {

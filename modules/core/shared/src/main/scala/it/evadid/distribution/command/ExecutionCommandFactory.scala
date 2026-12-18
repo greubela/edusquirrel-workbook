@@ -4,15 +4,16 @@ package it.evadid.distribution.command
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.ExecutionInfo.*
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.sql.CommandLog
 import it.evadid.distribution.commandTypes.*
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import upickle.default
 import upickle.default.*
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.core.util.error.SerializedException
 
 object ExecutionCommandFactory {
   lazy val knownCommands: Seq[ExecutionCommandFactory[?, ?]] = List(
