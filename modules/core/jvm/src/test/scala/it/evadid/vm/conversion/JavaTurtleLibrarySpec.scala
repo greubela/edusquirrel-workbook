@@ -64,10 +64,10 @@ class JavaTurtleLibrarySpec extends FunSuite {
     """class Main {
       |  public static void main(String[] args) {
       |    Turtle.color("#123456");
-      |    Turtle.pensize(4);
+      |    Turtle.penSize(4);
       |    Turtle.forward(10);
       |    Turtle.dot(6);
-      |    Turtle.hideturtle();
+      |    Turtle.hideTurtle();
       |    Turtle.speed(7);
       |  }
       |}
@@ -103,7 +103,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
     val source = JavaTurtleLibrary.source
     TurtleFunctionality.turtleClass.methods.foreach { method =>
       val name = JavaTurtleLibrary.methodName(method)
-      assert(source.contains(s"public static void $name("), name)
+      assert(source.contains(s"public static void $name(") || source.contains(s"public static double $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),
       "Java uses turnLeft and setPosition; goto is reserved")

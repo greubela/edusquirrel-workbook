@@ -90,6 +90,22 @@ class ConversionAnalysisSpec extends FunSuite {
       StructurePath.moduleCode))
   }
 
+  test("a class name the writers write with capital initials is a located reading change naming both spellings") {
+    def renamed(text: String, language: ProgrammingLanguage) = ProgrammingStateConverter.conversionAnalysis(state(text, language), Nil).reading
+      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("class-name-capitalized"), relevant = true))
+
+    val python = renamed("class math:\n    @staticmethod\n    def pow(a: float, b: float) -> float:\n        return a * b\n\nprint(math.pow(3, 3))\n", Python)
+    assertEquals(python.flatMap(_.location).map(_.span.startLine), Vector(1))
+    assertEquals(python.flatMap(_.path), Vector(path(cls("math"))))
+    assertEquals(python.map(_.message.getInLanguage(AppLanguage.German)),
+      Vector("Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus math wird Math, auch wo die Klasse verwendet wird."))
+    assertEquals(renamed("class my_box:\n    pass\n\nb = my_box()\n", Python).map(_.message.getInLanguage(AppLanguage.English)),
+      Vector("Class names are written with capital initials: my_box becomes MyBox, also where the class is used."))
+    assertEquals(renamed("class point {\n  int x;\n}\n", Java).flatMap(_.location).map(_.span.startLine), Vector(1))
+    assertEquals(renamed("class Math:\n    pass\n", Python), Vector.empty)
+    assertEquals(renamed("class Main {\n  public static void main(String[] args) {}\n}\n", Java), Vector.empty)
+  }
+
   test("patterns whose change is not relevant are no changes: a Java program reading needs only to move its main methods has none") {
     val mains = state("class Main {\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n" +
       "  public static void main(String[] args) {\n    step();\n    forward(count);\n  }\n}", Java)

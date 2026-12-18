@@ -64,9 +64,12 @@ class UnsupportedPartsSpec extends FunSuite {
       "box.grow(3)" -> "expects 0 arguments")
   }
 
-  test("a Python method without self is an unsupported class; the rest of the program converts") {
-    val state = ProgrammingState.fromRaw("class Box:\n    def grow(size):\n        pass\n\nprint(1)\n", Python)
-    assertParts(parts(state.toBeExpression), "class Box:\n    def grow(size):\n        pass" -> "explicit self parameter")
+  test("a Python method without self is static; a constructor without self is an unsupported class") {
+    val static = ProgrammingState.fromRaw("class Box:\n    def grow(size):\n        print(size)\n\nBox.grow(1)\n", Python).toBeExpression
+    assertParts(parts(static))
+    assert(static.toPythonCode.contains("    @staticmethod\n    def grow(size"), static.toPythonCode)
+    val state = ProgrammingState.fromRaw("class Box:\n    def __init__(size):\n        pass\n\nprint(1)\n", Python)
+    assertParts(parts(state.toBeExpression), "class Box:\n    def __init__(size):\n        pass" -> "explicit self parameter")
     assert(state.toBeExpression.toPythonCode.contains("print(1)"))
   }
 

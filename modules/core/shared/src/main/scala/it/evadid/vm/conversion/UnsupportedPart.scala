@@ -6,9 +6,10 @@ import it.evadid.vm.conversion.project.RawProgram
 
 /** A part of a Java or Python text that reading keeps without a shared form ([[ProgrammingStateConverter.unsupportedParts]]),
   * at `span`: `label` names it (a statement by its first line, an expression as written); `unreadable` when the grammar
-  * cannot read it.
+  * cannot read it; `reason` says why it has no shared form, in English as reading states it ([[UnsupportedReason]]),
+  * empty when reading names none.
   */
-final case class UnsupportedPart(span: SourceSpan, label: String, unreadable: Boolean)
+final case class UnsupportedPart(span: SourceSpan, label: String, unreadable: Boolean, reason: String = "")
 
 object UnsupportedPart {
   /** The parts the lowering of `raw`'s module keeps unsupported, in tree order; a lowering that fails is one part where
@@ -16,14 +17,14 @@ object UnsupportedPart {
     */
   private[conversion] def of(raw: RawProgram): Vector[UnsupportedPart] = Pipelines.parse(raw).toOption.fold(Vector.empty) { parsed =>
     val text = parsed.source.texts.values.head
-    Pipelines.textToNeutral(raw).toEither.fold(error => error.error.span.toVector.map(span => UnsupportedPart(span, firstLine(span.text(text)), unreadable = false)), in)
+    Pipelines.textToNeutral(raw).toEither.fold(error => error.error.span.toVector.map(span => UnsupportedPart(span, firstLine(span.text(text)), unreadable = false, error.getMessage)), in)
   }
 
   private def firstLine(source: String): String = source.trim.linesIterator.nextOption().getOrElse("")
 
   private def in(program: NeutralProgram): Vector[UnsupportedPart] = program.subtree.toVector.flatMap {
-    case problem: NeutralStatement.Unsupported => problem.origin.map(UnsupportedPart(_, firstLine(problem.source), problem.unparsable))
-    case problem: NeutralExpression.Unsupported => problem.origin.map(UnsupportedPart(_, problem.source, unreadable = false))
+    case problem: NeutralStatement.Unsupported => problem.origin.map(UnsupportedPart(_, firstLine(problem.source), problem.unparsable, problem.reason))
+    case problem: NeutralExpression.Unsupported => problem.origin.map(UnsupportedPart(_, problem.source, unreadable = false, problem.reason))
     case _ => None
   }.distinct
 }
