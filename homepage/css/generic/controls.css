@@ -81,23 +81,50 @@
     outline-offset: -2px;
 }
 
-/* Disabled controls (a language tab while its conversion is analysed or blocked) are greyed out: faded, their icons
-   without color, so they differ clearly from the muted unselected ones. */
-:is(.html-tabs__list, .eva-editor__segments)[role] button:is([aria-disabled="true"], :disabled) {
+/* Disabled segments are greyed out: faded, their icons without color, so they differ clearly from the muted
+   unselected ones. */
+.eva-editor__segments[role] button:is([aria-disabled="true"], :disabled) {
     opacity: 0.4;
     filter: grayscale(1);
     cursor: not-allowed;
 }
 
-/* A tab whose selection changes something (a language switch converting with changes) shows a warning icon of its own
-   icon's size beside it; its tooltip and accessible description list the changes. */
+/* A language tab has four states, each told apart by its sign beside the icon (HtmlTabbedElement.sign):
+   - selectable: the plain tab;
+   - selectable with changes: a warning sign in the warning colour, its tooltip listing the changes;
+   - analysed (not selectable yet): the whole tab greyed out, its sign an hourglass turning while the analysis runs;
+   - blocked (analysed, not selectable): icon and caption greyed out, but the warning sign stays in full error colour
+     and the pointer asks for help, so the student sees the tooltip explains why.
+   Fading applies to the tab's parts, not the tab, so that the blocked sign keeps its colour. */
+.html-tabs__list[role] button[aria-disabled="true"] > :not(.html-tabs__blocked) {
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.html-tabs__list[role] button[aria-disabled="true"] { cursor: not-allowed; }
+.html-tabs__list[role] button:has(> .html-tabs__pending) { cursor: progress; }
+.html-tabs__list[role] button:has(> .html-tabs__blocked) { cursor: help; }
+
 .html-tabs__list[role] .html-tabs__warning {
     color: var(--editor-warning-ink, currentColor);
 }
 
-/* A tab that cannot be selected keeps a sign in the error colour, so the greyed tab visibly has a reason (its tooltip). */
 .html-tabs__list[role] .html-tabs__blocked {
     color: var(--color-accent-error);
+}
+
+.html-tabs__list[role] .html-tabs__pending {
+    animation: html-tabs-analysing 1.6s ease-in-out infinite;
+}
+
+@keyframes html-tabs-analysing {
+    0%, 40% { transform: rotate(0deg); }
+    50%, 90% { transform: rotate(180deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .html-tabs__list[role] .html-tabs__pending { animation: none; }
 }
 
 /* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */
