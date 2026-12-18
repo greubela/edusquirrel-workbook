@@ -72,9 +72,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 
-  private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
+  private def heading(root: dom.Element) = one(root, ".structure-editor__workspace-heading h3").textContent
 
-  private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
+  private def status(root: dom.Element) = one(root, ".structure-editor__sync").textContent
 
   /** Shows the class diagram (UML Mode), unless it is shown. */
   private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "Diagram"))
@@ -123,7 +123,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       }.map { _ =>
         assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
           "the unfinished draft is not committed")
-        assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
+        assert(!one(root, ".structure-editor__draft-warning").classList.contains("structure-editor__draft-warning--hidden"))
         assert(!isDisabled(buttonNamed(root, "Diagram")), "UML Mode stays reachable: its diagram shows what reads, with the libraries")
         assert(!isDisabled(buttonNamed(root, "Code")))
         assert(classCode(component, "Main").contains("static int twice"))
@@ -320,7 +320,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         attempts = 600).map { _ =>
         assertEquals(heading(root), "class Main")
         assertEquals(valueOf(field(root)), source)
-        val editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+        val editor = one(root, ".structure-editor__editor-panel .code-mirror-editor")
         clickRunFlag(editor, 2)
         assertEquals(runs.now(), Vector.empty, "the annotation's line has no flag")
         clickRunFlag(editor, 3)
@@ -637,9 +637,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
       assert(dom.document.querySelector(".programming-execution") == null, "only the selected side tab exists")
       click(buttonNamed(toolbar, "Diagram"))
-      assertEquals(all(dom.document.body, ".java-function-editor__uml .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Turtle"))
-      click(withText(dom.document.body, ".java-function-editor__uml .uml-entry", "Main").head)
-      assertEquals(one(dom.document.body, ".java-function-editor__sync").textContent, "Code view", "choosing in the diagram opens the entry")
+      assertEquals(all(dom.document.body, ".structure-editor__uml .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Turtle"))
+      click(withText(dom.document.body, ".structure-editor__uml .uml-entry", "Main").head)
+      assertEquals(one(dom.document.body, ".structure-editor__sync").textContent, "Code view", "choosing in the diagram opens the entry")
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
       assert(dom.document.querySelector(".programming-execution") != null, "the output tab is created when selected")
       assert(dom.document.querySelector("legend") == null, "the settings left with their tab")
@@ -731,7 +731,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 
-    def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+    def flag = one(dom.document.body, ".structure-editor__uml .uml-entry__run")
 
     val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
     val left = InteractionEditorTexts.english("programexecution-draftsleft") + "\n• Main.main(String[])"
@@ -743,7 +743,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(status.contains("“int y = = ;”"), status)
       val reason = status
       mode("Diagram")
-      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && isDisabled(flag) &&
+      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && isDisabled(flag) &&
         described(flag) == reason, "the flag follows Run").map(_ => reason)
     }.flatMap { reason =>
       click(flag)
@@ -770,7 +770,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(!isDisabled(run), "a readable draft runs again", attempts = 1000)
     }.flatMap { _ =>
       mode("Diagram")
-      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && !isDisabled(flag), "the flag follows Run")
+      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag), "the flag follows Run")
     }.map { _ =>
       click(flag)
       assertEquals(requests.now().size, 2, "an enabled flag runs its main")
@@ -793,13 +793,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
-    def shown = one(dom.document.body, ".java-function-editor__workspace-heading h3").textContent
+    def shown = one(dom.document.body, ".structure-editor__workspace-heading h3").textContent
 
-    def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+    def flag = one(dom.document.body, ".structure-editor__uml .uml-entry__run")
 
     Future.unit.flatMap { _ =>
       click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Diagram"))
-      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && !isDisabled(flag),
+      eventually(dom.document.querySelector(".structure-editor__uml .uml-entry__run") != null && !isDisabled(flag),
         "the flag runs once analysed", attempts = 1000)
     }.map { _ =>
       click(flag)

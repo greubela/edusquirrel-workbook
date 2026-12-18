@@ -1,4 +1,4 @@
-import {openEditor, written} from './program-run-fixture.mjs';
+import {openEditor, unfolded, written} from './program-run-fixture.mjs';
 import assert from 'node:assert/strict';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
@@ -40,6 +40,7 @@ describe('a failing run', {concurrency: true}, () => {
     await written(page, 'def koch(length, depth):\n    forward(length)\n\n\n' +
       'def main():\n    koch(270.0, 3)\n    my_test()\n\n\nmain()\n', 1);
     const error = await runToError(page, panel, 'NameError');
+    await unfolded(page);
     const shown = (await editor.locator('.cm-line').allTextContents()).map(line => line.trim());
     assert.equal(shown.indexOf('my_test()') + 1, 7, shown.join('\n'));
     assert.equal(error, `  File "<workbook>", line ${shown.indexOf('main()') + 1}, in <module>\n` +

@@ -76,8 +76,8 @@ case class CodeMirrorEditor(
     /** Statements chosen by clicking their lines. */
     picking: Option[StatementPicking] = None,
 
-    /** The function the code is focused on and the ranges folded around it ([[CodeMirrorEditor.Focusing]]). */
-    focusing: Signal[Option[CodeMirrorEditor.Focusing]] = Val(None)
+    /** The function the code is focused on and the ranges folded around it ([[CodeMirrorFocusing.Focus]]). */
+    focusing: Signal[Option[CodeMirrorFocusing.Focus]] = Val(None)
 ) extends HtmlAppElement with CodeEditorClicks {
 
   import CodeMirrorEditor.*
@@ -107,13 +107,13 @@ case class CodeMirrorEditor(
   /** Whether any range of the document is folded. */
   val folded: Signal[Boolean] = anyFolded.signal
 
-  /** Requests to fold the ranges [[focusing]] folds (`true`) or to unfold all (`false`). */
+  /** Requests to fold what [[focusing]] folds (`true`) or to unfold all (`false`). */
   private val foldRequests = new EventBus[Boolean]
 
   /** Unfolds every folded range. */
   def unfoldAll(): Unit = foldRequests.emit(false)
 
-  /** Folds the ranges [[focusing]] folds around the focus again. */
+  /** Folds what [[focusing]] folds around the focus again. */
   def foldAround(): Unit = foldRequests.emit(true)
 
   private val flagClicks = new EventBus[StructurePath]
@@ -252,11 +252,7 @@ case class CodeMirrorEditor(
                 native.destroy()
                 handle.update(_.filterNot(_ == native))
               })
-              // The class whose ranges were folded around its focus, the focus last unfolded, and whether the native
-              // editor shows a focus (an editor never focused is never asked to clear one).
-              val foldedFor = Var(Option.empty[String])
-              val unfoldedFocus = Var(Option.empty[String])
-              val showsFocus = Var(false)
+              val focused = CodeMirrorFocusing(native)
               // Marks and the focus after the text they belong to: a new text removes the marks of the previous one.
               text.combineWith(statementMarks, focusing).foreach { (value, marks, focus) =>
                 if !sameSource(native.getDoc(), value) then {
@@ -264,32 +260,9 @@ case class CodeMirrorEditor(
                   native.setDoc(value)
                 }
                 marks.foreach(native.setStatementMarks)
-                focus match {
-                  case None => if showsFocus.now() then {
-                    showsFocus.set(false)
-                    native.setFocus(null)
-                  }
-                  // Its offsets are those of its text: the native document may hold typing not written yet.
-                  case Some(found) if found.text == native.getDoc() =>
-                    showsFocus.set(found.focused.nonEmpty)
-                    native.setFocus(found.focused.fold[js.Any](null)(range))
-                    // The other functions fold once the class is shown focused on one of them.
-                    if found.focus.isEmpty then foldedFor.set(None)
-                    else if !foldedFor.now().contains(found.owner) && found.folds.nonEmpty then {
-                      foldedFor.set(Some(found.owner))
-                      native.fold(js.Array(found.folds.map(range) *))
-                    }
-                    if unfoldedFocus.now() != found.focus then {
-                      unfoldedFocus.set(found.focus)
-                      found.focused.foreach((from, to) => native.unfold(from, to))
-                    }
-                  case _ => ()
-                }
+                focused.show(focus)
               }(using ctx.owner)
-              foldRequests.events.withCurrentValueOf(focusing).foreach { (folding, focus) =>
-                if !folding then native.unfoldAll()
-                else focus.filter(_.text == native.getDoc()).foreach(found => native.fold(js.Array(found.folds.map(range) *)))
-              }(using ctx.owner)
+              foldRequests.events.withCurrentValueOf(focusing).foreach(focused.request)(using ctx.owner)
               // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
               // editable.
               handle.set(Some(native))
@@ -317,13 +290,6 @@ case class CodeMirrorEditor(
 object CodeMirrorEditor {
   val typingWriteDelayMillis: Int = 400
 
-  private def range(bounds: (Int, Int)): js.Object = js.Dynamic.literal(from = bounds._1, to = bounds._2)
-
-  /** The focus of a structure editor's code in its document `text`: the range `focused` (of the function `focus`) is
-    * shown as usual, every line outside it faint; `folds` are folded each time the class `owner` is shown anew, the
-    * focused range unfolded each time the focus changes. It applies while the editor's document is `text`.
-    */
-  final case class Focusing(text: String, owner: String, focus: Option[String], focused: Option[(Int, Int)], folds: Seq[(Int, Int)])
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =

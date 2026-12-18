@@ -532,7 +532,7 @@
 .eva-side-tab .eva-settings .choice-interaction { margin: 0; }
 /* UML Mode's class diagram fills the editor panel, which scrolls: the classes side by side, wrapping into rows, with
    their full height; relationships run between them. */
-.java-function-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
+.structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
 .class-diagram { display: grid; align-content: start; gap: var(--space-sm); min-width: 0; }
 .class-diagram .uml-structure-selector { flex-wrap: wrap; overflow: visible; padding: var(--space-xs) 0; }
 .class-diagram :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }

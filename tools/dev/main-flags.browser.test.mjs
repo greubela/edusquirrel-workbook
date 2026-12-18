@@ -32,7 +32,7 @@ test('a class diagram flag runs only its main', async () => {
   const flags = uml.locator('.uml-entry__run');
   // While what running executes is analysed, the flags are disabled.
   await page.waitForFunction(() => {
-    const flags = [...document.querySelectorAll('dialog[open] .java-function-editor__uml .uml-entry__run')];
+    const flags = [...document.querySelectorAll('dialog[open] .structure-editor__uml .uml-entry__run')];
     return flags.length === 2 && flags.every(flag => !flag.disabled);
   }, undefined, {timeout: 120000});
   await flags.nth(1).click();

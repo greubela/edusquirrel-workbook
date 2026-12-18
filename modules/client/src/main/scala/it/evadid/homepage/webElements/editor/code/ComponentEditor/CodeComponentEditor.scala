@@ -100,7 +100,7 @@ final class CodeComponentEditor(
 
   private val labels = language.labels
 
-  private given sources: FragmentSource = language.sources
+  private given sources: OwnerSources = language.sources
 
   /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
     * editor is unmounted.
@@ -140,7 +140,7 @@ final class CodeComponentEditor(
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar
-  private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
+  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
     central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct)
@@ -212,26 +212,26 @@ final class CodeComponentEditor(
   }
 
   private def renderWorkspace(): Element =
-    div(cls := "java-function-editor__workspace",
-      div(cls := "java-function-editor__workspace-heading",
-        div(h3(cls := "java-function-editor__section-title",
+    div(cls := "structure-editor__workspace",
+      div(cls := "structure-editor__workspace-heading",
+        div(h3(cls := "structure-editor__section-title",
           child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, committedDiagram).map(heading))),
-        span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
+        span(cls := "structure-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status)),
         // A rename whose module path another module has keeps the module's path.
         child.maybe <-- state.signal.map(_.clashing).distinct.combineWith(labels(Key.ModuleClash)).map((clash, text) =>
-          clash.map(path => span(cls := "java-function-editor__module-clash", role := "status", text.replace("{path}", path)))),
+          clash.map(path => span(cls := "structure-editor__module-clash", role := "status", text.replace("{path}", path)))),
         child.maybe <-- folding),
-      div(cls := "java-function-editor__editor-panel",
+      div(cls := "structure-editor__editor-panel",
         child <-- panel.map {
-          case Panel.Uml => div(cls := "java-function-editor__uml", diagram.element)
+          case Panel.Uml => div(cls := "structure-editor__uml", diagram.element)
           case Panel.Class => classEditor.getDomElement()
-          case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
+          case Panel.Empty => div(cls := "structure-editor__editor-placeholder",
             strong(child.text <-- labels(Key.ChooseEntry)),
             span(child.text <-- labels(Key.ChooseEntryHint)))
         },
-        span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
-        else "java-function-editor__draft-warning"),
+        span(cls <-- structureReady.map(if _ then "structure-editor__draft-warning structure-editor__draft-warning--hidden"
+        else "structure-editor__draft-warning"),
           child.text <-- labels(Key.DraftWarning))))
 
   /** While the class editor is focused on a function: the button unfolding every function, or, once none is folded,
@@ -239,7 +239,7 @@ final class CodeComponentEditor(
     */
   private val folding: Signal[Option[Element]] =
     panel.combineWith(navigation.focus).map((view, focus) => view == Panel.Class && focus.nonEmpty).distinct.map(focused =>
-      Option.when(focused)(button(cls := "java-function-editor__button java-function-editor__folding", typ := "button",
+      Option.when(focused)(button(cls := "structure-editor__button structure-editor__folding", typ := "button",
         child.text <-- classEditor.folded.flatMapSwitch(folded => labels(if folded then Key.UnfoldAll else Key.FoldOthers)),
         onClick.compose(_.sample(classEditor.folded)) --> (folded => if folded then classEditor.unfoldAll() else classEditor.foldAround()))))
 
@@ -270,13 +270,13 @@ final class CodeComponentEditor(
 
   override def getDomElement(): Element =
     div(
-      cls := s"java-function-based-editor ${language.css} editor-appearance" +
-        (if reference.isDefined then " java-function-based-editor--with-reference" else ""),
+      cls := s"structure-editor ${language.css} editor-appearance" +
+        (if reference.isDefined then " structure-editor--with-reference" else ""),
       dataAttr("editor-theme") <-- presentation.theme,
       binders,
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
-        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
+        asideTag(cls := "structure-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
       },
       structure.dialog,
       child.maybe <-- moduleDialog)

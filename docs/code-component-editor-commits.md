@@ -59,7 +59,7 @@ final case class CodeComponentEditorState(
   replaced by the template's text as a method draft would be (`CodeComponentEditorState.withTemplateFunction`,
   `TemplateFunctions`), its drafts dropped; always written as MINOR. Offered where the shown function
   (`differingFrom`) differs from the template's at the same path.
-- **Completion** (after a dot, or Ctrl+Space): commits nothing; `FragmentCodeEditor.completions` writes the typed
+- **Completion** (after a dot, or Ctrl+Space): commits nothing; `OwnerCodeEditor.completions` writes the typed
   fragment into a copy of the state as a draft would be written and asks `CodeComponentEditorState.completions`
   ([completion](programming-conversions.md#completion)).
 - **Sizes** (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible`
@@ -111,8 +111,8 @@ drafts never change them.
 ## Marks
 
 - Drafts are marked as added, changed or removed, unreadable text separately (`UncommittedMarks`, `SourceDiff`,
-  `CodeMirrorChangeMarks`); positions are of the shown program text, placed in fragments where the owner is written
-  (`CodeComponentEditorState.written`, `FragmentRange`).
+  `CodeMirrorChangeMarks`); positions are of the shown program text, placed in the owner's text where the owner is written
+  (`CodeComponentEditorState.written`, `OwnerText`).
 - Eva analyses the answer as a forced commit writes it (`CommitPreview.written`), so gutter notes, diagram notes,
   language tabs and [Run](program-analysis-and-execution.md#run-state) cover drafts.
 - Built-ins (`ConversionAnalysis.intrinsics`) are information, not warnings, in the gutter and in the diagram's

@@ -26,7 +26,7 @@ const openUml = () => editor.getByRole('tab', {name: 'Diagram', exact: true}).cl
 const member = (box, label) => uml.locator(`.uml-class[data-uml-class="${box}"] .uml-entry`).filter({hasText: label}).first();
 const header = box => uml.locator(`.uml-class[data-uml-class="${box}"] .uml-class__header .uml-entry`);
 // After one click, without another: the editor's heading names what it shows.
-const opens = title => page.waitForFunction(title => document.querySelector('dialog[open] .java-function-editor__workspace-heading h3')
+const opens = title => page.waitForFunction(title => document.querySelector('dialog[open] .structure-editor__workspace-heading h3')
   ?.textContent === title, title, {timeout: 10000});
 
 before(async () => {
@@ -50,8 +50,8 @@ before(async () => {
   await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
   editor = page.locator('dialog[open] .eva-editor');
-  uml = editor.locator('.java-function-editor__uml');
-  dialog = page.locator('dialog.java-function-editor__dialog[open]');
+  uml = editor.locator('.structure-editor__uml');
+  dialog = page.locator('dialog.structure-editor__dialog[open]');
   await editor.locator('.cm-content').waitFor();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
   // The diagram's adding buttons are a setting.
@@ -89,7 +89,10 @@ test("one click on another module's class or function opens it", async () => {
   assert(!(await text()).includes('class Helper'), 'the class editor shows its own module');
   await openUml();
   await member('Helper', 'twice').click();
-  await opens('Helper.twice');
+  await opens('class Helper');
+  // Focused on twice: its lines alone are not faint.
+  await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor .cm-line:not(.cm-edusquirrel-unfocused)')]
+    .some(line => line.textContent.includes('twice(')), null, {timeout: 10000});
   assert.match(await text(), /return 2 \* x;/);
   await openUml();
   await header(main).click();

@@ -198,14 +198,14 @@
 .uml-class__actions { padding: var(--space-xs); border-top: var(--uml-line); }
 .uml-class__actions > div { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 /* Footer actions are small chips beside the members they change (overriding the editors' larger buttons). */
-.java-function-based-editor .uml-structure-selector .uml-class__actions button {
+.structure-editor .uml-structure-selector .uml-class__actions button {
     min-height: 0;
     padding: 2px var(--space-sm);
     font-size: 0.9em;
     line-height: 1.4;
 }
 @media (pointer: coarse) {
-    .java-function-based-editor .uml-structure-selector .uml-class__actions button { min-height: 36px; }
+    .structure-editor .uml-structure-selector .uml-class__actions button { min-height: 36px; }
 }
 .uml-add-class { align-self: center; }
 

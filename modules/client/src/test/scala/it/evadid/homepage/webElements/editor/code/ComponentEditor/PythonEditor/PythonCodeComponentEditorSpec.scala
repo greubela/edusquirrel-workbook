@@ -223,7 +223,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
-      def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+      def editor = one(root, ".structure-editor__editor-panel .code-mirror-editor")
 
       eventually(printed.now().map(_.line) == Seq(6), s"the full source flags `def main():`: ${printed.now()}").flatMap { _ =>
         val shown = valueOf(one(root, "textarea.code-mirror-editor__fallback"))
@@ -266,7 +266,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
     def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
 
-    def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+    def flag = one(dom.document.body, ".structure-editor__uml .uml-entry__run")
 
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 

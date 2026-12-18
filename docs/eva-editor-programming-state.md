@@ -81,9 +81,9 @@ each:
 | `CodeComponentEvaTab` | Eva's Java and Python tabs |
 | `CodeComponentAnalysis` | Worker analysis of all modules: warnings, «unknown» classes, main methods |
 | `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags, definition links |
-| `CodeComponentLanguage` | Per-language entry point, headings, class editor, dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
-| `FragmentCodeEditor`, `OwnerCodeEditor`, `FragmentSource` | The class view over a `FragmentRange`, placed where the owner is written, focused on a function |
-| `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
+| `CodeComponentLanguage` | Per-language entry point, headings, owners (`OwnerSources`), dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
+| `OwnerCodeEditor`, `OwnerText`, `OwnerSources` | The code view of one class or module (`OwnerText`), placed where the owner is written, focused on a function; the owners' functions ↔ diagram keys from `CodeComponentEditorState.functionsOf` |
+| `codemirror` (`CodeMirrorEditor`, `CodeMirrorFocusing`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
 
 - **Navigation** reads the committed diagram; Ctrl/Cmd+click on a class or function name commits, then chooses its
   definition (`CodeComponentSelection.goTo`, `Position.definition`), with names underlined while the key is held
@@ -102,7 +102,8 @@ each:
   outside the focus is faint (`CodeMirrorFocus`, `cm-edusquirrel-unfocused`). Unfolding a function or placing the
   cursor in it moves the focus there without committing (`CodeMirrorEditor.focusMoves`, `Position.focusOn`); the
   function left keeps its unfolded state. The workspace heading offers «Alles aufklappen» / «Andere einklappen».
-  Folding uses the vendored bundle's fold commands (`foldKeymap`), whose effect types `CodeMirrorFocus` reads.
+  `CodeMirrorFocusing` applies the focus to the native editor. Folding uses the vendored bundle's fold commands
+  (`foldKeymap`): CodeMirror decides what of a function folds (`CodeMirrorFocus.fold`).
 - **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis

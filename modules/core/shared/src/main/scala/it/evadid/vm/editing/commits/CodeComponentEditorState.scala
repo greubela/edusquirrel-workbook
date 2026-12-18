@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
 import it.evadid.vm.conversion.{AtomarModules, ProgrammingStateConverter}
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.{PipelineResult, StructurePath}
+import it.evadid.vm.conversion.layer.{FunctionDeclaration, PipelineResult, StructurePath}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
@@ -81,6 +81,24 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The box of the focused module's owner `owner` in [[diagram]] (a class several modules define: the first's). */
   def boxOf(owner: BeEntityName): Option[UmlClass] =
     diagram.classes.find(box => box.sourceKey == owner && box.module.contains(focus)).orElse(diagram.classes.find(_.sourceKey == owner))
+
+  /** The functions the source `code` of the focused module's owner `owner` declares (as shown, drafts included), each
+    * with its entry in [[diagram]]: the box's functions are keyed by name and occurrence in declaration order, so the
+    * same order finds them. Java reads the owner's class or a `.jsh` module's methods, Python its class or module.
+    */
+  def functionsOf(owner: BeEntityName, code: String): Vector[(UmlEntityKey, FunctionDeclaration)] = {
+    val moduleCode = owner == PythonMethodEditing.module
+    val declared =
+      if focused.associatedLanguage == Java then {
+        val declarations = ProgrammingStateConverter.source(code, Java).declarations
+        if moduleCode then declarations.functions else declarations.topLevelClasses.find(!_.library).toVector.flatMap(_.functions)
+      } else PythonMethodEditing.functions(code, moduleCode)
+    val keys = boxOf(owner).toVector.flatMap(_.functions.map(_.key))
+    declared.zipWithIndex.flatMap { (function, index) =>
+      val occurrence = declared.take(index).count(_.name == function.name)
+      keys.find(_.member.exists(member => member.name == function.name && member.occurrence == occurrence)).map(_ -> function)
+    }
+  }
 
   /** The entry of [[diagram]] that `key`, an entry of the diagram of the focused module alone ([[program]]), is: the
     * structure dialogs draw the module they change (Python's module code of another module than the script module is

@@ -99,7 +99,7 @@
 .editor-appearance .edusquirrel-code-mirror :is(.cm-todo-token, .cm-todo-token *) { color: var(--editor-error) !important; }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .editor-appearance[data-editor-theme] .java-function-editor__reference {
+    .editor-appearance[data-editor-theme] .structure-editor__reference {
         background: linear-gradient(135deg, var(--editor-glass-lens), transparent 90%), var(--editor-glass-surface);
         -webkit-backdrop-filter: blur(18px) saturate(125%);
         backdrop-filter: blur(18px) saturate(125%);

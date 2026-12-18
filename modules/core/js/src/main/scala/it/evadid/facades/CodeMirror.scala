@@ -395,8 +395,8 @@ object CodeMirror {
       */
     def setFocus(range: js.Any): Unit = js.native
 
-    /** Folds the ranges `{from, to}` not folded yet, as CodeMirror's fold gutter does. */
-    def fold(ranges: js.Array[js.Object]): Unit = js.native
+    /** Folds within each extent `{from, to}` (a function) the first range CodeMirror folds there, as its fold gutter does. */
+    def fold(extents: js.Array[js.Object]): Unit = js.native
 
     /** Unfolds the folded ranges meeting `[from, to]`. */
     def unfold(from: Int, to: Int): Unit = js.native

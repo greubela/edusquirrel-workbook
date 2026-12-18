@@ -54,7 +54,7 @@ final class CodeComponentDiagram(
 
   /** A class diagram button changing the structure, which waits while the source has unfinished brackets or comments. */
   private def structureButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
-    button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()),
+    button(typ := "button", cls := "structure-editor__button", child.text <-- action.label, onClick --> (_ => action.run()),
       disabled <-- structureReady.map(!_), modifiers)
 
   /** The buttons under `umlClass`: its selected function's, then those adding members. */
@@ -79,11 +79,11 @@ final class CodeComponentDiagram(
   /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class Mode. */
   def element: Element =
     navTag(aria.label <-- labels.navigation, cls := "class-diagram",
-      p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),
+      p(cls := "structure-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),
       // While the source has unfinished brackets or comments, the diagram's entries and buttons wait (`editable`); its
       // green flags follow Run (`runState`), whether what running commits first can run.
       fieldSet(cls := "java-component-editor__diagram", selector.getDomElement()),
       child.maybe <-- noClasses.map(empty => Option.when(empty)(
-        div(cls := "java-function-editor__empty-diagram",
+        div(cls := "structure-editor__empty-diagram",
           strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint))))))
 }

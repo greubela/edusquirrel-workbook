@@ -8,8 +8,8 @@ import scala.scalajs.js
   * until the next set arrives.
   *
   * Folding uses CodeMirror's own fold state, which its fold gutter, placeholders and keys share: the bundle exports no
-  * fold effects, so their types are read from what its keymap's fold-all and unfold-all commands dispatch, run on a
-  * stand-in view that only records ([[folded]], [[fold]]).
+  * fold effects, so folds are what its keymap's fold-code and unfold-all commands dispatch, run on a stand-in view that
+  * only records ([[folded]], [[fold]]).
   */
 private[evadid] final class CodeMirrorFocus {
 
@@ -85,14 +85,21 @@ private[evadid] final class CodeMirrorFocus {
     transaction.effects.toSeq.filter(_.is(unfold)).map(bounds(_)._1)
   }
 
-  /** The effects folding `ranges` of `state` that are not folded yet; none while the document has nothing foldable, as
-    * the effect's type is then unknown.
+  /** The effects folding, within each of `extents` of `state`, the first range CodeMirror folds (its fold-code command
+    * at the start of a line of the extent) that ends within the extent and is not folded yet.
     */
-  def fold(state: State, ranges: Seq[(Int, Int)]): Seq[js.Any] = recorded(state, command("Ctrl-Alt-[")).headOption.toSeq.flatMap { sample =>
+  def fold(state: State, extents: Seq[(Int, Int)]): Seq[js.Any] = {
     val already = folded(state).map(_._1)
-    val length = state.doc.length
-    ranges.filter((from, to) => 0 <= from && from < to && to <= length && !already.exists((start, end) => start <= from && to <= end))
-      .map((from, to) => typeOf(sample).of(js.Dynamic.literal(from = from, to = to)))
+    val doc = state.doc
+    extents.filter((from, to) => 0 <= from && from < to && to <= doc.length).flatMap { (from, to) =>
+      (doc.lineAt(from).number to doc.lineAt(to).number).iterator.flatMap { line =>
+        val placed = state.update(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = doc.line(line).from))).state
+        recorded(placed, command("Ctrl-Shift-[")).headOption
+      }.find { effect =>
+        val (start, end) = bounds(effect)
+        end <= to && !already.exists((foldedFrom, foldedTo) => foldedFrom <= start && end <= foldedTo)
+      }
+    }
   }
 
   /** The effects unfolding the folded ranges of `state` that meet `[from, to]`. */

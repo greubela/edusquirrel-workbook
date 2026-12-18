@@ -177,31 +177,31 @@ final class JavaStructureDialog(
       case Request.AddClass(name) =>
         (Key.AddClass, field(Key.ClassName, name), () => submitClass(name.now().trim))
       case Request.Field(className, previous, draft) => (if previous.isEmpty then Key.AddAttribute else Key.EditAttribute,
-        div(cls := "java-function-editor__dialog-fields",
+        div(cls := "structure-editor__dialog-fields",
           field(Key.AttributeName, draft.zoomLazy(_.name)((v, n) => v.copy(name = n))),
           field(Key.AttributeType, draft.zoomLazy(_.javaType)((v, n) => v.copy(javaType = n))),
           field(Key.Initializer, draft.zoomLazy(_.initializer)((v, n) => v.copy(initializer = n))),
-          labelTag(cls := "java-function-editor__field", span(child.text <-- labels(Key.Visibility)),
+          labelTag(cls := "structure-editor__field", span(child.text <-- labels(Key.Visibility)),
             select(value <-- draft.signal.map(_.visibility), onChange.mapToValue --> (next => draft.update(_.copy(visibility = next))),
               Seq("public", "protected", "private", "").map(v => option(value := v, if v.isEmpty then "~" else v)))),
           labelTag(input(typ := "checkbox", checked <-- draft.signal.map(_.isStatic),
             onChange.mapToChecked --> (next => draft.update(_.copy(isStatic = next)))), span(child.text <-- labels(Key.StaticMethod)))),
         () => saveField(className, previous, draft.now()))
       case Request.Constructor(className, parameters, assign) => (Key.AddConstructor,
-        div(cls := "java-function-editor__dialog-fields", field(Key.Parameters, parameters),
+        div(cls := "structure-editor__dialog-fields", field(Key.Parameters, parameters),
           labelTag(input(typ := "checkbox", checked <-- assign.signal, onChange.mapToChecked --> assign.writer),
             span(child.text <-- labels(Key.AssignFields)))), () => submitConstructor(className, parameters.now(), assign.now()))
-      case Request.AddFunction(className, method) => (Key.AddFunction, div(cls := "java-function-editor__dialog-fields",
+      case Request.AddFunction(className, method) => (Key.AddFunction, div(cls := "structure-editor__dialog-fields",
         field(Key.FunctionName, method.zoomLazy(_.name)((value, next) => value.copy(name = next))),
         field(Key.ReturnType, method.zoomLazy(_.returnType)((value, next) => value.copy(returnType = next))),
         field(Key.Parameters, method.zoomLazy(_.parameters)((value, next) => value.copy(parameters = next))),
-        labelTag(cls := "java-function-editor__method-option",
+        labelTag(cls := "structure-editor__method-option",
           input(typ := "checkbox", checked <-- method.signal.map(_.isStatic),
             onChange.mapToChecked --> (checked => method.update(_.copy(isStatic = checked)))),
           span(child.text <-- labels(Key.StaticMethod)))), () => submitFunction(className, method.now()))
     }
     val deleteButton: Option[Element] = current match {
-      case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
+      case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "structure-editor__button",
         child.text <-- labels(Key.Delete), onClick --> { _ =>
           for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.attributes.find(field => field.name == old.name && field.code == old.code)
               if owner.attributes.count(_.span == field.span) == 1 do
@@ -209,23 +209,23 @@ final class JavaStructureDialog(
         }))
       case _ => None
     }
-    dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "java-function-editor__dialog",
+    dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "structure-editor__dialog",
       ModalDialog.whileMounted(() => close()),
-      h2(cls := "java-function-editor__dialog-title", child.text <-- labels(caption)),
+      h2(cls := "structure-editor__dialog-title", child.text <-- labels(caption)),
       fields,
-      p(cls := "java-function-editor__dialog-error", role := "alert",
+      p(cls := "structure-editor__dialog-error", role := "alert",
         child.text <-- error.signal.combineWith(labels.all).map((key, texts) => key.fold("")(texts))),
-      div(cls := "java-function-editor__dialog-actions",
+      div(cls := "structure-editor__dialog-actions",
         // Like the diagram's removing buttons, Delete is offered only with the structure buttons.
         child.maybe <-- removingShown.map(shown => deleteButton.filter(_ => shown)),
-        button(typ := "button", cls := "java-function-editor__button java-function-editor__button--secondary",
+        button(typ := "button", cls := "structure-editor__button structure-editor__button--secondary",
           child.text <-- labels(Key.Cancel), onClick --> (_ => close())),
-        button(typ := "button", cls := "java-function-editor__button java-function-editor__button--primary",
+        button(typ := "button", cls := "structure-editor__button structure-editor__button--primary",
           child.text <-- labels(caption), onClick --> (_ => submit()))))
   }
 
   private def field(caption: Key, fieldValue: Var[String]): Element =
-    labelTag(cls := "java-function-editor__field", span(child.text <-- labels(caption)),
+    labelTag(cls := "structure-editor__field", span(child.text <-- labels(caption)),
       input(typ := "text", value <-- fieldValue.signal, onInput.mapToValue --> fieldValue.writer))
 }
 

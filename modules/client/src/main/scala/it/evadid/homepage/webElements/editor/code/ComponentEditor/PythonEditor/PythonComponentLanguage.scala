@@ -7,20 +7,20 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentSource, OwnerCodeEditor, ProgramOverlays}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{OwnerCodeEditor, OwnerSources}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 
-/** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, edited in a [[PythonClassEditor]], and the
+/** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, edited in a [[OwnerCodeEditor]], and the
   * [[PythonStructureDialog]].
   */
 final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage {
 
   import PythonComponentLanguage.module
 
-  override def sources: FragmentSource = FragmentSource.python
+  override def sources: OwnerSources = OwnerSources.python
 
   override def labels: CodeComponentLabels = dialogLabels.component
 
@@ -45,10 +45,6 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
       case ProgramEntryPoint.Python.Module => whole
     }
   }
-
-  override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays, focus: Signal[Option[UmlEntityKey]]): OwnerCodeEditor =
-    PythonClassEditor(logger, state, loading, config, overlays, focus)
 
   /** Python's dialogs only add entries. */
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],

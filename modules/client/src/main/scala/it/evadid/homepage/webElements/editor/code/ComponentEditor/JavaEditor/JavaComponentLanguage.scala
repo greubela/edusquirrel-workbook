@@ -7,15 +7,15 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentSource, OwnerCodeEditor, ProgramOverlays}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{OwnerCodeEditor, OwnerSources}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 
-/** Java in a [[CodeComponentEditor]]: its classes edited in a [[JavaClassEditor]], and the [[JavaStructureDialog]]. */
+/** Java in a [[CodeComponentEditor]]: its classes edited in a [[OwnerCodeEditor]], and the [[JavaStructureDialog]]. */
 final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage {
-  override def sources: FragmentSource = FragmentSource.java
+  override def sources: OwnerSources = OwnerSources.java
 
   override def labels: CodeComponentLabels = dialogLabels.component
 
@@ -42,10 +42,6 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
         (if state.holdsModuleCode then Some(PythonMethodEditing.module) else state.definedClasses.keys.headOption).flatMap(shown.boxOf).map(_.key))
     }
   }
-
-  override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays, focus: Signal[Option[UmlEntityKey]]): OwnerCodeEditor =
-    JavaClassEditor(logger, state, loading, config, overlays, focus)
 
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
       removingShown: Signal[Boolean], addModule: (String, String) => Boolean): CodeComponentLanguage.Structure =

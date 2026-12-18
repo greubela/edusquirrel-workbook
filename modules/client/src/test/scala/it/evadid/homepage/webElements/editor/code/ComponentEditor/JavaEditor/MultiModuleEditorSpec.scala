@@ -58,9 +58,9 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 
-  private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
+  private def heading(root: dom.Element) = one(root, ".structure-editor__workspace-heading h3").textContent
 
-  private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
+  private def status(root: dom.Element) = one(root, ".structure-editor__sync").textContent
 
   /** Switches to UML Mode unless the class diagram is shown. */
   private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "Diagram"))
@@ -197,7 +197,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       save(root)
       eventually(central.text("Helper.java").contains("class TOOL"), "the rename commits").map { _ =>
         assertEquals(central.paths, Vector("Main.java", "Helper.java", "Tool.java"))
-        assertEquals(one(root, ".java-function-editor__module-clash").textContent,
+        assertEquals(one(root, ".structure-editor__module-clash").textContent,
           "The module keeps its file name: TOOL.java is already another module's.")
       }
     }

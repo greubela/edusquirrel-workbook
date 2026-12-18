@@ -1,0 +1,205 @@
+@import url("client-components.css");
+@import url("editors.css");
+
+.structure-editor {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "workspace";
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px;
+}
+.structure-editor *,
+.structure-editor *::before,
+.structure-editor *::after { box-sizing: border-box; }
+.structure-editor :is(h2, h3, p, figure) { margin: 0; }
+.eva-editor__content:has(> .structure-editor) { overflow: hidden; }
+
+/* In Eva the editor begins right below the tabs: its heading line, then the source, with no card or gap around them. */
+.eva-editor__content > .structure-editor.editor-appearance {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.structure-editor__section-hint { margin-top: 4px !important; color: var(--editor-muted); font-size: 13px; }
+.structure-editor__workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.structure-editor__workspace { grid-area: workspace; }
+/* The source under its heading. */
+.structure-editor__workspace {
+    overflow: hidden;
+    background: var(--editor-code-surface);
+}
+
+.structure-editor__workspace-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.structure-editor__workspace-heading { padding: 12px 14px; border-bottom: 1px solid var(--editor-border); }
+.structure-editor__workspace-heading { background: var(--editor-code-surface); }
+.structure-editor__section-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+
+.structure-editor__workspace-heading > div { min-width: 0; }
+.structure-editor.editor-appearance .structure-editor__button {
+    min-height: 38px;
+    min-width: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-sm);
+    background: var(--editor-chrome-surface);
+    color: var(--editor-ink);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.4;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+.structure-editor__button { display: inline-flex; align-items: center; justify-content: center; overflow-wrap: anywhere; }
+
+.structure-editor.editor-appearance .structure-editor__button--primary {
+    border-color: var(--editor-button-primary);
+    background: var(--editor-button-primary);
+    box-shadow: inset 0 1px var(--editor-glass-shine), 0 5px 12px -8px var(--editor-shadow);
+    color: var(--editor-on-primary);
+}
+.structure-editor.editor-appearance .structure-editor__button:hover:not(:disabled) { border-color: var(--editor-border-strong); background: var(--editor-hover); color: var(--editor-ink); }
+.structure-editor.editor-appearance .structure-editor__button--primary:hover:not(:disabled) { border-color: var(--editor-focus); background: var(--editor-button-primary); color: var(--editor-on-primary); }
+.structure-editor.editor-appearance .structure-editor__button:focus { border-color: var(--editor-focus); }
+.structure-editor :is(button, input, textarea):focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
+.structure-editor__button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* The class code focused on one function: the folding button, the other functions faint and folded. */
+.structure-editor.editor-appearance .structure-editor__folding { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+.structure-editor .cm-edusquirrel-unfocused { opacity: 0.45; }
+.structure-editor .cm-foldPlaceholder {
+    margin: 0 4px;
+    padding: 0 6px;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-sm);
+    background: var(--editor-chrome-surface);
+    color: var(--editor-muted);
+    cursor: pointer;
+}
+
+.structure-editor__editor-panel,
+.structure-editor__method,
+.structure-editor__code,
+.structure-editor .code-mirror-editor { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--editor-code-surface); }
+.structure-editor .code-mirror-editor { overflow: hidden; }
+.structure-editor__editor-panel > [role="alert"] { padding: 16px; color: var(--editor-error); }
+.structure-editor .code-mirror-editor > .cm-editor { flex: 1; min-width: 0; min-height: 0; height: auto; }
+.structure-editor .code-mirror-editor:focus-within { outline: 2px solid var(--editor-focus); outline-offset: -2px; }
+.structure-editor .cm-scroller { min-height: 0; overflow: auto; font: 14px/1.65 Consolas, "JetBrains Mono", monospace; line-height: round(1.65em, 1px); }
+.structure-editor .cm-content { padding-block: 12px; }
+.structure-editor .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus) { flex: 1; width: 100%; min-height: 0; padding: 16px; border: 0; font: 14px/1.65 Consolas, "JetBrains Mono", monospace; resize: none; }
+
+.structure-editor__draft-warning--hidden { display: none !important; }
+.structure-editor__draft-warning { padding: 12px 16px; border-top: 1px solid var(--editor-warning-border); background: var(--editor-warning-surface); color: var(--editor-warning-ink); }
+.structure-editor__empty-diagram,
+.structure-editor__editor-placeholder { padding: 16px; border: 1px dashed var(--editor-border-strong); border-radius: var(--radius-sm); background: var(--editor-code-surface); }
+.structure-editor__editor-placeholder { flex: 1; margin: 16px; }
+.structure-editor__empty-diagram span,
+.structure-editor__editor-placeholder span { display: block; margin-top: 6px; color: var(--editor-muted); }
+.structure-editor__reference {
+    grid-area: reference;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--editor-glass-lens), transparent 80%), var(--editor-chrome-surface);
+    box-shadow: inset 0 1px var(--editor-glass-shine), 0 14px 35px -25px var(--editor-shadow);
+    overflow-wrap: anywhere;
+}
+.structure-editor__reference :is(h2, h3) { font-size: 16px; }
+.structure-editor__reference p { color: var(--editor-muted); }
+.structure-editor__reference :is(img, svg, canvas) { display: block; max-width: 100%; height: auto; }
+.structure-editor__dialog::backdrop { background: var(--editor-dialog-backdrop); }
+.structure-editor__dialog {
+    flex-direction: column;
+    gap: 16px;
+    width: min(480px, calc(100% - 24px));
+    max-height: min(90dvh, 700px);
+    overflow-y: auto;
+    padding: 24px;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-md);
+    background: var(--editor-code-surface);
+    box-shadow: 0 24px 70px -28px var(--editor-shadow);
+    color: var(--editor-ink);
+}
+.structure-editor__dialog[open] { display: flex; }
+.structure-editor__dialog-title { font-size: 20px; font-weight: 500; }
+.structure-editor__dialog-fields,
+.structure-editor__field { display: flex; flex-direction: column; gap: 8px; }
+.structure-editor__dialog-fields { gap: 14px; }
+.structure-editor .structure-editor__field input { width: 100%; min-height: 38px; padding: 9px 12px; border: 1px solid var(--editor-border); border-radius: var(--radius-sm); background: var(--editor-chrome-surface); color: var(--editor-ink); font: inherit; }
+.structure-editor .structure-editor__field input:focus { background: var(--editor-chrome-surface); border-color: var(--editor-focus); }
+.structure-editor__dialog-error { min-height: 20px; color: var(--editor-error); }
+.structure-editor__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.structure-editor__method-option { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.structure-editor .structure-editor__method-option input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--editor-accent, var(--color-focus)); }
+.structure-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); grid-template-areas: "workspace reference"; }
+.java-component-editor__diagram { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+@media (max-width: 1024px) {
+    .structure-editor--with-reference { grid-template-columns: minmax(0, 1fr) 280px; }
+}
+@media (max-width: 760px) {
+    .structure-editor,
+    .structure-editor--with-reference { grid-template-columns: minmax(0, 1fr); }
+
+    .structure-editor { grid-template-rows: minmax(0, 1fr); grid-template-areas: "workspace"; }
+    .structure-editor--with-reference { grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "workspace" "reference"; }
+    .structure-editor__workspace-heading { padding: 8px; gap: 6px; }
+    .structure-editor__workspace-heading > div:first-child { display: none; }
+
+}
+@media (max-width: 520px) {
+    .structure-editor { gap: 10px; padding: 8px; }
+    .structure-editor__reference { padding: 12px; border-radius: var(--radius-md); }
+}
+@media (max-width: 390px) {
+    .structure-editor__workspace-heading { padding: 6px; }
+    .structure-editor__section-hint { overflow-wrap: anywhere; }
+}
+@media (max-width: 320px) {
+    .structure-editor__dialog { padding: 14px; }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+    .structure-editor__workspace-heading > div:first-child { display: none; }
+    .structure-editor__workspace-heading { padding: 6px; gap: 6px; }
+}
+@media (pointer: coarse) {
+    .structure-editor.editor-appearance .structure-editor__button,
+    .structure-editor .structure-editor__field input { min-height: 44px; }
+    .structure-editor .cm-scroller,
+    .structure-editor .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus),
+    .structure-editor .structure-editor__field input { font-size: 16px; }
+}
+
+/* The source fills the workspace; the class diagram is Eva's side tab. */
+.structure-editor.java-component-editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(var(--editor-workspace-min-height), 1fr);
+    grid-template-areas: "workspace";
+}
+@media (min-width: 761px) {
+    .java-component-editor.structure-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "workspace reference"; }
+}
+
+/* Python uses the shared class boxes and editor controls in a vertical workspace; the class boxes style their own
+   buttons alike at rest and on hover. */
+.python-component-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: var(--space-sm); }
+.python-component-editor > .structure-editor__workspace { flex: 1; min-height: 0; }
+.python-component-editor .structure-editor__method { flex: 1; min-height: 0; }
+.python-component-editor button:not(.uml-structure-selector button) { padding: var(--space-sm) var(--space-md); color: var(--editor-code-ink); background: var(--editor-code-surface); border: var(--space-borders) solid var(--editor-border); cursor: pointer; }
+.python-component-editor button:not(.uml-structure-selector button):hover { background: var(--editor-hover); }

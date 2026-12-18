@@ -9,12 +9,12 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 
-/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
-  * class editor and the dialogs that add classes and members. The class diagram is the shown program's
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, how its
+  * sources divide into owners ([[OwnerSources]]) and the dialogs that add classes and members. The class diagram is the shown program's
   * ([[CodeComponentEditorState.diagram]]) in every language.
   */
 trait CodeComponentLanguage {
-  def sources: FragmentSource
+  def sources: OwnerSources
 
   def labels: CodeComponentLabels
 
@@ -26,10 +26,6 @@ trait CodeComponentLanguage {
 
   /** The heading of the class `key` in the class editor; `moduleCode` when its box is a module's code (Python's). */
   def heading(key: UmlEntityKey, moduleCode: Boolean): String
-
-  /** The editor of one class, focused on the function `focus` of it. */
-  def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays, focus: Signal[Option[UmlEntityKey]]): OwnerCodeEditor
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
     * offered only while `removingShown` holds. A language whose classes each have a module of their own (Java) adds a
