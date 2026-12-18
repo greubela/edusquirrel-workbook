@@ -33,9 +33,15 @@ enum DiagnosticKind derives ReadWriter {
 /** Lines and columns of a program text, 1-based, from `startLine`:`startColumn` to `endLine`:`endColumn` (end
   * exclusive).
   */
-final case class TextRange(startLine: Int, startColumn: Int, endLine: Int, endColumn: Int) derives ReadWriter
+final case class TextRange(startLine: Int, startColumn: Int, endLine: Int, endColumn: Int) derives ReadWriter {
+  /** Whether the range names a place: [[TextRange.unplaced]] does not. */
+  def placed: Boolean = startLine > 0
+}
 
 object TextRange {
+  /** No place: a failure that names no line (e.g. a conversion of several modules). */
+  val unplaced: TextRange = TextRange(0, 0, 0, 0)
+
   /** The lines and columns of `span` in `text`. */
   def of(text: String, span: SourceSpan): TextRange = {
     val lines = SourceLines(text)

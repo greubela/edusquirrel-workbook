@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.diagnostics.DiagnosticKind
 
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
-import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, TargetConversion}
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, Consequence}
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
@@ -131,7 +132,7 @@ class SnapPhasesSpec extends FunSuite {
       "<script><block s=\"receiveGo\"/><block s=\"doSayFor\"><l>hi</l><l>2</l></block></script>", KnownDependencies.libraries)
     ProgrammingStateConverter.conversionAnalysis(timed, Seq(AppLanguage.Python))
       .targets.values.head match {
-      case TargetConversion.WithChanges(changes) =>
+      case Consequence.Changes(changes) =>
         assert(changes.exists(change => change.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("snap-timed-speech"), relevant = true) &&
           change.layer == PipelineLayer.Adjusted && change.location.isEmpty), changes)
       case other => fail(s"timed speech converts with its change: $other")
@@ -139,9 +140,10 @@ class SnapPhasesSpec extends FunSuite {
     val hidden = ProgrammingStateSnapStructured.fromRaw("<script><block s=\"receiveGo\"/><block s=\"hide\"/></script>", KnownDependencies.libraries)
     ProgrammingStateConverter.conversionAnalysis(hidden, Seq(AppLanguage.Python))
       .targets.values.head match {
-      case TargetConversion.Blocked(error, message) =>
-        assertEquals(error.kind, ProgrammingConversionKind.UnsupportedConstruct)
-        assertEquals(message.getInLanguage(AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
+      case Consequence.Blocked(Vector(error)) =>
+        // Snap has no text: the failure is the one error, without a place.
+        assertEquals((error.kind, error.location.placed), (DiagnosticKind.Unsupported, false))
+        assertEquals(error.message.getInLanguage(AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
       case other => fail(s"hide blocks the conversion: $other")
     }
   }

@@ -370,7 +370,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
-  test("a switch's warnings can be closed") {
+  test("a switch's changes are one expandable line that can be closed") {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(
       """class Main {
@@ -386,6 +386,12 @@ class EvaEditorSpec extends EditorDomSuite {
       eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
     }.map { _ =>
       assert(notice.get.textContent.contains("Python defines one function per name"), notice.get.textContent)
+      // One closed line naming the switch and its changes, expanding to them as the tab listed them (D4).
+      val line = notice.get.querySelector("details.eva-editor__notice")
+      assert(line != null && !line.hasAttribute("open"), notice.get.outerHTML)
+      val items = notice.get.querySelectorAll("li")
+      assert(line.querySelector("summary").textContent.contains("Python"), line.querySelector("summary").textContent)
+      assert(items.length > 0 && items(0).textContent.contains("draw_2"), items(0).textContent)
       click(notice.get.querySelector(".eva-editor__dismiss"))
       assertEquals(notice, None)
       assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")

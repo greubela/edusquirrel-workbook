@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.{ConversionChange, ConvertedState, TargetConversion}
+import it.evadid.vm.conversion.{ConversionChange, ConvertedState, Consequence}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState, PseudoProgrammingState}
@@ -167,22 +167,22 @@ object EvaStateDialogs {
     * blocked; analysed while pending), «Convert to …» (`convert`, unless blocked or pending) and «Choose … for the
     * workbook» (`keep`).
     */
-  def languageDialog(answerLanguage: ProgrammingLanguage, workbookLanguage: ProgrammingLanguage, target: Status[TargetConversion],
+  def languageDialog(answerLanguage: ProgrammingLanguage, workbookLanguage: ProgrammingLanguage, target: Status[Consequence],
       texts: EvaStateDialogTexts, conversionTexts: EvaConversionTexts, code: ConversionChange => Option[String],
       convert: () => Unit, keep: () => Unit): Element = {
     val answerName = ProgrammingLanguageTab.name(answerLanguage)
     val workbookName = ProgrammingLanguageTab.name(workbookLanguage)
     val body: Seq[Modifier[HtmlElement]] = target match {
       case Status.Pending => Seq(p(texts.analysing))
-      case Status.Ready(TargetConversion.WithChanges(found)) =>
+      case Status.Ready(Consequence.Changes(found)) =>
         Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", conversionTexts.lines(found, code).map(li(_))))
-      case Status.Ready(TargetConversion.Blocked(error, reason)) => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
-        conversionTexts.describe(EvaConversionFailure(error, reason))))
-      case Status.Ready(TargetConversion.Lossless) => Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
+      case Status.Ready(Consequence.Blocked(found)) => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ":"),
+        ul(cls := "eva-state-dialog__changes", conversionTexts.errors(found).map(li(_))))
+      case Status.Ready(Consequence.Unchanged) => Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
       case Status.Failed(_) => Nil
     }
     val convertible = target match {
-      case Status.Pending | Status.Ready(_: TargetConversion.Blocked) => false
+      case Status.Pending | Status.Ready(_: Consequence.Blocked) => false
       case _ => true
     }
     framed(texts.languageTitle, texts.languageDescription.filledIn(Seq(answerName, workbookName)), body,

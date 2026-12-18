@@ -3,13 +3,13 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editor.abstractions.ConfigurableEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgrammingExecutionPanel}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.TargetConversion
+import it.evadid.vm.conversion.Consequence
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
@@ -175,7 +175,7 @@ final case class EvaEditor(
   /** The tab of the workbook's language while the answer has no modules of it (a pseudo answer has its own dialog) and
     * no switch is converting it, with what converting it there does.
     */
-  private val differing: Signal[Option[(EvaEditorTab, Status[TargetConversion])]] = language.fold(Val(None))(workbook =>
+  private val differing: Signal[Option[(EvaEditorTab, Status[Consequence])]] = language.fold(Val(None))(workbook =>
     // One combination, so the workbook's language and the answer are always seen together.
     workbook.chosen.signal.combineWith(workbook.offered, answer.signal, tabsSignal, conversion.switching, conversion.analysis).map {
       case (_, _, _: PseudoProgrammingState, _, _, _) | (_, _, _, _, true, _) => None
@@ -190,7 +190,7 @@ final case class EvaEditor(
     */
   private val languageDialog: Signal[Option[Element]] = differing.combineWith(answer.signal.map(_.associatedLanguage).distinct,
     environment.labels.stateDialogs, environment.labels.conversion, conversion.analysed).map {
-    case (Some((tab, target)), answerLanguage, texts, conversionTexts, analysed) if target != Status.Ready(TargetConversion.Lossless) =>
+    case (Some((tab, target)), answerLanguage, texts, conversionTexts, analysed) if target != Status.Ready(Consequence.Unchanged) =>
       Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts,
         change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.choose(answerLanguage))))
     case _ => None
@@ -220,15 +220,24 @@ final case class EvaEditor(
       Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer,
       Option.when(environment.steps.isDefined)(debug)))
 
-  /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
+  /** The last language switch's outcome as one line, until the answer changes or the student closes it
+    * ([messages](../../../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)): a failure says why and
+    * where; a switch that changed code names the changes, which the line expands to, each as the tab listed it before.
+    */
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
+      case (Some(switched), prefix, texts) => EvaConversionFailure.of(switched.result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
           span(s"$prefix: ${texts.describe(failure)}")))
-        // A successful switch may lose functionality: what it loses, under the heading.
-        case None => Option.when(result.notices.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", dismissButton, strong(texts.warnings), result.notices.map(notice => div(texts.message(notice.message)))))
+        case None => switched.consequence match {
+          case Consequence.Changes(found) =>
+            val listed = texts.lines(found, switched.code)
+            Some(div(cls := "eva-editor__error eva-editor__error--warning", role := "status", dismissButton,
+              detailsTag(cls := "eva-editor__notice",
+                summaryTag(UiIcon.Warning.element, texts.switchedTo(ProgrammingLanguageTab.name(switched.language), listed.size)),
+                ul(listed.map(li(_))))))
+          case _ => None
+        }
       }
       case _ => None
     }
@@ -249,7 +258,7 @@ final case class EvaEditor(
       language.map(_.chosen.signal.distinct --> (follow(_))),
       // Converting changes nothing: no question.
       differing --> {
-        case Some((tab, Status.Ready(TargetConversion.Lossless))) => conversion.switchTo(tab)
+        case Some((tab, Status.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
         case _ => ()
       },
       selected.changes --> (_ => debugging.set(false)),

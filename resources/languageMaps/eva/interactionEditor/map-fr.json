@@ -277,6 +277,8 @@
   "EvaEditor-ConversionPending": "Vérification de la conversion du programme dans ce langage …",
   "EvaEditor-ConversionChanges": "Passer à ce langage modifie :",
   "EvaEditor-RunChanges": "L’exécution convertit ton code avec ces modifications :",
+  "EvaEditor-ConversionBlocked": "Ne peut pas être converti dans ce langage :",
+  "EvaEditor-Switched": {"template": "Passé à _ – modifications : _"},
   "Message-UnknownName": {"template": "« _ » est utilisé, mais rien ne le définit."},
   "Message-Unreadable": {"template": "« _ » ne peut pas être lu : vérifie sa syntaxe. Une exécution s'arrête ici, et l'instruction ne peut pas être convertie."},
   "Message-Unsupported": {"template": "« _ » est du code valide, mais n’est pas pris en charge ici : _"},
