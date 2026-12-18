@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
+import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -46,6 +47,20 @@ enum AllowedChanges derives ReadWriter {
     if locked.isEmpty then Nil
     else ProgrammingStateConverter.definitionPaths(module).toOption.toSeq.flatMap(_.values.flatMap(_._2))
       .filter(defined => locked.exists(AllowedChanges.definedAt(_, defined.path))).map(_.span).sortBy(_.start)
+  }
+
+  /** The functions of `program` that an answer must keep with the same number of parameters, though their body may
+    * change: every function except the locked ones ([[lockedIn]]) and the entry function (`main`, Snap's green flag),
+    * which runs the program and is no part of the task's structure.
+    */
+  def givenIn(program: BeExpression): Seq[BeDefineFunction] = {
+    val entry = program match {
+      case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start).map(BeCallableReference.of)
+      case _ => None
+    }
+    val locked = lockedIn(program).map(BeCallableReference.of).toSet
+    AllowedChanges.definitions(program).filterNot(function =>
+      locked.contains(BeCallableReference.of(function)) || entry.contains(BeCallableReference.of(function)))
   }
 
   /** The functions this names, which a starting program must define. */

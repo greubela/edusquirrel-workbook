@@ -14,7 +14,7 @@ import upickle.default.*
 
 /** One answer, editor, feedback pipeline and persisted history for programming tasks in every language.
   * Configuration controls what the palette offers, what the permissions grader accepts and which parts of the starting
-  * program may change ([[ProtectedFunctionsGrader]]); it never rewrites an answer.
+  * program may change or must be kept ([[ProtectedFunctionsGrader]]); it never rewrites an answer.
   * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
   * `previews` are what the workbook line shows beside the program ([[ExercisePreview]]).
   */
@@ -37,8 +37,10 @@ final case class ProgrammingExercise(
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
       ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions") :++
-      Option.when(editorConfig.allowedChanges.restricts)(
-        ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId + "-protected"))
+      Option.when(editorConfig.allowedChanges.restricts || editorConfig.keepGivenFunctions &&
+        editorConfig.allowedChanges.givenIn(initProgram.toBeExpression.expression).nonEmpty)(
+        ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId + "-protected",
+          keepGivenFunctions = editorConfig.keepGivenFunctions))
   override val annotationElements = ProgramTraceAnnotator.all(editorConfig.debugSteps)
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
   override val scaffoldingElement = graders.copy(availableGraders = gradingElements.filterNot {

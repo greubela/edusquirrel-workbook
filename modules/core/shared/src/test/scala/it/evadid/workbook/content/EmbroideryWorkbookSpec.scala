@@ -282,16 +282,17 @@ class EmbroideryWorkbookSpec extends FunSuite {
       ("def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n\n" +
         "def main() -> None:\n    for _ in range(12):\n        square()\n        left(30)\n\nmain()\n"),
     "embroidery-square-heart" -> {
-      val nested = "        square(25)\n        square(50)\n        square(75)\n        square(100)\n"
-      squareBlock + "\ndef main() -> None:\n    left(45)\n    for _ in range(3):\n" + nested + jump(100, "        ") +
+      val nested = "        fourSquares()\n"
+      squareBlock + "\ndef fourSquares() -> None:\n    square(25)\n    square(50)\n    square(75)\n    square(100)\n" +
+        "\ndef main() -> None:\n    left(45)\n    for _ in range(3):\n" + nested + jump(100, "        ") +
         "    penup()\n    left(180)\n    forward(300)\n    right(90)\n    forward(100)\n    right(90)\n    pendown()\n" +
         "    for _ in range(2):\n" + nested +
         "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n\nmain()\n"
     },
     "embroidery-squares-and-dots" ->
-      (squareBlock + "\ndef dot() -> None:\n    for _ in range(8):\n        forward(10)\n        right(-45)\n" +
+      (squareBlock + "\ndef octagon(length: int) -> None:\n    for _ in range(8):\n        forward(length)\n        right(-45)\n" +
         "\ndef main() -> None:\n    for _ in range(6):\n        square(40)\n" + jump(60, "        ") +
-        "        dot()\n" + jump(60, "        ") + "        left(60)\n\nmain()\n"),
+        "        octagon(10)\n" + jump(60, "        ") + "        left(60)\n\nmain()\n"),
     "embroidery-polygons" ->
       (polygon("int") + "\ndef main() -> None:\n" +
         Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(100, "    ")).mkString + "\nmain()\n"),

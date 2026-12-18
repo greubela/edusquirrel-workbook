@@ -59,7 +59,11 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val restricted = ProgrammingExercise("protected", template,
       ProgrammingEditorConfig(allowedChanges = BlacklistedMethods(functionsNamed(template, "main"))))
     assertEquals(restricted.gradingElements.collect { case grader: ProtectedFunctionsGrader => grader.testId }, Seq("protected-protected"))
-    assert(ProgrammingExercise("free", template).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]))
+    assert(ProgrammingExercise("free", template, ProgrammingEditorConfig(keepGivenFunctions = false)).gradingElements
+      .forall(!_.isInstanceOf[ProtectedFunctionsGrader]))
+    val onlyMain = ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\n\nmain()", Python)
+    assert(ProgrammingExercise("main only", onlyMain).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]),
+      "main alone is no given function: it only runs the program")
     intercept[IllegalArgumentException](functionsNamed(template, "fehlt"))
     val elsewhere = functionsNamed(ProgrammingStateTextBased.fromRaw("def fehlt():\n    forward(1)\n\nfehlt()", Python), "fehlt")
     intercept[IllegalArgumentException](ProgrammingExercise("missing", template,
@@ -67,6 +71,29 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val config = upickle.default.read[ProgrammingEditorConfig](upickle.default.write(restricted.editorConfig))
     assertEquals(config.allowedChanges, restricted.editorConfig.allowedChanges)
     assertEquals(restricted.copy(editorConfig = config).gradingElements.map(_.key), restricted.gradingElements.map(_.key))
+  }
+
+  test("given functions stay by name and number of parameters in every language, unless the exercise frees them") {
+    val exercise = ProgrammingExercise("given", template)
+    val grader = exercise.gradingElements.collectFirst { case grader: ProtectedFunctionsGrader => grader }.get
+    val removed = ProgrammingStateTextBased.fromRaw("def main():\n    for i in range(4):\n        forward(100)\n        right(90)\n\nmain()", Python)
+    val extraParameter = ProgrammingStateTextBased.fromRaw(
+      "def quadrat(distanz, winkel):\n    for i in range(4):\n        forward(distanz)\n        right(winkel)\n\ndef main():\n    quadrat(100, 90)\n\nmain()", Python)
+    val javaKept = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void quadrat(int laenge) {\n    forward(laenge);\n  }\n\n" +
+      "  public static void main(String[] args) {\n    quadrat(10);\n  }\n}\n", Java)
+
+    def graded(state: ProgrammingState) = grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext())
+      .map(_.gradingStatus -> grader.missing(state))
+
+    for {
+      kept <- Future.traverse(Seq(template, template.toSnapStructured, reformatted, renamedParameter, changedMain, javaKept))(graded)
+      lost <- Future.traverse(Seq(removed, removed.toSnapStructured, extraParameter))(graded)
+    } yield {
+      assertEquals(kept, Seq.fill(6)(GradingStatus.Correct -> Nil))
+      assertEquals(lost, Seq.fill(3)(GradingStatus.Incorrect -> Seq("quadrat")))
+      val freed = ProtectedFunctionsGrader(BlacklistedMethods(functionsNamed(template, "main")), template, "protected")
+      assertEquals(freed.missing(removed), Nil, "without keepGivenFunctions only locked functions count")
+    }
   }
 
   test("editors lock the spans of the starting program's locked functions; functions the answer adds stay free") {
