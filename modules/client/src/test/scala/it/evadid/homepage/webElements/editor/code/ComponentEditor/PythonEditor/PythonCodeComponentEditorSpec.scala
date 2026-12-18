@@ -274,7 +274,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
     def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")
 
-    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run in Pyodide")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
 
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
 

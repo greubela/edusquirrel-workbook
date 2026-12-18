@@ -363,6 +363,9 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   built-ins the language calls by a name or a class (`IntrinsicSpellings.calls`, minus names of libraries the program
   lacks), and the language's keywords (`SourceNames.reservedWords`). The editor asks for these on Ctrl+Space only; a
   typed dot asks for members.
+- In the editor (`CodeMirrorRuntime.completion`), Enter and Tab accept the selected option as IntelliJ does: a method
+  or function gets its parentheses, the cursor between them when it takes parameters (else after them); Tab also
+  replaces the rest of the word after the cursor.
 
 ## Conversion analysis
 

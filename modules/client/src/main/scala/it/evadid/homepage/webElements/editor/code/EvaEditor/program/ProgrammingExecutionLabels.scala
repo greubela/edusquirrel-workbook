@@ -4,16 +4,20 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat
-import it.evadid.vm.state.ProgrammingState
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
     console: Signal[String],
 
-    /** Run of each kind of run ([[AnnotationFormat.programRuns]]): statically and in Pyodide. */
-    runStatic: Signal[String],
-    runPyodide: Signal[String],
+    run: Signal[String],
+
+    /** The setting choosing how Run runs ([[it.evadid.core.datastructures.user.ProgramRunner]]): its caption, its
+      * options, and the link to it beside a failed run.
+      */
+    runner: Signal[String],
+    runnerStatic: Signal[String],
+    runnerPyodide: Signal[String],
+    chooseRunner: Signal[String],
     stop: Signal[String],
 
     /** The debugging button, which has no function yet, and its tooltip saying so. */
@@ -36,16 +40,16 @@ final case class ProgrammingExecutionLabels(
 
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
-) {
-  def run(format: AnnotationFormat[ProgrammingState, ?]): Signal[String] =
-    if format == AnnotationFormat.PyodideTraceFormat then runPyodide else runStatic
-}
+)
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
     console = text(InteractionEditorLabel.ProgramExecution("Console")),
-    runStatic = text(InteractionEditorLabel.ProgramExecution("RunStatic")),
-    runPyodide = text(InteractionEditorLabel.ProgramExecution("RunPyodide")),
+    run = text(InteractionEditorLabel.ProgramExecution("Run")),
+    runner = text(InteractionEditorLabel.ProgramExecution("Runner")),
+    runnerStatic = text(InteractionEditorLabel.ProgramExecution("RunnerStatic")),
+    runnerPyodide = text(InteractionEditorLabel.ProgramExecution("RunnerPyodide")),
+    chooseRunner = text(InteractionEditorLabel.ProgramExecution("ChooseRunner")),
     stop = text(InteractionEditorLabel.ProgramExecution("Stop")),
     debug = text(InteractionEditorLabel.ProgramExecution("Debug")),
     debugUnavailable = text(InteractionEditorLabel.ProgramExecution("DebugUnavailable")),

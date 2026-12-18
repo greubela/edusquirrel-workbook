@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.user.ProgramRunner
 import it.evadid.util.logging.Logger
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
@@ -14,28 +15,32 @@ import java.time.Instant
 import scala.concurrent.ExecutionContext
 
 /** How Eva runs the program: once per kind of run the exercise offers ([[AnnotationFormat.programRuns]], statically and
-  * in Pyodide), each an annotation of its own that the console shows as a trace. The console shows the trace of one
-  * kind, `shown`: the kind run last, at first the first one. [[runShown]] runs that kind (a main method's green flag).
+  * in Pyodide), each an annotation of its own that the console shows as a trace. The user's `runner` setting chooses
+  * the kind ([[shownRun]]): Run, the green flags ([[run]]) and the console all use it; an exercise that does not offer
+  * the chosen kind uses its first one.
   */
-final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run]) {
+final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run], runner: Var[ProgramRunner] = Var(ProgramRunner.Static)) {
   require(runs.nonEmpty, "A program runs in at least one way")
 
-  /** The kind of run the console shows. */
-  val shown: Var[AnnotationFormat[ProgrammingState, ?]] = Var(runs.head.format)
+  /** The kind of run the setting chooses, which the console shows. */
+  val shownRun: Signal[ProgramTraceSource.Run] =
+    runner.signal.map(chosen => runs.find(_.format == ProgramTraceSource.format(chosen)).getOrElse(runs.head))
 
-  val shownRun: Signal[ProgramTraceSource.Run] = shown.signal.map(format => runs.find(_.format == format).getOrElse(runs.head))
+  /** Whether the user can choose how to run: the exercise offers more than one kind. */
+  def choosable: Boolean = runs.size > 1
 
-  /** Runs `format`'s kind of run for `request` and shows it. */
-  def run(format: AnnotationFormat[ProgrammingState, ?], request: AnnotationRequest): Unit = runs.find(_.format == format).foreach { found =>
-    shown.set(format)
-    found.run(request)
-  }
-
-  /** Runs the kind of run the console shows for `request`. */
-  def runShown(request: AnnotationRequest): Unit = run(shown.now(), request)
+  /** Runs the chosen kind of run for `request`. */
+  def run(request: AnnotationRequest): Unit =
+    runs.find(_.format == ProgramTraceSource.format(runner.now())).getOrElse(runs.head).run(request)
 }
 
 object ProgramTraceSource {
+  /** The annotation a `runner` runs the program as. */
+  def format(runner: ProgramRunner): AnnotationFormat[ProgrammingState, ?] = runner match {
+    case ProgramRunner.Static => AnnotationFormat.ProgramRunFormat
+    case ProgramRunner.Pyodide => AnnotationFormat.PyodideTraceFormat
+  }
+
   /** One kind of run, of the annotation `format`: `run` asks the editors to commit their drafts
     * ([[InteractionController.requestCommit]]: up to unreadable statements, [[it.evadid.vm.editing.commits.CommitSize]])
     * and requests a new annotation of `format` for the exercise's current answer, from its first main method (Run,
@@ -49,16 +54,17 @@ object ProgramTraceSource {
       run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None))
 
   /** The runs of `exercise`, one per kind of run it has an annotator of, in the feedback control of `interactions`'
-    * current session.
+    * current session, chosen by `runner` (the user's setting).
     */
-  def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger)
+  def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger,
+      runner: Var[ProgramRunner])
     (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
     val offered: Set[AnnotationFormat[?, ?]] = exercise.annotators.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
     ProgramTraceSource(AnnotationFormat.programRuns.filter(kind => offered.contains(kind)).map {
       case AnnotationFormat.ProgramRunFormat => runOf(interactions, exercise, AnnotationFormat.ProgramRunFormat, logger)(ProgramRunAnnotator.console)
       case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) => trace)
       case other => throw IllegalArgumentException(s"${other.name} is not a kind of run")
-    })
+    }, runner)
   }
 
   /** The run of `kind`, whose annotations the console shows as `shown` makes them traces. */

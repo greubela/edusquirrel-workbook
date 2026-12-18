@@ -119,24 +119,39 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
-  test("a dot typed asks for the members with the editor's text and cursor, and Enter writes the chosen one") {
+  test("a dot typed asks for the members with the editor's text and cursor; Enter writes the chosen one, Tab replaces the word after the cursor, both as IntelliJ") {
     withLibraries { libs =>
-      val parent = host()
-      val asked = js.Array[(String, Int)]()
-      val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, "box", completions = Some { (text, offset) =>
-        asked.push(text -> offset)
-        Future.successful(Seq(CodeCompletion("grow", CodeCompletion.Kind.Method, "()")))
-      }))
-      val view = viewIn(libs, parent)
-      view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 3, insert = "."),
-        selection = js.Dynamic.literal(anchor = 4), userEvent = "input.type"))
-      val shown = Promise[Unit]()
-      js.timers.setTimeout(400)(shown.success(()))
-      shown.future.map { _ =>
+      /** An editor of `doc` offering `option`, with a dot typed after `box`, once the options are shown. */
+      def completing(doc: String, option: CodeCompletion): Future[(CodeMirrorHandle, js.Dynamic, js.Array[(String, Int)])] = {
+        val parent = host()
+        val asked = js.Array[(String, Int)]()
+        val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, doc, completions = Some { (text, offset) =>
+          asked.push(text -> offset)
+          Future.successful(Seq(option))
+        }))
+        val view = viewIn(libs, parent)
+        view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 3, insert = "."),
+          selection = js.Dynamic.literal(anchor = 4), userEvent = "input.type"))
+        val shown = Promise[Unit]()
+        js.timers.setTimeout(400)(shown.success(()))
+        shown.future.map(_ => (handle, view, asked))
+      }
+
+      def cursor(view: js.Dynamic) = view.state.selection.main.head.asInstanceOf[Int]
+
+      completing("box", CodeCompletion("grow", CodeCompletion.Kind.Method, "()")).flatMap { (handle, view, asked) =>
         try {
           assertEquals(asked.toList, List("box." -> 4))
           assert(press(libs, view, "Enter"))
-          assertEquals(handle.getDoc(), "box.grow")
+          assertEquals(handle.getDoc(), "box.grow()", "a method without parameters gets its parentheses")
+          assertEquals(cursor(view), 10, "the cursor after them")
+        } finally handle.destroy()
+        completing("boxtail", CodeCompletion("resize", CodeCompletion.Kind.Method, "(int n)"))
+      }.map { (handle, view, _) =>
+        try {
+          assert(press(libs, view, "Tab"))
+          assertEquals(handle.getDoc(), "box.resize()", "Tab replaces the rest of the word")
+          assertEquals(cursor(view), 11, "the cursor between the parentheses of a method with parameters")
         } finally handle.destroy()
       }
     }

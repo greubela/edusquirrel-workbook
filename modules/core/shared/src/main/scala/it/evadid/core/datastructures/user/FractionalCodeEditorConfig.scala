@@ -16,6 +16,17 @@ object FractionalEditorMode {
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown editor mode: $name")))
 }
 
+/** How Eva runs a program (its single Run and the green flags): statically, by Eva's own interpreter, or in Pyodide. */
+enum ProgramRunner(val persistedName: String) {
+  case Static extends ProgramRunner("static")
+  case Pyodide extends ProgramRunner("pyodide")
+}
+
+object ProgramRunner {
+  given ReadWriter[ProgramRunner] = readwriter[String].bimap(_.persistedName,
+    name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown program runner: $name")))
+}
+
 /** The class diagram of a fractional code editor (its UML mode): whether it lists private members
   * (attributes and methods) and whether its classes offer buttons that add classes and members. The diagram starts
   * compact: public members only, without adding buttons; the editor's settings show the rest.
@@ -26,14 +37,16 @@ final case class UmlDisplayConfig(
 ) derives ReadWriter
 
 /** Everything configurable in Eva's Java and Python structure editors: the selected view, the class diagram and
-  * whether the editors of fragments show the flowchart gutter. It is part of the user's [[UserConfig]], so it stays
+  * whether the editors of fragments show the flowchart gutter; and how Eva runs programs (`runner`), a setting of Eva
+  * itself that stays across exercises alike. It is part of the user's [[UserConfig]], so it stays
   * the same across exercises and is saved with the profile; Eva's structure editors observe and change it through a
   * view of the page's user (`HomepageControl.structureEditorConfig`), and a language switch keeps it.
   */
 final case class FractionalCodeEditorConfig(
     mode: FractionalEditorMode = FractionalEditorMode.Function,
     umlConfig: UmlDisplayConfig = UmlDisplayConfig(),
-    showFlowchartGutter: Boolean = true
+    showFlowchartGutter: Boolean = true,
+    runner: ProgramRunner = ProgramRunner.Static
 ) derives ReadWriter
 
 object FractionalCodeEditorConfig {

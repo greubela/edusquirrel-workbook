@@ -24,7 +24,7 @@ import it.evadid.vm.state.snap.SnapScalaModel
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
 
-  test("the console's history buttons reset to the default and step back and forward through the written answers") {
+  test("the toolbar's history buttons reset to the default and step back and forward through the written answers") {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
     import it.evadid.workbook.control.InteractionSignals.*
     import it.evadid.workbook.history.events.AnswerRestoredEvent
@@ -42,7 +42,8 @@ class EvaEditorSpec extends EditorDomSuite {
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
-      val side = editor.sideTabs.find(_.tabKey == "eva-program-output").get.content(()).getDomElement()
+      // The history sits in Eva's toolbar.
+      val side = editor.getDomElement()
       val close = mount(side)
 
       def history(name: String) = side.ref.querySelector(s".eva-editor__history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]

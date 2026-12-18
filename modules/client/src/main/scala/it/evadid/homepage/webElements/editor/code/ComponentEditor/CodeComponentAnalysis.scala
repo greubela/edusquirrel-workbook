@@ -39,6 +39,9 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     case _ => Nil
   }
 
+  /** Whether the last analysis found statements it cannot read: it stays while the next is analysed. */
+  val unreadable: Signal[Boolean] = ProgramAnalyzer.latest(analysis, false)(_.warnings.exists(_.kind == SourceWarning.Kind.Unreadable)).distinct
+
   /** The shown module's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
     * the last ones stay while the next is analysed and while the source has unfinished brackets, strings or comments
     * (in which none are found).

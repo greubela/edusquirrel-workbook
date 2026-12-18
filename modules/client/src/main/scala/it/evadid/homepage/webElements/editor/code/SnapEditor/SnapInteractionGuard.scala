@@ -33,6 +33,24 @@ private[SnapEditor] object SnapInteractionGuard:
     guard(js.Dynamic.global.ScriptsMorph.prototype, "edit", KeyboardEntry)
     guard(js.Dynamic.global.ScriptsMorph.prototype, "toggleKeyboardEntry", KeyboardEntry)
     guard(js.Dynamic.global.StageMorph.prototype, "editScripts", KeyboardEntry)
+    hideDropButtons()
+
+  /** The scripting area's undo and redo arrows stay hidden in an editor with interactions: Eva's toolbar holds the
+    * answer's history, and two kinds of «back» confuse. Ctrl+Z still undoes a drop where [[UndoRedo]] is allowed.
+    */
+  private def hideDropButtons(): Unit =
+    SnapPrototypePatch.wrap(js.Dynamic.global.ScriptsMorph.prototype, "updateToolbar", PatchKey) { original =>
+      ((self: js.Dynamic) =>
+        val result = original.call(self)
+        if interactionsOf(self).nonEmpty then
+          SnapJs.present(self.applyDynamic("parentThatIsA")(js.Dynamic.global.ScrollFrameMorph))
+            .flatMap(frame => SnapJs.present(frame.selectDynamic("toolBar"))).foreach { toolBar =>
+              Seq("undoButton", "redoButton").flatMap(name => SnapJs.present(toolBar.selectDynamic(name)))
+                .foreach(button => if button.selectDynamic("isVisible").asInstanceOf[Boolean] then button.applyDynamic("hide")())
+            }
+        result
+        ): js.ThisFunction0[js.Dynamic, js.Any]
+    }
 
   private def limitMenu(proto: js.Dynamic): Unit =
     SnapPrototypePatch.wrap(proto, "contextMenu", PatchKey) { original =>

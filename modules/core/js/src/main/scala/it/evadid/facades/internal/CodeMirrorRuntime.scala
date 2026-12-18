@@ -124,7 +124,7 @@ private[evadid] object CodeMirrorRuntime {
     Libraries.indentationMarkers(js.Dynamic.literal(thickness = 1, highlightActiveBlock = true, hideFirstIndent = false)),
     Libraries.syntaxHighlighting(Libraries.defaultHighlightStyle, js.Dynamic.literal(fallback = true)),
     Libraries.keymap.of(js.Array[js.Object](js.Dynamic.literal(
-      key = "Tab", run = ((target: js.Object) => indentWithSpaces(target)): js.Function1[js.Object, Boolean],
+      key = "Tab", run = ((target: js.Object) => acceptWithTab(target) || indentWithSpaces(target)): js.Function1[js.Object, Boolean],
       shift = ((target: js.Object) => Libraries.indentLess(target)): js.Function1[js.Object, Boolean]
     ), js.Dynamic.literal(
       key = "Enter", run = ((target: js.Object) => newlineAndIndent(target, python)): js.Function1[js.Object, Boolean]
@@ -139,10 +139,55 @@ private[evadid] object CodeMirrorRuntime {
 
   private val wordBefore = js.RegExp("[\\w$]*")
   private val word = js.RegExp("^[\\w$]*$")
+  private val wordCharacter = js.RegExp("[\\w$]")
+
+  /** Whether the completion being accepted came from Tab, which replaces the rest of the word after the cursor (as in
+    * IntelliJ); Enter inserts before it. Set only while Tab's synthetic Enter is dispatched, which runs synchronously.
+    */
+  private val acceptingWithTab = js.Dynamic.literal(active = false)
+
+  /** Tab accepts the selected completion as Enter does, but replacing the word after the cursor: it hands the editor an
+    * Enter, which the completion's keymap (highest precedence) accepts, and marks it as Tab's. Without an open completion
+    * list Tab does what it otherwise does.
+    */
+  private def acceptWithTab(target: js.Object): Boolean = {
+    val view = target.asInstanceOf[js.Dynamic]
+    val root = view.dom.asInstanceOf[dom.Element]
+    root.querySelector(".cm-tooltip-autocomplete li[aria-selected]") != null && {
+      acceptingWithTab.active = true
+      // The editor's own window's event, also where the page is not the global window (jsdom in tests).
+      val window = view.contentDOM.ownerDocument.defaultView
+      try view.contentDOM.dispatchEvent(js.Dynamic.newInstance(window.KeyboardEvent)("keydown",
+        js.Dynamic.literal(key = "Enter", code = "Enter", keyCode = 13, bubbles = true, cancelable = true)))
+      finally acceptingWithTab.active = false
+      true
+    }
+  }
+
+  /** Writes `option` over `from` to `to` as IntelliJ does: a method or function with its parentheses, the cursor between
+    * them when it takes parameters, else after them; where a `(` follows already, only the name, the cursor after the
+    * `(`. Accepted with Tab, the rest of the word after the cursor is replaced too.
+    */
+  private def applyCompletion(option: CodeCompletion): js.Function4[js.Dynamic, js.Any, Int, Int, Unit] = (view, _, from, to) => {
+    val doc = view.state.doc
+    val length = doc.length.asInstanceOf[Int]
+
+    def wordAt(position: Int) = position < length && wordCharacter.test(doc.sliceString(position, position + 1).asInstanceOf[String])
+
+    val end = if acceptingWithTab.active.asInstanceOf[Boolean] then Iterator.iterate(to)(_ + 1).find(!wordAt(_)).getOrElse(to) else to
+    val callable = option.kind == CodeCompletion.Kind.Method || option.kind == CodeCompletion.Kind.Function
+    val opened = doc.sliceString(end, math.min(length, end + 1)).asInstanceOf[String] == "("
+    val parentheses = callable && !opened
+    val name = from + option.name.length
+    val cursor = if !callable then name else if opened then name + 1 else if option.detail.startsWith("()") then name + 2 else name + 1
+    view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = from, to = end, insert = option.name + (if parentheses then "()" else "")),
+      selection = js.Dynamic.literal(anchor = cursor), userEvent = "input.complete"))
+  }
 
   /** Completion of the word before the cursor from `complete`, asked with the document's source and the cursor (as
     * [[Handle.cursor]] gives it). As typed, it is asked only after a dot, where a member is written; Ctrl+Space asks
-    * anywhere, where names in scope and keywords are offered too. The options stay while the word is typed on.
+    * anywhere, where names in scope and keywords are offered too. The options stay while the word is typed on. Enter
+    * or Tab accepts one as IntelliJ does ([[applyCompletion]], [[acceptWithTab]]).
     */
   private def completion(source: State => String, complete: (String, Int) => Future[Seq[CodeCompletion]]): Extension =
     Libraries.autocompletion(js.Dynamic.literal(`override` = js.Array(((context: CompletionContext) => {
@@ -152,7 +197,7 @@ private[evadid] object CodeMirrorRuntime {
         if found.isEmpty then null
         // Locals and parameters first, keywords last, among options that match the typed word equally well.
         else js.Dynamic.literal(from = from, validFor = word, options = found.map(option => js.Dynamic.literal(label = option.name,
-          detail = option.detail, boost = option.kind match {
+          detail = option.detail, apply = applyCompletion(option), boost = option.kind match {
             case CodeCompletion.Kind.Variable => 1
             case CodeCompletion.Kind.Keyword => -1
             case _ => 0

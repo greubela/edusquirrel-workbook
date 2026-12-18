@@ -15,7 +15,7 @@ case class EvaEditorConfig(
     enabledLanguages: Seq[ProgrammingLanguage] = List(SnapLanguage, Python, Java, EvaLanguage),
     snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig.PythonCompatibleTesting,
 
-    /** Whether the project upload and download are offered ([[EditorProgramOutputSideTab.transfers]]). */
+    /** Whether the project upload and download are offered ([[EvaProjectControls.transfers]]). */
     projectUpload: Boolean = true,
     projectDownload: Boolean = true
 ) extends WebEditorConfig {
