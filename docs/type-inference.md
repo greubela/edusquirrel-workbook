@@ -1,6 +1,6 @@
 # Type inference on the neutral layer (design)
 
-Status: **design; T1 agreed, T2 and T3 open**. Nothing of it is implemented. Decisions are marked **(T?)** and listed at the end.
+Status: **design approved** (T1 to T3 agreed); implementation follows the plan step by step. Nothing of it is implemented. Decisions are marked **(T?)** and listed at the end.
 
 Untyped sources (Python without annotations, Snap's variables) must get types before a typed target (Java, Snap's meta
 information) can be written, and before binding can tell a conversion of a value to its own type, a whole division or a
@@ -164,6 +164,6 @@ results.
 - **T2** Numbers: one rule for all languages (`Integer` while all evidence is whole, widening to `Numeric` when mixed);
   no Snap policy and no separate "any number" type. Consequence: a Snap counter without a declared type converts to
   Java `int` instead of `double`. Alternative: Snap's lowering marks its arithmetic `Numeric` (today's results, one
-  documented Snap difference). *Open; one rule recommended.*
+  documented Snap difference). *Agreed: one rule.*
 - **T3** A fallback to `AnyValue` is shown only as a writing change of the switch to Java, never as a diagnostic of the
-  source. Alternative: an Info diagnostic in the text as well. *Open; switch only recommended.*
+  source. Alternative: an Info diagnostic in the text as well. *Agreed: switch only.*
