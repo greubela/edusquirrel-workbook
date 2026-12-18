@@ -336,6 +336,38 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("an answer in another language than the workbook's converts at once when nothing changes; otherwise Eva asks to convert it, listing the changes, or to choose its language") {
+    val changing = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(int size) {
+        |    size += 2;
+        |    forward(size);
+        |  }
+        |}""".stripMargin, Java)
+    val workbook = Var[ProgrammingLanguage](Python)
+    val f = new Fixture(changing, List(Java, Python), analyzer = LocalWorker.analyzer(), workbookLanguage = Some(workbook))
+
+    def dialog = Option(dom.document.querySelector(".eva-editor [role=alertdialog]"))
+
+    def button(css: String) = dialog.get.querySelector(css).asInstanceOf[dom.HTMLButtonElement]
+
+    eventually(dialog.exists(_.querySelector("li") != null), "Eva lists what converting changes", attempts = 1000).flatMap { _ =>
+      assertEquals(f.state.now().associatedLanguage, Java, "nothing converts before the student chooses")
+      click(button(".eva-state-dialog__original"))
+      assertEquals(workbook.now(), Java, "the answer's language becomes the workbook's")
+      assertEquals(dialog, None)
+      workbook.set(Python)
+      eventually(dialog.exists(_ => !button(".eva-state-dialog__convert").disabled), "Eva asks again", attempts = 1000)
+    }.flatMap { _ =>
+      click(button(".eva-state-dialog__convert"))
+      eventually(f.state.now().associatedLanguage == Python && dialog.isEmpty, "converting answers the question", attempts = 1000)
+    }.flatMap { _ =>
+      f.state.set(ProgrammingState.fromRaw("forward(12)", Python))
+      workbook.set(Java)
+      eventually(f.state.now().associatedLanguage == Java, "a conversion without changes needs no question", attempts = 1000)
+    }.andThen { case _ => f.close() }
+  }
+
   test("a switch's warnings can be closed") {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(

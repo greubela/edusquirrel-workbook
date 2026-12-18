@@ -8,6 +8,8 @@ import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgrammingExecutionPanel}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.vm.conversion.TargetConversion
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
@@ -28,7 +30,10 @@ import scala.concurrent.Future
   * modules are written in several languages shows its first module's language, or the one chosen for it
   * ([[showLanguage]], a tab click or an editor's «Show in original language»), without converting. A pseudo answer
   * ([[PseudoProgrammingState]]) is converted only when the student
-  * asks: [[EvaPseudoDialog]] above the editor, a save, or a tab click; the workbook's language does not convert it. The other tabs
+  * asks: [[EvaPseudoDialog]] above the editor, a save, or a tab click; the workbook's language does not convert it. Any
+  * other answer in another language than the workbook's is converted to it at once where that changes nothing;
+  * otherwise Eva asks whether to convert it, listing every change, or to choose the answer's language for the
+  * workbook ([[languageDialog]]). The other tabs
   * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change, then follow that analysis: a blocked
   * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
@@ -44,8 +49,9 @@ final case class EvaEditor(
     environment: EvaEditorEnvironment,
     choices: Option[Seq[EvaEditorTab]] = None,
 
-    /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
-      * its tabs set it. Without one, a tab converts the answer directly.
+    /** The workbook's programming language, which its tabs set. While the answer is in another language that Eva
+      * offers, Eva converts it at once where that changes nothing, and otherwise asks ([[languageDialog]]). Without
+      * one, a tab converts the answer directly.
       */
     language: Option[Var[ProgrammingLanguage]] = None,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
@@ -147,21 +153,45 @@ final case class EvaEditor(
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
-  /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it sets the
-    * workbook's language when it names another one (which then converts the answer), else converts: the workbook's
-    * language may already name the tab's while the answer is in another one (a converted pseudo answer keeps its own
-    * language), and setting it unchanged converts nothing.
+  /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it converts
+    * the answer and makes the tab's language the workbook's.
     */
   private def choose(tab: EvaEditorTab): Unit =
     if underlyingVar.now().associatedLanguages.size > 1 && underlyingVar.now().associatedLanguages(tab.language) then
       showLanguage(tab.language, StructurePath.program)
-    else language.filterNot(_.now() == tab.language).fold(conversion.switchTo(tab))(_.set(tab.language))
+    else {
+      // The click asks for the conversion, whose changes the tab lists: no question follows.
+      conversion.switchTo(tab)
+      language.foreach(_.set(tab.language))
+    }
 
-  /** The workbook's language `chosen`: shown where the answer has modules of it; a pseudo answer is not converted. */
+  /** The workbook's language `chosen`, shown where the answer has modules of it besides others. */
   private def follow(chosen: ProgrammingLanguage): Unit = underlyingVar.now() match {
     case _: PseudoProgrammingState => ()
     case answer if answer.associatedLanguages.size > 1 && answer.associatedLanguages(chosen) => showLanguage(chosen, StructurePath.program)
-    case _ => tabs.find(_.language == chosen).foreach(conversion.switchTo)
+    case _ => ()
+  }
+
+  /** The tab of the workbook's language while the answer has no modules of it (a pseudo answer has its own dialog) and
+    * no switch is converting it, with what converting it there does.
+    */
+  private val differing: Signal[Option[(EvaEditorTab, Status[TargetConversion])]] = language.fold(Val(None))(workbook =>
+    // One combination, so the workbook's language and the answer are always seen together.
+    workbook.signal.combineWith(underlyingVar.signal, tabsSignal, conversion.switching, conversion.analysis).map {
+      case (_, _: PseudoProgrammingState, _, _, _) | (_, _, _, true, _) => None
+      case (chosen, answer, current, _, analysis) => current.find(_.language == chosen).filterNot(tab => answer.associatedLanguages(tab.language))
+        .map(tab => tab -> conversion.targetOf(tab.language, analysis, answer.associatedLanguages))
+    }).distinct
+
+  /** Eva's question while the answer is in another language than the workbook's and converting it changes something:
+    * convert it, or choose its language for the workbook.
+    */
+  private val languageDialog: Signal[Option[Element]] = differing.combineWith(underlyingVar.signal.map(_.associatedLanguage).distinct,
+    environment.labels.stateDialogs, environment.labels.conversion, environment.humanLanguage, conversion.analysed).map {
+    case (Some((tab, target)), answerLanguage, texts, conversionTexts, human, analysed) if target != Status.Ready(TargetConversion.Lossless) =>
+      Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts, human,
+        change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.set(answerLanguage))))
+    case _ => None
   }
 
   /** The language of each deployed GdP answer converted («Convert» or a save) that Eva offers: the language the student
@@ -213,6 +243,11 @@ final case class EvaEditor(
           mainRuns.emit(main)
       }),
       language.map(_.signal.distinct --> (follow(_))),
+      // Converting changes nothing: no question.
+      differing --> {
+        case Some((tab, Status.Ready(TargetConversion.Lossless))) => conversion.switchTo(tab)
+        case _ => ()
+      },
       selected.changes --> (_ => debugging.set(false)),
       language.map(workbook => deployedConversions --> (converted => workbook.set(converted))),
       onMountCallback(context => appearance.watch(context.owner))),
@@ -224,7 +259,8 @@ final case class EvaEditor(
       // Downloads in the language Eva shows, which follows the workbook's language.
       EvaProjectControls(underlyingVar, selected.combineWith(underlyingVar.signal).map((tab, answer) =>
         tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal),
-      div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element)),
+      div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element,
+        child.maybe <-- languageDialog)),
     panelModifiers = Seq(cls := "eva-editor__content"),
     // An editor for a single language offers no language choice.
     onlyWithChoice = true)

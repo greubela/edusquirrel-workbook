@@ -4,7 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.ConvertedState
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.vm.conversion.{ConversionChange, ConvertedState, TargetConversion}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState, PseudoProgrammingState}
@@ -14,8 +15,9 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The localized texts of the dialogs asking before Eva or a structure editor converts something that is not yet a state
-  * of the shown language: a pseudo answer ([[EvaPseudoDialog]]) and a module in another language
-  * ([[EvaStateDialogs.moduleDialog]]). Only [[EvaStateDialogTexts.fromContent]] makes one, with a text for every label,
+  * of the shown language: a pseudo answer ([[EvaPseudoDialog]]), a module in another language
+  * ([[EvaStateDialogs.moduleDialog]]) and an answer in another language than the workbook's
+  * ([[EvaStateDialogs.languageDialog]]). Only [[EvaStateDialogTexts.fromContent]] makes one, with a text for every label,
   * so each lookup finds its text by construction.
   */
 final case class EvaStateDialogTexts private(private val texts: Map[LanguageMapContentId, String]) {
@@ -55,6 +57,14 @@ final case class EvaStateDialogTexts private(private val texts: Map[LanguageMapC
   def moduleOriginal: String = texts(ModuleOriginal)
 
   def moduleCancel: String = texts(ModuleCancel)
+
+  def languageTitle: String = texts(LanguageTitle)
+
+  def languageDescription: String = texts(LanguageDescription)
+
+  def languageConvert: String = texts(LanguageConvert)
+
+  def languageKeep: String = texts(LanguageKeep)
 }
 
 object EvaStateDialogTexts {
@@ -75,9 +85,13 @@ object EvaStateDialogTexts {
   private val ModuleConvert = InteractionEditorLabel.EvaEditor("ModuleConvert")
   private val ModuleOriginal = InteractionEditorLabel.EvaEditor("ModuleOriginal")
   private val ModuleCancel = InteractionEditorLabel.EvaEditor("ModuleCancel")
+  private val LanguageTitle = InteractionEditorLabel.EvaEditor("LanguageTitle")
+  private val LanguageDescription = InteractionEditorLabel.EvaEditor("LanguageDescription")
+  private val LanguageConvert = InteractionEditorLabel.EvaEditor("LanguageConvert")
+  private val LanguageKeep = InteractionEditorLabel.EvaEditor("LanguageKeep")
   private val all = Seq(PseudoTitle, PseudoLegacy, PseudoEditor, PseudoChanges, PseudoUnchanged, PseudoDependencies, PseudoAdded,
     PseudoMissing, PseudoUnknown, PseudoConvert, PseudoAnalysing, PseudoFailed, ModuleTitle, ModuleDescription, ModuleConvert,
-    ModuleOriginal, ModuleCancel)
+    ModuleOriginal, ModuleCancel, LanguageTitle, LanguageDescription, LanguageConvert, LanguageKeep)
 
   def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaStateDialogTexts] =
     Signal.combineSeq(all.map(id => text(id).map(id -> _))).map(texts => EvaStateDialogTexts(texts.toMap))
@@ -131,16 +145,49 @@ object EvaStateDialogs {
     * `actions`.
     */
   def dialog(title: String, description: String, conversion: Option[PipelineResult[ConvertedState]], texts: EvaStateDialogTexts,
-      human: HumanLanguage, convert: String, onConvert: PipelineResult[ConvertedState] => Unit, actions: Element*): Element = {
+      human: HumanLanguage, convert: String, onConvert: PipelineResult[ConvertedState] => Unit, actions: Element*): Element =
+    framed(title, description, conversion.fold(Seq[Modifier[HtmlElement]](p(texts.analysing)))(report(_, texts, human)),
+      button(typ := "button", cls := "eva-state-dialog__convert", convert,
+        disabled := !conversion.exists(_.toOption.nonEmpty), onClick --> (_ => conversion.foreach(onConvert))) +: actions *)
+
+  /** The frame of every state dialog: title, description, `body` and the `actions` in one line. */
+  private def framed(title: String, description: String, body: Seq[Modifier[HtmlElement]], actions: Element*): Element = {
     val id = s"eva-state-dialog-${UUID.randomUUID()}"
     div(cls := "eva-state-dialog", role := "alertdialog", aria.labelledBy := s"$id-title", aria.describedBy := s"$id-description",
       strong(idAttr := s"$id-title", cls := "eva-state-dialog__title", title),
       p(idAttr := s"$id-description", description),
-      conversion.fold(Seq[Modifier[HtmlElement]](p(texts.analysing)))(report(_, texts, human)),
-      div(cls := "eva-state-dialog__actions",
-        button(typ := "button", cls := "eva-state-dialog__convert", convert,
-          disabled := !conversion.exists(_.toOption.nonEmpty), onClick --> (_ => conversion.foreach(onConvert))),
-        actions))
+      body,
+      div(cls := "eva-state-dialog__actions", actions))
+  }
+
+  /** The dialog about an answer written in `answerLanguage` while the workbook's programming language is `workbookLanguage`:
+    * what converting it to that language does (`target`: every change, each quoting the `code` it changes, or why it is
+    * blocked; analysed while pending), «Convert to …» (`convert`, unless blocked or pending) and «Choose … for the
+    * workbook» (`keep`).
+    */
+  def languageDialog(answerLanguage: ProgrammingLanguage, workbookLanguage: ProgrammingLanguage, target: Status[TargetConversion],
+      texts: EvaStateDialogTexts, conversionTexts: EvaConversionTexts, human: HumanLanguage, code: ConversionChange => Option[String],
+      convert: () => Unit, keep: () => Unit): Element = {
+    val answerName = ProgrammingLanguageTab.name(answerLanguage)
+    val workbookName = ProgrammingLanguageTab.name(workbookLanguage)
+    val body: Seq[Modifier[HtmlElement]] = target match {
+      case Status.Pending => Seq(p(texts.analysing))
+      case Status.Ready(TargetConversion.WithChanges(found)) =>
+        Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", conversionTexts.lines(found, human, code).map(li(_))))
+      case Status.Ready(TargetConversion.Blocked(error, message)) => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
+        conversionTexts.describe(EvaConversionFailure(error, message), human)))
+      case Status.Ready(TargetConversion.Lossless) => Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
+      case Status.Failed(_) => Nil
+    }
+    val convertible = target match {
+      case Status.Pending | Status.Ready(_: TargetConversion.Blocked) => false
+      case _ => true
+    }
+    framed(texts.languageTitle, texts.languageDescription.replace("{answer}", answerName).replace("{workbook}", workbookName), body,
+      button(typ := "button", cls := "eva-state-dialog__convert", texts.languageConvert.replace("{language}", workbookName),
+        disabled := !convertible, onClick --> (_ => convert())),
+      button(typ := "button", cls := "eva-state-dialog__original", texts.languageKeep.replace("{language}", answerName),
+        onClick --> (_ => keep())))
   }
 
   /** The dialog about showing `module`, written in `moduleLanguage`, in another language: what converting it reports
