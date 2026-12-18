@@ -24,7 +24,8 @@ import scala.concurrent.duration.FiniteDuration
 /**
   * Replays how the turtle drawing of the central answer state is created, one command per step, on the
   * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
-  * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker shows the turtle.
+  * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker with an arrow shows where the
+  * turtle stands and which way it looks.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
     delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil) extends HtmlAppElement {
@@ -63,7 +64,9 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
 }
 
 object TurtleStepPanel {
-  /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint. */
+  /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint;
+    * the marker shows the turtle's position and heading after them.
+    */
   def scene(commands: Seq[TurtleCommand[Double]], step: Int): Scene = {
     def graphic(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count))
 
@@ -78,7 +81,8 @@ object TurtleStepPanel {
     } ++ upcoming.map(movement => RenderedLine(movement.start, movement.end, LineResult.Upcoming, movement.jump))
     val angles = done.renderAngles.map(angle =>
       RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))
-    Scene(lines, angles, Some(drawn.lastOption.fold(Point(0.0, 0.0))(_.end)), texts = done.renderLabels)
+    val (position, heading) = TurtleGraphic.pose(commands.take(step))
+    Scene(lines, angles, Some(position), texts = done.renderLabels, heading = Some(heading))
   }
 
   def describe(command: TurtleCommand[Double]): String = {
