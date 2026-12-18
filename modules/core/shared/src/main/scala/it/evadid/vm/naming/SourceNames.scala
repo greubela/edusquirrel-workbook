@@ -1,0 +1,50 @@
+package it.evadid.vm.naming
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+
+/** How writers spell a program's names in a target language: the one rule for a name the language cannot use as the
+  * program has it. Such a name gets a trailing underscore (`new` → `new_`, a class `math` → `Math_` in Java), wherever
+  * the writer writes it, and the writer reports it (`names-kept-apart`, [[it.evadid.vm.conversion.writing.NamesKeptApart]]).
+  * Reading the underscore back gives the plain name again (the naming styles drop it), so a name is kept apart only in
+  * the language that needs it.
+  */
+object SourceNames {
+  /** Words a program cannot use as names, per target language: its keywords and literal words, which editors also
+    * complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).
+    */
+  val reservedWords: Map[ProgrammingLanguage, Set[String]] = Map(
+    Python -> Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def",
+      "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
+      "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"),
+    Java -> Set("abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue",
+      "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements",
+      "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public",
+      "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
+      "try", "void", "volatile", "while", "true", "false", "null", "_"))
+
+  /** Names of the language's own library that its writer writes unqualified (built-ins, imported functions and modules,
+    * library classes and types), so a program's name spelled the same would hide them: a class `Math` would turn
+    * Java's `Math.pow(2, 3)` into a call of the program's class, a function `print` would call itself in Python.
+    * Libraries a program holds as dependencies (`Turtle`, `fetch_text`) are the program's own definitions, not listed.
+    * `WritingPatternsSpec` checks that every call the writers spell this way is listed.
+    */
+  val libraryNames: Map[ProgrammingLanguage, Set[String]] = Map(
+    Python -> Set("Any", "ClassVar", "abs", "bool", "date", "dict", "float", "int", "len", "list", "math", "max", "min",
+      "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle"),
+    Java -> Set("ArrayList", "Arrays", "Boolean", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
+      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"))
+
+  /** Why `name` is kept apart in `language`, if it is. */
+  def keptApart(name: String, language: ProgrammingLanguage): Option[KeptApart] =
+    if reservedWords.get(language).exists(_.contains(name)) then Some(KeptApart.Keyword)
+    else Option.when(libraryNames.get(language).exists(_.contains(name)))(KeptApart.LibraryName)
+
+  /** A name as the target language can spell it: a name kept apart gets a trailing underscore (`new` → `new_`). */
+  def identifier(name: String, language: ProgrammingLanguage): String =
+    if keptApart(name, language).nonEmpty then name + "_" else name
+
+  /** Why a name is kept apart. */
+  enum KeptApart {
+    case Keyword, LibraryName
+  }
+}

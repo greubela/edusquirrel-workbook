@@ -139,7 +139,8 @@ object BeToPython {
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
   private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
     val names: PythonNames = PythonNames(humanLanguage,
-      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet)
+      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
+      root.subtree.collect { case function: BeDefineFunction => function.functionTypeInfo.isNamed }.flatten.map(_.universalInterpretation()).toSet)
 
     import names.*
 

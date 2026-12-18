@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
 import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineLocation, PipelineMessage, SourceIdentity, SourceSpan}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
 import it.evadid.vm.code.defining.BeIntrinsic
@@ -750,10 +750,13 @@ private[conversion] object ParsedProgramBuilder {
     "Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus my_class wird MyClass, auch wo die Klasse verwendet wird.",
     "Les noms de classe s’écrivent avec des initiales majuscules : my_class devient MyClass, aussi là où la classe est utilisée.")
 
-  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` otherwise (`math` as `Math`). */
+  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` with other capitals
+    * (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]]) is written as it is.
+    */
   def classNameWritten(name: String): Option[PatternInfo] = {
-    val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).formatTypeForDisplay.getInLanguage(Java)
-    Option.when(written != name)(classNameCapitalized.copy(description = PipelineMessage(
+    val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
+    val keptApart = Seq(Java, Python).exists(language => SourceNames.identifier(written, language) == name)
+    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description = PipelineMessage(
       s"Class names are written with capital initials: $name becomes $written, also where the class is used.",
       s"Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus $name wird $written, auch wo die Klasse verwendet wird.",
       s"Les noms de classe s’écrivent avec des initiales majuscules : $name devient $written, aussi là où la classe est utilisée.")))

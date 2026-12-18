@@ -293,14 +293,23 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | --- | --- | --- |
 | Java | `java-printed-values-joined` | printing several values prints one text joined with spaces |
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
+| | `java-names-kept-apart` | a name Java uses itself, a keyword or a library name it writes unqualified, gets a trailing underscore (`new_`, a class `math` → `Math_`) |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
 | | `python-statements-in-main` | the statements of startup are written into `def main()`, called at the module's end (reported by the writer; `BeToPython.entryPoint`) |
+| | `python-names-kept-apart` | the same for Python (`lambda_`, a function `print` → `print_`) |
 | Snap | `snap-comments-without-block` | comments not on a block are removed |
 | | `snap-program-variables-start-with-value` | a program variable declared without a value starts with its type's default |
 
 All are relevant (the [conversion analysis](#conversion-analysis) and the switch notice report them).
+
+**Names kept apart** have one rule, [`SourceNames`](../modules/core/shared/src/main/scala/it/evadid/vm/naming/SourceNames.scala):
+a program's name that is a keyword of the target language or a name of its own library the writer writes unqualified
+(Java `Math`, `String`, `List`; Python `print`, `len`, `max`) would hide it, so the writer spells it with a trailing
+underscore wherever it writes it (class names through `BeDataType.ClassType`) and reports it once (`NamesKeptApart`).
+Library functions and calls the program does not define keep their names. Reading drops the underscore again, so the
+name is kept apart only in the language that needs it.
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
 
 ## Reading text as written

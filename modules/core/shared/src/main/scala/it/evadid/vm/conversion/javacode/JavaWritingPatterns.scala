@@ -3,7 +3,8 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineMessage}
-import it.evadid.vm.conversion.writing.WritingPattern
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern}
 
 /** What Java cannot hold as the shared tree has it: changes [[BeToJava]] makes as it writes, as only it knows the
   * values' types and the scope there, and reports where it makes them.
@@ -43,6 +44,9 @@ private[conversion] object JavaWritingPatterns {
       s"Javas Schleifenvariable gibt es nur in ihrer Schleife: $name, auch außerhalb genutzt, wird in jedem Durchlauf aus dem Zähler $counter gesetzt.", s"La variable de boucle de Java n’existe que dans sa boucle : $name, aussi utilisée en dehors, est affectée depuis le compteur $counter à chaque passage."))
   }
 
+  /** Java's keywords and library names among the program's names ([[NamesKeptApart]]): a class `math` is `Math_`. */
+  val NamesKeptApart: NamesKeptApart = new NamesKeptApart("java-names-kept-apart", Java, "Java", "new", "Math")
+
   /** Java's patterns, in the order the catalogue lists them. */
-  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept)
+  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart)
 }
