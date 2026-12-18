@@ -40,7 +40,7 @@ object Normalization {
   }
 
   /** What `written` changes in `read`, line by line, each at its line in `read`: a line changed in place
-    * (`before → after`, except where a pattern reports at that line: `reported`, line numbers of `read`), a line left
+    * (`before → after`, with the words it leaves out, adds or replaces; except where a pattern reports at that line: `reported`, line numbers of `read`), a line left
     * out, the lines added at one place (at the line they come before), the blank lines left out or added there, and once, at the first line it applies
     * to, that indentation and spacing change. Lines are compared trimmed, paired by a longest common subsequence.
     */
@@ -64,8 +64,14 @@ object Normalization {
       val anchor = start + left.size
       val pairs = paired(leftLines.map(before(_).trim), addedLines.map(after(_).trim)).map((old, now) => leftLines(old) -> addedLines(now))
       val changed = pairs.filterNot((old, _) => reported(old + 1)).map { (old, now) =>
-        val change = s"${before(old).trim} → ${after(now).trim}"
-        at(old) -> message(s"Changed: $change", s"Geändert: $change", s"Modifié : $change")
+        val (was, is) = (before(old).trim, after(now).trim)
+        val change = s"$was → $is"
+        val how = wordChanges(was, is)
+
+        def detailed(words: Vector[String]) = if words.isEmpty then "" else words.mkString(" (", ", ", ")")
+
+        at(old) -> message(s"Changed${detailed(how.map(_._1))}: $change", s"Geändert${detailed(how.map(_._2))}: $change",
+          s"Modifié${detailed(how.map(_._3))} : $change")
       }
       val leftOut = leftLines.filterNot(old => pairs.exists(_._1 == old)).map { old =>
         at(old) -> message(s"Left out: ${before(old).trim}", s"Weggelassen: ${before(old).trim}", s"Omis : ${before(old).trim}")
@@ -82,6 +88,31 @@ object Normalization {
     val spacing = matched.find((old, now) => before(old) != after(now)).map((old, _) => at(old) -> message(
       "Indentation and spacing are adjusted.", "Einrückung und Abstände werden angepasst.", "L’indentation et les espacements sont ajustés."))
     (lines ++ spacing).sortBy(_._1.start)
+  }
+
+  /** How `after` changes the words of `before` (names, numbers, single signs), in English, German and French: each run of
+    * words left out, added, or replaced by others, by the same longest common subsequence as lines.
+    */
+  private def wordChanges(before: String, after: String): Vector[(String, String, String)] = {
+    def words(line: String) = """\w+|\S""".r.findAllMatchIn(line).toVector
+
+    val (was, is) = (words(before), words(after))
+
+    // The text of the words at `indices` as the line spells them, spaces between them included.
+    def spelled(line: String, found: Vector[scala.util.matching.Regex.Match], indices: Vector[Int]) =
+      line.substring(found(indices.head).start, found(indices.last).end)
+
+    changedRuns(was.map(_.matched), is.map(_.matched))._1.map { (_, left, added) =>
+      if added.isEmpty then
+        val text = spelled(before, was, left)
+        (s"left out $text", s"$text weggelassen", s"$text omis")
+      else if left.isEmpty then
+        val text = spelled(after, is, added)
+        (s"added $text", s"$text ergänzt", s"$text ajouté")
+      else
+        val (old, now) = (spelled(before, was, left), spelled(after, is, added))
+        (s"$old becomes $now", s"$old wird zu $now", s"$old devient $now")
+    }
   }
 
   /** The lines of `left` changed into lines of `added`, as pairs of their indices in order: each line of `left` with the

@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
 
 /** Normalizing reads a program into the shared tree and writes it again in its own language, laid out as formatting
@@ -26,9 +27,21 @@ class NormalizationSpec extends FunSuite {
     // reports, is not named again.
     assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)), Vector(
       2 -> "Blank lines left out: 1", 3 -> "Added: @staticmethod", 6 -> "Blank lines left out: 1",
-      7 -> "Changed: math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
+      7 -> "Changed (math becomes Math): math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
     // Normalizing what it wrote changes nothing more.
     assertEquals(ProgrammingStateConverter.normalization(normalized.state), None)
+  }
+
+  test("a Java program's own functions keep `public static`, and a changed line names the words it changes") {
+    def text(square: String) = "public class Main {\n    " + square + " void square(int n) {\n        Turtle.forward(n);\n    }\n\n" +
+      "    public static void main(String[] unusableArgs) {\n        square(10);\n    }\n}"
+
+    val kept = ProgrammingStateTextBased.fromRaw(text("public static"), Java, KnownDependencies.libraries)
+    assertEquals(ProgrammingStateConverter.normalization(kept).map(_.changes), None)
+    val helper = ProgrammingStateTextBased.fromRaw(text("static"), Java, KnownDependencies.libraries)
+    val passages = ProgrammingStateConverter.normalization(helper).get.changes.filter(_.step == Normalization.textStep)
+    assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(German)), Vector(
+      2 -> "Geändert (public ergänzt): static void square(int n) { → public static void square(int n) {"))
   }
 
   test("normalization is part of the conversion analysis only where it is asked for") {
