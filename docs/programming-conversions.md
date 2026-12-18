@@ -344,7 +344,7 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   `redeclaredLocals`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
   text as written); `RawProgram` is Layer 0 only.
 
-`SourceViewSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`.
+`SourceViewSpec`, `SourceBindingSpec`, `ReadingDiagnosticsSpec`, `SnapSourceSpec`.
 
 ## Formatting
 

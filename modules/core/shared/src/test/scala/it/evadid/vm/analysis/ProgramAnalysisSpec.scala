@@ -7,6 +7,7 @@ import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.diagnostics.DiagnosticKind
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
@@ -70,18 +71,18 @@ class ProgramAnalysisSpec extends FunSuite {
     val source = "class Main {\n  static void main(String[] a) {\n    System.out2.println(1);\n    Object x = Config.screen.limit;\n" +
       "    Config.screen.limit = 3;\n    helper(2);\n    System.out.println(x);\n  }\n}"
 
-    def located(state: ProgrammingState) = ProgramAnalysis.of(state).warnings.map(warning =>
-      (warning.subject, warning.startLine, warning.startColumn, warning.endLine, warning.endColumn))
+    def located(state: ProgrammingState) = ProgramAnalysis.of(state).diagnostics.map(warning =>
+      (warning.subject, warning.location.startLine, warning.location.startColumn, warning.location.endLine, warning.location.endColumn))
 
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
     assertEquals(located(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), expected)
     assertEquals(located(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)), expected)
-    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).diagnostics.map(w => (w.subject, w.location.startLine, w.location.startColumn, w.location.endColumn)), Seq(("helper", 1, 1, 7)))
     val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
-      "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).warnings
-    assertEquals(warned.map(warning => (warning.kind, warning.startLine)),
-      Seq((SourceWarning.Kind.Unreadable, 5), (SourceWarning.Kind.Unsupported, 4)))
+      "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).diagnostics
+    assertEquals(warned.map(warning => (warning.kind, warning.location.startLine)),
+      Seq((DiagnosticKind.Unreadable, 5), (DiagnosticKind.Unsupported, 4)))
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {
