@@ -9,7 +9,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.printing.SourceNames
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.errors.BeSingleLineComment

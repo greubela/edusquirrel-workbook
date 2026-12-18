@@ -9,12 +9,13 @@ import it.evadid.vm.diagnostics.{Diagnostic, TextRange}
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The diagnostics of a Java or Python module's text, as the conversion API reads it: uses of unknown names, unreadable
-  * statements, redeclared Java locals, then what reading and binding cannot represent.
+  * statements, redeclared Java locals, functions defined again, then what reading and binding cannot represent.
   */
 object ReadingDiagnostics {
   /** The diagnostics of `module`'s text: the uses of the dotted `paths` (unknown calls and attributes,
     * [[ProgrammingStateConverter.uses]]), for Java also its unreadable statements and redeclared locals
-    * ([[ProgrammingStateConverter.redeclaredLocals]]), in source order; then the parts reading keeps unsupported or
+    * ([[ProgrammingStateConverter.redeclaredLocals]]), and functions defined again
+    * ([[ProgrammingStateConverter.redefinedFunctions]]), in source order; then the parts reading keeps unsupported or
     * unreadable ([[ProgrammingStateConverter.unsupported]]), each once; then the placeholders binding made where
     * reading had a supported form ([[bound]]). None for other languages.
     */
@@ -24,13 +25,14 @@ object ReadingDiagnostics {
     def at(span: SourceSpan) = TextRange.of(text, span)
 
     val uses = ProgrammingStateConverter.uses(state, paths).map((path, span) => span -> Diagnostic.unknownName(path.mkString("."), at(span)))
+    val redefined = ProgrammingStateConverter.redefinedFunctions(state).map((name, span) => span -> Diagnostic.redefined(name, at(span)))
     val syntax = module.associatedLanguage match {
       case AppLanguage.Java =>
         val unreadable = ProgrammingStateConverter.source(text, AppLanguage.Java).unreadable.map(span =>
           span -> Diagnostic.unreadable(span.text(text).trim.linesIterator.nextOption().getOrElse(""), at(span)))
         val redeclared = ProgrammingStateConverter.redeclaredLocals(state).map((name, span) => span -> Diagnostic.redeclared(name, at(span)))
-        Some((unreadable ++ uses ++ redeclared).sortBy(_._1.start).map(_._2))
-      case AppLanguage.Python => Some(uses.map(_._2))
+        Some((unreadable ++ uses ++ redeclared ++ redefined).sortBy(_._1.start).map(_._2))
+      case AppLanguage.Python => Some((uses ++ redefined).sortBy(_._1.start).map(_._2))
       case _ => None
     }
     syntax.fold(Nil) { found =>

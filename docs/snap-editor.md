@@ -32,6 +32,8 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
 - `resources/programs/20260212TurtleStitch` is a deliberately pinned, complete copy of TurtleStitch: our adapters rely on its exact API, so it is not followed dynamically, and it stays as original as possible (files our code does not load are kept; `adjusted/` holds the replaced ones) until the editor is reimplemented in Scala.js.
 - Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
+- Directions follow Python's turtle (0 = right, counterclockwise), as Eva runs them: `SnapHeadingConvention` gives
+  `point in direction` the turtle's menu values, a mirrored dial and the default 0, without changing Snap's files.
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
 ## Student interactions
@@ -56,6 +58,19 @@ Snap's shared prototypes, so previews behave natively.
 The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them; Eva offers no
 switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
 
+## Function tiles
+
+Editors and previews show custom block definitions as tiles in the scripting area instead of block-editor dialogs:
+[`SnapDefinitionTable`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTable.scala)
+computes the layout (pure), [`SnapDefinitionTiles`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTiles.scala)
+owns the native tiles; the session only calls `show` and, before serializing, `settle`.
+
+- Row-wise table, three columns: green-flag scripts first, then definitions in definition order. The first six open,
+  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned.
+- Other loose scripts move freely in a storage area below the table and move with it.
+- A tile edit is written back through Snap's own `BlockEditorMorph.updateDefinition`, so serialization stays native;
+  tiles are filtered out of the saved scripts. Opening a block editor (`edit...`, new block) reveals the tile instead.
+
 ## Exercise palette
 
 Programming exercises configure language-neutral rules ([permissions](programming-exercises.md#permissions-and-usage-limits)),
@@ -79,4 +94,5 @@ Standalone editors and the sorting interaction use the presentation presets `Pro
 sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapBlockCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapInteractionsSpec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
 npm run test:workbooks -- snap-language
+npm run test:workbooks -- snap-function-tiles
 ```

@@ -1,15 +1,17 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.javacode.JavaWrittenForms
+import it.evadid.vm.conversion.pythoncode.PythonWrittenForms
 import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.conversion.neutral.NeutralCountingHead
 import it.evadid.vm.types.BeDataType
 
-/** The forms a language's writer writes otherwise than a source may, where that depends on types: binding knows them and
-  * reports a source written otherwise at its statement ([[ParsedProgramBuilder]]). Each rule lives with its writer's code
-  * ([[JavaWrittenForms]]); a writer that writes these sources as read has [[WrittenForms.none]].
+/** The forms a language's writer writes otherwise than a source may, where that depends on types or on what binding
+  * knows: binding reports a source written otherwise at its statement ([[ParsedProgramBuilder]]). Each rule lives with
+  * its writer's code ([[JavaWrittenForms]], [[PythonWrittenForms]]); a writer that writes these sources as read has
+  * [[WrittenForms.none]], and the reports a language's sources never need default to none.
   */
 private[conversion] trait WrittenForms {
   /** The patterns these reports name. */
@@ -25,6 +27,22 @@ private[conversion] trait WrittenForms {
     * language's sake, and the pattern reporting it as written otherwise, if it is.
     */
   def division(dividend: BeExpression, divisor: BeExpression): Option[(BeExpression, BeExpression, Option[PatternInfo])]
+
+  /** The pattern reporting the variable `name` of `dataType`, which a source assigns first without its type, as
+    * written with it.
+    */
+  def variableTyped(name: String, dataType: BeDataType): Option[PatternInfo] = None
+
+  /** The pattern reporting the function `function` as written with the types of its `parameters` and `result`, which
+    * the source leaves out and its uses show ([[ParsedTypeInference]]).
+    */
+  def signatureTyped(function: String, parameters: Seq[(String, BeDataType)], result: Option[BeDataType]): Option[PatternInfo] = None
+
+  /** The pattern reporting the attribute `name` of the class `owner`, which a source assigns without declaring its
+    * type, as declared with it.
+    */
+  def attributeTyped(owner: String, name: String, dataType: BeDataType, isStatic: Boolean): Option[PatternInfo] = None
+
 }
 
 private[conversion] object WrittenForms {
@@ -38,5 +56,9 @@ private[conversion] object WrittenForms {
     override def division(dividend: BeExpression, divisor: BeExpression): Option[(BeExpression, BeExpression, Option[PatternInfo])] = None
   }
 
-  def of(language: ProgrammingLanguage): WrittenForms = if language == Java then JavaWrittenForms else none
+  def of(language: ProgrammingLanguage): WrittenForms = language match {
+    case Java => JavaWrittenForms
+    case Python => PythonWrittenForms
+    case _ => none
+  }
 }

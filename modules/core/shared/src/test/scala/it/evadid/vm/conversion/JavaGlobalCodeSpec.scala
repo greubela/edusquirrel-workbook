@@ -21,7 +21,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     """public class Main {
       |    static int count = 3;
       |
-      |    static int twice(int n) {
+      |    public static int twice(int n) {
       |        return 2 * n;
       |    }
       |

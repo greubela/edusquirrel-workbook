@@ -9,9 +9,8 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.conversion.layer.PipelineDiagnostic
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -32,7 +31,10 @@ private[javacode] final case class JavaScope(declared: Set[String], insideMain: 
 
 /** How Java spells the program's names: entities in the human language, types and classes. */
 private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
-  def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.CamelCase), Java)
+  /** A name in Java's style, before Java keeps it apart ([[entityName]]). */
+  def styled(name: BeEntityName): String = name.getNameIn(humanLanguage, NamingStyle.CamelCase)
+
+  def entityName(name: BeEntityName): String = SourceNames.identifier(styled(name), Java)
 
   def javaName(variable: BeDefineVariable): String = entityName(variable.name)
 
@@ -183,7 +185,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
   private def callName(call: BeFunctionCall, scope: JavaScope): String = {
     val definition = call.funcDef
-    val name = entityName(definition.functionTypeInfo.displayName)
+    // A library function is named by the library, not kept apart as the program's names are (`SourceNames`).
+    val name = if definition.intrinsic.nonEmpty then styled(definition.functionTypeInfo.displayName) else entityName(definition.functionTypeInfo.displayName)
 
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
 

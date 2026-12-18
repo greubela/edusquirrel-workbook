@@ -30,7 +30,7 @@ object CodeMirrorFlowchartSource {
   }
 
   lazy val python: CodeMirrorFlowchartSource = charted(Python)
-  /** Java programs, classes or single methods (the Function Mode editor). */
+  /** Java programs, classes or single methods. */
   lazy val java: CodeMirrorFlowchartSource = charted(Java)
 
   def forLanguage(language: ProgrammingLanguage): Option[CodeMirrorFlowchartSource] = language match {

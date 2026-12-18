@@ -336,8 +336,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       }
       val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) =>
         selfAssignments(method.body.statements).collect {
-          case PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
-            S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters))
+          case assignment@PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
+            S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters), origin = Some(assignment.span))
         }
       }
       // A class attribute is the class's own (static) variable, read as `Owner.name`, when it is annotated `ClassVar[T]`
