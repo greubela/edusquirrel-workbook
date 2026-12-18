@@ -78,7 +78,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
     def drawing(): Element = div(cls := "find-line-drawing",
       child.maybe <-- scene.map(_.map(TurtleJsxGraphRenderer.render(_, label(InteractionEditorLabel.FindLineEditor("Drawing"))))))
 
-    def drawingCard(): ElementCard = ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing())
+    def drawingCard(): ElementCard = ElementCard.preview(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing())
 
     /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
     def editor(): EditorWithSidePanel = EditorWithSidePanel(HtmlAppElement(div(cls := "find-line-editor", program(inEditor = true))),

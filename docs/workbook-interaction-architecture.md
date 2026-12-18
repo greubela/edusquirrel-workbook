@@ -98,7 +98,8 @@ Shown content is one type, `WorkbookContent` (core `datastructures/language`): l
 `DrawingContent` (a `TurtleGraphic`). `ContentDisplay`, choices, matching and sorting all hold it. The client shows it
 through `WorkbookContentView` (on its own: programs through the shared read-only `CodeView`, drawings through
 `TurtleJsxGraphRenderer`) and, inside items that own selection and dragging, through `WorkbookContentPreview`
-(inline text; programs and drawings as a bounded preview with hover zoom and an enlarge dialog). In matching,
+(inline text; programs and drawings as a bounded preview whose enlarge button lies beside the item). Everything shown
+but running text lies in a [content frame](content-frame.md), the one way to show content large. In matching,
 several programs can match the same drawing and unused right-hand items act as distractors. Matching and sorting
 histories store only indices, so the content they show changes no answer format.
 
@@ -188,10 +189,8 @@ Costly drawings use [`DeferredRendering`](../modules/client/src/main/scala/it/ev
 they redraw shortly after the answer changes (answers already change only after a pause in typing) and keep the
 previous drawing, dimmed, meanwhile.
 
-Every [`ElementCard`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/ElementCard.scala)
-(overview lines, the editor side panel and its tabs) can be enlarged: a button shown on hover lifts the card's content
-itself into a popover above the page, so boards and state stay the same and JSXGraph boards follow the new size; there
-is no enlarged copy and no fullscreen editor per task type. A solved exercise (all checks pass) turns the editor's close
+Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](content-frame.md)
+(`ElementCard.preview`); cards themselves have no enlarge button. A solved exercise (all checks pass) turns the editor's close
 button green and makes the turtle drawing glow once, purely in CSS (`fullscreen.css`).
 Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
 `StepNavigator` and derive everything else from the answer.

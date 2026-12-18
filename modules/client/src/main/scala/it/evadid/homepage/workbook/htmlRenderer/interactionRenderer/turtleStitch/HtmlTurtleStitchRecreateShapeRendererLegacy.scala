@@ -16,7 +16,7 @@ object HtmlTurtleStitchRecreateShapeRendererLegacy extends LineBasedRenderingFac
     val imageToRecreate = fullInfo.contentControl.fileFactory.relativeToTechnicalResources(workbookElement.filenameRelToResources)
 
     AtomarLineRendering.cardLine(fullInfo, workbookElement, List(
-      ElementCard(
+      ElementCard.preview(
         fullInfo, InteractionEditorLabel.TurtleStitch("Expected"),
         HtmlImageElement(fullInfo, imageToRecreate).getDomElement()
       ),
@@ -24,7 +24,7 @@ object HtmlTurtleStitchRecreateShapeRendererLegacy extends LineBasedRenderingFac
         fullInfo, InteractionEditorLabel.TurtleStitch("UploadTitle"),
         HtmlTurtleStitchRendererHelper.renderUploadButton(fullInfo, workbookElement)
       ),
-      ElementCard(
+      ElementCard.preview(
         fullInfo, InteractionEditorLabel.TurtleStitch("UploadedProject"),
         List(
           HtmlTurtleStitchRendererHelper.renderProjectPreviewImage(fullInfo, workbookElement),

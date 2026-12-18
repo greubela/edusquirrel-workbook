@@ -16,7 +16,8 @@ import it.evadid.vm.state.ProgrammingState
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
   * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
   * code in a [[CodeView]], programs in the selected programming language and turtle drawings on a board, each under its
-  * name. Renderers call this instead of converting content themselves; items show it as a [[WorkbookContentPreview]].
+  * name. Everything but text lies in a [[ContentFrame]], so it can be shown large. Renderers call this instead of
+  * converting content themselves; items show it as a [[WorkbookContentPreview]].
   */
 object WorkbookContentView {
 
@@ -25,12 +26,14 @@ object WorkbookContentView {
   /** `content` as a block; with `inline`, text is one line ([[inlineText]]) in a span, so it fits inside an item or control. */
   def apply(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean = false): Element = content match {
     case WorkbookContent.ProgramContent(label, state) =>
+      val shownName = name(fullInfo, label)
       div(cls := "workbook-content workbook-content--program",
-        div(cls := "workbook-content__label", child.text <-- name(fullInfo, label)), program(fullInfo, state))
+        div(cls := "workbook-content__label", child.text <-- shownName), ContentFrame(fullInfo, shownName, program(fullInfo, state)))
     case drawingContent@WorkbookContent.DrawingContent(label, _) =>
       val shownName = name(fullInfo, label)
       div(cls := "workbook-content workbook-content--drawing",
-        div(cls := "workbook-content__label", child.text <-- shownName), drawing(drawingContent, shownName, "workbook-content__drawing"))
+        div(cls := "workbook-content__label", child.text <-- shownName),
+        ContentFrame(fullInfo, shownName, drawing(drawingContent, shownName, "workbook-content__drawing")))
     case other => languageMapContent(fullInfo, other, inline)
   }
 
@@ -49,17 +52,22 @@ object WorkbookContentView {
   /** Language-map content: text, code or an image. */
   private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean): Element = {
     val current = fullInfo.signals.contentSignal(content)
+
+    // Code and images can be shown large; inline content lies in an item, which frames it itself.
+    def framed(element: Element): Element =
+      if inline then element else ContentFrame(fullInfo, Val(""), element)
+
     (if inline then span(cls := "language-map-content") else div(cls := "language-map-content")).amend(
       child <-- current.map(Kind.of).distinct.map {
-        case Kind.Code => CodeView(current.map {
+        case Kind.Code => framed(CodeView(current.map {
           case code: LanguageMapContent.Code => Some(CodeView.authored(code))
           case _ => None
-        }, fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
+        }, fullInfo.signals.currentLanguage, SnapCodeEditorConfig()))
         // Until the kind switch replaces this element, other content is read as an image source.
-        case Kind.Image => HtmlImageElement.content(fullInfo, current.map {
+        case Kind.Image => framed(HtmlImageElement.content(fullInfo, current.map {
           case image: LanguageMapContent.Image => image
           case other => LanguageMapContent.Image(other.asString)
-        }).getDomElement()
+        }).getDomElement())
         case Kind.Text if inline => span(child <-- current.map(inlineText))
         case Kind.Text => div(child <-- current.map(text))
       }

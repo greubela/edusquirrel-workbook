@@ -25,7 +25,7 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
         EvacuationFlowEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
         _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
-    val preview = ElementCard(fullInfo, key("evacuationFlowPreview"), div(cls := "evacuation-flow-preview",
+    val preview = ElementCard.preview(fullInfo, key("evacuationFlowPreview"), div(cls := "evacuation-flow-preview",
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
       p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(key("evacuationFlowSummary"))).map((graph, template) =>
         template.replace("{routers}", graph.nodesList.size.toString).replace("{people}", graph.peopleCount.toString)

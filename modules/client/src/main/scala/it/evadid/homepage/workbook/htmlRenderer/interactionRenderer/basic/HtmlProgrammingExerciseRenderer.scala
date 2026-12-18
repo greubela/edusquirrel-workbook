@@ -36,7 +36,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
   /** Editor side module replaying the drawing of the bound answer step by step. */
   private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState],
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil): ElementCard =
-    ElementCard(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
+    ElementCard.preview(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
       new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), analyzer = analyzer, frame = frame).getDomElement(),
       icon = Some(UiIcon.Steps))
 
@@ -50,7 +50,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
 
   private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
     element.gradingElements.collect { case grader: RecreateShapeGrader =>
-      ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+      ElementCard.preview(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
         CompareShapePreview(fullInfo, answer, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
         icon = Some(UiIcon.Compare))
     }
@@ -61,7 +61,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
   private def consoleCard(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): ElementCard = {
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
     val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
-    ElementCard(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
+    ElementCard.preview(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
       // Eva's colours, without its shell.
       div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
         ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger,
@@ -73,12 +73,12 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
   private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
     element.previews.flatMap {
       case ExercisePreview.Turtle => Some(shapeCards(fullInfo, element, answer)).filter(_.nonEmpty).getOrElse(Seq(
-        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer).getDomElement())))
+        ElementCard.preview(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer).getDomElement())))
       case ExercisePreview.Console => Seq(consoleCard(fullInfo, element, answer))
     }
 
   private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
-    element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
+    element.dataView.toSeq.map(view => ElementCard.preview(fullInfo, InteractionEditorLabel.ProgramData("Title"),
       new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
       shapeCards(fullInfo, element, answer.signal) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
       turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))

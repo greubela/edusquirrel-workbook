@@ -153,8 +153,8 @@ object EditorDomSuite {
   }
 
   /** Browser APIs jsdom lacks, so components use them as in a browser. jsdom has no layout: a ResizeObserver
-    * never reports, no element lies at a point, an animation frame is the next task, and a modal dialog only
-    * toggles its `open` attribute.
+    * never reports, no element lies at a point, an animation frame is the next task, a modal dialog only
+    * toggles its `open` attribute and a popover only reports being hidden.
     */
   private def installBrowserApis(window: js.Dynamic): Unit = {
     if js.isUndefined(window.ResizeObserver) then window.updateDynamic("ResizeObserver")(js.constructorOf[NoLayoutResizeObserver])
@@ -165,6 +165,17 @@ object EditorDomSuite {
         window.setTimeout((() => callback(window.performance.now().asInstanceOf[Double])): js.Function0[Any], 0)
         ): js.Function1[js.Function1[Double, Any], js.Dynamic])
       window.updateDynamic("cancelAnimationFrame")(((handle: js.Any) => window.clearTimeout(handle)): js.Function1[js.Any, js.Dynamic])
+    }
+    // A popover only toggles; hiding reports its new state as a browser's toggle event does.
+    val elements = window.HTMLElement.prototype
+    if js.isUndefined(elements.showPopover) then {
+      elements.updateDynamic("showPopover")(((_: js.Dynamic) => ()): js.ThisFunction0[js.Dynamic, Unit])
+      elements.updateDynamic("hidePopover")(((self: js.Dynamic) => {
+        val event = js.Dynamic.newInstance(window.Event)("toggle")
+        event.updateDynamic("newState")("closed")
+        self.dispatchEvent(event)
+        ()
+      }): js.ThisFunction0[js.Dynamic, Unit])
     }
     val dialogs = window.HTMLDialogElement.prototype
     if js.isUndefined(dialogs.showModal) then {

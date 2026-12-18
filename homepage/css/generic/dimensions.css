@@ -44,9 +44,9 @@
     --space-2xl: 42px;
     --space-3xl: 56px;
 
-    /* The largest height of an element in a workbook's overview (a card line's card, a matching preview); taller
-       content scrolls inside it. */
-    --overview-max-height: 40vh;
+    /* The largest height of a preview in a workbook's overview (ContentFrame in a card line, a matching or sorting
+       item); taller content fades out or scrolls inside it and is shown whole when its frame is enlarged. */
+    --preview-max-height: max(160px, 30vh);
 
     --radius-sm: 8px;
     --radius-md: 12px;

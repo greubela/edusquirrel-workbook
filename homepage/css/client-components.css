@@ -56,12 +56,12 @@
 /* Axis numbers follow the surrounding theme's secondary text. */
 .turtle-gradig-panel svg text { fill: var(--color-text-secondary); }
 
-/* The axes' names stay visible; their numbers and the zoom and pan buttons appear only while the board is hovered or
+/* The axes' names stay visible; their numbers appear only while the board is hovered or
    focused, so they do not crowd the drawing. */
 .turtle-gradig-panel svg text.turtle-axis-name { fill: var(--color-text-secondary); font-style: italic; font-weight: 600; }
-.turtle-gradig-panel .turtle-axis-tick, .turtle-gradig-panel .JXG_navigation { opacity: 0; transition: opacity 0.15s; }
-.turtle-gradig-panel:hover .turtle-axis-tick, .turtle-gradig-panel:hover .JXG_navigation,
-.turtle-gradig-panel:focus-within .turtle-axis-tick, .turtle-gradig-panel:focus-within .JXG_navigation { opacity: 1; }
+.turtle-gradig-panel .turtle-axis-tick { opacity: 0; transition: opacity 0.15s; }
+.turtle-gradig-panel:hover .turtle-axis-tick,
+.turtle-gradig-panel:focus-within .turtle-axis-tick { opacity: 1; }
 /* The grid is the axes' ticks, which JSXGraph draws as one path per axis named after it (`…_ticks_…`) and without a
    class: hidden like the numbers, and only very faint while shown. */
 .turtle-gradig-panel path[id*="_ticks_"] { opacity: 0; transition: opacity 0.15s; }

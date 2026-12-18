@@ -44,12 +44,12 @@ object ProgrammingExerciseLine {
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
       AtomarLineRendering.openEditorButton(fullInfo, editor),
       EvaProjectControls.transfers(answer, CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(config.enabledLanguages)),
-        WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
-      enlargeable = false)
+        WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))))
 
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
-      WorkbookContentPreview.program(() => programView(fullInfo, answer.signal, config)))
+      WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
+        () => programView(fullInfo, answer.signal, config)))
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */
   def programView(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig): Element =

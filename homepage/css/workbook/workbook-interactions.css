@@ -425,7 +425,7 @@ textarea.workbook-interaction {
    shown in matching and sorting items). */
 .matching-board,
 .sorting-exercise-fullscreen {
-    --content-preview-height: min(280px, var(--overview-max-height));
+    --content-preview-height: var(--preview-max-height);
     --content-label-line: 1.5rem;
 }
 
@@ -702,10 +702,10 @@ textarea.workbook-interaction {
     aspect-ratio: 1;
 }
 
-/* In an overview line, a drawing leaves room within --overview-max-height for the status line above it and the legend
-   below it (about 4rem), so the card does not scroll for a drawing alone. */
+/* In an overview line, a drawing is at most --preview-max-height high; its frame leaves room for the status line above
+   it and the legend below it. */
 .element-card-line.content-line .turtle-gradig-panel:not(.turtle-legend) {
-    width: min(var(--turtle-preview-size), calc(var(--overview-max-height) - 4rem));
+    width: min(var(--turtle-preview-size), var(--preview-max-height));
 }
 
 /* Deferred drawings: the previous drawing stays visible, dimmed, until the current state is drawn. */
@@ -931,7 +931,7 @@ textarea.workbook-interaction {
 
 /* Programs and drawings in sorting items (WorkbookContentPreview): the items still to come show smaller previews, and the
    item as a whole is dragged, so its preview takes no pointer events. */
-.sorting-item--upcoming { --content-preview-height: min(140px, var(--overview-max-height)); }
+.sorting-item--upcoming { --content-preview-height: min(140px, var(--preview-max-height)); }
 
 .sorting-item .content-preview {
     max-width: 100%;
@@ -958,13 +958,6 @@ textarea.workbook-interaction {
 .sorting-field-card__drop .content-preview-cell {
     align-self: flex-start;
     max-width: 100%;
-}
-
-@media (hover: hover) {
-    .sorting-item:hover .content-preview__zoom,
-    .sorting-field-card__title:hover .content-preview__zoom {
-        visibility: visible;
-    }
 }
 
 .sorting-item--correct {
@@ -1255,15 +1248,13 @@ textarea.workbook-interaction {
 }
 
 /* The code keeps its own width, so the preview, not the code view, cuts long lines off. */
-.content-preview__program .code-view,
-.content-preview__program-zoom .code-view {
+.content-preview__program .code-view {
     width: max-content;
     min-width: 100%;
     text-align: left;
 }
 
-.content-preview__program .code-mirror-display,
-.content-preview__program-zoom .code-mirror-display {
+.content-preview__program .code-mirror-display {
     overflow: visible;
 }
 
@@ -1276,74 +1267,6 @@ textarea.workbook-interaction {
     isolation: isolate;
 }
 
-/* Hovering an item shows its whole content above its neighbours; nothing in the layout moves. */
-.content-preview__frame {
-    position: relative;
-}
-
-.content-preview__zoom {
-    position: absolute;
-    z-index: 3;
-    visibility: hidden;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    box-shadow: var(--shadow-soft);
-}
-
-.content-preview__drawing-zoom {
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 280px;
-    transform: translateY(-50%);
-}
-
-/* A program's zoom starts where its preview starts and grows towards the board's middle. */
-.content-preview__program-zoom {
-    top: -1px;
-    left: -1px;
-    width: max-content;
-    min-width: calc(100% + 2px);
-    max-width: min(900px, 80vw);
-    max-height: calc(100dvh - 2 * var(--space-lg));
-    overflow: hidden;
-    padding: 0;
-}
-
-.matching-item--right .content-preview__program-zoom {
-    left: auto;
-    right: -1px;
-}
-
-@media (hover: hover) {
-    .matching-item:hover .content-preview__zoom {
-        visibility: visible;
-    }
-}
-
-/* The answer's program in its overview card (WorkbookContentPreview.program): cut off at the card's height like an
-   item's program and shown whole above the neighbouring cards while hovered; enlarged, the whole program. */
-.element-card-line.content-line > .element-card-content:not(:popover-open):has(> .content-preview--program) {
-    --content-preview-height: var(--overview-max-height);
-    overflow: visible;
-}
-
-.element-card-content > .content-preview--program {
-    max-width: 100%;
-}
-
-.element-card-content:popover-open .content-preview__program {
-    max-height: none;
-    mask-image: none;
-}
-
-@media (hover: hover) {
-    .element-card-content:not(:popover-open) > .content-preview:hover .content-preview__zoom {
-        visibility: visible;
-    }
-}
-
 /* An item and its enlarge button (WorkbookContentPreview), which sits on the line of the item's label. */
 .content-preview-cell {
     position: relative;
@@ -1352,91 +1275,26 @@ textarea.workbook-interaction {
     min-width: 0;
 }
 
-.content-enlarge__button {
+.content-preview-cell > .content-frame__enlarge {
     position: absolute;
     z-index: 4;
     top: calc(1px + var(--space-sm) + (var(--content-label-line) - 30px) / 2);
     right: var(--space-md);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    color: var(--color-text-primary);
-    cursor: zoom-in;
 }
 
-.content-enlarge__button:hover {
-    background: var(--color-surface-muted);
+/* The answer's program in its overview card (WorkbookContentPreview.program) is cut off at the preview height. */
+.element-card-line.content-line {
+    --content-preview-height: var(--preview-max-height);
 }
 
-.content-enlarged::backdrop {
-    background: var(--color-backdrop);
-}
-
-.content-enlarged {
-    flex-direction: column;
-    gap: var(--space-sm);
-    width: min(1000px, calc(100vw - 32px));
-    height: min(800px, calc(100dvh - 32px));
-    padding: var(--space-md);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-base);
-    color: var(--color-text-primary);
-}
-
-.content-enlarged[open] {
-    display: flex;
-}
-
-.content-enlarged__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    font-weight: 600;
-}
-
-.content-enlarged__close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    color: inherit;
-    font-size: 1.3rem;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.content-enlarged__close:hover {
-    background: var(--color-surface-muted);
-}
-
-.content-enlarged__drawing {
-    flex: 1 1 auto;
-    min-height: 0;
-}
-
-.content-enlarged__program {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
+/* Enlarged, a program shows whole. */
+.content-frame:popover-open .content-preview__program {
+    max-height: none;
+    mask-image: none;
 }
 
 .workbook-content__drawing .turtle-gradig-panel,
-.content-preview__drawing .turtle-gradig-panel,
-.content-preview__drawing-zoom .turtle-gradig-panel,
-.content-enlarged__drawing .turtle-gradig-panel {
+.content-preview__drawing .turtle-gradig-panel {
     width: 100%;
     height: 100%;
     min-height: 0;
