@@ -1,6 +1,6 @@
 # Type inference on the neutral layer (design)
 
-Status: **design approved** (T1 to T3 agreed); implementation follows the plan step by step. Nothing of it is implemented. Decisions are marked **(T?)** and listed at the end.
+Status: **design approved** (T1 to T3 agreed); implemented up to step 1 of the [plan](#plan). Decisions are marked **(T?)** and listed at the end.
 
 Untyped sources (Python without annotations, Snap's variables) must get types before a typed target (Java, Snap's meta
 information) can be written, and before binding can tell a conversion of a value to its own type, a whole division or a
@@ -148,7 +148,8 @@ results.
 
 1. **Evidence core (B).** `binding/TypeEvidence` holds literal, operator and library types, agreeing and widening, and
    the one `NeutralType` ↔ `BeDataType` mapping; `ParsedTypeInference`, `SnapValueTypes` and `ParsedProgramBuilder`
-   use it. Existing specs (`ParsedTypeInferenceSpec`, Snap conversion specs) unchanged.
+   use it. Existing specs (`ParsedTypeInferenceSpec`, Snap conversion specs) unchanged. *Implemented:*
+   [`TypeEvidence`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/TypeEvidence.scala).
 2. **Type contradictions as messages.** `SnapTypeConstraints` and the binder's type-change check yield located
    `Unsupported` errors with `MessageText` reasons instead of an exception and an English string.
 3. **One inference for all symbols.** The inference types module variables, locals and fields too and checks declared

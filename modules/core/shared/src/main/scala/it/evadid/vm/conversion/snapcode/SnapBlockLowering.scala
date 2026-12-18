@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec, SnapMetaHeader}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
@@ -35,7 +36,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     */
   def statements(blocks: Seq[BlockLike]): Seq[NeutralStatement] = {
     val commands = blocks.filterNot(selector(_).contains("receiveGo")).flatMap(block => commentLines(block.comment) ++ (block match {
-      case ScriptVariables(names) => names.map(name => S.Declare(variableName(name), SnapValueTypes.neutral(types.variable(name))))
+      case ScriptVariables(names) => names.map(name => S.Declare(variableName(name), TypeEvidence.neutral(types.variable(name))))
       case _ => Seq(lowered(block).fold(identity, S.Evaluate(_)))
     }))
     commands.zipWithIndex.map {

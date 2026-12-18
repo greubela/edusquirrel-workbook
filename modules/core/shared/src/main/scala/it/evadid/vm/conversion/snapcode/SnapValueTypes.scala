@@ -1,12 +1,11 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralListOperation, NeutralOperator, NeutralType}
+import it.evadid.vm.conversion.binding.TypeEvidence
+import it.evadid.vm.conversion.binding.TypeEvidence.{arithmetic, literal, logic}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralListOperation, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.types.BeDataType
 
 /** How Snap types values, read on the neutral layer. Snap's variables have no types: a value has the type its form
   * makes evident (Snap's arithmetic always reports a number, its comparisons a truth value) or the type of the variable
@@ -27,7 +26,7 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
   def static(value: NeutralExpression): BeDataType = value match {
     case E.Literal(raw) => literal(raw)
     case E.Name(name) => variable(name)
-    case E.Call(path, arguments) => results.get(path.mkString(".") -> arguments.size).orElse(library(path.mkString("."))).getOrElse(BeDataType.AnyType)
+    case E.Call(path, arguments) => results.get(path.mkString(".") -> arguments.size).orElse(TypeEvidence.libraryResult(path.mkString("."))).getOrElse(BeDataType.AnyType)
     case E.ListOf(items, _) => BeDataType.ListType(common(items))
     case E.ListFilled(_, item, _) => BeDataType.ListType(common(Seq(item)))
     case E.ListOperation(NeutralListOperation.Get, list, _, _) => static(list) match {
@@ -78,26 +77,8 @@ object SnapValueTypes {
 
   val numbers: Set[BeDataType] = Set(BeDataType.Int, BeDataType.Numeric)
 
-  private val arithmeticOperators: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times,
-    NeutralOperator.Divide, NeutralOperator.FloorDivide, NeutralOperator.Remainder, NeutralOperator.Fmod,
-    NeutralOperator.Power)
-  private val logicOperators: Set[NeutralOperator] = Set(NeutralOperator.Less, NeutralOperator.LessEqual, NeutralOperator.Greater,
-    NeutralOperator.GreaterEqual, NeutralOperator.Equal, NeutralOperator.NotEqual, NeutralOperator.And, NeutralOperator.Or)
   private val wholeArithmetic: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times, NeutralOperator.Fmod,
     NeutralOperator.FloorDivide)
-
-  def arithmetic(operator: NeutralOperator): Boolean = arithmeticOperators(operator)
-
-  def logic(operator: NeutralOperator): Boolean = logicOperators(operator)
-
-  def literal(raw: String): BeDataType = BeUseValue(BeDataValueLiteral(raw), None).staticInformationExpression.staticType match {
-    case BeDataType.Error | BeDataType.Unit => BeDataType.AnyType
-    case known => known
-  }
-
-  /** The result type of a library or built-in function. */
-  private def library(name: String): Option[BeDataType] =
-    IntrinsicSpellings.named(name).flatMap(_.definition).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
 
   /** A new list's item type, as [[it.evadid.vm.modules.ListFunctionality.commonType]] gives it: whole-number literals are `int`s. */
   private def common(items: Seq[NeutralExpression]): BeDataType = items.map {
@@ -107,19 +88,5 @@ object SnapValueTypes {
   }.distinct match {
     case Seq(single) => single
     case _ => BeDataType.AnyType
-  }
-
-  /** A type as the neutral layer declares it. */
-  def neutral(dataType: BeDataType): NeutralType = dataType match {
-    case BeDataType.Int => NeutralType.Integer
-    case BeDataType.Numeric => NeutralType.Numeric
-    case BeDataType.Boolean => NeutralType.Boolean
-    case BeDataType.String => NeutralType.Text
-    case BeDataType.Date => NeutralType.Date
-    case BeDataType.Unit => NeutralType.Unit
-    case BeDataType.ListType(element) => NeutralType.ListOf(neutral(element))
-    case BeDataType.ClassType(name) => NeutralType.Named(name.spelling(AppLanguage.English))
-    case BeDataType.BeUnionAllowedTypes(options) => NeutralType.Union(options.toSeq.map(neutral))
-    case _ => NeutralType.AnyValue
   }
 }
