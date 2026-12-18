@@ -13,6 +13,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** Runs a main method: a green flag, kept green like Snap's. */
   case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
+  case Pause extends UiIcon("pause")
   /** A bug: debugging a program. */
   case Debug extends UiIcon("debug")
   case Download extends UiIcon("download")

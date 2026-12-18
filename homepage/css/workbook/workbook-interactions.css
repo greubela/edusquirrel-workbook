@@ -1177,6 +1177,7 @@ textarea.workbook-interaction {
 }
 .step-navigator button.step-navigator__button:hover:not(:disabled) { background: var(--color-surface-muted); }
 .step-navigator button.step-navigator__button:disabled { opacity: 0.45; cursor: default; }
+.step-navigator button.step-navigator__play { display: inline-flex; align-items: center; justify-content: center; color: var(--color-accent-strong); }
 .step-navigator__range { flex: 1 1 auto; min-width: 4rem; accent-color: var(--color-accent-strong); }
 .step-navigator__position { flex: none; color: var(--color-text-muted-light); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 

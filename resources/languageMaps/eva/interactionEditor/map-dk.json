@@ -89,6 +89,8 @@
   "StepNavigator-Previous": "Forrige trin",
   "StepNavigator-Next": "Næste trin",
   "StepNavigator-Last": "Til slutningen",
+  "StepNavigator-Play": "Afspil trinene",
+  "StepNavigator-Pause": "Pause",
   "StepNavigator-Position": "Trin {step} af {total}",
   "TurtleSteps-Command": "Trin {step}: {command}",
   "TurtleSteps-Title": "Trin for trin",

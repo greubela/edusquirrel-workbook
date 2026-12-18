@@ -27,6 +27,17 @@ class StepPanelsSpec extends FunSuite {
     assertEquals(start.lines.map(line => (line.start, line.end)), end.lines.map(line => (line.start, line.end)), "bounds stay stable")
   }
 
+  test("turtle steps show which way the turtle looks, also after a turn that draws nothing") {
+    assertEquals(TurtleStepPanel.scene(commands, 0).heading, Some(0.0))
+    assertEquals(TurtleStepPanel.scene(commands, 1).heading, Some(0.0))
+    val turn = TurtleStepPanel.scene(commands, 2)
+    assertEquals(turn.heading, Some(270.0))
+    assertEquals(turn.marker, Some(Point(100.0, 0.0)))
+    val cleared = TurtleStepPanel.scene(Seq(Forward(30.0), Left(45.0), Clear), 3)
+    assertEquals(cleared.marker, Some(Point(30.0, 0.0)), "clear keeps the turtle where it stands")
+    assertEquals(cleared.heading, Some(45.0))
+  }
+
   test("turtle step captions name the command with its arguments") {
     assertEquals(TurtleStepPanel.describe(Forward(100.0)), "forward(100)")
     assertEquals(TurtleStepPanel.describe(Right(22.5)), "right(22.5)")
