@@ -110,7 +110,7 @@ class WritingPatternsSpec extends FunSuite {
       "public class Main {\n    static int new_ = 2;\n\n    public static void main(String[] unusableArgs) {\n" +
       "        System.out.println((int) Math.pow(2, 3));\n        System.out.println(Math_.triple(new_));\n    }\n}")
     assertEquals(applied(python, Java), Vector(
-      "Math is renamed to Math_, also where it is used, because it could otherwise hide Java's own Math.",
+      "Math is renamed to Math_, also where it is used, because it could otherwise hide the name Math of Java itself.",
       "new is renamed to new_, also where it is used, because new is a keyword in Java."))
     assertEquals(java.toBeExpression.programExecution.stdout, "8\n6\n")
     // Java's static methods print and len become Python functions, which would hide Python's own print and len.
@@ -121,8 +121,8 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(written.moduleTexts.mkString("\n"), "def len_(text: str) -> int:\n    return 42\ndef print_(x: int):\n    print(x * 2)\n" +
       "def main():\n    s: str = \"abc\"\n    print_(len(s))\n    print(len_(s))\nmain()")
     assertEquals(applied(javaSource, Python), Vector(
-      "len is renamed to len_, also where it is used, because it could otherwise hide Python's own len.",
-      "print is renamed to print_, also where it is used, because it could otherwise hide Python's own print."))
+      "len is renamed to len_, also where it is used, because it could otherwise hide the name len of Python itself.",
+      "print is renamed to print_, also where it is used, because it could otherwise hide the name print of Python itself."))
     assertEquals(written.toBeExpression.programExecution.stdout, "6\n42\n")
     // Read back, the underscore is dropped: only the language that needs it keeps the name apart.
     val back = converted(written, Java).orThrow.asInstanceOf[ProgrammingStateTextBased].moduleTexts.mkString("\n")

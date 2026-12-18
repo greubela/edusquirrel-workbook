@@ -913,7 +913,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)
     assertEquals(rendered(java.orThrow, Java),
       """public class Main {
-        |    static void greet(String name, int age) {
+        |    public static void greet(String name, int age) {
         |        System.out.println("Hallo " + name + ", du bist " + age + " Jahre alt.");
         |    }
         |
