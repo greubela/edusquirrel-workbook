@@ -48,6 +48,7 @@ final case class Diagnostic(kind: DiagnosticKind, severity: Severity, silent: Bo
 
 enum DiagnosticKind {                  // literal persisted names, as elsewhere
   case Unreadable, Unsupported(reason: UnsupportedReason), UnknownName, Redeclared,
+    Redefined,                         // a function defined again: the later one replaces it
     RunFailed,                         // runtime error of the last run (via LatestResult)
     ReadingChange(pattern: PatternId), // runs as rewritten, e.g. i++ as i = i + 1
     BehaviorDifference(id: BehaviorDifferenceId),
@@ -67,6 +68,7 @@ enum Consequence {                     // generalizes TargetConversion
   | --- | --- |
   | Unreadable, Unsupported, RunFailed | Error |
   | UnknownName, Redeclared | Error **(D1)** |
+  | Redefined | Warning (the program runs with the later definition) |
   | ReadingChange, BehaviorDifference | Warning (`silent` from `BehaviorDifference.silent`) |
   | Intrinsic | Info |
 

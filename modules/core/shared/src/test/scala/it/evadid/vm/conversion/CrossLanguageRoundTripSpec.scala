@@ -467,7 +467,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |""".stripMargin, Python, KnownDependencies.libraries)
     assertRoundTrips(python, all, Some(Seq(forward(20), left(90), forward(20))))
     val java = converted(python.toBeExpression, Java).toString
-    assert(java.contains("    static void main() {\n        Turtle.forward(20);") && java.contains("public static void main(String[] unusableArgs) {\n        main();"), java)
+    assert(java.contains("    public static void main() {\n        Turtle.forward(20);") && java.contains("public static void main(String[] unusableArgs) {\n        main();"), java)
     // A main the program never calls yet, as while typing, is kept the same way.
     val uncalled = ProgrammingState.fromRaw("import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass\n", Python, KnownDependencies.libraries)
     assert(converted(uncalled.toBeExpression, Java).toString.contains("if (1 > 0)"))
@@ -913,7 +913,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)
     assertEquals(rendered(java.orThrow, Java),
       """public class Main {
-        |    static void greet(String name, int age) {
+        |    public static void greet(String name, int age) {
         |        System.out.println("Hallo " + name + ", du bist " + age + " Jahre alt.");
         |    }
         |

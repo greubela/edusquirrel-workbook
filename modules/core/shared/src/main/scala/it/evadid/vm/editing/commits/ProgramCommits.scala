@@ -113,7 +113,8 @@ object ProgramCommits {
   def sizes(program: SingleModule, drafts: Drafts): Map[StructurePath, CommitSize] = {
     val language = program.associatedLanguage
     drafts.map { (path, draft) =>
-      path -> (if path.isProgram then
+      path -> (if clashes(program, path, draft) then CommitSize.Impossible
+      else if path.isProgram then
         if program.withModuleText(draft).owners.exists((_, text) => !readable(language, text)) then CommitSize.Unreadable else CommitSize.Easy
       else program.owners.find((owner, _) => path.startsWith(ProgramOwners.path(owner))) match {
         case Some((owner, _)) if path == ProgramOwners.path(owner) => if readable(language, draft) then CommitSize.Easy else CommitSize.Unreadable
@@ -123,6 +124,20 @@ object ProgramCommits {
       })
     }
   }
+
+  /** The names of the classes `program` defines more than once ([[ProgramOwners.sameName]]), as first written. */
+  def repeatedClasses(program: SingleModule): Set[String] =
+    program.parsed.classes.map(_._1).groupBy(name => BeEntityName.fromCodeString(name).universalInterpretation())
+      .collect { case (_, names) if names.size > 1 => names.head }.toSet
+
+  /** Whether the owner or program draft `draft` at `path` defines a class of a name another class of `program` has (a
+    * class renamed or added under a taken name): it never commits, as the two classes would become one owner
+    * ([[ProgramOwners]]); the editor marks it ([[UncommittedChanges.clashing]]). Classes `program` already defines
+    * twice do not hold back a draft.
+    */
+  private def clashes(program: SingleModule, path: StructurePath, draft: String): Boolean =
+    path.definitions.forall(_.typeToDefine != StructureType.Function) &&
+      (repeatedClasses(showing(program, Map(path -> draft))) -- repeatedClasses(program)).nonEmpty
 
   /** The paths of the drafts of size up to `size`. */
   def upTo(program: SingleModule, drafts: Drafts, size: CommitSize): Set[StructurePath] =
@@ -193,17 +208,6 @@ object ProgramCommits {
         val definitions = found.methods.map(_._1)
         found.methods.collect { case (definition, span) if definitions.count(_ == definition) == 1 => (at / definition) -> span.text(text) }
       }
-    }
-
-  /** Whether `program` holds code the grammar cannot read outside the function at `function`: in another owner, or in
-    * its own owner beside it. Function Mode shows that function alone only while nothing outside it is unreadable.
-    */
-  def unreadableOutside(program: SingleModule, function: StructurePath): Boolean =
-    program.owners.exists { (owner, text) =>
-      val at = ProgramOwners.path(owner)
-      val within = Option.when(function.startsWith(at) && function.definitions.size == at.definitions.size + 1)(())
-        .flatMap(_ => outline(program.associatedLanguage, at, text)).flatMap(_.methods.find(_._1 == function.definitions.last)).map(_._2)
-      ProgrammingStateConverter.source(text, program.associatedLanguage).unreadable.exists(found => !within.exists(_.contains(found)))
     }
 
   /** The committed text of the owner or method at `path`. */

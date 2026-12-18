@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 
 /** What a [[CodeComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
@@ -10,33 +9,22 @@ import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
   *
   * Both change together, in one transaction, only through the transitions of [[CodeComponentNavigation.Position]].
   * The editor opens at the program's entry point `entry` in the configured mode ([[Position.initial]]). Choosing a
-  * class or member picks the matching mode; switching to a mode picks a matching entry; a function renamed or
-  * rewritten in Function Mode stays selected once committed; a committed draft that grew beyond its entry widens the
-  * mode.
-  *
-  * Function Mode shows a function only while everything outside it is committed and readable (`functionBlocked`):
-  * otherwise choosing it, switching to it or going to a definition lands in Class Mode on the function's class instead,
-  * and [[refused]] says so until the next such move. The function editor would hide the rest of the program's drafts
-  * and unreadable code, which then could not be seen or fixed. Following an edited function and widening are not
-  * choices and stay as they are.
+  * class or member shows it in Class Mode: a chosen function is the focus of its class's code, which follows the
+  * functions the reader moves to there ([[focusOn]]); a renamed entry stays selected once committed.
   */
 final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
-    diagram: StrictSignal[UmlClassDiagram], functionBlocked: UmlEntityKey => Boolean = _ => false) {
+    diagram: StrictSignal[UmlClassDiagram]) {
 
   import CodeComponentNavigation.*
 
   private val selected = Var(Option.empty[UmlEntityKey])
-  private val refusedFunction = Var(false)
   move(_ => Position.initial(entry, configuredMode.now(), diagram.now()))
 
   val mode: Signal[Mode] = configuredMode.signal.distinct
   val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
 
-  /** What the diagram highlights: what the mode shows ([[Position.highlight]]). The selection itself is kept, so a
-    * mode switched to again continues where it was.
-    */
-  val highlighted: Signal[Option[UmlEntityKey]] =
-    configuredMode.signal.combineWith(selected.signal, diagram).map((mode, key, classes) => Position(mode, key).highlight(classes)).distinct
+  /** What the diagram highlights: the selection, kept across modes, so a mode switched to again continues where it was. */
+  val highlighted: Signal[Option[UmlEntityKey]] = selected.signal.distinct
 
   /** What the editor shows ([[Position.shown]]): none in UML Mode. */
   val shown: Signal[Option[UmlEntityKey]] =
@@ -45,20 +33,11 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   /** The current mode and selection. */
   def position: Position = Position(configuredMode.now(), selected.now())
 
-  /** Whether the last move into Function Mode landed in Class Mode, as the rest of the program holds drafts. */
-  val refused: Signal[Boolean] = refusedFunction.signal.distinct
-
-  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. A transition
-    * into Function Mode on a blocked function shows its class in Class Mode instead.
-    */
-  private def move(transition: Position => Position, guarded: Boolean = true): Unit = {
+  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. */
+  private def move(transition: Position => Position): Unit = {
     val current = position
-    val wanted = transition(current)
-    if wanted != current then {
-      val refusing = guarded && wanted.mode == Mode.Function && wanted.selection.exists(functionBlocked)
-      val next = if refusing then wanted.copy(mode = Mode.Class) else wanted
-      Var.set(configuredMode -> next.mode, selected -> next.selection, refusedFunction -> refusing)
-    }
+    val next = transition(current)
+    if next != current then Var.set(configuredMode -> next.mode, selected -> next.selection)
   }
 
   /** A click in the diagram, or an entry that was just added. */
@@ -66,11 +45,11 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
 
   def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram.now()))
 
-  /** Shows the whole fragment of the editor of mode `from` once it holds several declarations. */
-  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram.now()), guarded = false)
+  /** The function the shown class's code is focused on ([[Position.focus]]). */
+  val focus: Signal[Option[UmlEntityKey]] = configuredMode.signal.combineWith(selected.signal).map((mode, key) => Position(mode, key).focus).distinct
 
-  /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
-  def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key), guarded = false)
+  /** Moves the focus to the function `key` of the shown class, where the reader unfolded it or placed the cursor. */
+  def focusOn(key: UmlEntityKey): Unit = move(_.focusOn(key))
 
   /** Whether a name leads to a definition near the selection ([[Position.definition]]). */
   val definitions: Signal[String => Boolean] = diagram.combineWith(selected.signal)
@@ -87,45 +66,34 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   def opened(entry: Position): Unit = move(current => if current == Position(Mode.Uml, None) then entry else current)
 
   /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
-  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next), guarded = false)
+  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
 }
 
 object CodeComponentNavigation {
   def isFunction(key: UmlEntityKey): Boolean = key.member.exists(_.kind == UmlEntityKind.Function)
 
   final case class Position(mode: Mode, selection: Option[UmlEntityKey]) {
-    def choose(key: UmlEntityKey): Position = Position(if isFunction(key) then Mode.Function else Mode.Class, Some(key))
+    /** A class shows its code, a function its class's code focused on it. */
+    def choose(key: UmlEntityKey): Position = Position(Mode.Class, Some(key))
 
     def switchTo(next: Mode, diagram: UmlClassDiagram): Position = next match {
       case Mode.Class if selection.isEmpty => Position(next, diagram.classes.headOption.map(_.key))
-      case Mode.Function if !selection.exists(isFunction) =>
-        val owner = selection.flatMap(key => diagram.classes.find(_.name == key.className))
-        Position(next, owner.orElse(diagram.classes.headOption).flatMap(_.functions.headOption).map(_.key).orElse(selection))
       case _ => copy(mode = next)
     }
 
-    /** Class Mode shows the methods of one class: a function's draft holding more widens to it. A class's draft holding
-      * more (another class, code beside it) stays in Class Mode; its commit places what it holds
-      * ([[it.evadid.vm.editing.commits.CodeComponentEditorState.committed]]). Only the open editor widens.
-      */
-    def widen(from: Mode, scope: Scope, diagram: UmlClassDiagram): Position =
-      if mode != from then this
-      else scope match {
-        case Scope.Owner if mode == Mode.Function =>
-          Position(Mode.Class, selection.flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection))
-        case _ => this
-      }
+    /** The function `key` of the shown class becomes the focus; any other key changes nothing. */
+    def focusOn(key: UmlEntityKey): Position =
+      if mode == Mode.Class && isFunction(key) && selection.exists(_.className == key.className) then copy(selection = Some(key)) else this
 
-    /** The function in Function Mode, its class (or the chosen class or attribute) in Class Mode, the selection in UML
-      * Mode, where the next choice continues.
+    /** The entry whose code the editor shows: the selected class or attribute, or the class of the selected function;
+      * none in UML Mode, which shows the whole program.
       */
-    def highlight(diagram: UmlClassDiagram): Option[UmlEntityKey] = mode match {
-      case Mode.Function | Mode.Uml => selection
-      case Mode.Class => selection.filter(isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
-    }
+    def shown(diagram: UmlClassDiagram): Option[UmlEntityKey] =
+      if mode == Mode.Uml then None
+      else selection.filter(isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
 
-    /** The entry the editor shows: what it highlights, except in UML Mode, which shows the whole program. */
-    def shown(diagram: UmlClassDiagram): Option[UmlEntityKey] = if mode == Mode.Uml then None else highlight(diagram)
+    /** The selected function in Class Mode: the shown code is focused on it. */
+    def focus: Option[UmlEntityKey] = selection.filter(key => mode == Mode.Class && isFunction(key))
 
     /** The mode kept on the entry that took the place of the selection when `previous` became `next` by a rename
       * ([[Position.renamedKey]]); any other selection stays.
@@ -134,11 +102,6 @@ object CodeComponentNavigation {
       case Some(key) if next.entity(key).isEmpty => Position.renamedKey(key, previous, next).fold(this)(found => copy(selection = Some(found)))
       case _ => this
     }
-
-    /** A function not found in the answer never falls back to its class. */
-    def follow(key: Option[UmlEntityKey]): Position =
-      if mode != Mode.Function then this
-      else key.filter(isFunction).fold(this)(found => copy(selection = Some(found)))
   }
 
   object Position {
@@ -180,11 +143,10 @@ object CodeComponentNavigation {
       }
     }
 
-    /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its
-      * entry point does (its main class or module code, or the diagram) instead of Function Mode; any other mode is kept.
+    /** The configured `mode` at the program's `entry` point; a program without one opens where its entry point does
+      * (the diagram).
       */
     def initial(entry: Position, mode: Mode, diagram: UmlClassDiagram): Position =
-      if mode == Mode.Function && !entry.selection.exists(isFunction) then entry
-      else entry.switchTo(mode, diagram)
+      if entry.selection.isEmpty then entry else entry.switchTo(mode, diagram)
   }
 }

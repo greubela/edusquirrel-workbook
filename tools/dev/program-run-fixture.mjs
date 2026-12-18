@@ -43,10 +43,10 @@ export async function openEditor(browser, {which = 'last', language} = {}) {
     while (await tab.getAttribute('aria-selected') !== 'true') { await tab.click(); await page.waitForTimeout(200); }
   }
   await editor.locator('.cm-content').waitFor();
-  await editor.getByRole('tab', {name: 'Class', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Code', exact: true}).click();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
   await nativeEditor(page);
-  return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), uml: editor.locator('.java-function-editor__uml'), errors};
+  return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), uml: editor.locator('.structure-editor__uml'), errors};
 }
 
 /** Waits until the shown editor is native CodeMirror (a mode switch mounts a new one). */
@@ -69,6 +69,13 @@ export async function written(page, program, count) {
   await page.waitForFunction(() => !/Saved|Normalize/.test(document.querySelector('dialog[open] .eva-editor__commit').textContent));
   await page.locator('dialog[open] .eva-editor__commit', {hasText: /Saved|Normalize/}).waitFor();
   await flagsEnabled(page, count);
+}
+
+/** Unfolds every function of the shown code, so that each of its lines is shown. */
+export async function unfolded(page) {
+  const button = page.locator('dialog[open] .structure-editor__folding');
+  if (/Unfold all|Alles aufklappen/.test(await button.textContent())) await button.click();
+  await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-foldPlaceholder'));
 }
 
 /** Waits until the editor shows `count` gutter flags, all enabled. */

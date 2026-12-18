@@ -6,7 +6,7 @@ import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency}
-import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -100,28 +100,47 @@ object BeToPython {
     * `main` ([[EntryFunction.entryClass]]) stay as they are: `Main.main()`. Definitions without any statement to run
     * get no entry point; an empty program is `def main(): pass` and `main()`.
     */
-  def entryPoint(program: BeStartProgram): BeStartProgram = {
+  def entryPoint(program: BeStartProgram): BeStartProgram = startup(program).fold(program) { (layout, started) =>
+    val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody(started.toList), BeDefineFunction.functionInfo(mainName))
+    // Definitions alone (a module of classes) run nothing: no empty `def main(): pass` is added to them.
+    if started.isEmpty && layout.module.nonEmpty then BeStartProgram(Some(BeSequence.optionalBody(layout.module.toList)))
+    else BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
+  }
+
+  /** How [[entryPoint]] lays out `program`: the module's layout and the statements `def main()` runs (startup's other
+    * statements, then the entry function's body), unless the program keeps its startup as it is.
+    */
+
+  /** The statements of `expression`'s startup itself (not of an entry function it has already) [[entryPoint]] moves into
+    * `def main()`, and the module variables they assign that it declares above it.
+    */
+  private[pythoncode] def movedIntoMain(expression: BeExpression): (Seq[BeExpression], Seq[BeDefineVariable]) = asProgram(expression) match {
+    case program: BeStartProgram => startup(program).fold((Seq.empty[BeExpression], Seq.empty[BeDefineVariable])) { (layout, _) =>
+      val own = EntryFunction.split(program)._1.startSequence.toSeq.flatMap(_.body)
+      (own.filter(statement => !statement.isInstanceOf[BeSingleLineComment] && !layout.module.exists(_ eq statement)),
+        layout.module.collect { case variable@BeDefineVariable(_, _, None, _) if !own.exists(_ eq variable) => variable })
+    }
+    case _ => (Nil, Nil)
+  }
+
+  private def startup(program: BeStartProgram): Option[(ModuleLayout.Layout, Seq[BeExpression])] = {
     val (rest, entryBody) = EntryFunction.split(program)
-    if EntryFunction.entryClass(program).nonEmpty then program
-    else if rest.startSequence.exists(_.body.exists {
+    val namesMain = rest.startSequence.exists(_.body.exists {
       case definition: BeDefineFunction => definition.universalName == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
-    }) then program
-    else {
+    })
+    Option.when(EntryFunction.entryClass(program).isEmpty && !namesMain) {
       val layout = ModuleLayout.of(rest)
-      val started = layout.main ++ entryBody
-      val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody(started.toList), BeDefineFunction.functionInfo(mainName))
-      // Definitions alone (a module of classes) run nothing: no empty `def main(): pass` is added to them.
-      if started.isEmpty && layout.module.nonEmpty then BeStartProgram(Some(BeSequence.optionalBody(layout.module.toList)))
-      else BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
+      layout -> (layout.main ++ entryBody)
     }
   }
 
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
   private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
     val names: PythonNames = PythonNames(humanLanguage,
-      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet)
+      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
+      root.subtree.collect { case function: BeDefineFunction => function.functionTypeInfo.isNamed }.flatten.map(_.universalInterpretation()).toSet)
 
     import names.*
 

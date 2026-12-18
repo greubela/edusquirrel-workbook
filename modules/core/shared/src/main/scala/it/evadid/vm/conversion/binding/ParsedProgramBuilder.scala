@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
 import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, Messages, SourceIdentity, SourceSpan}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
 import it.evadid.vm.code.defining.BeIntrinsic
@@ -214,14 +214,21 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   }
 
   /** `built` assigned to the variable `name`, which keeps its type. */
-  private def assigned(name: String, built: BeExpression): ParseStep[BeExpression] =
-    ParseStep(_.assignVariable(name, inferredType(built))).flatMap { variable =>
-      if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
-        !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
-        !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-        ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
-      else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
-    }
+  private def assigned(name: String, built: BeExpression): ParseStep[BeExpression] = for {
+    fresh <- ParseStep.inspect(_.lookupVariable(name).isEmpty)
+    variable <- ParseStep(_.assignVariable(name, inferredType(built)))
+    // A new variable the source gives no type is written with the one it has ([[WrittenForms.variableTyped]]).
+    _ <- if fresh then applyingAny(forms.variableTyped(name, variable.variableType)) else ParseStep.pure(())
+    assignment <- assignedTo(variable, built)
+  } yield assignment
+
+  private def assignedTo(variable: BeDefineVariable, built: BeExpression): ParseStep[BeExpression] = {
+    if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
+      !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
+      !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
+      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
+    else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
+  }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
   private def buildFunction(definition: S.FunctionDef): ParseStep[BeDefineFunction] = for {
@@ -272,8 +279,10 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
+      val reported = typeReported(definition.name, field, fieldType, done.exists(_.name.universalInterpretation() ==
+        BeEntityName.fromCodeString(field.name).universalInterpretation()), sources)
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
-        initial.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
+        initial.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
@@ -289,11 +298,19 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
+      val reported = typeReported(definition.name, field, fieldType, seen = false, sources)
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
-        value.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
+        value.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.toList, after)
   }
+
+  /** `sources` with the attribute `field` of the class `owner`, `seen` first or not, reported as declared with its type
+    * `fieldType` where its source leaves the type out ([[WrittenForms.attributeTyped]]).
+    */
+  private def typeReported(owner: String, field: S.Field, fieldType: BeDataType, seen: Boolean, sources: ParsedSources): ParsedSources =
+    if seen || field.typeHint.nonEmpty then sources
+    else field.origin.zip(forms.attributeTyped(owner, field.name, fieldType, field.isStatic)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
 
   /** `sources` with the initial value `built` of `field` recorded as coming from the field's declaration. */
   private def fieldSource(field: S.Field, built: BeExpression, sources: ParsedSources): ParsedSources =
@@ -353,6 +370,26 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   /** The forms the language's writer writes otherwise, which binding reports. */
   private val forms = WrittenForms.of(language)
+
+  /** `sources` with the functions of the top-level statement `read`, as `typed` by [[ParsedTypeInference]], reported as
+    * written with the parameter and result types the source leaves out ([[WrittenForms.signatureTyped]]).
+    */
+  private[binding] def signaturesReported(read: NeutralStatement, typed: NeutralStatement, sources: ParsedSources): ParsedSources = {
+    def reported(sources: ParsedSources, function: (S.FunctionDef, S.FunctionDef)): ParsedSources = function match {
+      case (source, inferred) =>
+        val parameters = source.parameters.zip(inferred.parameters).collect {
+          case (NeutralParameter(name, None), NeutralParameter(_, hint)) => name -> declaredType(hint)
+        }
+        val result = Option.when(source.returnType.isEmpty)(inferred.returnType).flatten.filterNot(_ == NeutralType.Unit).map(dataType)
+        source.origin.zip(forms.signatureTyped(source.name, parameters, result)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
+    }
+
+    (read, typed) match {
+      case (source: S.FunctionDef, inferred: S.FunctionDef) => reported(sources, source -> inferred)
+      case (source: S.ClassDef, inferred: S.ClassDef) => source.methods.zip(inferred.methods).foldLeft(sources)(reported)
+      case _ => sources
+    }
+  }
 
   /** `pattern`, if any, applied to the statement being built ([[applying]]). */
   private def applyingAny(pattern: Option[PatternInfo]): ParseStep[Unit] = pattern.fold(ParseStep.pure(()))(applying)
@@ -716,10 +753,13 @@ private[conversion] object ParsedProgramBuilder {
     */
   val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true)
 
-  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` otherwise (`math` as `Math`). */
+  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` with other capitals
+    * (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]]) is written as it is.
+    */
   def classNameWritten(name: String): Option[PatternInfo] = {
-    val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).formatTypeForDisplay.getInLanguage(Java)
-    Option.when(written != name)(classNameCapitalized.copy(description = Messages("ClassNameWritten", Messages.code(name), Messages.code(written))))
+    val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
+    val keptApart = Seq(Java, Python).exists(language => SourceNames.identifier(written, language) == name)
+    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description = Messages("ClassNameWritten", Messages.code(name), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
@@ -755,8 +795,12 @@ private[conversion] object ParsedProgramBuilder {
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet, overloaded(inferred))
+    // Signatures the source leaves untyped and inference typed, as their writers write them.
+    val sources = parts.flatMap(_._2.statements).zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
+        .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
+      .foldLeft(reserved.sources) { case (sources, ((read, typed), builder)) => builder.signaturesReported(read, typed, sources) }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
-      builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved)
+      builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.
     val left = blocks.flatMap((block, kept) => if block.size == kept.size then Nil else block.filterNot(statement => kept.exists(_ eq statement)))
     Result(BeSequence.optionalBody(blocks.flatMap(_._2)), context, context.sources.functions.filterNot((_, definition) => left.exists(_ eq definition)),

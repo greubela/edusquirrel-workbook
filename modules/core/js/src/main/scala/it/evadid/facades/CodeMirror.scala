@@ -397,6 +397,19 @@ object CodeMirror {
       */
     def setStatementMarks(marks: js.Array[js.Object]): Unit = js.native
 
+    /** The focused range `{from, to}`: lines outside it are shown faint (`cm-edusquirrel-unfocused`); `null` shows all
+      * lines alike. It moves with the text until the next set.
+      */
+    def setFocus(range: js.Any): Unit = js.native
+
+    /** Folds within each extent `{from, to}` (a function) the first range CodeMirror folds there, as its fold gutter does. */
+    def fold(extents: js.Array[js.Object]): Unit = js.native
+
+    /** Unfolds the folded ranges meeting `[from, to]`. */
+    def unfold(from: Int, to: Int): Unit = js.native
+
+    def unfoldAll(): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
 
     /** Whether the reader can change the document; programmatic changes ([[setDoc]]) apply either way. */
@@ -449,7 +462,13 @@ object CodeMirror {
       /** The members offered at an offset of the document as written (its source, [[CodeMirrorHandle.getDoc]]); offered
         * as typed and on Ctrl+Space, for the word before the cursor.
         */
-      completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None
+      completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None,
+
+      /** Where the reader moves the focus: the start of a range they unfold, or the cursor they place. */
+      onFocusAt: Int => Unit = _ => (),
+
+      /** Whether any range is folded, each time that changes. */
+      onFolded: Boolean => Unit = _ => ()
   )
 
   /** Only the external browser API crosses this JavaScript boundary. */

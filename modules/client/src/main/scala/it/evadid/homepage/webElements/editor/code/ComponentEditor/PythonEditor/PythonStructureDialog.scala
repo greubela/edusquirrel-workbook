@@ -56,7 +56,7 @@ final class PythonStructureDialog(
     case Left(_) => error.set(true)
   }
 
-  private def inputField(label: LanguageMapContentId, field: Var[String]): Element = labelTag(cls := "java-function-editor__field",
+  private def inputField(label: LanguageMapContentId, field: Var[String]): Element = labelTag(cls := "structure-editor__field",
     span(child.text <-- labels(label)), input(value <-- field.signal, onInput.mapToValue --> field.writer))
 
   private def render(current: Request): Element = {
@@ -65,7 +65,7 @@ final class PythonStructureDialog(
 
     def text(get: Fields => String)(set: (Fields, String) => Fields) = fields.zoomLazy(get)(set)
 
-    dialogTag(cls := "java-function-editor__dialog", aria.label <-- labels(kind.label),
+    dialogTag(cls := "structure-editor__dialog", aria.label <-- labels(kind.label),
       ModalDialog.whileMounted(() => close()),
       h2(child.text <-- labels(kind.label)),
       Option.when(kind != Kind.AddConstructor)(inputField(Label.Name, text(_.name)((value, next) => value.copy(name = next)))),
@@ -77,7 +77,7 @@ final class PythonStructureDialog(
         input(typ := "checkbox", checked <-- fields.signal.map(_.static), onChange.mapToChecked --> (next => fields.update(_.copy(static = next)))),
         span(child.text <-- labels(Label.Static)))),
       p(role := "alert", child.text <-- error.signal.combineWith(labels(Label.InvalidDeclaration)).map((bad, message) => if bad then message else "")),
-      div(cls := "java-function-editor__dialog-actions",
+      div(cls := "structure-editor__dialog-actions",
         button(typ := "button", child.text <-- labels(Label.Cancel), onClick --> (_ => close())),
         button(typ := "button", child.text <-- labels(kind.label), onClick --> (_ => submit(current)))))
   }

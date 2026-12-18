@@ -61,7 +61,7 @@ Both looks edit through the same roles (slots, statements, values, variables).
 lines (`CodeMirrorFlowchartRendering`): rows sharing a line split its height, a structure's closing row lies on its last
 line, and lines grow to `Flowchart.minLineHeights`. After a `return` the path is hidden; `else if` chains keep three
 columns (green after a true condition, red after a false one, yellow while inactive). CodeMirror line heights are whole
-pixels (`round()` in `editors.css`, `JavaFunctionEditor.css`), since fractional heights left equal lines 23 or 24 px
+pixels (`round()` in `editors.css`, `structure-editor.css`), since fractional heights left equal lines 23 or 24 px
 apart.
 
 ## Interaction
