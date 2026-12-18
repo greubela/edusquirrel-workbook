@@ -202,7 +202,7 @@ a parameterless `main` startup calls once, last:
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
 | locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
-An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
+An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
 entry function into the green flag (`EntryFunction.lowered`). Detached Snap scripts become uncalled functions
 `unused_code`, `unused_code_2`, … (`BeProgram.unusedCodeName`), written apart in

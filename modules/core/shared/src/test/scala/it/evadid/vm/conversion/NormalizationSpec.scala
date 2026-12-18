@@ -14,6 +14,9 @@ class NormalizationSpec extends FunSuite {
     val normalized = ProgrammingStateConverter.normalization(ProgrammingStateTextBased.fromRaw(source, Python)).get
     val written = normalized.state.moduleTexts.head
     assert(written.contains("    @staticmethod\n    def gotcha():"), written)
+    // A module of classes alone runs nothing: no empty `def main()` is added to it.
+    val classes = ProgrammingStateTextBased.fromRaw("class Box:\n    def size(self):\n        return 1\n", Python)
+    assert(ProgrammingStateConverter.normalization(classes).forall(!_.state.moduleTexts.head.contains("def main")))
     // The pattern reading applied, at the method.
     val pattern = normalized.changes.find(_.kind == PipelineDiagnosticKind.AppliedPattern(layer.PatternId("python-method-without-self-is-static"), true))
     assertEquals(pattern.flatMap(_.location).map(_.span.startLine), Some(3), normalized.changes)
