@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EditorProgramOutputSideTab, EvaEditorConfig}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EvaEditorConfig, EvaProjectControls}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
@@ -14,7 +14,7 @@ import it.evadid.vm.state.ProgrammingState
   * and Snap palette), the task text and their extra cards.
   *
   * The overview line starts with the actions card: the button that opens the fullscreen editor and the project upload and
-  * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]). The program card follows with the whole answer in
+  * download of Eva's console ([[EvaProjectControls.transfers]]). The program card follows with the whole answer in
   * the configured languages ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
   * ([[WorkbookContentPreview.program]]), then the `overviewCards` (such as the turtle preview). Eva shows
   * the answer beside the [[GradingSidePanel]]: the task, the `sideCards` and the feedback. The editor and its side
@@ -40,7 +40,7 @@ object ProgrammingExerciseLine {
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
       AtomarLineRendering.openEditorButton(fullInfo, editor),
-      EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
+      EvaProjectControls.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
       enlargeable = false)
 
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =

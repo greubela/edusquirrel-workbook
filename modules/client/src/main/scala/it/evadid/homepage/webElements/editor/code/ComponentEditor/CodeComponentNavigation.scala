@@ -13,13 +13,20 @@ import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
   * class or member picks the matching mode; switching to a mode picks a matching entry; a function renamed or
   * rewritten in Function Mode stays selected once committed; a committed draft that grew beyond its entry widens the
   * mode.
+  *
+  * Function Mode shows a function only while everything outside it is committed and readable (`functionBlocked`):
+  * otherwise choosing it, switching to it or going to a definition lands in Class Mode on the function's class instead,
+  * and [[refused]] says so until the next such move. The function editor would hide the rest of the program's drafts
+  * and unreadable code, which then could not be seen or fixed. Following an edited function and widening are not
+  * choices and stay as they are.
   */
 final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
-    diagram: StrictSignal[UmlClassDiagram]) {
+    diagram: StrictSignal[UmlClassDiagram], functionBlocked: UmlEntityKey => Boolean = _ => false) {
 
   import CodeComponentNavigation.*
 
   private val selected = Var(Option.empty[UmlEntityKey])
+  private val refusedFunction = Var(false)
   move(_ => Position.initial(entry, configuredMode.now(), diagram.now()))
 
   val mode: Signal[Mode] = configuredMode.signal.distinct
@@ -38,11 +45,20 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   /** The current mode and selection. */
   def position: Position = Position(configuredMode.now(), selected.now())
 
-  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. */
-  private def move(transition: Position => Position): Unit = {
+  /** Whether the last move into Function Mode landed in Class Mode, as the rest of the program holds drafts. */
+  val refused: Signal[Boolean] = refusedFunction.signal.distinct
+
+  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. A transition
+    * into Function Mode on a blocked function shows its class in Class Mode instead.
+    */
+  private def move(transition: Position => Position, guarded: Boolean = true): Unit = {
     val current = position
-    val next = transition(current)
-    if next != current then Var.set(configuredMode -> next.mode, selected -> next.selection)
+    val wanted = transition(current)
+    if wanted != current then {
+      val refusing = guarded && wanted.mode == Mode.Function && wanted.selection.exists(functionBlocked)
+      val next = if refusing then wanted.copy(mode = Mode.Class) else wanted
+      Var.set(configuredMode -> next.mode, selected -> next.selection, refusedFunction -> refusing)
+    }
   }
 
   /** A click in the diagram, or an entry that was just added. */
@@ -51,10 +67,10 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram.now()))
 
   /** Shows the whole fragment of the editor of mode `from` once it holds several declarations. */
-  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram.now()))
+  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram.now()), guarded = false)
 
   /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
-  def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))
+  def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key), guarded = false)
 
   /** Whether a name leads to a definition near the selection ([[Position.definition]]). */
   val definitions: Signal[String => Boolean] = diagram.combineWith(selected.signal)
@@ -71,7 +87,7 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   def opened(entry: Position): Unit = move(current => if current == Position(Mode.Uml, None) then entry else current)
 
   /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
-  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
+  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next), guarded = false)
 }
 
 object CodeComponentNavigation {

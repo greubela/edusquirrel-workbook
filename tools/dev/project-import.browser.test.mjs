@@ -48,9 +48,8 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
       return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
     });
     assert(!(await shown()).includes('Turtle.forward(30);'), 'the exercise starts with another program');
-    const panel = page.locator('dialog[open] .editor-side-panel');
-    await panel.getByRole('tab', {name: 'Output', exact: true}).click();
-    await panel.getByRole('button', {name: 'Upload project', exact: true}).click();
+    // The upload sits in Eva's toolbar.
+    await editor.getByRole('button', {name: 'Upload project', exact: true}).click();
     const dialog = page.getByRole('dialog', {name: 'Import a program', exact: true});
     const program = 'public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(30);\n    }\n}\n';
     await dialog.locator('input[type=file]').setInputFiles({name: 'Main.java', mimeType: 'text/x-java', buffer: Buffer.from(program)});

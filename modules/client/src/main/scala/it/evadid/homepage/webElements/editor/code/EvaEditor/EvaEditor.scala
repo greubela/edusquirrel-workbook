@@ -16,9 +16,9 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import scala.concurrent.Future
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
-  * tabs, then the editor's [[EvaToolbarControls]], form one toolbar line above it. Beside it, Eva adds its settings
-  * ([[EditorConfigSideTab]]) and the console with the project
-  * download ([[EditorProgramOutputSideTab]]).
+  * tabs, then the editor's [[EvaToolbarControls]] and, at its right end, the answer's history and project transfers
+  * ([[EvaProjectControls]]), form one toolbar line above it. Beside it, Eva adds its settings
+  * ([[EditorConfigSideTab]]) and the console ([[EditorProgramOutputSideTab]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
   * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
@@ -171,13 +171,18 @@ final case class EvaEditor(
         tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
     }
 
-  /** Running a main method shows the program output. */
-  override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
+  /** Requests from the console to show the setting of how to run. */
+  private val settingsRequests = new EventBus[Unit]
+
+  /** Running a main method shows the program output; the console's link to the runner setting shows the settings. */
+  override def sideTabRequests: EventStream[String] =
+    mainRuns.events.mapTo(EditorProgramOutputSideTab.key).mergeWith(settingsRequests.events.mapTo(EditorConfigSideTab.key))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
-    Seq(EditorConfigSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, config.signal, _, run,
-        Observer(path => selectedLanguage.foreach(showLanguage(_, path))), Option.when(environment.steps.isDefined)(debug)))
+    Seq(EditorConfigSideTab(editor, environment.labels, environment.trace.filter(_.choosable).map(_.runner))) ++
+      environment.trace.map(EditorProgramOutputSideTab(environment, _, run,
+        Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer,
+        Option.when(environment.steps.isDefined)(debug)))
 
   /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =
@@ -202,7 +207,7 @@ final case class EvaEditor(
       conversion.binders,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
-          trace.runShown(AnnotationRequest.RunMain(main))
+          trace.run(AnnotationRequest.RunMain(main))
           mainRuns.emit(main)
       }),
       language.map(_.signal.distinct --> (follow(_))),
@@ -211,6 +216,7 @@ final case class EvaEditor(
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
+      EvaProjectControls(underlyingVar, environment, config.signal),
       child.maybe <-- conversionNotice,
       child.maybe <-- pseudoDialog.element),
     panelModifiers = Seq(cls := "eva-editor__content"),

@@ -15,6 +15,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.homepage.webElements.editor.code.EditorMode
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 
 /** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
   * exercise's id, which names project downloads, and the user's structure editor configuration.
@@ -30,7 +31,8 @@ object WorkbookEvaEditor {
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal),
       fullInfo.signals.currentLanguage,
       EditorMode.InExercise(exercise),
-      Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
+      Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
+        fullInfo.homepage.structureEditorConfig.runnerVar)),
       Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramStepsFormat))(
         RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramStepsFormat, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(EvaEditorEnvironment.AnswerHistory(

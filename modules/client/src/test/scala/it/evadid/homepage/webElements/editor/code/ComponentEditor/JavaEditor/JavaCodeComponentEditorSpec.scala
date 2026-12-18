@@ -802,7 +802,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
-    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run in Pyodide")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
 
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
 

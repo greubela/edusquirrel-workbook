@@ -45,6 +45,30 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(configured.now(), Mode.Function)
   }
 
+  test("Function Mode shows a function only while nothing outside it is drafted or unreadable; else its class in Class Mode") {
+    val text = program.modules.head.text
+    val insideOnly = shown(program).withText(text.replace("draw();\n", "draw();\n    draw();\n"))
+    val outside = shown(program).withText(text.replace("int size = 3;", "int size = ;"))
+    assert(!CodeComponentEditor.keptFromFunction(insideOnly, main), "a draft of the function itself")
+    assert(CodeComponentEditor.keptFromFunction(outside, main), "an unreadable draft of another class")
+    val brokenMain = shown(ProgrammingStateTextBased.fromRaw(text.replace("draw();\n", "draw(;\n"), Java))
+    val brokenKey = brokenMain.committedDiagram.key(BeEntityName.fromCodeString("Main"), Some("static void main(String[] args) {\n    draw(;\n  }")).get
+    assert(!CodeComponentEditor.keptFromFunction(brokenMain, brokenKey), "committed unreadable code within the function")
+    assert(CodeComponentEditor.keptFromFunction(shown(ProgrammingStateTextBased.fromRaw(text.replace("int size = 3;", "int size = ;"), Java)), main),
+      "committed unreadable code of another class")
+    val configured = Var(Mode.Uml)
+    val navigation = CodeComponentNavigation(configured, Position(Mode.Uml, None), Val(diagram.editable),
+      CodeComponentEditor.keptFromFunction(outside, _))
+    navigation.choose.onNext(main)
+    assertEquals(navigation.position, Position(Mode.Class, Some(main)), "the function's class instead")
+    navigation.switchTo(Mode.Function)
+    assertEquals(configured.now(), Mode.Class)
+    val free = CodeComponentNavigation(configured, Position(Mode.Uml, None), Val(diagram.editable),
+      CodeComponentEditor.keptFromFunction(insideOnly, _))
+    free.choose.onNext(main)
+    assertEquals(free.position, Position(Mode.Function, Some(main)))
+  }
+
   test("choosing an entry picks its mode; switching modes picks a matching entry") {
     val start = Position(Mode.Uml, None)
     assertEquals(start.choose(helper), Position(Mode.Class, Some(helper)))

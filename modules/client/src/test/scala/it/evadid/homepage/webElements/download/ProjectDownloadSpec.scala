@@ -118,7 +118,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
 
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run statically"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
     Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"))
 
   test("the download button saves the program in its current language") {
