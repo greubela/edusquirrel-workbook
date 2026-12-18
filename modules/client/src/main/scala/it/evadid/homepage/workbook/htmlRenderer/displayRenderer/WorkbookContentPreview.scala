@@ -35,12 +35,7 @@ object WorkbookContentPreview {
       val clipped = Var(false)
       View(
         div(cls := "content-preview content-preview--program",
-          span(cls := "content-preview__label", child.text <-- name),
-          div(cls := "content-preview__frame",
-            div(cls := "content-preview__program", cls("content-preview__program--clipped") <-- clipped.signal,
-              onMountCallback(context => observeClipping(context.thisNode.ref, clipped, context.owner)), program()),
-            child.maybe <-- clipped.signal.map(Option.when(_)(
-              div(cls := "content-preview__zoom content-preview__program-zoom", aria.hidden := true, program()))))),
+          span(cls := "content-preview__label", child.text <-- name), programFrame(program, clipped)),
         Some(enlarge(fullInfo, name, clipped.signal, () => div(cls := "content-enlarged__program", program()))))
     case drawing@WorkbookContent.DrawingContent(label, _) =>
       val name = WorkbookContentView.name(fullInfo, label)
@@ -53,6 +48,22 @@ object WorkbookContentPreview {
         Some(enlarge(fullInfo, name, Val(true), () => WorkbookContentView.drawing(drawing, name, "content-enlarged__drawing"))))
     case other => View(WorkbookContentView(fullInfo, other, inline = true), None)
   }
+
+  /** A program's preview without a name, as an overview card shows the answer: cut off like an item's program, whole
+    * while hovered. The card enlarges it as a whole ([[ElementCard.enlargeable]]).
+    */
+  def program(program: () => Element): Element =
+    div(cls := "content-preview content-preview--program", programFrame(program, Var(false)))
+
+  /** The program at most a preview's size; one it cuts off (then `clipped`) fades out at the end and appears whole above
+    * its neighbours while hovered.
+    */
+  private def programFrame(program: () => Element, clipped: Var[Boolean]): Element =
+    div(cls := "content-preview__frame",
+      div(cls := "content-preview__program", cls("content-preview__program--clipped") <-- clipped.signal,
+        onMountCallback(context => observeClipping(context.thisNode.ref, clipped, context.owner)), program()),
+      child.maybe <-- clipped.signal.map(Option.when(_)(
+        div(cls := "content-preview__zoom content-preview__program-zoom", aria.hidden := true, program()))))
 
   /** Sets `clipped` whenever the preview or its content changes size; the content arrives after mounting. */
   private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: Owner): Unit = {
@@ -69,8 +80,8 @@ object WorkbookContentPreview {
     */
   private def enlarge(fullInfo: FullInfo, name: Signal[String], available: Signal[Boolean], enlarged: () => Element): Element = {
     val open = Var(false)
-    val enlargeText = fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("Enlarge"))
-    val closeText = fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("CloseEnlarged"))
+    val enlargeText = fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Enlarge"))
+    val closeText = fullInfo.signals.textSignal(InteractionEditorLabel.Editor("CloseEnlarged"))
     div(cls := "content-enlarge",
       child.maybe <-- available.map(Option.when(_)(
         button(typ := "button", cls := "content-enlarge__button", aria.label <-- enlargeText, title <-- enlargeText,

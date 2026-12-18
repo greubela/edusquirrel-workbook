@@ -5,8 +5,8 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 
-// What code views need a real browser for: the page's scroll position while Snap! previews are drawn. Which code a
-// view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
+// What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging a
+// card (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
 // human and programming language) and WorkbookContentViewSpec.
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -19,6 +19,7 @@ const human = flag => page.locator(`.select-language-line > div:has(.flag-fill-$
 const tab = (scope, name) => scope.getByRole('tab', {name, exact:true});
 // The last turtle preview of the first block, further down the page: an exercise's program, not the program of a
 // find-line exercise, whose statements are chosen by clicking.
+const editorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-en.json'), 'utf8'));
 const later = () => page.locator('.workbook-body .code-view:not(.find-line-program .code-view)').filter({has:tab(page, 'Snap!')}).last();
 
 before(async () => {
@@ -63,5 +64,22 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
   assert.equal(await page.evaluate(() => window.scrollY), scrolled, 'switching to blocks keeps the page in place');
   await page.evaluate(() => { document.activeElement?.blur(); document.getElementById('morphic_keyboard').focus(); });
   assert.equal(await page.evaluate(() => window.scrollY), scrolled, "focusing Morphic's keyboard keeps the page in place");
+  assert.deepEqual(errors, []);
+});
+
+test('enlarging an overview card shows the same content above the page until Escape returns it', async () => {
+  const card = page.locator('.workbook-body .element-card-content').filter({has:page.locator('.code-view')}).first();
+  await card.scrollIntoViewIfNeeded();
+  const view = await card.locator('.code-view').first().elementHandle();
+  await card.hover();
+  await card.getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true}).click();
+  assert.ok(await card.evaluate(node => node.matches(':popover-open')), 'the card content is shown enlarged');
+  assert.ok(await view.evaluate(node => node.isConnected), 'enlarging keeps the content, nothing is created anew');
+  await page.keyboard.press('Escape');
+  assert.ok(!(await card.evaluate(node => node.matches(':popover-open'))), 'Escape returns the content to its place');
+  await card.hover();
+  await card.getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true}).click();
+  await card.getByRole('button', {name:editorLabels['Editor-CloseEnlarged'], exact:true}).click();
+  assert.ok(!(await card.evaluate(node => node.matches(':popover-open'))), 'the close button returns it as well');
   assert.deepEqual(errors, []);
 });

@@ -184,7 +184,14 @@ val syncStatus = reporters.sync.report.map(_.status)
 ```
 
 Costly drawings use [`DeferredRendering`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/DeferredRendering.scala):
-they redraw only after the answer has rested and keep the previous drawing, dimmed, meanwhile.
+they redraw shortly after the answer changes (answers already change only after a pause in typing) and keep the
+previous drawing, dimmed, meanwhile.
+
+Every [`ElementCard`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/ElementCard.scala)
+(overview lines, the editor side panel and its tabs) can be enlarged: a button shown on hover lifts the card's content
+itself into a popover above the page, so boards and state stay the same and JSXGraph boards follow the new size; there
+is no enlarged copy and no fullscreen editor per task type. A solved exercise (all checks pass) turns the editor's close
+button green and makes the turtle drawing glow once, purely in CSS (`fullscreen.css`).
 Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
 `StepNavigator` and derive everything else from the answer.
 

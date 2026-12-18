@@ -6,6 +6,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EditorProgramOutputSideTab, EvaEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.vm.state.ProgrammingState
 
@@ -14,7 +15,8 @@ import it.evadid.vm.state.ProgrammingState
   *
   * The overview line starts with the actions card: the button that opens the fullscreen editor and the project upload and
   * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]). The program card follows with the whole answer in
-  * the configured languages ([[CodeView.selectedProgram]]), then the `overviewCards` (such as the turtle preview). Eva shows
+  * the configured languages ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
+  * ([[WorkbookContentPreview.program]]), then the `overviewCards` (such as the turtle preview). Eva shows
   * the answer beside the [[GradingSidePanel]]: the task, the `sideCards` and the feedback. The editor and its side
   * cards are created on opening, so they start from the current answer and are released when fullscreen closes.
   */
@@ -37,10 +39,12 @@ object ProgrammingExerciseLine {
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
       AtomarLineRendering.openEditorButton(fullInfo, editor),
-      EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))))
+      EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
+      enlargeable = false)
 
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
-    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"), programView(fullInfo, answer.signal, config))
+    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
+      WorkbookContentPreview.program(() => programView(fullInfo, answer.signal, config)))
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */
   def programView(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig): Element =
