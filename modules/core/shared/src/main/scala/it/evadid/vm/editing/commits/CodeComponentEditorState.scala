@@ -165,7 +165,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
       // A gained class in the place of a lost one is its rename; a module holding only new classes keeps the first.
       val lost = before.count(name => !owners.exists((owner, _) => ProgramOwners.sameName(name, owner)))
       val moving = gained.drop(lost.max(if gained.size == owners.size then 1 else 0))
-        .filterNot(name => commit.drafts.keys.exists(_.startsWith(ProgramCommits.ownerPath(name))))
+        .filterNot(name => commit.drafts.keys.exists(_.startsWith(ProgramOwners.path(name))))
       if moving.isEmpty then (commit, Vector.empty)
       else {
         val texts = AtomarModules.split(written, keepPackage = true).toVector.flatMap(_.classes)

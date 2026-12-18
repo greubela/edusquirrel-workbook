@@ -1,18 +1,20 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
-import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.ModalDialog
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
-import it.evadid.vm.editing.text.PythonMethodEditing
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing, StructureEdits}
+import it.evadid.vm.editing.text.StructureEdits.{Attribute, Request as Edit}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
-  * structured Python answer. A successful request writes the extended answer to `state` and passes the new entry to
+  * structured Python answer: only their UI; the edits are [[StructureEdits]]'. A successful request writes the extended answer to `state` and passes the new entry to
   * `show`. Each dialog's kind holds its caption ([[PythonStructureDialog.Kind]]).
   */
 final class PythonStructureDialog(
@@ -47,13 +49,11 @@ final class PythonStructureDialog(
 
   /** Writes what `current` adds and shows the added entry, or refuses it. */
   private def submit(current: Request): Unit = current.added(state.now()) match {
-    case Some(next) =>
+    case Right((next, path)) =>
       state.set(next)
       close()
-      val model = ProgrammingStateConverter.umlDiagram(next.state).classes.find(_.sourceKey == current.revealedOwner)
-      val member = current.revealedFunction.flatMap(name => model.flatMap(_.functions.find(_.name == name))).map(_.key)
-      model.foreach(clazz => show.onNext(member.getOrElse(clazz.key)))
-    case None => error.set(true)
+      CodeComponentLanguage.shownAfterEdit(next, path).foreach(show.onNext)
+    case Left(_) => error.set(true)
   }
 
   private def inputField(label: LanguageMapContentId, field: Var[String]): Element = labelTag(cls := "java-function-editor__field",
@@ -111,55 +111,18 @@ object PythonStructureDialog {
 
   /** An open dialog adding a `kind` of entry to the module or class stored under `owner`, with its `fields`. */
   private final case class Request(kind: Kind, owner: BeEntityName, fields: Var[Fields]) {
-    private def identifier = fields.now().name.trim
-
-    private def module = owner == PythonMethodEditing.module
-
-    private def functionName = if kind == Kind.AddConstructor then "__init__" else identifier
-
-    /** The owner whose box shows the added entry. */
-    def revealedOwner: BeEntityName = if kind == Kind.AddClass then BeEntityName.fromCodeString(identifier) else owner
-
-    /** The added function's name, which is shown instead of its owner. */
-    def revealedFunction: Option[String] = Option.when(kind.addsFunction)(functionName)
-
-    /** `current` with the entry added, unless it is invalid or exists already. */
-    def added(current: SingleModule): Option[SingleModule] = {
-      val validName = PythonMethodEditing.validName(identifier)
-      if kind == Kind.AddClass then {
-        val key = BeEntityName.fromCodeString(identifier)
-        Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
-          current.withClasses(current.definedClasses.toVector :+ (key -> s"class $identifier:\n    pass")))
-      } else PythonMethodEditing.source(current, owner).flatMap { code =>
-        val next = PythonMethodEditing.insert(code, declaration, module)
-        val duplicate = if kind == Kind.AddAttribute then ProgrammingStateConverter.umlDiagram(current.state).classes.find(_.sourceKey == owner)
-          .exists(_.attributes.exists(_.name == identifier))
-        else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
-        Option.when((validName || kind == Kind.AddConstructor) && !duplicate && PythonMethodEditing.valid(next))(
-          PythonMethodEditing.updated(current, owner, next))
-      }
-    }
-
-    /** The added member's declaration: an attribute, or a function's skeleton (a constructor assigning its parameters). */
-    private def declaration: String = {
+    /** `current` with the entry added and its path, unless it is refused. */
+    def added(current: SingleModule): Either[StructureEdits.Refusal, (SingleModule, StructurePath)] = {
       val typed = fields.now()
-      val annotation = typed.annotation.trim
-      if kind == Kind.AddAttribute then
-        identifier + Option.when(annotation.nonEmpty)(": " + annotation).getOrElse("") +
-          " = " + Option(typed.initializer.trim).filter(_.nonEmpty).getOrElse("None")
-      else {
-        val ownParameters = typed.parameters.trim
-        val receiver = if module || typed.static then "" else "self" + (if ownParameters.nonEmpty then ", " else "")
-        val returns = annotation match {
-          case "" | "None" => "";
-          case value => " -> " + value
-        }
-        val decorator = if typed.static && !module then "@staticmethod\n" else ""
-        val skeleton = s"${decorator}def $functionName($receiver$ownParameters)$returns:\n    pass"
-        val parsed = PythonMethodEditing.functions(skeleton, moduleScope = true).headOption
-        val assignments = if kind == Kind.AddConstructor then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
-          .map(parameter => s"    self.${parameter.name} = ${parameter.name}").mkString("\n") else ""
-        if assignments.nonEmpty then skeleton.stripSuffix("    pass") + assignments else skeleton
+      val path = ProgramOwners.path(owner)
+      kind match {
+        case Kind.AddClass => StructureEdits.newClass(current, typed.name).map((source, at) =>
+          current.withClasses(current.definedClasses.toVector :+ (BeEntityName.fromCodeString(typed.name.trim) -> source)) -> at)
+        case Kind.AddFunction =>
+          StructureEdits.applied(current, Edit.AddFunction(path, typed.name, typed.parameters, typed.annotation, typed.static))
+        case Kind.AddConstructor => StructureEdits.applied(current, Edit.AddConstructor(path, typed.parameters, assignAttributes = true))
+        case Kind.AddAttribute =>
+          StructureEdits.applied(current, Edit.SetAttribute(path, None, Attribute(typed.name, typed.annotation, typed.initializer)))
       }
     }
   }
