@@ -62,6 +62,29 @@ feedback.stopAnnotation(PyodideTraceFormat)                         // Stop
 val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, request) // the run of that request, running or recorded
 ```
 
+## Steps
+
+A Python program also runs line by line, on request only: [`PyodideStepsAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
+runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
+`RunPythonRequest.stepped`, and annotates the answer with its
+[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
+(`PyodideStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
+as printed Python, whose lines are not the student's.
+
+- `PythonConsoleProgram.wrap` adds `sys.settrace` to the traced run: before each line of the program it logs a
+  `ProgramLogKind.Step` (the line, the program's calls, outermost first, with their variables as `repr`, module level
+  without definitions and modules) into the same ordered log as output, errors and turtle calls. After
+  `ProgramSteps.maxSteps` steps the program stops with an error.
+- `ProgramSteps.of` reads the log: each step holds what running its line logged, so nothing is recorded twice; the
+  state before a step derives from the steps before it (`logBefore`, `turtleCallsBefore`). A failed run keeps its
+  steps up to the error (the annotation's parts) and records the program's error as for the console.
+
+```scala
+feedback.getOrCalculateAnnotation(PyodideStepsFormat, force = true) // run line by line
+steps.steps(i).frames.last.variables                               // the variables of the call running step i
+steps.turtleCallsBefore(i)                                          // e.g. Vector("forward(100)", "left(90)")
+```
+
 ## Run state
 
 Run, the green flags and `EvaEditorContext.runMain` follow one

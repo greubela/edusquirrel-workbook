@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -41,10 +41,18 @@ object WorkerCommands {
 
   case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter
 
-  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. */
+  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A `stepped` run with
+    * traced turtle calls also logs each line it runs ([[it.evadid.vm.simulation.python.PythonConsoleProgram.wrap]]).
+    */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
-      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native) derives ReadWriter
+      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, stepped: Boolean = false) derives ReadWriter {
+    /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
+    def program: String = turtleCalls match {
+      case PythonTurtleCalls.Native => code
+      case calls => PythonConsoleProgram.wrap(code, calls, stepped)
+    }
+  }
 
   /** `log` holds the run's console entries in order: what it printed, its error stream and traced calls. */
   case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent]) derives ReadWriter {

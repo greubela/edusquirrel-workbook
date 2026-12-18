@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, ProgramTrace, StepFrame, StepVariable}
 import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
@@ -98,6 +98,10 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
       Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
         StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+    case AnnotationFormat.PyodideStepsFormat => ProgramSteps(Vector(ProgramLogEvent(time, ProgramLogKind.Warning, "Note\n")),
+      Vector(ProgramStep(2, Vector(StepFrame(None, 5, Vector(StepVariable("total", "0"))), StepFrame(Some("square"), 2,
+        Vector(StepVariable("size", "'10'")))), Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
+        ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(10)")))), None)
     case AnnotationFormat.ProgramRunFormat => ProgramRun(ProgramRunConfig(ProgramEntry.Call("sort", Seq(ProgramArgument.NumberList(Seq(2, 1))))),
       None, TurtleExecutionStatus.Completed, Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
       Map(BeCallableReference.turtle("forward") -> 1), List(ModuleCommand.System(SystemCommand.PrintToOut("Output\n")),

@@ -1,0 +1,63 @@
+package it.evadid.vm.simulation.python
+
+import it.evadid.core.util.io.JsonText
+import it.evadid.vm.conversion.layer.StructurePath
+import upickle.default.ReadWriter
+
+/** A variable of a [[StepFrame]] and its value as Python's `repr` shows it, shortened to
+  * [[ProgramSteps.maxValueLength]] characters.
+  */
+final case class StepVariable(name: String, value: String) derives ReadWriter
+
+/** A call of the program's code that runs at a step: the `function` (none at module level), the `line` it is at and its
+  * variables (at module level the program's own, without its functions, classes and modules).
+  */
+final case class StepFrame(function: Option[String] = None, line: Int, variables: Vector[StepVariable]) derives ReadWriter
+
+/** One line a stepped run executed: where it was about to run, with the calls it ran in, outermost first, and their
+  * variables before it ran; `log` holds what running it logged ([[ProgramLogEvent]]s: output, errors, traced calls).
+  */
+final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[ProgramLogEvent] = Vector.empty) derives ReadWriter
+
+/** A program run line by line as an annotation: its first [[ProgramSteps.maxSteps]] steps, after `start`, what was logged
+  * before the first line ran (e.g. which of several main methods ran). `main` is the main method it started at, as for a
+  * [[ProgramTrace]]. Everything a run logged belongs to exactly one place, so the state before a step derives from the
+  * steps before it ([[logBefore]], [[turtleCallsBefore]]).
+  */
+final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[ProgramStep], main: Option[StructurePath]) derives ReadWriter {
+  /** What the run logged before step `index` ran. */
+  def logBefore(index: Int): Vector[ProgramLogEvent] = start ++ steps.take(index).flatMap(_.log)
+
+  /** The turtle commands issued before step `index` ran, e.g. `forward(100)`, as the run traced them. */
+  def turtleCallsBefore(index: Int): Vector[String] = {
+    val prefix = ProgramLogEvent.callMessage(PythonConsoleProgram.turtleReceiver, "")
+    logBefore(index).collect { case ProgramLogEvent(_, ProgramLogKind.Call, message) if message.startsWith(prefix) => message.drop(prefix.length) }
+  }
+
+  /** These steps followed by `part`, a later part of the same run: what the part logged before its first step belongs to
+    * this run's last step. The part names the run's main method when these steps (the empty start) do not.
+    */
+  def followedBy(part: ProgramSteps): ProgramSteps = {
+    val joined = steps.lastOption.fold(copy(start = start ++ part.start))(last =>
+      copy(steps = steps.init :+ last.copy(log = last.log ++ part.start)))
+    joined.copy(steps = joined.steps ++ part.steps, main = part.main.orElse(main))
+  }
+}
+
+object ProgramSteps {
+  /** A stepped run stops after this many steps ([[PythonConsoleProgram.wrap]]). */
+  val maxSteps = 1000
+  val maxValueLength = 200
+  val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, None)
+
+  /** The steps of a stepped run's log, started at `main`: each [[ProgramLogKind.Step]] entry starts a step, which the
+    * entries after it belong to.
+    */
+  def of(log: Seq[ProgramLogEvent], main: Option[StructurePath] = None): ProgramSteps = {
+    val (start, steps) = log.foldLeft((Vector.empty[ProgramLogEvent], Vector.empty[ProgramStep])) {
+      case ((start, steps), ProgramLogEvent(_, ProgramLogKind.Step, message)) => (start, steps :+ JsonText.read[ProgramStep](message))
+      case ((start, steps), entry) => steps.lastOption.fold((start :+ entry, steps))(last => (start, steps.init :+ last.copy(log = last.log :+ entry)))
+    }
+    ProgramSteps(start, steps, main)
+  }
+}

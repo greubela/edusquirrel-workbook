@@ -126,7 +126,8 @@ object ProgrammingExecutionPanel {
   private[program] def lineClass(kind: ProgramLogKind): String = kind match {
     case ProgramLogKind.Output => "program-console__output"
     case ProgramLogKind.Error => "program-console__error"
-    case ProgramLogKind.Call => "program-console__call"
+    // Steps reach no console: only stepped runs log them, and their steps are read from the log (ProgramSteps.of).
+    case ProgramLogKind.Call | ProgramLogKind.Step => "program-console__call"
     case ProgramLogKind.Warning => "program-console__warning"
   }
 
