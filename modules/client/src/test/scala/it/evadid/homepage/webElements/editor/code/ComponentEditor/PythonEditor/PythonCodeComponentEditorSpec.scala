@@ -285,7 +285,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 
     val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
-    val unread = InteractionEditorTexts.english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
+    val unread = InteractionEditorTexts.english("message-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
         tab("Output")
         assert(valueOf(field).startsWith("def main():"), "main's editor is open")

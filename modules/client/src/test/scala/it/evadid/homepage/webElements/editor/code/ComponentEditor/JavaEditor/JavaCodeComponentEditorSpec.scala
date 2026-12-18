@@ -292,7 +292,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("message-unknownname").replace("{name}", "Score.board.show"))))
           owner.killSubscriptions()
         }
       }

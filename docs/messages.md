@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design approved; step 1a (texts as `MessageText`, in the language maps) implemented.** Decisions are marked **(D?)** and listed at the end.
+Status: **design approved; step 1 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s). Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -215,8 +215,14 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
 
 ## Plan
 
-1. Core `MessageText`, `Diagnostic`, `Severity`, `Consequence`; reading yields diagnostics; `SourceWarning` and
-   `UnsupportedPart` replaced; the core's texts move to the language maps.
+1. Core `MessageText`, `Diagnostic`, `Severity`; reading yields diagnostics; `SourceWarning` and
+   `UnsupportedPart` replaced; the core's texts move to the language maps. As implemented: `Diagnostic(kind,
+   severity, subject, location: TextRange, message)` in `it.evadid.vm.diagnostics`, made by `Diagnostic.unreadable`,
+   `unsupported`, `unknownName` and `redeclared` (severity Error, D1); `ProgramAnalysis.diagnostics`,
+   `ProgrammingStateConverter.unsupported` and `ProgramImport.Plan.unsupported` carry them. The location is the
+   lines and columns of the module's text (the editors mark columns), not a `PipelineLocation`. The editors still
+   show every diagnostic as a warning until step 2; `Consequence` comes with its readers in step 3; the kinds of
+   later steps (`RunFailed`, `ReadingChange`, `BehaviorDifference`, `Intrinsic`) and `silent` come with them.
 2. `EditorDiagnostics` in the client; gutter, underline and Run read them.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).

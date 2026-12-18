@@ -110,7 +110,7 @@ final class CodeComponentEditor(
     */
   val state: Var[CodeComponentEditorState] = Var(CodeComponentCommits.opened(answer, central))
 
-  private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.warnings.all)
+  private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
     labels(Key.Unreadable), labels(Key.Transformation), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
