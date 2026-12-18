@@ -1,14 +1,13 @@
 # Structure edits: adding and removing definitions as text (design)
 
-Status: **design approved (S1–S5 as recommended, Andre, 2026-12-18), being implemented.** Decisions are marked
-**(S?)** and listed at the end.
+Status: **design approved and implemented** ([`StructureEdits`](../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/StructureEdits.scala)). Decisions are marked **(S?)** and listed at the end.
 
 The structure editor's dialogs add classes, functions, constructors and attributes, edit attributes and remove
-functions and attributes. Today each language does this in its client dialog, so the rules differ by language and
-none of them can be tested without a browser. This design moves the edits into core as one language-neutral API on
+functions and attributes. Each language did this in its client dialog, so the rules differed by language and
+none of them could be tested without a browser. This design moves the edits into core as one language-neutral API on
 the text, with a writer per language, and leaves the dialogs only their UI (architecture review, finding D11).
 
-## Today
+## Before this change
 
 | Step | Java (`JavaStructureDialog`) | Python (`PythonStructureDialog`) |
 | --- | --- | --- |
@@ -48,37 +47,35 @@ object StructureEdits {
   /** The module with `request` applied and the path of the added or changed definition (the owner after a removal). */
   def applied(module: SingleModule, request: Request): Either[Refusal, (SingleModule, StructurePath)]
 
+  /** The attribute at `path`, read for the dialog that changes it. */
+  def attribute(module: SingleModule, path: StructurePath): Either[Refusal, AttributeDeclaration]
+
   /** A new class named `name` as its source text and path, or why not (S3). */
-  def newClass(program: ProgrammingStateTextBased, language: ProgrammingLanguage, name: String): Either[Refusal, (String, StructurePath)]
+  def newClass(module: SingleModule, name: String): Either[Refusal, (String, StructurePath)]
 }
 ```
 
 - **Locating** uses `StructurePath.definitions` on the parsed module and nothing else: a path that matches no span
   is `NotFound`, one that matches several spans (a redeclared attribute) is `Ambiguous`. This replaces the matching by
   code text and by name.
-- **Duplicates** are a path the module already holds after the edit would add it: for Java, functions differ by name
+- **Owners** are named by `ProgramOwners.path` (a class, or the module code), the paths drafts are keyed by.
+- **Duplicates** are a path the owner holds twice after the edit: for Java, functions differ by name
   and parameter types (overloads stay allowed, a second constructor with the same types is refused); for Python by
   name. One rule for both languages, derived from how `StructurePath` already names functions.
-- **Acceptance**: the edited module must read without unreadable parts and must hold the new path exactly once.
-- **Removal** cuts the definition's span with its leading indentation and one trailing line break (Java leaves a blank
-  line today), and lets the writer restore what the owner then needs (Python: `pass` in an emptied class).
+- **Acceptance**: the edited owner must read completely and hold the new path exactly once (a constructor's assignments
+  may add attribute paths beside it).
+- **Removal** cuts the definition's span with its line's indentation and line break (and one of two blank lines around
+  it); where the owner then does not read, the writer's placeholder stands in (Python: `pass` in an emptied class).
 
 ### Writers per language: `JavaStructureWriter`, `PythonStructureWriter`
 
 The only language-specific part, behind one trait in `vm.editing.text`:
 
-```scala
-trait StructureWriter {
-  def validName(name: String): Boolean
-  def function(request: AddFunction, inModuleCode: Boolean): String      // declaration text, a constructor with its assignments
-  def attribute(spec: AttributeSpec, inModuleCode: Boolean): String
-  def classSource(name: String): String
-  def inserted(ownerText: String, owner: Defined, declaration: String): String   // where a member goes in its owner
-  def afterRemoval(ownerText: String, owner: Defined): String                    // e.g. Python's `pass`
-}
-```
+`StructureWriter` names what differs: valid names, whether types are required, whether an owner's text reads, the
+text of a class, function, constructor (with the attributes it assigns) and attribute, where a member is inserted, and
+the placeholder of an emptied body.
 
-They absorb what is spread today: `JavaMethodEditing.methodDeclaration`/`insertMethod`, `PythonMethodEditing.insert`/
+They absorb what was spread: `JavaMethodEditing.methodDeclaration`/`insertMethod`, `PythonMethodEditing.insert`/
 `validName`/`valid` and the dialogs' declaration code. `JavaMethodEditing` keeps only what the method editor needs
 (ranges, finding an edited method). This is not a converter: it writes new text into one language's own text and
 never reads or writes `BeExpression`, so the text stays the single source of truth (D9).
@@ -86,8 +83,9 @@ never reads or writes `BeExpression`, so the text stays the single source of tru
 ### Dialogs
 
 `JavaStructureDialog` and `PythonStructureDialog` keep their fields and labels. A submit builds a `Request`, calls
-`StructureEdits.applied`, writes the module to `state` and reveals the returned path through a new
-`UmlClassDiagram.keyAt(path)` (the inverse of the existing `pathOf`); a `Refusal` maps to the dialog's message keys.
+`StructureEdits.applied`, writes the module to `state` and shows the returned path's entry
+(`CodeComponentLanguage.shownAfterEdit`: a function, else its class, so a changed attribute can be chosen again); a
+`Refusal` maps to the dialog's message keys.
 The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead of its code.
 
 ### Not chosen
@@ -100,24 +98,25 @@ The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead
 ### Tests
 
 `StructureEditsSpec` (core, JVM) per language: each request on a small module, refusals, overloads, Python's `pass`
-in an emptied class and before `main`, a `.jsh` module's module code, and removal leaving no blank line. The dialogs'
+in an emptied class and functions before `main`, and removal leaving no extra blank line. The dialogs'
 behaviour does not change visibly (S2), so no screenshots.
 
 ## Decisions
 
-All five approved as recommended (Andre, 2026-12-18).
+Approved as recommended (2026-12-18).
 
 - **S1 – Scope of the API.** The core offers every request for both languages (also removing functions and
-  attributes and editing attributes in Python). *Recommended:* yes; the Python dialog offers the new actions only in
+  attributes and editing attributes in Python). *Decided:* yes; the Python dialog offers the new actions only in
   a follow-up, so this change has no visible effect.
 - **S2 – Refusal messages.** Python shows one message ("invalid declaration") for every refusal, Java several.
-  *Recommended:* keep each dialog's texts in this change; unify the messages with the [messages design](messages.md).
+  *Decided:* keep each dialog's texts in this change; unify the messages with the [messages design](messages.md).
 - **S3 – Where a new class goes.** A Java class becomes a module of its own (`addModule`), a Python class an owner in
-  the same module. *Recommended:* the core writes the class text and checks the name against the whole program
-  (`newClass`); placing it stays with the editor, which owns the modules (`CodeComponentCommits`).
-- **S4 – Duplicate rule.** *Recommended:* the path rule above; this newly refuses a Java method with the same name and
-  parameter types as an existing one (today the dialog adds it and only compiling fails) and newly allows a
+  the same module. *Decided:* the core writes the class text and checks the name against the module's classes
+  (`newClass`); placing it stays with the editor, which owns the modules and refuses another module's name
+  (`CodeComponentCommits`).
+- **S4 – Duplicate rule.** *Decided:* the path rule above; this newly refuses a Java method with the same name and
+  parameter types as an existing one (before, the dialog added it and only compiling failed) and newly allows a
   Python attribute whose name a function has (as Python does).
 - **S5 – Base branch.** `dev` renames the dialogs' CSS classes (`structure-editor__…`) and slims
-  `JavaMethodEditing`. *Recommended:* implement on `main` like the other review findings; the overlap with `dev` is
+  `JavaMethodEditing`. *Decided:* implement on `main` like the other review findings; the overlap with `dev` is
   the dialogs' class names and `insertMethod`, small to merge.
