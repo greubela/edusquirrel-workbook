@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{ContentView, DrawingSource, Progr
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.matching.MatchingInteraction

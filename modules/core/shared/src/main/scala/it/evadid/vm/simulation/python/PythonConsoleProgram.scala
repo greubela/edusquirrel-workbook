@@ -1,6 +1,6 @@
 package it.evadid.vm.simulation.python
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 
 /** Runs a Python file with console-only turtle methods, restoring the interpreter's module afterward. */
 object PythonConsoleProgram {
@@ -33,7 +33,7 @@ object PythonConsoleProgram {
     val traced = if calls == PythonTurtleCalls.Traced then "True" else "False"
     val stepped = if steps.isDefined then "True" else "False"
     val maxSteps = steps.getOrElse(0)
-    val names = ujson.Arr.from(SnapTurtleCatalog.AllowedPythonNames.toSeq.sorted).render()
+    val names = ujson.Arr.from(SnapBlockCatalog.AllowedPythonNames.toSeq.sorted).render()
     val literal = ujson.Str(source).render()
     val receiver = ujson.Str(turtleReceiver).render()
     val file = ujson.Str(programFile).render()

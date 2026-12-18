@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.BeProgram
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -98,7 +98,7 @@ private[vm] object BeToJava {
       case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
       case _ => false
     } && nodes.exists {
-      case call: BeFunctionCall => TurtleFunctionality.isTurtleMethod(call.funcDef)
+      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.funcDef)
       case _ => false
     } then throw ProgrammingConversionException.unsupported(
       "A user class named Turtle conflicts with the Java turtle library. Rename the class before conversion.")

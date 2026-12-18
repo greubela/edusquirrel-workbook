@@ -1,45 +1,20 @@
-package it.evadid.core.datastructures.vectorShapes.svg
+package it.evadid.vm.modules.turtle
 
-import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.*
 import upickle.implicits.key
 
 /** Typed drawing operations. Text aliases and argument lists are decoded at language boundaries, by the operations of
-  * [[TurtleFunctionality]].
+  * [[TurtleOperations]].
   */
 sealed trait TurtleCommand[+T] derives ReadWriter {
 
   import TurtleCommand.*
 
+  /** The canonical name of the operation it is a call of; an unsupported call keeps the name it was called by. */
   def name: BeEntityName = this match {
     case Unsupported(entityName, _, _) => entityName
-    case Stitch(mode, _, _) => mode.name
-    case Forward(_) => TurtleFunctionality.name("forward")
-    case Backward(_) => TurtleFunctionality.name("backward")
-    case Left(_) => TurtleFunctionality.name("left")
-    case Right(_) => TurtleFunctionality.name("right")
-    case SetHeading(_) => TurtleFunctionality.name("setheading")
-    case SetX(_) => TurtleFunctionality.name("setx")
-    case SetY(_) => TurtleFunctionality.name("sety")
-    case Dot(_) => TurtleFunctionality.name("dot")
-    case PenSize(_) => TurtleFunctionality.name("pensize")
-    case Speed(_) => TurtleFunctionality.name("speed")
-    case Goto(_, _) => TurtleFunctionality.name("goto")
-    case Towards(_, _) => TurtleFunctionality.name("towards")
-    case ArcLeft(_, _) => TurtleFunctionality.name("arc_left")
-    case ArcRight(_, _) => TurtleFunctionality.name("arc_right")
-    case PenUp => TurtleFunctionality.name("pen_up")
-    case PenDown => TurtleFunctionality.name("pen_down")
-    case ShowTurtle => TurtleFunctionality.name("showturtle")
-    case HideTurtle => TurtleFunctionality.name("hideturtle")
-    case Home => TurtleFunctionality.name("home")
-    case Reset => TurtleFunctionality.name("reset")
-    case Clear => TurtleFunctionality.name("clear")
-    case Circle(_, _, _) => TurtleFunctionality.name("circle")
-    case Color(_) => TurtleFunctionality.name("color")
-    case Write(_) => TurtleFunctionality.name("write")
+    case _ => TurtleOperations.of(this).fold(throw IllegalStateException(s"No turtle operation for $this"))(TurtleOperations.name)
   }
 
   /** Derived argument views for VM observation/formatting, never separately stored state. */
@@ -117,19 +92,7 @@ enum TurtleStitchMode derives ReadWriter {
   @key("Trim") case Trim
   @key("StopRunning") case StopRunning
 
-  def name: BeEntityName = TurtleFunctionality.name(this match {
-    case Running => "running_stitch"
-    case Cross => "cross_stitch"
-    case Bean => "bean_stitch"
-    case Zigzag => "zigzag_stitch"
-    case Z => "z_stitch"
-    case Satin => "satin_stitch"
-    case Tatami => "tatami_stitch"
-    case Jump => "jump_stitch"
-    case Tie => "tie_stitch"
-    case Trim => "trim_stitch"
-    case StopRunning => "stop_running"
-  })
+  def name: BeEntityName = TurtleOperations.name(TurtleOperations.of(this))
 }
 
 object TurtleCommand {
@@ -222,6 +185,6 @@ object TurtleCommand {
     * arguments.
     */
   def fromCall[T: Fractional](name: BeEntityName, args: Seq[T] = Nil, stringArgs: Seq[String] = Nil): TurtleCommand[T] =
-    TurtleIntrinsics.operation(name.universalInterpretation()).flatMap(_.decode[T](args, stringArgs, summon[Fractional[T]]))
+    TurtleOperations.named(name.universalInterpretation()).flatMap(_.decode[T](args, stringArgs))
       .getOrElse(Unsupported(name, args, stringArgs))
 }

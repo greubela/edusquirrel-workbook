@@ -114,7 +114,7 @@ final class CodeComponentEditor(
   private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
-    labels(Key.Unreadable), labels(Key.Transformation), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
+    labels(Key.Unreadable), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
   /** The green flags on the first shown line of each main method in the shown program, none without `runMain`. */
   private[code] val printedFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] =
     if runMain.isEmpty then Val(Nil)

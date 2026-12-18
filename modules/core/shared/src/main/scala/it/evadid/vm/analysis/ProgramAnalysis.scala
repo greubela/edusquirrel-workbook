@@ -1,13 +1,13 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
@@ -102,19 +102,22 @@ object ProgramAnalysis {
       }
       case _ => None
     }
-    val python = (single, startedMain(state, main)) match {
-      case (Some((_, only)), None) if only.associatedLanguage == Python => Right(only.text)
-      case (Some((value, only)), Some(path)) if only.associatedLanguage == Python =>
-        ProgrammingStateConverter.mainEntries(value).toEither.left.map(reason).flatMap(mains =>
-          mains.find(_.path == path).map(_.calledAfter(only.text)).toRight(s"The program has no main method ${path.label}."))
-      case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
-    }
-    val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo).toEither.left.map(reason))
-      .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     // Diagnostics are placed by line and column in a program's one text; several modules have none yet.
     val diagnostics = single.fold(Nil)((_, only) => ReadingDiagnostics.of(only, unknownPaths))
+    // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
+    val unreadable = diagnostics.exists(_.kind == DiagnosticKind.Unreadable)
+    val python = (single, startedMain(state, main)) match {
+      case (Some((_, only)), _) if only.associatedLanguage == Python && unreadable => Left("Python that cannot be read does not run.")
+      case (Some((_, only)), None) if only.associatedLanguage == Python => Right(only.text)
+      case (Some((value, only)), Some(path)) if only.associatedLanguage == Python =>
+        ProgrammingStateConverter.mainEntries(value).toEither.left.map(reason).flatMap(mains =>
+          mains.find(_.path == path).map(_.calledAfter(only.text)).toRight(s"The program has no main method ${path.label}."))
+      case _ => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(reason))
+    }
+    val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo).toEither.left.map(reason))
+      .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, mainsOf(state))
   }
 }

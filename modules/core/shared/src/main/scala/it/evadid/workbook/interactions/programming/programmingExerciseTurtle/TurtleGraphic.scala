@@ -1,8 +1,8 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.vectorShapes.svg.{TurtlePathBuilder}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.SvgToTurtleProgram.convert
 import it.evadid.vm.state.ProgrammingStateBeExpression
 import upickle.default.*

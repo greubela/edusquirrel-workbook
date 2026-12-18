@@ -196,7 +196,7 @@ source for implementation details rather than listing classes and methods.
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
 - [Messages: diagnostics and consequences](docs/messages.md) (design): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
-- [Turtle operations](docs/turtle-operations.md) (design): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
+- [Turtle operations](docs/turtle-operations.md): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
 - [Language-map texts](docs/language-map-texts.md) (design, approved): one way to resolve a text and one argument syntax for all language-map entries.
 - [Shared editor building blocks](docs/editor-building-blocks.md) (design, approved): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
 - [Editor architecture](docs/editor-architecture.md) (design, approved): one editor contract with a configurable tier, and the side panel split into task and editor tabs.

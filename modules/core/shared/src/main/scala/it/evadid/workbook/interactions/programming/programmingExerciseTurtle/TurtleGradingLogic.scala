@@ -2,12 +2,13 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.core.datastructures.vectorShapes.svg.{SegmentArrangement, TurtleCommand, TurtleDrawingComparison}
+import it.evadid.core.datastructures.vectorShapes.svg.{SegmentArrangement, TurtleDrawingComparison}
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.core.datastructures.vectorShapes.svg.SegmentArrangement.Piece
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.{Angle, Movement}
 
 import scala.util.Try
@@ -187,8 +188,8 @@ object TurtleGradingLogic {
     * compared geometry.
     */
   private def snapDecoration(name: String, arity: Int): Boolean =
-    SnapTurtleCatalog.primitiveByPythonName.get(name).exists { primitive =>
-      Set(SnapTurtleCatalog.PaletteTab.Pen, SnapTurtleCatalog.PaletteTab.Control).contains(primitive.tab) && arity == primitive.arity
+    SnapBlockCatalog.primitiveByPythonName.get(name).exists { primitive =>
+      Set(SnapBlockCatalog.PaletteTab.Pen, SnapBlockCatalog.PaletteTab.Control).contains(primitive.tab) && arity == primitive.arity
     }
 
   /** Whether the points' bounding box, padded as the board pads it, can be displayed. */

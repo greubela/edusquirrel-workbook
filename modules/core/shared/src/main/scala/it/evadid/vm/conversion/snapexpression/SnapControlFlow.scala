@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.state.snap.SnapBlockCatalog
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, 
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
-import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 /**
@@ -239,10 +239,10 @@ object SnapControlFlow {
             (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           // The turtle's coordinates are Snap's `x position` and `y position` reporters.
-          case _ if TurtleFunctionality.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
+          case _ if TurtleOperations.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
-              SnapTurtleCatalog.LibraryPrimitives.exists(_.pythonName == SnapExpressionSupport.pythonName(call)) &&
+              SnapBlockCatalog.LibraryPrimitives.exists(_.pythonName == SnapExpressionSupport.pythonName(call)) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
       case _ => false
 
@@ -270,15 +270,15 @@ object SnapControlFlow {
     BeUseValue(BeUseValueReference(variable), Some(variable))
 
   /** The block and amount of `setx(xcor() + amount)` (or `sety(ycor() + amount)`) that Snap writes as `change x by
-    * amount` ([[SnapTurtleCatalog.RelativeMoves]]).
+    * amount` ([[SnapBlockCatalog.RelativeMoves]]).
     */
   def relativeMove(call: BeFunctionCall): Option[(String, BeExpression)] =
-    Option.when(TurtleFunctionality.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
+    Option.when(TurtleOperations.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
       case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
-        case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleFunctionality.isTurtleMethod(coordinate.funcDef) =>
-          val selectors = (SnapTurtleCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(call)),
-            SnapTurtleCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(coordinate)))
-          SnapTurtleCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
+        case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.funcDef) =>
+          val selectors = (SnapBlockCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(call)),
+            SnapBlockCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(coordinate)))
+          SnapBlockCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
         case _ => None
       case _ => None
     }
@@ -456,14 +456,14 @@ object SnapControlFlow {
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-      !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
+      !TurtleOperations.isTurtleMethod(call.funcDef) &&
       !SystemFunctionality.isOutput(call.funcDef) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else
-      SnapTurtleCatalog.primitiveByPythonName.get(name) match
+      SnapBlockCatalog.primitiveByPythonName.get(name) match
         case Some(primitive) =>
-          SnapTurtleCatalog.validateCallArity(name, call.arguments.size).orElse {
+          SnapBlockCatalog.validateCallArity(name, call.arguments.size).orElse {
             val invalidSlot = call.arguments.zip(primitive.inputKinds).find { (arg, kind) =>
               !SnapInputCodec.isValidForKind(kind, arg, userFunctions)
             }

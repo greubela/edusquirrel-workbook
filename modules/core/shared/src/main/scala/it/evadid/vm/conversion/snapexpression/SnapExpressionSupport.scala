@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapCanvasLayout
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.abstractions.BeExpression
@@ -26,7 +26,7 @@ import it.evadid.vm.types.BeDataType
 object SnapExpressionSupport {
 
   val AllowedSnapSelectors: Set[String] =
-    SnapTurtleCatalog.AllowedSnapSelectors ++
+    SnapBlockCatalog.AllowedSnapSelectors ++
       SnapControlFlow.ControlSelectors ++
       SnapControlFlow.VariableSelectors ++
       SnapControlFlow.ConditionSelectors ++
@@ -124,7 +124,7 @@ object SnapExpressionSupport {
       case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
-      .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
+      .getOrElse(SnapBlockCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
   }
 
   /**

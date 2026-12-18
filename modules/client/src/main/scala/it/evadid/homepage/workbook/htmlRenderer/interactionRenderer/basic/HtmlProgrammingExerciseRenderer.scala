@@ -12,7 +12,8 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRendererHelper, StaticTurtleDrawing}
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, ProgrammingExerciseLine}
+import it.evadid.homepage.webElements.editor.EditorShell
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -49,7 +50,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     ProgrammingExerciseLine.programView(fullInfo, answer, config(element)) +:
       previewCards(fullInfo, element, answer, element.overviewPreviews).map(_.getDomElement())
 
-  private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorWithSidePanel =
+  private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorShell =
     ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element),
       previewCards(fullInfo, element, answer.signal, element.sidePreviews))
 

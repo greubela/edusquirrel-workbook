@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 import it.evadid.core.util.io.JsonText
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapJs
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
@@ -38,7 +38,7 @@ object SnapExtraPrimitives {
 
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
-    SnapTurtleCatalog.ExtraPrimitives.foreach { primitive =>
+    SnapBlockCatalog.ExtraPrimitives.foreach { primitive =>
       primitive.extraSpec.foreach { spec =>
         val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,
           only = js.Dynamic.global.SpriteMorph)

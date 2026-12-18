@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
-import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import com.raquo.laminar.api.L.*
@@ -34,11 +34,11 @@ object ProgrammingExerciseLine {
     * again (the comparison rather than the replay of the previous program).
     */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel = {
+      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorShell = {
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
-    EditorWithSidePanel(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
+    TaskEditorShell(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
       fullInfo.reporters.reportersFor(exercise).grading, sideCards,
-      modulesReset = answer.signal.changes.mapToUnit), Editor.tabsOf(eva), eva.sideTabRequests)
+      modulesReset = answer.signal.changes.mapToUnit))
   }
 
   /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */

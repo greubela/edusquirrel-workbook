@@ -1,6 +1,6 @@
 package it.evadid.vm.state.snap
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
+import it.evadid.vm.state.snap.SnapBlockCatalog.PaletteTab
 import upickle.default.*
 import upickle.implicits.key
 

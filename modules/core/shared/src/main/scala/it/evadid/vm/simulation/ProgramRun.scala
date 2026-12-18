@@ -1,10 +1,9 @@
 package it.evadid.vm.simulation
 
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.vm.code.errors.BeExpressionUnparsable
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.modules.{BeModules, ModuleCommand, SystemCommand}
 import it.evadid.vm.simulation.data.ListCommand
@@ -37,8 +36,8 @@ final case class ProgramRunConfig(entry: ProgramEntry = ProgramEntry.Startup,
 /** A recorded static run of its configuration `run`: its status, the lists a called function received as they are
   * afterwards, the operations on the first one, the return value, how often each callable ran and the calls of
   * predefined modules in program order (what it printed and drew). `unrunnable` is the reason a program could not run
-  * at all (it cannot be read, holds unfinished source or starts at a main method it does not have); its status is then
-  * that failure. Unsupported source stops a run where it is reached.
+  * at all (it cannot be read or starts at a main method it does not have); its status is then that failure. Unsupported
+  * and unfinished source stop a run where it reaches them (decision D7 of docs/messages.md).
   */
 final case class ProgramRun(
     run: ProgramRunConfig,
@@ -89,9 +88,6 @@ object ProgramRun {
 
     ProgramAnalysis.expression(state, run.main) match {
       case Left(reason) => unrunnable(reason)
-      // As a compiler would, a run refuses unfinished source; unsupported source stops it only where it is reached.
-      case Right(program) if program.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]) =>
-        unrunnable("The program contains unfinished source.")
       case Right(program) =>
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled)

@@ -1,5 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
+import it.evadid.vm.modules.turtle.TurtleCommand
+
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.TurtleComparisonResult
 import munit.FunSuite

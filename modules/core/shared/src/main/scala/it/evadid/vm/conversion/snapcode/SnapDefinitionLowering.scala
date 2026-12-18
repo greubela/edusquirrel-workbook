@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.FunctionConfig
-import it.evadid.vm.state.snap.{SnapTurtleCatalog, SnapVocabulary}
+import it.evadid.vm.state.snap.{SnapBlockCatalog, SnapVocabulary}
 
 /** A custom block definition as a function: its inputs are parameters (typed by their slots or the meta information),
   * a reporter or predicate returns its result, and the script variables it declares first are its locals, which hide
@@ -19,15 +19,15 @@ private[vm] object SnapDefinitionLowering {
   import SnapValueTypes.key
 
   /** The function name of a block's spec (all its label words). */
-  def name(definition: CustomBlockDefinition): String = SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
+  def name(definition: CustomBlockDefinition): String = SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec)
 
   /** The number of inputs a block's calls pass. */
-  def arity(definition: CustomBlockDefinition): Int = math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec))
+  def arity(definition: CustomBlockDefinition): Int = math.max(definition.inputs.size, SnapBlockCatalog.arityFromSpec(definition.spec))
 
   /** The names a custom block owns: its inputs and its script variables, which hide project variables of that name. */
   def ownNames(definition: CustomBlockDefinition): Set[String] = {
     val declared = definition.body.headOption.toSeq.flatMap(script => SnapBlockSyntax.ScriptVariables.in(script.blocks)).map(_.trim)
-    (declared ++ SnapTurtleCatalog.inputNamesFromSpec(definition.spec)).toSet
+    (declared ++ SnapBlockCatalog.inputNamesFromSpec(definition.spec)).toSet
   }
 
   /** A block's leading `script variables` block, which declares its locals, and its commands. */
@@ -44,7 +44,7 @@ private[vm] object SnapDefinitionLowering {
     * information's types win.
     */
   def parameters(definition: CustomBlockDefinition, types: FunctionConfig): Seq[(String, BeDataType)] = {
-    val specNames = SnapTurtleCatalog.inputNamesFromSpec(definition.spec)
+    val specNames = SnapBlockCatalog.inputNamesFromSpec(definition.spec)
     val declared =
       if specNames.nonEmpty then specNames.zipWithIndex.map((name, index) => name -> slotType(definition.inputs.lift(index).map(_.inputType).getOrElse("%s")))
       else definition.inputs.zipWithIndex.map((input, index) => (if input.name.trim.nonEmpty then input.name.trim else s"arg${index + 1}") -> BeDataType.AnyType)

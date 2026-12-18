@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
-import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapBlockCatalog}
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
@@ -116,15 +116,15 @@ object SnapCodeEditorConfig:
   def forProgramming(config: ProgrammingEditorConfig): SnapCodeEditorConfig = {
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
-    import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+    import it.evadid.vm.modules.turtle.TurtleOperations
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
     val functions = config.availableFunctions
 
     def commandSelectors(offered: Seq[BeDefineFunction]): Seq[String] = {
       val turtleNames = offered.filter(_.intrinsic.contains(BeIntrinsic.Turtle)).map(_.functionTypeInfo.displayName).toSet
-      val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
-          TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
+      val turtle = SnapBlockCatalog.Primitives.filter(primitive =>
+          primitive.operation.exists(operation => turtleNames(TurtleOperations.name(operation))))
         .map(_.snapSelector)
       val system = offered.flatMap(_.intrinsic).toSet
       turtle ++ Seq(
@@ -184,8 +184,8 @@ object SnapCodeEditorConfig:
         name = tab.toString,
         selectableElements = SnapPaletteCatalog.selectorsForTab(tab).map(block(_)),
         color = tab.category,
-        includeVariableControls = tab == SnapTurtleCatalog.PaletteTab.Variables,
-        includeMakeBlockButton = tab == SnapTurtleCatalog.PaletteTab.Variables
+        includeVariableControls = tab == SnapBlockCatalog.PaletteTab.Variables,
+        includeMakeBlockButton = tab == SnapBlockCatalog.PaletteTab.Variables
       )
     }
     case PaletteLayout.Mixed(selectors, customBlocks, variables) =>

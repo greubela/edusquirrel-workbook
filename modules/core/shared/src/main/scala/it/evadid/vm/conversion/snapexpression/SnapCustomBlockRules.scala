@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapScalaModel
 
@@ -52,7 +52,7 @@ object SnapCustomBlockRules {
 
     def arity: Int = slotNames.size
 
-    def pythonName: String = SnapTurtleCatalog.pythonNameFromCustomSpec(spec)
+    def pythonName: String = SnapBlockCatalog.pythonNameFromCustomSpec(spec)
 
     /** Declared type of a slot, falling back to Snap's `%s` for undeclared names. */
     def typeOf(slotName: String): String =

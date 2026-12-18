@@ -295,7 +295,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("message-unknownname").filledIn(Seq("Score.board.show")))))
+            Seq((4, Some(4), Some(20), "error", InteractionEditorTexts.english("message-unknownname").filledIn(Seq("Score.board.show")))))
           owner.killSubscriptions()
         }
       }
@@ -798,7 +798,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => close() }
   }
 
-  test("Run and the green flags follow what running executes: an answer that cannot run and drafts left behind disable them, drafts fixing it enable them") {
+  test("Run and the green flags follow what running executes: an answer with an error runs up to it, warned of it, drafts left behind disable them") {
     val broken = mainClass.replace("forward(10);", "int y = = ;")
     val state = Var[ProgrammingState](read(broken))
     val requests = Var(Vector.empty[AnnotationRequest])
@@ -819,26 +819,26 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
     def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
 
-    val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
+    val stopsAt = InteractionEditorTexts.english("programexecution-stopsat")
     val left = InteractionEditorTexts.english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
       tab("Output")
-      eventually(isDisabled(run) && status.startsWith(unavailable), s"the committed answer cannot run: $status", attempts = 1000)
+      // D7 of docs/messages.md: the error stops a run only where the run reaches it.
+      eventually(!isDisabled(run) && described(run).startsWith(stopsAt), s"the committed answer runs up to its error: ${described(run)}",
+        attempts = 1000)
     }.flatMap { _ =>
-      assertEquals(described(run), status, "Run says why, as the status does")
-      assert(status.contains("“int y = = ;”"), status)
-      val reason = status
+      assert(described(run).contains("“int y = = ;”"), described(run))
+      assert(run.querySelector(".programming-execution__warning") != null, "Run warns of where it stops")
+      val reason = described(run)
       mode("UML")
-      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && isDisabled(flag) &&
+      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && !isDisabled(flag) &&
         described(flag) == reason, "the flag follows Run").map(_ => reason)
-    }.flatMap { reason =>
-      click(flag)
-      assertEquals(requests.now(), Vector.empty, "a disabled flag runs nothing")
+    }.flatMap { _ =>
       tab("Output")
       mode("Function")
       // A draft fixing main: running converts its compound assignment, so Run warns of it.
       typeInto(textarea, rewriting)
-      eventually(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null,
+      eventually(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null && !described(run).startsWith(stopsAt),
         "what running executes can run, warned of what running changes", attempts = 1000)
     }.flatMap { _ =>
       click(run)
@@ -910,22 +910,24 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
     // The shown answer has a line more above the definition than the analysed one.
     val state = answer("// shapes\n" + analysedText)
-    val prefix = InteractionEditorTexts.english("codecomponenteditor-transformation").takeWhile(_ != '_')
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
       conversion = Val(Some(analysed)))
     mounted(view(component)) { root =>
       diagram(root)
       val draw = all(root, ".uml-entry").find(_.textContent.contains("draw(")).get
       assert(draw.querySelector(".uml-entry__note") != null, "the method's entry carries the note")
-      assert(draw.getAttribute("aria-description").startsWith(prefix), draw.getAttribute("aria-description"))
+      // A plain warning, without a "Switching languages:" prefix (docs/messages.md).
+      assert(analysed.analysis.reading.exists(change => draw.getAttribute("aria-description").startsWith(
+        InteractionEditorTexts.messagesIn(English)(change.message))), draw.getAttribute("aria-description"))
     }
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
-      Val("Changes: _"), Val("Built-ins: _"))(using language.sources)
+      Val("Built-ins: _"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
-    assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
+    val described = analysed.analysis.reading.map(change => InteractionEditorTexts.messagesIn(English)(change.message)).toSet
+    assert(notes.now().nonEmpty && notes.now().forall(note => described(note.message)), notes.now())
     assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
     owner.killSubscriptions()
   }
@@ -938,7 +940,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
-      Val("_"), Val("_"))(using language.sources)
+      Val("_"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
     assert(notes.now().exists(note => note.line == 2 && note.message.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern")),
@@ -957,7 +959,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
-      Val("Changes: _"), Val("Built-ins: _"))(using language.sources)
+      Val("Built-ins: _"))(using language.sources)
     val owner = ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
     assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
@@ -975,7 +977,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val shown = Var(CodeComponentEditorState.of(state))
     val silentShown = Var(false)
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
-      Val("Sprachwechsel: _"), Val("_"), silentShown.signal)(using language.sources)
+      Val("_"), silentShown.signal)(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
 

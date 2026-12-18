@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.binding
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus

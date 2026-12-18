@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.vm.state.ProgrammingState
 
 
@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics, TurtleIntrinsics}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
-import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
@@ -49,7 +49,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   }
 
   test("typed commands share one turtle definition") {
-    val cls = TurtleFunctionality.turtleClass
+    val cls = TurtleOperations.turtleClass
     assert(cls.staticInformationExpression.syntaxErrors.isEmpty)
     cls.methods.foreach { turtleMethod =>
       assert(method(turtleMethod.universalName).get eq turtleMethod)
@@ -93,7 +93,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("source classes and callable parameters shadow qualified and cached turtle names") {
     val sourceClass = calls("Turtle.forward(1)\nclass Turtle:\n    @staticmethod\n    def forward(n):\n        pass")
     assert(sourceClass.exists(call => name(call) == "forward"))
-    assert(sourceClass.forall(call => !TurtleFunctionality.isTurtleMethod(call.funcDef)))
+    assert(sourceClass.forall(call => !TurtleOperations.isTurtleMethod(call.funcDef)))
     val parsed = calls("fd(1)\ndef apply(fd):\n    fd(2)\nfd(3)")
     assertEquals(parsed.map(name).sorted, List("fd", "forward", "forward"))
   }
@@ -130,7 +130,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("a user class named turtle cannot acquire native library semantics") {
     val parsed = calls("class turtle:\n    @staticmethod\n    def forward(n: float):\n        pass\nturtle.forward(5)\n")
     assertEquals(parsed.size, 1)
-    assert(!TurtleFunctionality.isTurtleMethod(parsed.head.funcDef))
+    assert(!TurtleOperations.isTurtleMethod(parsed.head.funcDef))
   }
 
   test("printing aliases and user print functions keep separate semantics through Java") {

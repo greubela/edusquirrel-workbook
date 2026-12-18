@@ -14,7 +14,7 @@ import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
-import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction

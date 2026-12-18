@@ -11,7 +11,7 @@ import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.SnapScalaModel.Script
 import munit.FunSuite
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 
 /** A project built in the native Snap editor (`say-join-free-scripts.xml`): loops, a coordinate jump, `say`,
   * `say … for … secs` and `join` in a green-flag script, plus free scripts that never run. Through Python or

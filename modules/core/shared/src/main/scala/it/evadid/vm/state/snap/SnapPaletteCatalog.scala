@@ -2,7 +2,7 @@ package it.evadid.vm.state.snap
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
+import it.evadid.vm.state.snap.SnapBlockCatalog.PaletteTab
 
 /**
   * Composes turtle primitives with Snap control/operator/variable language blocks
@@ -32,9 +32,9 @@ object SnapPaletteCatalog {
   def selectorsForTab(tab: PaletteTab): Seq[String] =
     tab match
       case PaletteTab.Motion | PaletteTab.Pen =>
-        SnapTurtleCatalog.primitivesForTab(tab).map(_.snapSelector)
+        SnapBlockCatalog.primitivesForTab(tab).map(_.snapSelector)
       case PaletteTab.Control =>
-        SnapTurtleCatalog.primitivesForTab(tab).map(_.snapSelector) ++ ControlLanguageSelectors
+        SnapBlockCatalog.primitivesForTab(tab).map(_.snapSelector) ++ ControlLanguageSelectors
       case PaletteTab.Operators =>
         OperatorSelectors
       case PaletteTab.Variables =>

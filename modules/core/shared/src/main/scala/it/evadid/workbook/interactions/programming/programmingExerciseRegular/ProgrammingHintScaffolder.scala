@@ -24,7 +24,7 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 

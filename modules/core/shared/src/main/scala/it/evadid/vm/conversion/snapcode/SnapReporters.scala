@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
 import it.evadid.vm.state.snap.SnapNodes
 import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -19,7 +19,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
-import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
@@ -32,7 +32,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
   */
 private[snapcode] object SnapRendering {
   /** Palette category for blocks Python declares from scratch: the exercise palette's own Variables tab. */
-  val DefaultNewBlockCategory: BlockCategory = BlockCategory.fromXml(SnapTurtleCatalog.PaletteTab.Variables.toString)
+  val DefaultNewBlockCategory: BlockCategory = BlockCategory.fromXml(SnapBlockCatalog.PaletteTab.Variables.toString)
 
   /** Everything needed to emit one `<block-definition>` and its calls. */
   final case class CustomBlockPlan(
@@ -105,11 +105,11 @@ private[snapcode] object SnapRendering {
     * found by the universal `pythonName` and maps its universal `parameters` to the slots.
     */
   private def freshPlan(pythonName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
-    val slotNames = SnapTurtleCatalog.uniqueSlotNames(parameters.map(spelling.variable))
+    val slotNames = SnapBlockCatalog.uniqueSlotNames(parameters.map(spelling.variable))
     val slotTypes = List.fill(slotNames.size)("%n")
     CustomBlockPlan(
       pythonName = pythonName,
-      spec = SnapTurtleCatalog.customBlockSemanticSpec(spelling.function(pythonName), parameters.map(spelling.variable)),
+      spec = SnapBlockCatalog.customBlockSemanticSpec(spelling.function(pythonName), parameters.map(spelling.variable)),
       slotNames = slotNames.toList,
       slotTypes = slotTypes,
       blockType = BlockType.Command,
@@ -179,10 +179,10 @@ private[snapcode] object SnapReporters {
   private def renderOrdinaryCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
     val selector = SnapExpressionSupport.snapSelectorOf(call)
     val arguments = call.arguments
-    val kinds = SnapTurtleCatalog.inputKindsForSelector(selector)
+    val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     // The block of the overload the call binds to.
     val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
-    if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleFunctionality.isTurtleMethod(call.funcDef) || plan.isEmpty) then
+    if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleOperations.isTurtleMethod(call.funcDef) || plan.isEmpty) then
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
         renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
@@ -194,7 +194,7 @@ private[snapcode] object SnapReporters {
       val spec = plan
         .map(_.callSpec)
         .getOrElse(SnapCustomBlockRules.blockSpecOfNewDefinition(
-          SnapTurtleCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
+          SnapBlockCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
         ))
       element("custom-block", "s" -> spec)(renderInputs(aligned, kinds) *)
   }

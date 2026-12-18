@@ -14,8 +14,9 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, Snap
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel}
-import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.EditorShell
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{GradingSidePanel, TaskEditorShell}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, SnapBlockMarks, WrittenStatements}
@@ -30,7 +31,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * ([[it.evadid.workbook.interactions.programming.findLine.FindLineGrader]]).
   * The program shows in the workbook's programming language, chosen in its navigation, where the exercise offers it; written statements come from
   * [[WrittenStatements]], the same that grading reads. The program card also opens the program in a fullscreen editor
-  * ([[EditorWithSidePanel]]), whose side panel holds the drawing and the feedback.
+  * ([[TaskEditorShell]]), whose side panel holds the drawing and the feedback.
   */
 object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammingExercise] {
 
@@ -80,11 +81,16 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
         ContentView.Drawing(DrawingSource.Fixed(e.drawing), Some(e.lineIndex))))
 
     /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
-    def editor(): EditorWithSidePanel = EditorWithSidePanel(HtmlAppElement(div(cls := "find-line-editor", program(inEditor = true))),
+    def editor(): EditorShell = TaskEditorShell(FindLineEditor(answer, () => program(inEditor = true)),
       GradingSidePanel(fullInfo, e, None,
         fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard())))
 
     AtomarLineRendering.cardLine(fullInfo, e, Seq(drawingCard(),
       ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.FindLineEditor("Program")), program(inEditor = false))))
+  }
+
+  /** The program to choose the statement in, over the whole screen; `program` draws it bound to `answer`. */
+  private final case class FindLineEditor(answer: Var[FindLineAnswer], program: () => Element) extends Editor[FindLineAnswer] {
+    override def getDomElement(): Element = div(cls := "find-line-editor", program())
   }
 }
