@@ -32,12 +32,12 @@ class LabelSelectionSpec extends FunSuite {
     scenario.owner.killSubscriptions()
   }
 
-  test("a formatted label fills the chosen text's placeholders from the current value") {
+  test("a formatted label fills the chosen template's places from the current value") {
     val owner = new ManualOwner
     val count = Var(0)
-    val templates = Map("none" -> Val("nothing yet"), "some" -> Val("{count} of {total}"))
+    val templates = Map("none" -> Val("nothing yet"), "some" -> Val("_ of _"))
     val text = LabelSelection.formatted(count.signal, templates.keys, templates)(value =>
-      Some(if value == 0 then "none" -> Nil else "some" -> Seq("count" -> value.toString, "total" -> "5"))).observe(using owner)
+      Some(if value == 0 then "none" -> Nil else "some" -> Seq(value.toString, "5"))).observe(using owner)
     assertEquals(text.now(), "nothing yet")
     count.set(3)
     assertEquals(text.now(), "3 of 5")

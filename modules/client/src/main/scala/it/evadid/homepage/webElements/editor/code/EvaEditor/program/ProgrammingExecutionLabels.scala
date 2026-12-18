@@ -48,7 +48,7 @@ final case class ProgrammingExecutionLabels(
     /** Before the errors a run stops at when it reaches them, beside Run (decision D7 of docs/messages.md). */
     stopsAt: Signal[String],
 
-    /** The console's line for a run stopped at code that cannot run (unsupported or unreadable), `{code}` its first line. */
+    /** The console's line for a run stopped at code that cannot run (unsupported or unreadable), `_` its first line. */
     stoppedAt: Signal[String]
 ) {
   /** The name of the setting's option `runner`, which also captions the tab of its result. */

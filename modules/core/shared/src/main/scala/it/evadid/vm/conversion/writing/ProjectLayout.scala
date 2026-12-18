@@ -66,7 +66,7 @@ private[conversion] object ProjectLayout {
     Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
       try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
       catch {
-        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = Messages("ProjectNotPacked", "error" -> Messages.code(error.message))))
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = Messages("ProjectNotPacked", Messages.code(error.message))))
       }
     }
 
@@ -139,7 +139,7 @@ private[conversion] object ProjectLayout {
   private def failed(message: MessageText): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(message))
 
   private def unwritable(kind: SourceKind): PipelineDiagnostic =
-    PipelineDiagnostic(Messages("NoWriter", "kind" -> Messages.code(kind.persistedName)))
+    PipelineDiagnostic(Messages("NoWriter", Messages.code(kind.persistedName)))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), Eva's state in its JSON.
@@ -154,7 +154,7 @@ private[conversion] object ProjectLayout {
     if module.format.encoding == ModuleEncoding.Annotated then StepResult.Succeeded(raw)
     else {
       val lostDependencies = if keepsDependencies(module.format.kind) then Set.empty else raw.dependencies
-      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(Messages("LibrariesLost", "libraries" -> Messages.code(names(lostDependencies))))).toVector
+      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(Messages("LibrariesLost", Messages.code(names(lostDependencies))))).toVector
       StepResult.Succeeded(RawProgram.of(module), warnings)
     }
   }
@@ -165,7 +165,7 @@ private[conversion] object ProjectLayout {
   private def archive(layout: ArchiveLayout, written: Written): StepResult[RawProgram] = {
     val kinds = written.byKind.keys.toVector
     if kinds.exists(!writer(_).splittable) then
-      if kinds.size > 1 then failed(Messages("WholeProgramKinds", "kinds" -> Messages.code(kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", "))))
+      if kinds.size > 1 then failed(Messages("WholeProgramKinds", Messages.code(kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", "))))
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
@@ -174,12 +174,12 @@ private[conversion] object ProjectLayout {
       }
     else {
       val classNames = written.byKind.values.map(_.classNames.toSet).toSet
-      if classNames.size > 1 then failed(Messages("WritersDiffer", "kinds" -> Messages.code(kinds.map(_.persistedName).mkString(", "))))
+      if classNames.size > 1 then failed(Messages("WritersDiffer", Messages.code(kinds.map(_.persistedName).mkString(", "))))
       else {
         val reference = written.byKind(layout.classes.kind)
         val unknown = layout.classOverrides.keySet -- reference.classNames
         val unwritten = layout.unusedCode.isEmpty && written.byKind.values.exists(_.unusedCode.nonEmpty)
-        val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(Messages("NoClassToWrite", "classes" -> Messages.code(unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", "))))).toVector ++
+        val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(Messages("NoClassToWrite", Messages.code(unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", "))))).toVector ++
           Option.when(unwritten)(PipelineDiagnostic(Messages("DetachedScriptsLeftOut")))
         val classes = reference.classNames.map { name =>
           val format = layout.classOverrides.getOrElse(name, layout.classes)

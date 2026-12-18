@@ -84,7 +84,7 @@ private[conversion] object Pipelines {
     /** A text as its layout-free Normalized program: two texts are the same program when these are equal; round trips
       * compare them.
       */
-    val comparable: SyncPipeline[Vector[TextBasedProgramModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, Some(Messages("Step-comparable", "language" -> Messages.code(name))))((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
+    val comparable: SyncPipeline[Vector[TextBasedProgramModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, Some(Messages("Step-comparable", Messages.code(name))))((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
 
     /** Layer 1: modules as written, the frontend's parse step (each module's tree is kept per text). */
     val parsed: SyncPipeline[Vector[TextBasedProgramModule], ParsedProgram] = frontend.parse.map(asParsed)
@@ -92,7 +92,7 @@ private[conversion] object Pipelines {
     /** The declarations of a read text as written (its first module's), which the structure editors and class diagrams
       * show; kept per text.
       */
-    val declarations: SyncPipeline[SourceProgram[frontend.Node[Parsed]], Declared] = step(s"$id-declarations", PipelineLayer.Parsed, Some(Messages("Step-declarations", "language" -> Messages.code(name)))) { (read: SourceProgram[frontend.Node[Parsed]]) =>
+    val declarations: SyncPipeline[SourceProgram[frontend.Node[Parsed]], Declared] = step(s"$id-declarations", PipelineLayer.Parsed, Some(Messages("Step-declarations", Messages.code(name)))) { (read: SourceProgram[frontend.Node[Parsed]]) =>
       val tree = read.program.children.head
       Declared(read.textOf(tree), Declarations.of(read.textOf(tree), tree))
     }.cachedBy(_.texts, Some(64))
@@ -101,7 +101,7 @@ private[conversion] object Pipelines {
       * read when asked; kept per text.
       */
     val sourceView: SyncPipeline[String, SourceView] = {
-      val viewing = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed, Some(Messages("Step-source-view", "language" -> Messages.code(name))))((read: SourceProgram[frontend.Node[Parsed]]) =>
+      val viewing = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed, Some(Messages("Step-source-view", Messages.code(name))))((read: SourceProgram[frontend.Node[Parsed]]) =>
         SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
       new SyncPipeline[String, SourceView] {
         override val steps: Vector[PipelineStepInfo] = viewing.steps ++ declarations.steps
@@ -133,7 +133,7 @@ private[conversion] object Pipelines {
     /** How the language's texts read at a place: their locals, declared types and objects' names. */
     val scopes: Scopes[frontend.Node[Parsed]] = summon[Scopes[frontend.Node[Parsed]]]
 
-    private val scopeInfo = PipelineStepInfo(PipelineStepId(s"$id-scope"), PipelineLayer.Parsed, Messages("Step-scope", "language" -> Messages.code(name)))
+    private val scopeInfo = PipelineStepInfo(PipelineStepId(s"$id-scope"), PipelineLayer.Parsed, Messages("Step-scope", Messages.code(name)))
 
     /** The locals in scope at an offset of a text as written, innermost last, with their declared types
       * ([[Scopes.locals]]), from the text's Parsed layer.
@@ -150,7 +150,7 @@ private[conversion] object Pipelines {
       }
     }
 
-    private val formatInfo = PipelineStepInfo(PipelineStepId(s"$id-format"), PipelineLayer.Raw, Messages("Step-format", "language" -> Messages.code(name)))
+    private val formatInfo = PipelineStepInfo(PipelineStepId(s"$id-format"), PipelineLayer.Raw, Messages("Step-format", Messages.code(name)))
 
     /** A module's text with only the whitespace between its tokens laid out in the language's style
       * ([[TextFrontend.laidOut]]): within the definition at a path ([[definitionPaths]]), whose first line stays where it
@@ -288,7 +288,7 @@ private[conversion] object Pipelines {
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
-        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(Messages("UndefinedCall", "name" -> Messages.code(name)))))
+        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(Messages("UndefinedCall", Messages.code(name)))))
   })
 
   /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after
@@ -360,7 +360,7 @@ private[conversion] object Pipelines {
       val reader = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind)))
       val groups = raw.modules.zip(reader).groupMap(_._2)(_._1)
       groups.get(-1) match {
-        case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(Messages("NoReader", "kinds" -> Messages.code(unread.map(_.format.kind.persistedName).distinct.mkString(", ")))))
+        case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(Messages("NoReader", Messages.code(unread.map(_.format.kind.persistedName).distinct.mkString(", ")))))
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>

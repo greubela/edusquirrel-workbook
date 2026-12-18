@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
 import it.evadid.vm.code.defining.BeCallableReference
@@ -129,7 +130,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val listed = found.map(_.label.fold(text(_).now(), identity))
     assertEquals(listed.drop(1), Seq("left", "math.sqrt"))
     assertEquals(shown.observe(using L.unsafeWindowOwner).now(),
-      InteractionEditorTexts.english(ProgrammingPermissionsGrader.failed.entryKey).replace("{elements}", listed.mkString(", ")))
+      InteractionEditorTexts.english(ProgrammingPermissionsGrader.failed.entryKey).filledIn(Seq(listed.mkString(", "))))
   }
 
   test("overview panel and editor sidebar render the same results from the shared reporter") {

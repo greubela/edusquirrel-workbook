@@ -22,9 +22,9 @@ import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
-    Val("Read as"), Val("Detect automatically"), Val("Detected: {language}"), Val("Reading…"), Val("Nothing chosen"),
+    Val("Read as"), Val("Detect automatically"), Val("Detected: _"), Val("Reading…"), Val("Nothing chosen"),
     Val("The archive holds no program."),
-    Val("{name}: a {language} program"), Val("Everything can be read."), Val("{count} parts unsupported:"), Val("Not provided:"),
+    Val("_: a _ program"), Val("Everything can be read."), Val("_ parts unsupported:"), Val("Not provided:"),
     Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
   private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId), InteractionEditorTexts.messages)
   private val javaAnswer = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}", Java,

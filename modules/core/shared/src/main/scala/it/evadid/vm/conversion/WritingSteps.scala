@@ -29,7 +29,7 @@ private[conversion] object WritingSteps {
         case text => text
       })
       case None => Pipeline.syncFromFunction(PipelineStepInfo("text-module", PipelineLayer.Writing))(_ =>
-        StepResult.Failed(PipelineDiagnostic(Messages("NoTextModule", "language" -> Messages.code(language.toString)))))
+        StepResult.Failed(PipelineDiagnostic(Messages("NoTextModule", Messages.code(language.toString)))))
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */

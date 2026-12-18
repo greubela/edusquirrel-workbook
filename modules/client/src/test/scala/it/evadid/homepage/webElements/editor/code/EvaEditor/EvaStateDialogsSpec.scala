@@ -26,7 +26,7 @@ import it.evadid.homepage.webElements.InteractionEditorTexts
   * or, without a tab of its language, left unshown («Cancel»).
   */
 class EvaStateDialogsSpec extends EditorDomSuite {
-  private val labels = EvaEditorLabels.fromContent(id => Val(id.fullId), InteractionEditorTexts.texts)
+  private val labels = EvaEditorLabels.fromContent(id => Val(id.fullId), InteractionEditorTexts.messages)
   private val turtle = Set(KnownDependencies.turtle)
   private val javaMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
   private val tabs = List(JavaComponentLanguage.forEvaTab, PythonComponentLanguage.forEvaTab)

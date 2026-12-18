@@ -20,7 +20,7 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class EvaConversionTextsSpec extends FunSuite {
-  private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",
+  private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile _", "Mit Änderungen:", "Wird geprüft …",
     "Der Wechsel ändert:", "Beim Ausführen wird umgewandelt:", InteractionEditorTexts.messagesIn(German))
 
   private val whileElse = Messages.notSupported(MessageText.Untranslated("while-else"))
@@ -74,9 +74,9 @@ class EvaConversionTextsSpec extends FunSuite {
     val failure = Var(Option.empty[EvaConversionFailure])
     val labels = EvaEditorLabels.fromContent(id => Val(id.entryKey match {
       case "evaeditor-conversionunsupported" => "Nicht übertragbar"
-      case "evaeditor-conversionline" => "Zeile {line}"
+      case "evaeditor-conversionline" => "Zeile _"
       case other => other
-    }), Val(InteractionEditorTexts.textIn(German)))
+    }), Val(InteractionEditorTexts.messagesIn(German)))
     val diagnostics = EvaTestContext(labels, failure.signal, Val(German)).conversionDiagnostics.observe(using owner)
     assertEquals(diagnostics.now(), Nil)
     failure.set(Some(EvaConversionFailure(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct, Some(2), Some(5)), whileElse)))

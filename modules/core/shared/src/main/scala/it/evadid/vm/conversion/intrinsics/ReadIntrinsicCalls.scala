@@ -23,7 +23,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     */
   override val relevant: Boolean = true
 
-  override val patternDescription: MessageText = Messages("Pattern-intrinsics-read", "language" -> Messages.code(language.toString))
+  override val patternDescription: MessageText = Messages("Pattern-intrinsics-read", Messages.code(language.toString))
 
   override def matchesPattern(ast: NeutralProgram): Boolean = replaced(ast) != ast
 

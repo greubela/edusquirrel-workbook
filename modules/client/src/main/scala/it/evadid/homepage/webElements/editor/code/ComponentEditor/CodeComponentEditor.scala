@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
@@ -254,7 +255,7 @@ final class CodeComponentEditor(
           child.text <-- labels(Key.FunctionViewRefused)))),
         // A rename whose module path another module has keeps the module's path.
         child.maybe <-- state.signal.map(_.clashing).distinct.combineWith(labels(Key.ModuleClash)).map((clash, text) =>
-          clash.map(path => span(cls := "java-function-editor__module-clash", role := "status", text.replace("{path}", path))))),
+          clash.map(path => span(cls := "java-function-editor__module-clash", role := "status", text.filledIn(Seq(path)))))),
       div(cls := "java-function-editor__editor-panel",
         child <-- panel.map {
           case Panel.Uml => div(cls := "java-function-editor__uml", diagram.element)

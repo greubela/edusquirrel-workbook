@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -46,7 +47,7 @@ import scala.concurrent.duration.FiniteDuration
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
-    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: {code}"))
+    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"))
   private val usage = UsageContext("program", "workbook", "student")
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -67,7 +68,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     private val execution = new ExecutionContextInformation {
       def executor: ExecutionClient = ExecutionClient(Nil)
 
-      def languageMapIdResolver = None
 
       def futureExecutionContext: ExecutionContext = queue
 
@@ -103,7 +103,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         labels, trace, reveal = reveal).getDomElement()
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts).copy(execution = labels)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
@@ -375,7 +375,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of where it stops")
       assertEquals(description, "stops at:\n• line 4: " +
-        InteractionEditorTexts.english("message-unreadable").replace("{name}", "int y = = ;") + "\n\nRunning converts:\n• something")
+        InteractionEditorTexts.english("message-unreadable").filledIn(Seq("int y = = ;")) + "\n\nRunning converts:\n• something")
     }.andThen(_ => close())
   }
 
@@ -442,12 +442,12 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val failed = AnnotationStatus.Failed("  File \"<workbook>\", line 9, in main\n  File \"<workbook>\", line 5, in _eva_not_supported\n" +
       "EvaNotSupported: int y = = ;")
     assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramTrace.of(Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
-      "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+      "Stopped at: _"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // The static run's stop reads the same.
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("This part of the program cannot run: int y = = ;"),
-      ProgramTrace.empty, Instant.EPOCH)), "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+      ProgramTrace.empty, Instant.EPOCH)), "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // Other errors stay as written.
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramTrace.empty, Instant.EPOCH)),
-      "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
+      "Stopped at: _"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
   }
 }

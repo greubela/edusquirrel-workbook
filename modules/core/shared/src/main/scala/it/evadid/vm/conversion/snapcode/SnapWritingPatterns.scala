@@ -52,7 +52,7 @@ private[conversion] object SnapWritingPatterns {
       WritingPattern.Rewritten(if comments.isEmpty then expression else removed(expression), comments.map { comment =>
         val text = comment.commentStr.getInLanguage(humanLanguage).trim
         val shown = if text.length > 40 then text.take(39) + "…" else text
-        Messages("SnapCommentWithoutBlock", "comment" -> Messages.code(shown))
+        Messages("SnapCommentWithoutBlock", Messages.code(shown))
       })
     }
   }
@@ -116,7 +116,7 @@ private[conversion] object SnapWritingPatterns {
           case BeUseValue(BeDataValueLiteral(literal), _) => literal
           case other => other.toString
         }
-        Messages("SnapVariableStartsWithValue", "name" -> Messages.code(name), "value" -> Messages.code(value))
+        Messages("SnapVariableStartsWithValue", Messages.code(name), Messages.code(value))
       })
     }
   }

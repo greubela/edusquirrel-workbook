@@ -97,7 +97,7 @@ object DerivedContentView {
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
         case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name)
         case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
-        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.texts, sources.analyzer).getDomElement()
+        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
@@ -126,7 +126,7 @@ object DerivedContentView {
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
-    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.texts)
+    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages)
     val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), analyzer, labels)
     // Eva's colours, without its shell.
     div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,

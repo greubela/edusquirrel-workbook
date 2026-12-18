@@ -61,7 +61,7 @@ private[snapcode] object SnapPatterns {
     override protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)] = block match {
       case PrimitiveBlock(Some("reportGetVar"), variable, inputs, comment) =>
         val name = variable.filter(_.trim.nonEmpty).orElse(inputs.collectFirst { case Literal(text) if text.trim.nonEmpty => text.trim }).getOrElse("x")
-        Some(PrimitiveBlock(None, Some(name), Vector.empty, comment) -> Messages("SnapVariableGetter", "name" -> Messages.code(name)))
+        Some(PrimitiveBlock(None, Some(name), Vector.empty, comment) -> Messages("SnapVariableGetter", Messages.code(name), Messages.code(name)))
       case _ => None
     }
   }
@@ -82,7 +82,7 @@ private[snapcode] object SnapPatterns {
       case primitive@PrimitiveBlock(Some(selector), _, inputs, _) if untimed.contains(selector) =>
         val replacement = untimed(selector)
         Some(primitive.copy(selector = Some(replacement), inputs = inputs.take(1)) -> Messages("SnapTimedSpeech",
-          "timed" -> Messages.text(Messages(s"SnapBlock-$selector")), "plain" -> Messages.text(Messages(s"SnapBlock-$replacement"))))
+          Messages.text(Messages(s"SnapBlock-$selector")), Messages.text(Messages(s"SnapBlock-$replacement"))))
       case _ => None
     }
   }
@@ -103,8 +103,8 @@ private[snapcode] object SnapPatterns {
     override protected def replaced(block: BlockLike): Option[(BlockLike, MessageText)] = block match {
       case primitive@PrimitiveBlock(Some(selector), _, Vector(ListLiteral(items)), _) if comparisons(selector) && items.size > 2 =>
         val pairs = items.sliding(2).toVector.map(pair => NestedBlock(PrimitiveBlock(Some(selector), inputs = Vector(ListLiteral(pair)))))
-        Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> Messages("SnapComparisonChain", "selector" -> Messages.code(selector), "count" -> Messages.number(items.size),
-          "pairs" -> Messages.number(items.size - 1)))
+        Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> Messages("SnapComparisonChain", Messages.code(selector), Messages.number(items.size),
+          Messages.number(items.size - 1)))
       case _ => None
     }
   }
@@ -128,7 +128,7 @@ private[snapcode] object SnapPatterns {
       in.withProject(SnapUnsupported.withoutIntrinsicHelpers(in.project))
 
     override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] = helpers(ast.project).map(helper =>
-      AppliedPattern.unlocated(info, Messages("SnapHelperDropped", "block" -> Messages.code(helper.spec))))
+      AppliedPattern.unlocated(info, Messages("SnapHelperDropped", Messages.code(helper.spec))))
   }
 
   /** Adjusted: a block without a shared form, which makes the whole project unsupported ([[AdjustSnapUnsupported]]).
@@ -144,5 +144,5 @@ private[snapcode] object SnapPatterns {
 
   /** [[greenFlagScriptsInOrder]] applied to a project with `scripts` green-flag scripts, if several. */
   def greenFlagScriptsRunInOrder(scripts: Int): Option[PipelineDiagnostic] = Option.when(scripts > 1)(AppliedPattern.unlocated(greenFlagScriptsInOrder,
-    Messages("SnapGreenFlagScriptsInOrder", "count" -> Messages.number(scripts))))
+    Messages("SnapGreenFlagScriptsInOrder", Messages.number(scripts))))
 }

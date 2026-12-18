@@ -19,12 +19,6 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     GradingSummary(exercise.gradingElements, GradedState("", exercise.gradingElements.zip(statuses).map((grader, status) =>
       grader -> GradingResult[String, MessengerModel](grader, "", status)).toMap))
 
-  test("placeholders are filled by name and unknown ones stay visible") {
-    assertEquals(fill("Sorts {list}", Map("list" -> "[3, 1]")), "Sorts [3, 1]")
-    assertEquals(fill("{a} and {a}, {b}", Map("a" -> "x")), "x and x, {b}")
-    assertEquals(fill("plain", Map.empty), "plain")
-  }
-
   test("rows keep partial credit apart from failures") {
     val exercise = criteria(6)
     val result = summary(exercise, GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect,

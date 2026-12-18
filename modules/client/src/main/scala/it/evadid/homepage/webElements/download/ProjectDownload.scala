@@ -43,7 +43,7 @@ object ProjectDownload {
     */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[MessageText, String] =
-    format(language, title).toRight(Messages("DownloadUnsupported", "language" -> Messages.code(language.name)))
+    format(language, title).toRight(Messages("DownloadUnsupported", Messages.code(language.name)))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>

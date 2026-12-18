@@ -66,11 +66,11 @@ object Normalization {
 
       def clause(found: Seq[String], text: MessageArg => MessageText) = Option.when(found.nonEmpty)(text(Messages.code(found.mkString("; "))))
 
-      val clauses = Vector(clause(changed, lines => Messages("NormalizedChanged", "lines" -> lines)),
-        clause(added, lines => Messages("NormalizedAdded", "lines" -> lines)), clause(left, lines => Messages("NormalizedLeftOut", "lines" -> lines))).flatten
+      val clauses = Vector(clause(changed, lines => Messages("NormalizedChanged", lines)),
+        clause(added, lines => Messages("NormalizedAdded", lines)), clause(left, lines => Messages("NormalizedLeftOut", lines))).flatten
       val message =
         if clauses.isEmpty then Messages("NormalizedSpacing")
-        else Messages("NormalizedPassage", "clauses" -> Messages.texts(clauses, ". "))
+        else Messages("NormalizedPassage", Messages.texts(clauses, ". "))
       val region = span.committed
       SourceSpan(region.start.offset, region.end.offset, region.start.line, region.end.line.max(region.start.line)) -> message
     }

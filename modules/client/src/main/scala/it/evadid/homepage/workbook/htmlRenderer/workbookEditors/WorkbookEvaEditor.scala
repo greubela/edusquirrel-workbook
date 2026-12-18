@@ -28,7 +28,7 @@ object WorkbookEvaEditor {
   def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F])(using programs: InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
     EvaEditorEnvironment(
       fullInfo.loggerSystemInfo.uiAndDomLogger,
-      EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.texts),
+      EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages),
       fullInfo.signals.currentLanguage,
       EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,

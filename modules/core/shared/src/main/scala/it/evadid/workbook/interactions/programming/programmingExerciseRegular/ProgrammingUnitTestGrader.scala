@@ -5,7 +5,8 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
@@ -77,7 +78,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     }
     val graded = run.flatMap(recorded => recorded.result.fold(Future.failed(SerializedException("The test run has no result")))(result =>
       Future.successful(gradeResult(state, result))))
-    contextInformation.languageMapIdResolver.fold(graded)(resolver => graded.flatMap(described(_, resolver)))
+    contextInformation.languageTexts.fold(graded)(texts => graded.flatMap(described(_, texts)))
   }
 
   /** Runs [[test]] on `state` with `executor` and grades it, without recording the run. */
@@ -97,26 +98,25 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
   }
 
-  def gradeState(state: ProgrammingState, executor: ExecutionClient, resolver: LanguageMapIdResolver):
+  def gradeState(state: ProgrammingState, executor: ExecutionClient, texts: ObservableValue[LanguageTexts]):
   Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    gradeState(state, executor).flatMap(described(_, resolver))
+    gradeState(state, executor).flatMap(described(_, texts))
 
   /** `result` with the test's public description, where it shows one: not for hidden tests, and only for a result that
     * passed or failed.
     */
-  private def described(result: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo], resolver: LanguageMapIdResolver):
+  private def described(result: GradingResult[ProgrammingState, AdditionalProgrammingTestInfo], texts: ObservableValue[LanguageTexts]):
   Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
     val description = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST &&
       Set[GradingStatus](GradingStatus.Correct, GradingStatus.Incorrect, GradingStatus.PartiallyCorrect).contains(result.gradingStatus))
     description.fold(Future.successful(result)) { id =>
-      val resolution = Try(Option(resolver).flatMap(value => Option(value.resolveTranslations(id)))).toOption.flatten
-      resolution.fold(Future.successful(result))(_.map { description =>
+      texts.currentValueOrWaitForUpdate.map(_.translations(id).fold(result) { description =>
         val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
           described.copy(programObservation = result.additionalData.flatMap(_.programObservation),
             testInvocation = result.additionalData.flatMap(_.testInvocation))
         }.orElse(result.additionalData)
         result.copy(additionalData = info)
-      }.recover { case NonFatal(_) => result })
+      }).recover { case NonFatal(_) => result }
     }
   }
 }

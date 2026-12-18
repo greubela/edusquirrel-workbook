@@ -24,12 +24,9 @@ object ScaffoldingChat {
   def reply(chat: MessengerModel, context: ExecutionContextInformation): Future[Message] = {
     given ExecutionContext = context.futureExecutionContext
 
-    context.languageMapIdResolver match {
-      case None => Future.failed(IllegalStateException("No language maps to resolve the system prompt"))
-      case Some(resolver) => TextInputLlmSupport.resolve(Seq(systemPromptId), resolver).flatMap { (_, content) =>
-        val request = MessengerChatCompletionRequest(content(systemPromptId), chat, context.llmConfiguration)
-        LLMCommands.completeLLMCommandFactory.sendCommandTo(context.executor, request).map(_.result)
-      }
+    TextInputLlmSupport.resolve(Seq(systemPromptId), context.languageTexts).flatMap { (_, content) =>
+      val request = MessengerChatCompletionRequest(content(systemPromptId), chat, context.llmConfiguration)
+      LLMCommands.completeLLMCommandFactory.sendCommandTo(context.executor, request).map(_.result)
     }
   }
 }

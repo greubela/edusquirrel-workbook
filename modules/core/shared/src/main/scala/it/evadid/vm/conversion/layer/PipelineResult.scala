@@ -207,13 +207,13 @@ object PipelineStepInfo {
   def apply(id: String, layer: PipelineLayer): PipelineStepInfo = PipelineStepInfo(PipelineStepId(id), layer, Messages.step(id))
 }
 
-/** The texts core names ([[MessageText]]): entries `Message-<key>` of the `interactionEditor` language maps, with their
-  * placeholders' arguments ([docs/messages.md](../../../../../../../../../../docs/messages.md#translations)).
+/** The texts core names ([[MessageText]]): entries `Message-<key>` of the `interactionEditor` language maps, with the
+  * values of their places in order ([docs/messages.md](../../../../../../../../../../docs/messages.md#translations)).
   */
 object Messages {
-  /** The entry `Message-<key>` with `args`. */
-  def apply(key: String, args: (String, MessageArg)*): MessageText =
-    MessageText.Entry(InteractionEditorLabel.Message(key), args.toMap)
+  /** The entry `Message-<key>` with `args`, one for each place in order. */
+  def apply(key: String, args: MessageArg*): MessageText =
+    MessageText.Entry(InteractionEditorLabel.Message(key), args.toVector)
 
   /** A pipeline step's description, `Message-Step-<id>`. */
   def step(id: String): MessageText = apply(s"Step-$id")
@@ -234,7 +234,7 @@ object Messages {
   def text(value: MessageText): MessageArg = MessageArg.Text(value)
 
   /** A part reading keeps unsupported, with its `reason`: `Message-NotSupported`. */
-  def notSupported(reason: MessageText): MessageText = apply("NotSupported", "reason" -> text(reason))
+  def notSupported(reason: MessageText): MessageText = apply("NotSupported", text(reason))
 
   /** Whether `message` is a [[notSupported]] report. */
   def isNotSupported(message: MessageText): Boolean = message match {

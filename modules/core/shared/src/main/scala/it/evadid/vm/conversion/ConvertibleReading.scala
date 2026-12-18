@@ -60,7 +60,7 @@ private[conversion] object ConvertibleReading {
     raw.modules match {
       case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
         ProgrammingState.serializer.tryDeserialize(module.text) match {
-          case Left(error) => failed(Messages("EvaProgramUnreadable", "error" -> Messages.code(error.msg)))
+          case Left(error) => failed(Messages("EvaProgramUnreadable", Messages.code(error.msg)))
           case Right(_: PseudoProgrammingState) => failed(Messages("EvaProgramWithoutState"))
           case Right(state) => PipelineResult.Succeeded(state.updateDependencies(_ ++ libraries))
         }
@@ -128,7 +128,7 @@ private[conversion] object ConvertibleReading {
       val rewritten = commit.rewritten.toVector.flatMap((path, changes) => changes.map(change =>
         PipelineDiagnostic(change.message, change.location, kind = change.kind)))
       val dropped = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toVector.sortBy(_.label)
-      val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(Messages("DroppedChanges", "changes" -> Messages.code(dropped.map(_.label).mkString(", "))), kind = PipelineDiagnosticKind.Loss))
+      val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(Messages("DroppedChanges", Messages.code(dropped.map(_.label).mkString(", "))), kind = PipelineDiagnosticKind.Loss))
       // The focused module is written back among the others.
       PipelineResult.of(editorInfo, StepResult.Succeeded(editor.committed(commit).fullProgram.updateDependencies(_ => dependencies), rewritten ++ lost))
   }

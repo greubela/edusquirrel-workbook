@@ -59,7 +59,8 @@ test('every German language-map entry has an explicit nonempty Danish translatio
   }
 });
 
-const placeholders = value => [...value.matchAll(/\{([A-Za-z]\w*)\}/g)].map(match => match[1]).sort();
+// A template's places for values: each run of underscores (docs/language-map-texts.md).
+const placeholders = value => [...value.matchAll(/(?<!\w)_+(?!\w)/g)].length;
 test('translations preserve interpolation fields', () => {
   for (const directory of ['monksWorkbook', 'compressionWorkbook']) {
     const de = load(directory, 'de'), en = load(directory, 'en');

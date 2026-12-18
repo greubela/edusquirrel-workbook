@@ -23,13 +23,10 @@ object LanguageMapContent {
   final case class Text(text: String, format: TextFormat) extends LanguageMapContent {
     def asString: String = text
 
-    /** The text with each run of underscores replaced by the next of `values` (`[?]` once they run out). */
-    def filledIn(values: Seq[String]): String =
-      if format != TextFormat.Template then text
-      else {
-        val parts = text.split("_+", -1).toSeq
-        parts.head + parts.tail.zipWithIndex.map((part, index) => values.lift(index).getOrElse("[?]") + part).mkString
-      }
+    /** The text with each place, a run of underscores, replaced by the next of `values` (`[?]` once they run out):
+      * the one way language-map texts take values ([language-map texts](../../../../../../../../../../docs/language-map-texts.md)).
+      */
+    def filledIn(values: Seq[String]): String = if format == TextFormat.Template then text.filledIn(values) else text
   }
 
   final case class Code(programmingLanguage: ProgrammingLanguage, code: String) extends LanguageMapContent {
@@ -45,6 +42,20 @@ object LanguageMapContent {
   }
 
   def plain(text: String): Text = Text(text, TextFormat.Plain)
+
+  /** A place for a value in a template ([[Text.filledIn]]) or a block keyword. */
+  private val place = "_+".r
+
+  /** How many places for values `template` has. */
+  def places(template: String): Int = place.findAllIn(template).size
+
+  extension (template: String) {
+    /** A template already in words with its places filled by `values` in order, as [[Text.filledIn]] fills it. */
+    def filledIn(values: Seq[String]): String = {
+      val parts = template.split("_+", -1).toSeq
+      parts.head + parts.tail.zipWithIndex.map((part, index) => values.lift(index).getOrElse("[?]") + part).mkString
+    }
+  }
 
   /** Authored names: a string is plain text, an object names its kind with its only key. */
   private val formatKeys: Seq[(String, TextFormat)] =

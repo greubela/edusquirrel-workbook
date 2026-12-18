@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 
 /** Shows one of a finite set of texts, chosen by a value.
   *
@@ -13,13 +14,10 @@ object LabelSelection {
   def apply[A, K](value: Signal[A], options: Iterable[K], text: K => Signal[String])(key: A => Option[K]): Signal[String] =
     formatted(value, options, text)(current => key(current).map(_ -> Nil))
 
-  /** Like [[apply]], and fills the chosen text's `{field}` placeholders with the message's values. */
+  /** Like [[apply]], and fills the chosen template's places with the message's values in order. */
   def formatted[A, K](value: Signal[A], options: Iterable[K], text: K => Signal[String])(
-      message: A => Option[(K, Seq[(String, String)])]): Signal[String] = {
+      message: A => Option[(K, Seq[String])]): Signal[String] = {
     val texts = Signal.combineSeq(options.toSeq.distinct.map(option => text(option).map(option -> _))).map(_.toMap)
-    value.combineWith(texts).map((current, all) => message(current).flatMap((key, fields) => all.get(key).map(fill(_, fields))).getOrElse(""))
+    value.combineWith(texts).map((current, all) => message(current).flatMap((key, values) => all.get(key).map(_.filledIn(values))).getOrElse(""))
   }
-
-  def fill(template: String, fields: Seq[(String, String)]): String =
-    fields.foldLeft(template) { case (text, (field, value)) => text.replace(s"{$field}", value) }
 }

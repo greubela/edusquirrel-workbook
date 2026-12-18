@@ -44,7 +44,7 @@ class EvaEditorTabSpec extends FunSuite {
 
   test("tab metadata follows the configured order without constructing editors") {
     assertEquals(tabs.map(_.language), List(SnapLanguage, Python, Java, EvaLanguage))
-    val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockeditor-tab" then "Blocks" else "_"), InteractionEditorTexts.texts)
+    val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockeditor-tab" then "Blocks" else "_"), InteractionEditorTexts.messages)
     val binding = EvaEditorTab.Binding(L.Var(ProgrammingState.fromRaw("", Python)),
       L.Var(FractionalCodeEditorConfig.Default), EvaTestContext(labels))
     assertEquals(tabs.map(tab => current(tab.caption(binding))), List("Snap!", "Python", "Java", "Blocks"))

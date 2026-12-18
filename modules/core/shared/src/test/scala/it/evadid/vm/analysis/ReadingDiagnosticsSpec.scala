@@ -54,7 +54,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
     val warning = result.diagnostics.find(_.kind == DiagnosticKind.Unsupported).get
     assertEquals((warning.location.startLine, warning.location.startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
     assertEquals(warning.location.endColumn, "class Bad extends Good { }".length + 1)
-    assertEquals(warning.message, Messages("Unsupported", "name" -> Messages.code(warning.subject), "reason" -> Messages.text(UnsupportedReason.Inheritance.text)))
+    assertEquals(warning.message, Messages("Unsupported", Messages.code(warning.subject), Messages.text(UnsupportedReason.Inheritance.text)))
   }
 
   test("Java the lowering cannot represent is an unsupported warning where it is used") {

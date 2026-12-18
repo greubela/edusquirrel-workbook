@@ -719,7 +719,7 @@ private[conversion] object ParsedProgramBuilder {
   /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` otherwise (`math` as `Math`). */
   def classNameWritten(name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).formatTypeForDisplay.getInLanguage(Java)
-    Option.when(written != name)(classNameCapitalized.copy(description = Messages("ClassNameWritten", "name" -> Messages.code(name), "written" -> Messages.code(written))))
+    Option.when(written != name)(classNameCapitalized.copy(description = Messages("ClassNameWritten", Messages.code(name), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
