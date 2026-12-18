@@ -8,7 +8,8 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.matching.MatchingInteraction
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingExercise, ProgrammingPermissionsGrader}
+import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
@@ -329,6 +330,28 @@ class EmbroideryWorkbookSpec extends FunSuite {
         assert(initial.exists(!_.gradingStatus.isCorrect))
       }
     }
+  }
+
+
+  test("the find-line task draws the Haus des Nikolaus and highlights the roof's first side") {
+    val task = workbook.allChildrenFullSubtree.collectFirst { case task: FindLineProgrammingExercise => task }.get
+    val python = WrittenStatements.of(task.program, Python).toOption.collect { case written: WrittenStatements.Source => written }.get
+    val lines = python.text.linesIterator.toVector
+
+    def line(statement: String) = lines.indexWhere(_.trim == statement) + 1
+    // Square (4 sides), both diagonals, both roof sides: eight lines.
+    assertEquals(TurtleGraphic(task.program.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.size, 8)
+    assertEquals(python.drawing(4), Some(line("goto(side, side)")))
+    assertEquals(python.drawing(task.lineIndex), Some(line("forward(side * 0.7)")))
+    assert(task.gradingElements.head.isCorrect(FindLineAnswer(Some(ChosenStatement(Python, line("forward(side * 0.7)"))))))
+  }
+
+  test("the diagonal tower offers no operators, and every task permits console output") {
+    val tower = task("embroidery-diagonal-tower")
+    assert(!tower.editorConfig.allowedStructures(ProgramStructure.Operators))
+    val printing = ProgrammingState.fromRaw("print(\"Haus\")\nforward(50)\n", Python, tower.defaultValue.availableDependencies)
+    val permissions = tower.gradingElements.collectFirst { case grader: ProgrammingPermissionsGrader => grader }.get
+    assertEquals(permissions.violations(printing), Nil)
   }
 
 }
