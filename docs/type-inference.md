@@ -165,6 +165,23 @@ results.
 5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`. *Implemented:* the writing
    pattern `java-untyped-as-object` (`JavaWritingPatterns.UntypedAsObject`).
 
+## Step 4 in detail: Snap lowers as written
+
+Snap's lowering reads types in seven places today. Each becomes type-free, so the one inference decides:
+
+| Where | Today | Type-free |
+| --- | --- | --- |
+| Project variables (`SnapVariableTypes`, `TypingPasses` in `SnapToNeutral`) | typed from assigned values, the whole project lowered up to five times | gone: lowered untyped, typed by the inference |
+| Script variables (`SnapDefinitionLowering.body`) | a third inference (numbers widen, else the first reported value), the body lowered twice | gone: declared untyped where Snap binds them first |
+| Declarations (`S.Declare` of `script variables`, program variables without a value) | declared with the type found, `AnyValue` when none | `S.Declare` takes an optional type; none means "typed by the inference" |
+| Starting value of a variable read before it is set | the found type's default (`0`, `""`, `False`, `[]`) | Snap's own starting value `0`, as Snap runs it **(T4)** |
+| `join` (`SnapBlockLowering.joined`) | `str(item)` unless the item's found type is text | always `str(item)`; binding leaves out `str` of a text (one rule, `conversion-to-own-type-left-out`), not reported for Snap, whose `join` writes back alike **(T5)** |
+| A reporter's result without a declared type | the type all reported values share (Snap's rule) | the inference's result type |
+| `SnapTypeConstraints` | checks declared `int`s and inferred script-variable types | keeps only the declared-`int` check, which needs Snap's whole-number knowledge; a variable whose values disagree is reported by binding (step 2) |
+
+Unchanged: `SnapUnsupported` reads only the meta information's declared types; static class fields and list
+variables take their declared types.
+
 ## Decisions
 
 - **T1** Variant C as the target, reached through B (step 1 first). *Agreed.*
@@ -174,3 +191,8 @@ results.
   documented Snap difference). *Agreed: one rule.*
 - **T3** A fallback to `AnyValue` is shown only as a writing change of the switch to Java, never as a diagnostic of the
   source. Alternative: an Info diagnostic in the text as well. *Agreed: switch only.*
+- **T4** A Snap variable read before it is set starts at `0`, as in Snap, whatever it is given later (a text variable
+  read first converts with a type conflict, reported). Alternative: a neutral "default of its type" value, resolved at
+  binding (today's results, one more neutral node). *Open; `0` recommended.*
+- **T5** Snap's `join` always converts its items with `str`, and binding leaves out the conversion of a text, as for
+  Python's `str(s)`. Alternative: a neutral text-join node that binding converts by type. *Open; `str` recommended.*
