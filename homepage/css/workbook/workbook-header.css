@@ -162,10 +162,12 @@
     position: absolute;
     left: 100%;
     top: 0;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
-    min-height: 40px;
-    padding: var(--space-xs) var(--space-sm);
+    /* A strip is exactly as high as the button it continues. */
+    height: 40px;
+    padding: 0 var(--space-sm);
     color: var(--color-text-inverse);
     background: var(--color-text-primary);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -202,7 +204,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
-    padding: var(--space-xs) var(--space-md);
+    padding: 2px var(--space-md);
     font: inherit;
 }
 
@@ -252,6 +254,7 @@
 }
 
 .workbook-rail-menu--sections .workbook-rail-menu__flyout {
+    height: auto;
     flex-direction: column;
     align-items: stretch;
     padding: var(--space-sm);
