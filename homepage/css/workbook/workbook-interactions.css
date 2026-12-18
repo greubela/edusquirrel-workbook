@@ -708,7 +708,9 @@ textarea.workbook-interaction {
 
 /* A shape comparison whose current program cannot be drawn keeps its last drawing, faded as no longer current, with the
    error laid over it; without an earlier drawing the error stands alone. */
-.turtle-preview { position: relative; width: fit-content; max-width: 100%; }
+.turtle-preview { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
+/* Turtle boards and their legend are centred in their card, in the overview and in the editor. */
+.turtle-preview__drawing, .static-turtle-drawing { display: flex; flex-direction: column; align-items: center; }
 .turtle-preview__error { color: var(--color-accent-error); }
 .turtle-preview--stale .turtle-preview__drawing { opacity: 0.55; filter: blur(0.4px); pointer-events: none; user-select: none; }
 .turtle-preview--stale .turtle-preview__error {

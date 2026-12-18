@@ -225,12 +225,19 @@ object TurtleJsxGraphRenderer:
   def render(container: dom.html.Div, scene: Scene, title: String): JSXGraph.Board = {
     val bounds = fitToContainer(displayBounds(scene), container)
     container.classList.add("turtle-gradig-panel")
-    // SVG tick labels avoid a forced HTML layout for each label on every board update.
-    val axisOptions = js.Dynamic.literal(ticks = js.Dynamic.literal(label = js.Dynamic.literal(display = "internal")))
+
+    // SVG tick labels avoid a forced HTML layout for each label on every board update. Their class lets the page show
+    // them only while the board is hovered or focused; the axes' names stay visible.
+    def axisOptions(name: String, labelOffset: js.Array[Int]) = js.Dynamic.literal(name = name, withLabel = true,
+      label = js.Dynamic.literal(position = "rt", offset = labelOffset, display = "internal", cssClass = "turtle-axis-name",
+        highlightCssClass = "turtle-axis-name"),
+      ticks = js.Dynamic.literal(label = js.Dynamic.literal(display = "internal", cssClass = "turtle-axis-tick",
+        highlightCssClass = "turtle-axis-tick")))
+
     val board = JSXGraph.board(container, js.Dynamic.literal(
       title = boardTitle(title),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
-      defaultAxes = js.Dynamic.literal(x = axisOptions, y = axisOptions),
+      defaultAxes = js.Dynamic.literal(x = axisOptions("x", js.Array(-14, 12)), y = axisOptions("y", js.Array(-16, 0))),
       keepaspectratio = true, showCopyright = false,
       // The mouse wheel zooms and dragging the board pans, both without a modifier key (JSXGraph pans only with
       // Shift by default). Drawn objects are fixed, so a drag on them pans as well.
