@@ -17,6 +17,7 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.Instant
 import it.evadid.vm.state.snap.SnapScalaModel
@@ -90,7 +91,8 @@ class EvaEditorSpec extends EditorDomSuite {
 
   private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, human: Signal[HumanLanguage] = Val(English),
-      workbookLanguage: Option[Var[ProgrammingLanguage]] = None) {
+      workbookLanguage: Option[Var[ProgrammingLanguage]] = None,
+      tabContent: EvaEditorTab.Binding => Modifier[HtmlElement] = _ => emptyMod) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
     val mounted = Var(Set.empty[ProgrammingLanguage])
@@ -112,7 +114,8 @@ class EvaEditorSpec extends EditorDomSuite {
               maximum.update(_ max dom.document.querySelectorAll("[data-spec-editor]").length)
             },
             onUnmountCallback(_ => mounted.update(_ - lang)),
-            binding.answer.signal --> (value => observed.update(_ :+ (lang -> value)))
+            binding.answer.signal --> (value => observed.update(_ :+ (lang -> value))),
+            tabContent(binding)
           ))
         }
       }
@@ -413,6 +416,30 @@ class EvaEditorSpec extends EditorDomSuite {
       click(notice.get.querySelector(".eva-editor__dismiss"))
       assertEquals(notice, None)
       assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")
+    }.andThen { case _ => f.close() }
+  }
+
+  test("normalizing gets the same notice line as a switch: its changes, expandable, until closed (D4)") {
+    val source = ProgrammingStateTextBased.fromRaw("class math:\n\n    def gotcha():\n        print(\"ha, gotcha\")\n\n\nmath.gotcha()\n", Python)
+    val done = ProgrammingStateConverter.normalization(source).get
+    // As the commit button normalizes: the answer is written, then Eva is told.
+    val f = new Fixture(source, List(Python), tabContent = binding => button(cls := "spec-normalize", onClick --> { _ =>
+      binding.answer.set(done.state)
+      binding.context.normalized(source, done)
+    }))
+
+    def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
+
+    eventually(dom.document.querySelector(".spec-normalize") != null, "the editor is shown").map { _ =>
+      click(dom.document.querySelector(".spec-normalize"))
+      assertEquals(f.state.now(), done.state)
+      val line = notice.get.querySelector("details.eva-editor__notice")
+      assert(line != null && !line.hasAttribute("open"), notice.get.outerHTML)
+      val items = notice.get.querySelectorAll("li")
+      assertEquals(line.querySelector("summary").textContent, items.length.toString, "the summary counts the changes")
+      assert(items.length > 0 && items.toSeq.exists(_.textContent.contains("@staticmethod")), notice.get.outerHTML)
+      click(notice.get.querySelector(".eva-editor__dismiss"))
+      assertEquals(notice, None)
     }.andThen { case _ => f.close() }
   }
 

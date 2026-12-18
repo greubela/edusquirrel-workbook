@@ -231,7 +231,7 @@ object UmlStructureSelector {
     * end in a green flag, what a flag's click runs, and whether what running executes can run, which the flags follow.
     */
   final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath],
-      state: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)))
+      state: Signal[ProgramRunState.Shown] = Val(ProgramRunState.Shown.ready))
 
   /** The functions whose rows end in a button resetting them to the exercise's template, and what a click resets. */
   final case class Resets(entries: Signal[Set[UmlEntityKey]], reset: Observer[UmlEntityKey])

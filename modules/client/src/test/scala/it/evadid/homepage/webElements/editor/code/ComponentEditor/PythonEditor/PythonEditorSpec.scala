@@ -298,9 +298,9 @@ class PythonEditorSpec extends EditorDomSuite {
     val source = "def main():\n    print(1)\n\nmain()\n"
     val main = ProgrammingStateConverter.mainEntries(ProgrammingStateTextBased.fromRaw(source, Python)).orThrow.head.path
 
-    def flag(run: ProgramRunState) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
+    def flag(run: ProgramRunState.Shown) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
 
-    val flags = Var(Seq(flag(ProgramRunState.Runnable(Some("Committing rewrites: x")))))
+    val flags = Var(Seq(flag(ProgramRunState.Shown(runnable = true, Some("Committing rewrites: x"), None))))
     val fixture = Fixture(source, runFlags = flags.signal)
     val runs = Var(Vector.empty[StructurePath])
     val owner = ManualOwner()
@@ -325,11 +325,11 @@ class PythonEditorSpec extends EditorDomSuite {
         clickFlag(3)
         assertEquals(runs.now(), Vector(main), "a line without a flag runs nothing")
         // As Run: greyed out with the reason while what running executes cannot run, without one while it is analysed.
-        flags.set(Seq(flag(ProgramRunState.Blocked("Your changes cannot be committed:\n• main"))))
+        flags.set(Seq(flag(ProgramRunState.Shown(runnable = false, None, Some("Your changes cannot be committed:\n• main")))))
         assertEquals(shown, Vector((1, "Your changes cannot be committed:\n• main", name, "Your changes cannot be committed:\n• main", "", true)))
         clickFlag(1)
         assertEquals(runs.now(), Vector(main), "a disabled flag runs nothing")
-        flags.set(Seq(flag(ProgramRunState.Pending)))
+        flags.set(Seq(flag(ProgramRunState.Shown(runnable = false, None, None))))
         assertEquals(shown, Vector((1, "Run this main method", name, "", "", true)))
         clickFlag(1)
         assertEquals(runs.now(), Vector(main), "nor does one waiting for the analysis")

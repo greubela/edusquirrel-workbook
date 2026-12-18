@@ -19,7 +19,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
   * [[errors]] for errors.
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
-    changes: String, runChanges: String, message: MessageText => String, blocked: String = "", switched: String = "") {
+    changes: String, runChanges: String, message: MessageText => String, blocked: String = "", switched: String = "", normalized: String = "") {
   /** E.g. "This construct cannot be converted (line 3): while-else", with the converter's message. */
   def describe(failure: EvaConversionFailure): String = {
     val summary = failure.error.kind match {
@@ -57,6 +57,9 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
   /** The summary of a switch to `language` that made `count` changes. */
   def switchedTo(language: String, count: Int): String = switched.filledIn(Seq(language, count.toString))
 
+  /** The summary of a normalization that made `count` changes. */
+  def normalizedWith(count: Int): String = normalized.filledIn(Seq(count.toString))
+
   /** `found` under the `changes` heading, one line each: where located, its definition and line, then the `code` it
     * changes, then what changes: `Main.draw(int), line 4: n++ – An increment i++ becomes i = i + 1.`
     */
@@ -87,8 +90,9 @@ object EvaConversionTexts {
         text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
         text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
         text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")), messages,
-        text(InteractionEditorLabel.EvaEditor("ConversionBlocked")).combineWith(text(InteractionEditorLabel.EvaEditor("Switched"))))
-      .map { case (unparsable, unsupported, line, warnings, pending, changes, runChanges, message, (blocked, switched)) =>
-        EvaConversionTexts(unparsable, unsupported, line, warnings, pending, changes, runChanges, message, blocked, switched)
+        text(InteractionEditorLabel.EvaEditor("ConversionBlocked")).combineWith(text(InteractionEditorLabel.EvaEditor("Switched")),
+          text(InteractionEditorLabel.EvaEditor("Normalized"))))
+      .map { case (unparsable, unsupported, line, warnings, pending, changes, runChanges, message, (blocked, switched, normalized)) =>
+        EvaConversionTexts(unparsable, unsupported, line, warnings, pending, changes, runChanges, message, blocked, switched, normalized)
       }
 }

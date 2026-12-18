@@ -6,6 +6,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.vm.conversion.Consequence
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{PreviewRuns, ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
@@ -127,7 +128,7 @@ object DerivedContentView {
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages)
-    val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), analyzer, labels)
+    val run = ProgramRunState.shown(ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(Consequence.Unchanged), analyzer), labels)
     // Eva's colours, without its shell.
     div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
       ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,

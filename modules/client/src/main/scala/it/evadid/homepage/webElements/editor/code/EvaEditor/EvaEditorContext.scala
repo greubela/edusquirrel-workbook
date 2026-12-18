@@ -7,6 +7,8 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, RequestedAnnotation}
 import it.evadid.vm.simulation.python.ProgramSteps
 import it.evadid.core.util.logging.Logger
+import it.evadid.vm.conversion.Normalization
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,
@@ -15,7 +17,8 @@ import it.evadid.vm.conversion.layer.StructurePath
   * diagram, and the requests to commit drafts (before a language switch, grading or running). `runMain` runs the answer
   * from one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
   * `run` is whether what running executes (the answer as committing the drafts first writes it) can run
-  * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `analyzer` is Eva's, which its editors share.
+  * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `normalized` is told the answer an editor's
+  * commit button normalized and how, for Eva's notices row. `analyzer` is Eva's, which its editors share.
   * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
   * selected ([[EditorMode.switchLanguageCallback]]), read when an editor is created; `target` is the language and
   * definition the last such switch chose. `debugger` is Eva's debugging, which a tab offering a debugger shows instead of
@@ -28,7 +31,8 @@ final case class EvaEditorContext(
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     commitRequests: EventStream[Unit] = EventStream.empty,
     runMain: Option[StructurePath => Unit] = None,
-    run: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
+    run: Signal[ProgramRunState.Shown] = Val(ProgramRunState.Shown.ready),
+    normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     languageSwitches: () => Map[ProgrammingLanguage, StructurePath => Unit] = () => Map.empty,
     target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None),

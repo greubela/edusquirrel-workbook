@@ -322,7 +322,7 @@ object CodeMirrorEditor {
     * while what running executes is analysed or cannot run, its tooltip and description listing the changes or the
     * reason.
     */
-  final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {
+  final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState.Shown = ProgramRunState.Shown.ready) {
     def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
       icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warning = run.warning.getOrElse(""),
       warningIcon = UiIcon.Warning.url,

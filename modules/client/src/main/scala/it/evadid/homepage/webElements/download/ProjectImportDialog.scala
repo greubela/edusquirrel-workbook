@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.{FileChoice, ModalDialog, UiIcon}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaStateDialogTexts, EvaStateDialogs}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionTexts, EvaStateDialogTexts, EvaStateDialogs}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
@@ -23,7 +23,7 @@ import scala.util.{Failure, Random, Success}
   * (native `<dialog>`: focus stays inside, Escape and Cancel close it) with two areas, a file (chosen or dropped, read
   * in the format its name gives) and pasted code (read in the chosen language or the detected one,
   * [[ProgramImport.detect]]). What the last used area holds is read in a Future and previewed: its language, what reading
-  * leaves unsupported, libraries the exercise does not provide, and what converting it to the answer's language changes
+  * leaves unsupported (worded as Eva's error lists, [[EvaConversionTexts.errors]]: line and reason), libraries the exercise does not provide, and what converting it to the answer's language changes
   * with the dependencies it yields, as Eva's dialogs report a conversion ([[EvaStateDialogs.report]]). Import writes
   * the converted program to `answer` as an explicit change and closes the
   * dialog; Cancel leaves the answer as it is. The imported program depends on `libraries` (the exercise's): none are
@@ -49,16 +49,17 @@ object ProjectImportDialog {
 
   /** The import button; the dialog exists only while it is open. `libraries` are the ones an import may depend on. */
   def button(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels,
-      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = BrowserFiles.bytes): Element = {
+      conversion: Signal[EvaStateDialogTexts], errors: Signal[EvaConversionTexts], humanLanguage: Signal[HumanLanguage],
+      readBytes: dom.File => Future[Array[Byte]] = BrowserFiles.bytes): Element = {
     val open = Var(false)
     span(cls := "eva-editor__import",
       L.button(typ := "button", title <-- labels.button, aria.hasPopup := true, UiIcon.Upload.element, span(child.text <-- labels.button),
         onClick --> (_ => open.set(true))),
-      child.maybe <-- open.signal.distinct.map(Option.when(_)(dialog(answer, libraries, labels, conversion, humanLanguage, readBytes, () => open.set(false)))))
+      child.maybe <-- open.signal.distinct.map(Option.when(_)(dialog(answer, libraries, labels, conversion, errors, humanLanguage, readBytes, () => open.set(false)))))
   }
 
   private def dialog(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels, conversion: Signal[EvaStateDialogTexts],
-      humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]], close: () => Unit): Element = {
+      errors: Signal[EvaConversionTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]], close: () => Unit): Element = {
     val source = Var[Source](Source.Nothing)
     val text = Var("")
     val chosen = Var(Option.empty[ProgrammingLanguage])
@@ -115,8 +116,8 @@ object ProjectImportDialog {
         textArea(cls := "project-import__code", aria.label <-- labels.textHeading, spellCheck := false,
           controlled(value <-- text.signal, onInput.mapToValue --> (typed => Var.set(text -> typed, source -> Source.Text))))),
       div(cls := "project-import__preview", role := "status", aria.live := "polite",
-        children <-- status.combineWith(labels.allTexts, conversion, humanLanguage)
-          .map((current, texts, conversionTexts, human) => previewOf(current, texts, conversionTexts, human))),
+        children <-- status.combineWith(labels.allTexts, conversion, errors, humanLanguage)
+          .map((current, texts, conversionTexts, errorTexts, human) => previewOf(current, texts, conversionTexts, errorTexts, human))),
       div(cls := "project-import__actions",
         L.button(typ := "button", child.text <-- labels.cancel, onClick --> (_ => close())),
         L.button(typ := "button", cls := "project-import__confirm", child.text <-- labels.confirm,
@@ -145,7 +146,7 @@ object ProjectImportDialog {
   }
 
   private def previewOf(current: Status[Option[Preview]], texts: ProjectImportLabels.Texts, conversion: EvaStateDialogTexts,
-      human: HumanLanguage): Seq[Element] = current match {
+      errors: EvaConversionTexts, human: HumanLanguage): Seq[Element] = current match {
     case Status.Pending => Seq(p(texts.reading))
     case Status.Failed(reason) => Seq(p(cls := "project-import__problem", reason))
     case Status.Ready(None) => Seq(p(texts.empty))
@@ -156,7 +157,7 @@ object ProjectImportDialog {
         .stripPrefix(": ").capitalize))
       val reading = if plan.unsupported.isEmpty then Option.when(plan.conversion.failure.isEmpty)(p(texts.readable)).toSeq
       else Seq(p(texts.unsupported.filledIn(Seq(plan.unsupported.size.toString))),
-        ul(plan.unsupported.map(part => li(s"${part.location.startLine}: ${part.subject}"))))
+        ul(errors.errors(plan.unsupported).map(li(_))))
       val libraries = Option.when(plan.notAllowed.nonEmpty)(Seq(p(cls := "project-import__problem", texts.notAllowed),
         ul(plan.notAllowed.toSeq.map(_.structureName.universalInterpretation()).sorted.map(li(_))))).toSeq.flatten
       val replacing = Option.when(plan.answer.nonEmpty)(p(cls := "project-import__warning", UiIcon.Warning.element, " ", texts.replaces)).toSeq

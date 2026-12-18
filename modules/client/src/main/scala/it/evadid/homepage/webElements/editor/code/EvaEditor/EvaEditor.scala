@@ -9,7 +9,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.Sho
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgrammingExecutionPanel}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.Consequence
+import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
@@ -84,14 +84,13 @@ final case class EvaEditor(
   private val forcedAnswer: Signal[ProgrammingState] =
     preview.combineWith(answer.signal).map((found, answer) => found.fold(answer)(_.written)).distinct
   private val conversion = EvaConversionController(answer, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
-  /** What running changes, which Run and the green flags warn of. */
-  private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion)
-    .map((analysed, texts) => texts.running(analysed.toSeq.flatMap(_.running), change => analysed.flatMap(_.code(change)))).distinct
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
-    * unless it leaves drafts.
+    * unless it leaves drafts, warned with what running changes; shown with the code each change changes.
     */
-  private val run: Signal[ProgramRunState] = ProgramRunState.of(forcedAnswer,
-    preview.map(_.fold(Option(Seq.empty[StructurePath]))(_.leftOnceAnalysed)).distinct, runWarning, analyzer, environment.labels)
+  private val run: Signal[ProgramRunState.Shown] = ProgramRunState.shown(ProgramRunState.of(forcedAnswer,
+    preview.map(_.fold(Option(Seq.empty[StructurePath]))(_.leftOnceAnalysed)).distinct,
+    conversion.analysed.map(analysed => ProgramRunState.running(analysed.toVector.flatMap(_.running))).distinct, analyzer),
+    environment.labels, conversion.analysed.map(analysed => (change: ConversionChange) => analysed.flatMap(_.code(change))))
   /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
   private val mainRequests = new EventBus[StructurePath]
   /** Runs of a main method chosen in the editor, which the program output tab then shows. */
@@ -105,7 +104,7 @@ final case class EvaEditor(
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
-    run = run, analyzer = analyzer,
+    run = run, normalized = conversion.normalized, analyzer = analyzer,
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
     target = shown.signal,
     debugger = environment.steps.map(EvaEditorContext.Debugger(debugging.signal, debugging.set, _)))
@@ -223,27 +222,34 @@ final case class EvaEditor(
       Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer,
       Option.when(environment.steps.isDefined)(debug)))
 
-  /** The last language switch's outcome as one line, until the answer changes or the student closes it
-    * ([messages](../../../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)): a failure says why and
-    * where; a switch that changed code names the changes, which the line expands to, each as the tab listed it before.
+  /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
+    * it ([messages](../../../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)): a failure says why
+    * and where; a switch or normalization that changed code names the changes, which the line expands to, each as the
+    * action listed it before.
     */
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(switched), prefix, texts) => EvaConversionFailure.of(switched.result) match {
+      case (Some(switched: EvaConversionController.Switched), prefix, texts) => EvaConversionFailure.of(switched.result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
           span(s"$prefix: ${texts.describe(failure)}")))
         case None => switched.consequence match {
           case Consequence.Changes(found) =>
-            val listed = texts.lines(found, switched.code)
-            Some(div(cls := "eva-editor__error eva-editor__error--warning", role := "status", dismissButton,
-              detailsTag(cls := "eva-editor__notice",
-                summaryTag(UiIcon.Warning.element, texts.switchedTo(ProgrammingLanguageTab.name(switched.language), listed.size)),
-                ul(listed.map(li(_))))))
+            changed(texts.lines(found, switched.code), texts.switchedTo(ProgrammingLanguageTab.name(switched.language), _))
           case _ => None
         }
       }
+      case (Some(normalized: EvaConversionController.Normalized), _, texts) =>
+        Option.when(normalized.done.changes.nonEmpty)(normalized.done.changes)
+          .flatMap(found => changed(texts.lines(found, normalized.code), texts.normalizedWith))
       case _ => None
     }
+
+  /** A notice of an action that changed code: one closed line, `summary` of the number of `listed` changes, expanding
+    * to them.
+    */
+  private def changed(listed: Seq[String], summary: Int => String): Option[Element] =
+    Some(div(cls := "eva-editor__error eva-editor__error--warning", role := "status", dismissButton,
+      detailsTag(cls := "eva-editor__notice", summaryTag(UiIcon.Warning.element, summary(listed.size)), ul(listed.map(li(_))))))
 
   private def dismissButton: Element = button(typ := "button", cls := "eva-editor__dismiss", title <-- environment.labels.dismissNotice,
     aria.label <-- environment.labels.dismissNotice, "×", onClick --> (_ => conversion.dismiss()))

@@ -31,7 +31,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * ([[ProgramTraceSource.view]]); Run shows the kind it runs again.
   */
 final class ProgrammingExecutionPanel(
-    run: Signal[ProgramRunState],
+    run: Signal[ProgramRunState.Shown],
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
     reveal: Option[Observer[StructurePath]] = None,
@@ -201,6 +201,14 @@ object ProgrammingExecutionPanel {
   private val raisedAt = "EvaNotSupported: _"
   private val stoppedPrefixes = Seq("EvaNotSupported: ", BeProgramInterpreter.stoppedAt)
 
+  /** The part a run's error `message` stopped at, when it reached a part that cannot run (decision D7 of
+    * docs/messages.md): the first line its last line names.
+    */
+  def stoppedPart(message: String): Option[String] = {
+    val last = message.linesIterator.toSeq.lastOption.getOrElse("")
+    stoppedPrefixes.find(last.startsWith).map(prefix => last.drop(prefix.length))
+  }
+
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
     * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
@@ -209,8 +217,7 @@ object ProgrammingExecutionPanel {
   private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]], stoppedAt: String = raisedAt): Vector[Line] = {
     val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
     val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
-      val last = message.linesIterator.toSeq.lastOption.getOrElse("")
-      stoppedPrefixes.find(last.startsWith).fold(message)(prefix => stoppedAt.filledIn(Seq(last.drop(prefix.length))))
+      stoppedPart(message).fold(message)(part => stoppedAt.filledIn(Seq(part)))
     }
     val entries = trace.entries
 

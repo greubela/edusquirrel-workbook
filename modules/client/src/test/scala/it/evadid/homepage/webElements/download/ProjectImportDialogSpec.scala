@@ -19,6 +19,7 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import it.evadid.homepage.webElements.InteractionEditorTexts
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts
 
 class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
@@ -27,6 +28,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     Val("_: a _ program"), Val("Everything can be read."), Val("_ parts unsupported:"), Val("Not provided:"),
     Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
   private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId), InteractionEditorTexts.messages)
+  private val errors = InteractionEditorTexts.messages.map(EvaConversionTexts("", "", "line _", "", "", "", "", _))
   private val javaAnswer = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}", Java,
     Set(KnownDependencies.turtle))
 
@@ -52,7 +54,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
   test("pasted Python is detected, previewed and imported into a Java answer as Java") {
     val answer = Var(javaAnswer)
-    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English)))
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, errors, Val(English)))
     open()
     assertEquals(dialog.map(_.getAttribute("aria-labelledby")), Some(query[dom.html.Element]("dialog h2").id), "labelled by its title")
     eventually(preview.contains("Nothing chosen"), preview).flatMap { _ =>
@@ -74,7 +76,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
   test("a chosen language overrides detection; Cancel and Escape leave the answer unchanged") {
     val answer = Var(javaAnswer)
-    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English)))
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, errors, Val(English)))
     open()
     val select = query[dom.html.Select](".project-import__language select")
     select.value = "Java"
@@ -83,6 +85,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     eventually(preview.contains("parts unsupported"), preview).map { _ =>
       assertEquals(query[dom.html.Element](".project-import__detected").textContent, "", "nothing is detected for a chosen language")
       assert(preview.contains("A Java program"), preview)
+      assert(query[dom.html.Element](".project-import__preview li").textContent.startsWith("line 1: "), preview)
       dialog.get.dispatchEvent(event("cancel"))
       assertEquals(dialog, None, "Escape closes the dialog")
       open()
@@ -94,7 +97,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
   test("an archive without modules is reported and leaves the answer unchanged") {
     val answer = Var(javaAnswer)
     val emptyZip = Array[Byte](0x50, 0x4b, 0x05, 0x06) ++ Array.fill[Byte](18)(0)
-    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English),
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, errors, Val(English),
       _ => Future.successful(emptyZip)))
     open()
     val input = query[dom.html.Input](".project-import input[type=file]")
@@ -113,7 +116,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     val answer = Var(ProgrammingState.fromRaw("print(1)\n", Python))
     val contents = Map("Main.java" -> "public class Main {\n  public static void main(String[] args) {\n    System.out.println(2);\n  }\n}",
       "notes.txt" -> "hello")
-    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English),
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, errors, Val(English),
       file => Future.successful(contents(file.name).getBytes("UTF-8"))))
 
     def upload(name: String): Unit = {

@@ -14,7 +14,9 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.{Consequence, ConversionChange}
+import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
@@ -95,11 +97,12 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def history = interactions.currentHistory(interaction)
 
     /** The panel running the answer, as Eva derives its run state ([[ProgramRunState.of]]) from what committing the
-      * drafts would write (here the answer), the drafts it leaves and what it rewrites (`runWarning`).
+      * drafts would write (here the answer), the drafts it leaves and what running changes (`running`).
       */
-    def panel(runWarning: Signal[Option[String]] = Val(None), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
+    def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
-      ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
+      ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
+        ProgramAnalyzer(SharedWorker(() => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 
@@ -329,10 +332,14 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
+  /** What running changes: one change saying `message`. */
+  private def changes(message: String): Consequence = Consequence.Changes(Vector(ConversionChange(PipelineLayer.Normalized,
+    PipelineStepId("spec"), PipelineDiagnosticKind.Message, MessageText.Untranslated(message))))
+
   test("while running would commit relevant changes, Run warns of them and still runs") {
     val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
-    val warning = Var(Option.empty[String])
-    val panel = fixture.panel(warning.signal)
+    val running = Var[Consequence](Consequence.Unchanged)
+    val panel = fixture.panel(running.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
 
@@ -342,10 +349,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals((warned, description), (false, ""))
-      warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
-      assertEquals((warned, description), (true, "Committing changes:\n• Main.main(String[]): x += 2"))
+      running.set(changes("x += 2 becomes x = x + 2"))
+      assert(warned && description.endsWith("\n• x += 2 becomes x = x + 2"), description)
       assert(!runButton.disabled, "a warned run runs")
-      warning.set(None)
+      running.set(Consequence.Unchanged)
       assertEquals((warned, description), (false, ""))
     }.andThen(_ => close())
   }
@@ -366,7 +373,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(ProgrammingStateTextBased.fromRaw(
       "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}", Java,
       KnownDependencies.libraries))
-    val panel = fixture.panel(Val(Some("Running converts:\n• something")))
+    val panel = fixture.panel(Val(changes("something")))
     val close = mount(panel)
     val runButton = run(panel.ref)
 
@@ -374,8 +381,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
     eventually(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of where it stops")
-      assertEquals(description, "stops at:\n• line 4: " +
-        InteractionEditorTexts.english("message-unreadable").filledIn(Seq("int y = = ;")) + "\n\nRunning converts:\n• something")
+      val stops = "stops at:\n• line 4: " + InteractionEditorTexts.english("message-unreadable").filledIn(Seq("int y = = ;")) + "\n\n"
+      assert(description.startsWith(stops) && description.endsWith("\n• something"), description)
     }.andThen(_ => close())
   }
 
@@ -409,7 +416,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixed = ProgrammingStateTextBased.fromRaw("y = 2\ny += 1\n", Python, KnownDependencies.libraries)
     val fixture = Fixture(broken)
     val forced = Var[ProgrammingState](fixed)
-    val panel = fixture.panel(Val(Some("Running converts:\n• y op= x")), forced = forced.signal)
+    val panel = fixture.panel(Val(changes("y op= x")), forced = forced.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
     eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
