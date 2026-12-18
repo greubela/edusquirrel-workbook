@@ -30,8 +30,10 @@ enum ProgramStructure derives ReadWriter {
   * `groupedPalette` only presents them: the block palette shows its blocks in Snap's categories instead of one list.
   * `projectUpload` and `projectDownload` offer importing a project into the answer and downloading the answer, below
   * the exercise's preview and in Eva's console; a teacher can ban either. `allowedChanges` says which parts of the
-  * starting program students may change. `newCommands` and `newStructures` mark what the exercise introduces: the block
-  * palette labels the blocks they offer as new (a small, quiet „neu“ beside the block); they allow nothing by themselves.
+  * starting program students may change; with `keepGivenFunctions` an answer must also keep every other function of the
+  * starting program (`main` aside), with the same number of parameters ([[AllowedChanges.givenIn]]). `newCommands` and
+  * `newStructures` mark what the exercise introduces: the block palette labels the blocks they offer as new (a small,
+  * quiet „neu“ beside the block); they allow nothing by themselves.
   * `debugSteps` is how many lines Eva's debugger records of a run at most
   * ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]).
   */
@@ -46,6 +48,7 @@ final case class ProgrammingEditorConfig(
     projectUpload: Boolean = true,
     projectDownload: Boolean = true,
     allowedChanges: AllowedChanges = AllowedChanges.Everything,
+    keepGivenFunctions: Boolean = true,
     newCommands: Set[BeCallableReference] = Set.empty,
     newStructures: Set[ProgramStructure] = Set.empty,
     debugSteps: Int = ProgramSteps.defaultMaxSteps

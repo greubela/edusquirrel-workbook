@@ -94,12 +94,18 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
           Try(grader.violations(state)).getOrElse(Nil)
         }.getOrElse(Nil)
         Some(InteractionFeedbackView.notPermitted(found, label))
-      // The locked functions and dependencies the graded program changed, as written in code.
+      // The locked functions and dependencies the graded program changed and the given functions it lost, as written in code.
       case (grader: ProtectedFunctionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
-        val changed = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
-          Try(grader.changed(state)).getOrElse(Nil)
-        }.getOrElse(Nil)
-        Some(label(ProtectedFunctionsGrader.failed).map(_.replace("{functions}", changed.mkString(", "))))
+        val state = entry.result.map(_.gradedState).collect { case state: ProgrammingState => state }
+
+        def listed(found: ProgrammingState => Seq[String], text: LanguageMapContentId) =
+          state.map(graded => Try(found(graded)).getOrElse(Nil)).filter(_.nonEmpty)
+            .map(functions => label(text).map(_.replace("{functions}", functions.mkString(", "))))
+
+        val parts = listed(grader.changed, ProtectedFunctionsGrader.failed).toSeq ++
+          listed(grader.missing, ProtectedFunctionsGrader.missingFunctions).toSeq
+        Some(if parts.isEmpty then label(ProtectedFunctionsGrader.failed).map(_.replace("{functions}", ""))
+        else Signal.combineSeq(parts).map(_.mkString(" ")))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 

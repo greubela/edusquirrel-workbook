@@ -16,27 +16,32 @@ import upickle.default.ReadWriter
 
 /** Checks that an answer keeps what [[AllowedChanges]] locks in the exercise's starting program `startingProgram`: each locked
   * function with the same parameters and body (compared as `BeExpression`, so in every language) and, for
-  * [[AllowedChanges.NonModuleMethods]], what its dependencies define. New functions are always allowed. Its feedback
-  * names a label ([[ProtectedFunctionsGrader.passed]] or [[ProtectedFunctionsGrader.failed]]); what changed is
-  * [[changed]], which a view lists under the latter.
+  * [[AllowedChanges.NonModuleMethods]], what its dependencies define. With `keepGivenFunctions` the answer also keeps the
+  * starting program's other functions ([[AllowedChanges.givenIn]]), by name and number of parameters, whatever their
+  * body. New functions are always allowed. Its feedback names a label ([[ProtectedFunctionsGrader.passed]] or
+  * [[ProtectedFunctionsGrader.failed]]); what changed is [[changed]] and what is missing [[missing]], which a view lists.
   */
 final case class ProtectedFunctionsGrader(
     allowedChanges: AllowedChanges,
     startingProgram: ProgrammingState,
     testId: String,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    keepGivenFunctions: Boolean = false
 ) extends ProgrammingTestGrader derives ReadWriter {
   require(testId.nonEmpty && testId == testId.trim, "A protection check needs a test ID.")
-  require(allowedChanges.restricts, "Only restricted changes need a protection check.")
+  require(allowedChanges.restricts || keepGivenFunctions, "Only restricted changes or kept functions need a protection check.")
 
   def persistedType: String = ProtectedFunctionsGrader.codec.persistedType
 
   // The starting program is identified by its persisted form, not by its in-memory trees; functions in a stable order.
   override protected def identityContent: ujson.Value = {
     import upickle.default.writeJs
-    ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
+    val identity = ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
       "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(JsonText.write(_)).sorted),
       "startingProgram" -> writeJs(startingProgram))
+    // Kept functions extend the identity only where they are checked, so earlier restricted checks keep theirs.
+    if keepGivenFunctions then identity("keepGivenFunctions") = true
+    identity
   }
 
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
@@ -44,7 +49,7 @@ final case class ProtectedFunctionsGrader(
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
   : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val kept = changed(state).isEmpty
+    val kept = changed(state).isEmpty && missing(state).isEmpty
     GradingResult(this, state, if kept then GradingStatus.Correct else GradingStatus.Incorrect,
       if kept then ProtectedFunctionsGrader.passed else ProtectedFunctionsGrader.failed, None)
   }(using context.futureExecutionContext)
@@ -64,6 +69,21 @@ final case class ProtectedFunctionsGrader(
         dependency.structureName == locked.structureName && ProtectedFunctionsGrader.signatures(dependency) ==
           ProtectedFunctionsGrader.signatures(locked))).map(_.structureName.universalInterpretation()).sorted
     (functions ++ dependencies).distinct
+  }
+
+  /** The functions of the starting program ([[AllowedChanges.givenIn]], `Main.square`) that `state` removed or whose
+    * number of parameters it changed, each once; none unless `keepGivenFunctions`.
+    */
+  def missing(state: ProgrammingState): Seq[String] = if !keepGivenFunctions then Nil else {
+    val answerFunctions = AllowedChanges.definitions(ProtectedFunctionsGrader.parsed(state.toBeExpression.expression))
+
+    def named(function: BeDefineFunction) = {
+      val reference = BeCallableReference.of(function)
+      (reference.owner.map(_.universalInterpretation()), reference.name.universalInterpretation(), function.inputs.size)
+    }
+
+    allowedChanges.givenIn(startingProgram.toBeExpression.expression).filterNot(function =>
+      answerFunctions.exists(named(_) == named(function))).map(function => AllowedChanges.label(BeCallableReference.of(function))).distinct
   }
 }
 
@@ -114,6 +134,8 @@ object ProtectedFunctionsGrader {
   val passed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderPassed")
   /** Feedback on a program changing locked parts, `{functions}` standing for their list. */
   val failed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderFailed")
+  /** Feedback on a program removing given functions or changing their parameters, `{functions}` standing for their list. */
+  val missingFunctions: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderMissing")
 
   lazy val codec: WorkbookInteractionGrader.Codec[ProtectedFunctionsGrader] =
     WorkbookInteractionGrader.codec("ProtectedFunctionsGrader")
