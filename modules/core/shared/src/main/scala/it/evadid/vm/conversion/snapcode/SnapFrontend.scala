@@ -84,13 +84,12 @@ private[vm] object SnapFrontend extends LanguageFrontend {
       SnapPatterns.ComparisonChain.info, SnapPatterns.unsupportedBlock)),
     LayerPatterns(PipelineLayer.LanguageIndependent, Vector(SnapPatterns.greenFlagScriptsInOrder, intrinsics.info)))
 
-  /** Lowering, then the lowered project's local type constraints are checked; Snap's canvas layout has no shared form
-    * and stays with its project.
+  /** Lowering, which checks the custom blocks' type constraints ([[SnapTypeConstraints]]); Snap's canvas layout has no
+    * shared form and stays with its project.
     */
   val lower: SyncPipeline[SnapProgram[Adjusted], NeutralProgram] =
     Pipeline.syncFromFunction(PipelineStepInfo("snap-lowering", PipelineLayer.LanguageIndependent)) { (program: SnapProgram[Adjusted]) =>
       val lowered = SnapToNeutral(program)
-      lowered.typeConstraints.foreach(_.validate())
       StepResult.Succeeded(lowered.program, SnapPatterns.greenFlagScriptsRunInOrder(lowered.canvasLayout.scripts.count(_.hasReceiveGo)).toVector)
     }.andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

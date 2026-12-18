@@ -431,10 +431,8 @@ class PythonParserSpec extends FunSuite {
           |    i = i < 3
           |""".stripMargin,
       expectedNormalized = Some(
-        """from typing import Any
-          |
-          |if (i << 2) == 0:
-          |    i: Any = i < 3""".stripMargin
+        """if (i << 2) == 0:
+          |    i: bool = i < 3""".stripMargin
       ),
       assertions = result => {
         val generated = renderedPython(result.codeExpression)

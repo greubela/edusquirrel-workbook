@@ -194,7 +194,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
-- **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
+- **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
+  the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java
   `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
 - **Overloads** are told apart by parameter count (`CallBinding`); same-arity and constructor overloads are unsupported
@@ -334,6 +335,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | Java | `java-printed-values-joined` | printing several values prints one text joined with spaces |
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
 | | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
+| | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |

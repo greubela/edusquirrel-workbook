@@ -7,7 +7,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 import munit.FunSuite
 
-/** Untyped Python functions receive the types their evidence agrees on, so Java gets compilable signatures. */
+/** Untyped Python functions and variables receive the types their evidence agrees on, so Java gets compilable signatures
+  * and keeps what the values compute.
+  */
 class ParsedTypeInferenceSpec extends FunSuite {
   private def java(python: String): String = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption
     .getOrElse(fail(s"No Java for:\n$python")).toString.linesIterator.takeWhile(!_.startsWith("class Turtle")).mkString("\n")
@@ -48,6 +50,12 @@ class ParsedTypeInferenceSpec extends FunSuite {
     val java = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption.get.toString
     Seq("public int step;", "public Walker(int step) {", "public void walk(int times) {", "public void label(Object name) {")
       .foreach(line => assert(java.contains(line), clues(line, java)))
+  }
+
+  test("a variable takes the type all its values agree on, numbers widening, in the module and in functions") {
+    val code = java("x = 0\nx = x + 0.5\nprint(x)\n\ndef half():\n    y = 1\n    y = y / 2\n    return y\n\nprint(half())\n")
+    Seq("static double x = 0.0;", "double y = 1.0;", "static double half() {").foreach(line => assert(code.contains(line), clues(line, code)))
+    assert(!code.contains("(int)"), code)
   }
 
   test("inferred Java draws what the Python program draws") {

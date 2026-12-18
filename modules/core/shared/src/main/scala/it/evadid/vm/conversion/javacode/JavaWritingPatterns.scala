@@ -34,11 +34,22 @@ private[conversion] object JavaWritingPatterns {
     def counted(name: String, counter: String): PipelineDiagnostic = applied(Messages("LoopVariableKept", Messages.code(name), Messages.code(counter)))
   }
 
+  /** A parameter or result whose values agree on no type ([type inference](../../../../../../../../../docs/type-inference.md),
+    * T3) is written as `Object`, which reads back untyped.
+    */
+  object UntypedAsObject extends WritingPattern {
+    override val id = "java-untyped-as-object"
+    override val relevant = true
+
+    /** The parameter or result `name` (a result as `f()`), written as `Object`. */
+    def written(name: String): PipelineDiagnostic = applied(Messages("UntypedAsObject", Messages.code(name)))
+  }
+
   /** Java's keywords and library names among the program's names ([[NamesKeptApart]]): a class `math` is `Math_`. */
   val NamesKeptApart: NamesKeptApart = new NamesKeptApart(Java, "Java") {
     override val id = "java-names-kept-apart"
   }
 
   /** Java's patterns, in the order the catalogue lists them. */
-  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart)
+  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject)
 }

@@ -28,7 +28,7 @@ class WritingPatternsSpec extends FunSuite {
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
-    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart"))
+    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
       "python-statements-in-main", "python-names-kept-apart"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
@@ -53,6 +53,12 @@ class WritingPatternsSpec extends FunSuite {
       assertEquals(rewritten.changes, Vector.empty, pattern.id)
     }
     assertEquals(applied(python, Java), Vector.empty, "Java's writer reports nothing either")
+  }
+
+  test("java-untyped-as-object: a parameter or result whose values agree on no type is written and reported as Object") {
+    val python = ProgrammingState.fromRaw("def show(v):\n    print(v)\n\ndef pick(a):\n    if a:\n        return 1\n    return \"no\"\n\nshow(1)\nshow(\"one\")\nprint(pick(True))\n", Python)
+    assertEquals(applied(python, Java), Vector("v has no single type; Java writes it as Object.", "pick() has no single type; Java writes it as Object."))
+    assert(converted(python, Java).orThrow.toString.contains("static void show(Object v) {"), converted(python, Java).orThrow.toString)
   }
 
   test("java-printed-values-joined: Java joins printed values into one text, reported, and it stays one text") {
@@ -90,8 +96,9 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(reported, Vector(
       Some(2) -> "def __init__ is written with the types of its parameters and result: name: str.",
       Some(5) -> "def twice is written with the types of its parameters and result: n: int, -> int.",
-      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
+      // What inference typed is reported before what binding finds (the attribute, `d`).
       Some(8) -> "x is written with its type where it is first assigned: x: float.",
+      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
       Some(9) -> "d is written with its type where it is first assigned: d: Dog.",
       None -> ("A Python program starts in def main(), which the module calls at its end: its 2 statement(s) outside definitions " +
         "are written there. The module variables they assign are declared above it: d: Dog.")))

@@ -1,9 +1,13 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.UnsupportedReason
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
@@ -66,7 +70,8 @@ class BeToSnapRoundTripSpec extends FunSuite {
     val edited = xml.replace(assignment, assignment.replace("<l>2</l>", "<l>1.5</l>"))
     val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(edited, SnapLanguage, KnownDependencies.libraries), Java)
     assertEquals(converted.toOption, None)
-    assert(converted.messages.exists(_.text.contains("'remaining' needs a whole-number value")))
+    val reason = UnsupportedReason.WholeNumberVariable.text.getInLanguage(AppLanguage.English)
+    assert(converted.messages.exists(_.message.getInLanguage(AppLanguage.English).contains(reason)), converted.messages.map(_.text))
     val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries)
     assertEquals(drawing(native).map(_.args), List(List(1.5)))
   }

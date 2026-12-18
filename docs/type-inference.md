@@ -1,6 +1,6 @@
 # Type inference on the neutral layer (design)
 
-Status: **design approved** (T1 to T3 agreed); implemented up to step 1 of the [plan](#plan). Decisions are marked **(T?)** and listed at the end.
+Status: **design approved** (T1 to T3 agreed); steps 1, 2, 3 and 5 of the [plan](#plan) implemented, step 4 open. Decisions are marked **(T?)** and listed at the end.
 
 Untyped sources (Python without annotations, Snap's variables) must get types before a typed target (Java, Snap's meta
 information) can be written, and before binding can tell a conversion of a value to its own type, a whole division or a
@@ -151,13 +151,19 @@ results.
    use it. Existing specs (`ParsedTypeInferenceSpec`, Snap conversion specs) unchanged. *Implemented:*
    [`TypeEvidence`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/TypeEvidence.scala).
 2. **Type contradictions as messages.** `SnapTypeConstraints` and the binder's type-change check yield located
-   `Unsupported` errors with `MessageText` reasons instead of an exception and an English string.
+   `Unsupported` errors with `MessageText` reasons instead of an exception and an English string. *Implemented:*
+   `UnsupportedReason.VariableTypeChanged` and `WholeNumberVariable`; `SnapTypeConstraints.checked` makes a breaking
+   assignment of a custom block an unsupported part while lowering.
 3. **One inference for all symbols.** The inference types module variables, locals and fields too and checks declared
-   types; the binder only checks. Specs for each evidence kind and for Python and Java programs that type alike.
+   types; the binder only checks. Specs for each evidence kind and for Python and Java programs that type alike. *Implemented
+   for module variables and locals* (`ParsedTypeInference.withVariableTypes`): `x = 0` then `x = x + 0.5` is a `double`,
+   no longer an `int` cast back with `(int)`. Fields keep the type of the parameter they are assigned from; the binder's
+   first-value rule only remains where values disagree, which it reports (step 2).
 4. **Snap lowers without types (C).** The lowering's type-dependent spots become type-free; `SnapVariableTypes`,
    `SnapTypeConstraints` and `TypingPasses` go; Snap programs pass through step 3's inference. Snap specs adjusted
    only where T2 changes a result.
-5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`.
+5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`. *Implemented:* the writing
+   pattern `java-untyped-as-object` (`JavaWritingPatterns.UntypedAsObject`).
 
 ## Decisions
 

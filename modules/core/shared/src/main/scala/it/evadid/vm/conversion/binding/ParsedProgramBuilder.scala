@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import it.evadid.vm.conversion.UnsupportedReason
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
@@ -226,7 +227,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
       !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
       !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
+      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), UnsupportedReason.VariableTypeChanged.english)))
     else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
   }
 
@@ -371,10 +372,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   /** The forms the language's writer writes otherwise, which binding reports. */
   private val forms = WrittenForms.of(language)
 
-  /** `sources` with the functions of the top-level statement `read`, as `typed` by [[ParsedTypeInference]], reported as
-    * written with the parameter and result types the source leaves out ([[WrittenForms.signatureTyped]]).
+  /** `sources` with what [[ParsedTypeInference]] typed in the top-level statement `read` (as `typed`) reported as written
+    * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]) and
+    * variables at their first assignment ([[WrittenForms.variableTyped]]).
     */
-  private[binding] def signaturesReported(read: NeutralStatement, typed: NeutralStatement, sources: ParsedSources): ParsedSources = {
+  private[binding] def typesReported(read: NeutralStatement, typed: NeutralStatement, sources: ParsedSources): ParsedSources = {
     def reported(sources: ParsedSources, function: (S.FunctionDef, S.FunctionDef)): ParsedSources = function match {
       case (source, inferred) =>
         val parameters = source.parameters.zip(inferred.parameters).collect {
@@ -384,11 +386,30 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         source.origin.zip(forms.signatureTyped(source.name, parameters, result)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
     }
 
-    (read, typed) match {
+    def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
+      case definition: S.FunctionDef => Seq(definition.body)
+      case definition: S.ClassDef => definition.methods.map(_.body)
+      case branch: S.If => Seq(branch.thenBody, branch.elseBody)
+      case loop: S.While => Seq(loop.body)
+      case loop: S.Repeat => Seq(loop.body)
+      case loop: S.For => Seq(loop.body)
+      case loop: S.ForEach => Seq(loop.body)
+      case _ => Nil
+    }
+
+    // Inference only adds types, so the source's and the typed statements correspond one to one.
+    def variables(sources: ParsedSources, statement: (NeutralStatement, NeutralStatement)): ParsedSources = statement match {
+      case (S.Assign(name, None, _, Some(span)), S.Assign(_, Some(hint), _, _)) =>
+        forms.variableTyped(name, dataType(hint)).fold(sources)(sources.appliedAt(_, span))
+      case (source, inferred) => bodies(source).zip(bodies(inferred)).flatMap(_.zip(_)).foldLeft(sources)(variables)
+    }
+
+    val signatures = (read, typed) match {
       case (source: S.FunctionDef, inferred: S.FunctionDef) => reported(sources, source -> inferred)
       case (source: S.ClassDef, inferred: S.ClassDef) => source.methods.zip(inferred.methods).foldLeft(sources)(reported)
       case _ => sources
     }
+    variables(signatures, read -> typed)
   }
 
   /** `pattern`, if any, applied to the statement being built ([[applying]]). */
@@ -779,10 +800,10 @@ private[conversion] object ParsedProgramBuilder {
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet, overloaded(inferred))
-    // Signatures the source leaves untyped and inference typed, as their writers write them.
+    // Signatures and variables the source leaves untyped and inference typed, as their writers write them.
     val sources = parts.flatMap(_._2.statements).zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
         .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
-      .foldLeft(reserved.sources) { case (sources, ((read, typed), builder)) => builder.signaturesReported(read, typed, sources) }
+      .foldLeft(reserved.sources) { case (sources, ((read, typed), builder)) => builder.typesReported(read, typed, sources) }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
       builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.

@@ -448,7 +448,12 @@ private[vm] object BeToJava {
         case BeDefineFunction.Function if scope.insideMain => (if loose then "" else "public ") + "static " + plain
         case _ => plain
       }
-      val (text, after) = block(header, function.body, inner)
+      // Main's own arguments are none of the program's; every other untyped parameter and result is written as Object.
+      val untyped = if header.startsWith("public static void main(") then Nil else
+        function.inputs.filter(_.variableType == BeDataType.AnyType).map(javaName) ++
+          function.outputs.filter(_.variableType == BeDataType.AnyType).map(_ => s"${entityName(info.displayName)}()")
+      val reported = untyped.foldLeft(inner)((current, name) => current.reporting(JavaWritingPatterns.UntypedAsObject.written(name)))
+      val (text, after) = block(header, function.body, reported)
       text -> scope.reportedIn(after)
     }
 

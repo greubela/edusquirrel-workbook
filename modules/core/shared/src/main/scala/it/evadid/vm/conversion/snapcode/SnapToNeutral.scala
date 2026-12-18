@@ -18,7 +18,7 @@ import it.evadid.vm.types.BeDataType
   * variable typed in one pass is typed in the next.
   */
 private[vm] object SnapToNeutral {
-  final case class Lowered(program: NeutralProgram, canvasLayout: SnapCanvasLayout, typeConstraints: Vector[SnapTypeConstraints.Definition])
+  final case class Lowered(program: NeutralProgram, canvasLayout: SnapCanvasLayout)
 
   /** Passes that type the variables whose values became typed. */
   private val TypingPasses = 4
@@ -57,7 +57,7 @@ private[vm] object SnapToNeutral {
     val prepared = definitions.map(definition =>
       SnapDefinitionLowering.lowered(definition, functionTypes(definition), blocks, types))
     val functions = definitions.zip(prepared).map((definition, read) => SnapProgramLayout.Definition(
-      read.function, SnapDefinitionLowering.ownNames(definition).map(SnapValueTypes.key), SnapBlockLowering.commentLines(definition.comment)))
+      read, SnapDefinitionLowering.ownNames(definition).map(SnapValueTypes.key), SnapBlockLowering.commentLines(definition.comment)))
     val scripts = project.scenes.flatMap(scene => scene.stage.scripts ++ scene.stage.sprites.flatMap(_.scripts)).map { script =>
       val hasReceiveGo = script.blocks.headOption.exists {
         case PrimitiveBlock(selector, _, _, _) => selector.contains("receiveGo")
@@ -72,6 +72,6 @@ private[vm] object SnapToNeutral {
       Option.when(commands > 0)(SnapCanvasScript(script.x.map(_.round.toInt).getOrElse(156), script.y.map(_.round.toInt).getOrElse(66), commands,
         lowered.hasReceiveGo))
     })
-    (Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout, prepared.toVector), types)
+    (Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout), types)
   }
 }
