@@ -96,8 +96,9 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(reported, Vector(
       Some(2) -> "def __init__ is written with the types of its parameters and result: name: str.",
       Some(5) -> "def twice is written with the types of its parameters and result: n: int, -> int.",
-      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
+      // What inference typed is reported before what binding finds (the attribute, `d`).
       Some(8) -> "x is written with its type where it is first assigned: x: float.",
+      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
       Some(9) -> "d is written with its type where it is first assigned: d: Dog.",
       None -> ("A Python program starts in def main(), which the module calls at its end: its 2 statement(s) outside definitions " +
         "are written there. The module variables they assign are declared above it: d: Dog.")))
