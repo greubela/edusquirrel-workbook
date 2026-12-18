@@ -121,8 +121,11 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   test("programs are prepared for unit-test execution from every supported representation") {
     assertEquals(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("x = 1", Python)).map(_.pythonSource), Right("x = 1"))
     val java = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw(
-      "class Main { static void square(double size) { Turtle.forward(size); } public static void main(String[] args) { square(3); } }", Java))
-    assert(java.exists(_.sharedModule.exists(_.functions.contains("square"))), java)
+      "class Main { static void square(double size) { Turtle.forward(size); } static int is(int x) { return x; } " +
+        "public static void main(String[] args) { square(is(3)); } }", Java))
+    // Tests call a function by the name the written Python defines: a Python keyword with its trailing underscore.
+    assert(java.exists(program => program.sharedModule.exists(_.functions == Set("square", "is_")) &&
+      program.pythonSource.contains("def is_(")), java)
     val snap = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toSnapStructured)
     assert(snap.isRight, snap)
     val expression = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)

@@ -9,7 +9,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.errors.BeSingleLineComment
@@ -108,14 +108,12 @@ object SnapExpressionSupport {
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     SnapControlFlow.topLevelStatements(expression)
 
-  /** Python / SnakeCase name used in printed code and allow-list checks. */
+  /** The Python name a call calls ([[SourceNames.python]]), a console output's its shared name. */
   def pythonName(call: BeFunctionCall): String =
-    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(call.funcDef.functionTypeInfo.displayName
-      .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
-      .trim)
+    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(SourceNames.python(call.funcDef.functionTypeInfo.displayName))
 
-  def pythonNameOf(defn: BeDefineFunction): String =
-    defn.functionTypeInfo.displayName.getNameIn(AppLanguage.English, NamingStyle.SnakeCase).trim
+  /** The Python name a definition defines ([[SourceNames.python]]). */
+  def pythonNameOf(defn: BeDefineFunction): String = SourceNames.python(defn.functionTypeInfo.displayName)
 
   /** Snap `<block s>` selector for this call: a turtle command's or console output's block from the intrinsic table
     * (`turn`, `bubble`), else the catalog's block of its Python name, else that name.

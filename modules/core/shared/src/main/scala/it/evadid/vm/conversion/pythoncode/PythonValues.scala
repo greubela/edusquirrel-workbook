@@ -11,7 +11,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, TextIntrinsics}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
@@ -28,7 +28,7 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
   /** The name a plain call of `name` calls: a class of [[classes]], else a function. */
   def calledName(name: BeEntityName): String = if classes(name.universalInterpretation()) then className(name) else entityName(name)
 
-  def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
+  def entityName(name: BeEntityName): String = SourceNames.python(name, humanLanguage)
 
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
 
