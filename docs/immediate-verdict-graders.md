@@ -1,6 +1,6 @@
 # Immediate verdicts as graders (design)
 
-Status: **design, awaiting approval.** Decisions are marked **(D?)** and listed at the end.
+Status: **design approved (Andre, 2026-12-18), being implemented.** Decisions are marked **(D?)** and listed at the end.
 
 Finding R2 of the architecture review: three interactions judge answers outside the grading infrastructure. Their
 renderers call the model's `isCorrect` and show the verdict as text, so the verdict reaches no `GradingResult`. The tasks
@@ -45,5 +45,5 @@ reports. This design only adds graders, which every report already reads, so it 
 ## Decisions
 
 - **D1** Run graders on every change (keep the immediate verdict) or only on request (check button, like choices,
-  tables and text answers)? Proposed: on every change.
-- **D2** Show the verdict only in the shared feedback panel and remove the renderers' own verdict text. Proposed: yes.
+  tables and text answers)? Proposed: on every change. *Approved: on every change.*
+- **D2** Show the verdict only in the shared feedback panel and remove the renderers' own verdict text. Proposed: yes. *Approved with the design.*

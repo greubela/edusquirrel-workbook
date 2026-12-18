@@ -1,6 +1,6 @@
 # Native dependency loading (design)
 
-**Status: design, not yet agreed.** Review finding R5: Snap and CodeMirror reach their native runtimes in different
+**Status: design agreed (Andre, 2026-12-18), being implemented.** Review finding R5: Snap and CodeMirror reach their native runtimes in different
 ways. This document proposes one loading path. Untyped `js.Dynamic` access in the Snap client and Snap's own
 flush-on-leave are out of scope (see the to-do list).
 
@@ -67,10 +67,10 @@ and `readyToPreview(language): Future[Unit]` (the preview turn stays: it is sche
 the previews follow the language with `flatMapSwitch` over `EventStream.fromFuture`, so a stale result is dropped by
 the switch instead of by request tokens and `active` Vars.
 
-## Open decisions
+## Decisions
 
 - **D1 Where `getAsResource` lives.** Proposed: only on `FetchFromRemote` (core/js), because running a script or
   importing a module exists only in the browser. Alternative: an abstract `getAsResource` on the shared `FetchFrom`,
-  which a JVM implementation would have to answer with bytes.
+  which a JVM implementation would have to answer with bytes. *Agreed: only on `FetchFromRemote`.*
 - **D2 Deadline.** Proposed: one default of 30 s per resource; CodeMirror keeps its 15 s and still publishes a module
-  that arrives late.
+  that arrives late. *Taken as proposed.*

@@ -1,6 +1,7 @@
 # Structure edits: adding and removing definitions as text (design)
 
-Status: **design, awaiting approval.** Decisions are marked **(S?)** and listed at the end with a recommendation.
+Status: **design approved (S1–S5 as recommended, Andre, 2026-12-18), being implemented.** Decisions are marked
+**(S?)** and listed at the end.
 
 The structure editor's dialogs add classes, functions, constructors and attributes, edit attributes and remove
 functions and attributes. Today each language does this in its client dialog, so the rules differ by language and
@@ -103,6 +104,8 @@ in an emptied class and before `main`, a `.jsh` module's module code, and remova
 behaviour does not change visibly (S2), so no screenshots.
 
 ## Decisions
+
+All five approved as recommended (Andre, 2026-12-18).
 
 - **S1 – Scope of the API.** The core offers every request for both languages (also removing functions and
   attributes and editing attributes in Python). *Recommended:* yes; the Python dialog offers the new actions only in
