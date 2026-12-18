@@ -65,8 +65,8 @@ case class GptInteractionElement(
 
   /** Starts the hint chat from the task and current answer, unless it already has messages. */
   def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, resolver: LanguageMapIdResolver): Future[Boolean] = {
-    val curMessages = answers.currentValue(scaffoldingInteraction).messengerModel.orderedMessages
-    if (curMessages.nonEmpty) Future.successful(curMessages.last.author.role == USER)
+    val chat = answers.currentValue(scaffoldingInteraction).messengerModel
+    if (chat.orderedMessages.nonEmpty) Future.successful(ScaffoldingChat.awaitsReply(chat))
     else resolver.resolveAll(allContentIds.toSeq).transform {
       case Success((map, lang)) =>
         Success(initScaffoldingIfEmpty(answers, curUser, map, lang))

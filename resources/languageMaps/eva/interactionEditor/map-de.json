@@ -29,6 +29,7 @@
   "Editor-OpenEditor": "Editor öffnen",
   "TextEditor-Placeholder": "Text hier eingeben",
   "ChatEditor-SendButton": "Absenden",
+  "ChatEditor-ReplyFailed": "Der Assistent konnte gerade nicht antworten. Frag später noch einmal oder wende dich an deine Lehrkraft.",
   "ProgrammingEditor-GradingPanel": "Ist vs. Soll",
   "QrEditor-Title": "QR-Code erstellen",
   "QrEditor-Text": "Zu speichernder Text (UTF-8)",

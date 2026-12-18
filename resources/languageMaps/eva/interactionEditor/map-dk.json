@@ -29,6 +29,7 @@
   "Editor-OpenEditor": "Åbn editor",
   "TextEditor-Placeholder": "Skriv tekst her",
   "ChatEditor-SendButton": "Send",
+  "ChatEditor-ReplyFailed": "Assistenten kunne ikke svare lige nu. Spørg igen senere, eller spørg din lærer.",
   "ProgrammingEditor-GradingPanel": "Forhåndsvisning (Turtle)",
   "QrEditor-Title": "Opret en QR-kode",
   "QrEditor-Text": "Tekst, der skal gemmes (UTF-8)",

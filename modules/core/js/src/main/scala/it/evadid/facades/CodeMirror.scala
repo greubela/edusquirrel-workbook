@@ -1,7 +1,8 @@
 package it.evadid.facades
 
-import com.raquo.airstream.state.Var
 import it.evadid.facades.internal.CodeMirrorRuntime
+import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.core.util.browser.NativeResource
 import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
 import upickle.default.ReadWriter
@@ -10,7 +11,7 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.scalajs.js.annotation.*
-import scala.scalajs.js.timers.{clearTimeout, setTimeout}
+import scala.scalajs.js.timers.setTimeout
 import scala.util.Try
 import org.scalajs.dom.html.Div
 
@@ -461,9 +462,6 @@ object CodeMirror {
     val firstLineNumber: js.UndefOr[Int]
   }
 
-  // One vendored module in the program resources; its import is asynchronous and shares the browser's ESM cache.
-  private val pending = Var(Option.empty[Future[Unit]])
-
   private[evadid] def inBackground[A](work: => A): Future[A] = {
     val result = Promise[A]()
     setTimeout(0) {
@@ -472,45 +470,25 @@ object CodeMirror {
     result.future
   }
 
-  def preload(): Future[Unit] =
-    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261211CodeMirror/codemirror.js")).toFuture)
-
-  /** Imports the libraries with `importing` unless they are available or an import is running. The result fails
-    * after `timeoutMillis` (a later consumer then imports again), but libraries that arrive late are still published:
-    * a slow import is not wasted.
+  /** The vendored module: its exports become the libraries the runtime reads. A slow import that missed its deadline
+    * stays in the browser's module cache, so the next attempt is quick.
     */
-  private[facades] def loadModules(importing: => Future[js.Object], timeoutMillis: Double = 15000): Future[Unit] =
-    Future.unit.flatMap { _ =>
-      if Api.available then Future.unit
-      else pending.now().getOrElse {
-        val result = Promise[Unit]()
-        pending.set(Some(result.future))
-        val timeout = setTimeout(timeoutMillis) {
-          result.tryFailure(RuntimeException("CodeMirror modules timed out"))
-        }
-        val imported = importing
-        imported.failed.foreach(result.tryFailure)
-        imported.foreach { module =>
-          val libraries = js.Dynamic.literal()
-          js.Object.keys(module).foreach(key => libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key)))
-          js.Dynamic.global.globalThis.updateDynamic("EduSquirrelCodeMirrorLibraries")(libraries)
-          CodeMirrorRuntime.publish()
-          result.trySuccess(())
-        }
-        // Failures are local and a later consumer may retry; ESM itself reuses successfully imported modules.
-        result.future.onComplete { outcome =>
-          clearTimeout(timeout)
-          if outcome.isFailure && pending.now().contains(result.future) then pending.set(None)
-        }
-        result.future
-      }
-    }
+  private lazy val runtime = NativeRuntime(
+    Seq(NativeResource.Module(FetchFromRemote.resourceUrl("programs/20261211CodeMirror/codemirror.js"), deadlineMillis = 15000)),
+    () => Api.available, results => results.headOption.filter(_ => !Api.available).foreach { module =>
+      val libraries = js.Dynamic.literal()
+      js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key)))
+      js.Dynamic.global.globalThis.updateDynamic("EduSquirrelCodeMirrorLibraries")(libraries)
+      CodeMirrorRuntime.publish()
+    })
+
+  def preload(): Future[Unit] = runtime.preload()
 
   def editor(config: => EditorConfig): ExternalDependency[CodeMirrorHandle] =
-    new ExternalDependency(() => preload(), () => Api.available, () => CodeMirrorRuntime.createEditor(config))
+    runtime.dependency(CodeMirrorRuntime.createEditor(config))
 
   private[evadid] def view(config: js.Object): ExternalDependency[Api.View] =
-    new ExternalDependency(() => preload(), () => Api.available, () => new Api.EditorView(config))
+    runtime.dependency(new Api.EditorView(config))
 
 
 }

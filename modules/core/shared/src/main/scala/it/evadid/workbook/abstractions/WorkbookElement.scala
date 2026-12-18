@@ -6,7 +6,6 @@ import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 import it.evadid.workbook.serialization.SerializedWorkbook
-import it.evadid.core.datastructures.state.State
 import upickle.default.ReadWriter
 import it.evadid.core.datastructures.language.WorkbookContent
 import scala.reflect.ClassTag
@@ -64,7 +63,6 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   override lazy val allInteractionsInThisInstance: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     List(this) ++ childrenOfThisElement.collect { case x: WorkbookInteractionElement[? <: InteractionFormat] => x }.flatMap(_.allInteractionsInThisInstance)
-  lazy val isDisabledState: State[Boolean] = State(false)
 
   /** Names this interaction's history within its sync context. */
   def keyForSerialization: String = elementId + "_history"

@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.blockchain.*
+import it.evadid.workbook.abstractions.grading.ImmediateVerdictGrader
 import upickle.default.*
 import upickle.implicits.key
 
@@ -42,13 +43,11 @@ case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapCont
     case _ => List(SquareMiddleHash.parse(answer.first), SquareMiddleHash.parse(answer.second))
   }
 
-  def isCorrect(answer: SquareMiddleHashAnswer): Option[Boolean] = task match {
-    case ExploreSquareMiddleHash() => None
-    case FindHashCollision() => Some((SquareMiddleHash.parse(answer.first), SquareMiddleHash.parse(answer.second)) match {
-      case (Some(a), Some(b)) => a.input != b.input && a.hash == b.hash
-      case _ => false
-    })
-    case FindHashPreimage(target) => Some(SquareMiddleHash.parse(answer.first).exists(_.hash == target))
+  /** Exploring is ungraded; a collision or preimage search is checked on every change. */
+  override val gradingElements: Seq[ImmediateVerdictGrader[SquareMiddleHashAnswer]] = task match {
+    case ExploreSquareMiddleHash() => Nil
+    case FindHashCollision() => List(HashCollisionGrader())
+    case FindHashPreimage(target) => List(HashPreimageGrader(target))
   }
 }
 

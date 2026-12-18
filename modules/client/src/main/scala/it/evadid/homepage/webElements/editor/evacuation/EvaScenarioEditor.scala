@@ -13,12 +13,12 @@ import org.scalajs.dom
   * `side` is shown below the controls, like evacuationGrid's other control panels. */
 object EvaScenarioEditor {
 
-  def apply(spriteMap: EvaSpriteMap, floorMap: Var[EvaFloorMap], locked: StrictSignal[Boolean], maxDimension: Option[Int],
+  def apply(spriteMap: EvaSpriteMap, floorMap: Var[EvaFloorMap], maxDimension: Option[Int],
       side: Modifier[HtmlElement]*): HtmlElement = {
     val overlays = Var(List.empty[(PositionInMatrix, OverlaySprite)])
     lazy val mode: ScenarioEditorMode = ScenarioEditorMode(() => floorMap.now(), floorMap.set, () => spriteMap,
-      () => overlays.set(mode.getOverlays()), () => !locked.now(), maxDimension)
-    div(cls := "eva-scenario-editor", cls("eva-scenario-editor--locked") <-- locked,
+      () => overlays.set(mode.getOverlays()), maxDimension = maxDimension)
+    div(cls := "eva-scenario-editor",
       styleAttr := s"--eva-tile-size: ${spriteMap.spriteSize}px; --eva-selection-cols: ${spriteMap.id.desiredColsInSelection}",
       onMountUnmountCallback(_ => mode.onEnteringMode(), _ => mode.onLeavingMode()),
       EvaFloorCanvas(spriteMap, floorMap.signal, overlays.signal, mode.mainAreaTileMapController),
