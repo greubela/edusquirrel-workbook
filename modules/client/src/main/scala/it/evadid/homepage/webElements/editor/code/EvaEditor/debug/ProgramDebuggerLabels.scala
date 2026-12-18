@@ -8,24 +8,22 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
   * ([[it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.StepNavigator]]).
   */
 final case class ProgramDebuggerLabels(text: LanguageMapContentId => Signal[String]) {
-  private def label(key: String): Signal[String] = text(InteractionEditorLabel.ProgramDebugger(key))
-
   /** The tab beside an editor's modes that shows the debugger. */
-  val tab: Signal[String] = label("Tab")
-  val recording: Signal[String] = label("Recording")
+  val tab: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Tab"))
+  val recording: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Recording"))
 
   /** The line that runs next, `{line}`. */
-  val next: Signal[String] = label("Next")
-  val end: Signal[String] = label("End")
-  val variables: Signal[String] = label("Variables")
+  val next: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Next"))
+  val end: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("End"))
+  val variables: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Variables"))
 
   /** The calls' heading at module level, which is no function. */
-  val module: Signal[String] = label("Module")
-  val noVariables: Signal[String] = label("NoVariables")
-  val output: Signal[String] = label("Output")
-  val drawing: Signal[String] = label("Drawing")
-  val code: Signal[String] = label("Code")
+  val module: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Module"))
+  val noVariables: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("NoVariables"))
+  val output: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Output"))
+  val drawing: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Drawing"))
+  val code: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Code"))
 
   /** Before the reason the program's code cannot be shown. */
-  val unavailable: Signal[String] = label("Unavailable")
+  val unavailable: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Unavailable"))
 }
