@@ -224,16 +224,27 @@
 }
 
 /* Framed choices: one option of several, standing side by side (the header's programming languages, the progress
-   path's section ovals). Every choice has the same frame width and rounding; the chosen one is framed in the text
-   colour, also while hovered or focused, and keyboard focus draws a ring outside the frame. Each place sets its own
-   resting and hover colours, and hover never changes the frame's width (see AGENTS.md). */
-.framed-choice:is(*, :hover, :focus) {
+   path's section ovals). Every place uses only these rules, so all choices look and react alike: the same resting
+   background, frame and rounding; hovering changes only the background, so it is clear what a click hits; the chosen
+   one is framed in the text colour, in every state, and focus never recolours the frame (keyboard focus draws a ring
+   outside it). A choice holding other buttons (an oval's task points) is not highlighted while one of those is
+   hovered, because a click there does something else. Hover never changes the frame's width (see AGENTS.md).
+   `:not(:disabled)` lets these rules outrank the page's general button rules (generic/colors.css). */
+.framed-choice:is(*, :hover, :focus):not(:disabled) {
     border-width: var(--space-borders);
     border-style: solid;
+    border-color: transparent;
     border-radius: var(--radius-sm);
+    background: var(--color-button-background);
+    color: inherit;
+    cursor: pointer;
 }
 
-.framed-choice.framed-choice--chosen:is(*, :hover, :focus) {
+.framed-choice:hover:not(:disabled, :has(button:hover)) {
+    background: var(--color-choice-hover);
+}
+
+.framed-choice.framed-choice--chosen:is(*, :hover, :focus):not(:disabled) {
     border-color: var(--textcolor-regular);
 }
 
