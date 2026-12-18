@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.distribution.clients.LocalExecutionClient
+import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
@@ -54,9 +54,9 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("worker outcomes become correct, incorrect and test-error grades") {
     val grader = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
     for {
-      passed <- grader.gradeState(answer, Seq(new Worker(report("passed", ""))))
-      failed <- grader.gradeState(answer, Seq(new Worker(report("failed", "assertion"))))
-      error <- grader.gradeState(answer, Seq(new Worker(report("error", "invalid-tests"))))
+      passed <- grader.gradeState(answer, new Worker(report("passed", "")))
+      failed <- grader.gradeState(answer, new Worker(report("failed", "assertion")))
+      error <- grader.gradeState(answer, new Worker(report("error", "invalid-tests")))
     } yield {
       assertEquals(passed.gradingStatus, GradingStatus.Correct)
       assertEquals(passed.additionalData, None)
@@ -74,7 +74,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val exercise = ProgrammingExercise.java("tested", initProgram = answer, graders = ProgrammingGraders(Seq(area, other), None))
     assert(exercise.annotators.exists(_.format == AnnotationFormat.ProgramTestRunFormat), "the graders' annotator is the exercise's")
     val worker = new Worker(report("passed", ""))
-    val controller = OfflineController.of(TestExecutionContext(List(worker)), exercise)
+    val controller = OfflineController.of(TestExecutionContext(worker), exercise)
     val answered = ProgrammingState.fromRaw("def area(w, h):\n    return h * w\n", Python)
     controller.setStateFromUserInteraction(exercise, answered, UpdateImportance.MAJOR)
     val control = controller.feedback(exercise)
@@ -102,8 +102,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val hidden = public.copy(importance = GradingImportance.HIDDEN_TEST)
     val worker = new Worker(failedReport)
     for {
-      shown <- public.gradeStateSafe(answer, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext(List(worker), languageMapIdResolver = Some(resolver)))
-      secret <- hidden.gradeState(answer, Seq(new Worker(report("failed", "assertion"))), resolver)
+      shown <- public.gradeStateSafe(answer, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext(worker, languageMapIdResolver = Some(resolver)))
+      secret <- hidden.gradeState(answer, new Worker(report("failed", "assertion")), resolver)
     } yield {
       val info = shown.additionalData.get
       assertEquals(info.humanReadableTestExecutionDescription.contentIn(German).map(_.asString), Some("Prüft die Fläche."))
@@ -148,7 +148,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val source = ProgrammingState.fromRaw("forward(10)\n", Python)
     Future.traverse(reports) { (grader, payload) =>
       val worker = new Worker(payload)
-      grader.gradeState(source, Seq(worker)).map { result =>
+      grader.gradeState(source, worker).map { result =>
         assertEquals(worker.requests.now().size, 1)
         assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
         assertEquals(result.additionalData, None)
@@ -178,7 +178,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val llm = new Llm
     val call = ujson.Obj("target" -> "area", "arguments" -> ujson.Arr(
       ujson.Obj("kind" -> "int", "value" -> "2"), ujson.Obj("kind" -> "int", "value" -> "3")))
-    val context = TestExecutionContext(List(new Worker(report("failed", "assertion", "testInvocation" -> call)), llm),
+    val context = TestExecutionContext(ExecutionClient(List(new Worker(report("failed", "assertion", "testInvocation" -> call)), llm)),
       languageMapIdResolver = Some(resolver))
     val state = exercise.defaultValue
     grader.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, context).flatMap { result =>

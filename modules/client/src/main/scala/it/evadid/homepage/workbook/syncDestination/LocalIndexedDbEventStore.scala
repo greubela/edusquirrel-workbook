@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.history.events.EventId
@@ -13,21 +14,23 @@ import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransact
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
-import scala.util.{Success, Try}
+import scala.util.{Failure, Success, Try}
 
 /** The browser's store of the answers ([[LocalIndexedDbSyncDefinition]]): one record per event, so that a write adds
   * or removes the events it names without reading or rewriting the rest of the history.
   *
   * A record holds its context, the event's ID, the context's format and the event's JSON as the current codecs wrote
-  * it. Events are immutable: one stored under an ID is kept, and a context whose stored events conflict with the
-  * sent ones keeps them all and confirms none. A context keeps one format; events of another are ignored. The
+  * it. Writes follow [[InteractionHistoryJson.storing]]: the sent format decides, stored events that cannot be read in
+  * it are replaced, and a context whose stored events conflict with the sent ones keeps them all and confirms none. The
   * synchronization decides what is kept ([[LocalIndexedDbSyncDefinition.retention]]) and names the events to remove.
   *
   * Events whose write has not committed are also kept synchronously in `localStorage` until it has, so that closing
   * or reloading the page right after a change loses nothing ([[LocalIndexedDbEventStore.Unconfirmed]]).
   *
-  * The store replaces the one record per context of earlier versions: opening it imports their events and deletes
-  * that store ([[LocalIndexedDbEventStore.previousStore]]).
+  * The store replaces the one record per context that the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version wrote: opening it
+  * imports their events and deletes that store ([[LocalIndexedDbEventStore.previousStore]]). This is part of the one
+  * sanctioned exception to the persisted-data policy (docs/state-and-serialization.md, "Data written by the
+  * DEPLOYED_FOR_GDP_DO_NOT_CHANGE version").
   */
 final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefinition, syncLogger: SyncLogger)
   extends SyncDestinationHistoryHandler {
@@ -66,34 +69,32 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
     gone.foreach(row => store.delete(row.id))
     val removal = SyncSuccess.removed(gone.map(_.eventId).toSet)
     sent.fold(removal) { (history, texts) =>
-      // The sent format is the exercise's current one: records of an earlier format are dropped.
-      val (kept, earlier) = stored.filterNot(row => removed(row.eventId)).partition(_.format == history.format.name)
-      if earlier.nonEmpty then {
-        earlier.foreach(row => store.delete(row.id))
-        syncLogger.logExceptionWarn(s"Replaced the stored history of ${key.keyForSerialisation}",
-          IllegalArgumentException(s"It has the format ${earlier.head.format}, the sent one ${history.format.name}"))
-      }
-      val byId = kept.map(row => row.eventId -> row).toMap
-      conflict(history, texts.collect { case (id, _) if byId.contains(id) => byId(id) }) match {
-        case Some(error) =>
+      val live = stored.filterNot(row => removed(row.eventId))
+      val sentIds = texts.map(_._1).toSet
+      // The store keeps one record per event: where they are stored under the sent format, the rule needs only those
+      // the sent history names; records of another format make the stored history unreadable in it.
+      val needed = live.find(_.format != history.format.name).fold(live.filter(row => sentIds(row.eventId)).map(history.format.name -> _))(
+        foreign => live.map(foreign.format -> _))
+      InteractionHistoryJson.storing(history)(needed.headOption.map((format, _) => InteractionHistoryJson(InteractionFormat.fromName(format),
+        InteractionFormat.codecsFor(history.format).historyOf(needed.map((_, row) => JsonText.parse(row.event)))))) match {
+        case Failure(error) =>
           syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
           removal
-        case None =>
-          val added = texts.filterNot((id, _) => byId.contains(id))
+        case Success(storing) =>
+          val replaced = storing.replaced.fold(Seq.empty[Row]) { error =>
+            syncLogger.logExceptionWarn(s"Replaced the stored history of ${key.keyForSerialisation}", error)
+            live
+          }
+          replaced.foreach(row => store.delete(row.id))
+          val kept = live.filterNot(replaced.contains)
+          val keptIds = kept.map(_.eventId).toSet
+          val added = texts.filterNot((id, _) => keptIds(id))
           added.foreach((id, text) => store.put(Row(key, id, history.format.name, text).toJs))
-          removal.combine(SyncSuccess.immutable(texts.map(_._1).toSet, byId.keySet, kept.map(_.eventId).toSet ++ added.map(_._1)))
+          removal.combine(SyncSuccess.removed(replaced.map(_.eventId).toSet))
+            .combine(SyncSuccess.immutable(sentIds, keptIds, keptIds ++ added.map(_._1)))
       }
     }
   }
-
-  /** Why `stored` (the records of sent events' IDs) conflicts with `history`: an ID that names another event. */
-  private def conflict(history: InteractionHistoryJson, stored: Seq[Row]): Option[Throwable] =
-    if stored.isEmpty then None else Try {
-      val sentEvents = history.toTyped.events.values.map(event => event.eventId -> event).toMap
-      InteractionHistoryJson.ofEvents(history.format, stored.map(_.event)).toTyped.events.values
-        .find(event => !sentEvents.get(event.eventId).contains(event))
-        .map(event => IllegalArgumentException(s"The event ${event.eventId} is stored with other contents"))
-    }.fold(Some(_), identity)
 
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
     (using ExecutionContext): Future[HistoryInformation] = {

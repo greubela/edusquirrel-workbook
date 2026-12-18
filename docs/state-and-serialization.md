@@ -166,6 +166,7 @@ current format is written. Current codecs read the rest unchanged.
 | Runs (`ProgramTrace` without `main`) | Run from the program's start; the history names the plain Run's main (`GdpDeployedData.annotation`, `ProgramAnalysis.startMain`). |
 | Feedback | Refers to answers by that version's fingerprint (programs: printed text; others: key of their JSON as written, sets in that version's order). Programs' pseudo states carry it; other formats keep it as `AnswerChangedEvent.gdpDeployedReference` where it differs, resolved by `InteractionHistory.stateOf`. |
 | Message authors (chats, LLM feedback transcripts) | JSON text inside a string, read by `GdpDeployedData.chatParticipant`; written as an object. |
+| Browser histories (IndexedDB store `variableHistoryStore`, one record per context) | Imported into the current event store when it opens, then that store is deleted (`LocalIndexedDbEventStore.importPrevious`); an unreadable record is dropped with a warning. |
 | Session files | The deployed workbook copy is ignored; the session continues in the current Monks workbook (`GdpDeployedData.session`, used by `UserSessionControl`). |
 
 Grading results stay but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec` (core) and

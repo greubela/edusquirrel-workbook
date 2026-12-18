@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
@@ -38,7 +39,7 @@ class TurtleStitchModelLoadingSpec extends FunSuite {
     assertEquals(stage.wear.map(_.name), Some("cloth"))
     assertEquals(stage.costumes.map(costume => (costume.name, costume.centerX, costume.id)), Vector(("bg", 1.0, Some("9"))))
     val sprite = stage.sprites.head
-    assertEquals((sprite.name, sprite.x, sprite.y, sprite.color), ("Turtle", 5.0, -5.0, Rgba(0, 0, 255, 1.0)))
+    assertEquals((sprite.name, sprite.x, sprite.y, sprite.color), ("Turtle", 5.0, -5.0, RGBColor(0, 0, 255)))
     assertEquals(sprite.variables.map(v => (v.name, v.value, v.transient, v.hidden)), Vector(
       ("size", Some(Literal("10")), true, false), ("flag", Some(BoolLiteral(true)), false, true)))
   }
@@ -55,7 +56,7 @@ class TurtleStitchModelLoadingSpec extends FunSuite {
     val Vector(go, call: CustomBlockCall, color: PrimitiveBlock, branch: PrimitiveBlock, list: PrimitiveBlock) = loaded.blocks: @unchecked
     assertEquals(go, PrimitiveBlock(Some("receiveGo")))
     assertEquals((call.semanticSpec, call.inputs), ("jump %n", Vector(Literal("3"))))
-    assertEquals(color.inputs, Vector(ColorLiteral(Rgba(255, 0, 0, 1.0))))
+    assertEquals(color.inputs, Vector(ColorLiteral(RGBColor.red)))
     branch.inputs match {
       case Vector(NestedBlock(PrimitiveBlock(Some("reportBoolean"), None, Vector(BoolLiteral(false)), None)), NestedScript(body)) =>
         assertEquals(body.blocks, Vector(PrimitiveBlock(Some("forward"), None, Vector(Literal("1")))))

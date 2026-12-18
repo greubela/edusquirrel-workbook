@@ -1,6 +1,7 @@
 package it.evadid.vm.state.snap
 
 import upickle.default.ReadWriter
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.util.text.Markup.escape
 import it.evadid.vm.conversion.snapxml.SnapXmlText.*
 import it.evadid.vm.state.snap.SnapVocabulary.*
@@ -176,7 +177,7 @@ object SnapScalaModel {
 
     def sublistIDs: Option[Boolean] = element.boolean("sublistIDs")
 
-    def color: Option[Rgba] = element.attribute("color").flatMap(Rgba.parse)
+    def color: Option[RGBColor] = element.attribute("color").flatMap(SnapColor.parse)
 
     def width: Option[Double] = element.number("width")
 
@@ -195,7 +196,7 @@ object SnapScalaModel {
 
   @key("Sprite")
   final case class Sprite(element: Element) extends SnapElement derives ReadWriter {
-    def color: Option[Rgba] = element.attribute("color").flatMap(Rgba.parse)
+    def color: Option[RGBColor] = element.attribute("color").flatMap(SnapColor.parse)
 
     def index: Option[Int] = element.integer("idx")
 
@@ -417,18 +418,9 @@ object SnapScalaModel {
     def collapsed: Option[Boolean] = element.boolean("collapsed")
   }
 
-  final case class Rgba(red: Double, green: Double, blue: Double, alpha: Double) derives ReadWriter
-
-  object Rgba {
-    def parse(value: String): Option[Rgba] = value.split(",", -1).toVector.map(_.toDoubleOption) match {
-      case Vector(Some(r), Some(g), Some(b), Some(a)) => Some(Rgba(r, g, b, a))
-      case _ => None
-    }
-  }
-
   @key("Color")
   final case class Color(element: Element) extends SnapElement derives ReadWriter {
-    def value: Option[Rgba] = Rgba.parse(text)
+    def value: Option[RGBColor] = SnapColor.parse(text)
   }
 
   @key("OptionValue")

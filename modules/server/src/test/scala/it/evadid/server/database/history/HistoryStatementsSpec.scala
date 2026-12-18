@@ -223,16 +223,18 @@ class HistoryStatementsSpec extends FunSuite {
     assertEquals(fresh.matching("INSERT INTO grading_event").size, 2)
   }
 
-  test("different content under a stored event ID is rejected and rolls the request back in both layouts") {
+  test("different content under a stored event ID leaves the stored history unchanged and is reported in both layouts") {
     val stored = history()
     val answer = stored.answerEvents.collectFirst { case event: AnswerChangedEvent[format.type] => event }.get
     val revised = InteractionHistory(format, InteractionEvents(Set[InteractionEvent[format.type]](
       answer.copy[format.type](newState = "revised", timestamp = answer.timestamp.plusNanos(1)))))
     Seq(Scripted(relationalContext().orElse(relationalStored(format, stored))) -> RelationalFormat,
       Scripted(blobStored(historyJson(format, stored))) -> BlobFormat).foreach { (db, layout) =>
-      intercept[Exception](storage(layout, db).store(StoreToDbRequest(sync, encoded(revised), BackendDatabase, layout)))
+      val logger = BasicLogger()
+      val result = storage(layout, db, logger).store(StoreToDbRequest(sync, encoded(revised), BackendDatabase, layout))
+      assertEquals(result.elementsStored, Set.empty[EventId], layout.toString)
       assertEquals(db.statements.filter(sent => sent.sql.startsWith("INSERT INTO answer_event") || sent.sql.startsWith("UPDATE")), Vector.empty, layout.toString)
-      assertEquals(db.statements.last, Sent("ROLLBACK"), layout.toString)
+      assert(logger.getOut().contains("it conflicts with the events to store"), logger.getOut())
     }
   }
 
@@ -249,7 +251,7 @@ class HistoryStatementsSpec extends FunSuite {
       Vector(Seq(format.name, historyJson(format, stored.mergeWith(delta))) ++ identity(sync)))
   }
 
-  test("a history under another format is stored unchecked: its context takes the sent format") {
+  test("a stored history of another format is replaced: its context takes the sent format, which the workbook element decides") {
     val checkbox = InteractionHistory.empty(LabeledCheckboxInteractionFormat)
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val request = StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, checkbox), BackendDatabase, RelationalFormat)

@@ -2,6 +2,7 @@ package it.evadid.distribution.clients
 
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
+import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 
@@ -70,6 +71,17 @@ class ExecutionClientPoolSpec extends FunSuite {
     val fallback = client(_ => true)(Future.successful(Map("status" -> "fallback")))
     handle(List(synchronous, fallback), "test").map { result =>
       assertEquals(result.resultOp, Some(Map("status" -> "fallback")))
+    }
+  }
+
+  test("a failed worker command is not sent on to the backend, which takes every other command") {
+    val backend = JvmRemoteExecutionClient("127.0.0.1", 1)
+    val worker = failingClient(WorkerCommands.runPython.name, Exception("worker failed"))
+    assert(!backend.canExecuteCommand(ExecutionCommand(WorkerCommands.runPython.name, ujson.Obj())))
+    assert(backend.canExecuteCommand(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, ujson.Obj())))
+    handle(List(worker, backend), WorkerCommands.runPython.name).failed.map { error =>
+      assert(error.getMessage.contains("1 handlers tried"), error.getMessage)
+      assert(error.getMessage.contains("worker failed"), error.getMessage)
     }
   }
 }

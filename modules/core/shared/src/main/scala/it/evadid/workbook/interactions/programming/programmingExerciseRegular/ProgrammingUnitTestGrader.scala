@@ -80,9 +80,9 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     contextInformation.languageMapIdResolver.fold(graded)(resolver => graded.flatMap(described(_, resolver)))
   }
 
-  /** Runs [[test]] on `state` with `clients` and grades it, without recording the run. */
-  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    test.run(state, clients).map(gradeResult(state, _))
+  /** Runs [[test]] on `state` with `executor` and grades it, without recording the run. */
+  def gradeState(state: ProgrammingState, executor: ExecutionClient): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    test.run(state, executor).map(gradeResult(state, _))
 
   /** The grading of `result`, a run of [[test]] on `state`. */
   private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = {
@@ -97,9 +97,9 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
   }
 
-  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient], resolver: LanguageMapIdResolver):
+  def gradeState(state: ProgrammingState, executor: ExecutionClient, resolver: LanguageMapIdResolver):
   Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    gradeState(state, clients).flatMap(described(_, resolver))
+    gradeState(state, executor).flatMap(described(_, resolver))
 
   /** `result` with the test's public description, where it shows one: not for hidden tests, and only for a result that
     * passed or failed.

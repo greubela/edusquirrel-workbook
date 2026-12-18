@@ -196,14 +196,15 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     }
   }
 
-  test("storing another format for a context that holds events is ignored and left unconfirmed") {
+  test("storing another format for a context that holds events replaces them: the workbook element's format decides") {
     val database = InMemoryHistoryDatabase()
     val history = handler(database, defaultDatabase)
     val key = usage.toSyncContext("answer")
+    val sent = InteractionHistoryJson.fromHistory(programming, programmingHistory)
     history.storeHistory(key, InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1))).flatMap { _ =>
-      history.storeHistory(key, InteractionHistoryJson.fromHistory(programming, programmingHistory)).map { stored =>
-        assertEquals(stored.elementsStored, Set.empty[EventId])
-        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(text).answerEvents.map(_.newState), Set("a"))
+      history.storeHistory(key, sent).map { stored =>
+        assertEquals(stored.elementsStored, sent.eventIds)
+        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(programming), programmingHistory)
       }
     }
   }

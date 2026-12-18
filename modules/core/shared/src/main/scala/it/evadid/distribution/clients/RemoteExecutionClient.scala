@@ -1,6 +1,7 @@
 package it.evadid.distribution.clients
 
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.core.util.logging.Logger
 
@@ -12,7 +13,7 @@ trait RemoteExecutionClient extends ExecutionClient {
 
   def port: Int
 
-  override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+  override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = RemoteExecutionClient.sendsToBackend(executionCommand)
 
   protected def sendTo(logger: Logger, hostname: String, port: Int, command: ExecutionCommand): Future[ExecutionClientResponse]
 
@@ -23,3 +24,11 @@ trait RemoteExecutionClient extends ExecutionClient {
   }
 }
 
+object RemoteExecutionClient {
+
+  /** Whether a backend client takes `command`: every command but the worker's, which the backend does not run. So a
+    * pool of worker and backend never sends a worker command, such as a learner's program, on to the backend when the
+    * worker fails or has stopped.
+    */
+  def sendsToBackend(command: ExecutionCommand): Boolean = !WorkerCommands.supportedCommands.contains(command.name)
+}

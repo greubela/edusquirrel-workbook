@@ -23,7 +23,7 @@ final case class ProgramTestAnnotator() extends WorkbookInteractionAnnotator[Pro
     case AnnotationRequest.RunTest(test) =>
       given ExecutionContext = execution.futureExecutionContext
 
-      AnnotationRun(test.run(state, execution.availableExecutionClients).flatMap { result =>
+      AnnotationRun(test.run(state, execution.executor).flatMap { result =>
         result.result match {
           case BeTestResult.Error(message) => Future.failed(SerializedException(message))
           case _ => Future.successful(ProgramTestRun(test.key, Some(result)))

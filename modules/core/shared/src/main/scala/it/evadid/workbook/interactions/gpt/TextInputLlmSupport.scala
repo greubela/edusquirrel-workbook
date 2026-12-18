@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.core.util.logging.BasicLogger
 
@@ -26,12 +25,6 @@ private[gpt] object TextInputLlmSupport {
       }.map(values => language -> values.toMap)
     }
 
-  def send(request: LLMCommands.FeedbackLlmRequest, clients: Seq[ExecutionClient]): Future[String] = {
-    val factory = LLMCommands.feedbackLlmCommandFactory
-    val command = ExecutionCommand(factory.name, upickle.default.writeJs(request))
-    clients.find(_.canExecuteCommand(command)) match {
-      case Some(client) => factory.sendCommandTo(client, request, Some(BasicLogger())).map(_.result)
-      case None => Future.failed(IllegalStateException("No execution client supports LLM feedback."))
-    }
-  }
+  def send(request: LLMCommands.FeedbackLlmRequest, executor: ExecutionClient): Future[String] =
+    LLMCommands.feedbackLlmCommandFactory.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)
 }

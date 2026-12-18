@@ -9,7 +9,6 @@ import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecu
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
 import it.evadid.core.util.logging.BasicLogger
@@ -624,20 +623,10 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   def startExecution()(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] = singleModules match {
     case Vector(only) if only.associatedLanguage == Python =>
       val request = WorkerCommands.RunPythonRequest(only.text, turtleCalls = PythonTurtleCalls.Logged)
-      val command = ExecutionCommand(WorkerCommands.runPython.name, upickle.default.writeJs(request))
-      val logger = BasicLogger()
-      client.executeResponse(logger, command).map { response =>
-        response.result match {
-          case Right(encoded) =>
-            val result = encoded.getAs[RunPythonResult]
-            print(result.stdout)
-            Console.err.print(result.stderr)
-            result
-          case Left(error) =>
-            print(response.additionalOutput.loggerOut)
-            Console.err.print(response.additionalOutput.loggerError)
-            throw error
-        }
+      WorkerCommands.runPython.sendCommandTo(client, request, Some(BasicLogger())).map { reply =>
+        print(reply.result.stdout)
+        Console.err.print(reply.result.stderr)
+        reply.result
       }
     case _ => Future.failed(UnsupportedOperationException("Only a Python program of one module runs directly."))
   }

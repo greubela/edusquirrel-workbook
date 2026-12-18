@@ -1,5 +1,6 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.code.defining.BeCallableReference
@@ -109,10 +110,7 @@ object ProgramRun {
 
   /** A turtle command as Python's console shows its call: `forward(100)`, `color('red')`. */
   private[vm] def call(command: TurtleCommand[Double]): String =
-    s"${command.name.universalInterpretation()}(${(command.args.map(number) ++ command.stringArgs.map(text)).mkString(", ")})"
-
-  private def number(value: Double): String =
-    if value.isWhole && value.abs < 1e15 then value.toLong.toString else value.toString
+    s"${command.name.universalInterpretation()}(${(command.args.map(NumberText(_)) ++ command.stringArgs.map(text)).mkString(", ")})"
 
   private def text(value: String): String = "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 }
