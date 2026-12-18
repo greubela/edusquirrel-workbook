@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.vm.conversion.layer.SourceLines
+
 import scala.annotation.tailrec
 
 /** The uncommitted changes of a source: the regions where the text an editor shows (`shown`) differs from the committed
@@ -66,15 +68,13 @@ object SourceDiff {
 
   /** The text's lines (each with its line break) and the offsets they start at. */
   private final case class Lines(text: String) {
-    val starts: Vector[Int] = 0 +: text.indices.filter(text(_) == '\n').map(_ + 1).toVector
-    val lines: Vector[String] = starts.indices.map(index => text.substring(starts(index), starts.lift(index + 1).getOrElse(text.length))).toVector
+    private val source = SourceLines(text)
+    val lines: Vector[String] = (1 to source.lineCount).map(line => text.substring(offset(line - 1), offset(line))).toVector
 
-    def offset(line: Int): Int = starts.lift(line).getOrElse(text.length)
+    /** The offset 0-based `line` starts at; the text's length past the last line. */
+    def offset(line: Int): Int = if line < source.lineCount then source.offset(line + 1, 1) else text.length
 
-    def position(offset: Int): Position = {
-      val line = starts.lastIndexWhere(_ <= offset)
-      Position(offset, line + 1, offset - starts(line) + 1)
-    }
+    def position(offset: Int): Position = Position(offset, source.line(offset), source.column(offset))
   }
 
   /** The runs of differing items (lines, statements), as `[from, to)` of the committed and of the shown items (a longest

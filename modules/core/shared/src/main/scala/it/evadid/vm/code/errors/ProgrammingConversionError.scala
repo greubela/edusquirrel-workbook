@@ -1,6 +1,6 @@
 package it.evadid.vm.code.errors
 
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -38,24 +38,7 @@ object ProgrammingConversionException {
 
   /** A failure at a character offset of `source`, reported as a 1-based line and column. */
   def at(kind: ProgrammingConversionKind, message: String, source: String, offset: Option[Int]): ProgrammingConversionException = {
-    val position = offset.map(ProgrammingConversionLocation.lineColumn(source, _))
-    new ProgrammingConversionException(message, ProgrammingConversionError(kind, position.map(_._1), position.map(_._2)))
-  }
-}
-
-object ProgrammingConversionLocation {
-  /** 1-based line and column for a character index in `source`. */
-  def lineColumn(source: String, index: Int): (Int, Int) = {
-    val bounded = math.max(0, math.min(index, source.length))
-    val line = source.iterator.take(bounded).count(_ == '\n') + 1
-    val break = if bounded == 0 then -1 else source.lastIndexOf('\n', bounded - 1)
-    val column = if break < 0 then bounded + 1 else bounded - break
-    (line, column)
-  }
-
-  /** Map an index in `trimmed` back onto `original` after leading whitespace was removed. */
-  def inTrimmed(original: String, trimmed: String, index: Int): (Int, Int) = {
-    val start = if trimmed.isEmpty then 0 else original.indexOf(trimmed)
-    lineColumn(original, (if start < 0 then 0 else start) + index)
+    val (lines, bounded) = (SourceLines(source), offset.map(_.max(0).min(source.length)))
+    new ProgrammingConversionException(message, ProgrammingConversionError(kind, bounded.map(lines.line), bounded.map(lines.column)))
   }
 }

@@ -13,6 +13,10 @@ class SourceTextSpec extends FunSuite {
     assertEquals(lines.column(4), 2)
     assertEquals(lines.offset(3, 2), 8)
     assertEquals(lines.span(3, 5), SourceSpan(3, 5, 2, 2))
+    assertEquals((1 to 5).map(lines.lineText).toVector, Vector("ab", "cd", "ef", "g", ""))
+    val text = "ab\ncd\r\nef\rg"
+    assertEquals((0 to 10).map(SourceLines.lineStart(text, _)).toVector, (0 to 10).map(lines.lineStart).toVector)
+    assertEquals((0 to 10).map(SourceLines.lineEnd(text, _)).toVector, Vector(2, 2, 2, 5, 5, 5, 5, 9, 9, 9, 11))
   }
 
   test("offsets map between a dedented text and its indented form") {
