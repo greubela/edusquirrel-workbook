@@ -134,6 +134,7 @@ private[conversion] object PythonWritingPatterns {
   object StatementsInMain extends WritingPattern {
     override val id = "python-statements-in-main"
     override val relevant = true
+
     /** What writing `expression` moves into `def main()`, named in `humanLanguage`; none when it moves nothing. */
     def messageFor(expression: BeExpression, humanLanguage: HumanLanguage): Option[MessageText] = {
       val (moved, declared) = BeToPython.movedIntoMain(expression)

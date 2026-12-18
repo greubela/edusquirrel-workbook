@@ -78,6 +78,7 @@ case class CodeMirrorEditor(
 
     /** The line a debugger is about to execute, if any: marked and scrolled into view. */
     executedLine: Option[Signal[Option[Int]]] = None,
+
     /** The function the code is focused on and the ranges folded around it ([[CodeMirrorFocusing.Focus]]). */
     focusing: Signal[Option[CodeMirrorFocusing.Focus]] = Val(None)
 ) extends HtmlAppElement with CodeEditorClicks {
