@@ -1,76 +1,41 @@
 # Native dependency loading (design)
 
-**Status: design agreed (Andre, 2026-12-18), being implemented.** Review finding R5: Snap and CodeMirror reach their native runtimes in different
-ways. This document proposes one loading path. Untyped `js.Dynamic` access in the Snap client and Snap's own
-flush-on-leave are out of scope (see the to-do list).
+**Status: design, agreed and implemented.** Review finding R5: Snap and CodeMirror reached their native runtimes in
+different ways. Untyped `js.Dynamic` access in the Snap client and Snap's own flush-on-leave are out of scope (see the
+to-do list).
 
-## Today
+## Before
 
-Five loaders, four of them with a hand-made cache (against the cache rule):
+Five loaders, four of them with a hand-made cache (against the cache rule): `BrowserLoading.load`/`ordered` (classic
+scripts), `Snap.load` on top of it, `CodeMirror.loadModules` and `PyodideLoader.module` (ES modules), next to
+`FetchFromRemote.fetch` (file bytes, `EvaDataCache`). The Snap client took `render`/`onError` callbacks
+(`whenReady`, `whenReadyToPreview`) and guarded late results with request tokens and `active` Vars, while
+`CodeMirrorEditor` awaited a `Future`.
 
-| Loader | What it loads | Own cache |
-| --- | --- | --- |
-| `BrowserLoading.load`/`ordered` | classic scripts (Snap, JSXGraph, Algebrite, Snap languages) | `loads: Var[Map]` |
-| `Snap.load` | on top of `BrowserLoading.ordered` | `pending: Var` |
-| `CodeMirror.loadModules` | one ES module, 15 s deadline | `pending: Var` |
-| `PyodideLoader.module` | one ES module | `imported: Var` |
-| `FetchFromRemote.fetch` | file bytes | `EvaDataCache` |
+## Design
 
-The facades all expose `ExternalDependency`, but the Snap client does not use it: `SnapMorphicSession.whenReady`/
-`whenReadyToPreview` take `render`/`onError` callbacks, and `SnapCodeEditor`, `SnapPreviewEditor` and
-`SnapBlockPicker` guard late results with request tokens and `active` Vars. `CodeMirrorEditor` awaits a `Future` from
-`createInstance()` and drops it after unmount.
+**One loader.** `FetchFromRemote` (core/js) brings anything from a URL into the page: bytes, and native code the page
+runs ([`NativeResource`](../modules/core/js/src/main/scala/it/evadid/util/FetchFromRemote.scala): a classic `Script`
+or an ES `Module`, each with a deadline). `getAsResource` runs one through an `EvaDataCache` (shared, failures and
+missed deadlines retried by the next call; a failed script is removed); `getAsResources` hints all and runs them in
+order; `hint` only lets the browser fetch early (workers). `siteRoot`, `resourceUrl` and `workerUrl` live in its
+companion. `DownloadTo` is unchanged: it hands files out.
 
-## Proposal
+**Facades declare their runtime.** A
+[`NativeRuntime`](../modules/core/js/src/main/scala/it/evadid/facades/EvaExternalDependency.scala) is a facade's
+resources, its `available` check and an idempotent `install` of the results (Snap's serializer patch and asset folder,
+CodeMirror's library publication); `runtime.dependency(create)` is the `ExternalDependency` of its handles. A Snap
+language is a runtime of its own: Snap's scripts plus `lang-xx.js`. Pyodide imports its module through
+`getAsResource` and creates each interpreter from the namespace.
 
-### 1. `FetchFromRemote.getAsResource`
-
-`FetchFromRemote` (core/js) becomes the one place that brings anything from a URL into the page: bytes (as today) and
-native resources the page runs.
-
-```scala
-/** Code the page runs rather than reads. */
-enum NativeResource:
-  case Script(url: String) // a classic <script>: defines globals
-  case Module(url: String) // an ES module: yields its namespace
-
-/** Runs `resource` once per page and shares it; a failure (or the deadline) is retried by the next call. */
-def getAsResource(resource: NativeResource, deadlineMillis: Double = 30000): Future[js.Any]
-
-/** Fetches all at once (preload hints) and runs them in order; stops at the first failure. */
-def getAsResources(resources: Seq[NativeResource]): Future[Seq[js.Any]]
-
-def resourceUrl(path: String): String // was BrowserLoading.resource; siteRoot and worker move along
-```
-
-Loads go through an `EvaDataCache[NativeResource, js.Any]` like `fetch`. `BrowserLoading` is removed; its
-callers (`UiIcon`, `ClientRuntimeConfig`, `Workers`) use `FetchFromRemote`.
-
-`DownloadTo`/`DownloadToDisc` stay as they are: they hand files out, nothing is loaded through them.
-
-### 2. `ExternalDependency` on top of it
-
-```scala
-final class ExternalDependency[T](resources: Seq[NativeResource], available: () => Boolean,
-    install: Seq[js.Any] => Unit, create: () => T)
-```
-
-`preload()` is `getAsResources(resources)` followed by `install` (idempotent: Snap's serializer patch, CodeMirror's
-publication of its libraries), unless `available()`. The facade caches `Snap.pending`, `CodeMirror.pending` and
-`PyodideLoader.imported` go away; Pyodide's interpreter is created from the module namespace `install` receives.
-A Snap language is a dependency of its own: Snap's scripts plus `lang-xx.js`.
-
-### 3. Snap client like CodeMirror
-
-`SnapCodeEditorImpl.whenReady(…, render, onError)` and `whenReadyToPreview` become `ready(language): Future[Unit]`
-and `readyToPreview(language): Future[Unit]` (the preview turn stays: it is scheduling, not loading). The editor and
-the previews follow the language with `flatMapSwitch` over `EventStream.fromFuture`, so a stale result is dropped by
-the switch instead of by request tokens and `active` Vars.
+**The Snap client awaits Futures like CodeMirror.** `SnapCodeEditorImpl.ready(language)` and
+`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. The editor follows the language with
+`flatMapSwitch` over `EventStream.fromFuture`, previews with `SnapCodeEditorImpl.whileMounted`, so switching or
+unmounting drops a late result.
 
 ## Decisions
 
-- **D1 Where `getAsResource` lives.** Proposed: only on `FetchFromRemote` (core/js), because running a script or
-  importing a module exists only in the browser. Alternative: an abstract `getAsResource` on the shared `FetchFrom`,
-  which a JVM implementation would have to answer with bytes. *Agreed: only on `FetchFromRemote`.*
-- **D2 Deadline.** Proposed: one default of 30 s per resource; CodeMirror keeps its 15 s and still publishes a module
-  that arrives late. *Taken as proposed.*
+- **D1** `getAsResource` lives only on `FetchFromRemote` (core/js), not on the shared `FetchFrom`: running a script or
+  importing a module exists only in the browser (Andre, 2026-12-18).
+- **D2** Each resource has a deadline, 30 s by default and 15 s for CodeMirror. A module that arrives after its
+  deadline is not installed by itself; the browser keeps it, so the next request installs it at once.

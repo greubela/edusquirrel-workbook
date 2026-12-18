@@ -1,10 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
-import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
+import scala.util.{Failure, Success}
 
 /** Where block `number` lies in a block image, as fractions (0 to 1) of the image's width and height. */
 final case class SnapBlockRegion(number: Int, left: Double, top: Double, width: Double, height: Double) {
@@ -60,15 +60,15 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
   private def image(project: String, language: HumanLanguage): Element = canvasTag(
     cls := "be-program-snap-renderer__canvas", aria.label := "Block program preview", widthAttr := 1, heightAttr := 1,
     onMountCallback { ctx =>
-      val active = Var(true)
-      new Subscription(ctx.owner, () => active.set(false))
       regions.set(Vector.empty)
-      session.whenReadyToPreview(language, () => if active.now() then {
-        renderingError.set(None)
-        session.changeLanguage(language)
-        Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
-          drawn -> true)
-      }, error => if active.now() then Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true))
+      SnapCodeEditorImpl.whileMounted(session.readyToPreview(language), ctx.owner) {
+        case Success(_) =>
+          renderingError.set(None)
+          session.changeLanguage(language)
+          Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
+            drawn -> true)
+        case Failure(error) => Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
+      }
     })
 
   override def getDomElement(): Element = div(

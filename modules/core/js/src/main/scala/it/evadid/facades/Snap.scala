@@ -1,7 +1,8 @@
 package it.evadid.facades
 
-import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.core.util.browser.NativeResource
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -151,7 +152,6 @@ object Snap {
     def setSelectionRange(start: Int, end: Int, direction: String): Unit = js.native
   }
 
-  private val pending = Var(Option.empty[Future[Unit]])
   private val scripts = List(
     "adjusted/adjustedMorphic.js", "turtlestitchsrc/symbols.js", "turtlestitchsrc/widgets.js",
     "turtlestitchsrc/blocks.js", "turtlestitchsrc/threads.js", "adjusted/adjustedObjects.js",
@@ -162,17 +162,13 @@ object Snap {
     "turtlestitchsrc/locale.js", "turtlestitchsrc/cloud.js", "turtlestitchsrc/api.js",
     "turtlestitchsrc/embroider.js")
 
-  def load(): Future[Unit] = pending.now().getOrElse {
-    prepareResources()
-    val result = BrowserLoading.ordered(scripts.map(path => BrowserLoading.resource("programs/20260212TurtleStitch/" + path))).map(_ => installCompatibility())
-    pending.set(Some(result))
-    result.failed.foreach { _ =>
-      if pending.now().contains(result) then pending.set(None)
-    }
-    result
-  }
+  private def resource(path: String): NativeResource.Script =
+    NativeResource.Script(FetchFromRemote.resourceUrl("programs/20260212TurtleStitch/" + path))
 
-  def preload(): Future[Unit] = load()
+  /** Snap's scripts, run in order, then made compatible ([[patchSerializer]]). */
+  private lazy val runtime = NativeRuntime(scripts.map(resource), () => available, _ => install())
+
+  def preload(): Future[Unit] = runtime.preload()
 
   @js.native
   @JSGlobal("SnapTranslator")
@@ -190,10 +186,11 @@ object Snap {
   /** Keep dictionaries loaded: Snap's own setLanguage unloads other locales and
     * asynchronously reopens projects, which races with independent previews.
     */
-  def preloadLanguage(language: HumanLanguage): Future[Unit] = load().flatMap { _ =>
+  def preloadLanguage(language: HumanLanguage): Future[Unit] = {
     val code = language.localeCode
-    if code == "en" then Future.unit
-    else BrowserLoading.load(BrowserLoading.resource(s"programs/20260212TurtleStitch/adjusted/lang-$code.js"))
+    if code == "en" then preload()
+    else NativeRuntime(scripts.map(resource) :+ resource(s"adjusted/lang-$code.js"),
+      () => available && Translator.dict.contains(code), _ => install()).preload()
   }
 
   /** Called synchronously at the drawing boundary after preloadLanguage. */
@@ -237,8 +234,7 @@ object Snap {
       js.typeOf(serializer.selectDynamic("prototype").selectDynamic(originalField)) == "function"
   }
 
-  private def dependency[T](create: => T): ExternalDependency[T] =
-    new ExternalDependency(() => preload(), () => available, () => create)
+  private def dependency[T](create: => T): ExternalDependency[T] = runtime.dependency(create)
 
   def world(canvas: dom.HTMLCanvasElement): ExternalDependency[WorldMorph] =
     dependency(new WorldMorph(canvas, false))
@@ -273,12 +269,10 @@ object Snap {
 
   private val originalField = "eduSquirrelOriginalLoadProjectModel"
 
-  private def prepareResources(): Unit =
+  private def install(): Unit = {
     // The bundled IDE's language loader resolves its own assets using this global.
     js.Dynamic.global.globalThis.updateDynamic("base_prog_dir")(
-      BrowserLoading.resource("programs/20260212TurtleStitch/"))
-
-  private def installCompatibility(): Unit = {
+      FetchFromRemote.resourceUrl("programs/20260212TurtleStitch/"))
     val serializer = js.Dynamic.global.globalThis.selectDynamic("SnapSerializer")
     require(js.typeOf(serializer) == "function", "SnapSerializer is unavailable after runtime loading")
     patchSerializer(serializer.selectDynamic("prototype"))

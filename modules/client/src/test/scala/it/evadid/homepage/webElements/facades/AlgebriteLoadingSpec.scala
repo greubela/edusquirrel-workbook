@@ -19,12 +19,13 @@ class AlgebriteLoadingSpec extends EditorDomSuite {
     }
 
     val first = Algebrite.preload()
-    assert(first eq Algebrite.preload())
+    val second = Algebrite.preload()
+    assertEquals(dom.document.querySelectorAll("script[src*='algebrite']").length, 1, "concurrent preloads share one load")
     val failedScript = dom.document.querySelector("script[src*='algebrite']")
     assert(failedScript != null)
     assert(!first.isCompleted, "preloading returns without waiting for a script")
     dispatch(failedScript, "error")
-    first.failed.flatMap { _ =>
+    first.failed.zip(second.failed).flatMap { _ =>
       assert(!failedScript.isConnected)
       val retry = Algebrite.createInstance()
       val script = dom.document.querySelector("script[src*='algebrite']")
