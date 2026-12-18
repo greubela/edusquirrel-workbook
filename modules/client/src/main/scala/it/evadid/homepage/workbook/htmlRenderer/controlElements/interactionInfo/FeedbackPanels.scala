@@ -35,8 +35,7 @@ object FeedbackPanels {
     Option.when(view.interaction.scaffoldingElement.nonEmpty)(Seq(
       div(cls := barCss, div(cls := "feedback-actions", hintButton(view)),
         div(cls := "feedback-status-line", role := "status", aria.live := "polite", hintChip(view),
-          child.maybe <-- view.scaffolding.map(_.isAiHint).distinct.map(show =>
-            Option.when(show)(span(cls := "ai-badge", child.text <-- view.label(WorkbookLabel.FeedbackPanel("AiBadge"))))))),
+          sourceBadge(view))),
       p(tone(view.scaffolding.map(_.status.tone), "feedback-text feedback-hint-text interaction-hint-panel"),
         child.text <-- view.scaffoldingText)))
 
@@ -56,6 +55,14 @@ object FeedbackPanels {
     else Seq(div(cls := barCss, actions(view, None), statusLine(view))) ++ gradingCard(view, placement).toSeq ++ hintCard(view, placement).toSeq
 
   private val barCss = "interaction-feedback feedback-bar grading-info-line"
+
+  /** Where the shown hint comes from: a badge for a hint the LLM wrote, another for a fixed fallback text. */
+  private def sourceBadge[F <: InteractionFormat](view: InteractionFeedbackView[F]): Modifier[HtmlElement] =
+    child.maybe <-- view.scaffolding.map(report => (report.isAiHint, report.isFallbackHint)).distinct.map {
+      case (true, _) => Some(span(cls := "ai-badge", child.text <-- view.label(WorkbookLabel.FeedbackPanel("AiBadge"))))
+      case (_, true) => Some(span(cls := "fallback-badge", child.text <-- view.label(WorkbookLabel.FeedbackPanel("FallbackBadge"))))
+      case _ => None
+    }
 
   /**
     * Overview of a graded exercise: the status line and results stay hidden until the reader opens them
@@ -217,8 +224,7 @@ object FeedbackPanels {
         summaryTag(cls := "feedback-summary",
           span(cls := "feedback-summary__icon", createFeedbackIcon(FeedbackIcon.Hint)),
           h3(cls := "feedback-summary__title", child.text <-- view.label(WorkbookLabel.FeedbackPanel("ScaffoldingTitle"))),
-          child.maybe <-- view.scaffolding.map(_.isAiHint).distinct.map(show =>
-            Option.when(show)(span(cls := "ai-badge", child.text <-- view.label(WorkbookLabel.FeedbackPanel("AiBadge"))))),
+          sourceBadge(view),
           span(tone(view.scaffolding.map(_.status.tone), "feedback-chip feedback-chip--compact"),
             toneIcon(view.scaffolding.map(_.status.tone)),
             span(cls := "feedback-chip__text", child.text <-- hintStatusText(view)))),

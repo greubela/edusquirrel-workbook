@@ -22,6 +22,7 @@
   "FeedbackPanel-DetailsHide": "Сховати деталі",
   "FeedbackPanel-HiddenTest": "Прихований тест",
   "FeedbackPanel-AiBadge": "ШІ",
+  "FeedbackPanel-FallbackBadge": "Стандарт",
   "FeedbackPanel-ScaffoldingRetry": "Попросити підказку ще раз",
   "FeedbackPanel-AiAssessment": "Оцінка ШІ",
   "FeedbackPanel-AiCriterion": "Оцінка ШІ {number}",

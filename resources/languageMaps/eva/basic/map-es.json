@@ -22,6 +22,7 @@
   "FeedbackPanel-DetailsHide": "Ocultar detalles",
   "FeedbackPanel-HiddenTest": "Prueba oculta",
   "FeedbackPanel-AiBadge": "IA",
+  "FeedbackPanel-FallbackBadge": "Estándar",
   "FeedbackPanel-ScaffoldingRetry": "Volver a pedir una pista",
   "FeedbackPanel-AiAssessment": "Valoración de la IA",
   "FeedbackPanel-AiCriterion": "Valoración de la IA {number}",

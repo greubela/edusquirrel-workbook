@@ -33,6 +33,7 @@
   "FeedbackPanel-DetailsHide": "Skjul detaljer",
   "FeedbackPanel-HiddenTest": "Skjult test",
   "FeedbackPanel-AiBadge": "AI",
+  "FeedbackPanel-FallbackBadge": "Standard",
   "FeedbackPanel-ScaffoldingRetry": "Bed om et tip igen",
   "FeedbackPanel-AiAssessment": "AI-vurdering",
   "FeedbackPanel-AiCriterion": "AI-vurdering {number}",

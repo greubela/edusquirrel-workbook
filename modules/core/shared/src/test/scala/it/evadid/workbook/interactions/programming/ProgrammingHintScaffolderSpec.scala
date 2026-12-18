@@ -87,10 +87,17 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
     TestLanguageMaps.resolver(State[HumanLanguage](language)) { id =>
       if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
-      else if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then
-        Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
-      else Future.failed(java.util.NoSuchElementException(id.fullId))
+      else noHintTexts.collectFirst { case (key, text) if id == InteractionEditorLabel.ProgrammingEditor(key) =>
+        Future.successful(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text)))
+      }.getOrElse(Future.failed(java.util.NoSuchElementException(id.fullId)))
     }
+
+  private val noChange = "Zu diesem Stand habe ich keinen weiteren Hinweis."
+  private val allPassed = "Deine Lösung besteht bereits alle Prüfungen."
+  private val drawingDiffers = "Deine Zeichnung stimmt noch nicht mit der Vorlage überein."
+  private val noHintTexts = Map("HintNoChange" -> noChange, "HintAllChecksPassed" -> allPassed, "HintDrawingDiffers" -> drawingDiffers)
+
+  private def shown(text: String) = ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text)))
 
   /** A Java exercise holding `answer` in an offline controller of its own. */
   private final case class Answered(element: ProgrammingExercise, answers: InteractionController) {
@@ -195,7 +202,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
-  test("a passing public requirement skips the model; an ungraded answer may receive no hint") {
+  test("a passing public requirement skips the model and says so; an ungraded answer may receive no hint") {
     val backend = new LlmBackend("""{"hints":[]}""")
     val answer = ProgrammingState.fromRaw("def total(a, b):\n    return a + b", Python, KnownDependencies.libraries)
     val graded = exercise(answer, tests = true)
@@ -206,7 +213,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       noEvidence <- exercise(answer).hint(context(backend))
     } yield {
       assertEquals(backend.requests.size, 1)
-      assertEquals(passed.scaffoldingStatus, noEvidence.scaffoldingStatus)
+      assertEquals(passed.scaffoldingStatus, shown(allPassed))
+      assertEquals(noEvidence.scaffoldingStatus, shown(noChange))
       assertEquals(passed.scaffoldingEntity, FeedbackEntity.TestEntity)
       assertEquals(noEvidence.scaffoldingEntity, FeedbackEntity.SystemEntity)
     }
@@ -284,7 +292,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val lookupStarted = Promise[Unit]()
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
     val maps = TestLanguageMaps.resolver(State[HumanLanguage](German)) { id =>
-      if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then {
+      if id == InteractionEditorLabel.ProgrammingEditor("HintAllChecksPassed") then {
         lookupStarted.success(())
         fallbackText.future
       } else resolver(German).resolveTranslations(id)
@@ -429,6 +437,40 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assert(!hint.scaffoldingStatus.isError)
       assertEquals(backend.prompts.head("checks")(0)("scope").str, "drawing")
       assertEquals(backend.prompts.head("checks")(0)("status").str, "correct")
+    }
+  }
+
+  /** A square of side 50 as the target; `answer` draws in Python's turtle. */
+  private def square(answer: String) = {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    val side = List(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))
+    ProgrammingExercise.recreateTurtleShape(s"square-${UUID.randomUUID()}", ProgrammingState.fromRaw(answer, Python,
+      KnownDependencies.libraries), TurtleGraphic(List.fill(4)(side).flatten), instructionText = Some(task))
+  }
+
+  test("a drawing that retraces lines gets the comparison, also unchecked, and a message about it when the model has no hint") {
+    // Five sides: the first is drawn twice, as in a repetition that runs once too often.
+    val shape = square("for i in range(5):\n    forward(50)\n    left(90)\n")
+    val backend = new LlmBackend("""{"hints":[]}""")
+    OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { result =>
+      val check = backend.prompts.head("checks")(0)
+      assertEquals(check("scope").str, "drawing")
+      assertEquals(check("status").str, "partially-correct", "the drawing is compared although no check ran")
+      assertEquals(check("drawingComparison")("drawnTwice").num, 1.0)
+      assertEquals(check("drawingComparison")("notInTarget").num, 0.0)
+      assertEquals(check("drawingComparison")("missing").num, 0.0)
+      assert(backend.requests.head.systemPrompt.contains("drawnTwice"))
+      assertEquals(result.scaffoldingStatus, shown(drawingDiffers))
+    }
+  }
+
+  test("a matching drawing without a hint from the model says that all checks pass") {
+    val shape = square("for i in range(4):\n    forward(50)\n    left(90)\n")
+    val backend = new LlmBackend("""{"hints":[]}""")
+    OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { result =>
+      assertEquals(backend.requests.size, 1, "a matching drawing still asks the model about the required approach")
+      assertEquals(backend.prompts.head("checks")(0)("status").str, "correct")
+      assertEquals(result.scaffoldingStatus, shown(allPassed))
     }
   }
 

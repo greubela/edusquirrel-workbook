@@ -22,6 +22,7 @@
   "FeedbackPanel-DetailsHide": "Ayrıntıları gizle",
   "FeedbackPanel-HiddenTest": "Gizli test",
   "FeedbackPanel-AiBadge": "YZ",
+  "FeedbackPanel-FallbackBadge": "Standart",
   "FeedbackPanel-ScaffoldingRetry": "Tekrar ipucu iste",
   "FeedbackPanel-AiAssessment": "Yapay zekâ değerlendirmesi",
   "FeedbackPanel-AiCriterion": "Yapay zekâ değerlendirmesi {number}",

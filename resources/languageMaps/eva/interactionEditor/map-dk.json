@@ -2,6 +2,8 @@
   "ProgrammingEditor-ProjectLoading": "Indlæser projekt …",
   "ProgrammingEditor-ProjectLoadError": "Det udleverede projekt kunne ikke indlæses.",
   "ProgrammingEditor-HintNoChange": "Jeg har ikke flere tip til denne version.",
+  "ProgrammingEditor-HintAllChecksPassed": "Din løsning består allerede alle tjek. Jeg har ikke flere tip til denne version.",
+  "ProgrammingEditor-HintDrawingDiffers": "Din tegning passer endnu ikke med skabelonen. De farvede linjer på billedet viser, hvor den afviger.",
   "CodeTaskToggle-BeginnerMode": "Begynder",
   "CodeTaskToggle-AdvancedMode": "Avanceret",
   "CodeTaskToggle-Check": "Kontrollér koden",

@@ -2,6 +2,8 @@
   "ProgrammingEditor-ProjectLoading": "Chargement du projet …",
   "ProgrammingEditor-ProjectLoadError": "Le projet fourni n’a pas pu être chargé.",
   "ProgrammingEditor-HintNoChange": "Je n’ai pas d’autre indice pour cette version.",
+  "ProgrammingEditor-HintAllChecksPassed": "Ta solution réussit déjà toutes les vérifications. Je n’ai pas d’autre indice pour cette version.",
+  "ProgrammingEditor-HintDrawingDiffers": "Ton dessin ne correspond pas encore au modèle. Les lignes colorées de l’image montrent où il diffère.",
   "CodeTaskToggle-BeginnerMode": "Débutant",
   "CodeTaskToggle-AdvancedMode": "Avancé",
   "CodeTaskToggle-Check": "Vérifier le code",

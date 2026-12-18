@@ -1,5 +1,7 @@
 {
   "ProgrammingEditor-HintNoChange": "No tengo otra pista para esta versión.",
+  "ProgrammingEditor-HintAllChecksPassed": "Tu solución ya supera todas las comprobaciones. No tengo otra pista para esta versión.",
+  "ProgrammingEditor-HintDrawingDiffers": "Tu dibujo todavía no coincide con la plantilla. Las líneas de colores en la imagen muestran dónde se diferencia.",
   "CodeTaskToggle-BeginnerMode": "Principiante",
   "CodeTaskToggle-AdvancedMode": "Avanzado",
   "Editor-OpenEditor": "Abrir editor",

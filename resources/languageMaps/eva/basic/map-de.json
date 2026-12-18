@@ -33,6 +33,7 @@
   "FeedbackPanel-DetailsHide": "Details ausblenden",
   "FeedbackPanel-HiddenTest": "Verdeckter Test",
   "FeedbackPanel-AiBadge": "KI",
+  "FeedbackPanel-FallbackBadge": "Standard",
   "FeedbackPanel-ScaffoldingRetry": "Hinweis erneut anfordern",
   "FeedbackPanel-AiAssessment": "KI-Einschätzung",
   "FeedbackPanel-AiCriterion": "KI-Einschätzung {number}",
