@@ -108,8 +108,8 @@ drafts never change them.
   declaration (or none), no automatic commit is written (`CodeComponentEditor.switchesView`, `Status.SwitchesView`);
   the button's tooltip and description and a note in the workspace say why. Ctrl+S or the button commits and opens
   the class, e.g. a new method typed beside `main`.
-- Function mode shows a function only while nothing outside it is drafted and the program reads completely
-  (`CodeComponentEditor.draftsOutside`, `CodeComponentAnalysis.unreadable`): choosing it, switching to Function mode
+- Function mode shows a function only while nothing outside it is drafted or unreadable; unreadable code within the
+  function itself is shown there (`CodeComponentEditor.keptFromFunction`, `ProgramCommits.unreadableOutside`): choosing it, switching to Function mode
   or going to it then opens its class in Class mode with a note why (`CodeComponentNavigation.refused`). The function
   editor would otherwise hide the drafts and unreadable code it does not show. Following and widening are exempt.
 - Ctrl/Cmd+click on a name commits, then navigates ([structure editors](eva-editor-programming-state.md#structure-editors)).

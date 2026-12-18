@@ -119,12 +119,8 @@ final class CodeComponentEditor(
 
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
-  /** Whether the program read completely when last analysed. Navigation decides synchronously whether Function Mode
-    * may show a function, so it keeps the analysis' latest answer ([[binders]]).
-    */
-  private val readsCompletely = Var(true)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram,
-    key => !readsCompletely.now() || draftsOutside(state.now(), key))
+    key => keptFromFunction(state.now(), key))
   /** Says why the editor shows a class where Function Mode was chosen, while the drafts or unreadable code that kept it
     * are left.
     */
@@ -283,7 +279,6 @@ final class CodeComponentEditor(
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
-    analysis.unreadable --> (found => readsCompletely.set(!found)),
     commits.binders,
     selection.binders,
     runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns) *) --> (run(_))),
@@ -316,14 +311,16 @@ final class CodeComponentEditor(
 }
 
 object CodeComponentEditor {
-  /** Whether `current` holds drafts that change the program outside the function of the committed diagram's entry
-    * `key` (in another definition, or in its class or program as a whole): Function Mode, which shows only the
-    * function, then shows its class instead ([[CodeComponentNavigation]]).
+  /** Whether `current` holds code outside the function of the committed diagram's entry `key` (in another definition,
+    * or in its class or program as a whole) that is drafted or that the grammar cannot read
+    * ([[ProgramCommits.unreadableOutside]]): Function Mode, which shows only the function, then shows its class instead
+    * ([[CodeComponentNavigation]]).
     */
-  private[ComponentEditor] def draftsOutside(current: CodeComponentEditorState, key: UmlEntityKey): Boolean =
-    current.committedDiagram.pathOf(key).exists(function => current.uncommittedChanges.exists { (path, text) =>
-      !path.startsWith(function) && ProgramCommits.pending(current.focused, Map(path -> text))
-    })
+  private[ComponentEditor] def keptFromFunction(current: CodeComponentEditorState, key: UmlEntityKey): Boolean =
+    current.committedDiagram.pathOf(key).exists(function => ProgramCommits.unreadableOutside(current.focused, function) ||
+      current.uncommittedChanges.exists { (path, text) =>
+        !path.startsWith(function) && ProgramCommits.pending(current.focused, Map(path -> text))
+      })
 
   /** The central answer an editor in Eva shows (part of): `answer`, written as `partial` (MINOR) and `temporary`
     * (TEMPORARY) changes, and the texts of the dialogs about what it does not show as it is.

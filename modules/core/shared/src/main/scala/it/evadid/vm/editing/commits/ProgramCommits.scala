@@ -200,6 +200,17 @@ object ProgramCommits {
       }
     }
 
+  /** Whether `program` holds code the grammar cannot read outside the function at `function`: in another owner, or in
+    * its own owner beside it. Function Mode shows that function alone only while nothing outside it is unreadable.
+    */
+  def unreadableOutside(program: SingleModule, function: StructurePath): Boolean =
+    program.owners.exists { (owner, text) =>
+      val at = ownerPath(owner)
+      val within = Option.when(function.startsWith(at) && function.definitions.size == at.definitions.size + 1)(())
+        .flatMap(_ => outline(program.associatedLanguage, at, text)).flatMap(_.methods.find(_._1 == function.definitions.last)).map(_._2)
+      ProgrammingStateConverter.source(text, program.associatedLanguage).unreadable.exists(found => !within.exists(_.contains(found)))
+    }
+
   /** The committed text of the owner or method at `path`. */
   private def definitionText(program: SingleModule, path: StructurePath): Option[String] =
     program.owners.find((owner, _) => path.startsWith(ownerPath(owner))).flatMap { (owner, text) =>

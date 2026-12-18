@@ -121,6 +121,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
 
   test("a dot typed asks for the members with the editor's text and cursor; Enter writes the chosen one, Tab replaces the word after the cursor, both as IntelliJ") {
     withLibraries { libs =>
+
       /** An editor of `doc` offering `option`, with a dot typed after `box`, once the options are shown. */
       def completing(doc: String, option: CodeCompletion): Future[(CodeMirrorHandle, js.Dynamic, js.Array[(String, Int)])] = {
         val parent = host()
