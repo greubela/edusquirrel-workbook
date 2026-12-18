@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
@@ -30,7 +30,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
-    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
+    messages: Signal[MessageText => String], unreadableText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
   (using sources: FragmentSource) {
 
@@ -59,19 +59,19 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     * [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText, showSilentWarnings).map { (found, value, human, text, information, silentShown) =>
+    conversion.combineWith(settled, messages, transformationText, intrinsicsText, showSilentWarnings).map { (found, value, message, text, information, silentShown) =>
       found.flatMap(analysed => analysed.analysedModule(value.focus).map(_ -> analysed.analysis)).toSeq.flatMap { (module, analysis) =>
         val line = shownLine(module.text, value.shown)
 
         // Only locations in the shown (focused) module.
         def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
 
-        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
+        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, message, text))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         val differences = analysis.differences.filter(change => silentShown || !silent(change)).flatMap(change =>
-          change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = change.message.getInLanguage(human))))
+          change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = message(change.message))))
         changes ++ differences.distinct ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
-          message = meaningsText(information, found.uses.map(_.meaning.getInLanguage(human))),
+          message = meaningsText(information, found.uses.map(use => message(use.meaning))),
           severity = CodeMirrorEditor.Diagnostic.info))
       }
     }.distinct
@@ -85,23 +85,23 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     * entry's texts in the page's language.
     */
   private def onEntries[A](found: ConversionAnalysis => Seq[A], path: A => Option[StructurePath], text: Signal[String])(
-      entry: (Seq[A], HumanLanguage, String) => Seq[String]): Signal[Map[UmlEntityKey, Seq[String]]] =
-    conversion.combineWith(state, humanLanguage, text).map { (analysed, value, human, template) =>
+      entry: (Seq[A], MessageText => String, String) => Seq[String]): Signal[Map[UmlEntityKey, Seq[String]]] =
+    conversion.combineWith(state, messages, text).map { (analysed, value, message, template) =>
       val located = analysed.toSeq.flatMap(current => found(current.analysis)).filter(path(_).nonEmpty)
       if located.isEmpty then Map.empty
       else located.flatMap(item => path(item).flatMap(value.diagram.entityOf).map(_ -> item)).groupMap(_._1)(_._2)
-        .view.mapValues(entry(_, human, template)).toMap
+        .view.mapValues(entry(_, message, template)).toMap
     }.distinct
 
   /** The reading changes on the shown class diagram's entries, found by the definition holding each. */
   val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] = onEntries(_.reading, _.path, transformationText)(
-    (changes, human, text) => changes.map(described(_, human, text)).distinct)
+    (changes, message, text) => changes.map(described(_, message, text)).distinct)
 
   /** The shared built-ins the code of the shown class diagram's entries means, found by the definition holding each line:
     * the accessible counterpart of the gutter's information.
     */
   val diagramInformation: Signal[Map[UmlEntityKey, Seq[String]]] = onEntries(_.intrinsics, _.path, intrinsicsText)(
-    (lines, human, text) => Seq(meaningsText(text, lines.flatMap(_.uses.map(_.meaning.getInLanguage(human))))))
+    (lines, message, text) => Seq(meaningsText(text, lines.flatMap(_.uses.map(use => message(use.meaning))))))
 }
 
 object UncommittedMarks {
@@ -117,8 +117,8 @@ object UncommittedMarks {
     case _ => false
   }
 
-  private def described(change: ConversionChange, human: HumanLanguage, text: String): String =
-    text.replace("{description}", change.message.getInLanguage(human))
+  private def described(change: ConversionChange, message: MessageText => String, text: String): String =
+    text.replace("{description}", message(change.message))
 
   /** `text` naming the distinct `meanings` of shared built-ins, the first capitalized: `Intrinsic: New list with 3 elements`. */
   private def meaningsText(text: String, meanings: Seq[String]): String =

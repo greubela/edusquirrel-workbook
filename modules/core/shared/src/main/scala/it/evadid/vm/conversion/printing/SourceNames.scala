@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.printing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, ProgrammingLanguage, Python}
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 
 /** How writers spell a program's names in a target language. */
-private[conversion] object SourceNames {
+private[vm] object SourceNames {
   /** Words a program cannot use as names, per target language: its keywords and literal words, which editors also
     * complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).
     */
@@ -20,4 +21,11 @@ private[conversion] object SourceNames {
   /** A name as the target language can spell it: a reserved word gets a trailing underscore (`new` → `new_`). */
   def identifier(name: String, language: ProgrammingLanguage): String =
     if reservedWords.get(language).exists(_.contains(name)) then name + "_" else name
+
+  /** The Python name of `name` in `humanLanguage`: snake case, a reserved word with a trailing underscore (`from_`).
+    * The Python writer, the interpreter, the unit-test harness and the Snap conversion all name an entity by it, so a
+    * test calls a function by the name the written Python defines.
+    */
+  def python(name: BeEntityName, humanLanguage: HumanLanguage = English): String =
+    identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim, Python)
 }

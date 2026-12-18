@@ -82,8 +82,8 @@ final case class EvaEditor(
     preview.combineWith(underlyingVar.signal).map((found, answer) => found.fold(answer)(_.written)).distinct
   private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
   /** What running changes, which Run and the green flags warn of. */
-  private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion, environment.humanLanguage)
-    .map((analysed, texts, human) => texts.running(analysed.toSeq.flatMap(_.running), human, change => analysed.flatMap(_.code(change)))).distinct
+  private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion)
+    .map((analysed, texts) => texts.running(analysed.toSeq.flatMap(_.running), change => analysed.flatMap(_.code(change)))).distinct
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
     * unless it leaves drafts.
     */
@@ -115,8 +115,8 @@ final case class EvaEditor(
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
     tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, context), selected, choose, environment.labels.languages,
-    availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion, environment.humanLanguage)
-      .map((target, analysed, texts, human) => texts.availability(target, human, change => analysed.flatMap(_.code(change)))).distinct,
+    availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion)
+      .map((target, analysed, texts) => texts.availability(target, change => analysed.flatMap(_.code(change)))).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
@@ -189,9 +189,9 @@ final case class EvaEditor(
     * convert it, or choose its language for the workbook.
     */
   private val languageDialog: Signal[Option[Element]] = differing.combineWith(underlyingVar.signal.map(_.associatedLanguage).distinct,
-    environment.labels.stateDialogs, environment.labels.conversion, environment.humanLanguage, conversion.analysed).map {
-    case (Some((tab, target)), answerLanguage, texts, conversionTexts, human, analysed) if target != Status.Ready(TargetConversion.Lossless) =>
-      Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts, human,
+    environment.labels.stateDialogs, environment.labels.conversion, conversion.analysed).map {
+    case (Some((tab, target)), answerLanguage, texts, conversionTexts, analysed) if target != Status.Ready(TargetConversion.Lossless) =>
+      Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts,
         change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.choose(answerLanguage))))
     case _ => None
   }
@@ -220,13 +220,13 @@ final case class EvaEditor(
 
   /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =
-    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion, environment.humanLanguage).map {
-      case (Some(result), prefix, texts, human) => EvaConversionFailure.of(result) match {
+    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
+      case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
-          span(s"$prefix: ${texts.describe(failure, human)}")))
+          span(s"$prefix: ${texts.describe(failure)}")))
         // A successful switch may lose functionality: what it loses, under the heading.
         case None => Option.when(result.notices.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", dismissButton, strong(texts.warnings), result.notices.map(message => div(message.message.getInLanguage(human)))))
+          role := "status", dismissButton, strong(texts.warnings), result.notices.map(notice => div(texts.message(notice.message)))))
       }
       case _ => None
     }

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
@@ -8,7 +10,7 @@ import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
 }
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, Messages, PipelineResult, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured
@@ -34,12 +36,10 @@ private[conversion] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   private final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 
-  private val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben", "Écrire les parties du programme")
-  private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing, "Lay the parts out as modules", "Die Teile als Module anordnen", "Disposer les parties en modules")
-  private val sourceInfo = PipelineStepInfo("project-source", PipelineLayer.Writing, "Take the program as written, else its shared tree",
-    "Das Programm wie geschrieben nehmen, sonst seinen gemeinsamen Baum", "Prendre le programme tel qu’il est écrit, sinon son arbre commun")
-  private val blueJInfo = PipelineStepInfo("bluej-project", PipelineLayer.Writing, "Lay the classes out as a BlueJ project",
-    "Die Klassen als BlueJ-Projekt anordnen", "Disposer les classes en projet BlueJ")
+  private val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing)
+  private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing)
+  private val sourceInfo = PipelineStepInfo("project-source", PipelineLayer.Writing)
+  private val blueJInfo = PipelineStepInfo("bluej-project", PipelineLayer.Writing)
 
   /** `program` as the modules of `format`, names spelled in `humanLanguage`. */
   def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingState, RawProgram] = format match {
@@ -57,7 +57,7 @@ private[conversion] object ProjectLayout {
       }
   }
 
-  private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing, "Pack the project", "Das Projekt packen", "Empaqueter le projet")
+  private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing)
 
   /** Laid out modules packed as the bytes of `format` ([[ProjectCodec.writeProject]]), an archive's entries modified at
     * `modified`; a [[ProjectError]] fails the step, its reason (English, as storage states it) in a localized message.
@@ -66,8 +66,7 @@ private[conversion] object ProjectLayout {
     Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
       try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
       catch {
-        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
-          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}", s"Le projet ne peut pas être empaqueté : ${error.message}")))
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = Messages("ProjectNotPacked", "error" -> Messages.code(error.message))))
       }
     }
 
@@ -137,10 +136,10 @@ private[conversion] object ProjectLayout {
 
   private def writer(kind: SourceKind): LanguageWriter = LanguageWriter.forKind(kind).get
 
-  private def failed(english: String, german: String, french: String): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(PipelineMessage(english, german, french)))
+  private def failed(message: MessageText): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(message))
 
   private def unwritable(kind: SourceKind): PipelineDiagnostic =
-    PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Writer schreibt ${kind.persistedName}.", s"Aucun écrivain n’écrit ${kind.persistedName}."))
+    PipelineDiagnostic(Messages("NoWriter", "kind" -> Messages.code(kind.persistedName)))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), Eva's state in its JSON.
@@ -155,9 +154,7 @@ private[conversion] object ProjectLayout {
     if module.format.encoding == ModuleEncoding.Annotated then StepResult.Succeeded(raw)
     else {
       val lostDependencies = if keepsDependencies(module.format.kind) then Set.empty else raw.dependencies
-      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
-        s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
-        s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}.", s"Du code source simple ne peut pas garder les bibliothèques du programme : ${names(lostDependencies)}."))).toVector
+      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(Messages("LibrariesLost", "libraries" -> Messages.code(names(lostDependencies))))).toVector
       StepResult.Succeeded(RawProgram.of(module), warnings)
     }
   }
@@ -168,9 +165,7 @@ private[conversion] object ProjectLayout {
   private def archive(layout: ArchiveLayout, written: Written): StepResult[RawProgram] = {
     val kinds = written.byKind.keys.toVector
     if kinds.exists(!writer(_).splittable) then
-      if kinds.size > 1 then failed(
-        s"${kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", ")} holds the whole program and cannot share it with other kinds.",
-        s"${kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", ")} enthält das ganze Programm und teilt es mit keiner anderen Art.", s"${kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", ")} contient tout le programme et ne peut pas le partager avec d’autres types.")
+      if kinds.size > 1 then failed(Messages("WholeProgramKinds", "kinds" -> Messages.code(kinds.filterNot(writer(_).splittable).map(_.persistedName).mkString(", "))))
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
@@ -179,19 +174,13 @@ private[conversion] object ProjectLayout {
       }
     else {
       val classNames = written.byKind.values.map(_.classNames.toSet).toSet
-      if classNames.size > 1 then failed(
-        s"The writers of ${kinds.map(_.persistedName).mkString(", ")} write different classes (a class of static members only is module code in Python), so they cannot share one program.",
-        s"Die Writer von ${kinds.map(_.persistedName).mkString(", ")} schreiben verschiedene Klassen (eine Klasse nur aus statischen Elementen ist in Python Modulcode) und können kein Programm teilen.", s"Les écrivains de ${kinds.map(_.persistedName).mkString(", ")} écrivent des classes différentes (en Python, une classe de membres statiques uniquement est du code de module) et ne peuvent donc pas partager un programme.")
+      if classNames.size > 1 then failed(Messages("WritersDiffer", "kinds" -> Messages.code(kinds.map(_.persistedName).mkString(", "))))
       else {
         val reference = written.byKind(layout.classes.kind)
         val unknown = layout.classOverrides.keySet -- reference.classNames
         val unwritten = layout.unusedCode.isEmpty && written.byKind.values.exists(_.unusedCode.nonEmpty)
-        val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(PipelineMessage(
-          s"The program has no class ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")} to write in another format.",
-          s"Das Programm hat keine Klasse ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")}, die in einem anderen Format zu schreiben wäre.", s"Le programme n’a pas de classe ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")} à écrire dans un autre format."))).toVector ++
-          Option.when(unwritten)(PipelineDiagnostic(PipelineMessage(
-            "The layout writes no unused code: the program's detached scripts are left out.",
-            "Das Layout schreibt keinen ungenutzten Code: Die losen Skripte des Programms fehlen.", "La disposition n’écrit pas de code inutilisé : les scripts détachés du programme sont omis.")))
+        val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(Messages("NoClassToWrite", "classes" -> Messages.code(unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", "))))).toVector ++
+          Option.when(unwritten)(PipelineDiagnostic(Messages("DetachedScriptsLeftOut")))
         val classes = reference.classNames.map { name =>
           val format = layout.classOverrides.getOrElse(name, layout.classes)
           format -> written.byKind(format.kind).parts.find(_.role == PartRole.ClassDefinition(name)).get
@@ -209,7 +198,7 @@ private[conversion] object ProjectLayout {
           TextBasedProgramModule(ModuleIdPathBased(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
         RawProgram.fromModules(modules, written.program.availableDependencies).fold[StepResult[RawProgram]](
-          failed("The program has nothing to write.", "Das Programm enthält nichts zu schreiben.", "Le programme n’a rien à écrire."))(StepResult.Succeeded(_, warnings))
+          failed(Messages("NothingToWrite")))(StepResult.Succeeded(_, warnings))
       }
     }
   }
@@ -225,7 +214,7 @@ private[conversion] object ProjectLayout {
     val structured = inClasses(program.toJavaState)
     val own = classes(structured)
 
-    def noClass = failed("The program has no Java class to export.", "Das Programm hat keine Java-Klasse zum Exportieren.", "Le programme n’a pas de classe Java à exporter.")
+    def noClass = failed(Messages("NoJavaClassToExport"))
 
     if own.isEmpty then noClass
     else {

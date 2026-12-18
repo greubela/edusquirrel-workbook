@@ -8,39 +8,24 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.simulation.ProgramExecution
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.vm.simulation.ProgramRun
 import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-
 import it.evadid.vm.state.ProgrammingState
 
-import scala.concurrent.{ExecutionContext, Future}
-import scala.util.control.NonFatal
-import it.evadid.vm.code.errors.BeSourcePlaceholder
+import scala.concurrent.ExecutionContext
 
 /**
   * The list or sudoku the exercise's call ([[ExerciseDataView.call]]) passes, as it is afterwards, derived from the
-  * central answer state. Runs are debounced and computed in a Future, so typing stays responsive.
+  * central answer state. The call is a preview run of the answer ([[PreviewRuns]]), started once the answer has rested.
   */
-final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDataView, label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
+final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDataView, runs: PreviewRuns,
+    label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
-  private def run(value: ProgrammingState): Either[String, ProgramExecution] =
-    ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
-      try {
-        if program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
-          Left("The program contains unsupported or unfinished source.")
-        else Right(program.execute(view.call))
-      }
-      catch {
-        case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
-      }
-    }
-
-  private val executions: Signal[Option[Either[String, ProgramExecution]]] =
-    state.composeChanges(_.debounce(300))
-      .flatMapSwitch(value => Signal.fromFuture(Future(run(value))))
+  private val executions: Signal[Option[Either[String, ProgramRun]]] =
+    runs.rendering(state, view.run).result.map(_.map(PreviewRuns.outcome))
 
   private def listView(values: Vector[Double]): Element =
     ol(cls := "program-data-list", aria.label <-- label(InteractionEditorLabel.ProgramData("List")),

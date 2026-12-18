@@ -16,7 +16,7 @@ import it.evadid.vm.state.snap.SnapScalaModel
 private[vm] object SnapWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.SnapProject
   override val splittable: Boolean = false
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-snap-xml", PipelineLayer.Writing, "Write Snap XML", "Snap-XML schreiben", "Écrire le XML de Snap")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-snap-xml", PipelineLayer.Writing)
 
   override private[conversion] val patterns: Vector[WritingPattern] = SnapWritingPatterns.all
 
@@ -27,7 +27,7 @@ private[vm] object SnapWriter extends LanguageWriter {
     prepared(humanLanguage).andThen(documented(humanLanguage))
 
   private def documented(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, (SnapScalaModel.Document, SnapStateMetaInformation)] =
-    PipelineSteps.step("be-to-snap", PipelineLayer.Writing, "Write Snap", "Snap schreiben", "Écrire en Snap")(BeToSnap.document(_, humanLanguage))
+    PipelineSteps.step("be-to-snap", PipelineLayer.Writing)(BeToSnap.document(_, humanLanguage))
 
   /** A written document as the program's one part, its project XML. */
   private def project(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): WrittenProgram =

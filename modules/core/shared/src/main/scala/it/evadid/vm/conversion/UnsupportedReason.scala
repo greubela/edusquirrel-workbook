@@ -1,8 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.Messages
+
 /** Reasons reading gives for code without a shared form that the editors show translated: each is stated in English
   * where reading finds it (`english`, as [[UnsupportedPart.reason]] carries it) and translated in the editor's language
-  * maps under `SourceWarning-Reason<id>`, `id` being the case's name. Other reasons are shown as stated.
+  * maps under `Message-Reason<id>` ([[text]]), `id` being the case's name. Other reasons are shown as stated.
   */
 enum UnsupportedReason(val english: String) {
   case Inheritance extends UnsupportedReason("Inheritance")
@@ -20,9 +23,15 @@ enum UnsupportedReason(val english: String) {
   case NoSharedExpression extends UnsupportedReason("This expression has no shared form.")
 
   def id: String = toString
+
+  /** Its text, the entry `Message-Reason<id>`. */
+  def text: MessageText = Messages(s"Reason$id")
 }
 
 object UnsupportedReason {
   /** The translated reason `english` states, if it is one. */
   def of(english: String): Option[UnsupportedReason] = values.find(_.english == english)
+
+  /** The text of a reason reading states in English: translated where it is one of these, else as stated. */
+  def text(english: String): MessageText = of(english).fold(MessageText.Untranslated(english))(_.text)
 }

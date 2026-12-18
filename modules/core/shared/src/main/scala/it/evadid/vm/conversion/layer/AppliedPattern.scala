@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import upickle.default.ReadWriter
@@ -21,12 +23,11 @@ object PatternId {
   *                 [[it.evadid.vm.conversion.ConversionAnalysis]] keeps only them) and hold back automatic commits; every
   *                 application stays a step diagnostic.
   */
-final case class PatternInfo(id: PatternId, description: LanguageMap[HumanLanguage], relevant: Boolean)
+final case class PatternInfo(id: PatternId, description: MessageText, relevant: Boolean)
 
 object PatternInfo {
-  /** A pattern with its relevance and its English, German and French description (other languages fall back to English). */
-  def apply(id: String, relevant: Boolean, english: String, german: String, french: String): PatternInfo =
-    PatternInfo(PatternId(id), PipelineMessage(english, german, french), relevant)
+  /** A pattern with its relevance, described by its entry `Message-Pattern-<id>` ([[Messages.pattern]]). */
+  def apply(id: String, relevant: Boolean): PatternInfo = PatternInfo(PatternId(id), Messages.pattern(id), relevant)
 }
 
 /** The patterns one layer of a pipeline may apply, in the order it applies them. */
@@ -44,7 +45,7 @@ object LayerPatterns {
   * ([[PatternInfo.relevant]]). A step reports them as its diagnostics ([[diagnostic]], [[applied]]); [[from]] reads
   * them back from a reading's diagnostics, so nothing checks the patterns a second time.
   */
-final case class AppliedPattern(patternId: PatternId, description: LanguageMap[HumanLanguage], location: Option[PipelineLocation],
+final case class AppliedPattern(patternId: PatternId, description: MessageText, location: Option[PipelineLocation],
     relevant: Boolean) {
   def span: Option[SourceSpan] = location.map(_.span)
 }
@@ -57,11 +58,11 @@ object AppliedPattern {
   /** The diagnostic reporting that a step applied `pattern` to the element at `location`, as `message` says (for
     * example with the reason a part is unsupported).
     */
-  def diagnostic(pattern: PatternInfo, message: LanguageMap[HumanLanguage], location: PipelineLocation): PipelineDiagnostic =
+  def diagnostic(pattern: PatternInfo, message: MessageText, location: PipelineLocation): PipelineDiagnostic =
     PipelineDiagnostic(message, Some(location), kind = PipelineDiagnosticKind.AppliedPattern(pattern.id, pattern.relevant))
 
   /** The diagnostic reporting that a step applied `pattern` to an element without a place in a text, as `message` says. */
-  def unlocated(pattern: PatternInfo, message: LanguageMap[HumanLanguage]): PipelineDiagnostic =
+  def unlocated(pattern: PatternInfo, message: MessageText): PipelineDiagnostic =
     PipelineDiagnostic(message, None, kind = PipelineDiagnosticKind.AppliedPattern(pattern.id, pattern.relevant))
 
   /** `tree` with `replacement` applied, as a step result reporting each application ([[ReplacementPattern.applications]]). */

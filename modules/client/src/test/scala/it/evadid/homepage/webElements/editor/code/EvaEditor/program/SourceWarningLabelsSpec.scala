@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.conversion.UnsupportedReason
@@ -11,12 +12,12 @@ class SourceWarningLabelsSpec extends FunSuite {
       .readFileSync(s"resources/languageMaps/eva/interactionEditor/map-$language.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
 
-  private def reasonKey(reason: UnsupportedReason) = "sourcewarning-reason" + reason.id.toLowerCase
+  private def reasonKey(reason: UnsupportedReason) = "message-reason" + reason.id.toLowerCase
 
   test("an unsupported warning names its reason: translated where the maps translate it, else as stated, else the general one") {
     val english = InteractionEditorTexts.english
     val texts = SourceWarningLabels.Texts(Map(SourceWarning.Kind.Unsupported -> english("sourcewarning-unsupported")),
-      UnsupportedReason.values.map(reason => reason -> english(reasonKey(reason))).toMap, english("sourcewarning-reasonunknown"))
+      InteractionEditorTexts.messagesIn(English), english("sourcewarning-reasonunknown"))
 
     def message(reason: Option[String]) = texts.message(SourceWarning(SourceWarning.Kind.Unsupported, "class B(A):", 1, 1, 1, 12, reason))
 

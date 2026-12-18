@@ -1,6 +1,7 @@
 package it.evadid.vm.code.errors
 
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
+import it.evadid.core.datastructures.language.MessageText
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -23,11 +24,16 @@ final case class ProgrammingConversionError(
     span: Option[SourceSpan] = None
 ) derives ReadWriter
 
-/** Conversion failure that remains an [[IllegalArgumentException]] for existing callers. */
+/** Conversion failure that remains an [[IllegalArgumentException]] for existing callers: `text` says what fails, its
+  * [[MessageText.technical]] form is the exception's message. Failures thrown inside readers state theirs in English,
+  * untranslated.
+  */
 final class ProgrammingConversionException(
-    message: String,
+    val text: MessageText,
     val error: ProgrammingConversionError
-) extends IllegalArgumentException(message)
+) extends IllegalArgumentException(text.technical) {
+  def this(message: String, error: ProgrammingConversionError) = this(MessageText.Untranslated(message), error)
+}
 
 object ProgrammingConversionException {
   def unsupported(message: String, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =

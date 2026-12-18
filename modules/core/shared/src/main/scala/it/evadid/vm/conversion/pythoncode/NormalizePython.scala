@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
@@ -19,23 +19,14 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
 
   override val layer: PipelineLayer = PipelineLayer.Normalized
 
-  override val description: LanguageMap[HumanLanguage] = PipelineMessage(
-    "Python's shorthand assignments, comparison chains and f-strings become their plain forms.",
-    "Pythons Kurzformen von Zuweisungen, Vergleichsketten und f-Strings werden ihre einfachen Formen.",
-    "Les affectations abrégées, les chaînes de comparaisons et les f-strings de Python prennent leur forme simple.")
 
   /** Relevant: written back, `x += y` reads `x = x + y`. */
-  val augmentedAssignment: PatternInfo = PatternInfo("python-augmented-assignment", relevant = true,
-    "An augmented assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.", "Une affectation augmentée x op= y devient x = x op y.")
+  val augmentedAssignment: PatternInfo = PatternInfo("python-augmented-assignment", relevant = true)
   /** Relevant: written back, `a < b < c` reads `a < b and b < c`. */
-  val comparisonChain: PatternInfo = PatternInfo("python-comparison-chain", relevant = true,
-    "A chained comparison a < b < c becomes a < b and b < c.", "Ein Vergleich a < b < c wird a < b and b < c.", "Une comparaison chaînée a < b < c devient a < b and b < c.")
+  val comparisonChain: PatternInfo = PatternInfo("python-comparison-chain", relevant = true)
 
   /** Relevant: written back, `f"Hi {name}!"` reads `"Hi " + str(name) + "!"`. */
-  val formattedText: PatternInfo = PatternInfo("python-f-string-to-concatenation", relevant = true,
-    "An f-string f\"Hi {name}!\" becomes \"Hi \" + str(name) + \"!\".",
-    "Ein f-String f\"Hallo {name}!\" wird \"Hallo \" + str(name) + \"!\".",
-    "Une f-string f\"Salut {name} !\" devient \"Salut \" + str(name) + \" !\".")
+  val formattedText: PatternInfo = PatternInfo("python-f-string-to-concatenation", relevant = true)
 
   override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain, formattedText)
 

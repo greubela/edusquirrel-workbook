@@ -1,13 +1,12 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, ProgramSource}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{PreviewRuns, ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
@@ -61,6 +60,10 @@ object DerivedContentView {
         exercise(elementId).map(exercise => ResolvedProgram(fullInfo.interactions.answerSignal(exercise), Some(exercise)))
     }
 
+    /** How previews run `resolved`: as runs of its exercise's answers, else unrecorded. */
+    def runs(resolved: ResolvedProgram): PreviewRuns = resolved.exercise
+      .fold(PreviewRuns.unrecorded(fullInfo.workbookContextInformation))(PreviewRuns.of(fullInfo.interactions, _))
+
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
       case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(graphic, TurtleDrawingPolicy.Strokes))
       case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map {
@@ -102,11 +105,11 @@ object DerivedContentView {
       } yield CompareShapePreview(fullInfo, program.state, target.graphic, target.policy, analyzer = sources.analyzer).getDomElement()
       case ContentView.Steps(program, frame) => sources.program(program).map(resolved =>
         new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), analyzer = sources.analyzer,
-          frame = frame.flatMap(sources.graphic).fold(Nil)(target => framePoints(target.graphic))).getDomElement())
+          target = frame.flatMap(sources.graphic).map(_.graphic)).getDomElement())
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
-        new ProgramDataPreview(resolved.state, dataView, id => fullInfo.signals.textSignal(id)).getDomElement())
+        new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }
@@ -121,12 +124,9 @@ object DerivedContentView {
     div(cls := "derived-content__board", Try(markedLine.fold(TurtleDrawingGrading.targetScene(graphic))(
       TurtleDrawingGrading.highlightedLineScene(graphic, _))).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
 
-  private def framePoints(target: TurtleGraphic): Seq[Point[Double]] =
-    Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
-
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
-    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
+    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.texts)
     val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), analyzer, labels)
     // Eva's colours, without its shell.
     div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,

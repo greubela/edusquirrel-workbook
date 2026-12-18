@@ -9,7 +9,7 @@ import it.evadid.vm.state.{
   ConvertibleToProgrammingState, ProgrammingState,
   ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState
 }
-import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
+import it.evadid.workbook.reports.{CheckReport, GradingSummary, InteractionReport, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -43,27 +43,30 @@ final case class Submission(fileName: String, session: SessionData) {
     interactions.values.exists(_.history.toOption.exists(_.answerEvents.exists(event => GdpDeployedData.isDeployed(event.newState))))
 }
 
-/** The submitted answer of one interaction: its latest answer ([[InteractionHistory.latestAnswer]]), how its recorded
-  * gradings judged it and how many checks failed before it passed ([[CheckReport]]). An unreadable history reviews
-  * as the interaction's default answer; [[history]] keeps the failure, and the criteria showing it are the reviewer's.
+/** The submitted answer of one interaction as its history reports it ([[SubmittedInteraction.report]]): the latest
+  * answer the learner gave, how its recorded gradings judged it and how many checks failed before it passed
+  * ([[CheckReport]]). An unreadable history reviews as the interaction's default answer; [[history]] keeps the failure,
+  * and the criteria showing it are the reviewer's.
   */
 final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedInteraction[F]) {
   def interaction = submitted.interaction
 
   def history: Try[InteractionHistory[F]] = submitted.history
 
+  private def report: InteractionReport[F] = submitted.report
+
   private lazy val readable: InteractionHistory[F] = history.getOrElse(InteractionHistory.empty(interaction.interactionFormat))
 
-  lazy val answer: InteractionFormat.State[F] = readable.latestAnswer.fold(interaction.defaultValue)(_.value)
+  def answer: InteractionFormat.State[F] = report.answer
 
-  def answered: Boolean = readable.interacted
+  def answered: Boolean = report.interacted
 
-  lazy val recordedGrading: GradingSummary = submitted.recordedGrading(readable, answer)
+  def recordedGrading: GradingSummary = report.grading
 
   /** Answered and judged correct by every authored grader, as the page reports it. */
-  def finished: Boolean = recordedGrading.finished(answered)
+  def finished: Boolean = report.finished
 
-  lazy val failedChecks: Int = CheckReport(interaction, readable).failedChecks
+  def failedChecks: Int = report.checks.failedChecks
 
   /** The answer as reviewers read it; where the history could not be read, the latest answer it saved, shown as saved
     * ([[AnswerText.saved]]) without reading it in its format, else the default answer.
@@ -85,7 +88,7 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
     given ExecutionContext = context.futureExecutionContext
 
     val graders = regraders(regrade)
-    val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
+    val importance = report.latestGiven.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     val answers = GradingEvidence.of(readable)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context, answers))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))

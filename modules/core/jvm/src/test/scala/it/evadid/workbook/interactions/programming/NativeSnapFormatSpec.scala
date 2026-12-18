@@ -121,7 +121,7 @@ class NativeSnapFormatSpec extends FunSuite {
       before match {
         case Right(source) => assertEquals(after, Right(source), name)
         case Left(error: ProgrammingConversionException) =>
-          assert(error.getMessage.contains("Unsupported Snap blocks"), error.getMessage)
+          assert(error.getMessage.contains("message-snapunsupportedblocks"), error.getMessage)
           assertEquals(after.left.map(_.getMessage), Left(error.getMessage), name)
         case Left(error) => throw error
       }

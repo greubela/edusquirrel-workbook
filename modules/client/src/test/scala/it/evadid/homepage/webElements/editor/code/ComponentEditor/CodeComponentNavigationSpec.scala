@@ -14,11 +14,12 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 import com.raquo.laminar.api.L.Val
 import munit.FunSuite
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 /** The navigation transitions of the component editor, without any DOM, with Java's and Python's entry points. */
 class CodeComponentNavigationSpec extends FunSuite {
-  private val java = JavaComponentLanguage(JavaEditorLabels(_ => Val("")))
-  private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val("")))
+  private val java = JavaComponentLanguage(JavaEditorLabels(_ => Val(""), InteractionEditorTexts.messages))
+  private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val(""), InteractionEditorTexts.messages))
   private val program = ProgrammingStateTextBased.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}", Java)
   private val diagram = ProgrammingStateConverter.umlDiagram(program)
