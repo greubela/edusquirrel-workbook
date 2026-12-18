@@ -238,6 +238,8 @@ object SnapControlFlow {
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
             (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
+          // The turtle's coordinates are Snap's `x position` and `y position` reporters.
+          case _ if TurtleFunctionality.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
               SnapTurtleCatalog.LibraryPrimitives.exists(_.pythonName == SnapExpressionSupport.pythonName(call)) &&
@@ -266,6 +268,20 @@ object SnapControlFlow {
 
   def useVariable(variable: BeDefineVariable): BeUseValue =
     BeUseValue(BeUseValueReference(variable), Some(variable))
+
+  /** The block and amount of `setx(xcor() + amount)` (or `sety(ycor() + amount)`) that Snap writes as `change x by
+    * amount` ([[SnapTurtleCatalog.RelativeMoves]]).
+    */
+  def relativeMove(call: BeFunctionCall): Option[(String, BeExpression)] =
+    Option.when(TurtleFunctionality.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
+      case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
+        case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleFunctionality.isTurtleMethod(coordinate.funcDef) =>
+          val selectors = (SnapTurtleCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(call)),
+            SnapTurtleCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(coordinate)))
+          SnapTurtleCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
+        case _ => None
+      case _ => None
+    }
 
   /** The amount of `x = x + amount` that Snap writes as `change x by amount`: a numeric addition only, as `change` adds
     * numbers; a text join stays `set x to join x amount`.

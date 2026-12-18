@@ -542,7 +542,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     * list, or the only one of that name (other than `main`), else added at the class's end; Python's module function in
     * its [[scriptModule]], replacing the function of that name, else added before the module code's statement that
     * starts the program's main (`main()`, `Main.main()` or the main guard holding it,
-    * [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]), or at its end. The other modules and the
+    * [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]; not an uncalled one), or at its end. The other modules and the
     * libraries stay.
     *
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`, or the Java
@@ -608,7 +608,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>
         import it.evadid.vm.conversion.ProgrammingStateConverter
-        val startsMain = ProgrammingStateConverter.mainEntries(this).toOption.exists(_.nonEmpty)
+        val startsMain = ProgrammingStateConverter.mainEntries(this).toOption.exists(_.exists(_.called))
         // Then the module code's last statement besides comments and imports starts it: the call, or the main guard.
         val start = if !startsMain then None else ProgrammingStateConverter.source(mainScript, Python).statements.lastOption.map(_.start)
         start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>

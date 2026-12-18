@@ -102,10 +102,10 @@ object ProgramRunState {
   /** The located source of `kinds` an analysis found, which keeps a program from running: one line per warning, at its
     * line; `None` without such warnings.
     */
-  private def located(analysis: ProgramAnalysis, kinds: Set[SourceWarning.Kind], texts: Map[SourceWarning.Kind, String],
+  private def located(analysis: ProgramAnalysis, kinds: Set[SourceWarning.Kind], texts: SourceWarningLabels.Texts,
       line: String): Option[Seq[String]] = {
     val found = analysis.warnings.filter(warning => kinds(warning.kind))
     Option.when(found.nonEmpty)(found.map(warning =>
-      s"${line.replace("{line}", warning.startLine.toString)}: ${texts(warning.kind).replace("{name}", warning.subject)}"))
+      s"${line.replace("{line}", warning.startLine.toString)}: ${texts.message(warning)}"))
   }
 }

@@ -1,7 +1,9 @@
 package it.evadid.vm.simulation
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.{TurtleFunctionality, TurtleQuery}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
@@ -536,6 +538,7 @@ object BeProgramInterpreter {
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
+          case None if TurtleFunctionality.queryOf(call.funcDef).nonEmpty => state
           case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, unresolved, state)
           case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
         }
@@ -552,6 +555,15 @@ object BeProgramInterpreter {
       else if state.turtleCount >= limits.maxCommands then state.copy(status = TurtleExecutionStatus.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
         turtleCalls = state.turtleCalls :+ origin)
+    }
+
+    /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
+    private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
+      val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
+      query match {
+        case TurtleQuery.X => turtle.getX()
+        case TurtleQuery.Y => turtle.getY()
+      }
     }
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
@@ -582,6 +594,9 @@ object BeProgramInterpreter {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
             (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
+        case call: BeFunctionCall if TurtleFunctionality.queryOf(call.funcDef).nonEmpty =>
+          (literal(Value.Num(turtleCoordinate(TurtleFunctionality.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
+            state.observeCall(call.funcDef))
         case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
           val (value, after) = collectionOperation(call, state)
           (literal(value, call.staticInformationExpression.staticType), after)

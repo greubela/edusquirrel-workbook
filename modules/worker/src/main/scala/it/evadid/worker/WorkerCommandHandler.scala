@@ -23,7 +23,7 @@ object WorkerCommandHandler {
     flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
     programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
     conversionAnalysis.toLocalExecutionClient((request, _) =>
-      Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets))),
+      Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
     calculateQrCode.toLocalExecutionClient((request, _) => Future {
       val code = QrCode.fromText(request.text, request.errorCorrection, request.version, request.mask)

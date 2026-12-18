@@ -390,6 +390,9 @@ private[conversion] object SymbolTable {
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
     def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
 
+    /** `pattern` applied to the definition at `origin`, which records no statement to wait for (a class). */
+    def appliedAt(pattern: PatternInfo, origin: SourceSpan): ParsedSources = copy(applied = applied :+ (pattern -> origin))
+
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
 
     def undefined(function: String): ParsedSources =

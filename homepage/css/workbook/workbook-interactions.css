@@ -404,7 +404,6 @@ textarea.workbook-interaction {
     background: var(--color-surface-base);
 }
 
-.find-line-hint,
 .find-line-choice {
     margin: 0;
     color: var(--color-text-secondary);

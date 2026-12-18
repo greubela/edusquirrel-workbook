@@ -19,7 +19,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * Python); the reason or the changes are its tooltip and description. Every request answers in the status: an
   * unchanged program's completed run is shown again, not run again, and the status says so. The status names the
   * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
-  * links that select them in the editor. The action bar starts with further `actions` (such as the answer history's reset),
+  * links that select them in the editor. A run of a Java or Python program without one says that no main method was
+  * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar starts with further `actions` (such as the answer history's reset),
   * then holds two per row: the `transfers` (project download and import), then each kind's Run (or Stop) and Debug, which has no
   * function yet.
   */
@@ -89,8 +90,12 @@ final class ProgrammingExecutionPanel(
         // Each request shows the status anew, so Run visibly answers even when it shows the recorded run again.
         child <-- requested.map(time => span(cls := "programming-execution__state",
           cls("programming-execution__state--requested") := time.nonEmpty, child.text <-- state)),
-        child.maybe <-- annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
-          .combineWith(labels.executedMethod).map((main, text) => main.map(executedMethod(text, _, reveal)))),
+        child.maybe <-- annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).map(_.main)).distinct
+          .combineWith(shown.flatMapSwitch(_.startsAtMain), labels.executedMethod, labels.noMainMethod).map {
+            case (Some(Some(main)), _, text, _) => Some(executedMethod(text, main, reveal))
+            case (Some(None), true, _, none) => Some(span(cls := "programming-execution__main", none))
+            case _ => None
+          }),
       // Read-only log: output as printed, errors and traced calls in their own colours.
       pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
         // Each entry keeps its element while the run appends more; the recorded result may still correct it.

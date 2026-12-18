@@ -43,10 +43,11 @@ final case class IntrinsicLine(location: PipelineLocation, path: Option[Structur
   * and, per target language, whether converting is possible and what it changes. Patterns whose change is not relevant
   * ([[PatternInfo.relevant]], e.g. Java's main methods moved to global code) are no changes: what editors note, warn of
   * and hold back from automatic commits comes from here. `intrinsics` are what reading maps to shared built-ins, per
-  * line: information, no change. The worker computes it for the page.
+  * line: information, no change. `normalization` is what reading and writing the program again in its own language
+  * changes, where it was asked for and changes something ([[Normalization]]). The worker computes it for the page.
   */
 final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, TargetConversion],
-    intrinsics: Vector[IntrinsicLine] = Vector.empty) derives ReadWriter
+    intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None) derives ReadWriter
 
 object ConversionAnalysis {
   /** The definitions of each text module of a program with its kind, by module. */

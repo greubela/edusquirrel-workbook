@@ -37,4 +37,15 @@ class PythonSourcePatternsSpec extends FunSuite {
     assertEquals(applied(PrintToErrorStream, "print(\"x\", file=sys.stderr)\n"),
       "PythonExpressionStatement(PythonCall(PythonName(print_to_err) [PythonLiteral(Text \"x\")]))")
   }
+
+  test("a method without self becomes a static method; __init__, methods with self and declared static or class methods stay") {
+    val source = "class Box:\n    def make():\n        pass\n    def size(x):\n        pass\n    def __init__(self):\n        pass\n" +
+      "    def grow(self):\n        pass\n    @staticmethod\n    def other():\n        pass\n    @classmethod\n    def build(cls):\n        pass\n"
+    val shapes = MethodWithoutSelfIsStatic.applyTo(program(source).map(NormalizePython.module))._1.globalCode.head.statements.head match {
+      case owner: PythonClassDef[?] => owner.members.collect { case method: PythonFunctionDef[?] => method.name -> method.decorators }
+      case other => fail(s"a class, not $other")
+    }
+    assertEquals(shapes, Vector("make" -> Vector("staticmethod"), "size" -> Vector("staticmethod"), "__init__" -> Vector.empty,
+      "grow" -> Vector.empty, "other" -> Vector("staticmethod"), "build" -> Vector("classmethod")))
+  }
 }

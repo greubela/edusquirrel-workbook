@@ -164,7 +164,10 @@ private[snapcode] object SnapReporters {
   import SnapRendering.*
 
   def renderCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
-    if SnapControlFlow.isNumberWidening(call) then renderArgument(call.arguments.head)
+    if SnapControlFlow.relativeMove(call).nonEmpty then
+      val (selector, amount) = SnapControlFlow.relativeMove(call).get
+      block(selector)(renderArgument(amount, SnapInputKind.Numeric))
+    else if SnapControlFlow.isNumberWidening(call) then renderArgument(call.arguments.head)
     else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
     else if SnapControlFlow.isMathReporter(call) then renderMath(call)
     else if call.isOperator then renderOperator(call)
