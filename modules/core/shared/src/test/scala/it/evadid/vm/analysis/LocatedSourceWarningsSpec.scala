@@ -1,5 +1,6 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.state.ProgrammingState
@@ -18,6 +19,8 @@ class LocatedSourceWarningsSpec extends FunSuite {
     assertEquals(bad.warnings.filter(_.kind == SourceWarning.Kind.Unreadable).map(_.startLine), Seq(2, 3))
     val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0:1]\nb = values[0:1]\n", Python))
     assertEquals(unsupported.warnings.filter(_.kind == SourceWarning.Kind.Unsupported).map(_.startLine), Seq(2, 3))
+    // Each unsupported part says why it has no shared form.
+    assert(unsupported.warnings.filter(_.kind == SourceWarning.Kind.Unsupported).forall(_.reason.exists(_.contains("slices"))), unsupported.warnings)
   }
 
   test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
@@ -48,6 +51,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
     val warning = result.warnings.find(_.kind == SourceWarning.Kind.Unsupported).get
     assertEquals((warning.startLine, warning.startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
     assertEquals(warning.endColumn, "class Bad extends Good { }".length + 1)
+    assertEquals(warning.reason.flatMap(UnsupportedReason.of), Some(UnsupportedReason.Inheritance))
   }
 
   test("Java the lowering cannot represent is an unsupported warning where it is used") {

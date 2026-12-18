@@ -174,7 +174,7 @@ object ProgrammingStateConverter {
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one
     * unless another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as
     * reading moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at
-    * most one). States of one language only.
+    * most one), else a module function `main()` it does not call, which a run calls. States of one language only.
     */
   def mainEntries(state: ProgrammingStateTextBased): PipelineResult[Vector[MainEntry]] = MainEntry.step(state.raw)
 
