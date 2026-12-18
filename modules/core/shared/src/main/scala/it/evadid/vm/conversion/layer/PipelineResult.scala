@@ -15,8 +15,8 @@ object PipelineStepId {
   given ReadWriter[PipelineStepId] = readwriter[String].bimap(_.value, PipelineStepId(_))
 }
 
-/** The layer a step's output belongs to, in pipeline order ([LAYERED_PIPELINE.md](../../../../../../../../../../tmp/pipeline-refactor/LAYERED_PIPELINE.md)
-  * B.1); results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
+/** The layer a step's output belongs to, in pipeline order ([programming conversions](../../../../../../../../../../docs/programming-conversions.md));
+  * results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
   * the layout-free comparison) belongs to the layer it reads; writing a BeExpression in a language is [[Writing]].
   */
 enum PipelineLayer(val id: String) {

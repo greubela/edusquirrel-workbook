@@ -8,7 +8,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.blockchain.*
@@ -45,12 +44,8 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
       Option.when(compare)(p(cls := "sha256-difference", role := "status", aria.live := "polite",
         text <-- state.signal.map(a => Sha256.differingBits(a.first, a.second)).combineWith(textFor("shaDifference"))
           .map((count, template) => template.replace("{count}", count.toString)))),
-      p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("shaComparisonSaved", "correct", "shaTryAgain"), textFor)(a => Some(e.isCorrect(a) match {
-          case None => "shaComparisonSaved"
-          case Some(true) => "correct"
-          case Some(false) => "shaTryAgain"
-        })))
+      // The prefix task's verdict is its grader's, shown in the shared feedback panel below.
+      Option.when(compare)(p(cls := "hash-feedback", role := "status", aria.live := "polite", text <-- textFor("shaComparisonSaved")))
     )
     AtomarLineRendering.basicLine(fullInfo, e, dom)
   }
