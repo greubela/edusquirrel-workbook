@@ -3,6 +3,7 @@ package it.evadid.vm.editing.text
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
+import it.evadid.vm.conversion.printing.SourceNames
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
@@ -31,12 +32,8 @@ object PythonMethodEditing {
     if moduleScope then declarations.functions else declarations.topLevelClasses.flatMap(_.functions)
   }
 
-  private val keywords = Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
-    "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
-    "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield")
-
   def validName(name: String): Boolean = name.headOption.exists(c => c.isLetter || c == '_') &&
-    name.forall(c => c.isLetterOrDigit || c == '_') && !keywords(name)
+    name.forall(c => c.isLetterOrDigit || c == '_') && !SourceNames.reservedWords(AppLanguage.Python)(name)
 
   /** Whether the grammar reads all of `code` and its classes, functions and parameters have valid names. */
   def valid(code: String): Boolean = {
