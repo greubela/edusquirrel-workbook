@@ -86,10 +86,12 @@
 .editor-appearance .cm-editor ::selection,
 .editor-appearance .code-mirror-editor__fallback::selection { background: var(--editor-code-selection); color: var(--editor-code-ink); }
 
+.editor-appearance .simple-text-editor-field { --edusquirrel-uncommitted: var(--editor-code-uncommitted); }
 .editor-appearance .edusquirrel-code-mirror {
     --edusquirrel-diag-warning: var(--editor-diagnostic-warning);
     --edusquirrel-diag-error: var(--editor-diagnostic-error);
     --edusquirrel-diag-soft: var(--editor-diagnostic-soft);
+    --edusquirrel-uncommitted: var(--editor-code-uncommitted);
     --cm-indent-color: var(--editor-code-indent);
     --cm-indent-active-color: var(--editor-code-indent-active);
 }

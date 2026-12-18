@@ -343,6 +343,7 @@
     --editor-diagnostic-warning: 151, 97, 29;
     --editor-diagnostic-error: 180, 35, 55;
     --editor-diagnostic-soft: 55, 103, 193;
+    --editor-code-uncommitted: 104, 112, 128;
     --editor-console-surface: #e8eee9;
     --editor-console-ink: #17502d;
     --editor-console-error: #b42337;
@@ -387,6 +388,7 @@
     --editor-diagnostic-warning: 255, 190, 88;
     --editor-diagnostic-error: 255, 125, 139;
     --editor-diagnostic-soft: 141, 177, 255;
+    --editor-code-uncommitted: 196, 206, 226;
     --editor-console-surface: #07090c;
     --editor-console-ink: #7ee787;
     --editor-console-error: #ff8a8a;
