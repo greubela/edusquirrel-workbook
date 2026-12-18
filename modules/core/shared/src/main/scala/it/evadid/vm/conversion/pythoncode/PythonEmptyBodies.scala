@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.CodeLexer
+import it.evadid.vm.conversion.layer.{CodeLexer, SourceLines}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 
 /** Block headers without a body, as students type them (`def draw():` before writing its body), receive `pass`, so
@@ -17,7 +17,7 @@ private[conversion] object PythonEmptyBodies {
       case line: PythonUnparsable[Parsed] @unchecked if header(line.span.text(source)) && !followedByDeeperCode(source, line.span.start, line.span.end) =>
         Some(line.span.end -> indentation(source, line.span.start))
       case block: PythonBlock[Parsed] @unchecked if block.statements.isEmpty =>
-        Some(lineEnd(source, block.span.start) -> indentation(source, block.span.start))
+        Some(SourceLines.lineEnd(source, block.span.start) -> indentation(source, block.span.start))
       case _ => None
     }.distinct.sortBy(-_._1)
     val newline = if source.contains("\r\n") then "\r\n" else if source.contains("\r") then "\r" else "\n"
@@ -30,18 +30,12 @@ private[conversion] object PythonEmptyBodies {
     code.endsWith(":") && CodeLexer.balanced(code, python = true)
   }
 
-  private def lineStart(source: String, offset: Int): Int =
-    (source.lastIndexOf('\n', offset - 1) max source.lastIndexOf('\r', offset - 1)) + 1
-
-  private def lineEnd(source: String, offset: Int): Int =
-    Seq(source.indexOf('\n', offset), source.indexOf('\r', offset)).filter(_ >= 0).minOption.getOrElse(source.length)
-
   /** The spaces and tabs that indent the line `offset` is on. */
   private def indentation(source: String, offset: Int): Int =
-    source.drop(lineStart(source, offset)).takeWhile(c => c == ' ' || c == '\t').length
+    source.drop(SourceLines.lineStart(source, offset)).takeWhile(c => c == ' ' || c == '\t').length
 
   /** Whether the next line holding code after `end` is indented deeper than the line of `start`. */
   private def followedByDeeperCode(source: String, start: Int, end: Int): Boolean =
-    source.drop(lineEnd(source, end)).linesIterator.find(line => line.trim.nonEmpty && !line.trim.startsWith("#"))
+    source.drop(SourceLines.lineEnd(source, end)).linesIterator.find(line => line.trim.nonEmpty && !line.trim.startsWith("#"))
       .exists(line => line.takeWhile(c => c == ' ' || c == '\t').length > indentation(source, start))
 }

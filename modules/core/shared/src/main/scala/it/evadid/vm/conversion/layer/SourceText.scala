@@ -36,12 +36,11 @@ object SourceText {
   def reindentedOffset(from: String, to: String, offset: Int): Int = {
     def indent(line: String) = line.takeWhile(c => c == ' ' || c == '\t').length
 
-    val (fromLines, toLines) = (from.split("\n", -1).toVector, to.split("\n", -1).toVector)
-    val line = from.take(offset).count(_ == '\n').min(toLines.size - 1)
-    val column = offset - (from.lastIndexOf('\n', offset - 1) + 1)
-    val target = toLines(line)
-    toLines.take(line).map(_.length + 1).sum +
-      (column + indent(target) - fromLines.lift(line).fold(0)(indent)).max(0).min(target.length)
+    val (fromLines, toLines, bounded) = (SourceLines(from), SourceLines(to), offset.max(0).min(from.length))
+    val line = fromLines.line(bounded).min(toLines.lineCount)
+    val target = toLines.lineText(line)
+    toLines.offset(line, 1) +
+      (fromLines.column(bounded) - 1 + indent(target) - indent(fromLines.lineText(line))).max(0).min(target.length)
   }
 
   /** A [[dedent]]ed declaration `draft` at the indentation (and final line break) of the declaration `original`. */
@@ -53,7 +52,7 @@ object SourceText {
 
   /** The start of the line `offset` is on, when only spaces and tabs precede `offset` there; otherwise `offset`. */
   def indentationStart(source: String, offset: Int): Int = {
-    val lineStart = source.lastIndexOf('\n', offset - 1) + 1
+    val lineStart = SourceLines.lineStart(source, offset)
     if source.substring(lineStart, offset).forall(c => c == ' ' || c == '\t') then lineStart else offset
   }
 

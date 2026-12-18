@@ -13,7 +13,7 @@ import scala.util.Try
   *
   * @param unreadable why the history could not be read; the report is then that of the interaction's default answer
   */
-final case class InteractionReport[F <: InteractionFormat] private (interaction: WorkbookInteractionElement[F],
+final case class InteractionReport[F <: InteractionFormat] private(interaction: WorkbookInteractionElement[F],
     latestGiven: Option[InteractionState[InteractionFormat.State[F]]], grading: GradingSummary, scaffolding: ScaffoldingReport,
     checks: CheckReport, unreadable: Option[Throwable]) {
   def answer: InteractionFormat.State[F] = latestGiven.fold(interaction.defaultValue)(_.value)
@@ -48,7 +48,7 @@ object InteractionReport {
     of(interaction, Try(history))
 
   private def read[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F],
-      unreadable: Option[Throwable]): InteractionReport[F] = {
+                                              unreadable: Option[Throwable]): InteractionReport[F] = {
     val latestGiven = history.latestGiven
     val answer = latestGiven.fold(interaction.defaultValue)(_.value)
     InteractionReport(interaction, latestGiven,
