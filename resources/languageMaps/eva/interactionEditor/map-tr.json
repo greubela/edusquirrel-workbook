@@ -87,6 +87,7 @@
   "ProgramExecution-FinishedWithoutOutput": "Çıktı olmadan bitti.",
   "ProgramExecution-Unchanged": "Program değişmedi, bu yüzden son çalıştırması yeniden gösteriliyor.",
   "ProgramExecution-ExecutedMethod": "Çalıştırılan metot:",
+  "ProgramExecution-NoMainMethod": "main metodu bulunamadı: yalnızca fonksiyon ve sınıfların dışındaki kod çalıştırıldı.",
   "EvaEditor-ConversionUnparsable": "Bu programın bir kısmı okunamıyor",
   "EvaEditor-ConversionUnsupported": "Bu yapı diğer dile dönüştürülemiyor",
   "EvaEditor-ConversionLine": "satır {line}",

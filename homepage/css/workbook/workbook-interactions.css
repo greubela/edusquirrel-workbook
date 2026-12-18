@@ -395,7 +395,6 @@ textarea.workbook-interaction {
     min-width: 0;
 }
 
-.find-line-hint,
 .find-line-choice {
     margin: 0;
     color: var(--color-text-secondary);

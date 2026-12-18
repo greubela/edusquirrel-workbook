@@ -810,11 +810,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(reports, Vector("python-redundant-parentheses-left-out@11", "python-redundant-parentheses-left-out@23", "snap-program-variables-start-with-value"))
   }
 
-  test("a Java program comes back from saved Snap with each change reported at its line, its operators without redundant parentheses") {
+  test("a Java program comes back from saved Snap with each change reported at its line, its class members' comments and operators without redundant parentheses") {
     val source =
       """class Main {
+        |    // the sum
         |    static int count;
         |
+        |    // the start
         |    public static void main(String[] args) {
         |        int n = 4;
         |        double y = 3;
@@ -841,6 +843,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    static int count = 0;
         |
         |    public static void main(String[] unusableArgs) {
+        |        // the start
         |        int n = 4;
         |        double y = 3.0;
         |        double z = y;
@@ -859,9 +862,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        System.out.println(s + n + z + w + h + count);
         |    }
         |}""".stripMargin)
-    assertEquals(reports, Vector("java-redundant-parentheses-left-out@12", "java-redundant-parentheses-left-out@16",
-      "whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
-      "java-whole-division-written-otherwise@9", "java-counting-loop-bound@10", "java-counting-loop-bound@15", "snap-program-variables-start-with-value"))
+    assertEquals(reports, Vector("java-redundant-parentheses-left-out@14", "java-redundant-parentheses-left-out@18",
+      "whole-literal-to-decimal-literal@8", "conversion-to-own-type-left-out@9", "java-widening-cast-left-out@10",
+      "java-whole-division-written-otherwise@11", "java-counting-loop-bound@12", "java-counting-loop-bound@17", "snap-comments-without-block",
+      "snap-program-variables-start-with-value"))
   }
 
   test("a Python program converts to Java as expected, reporting the loop variable it keeps and the call nothing defines") {

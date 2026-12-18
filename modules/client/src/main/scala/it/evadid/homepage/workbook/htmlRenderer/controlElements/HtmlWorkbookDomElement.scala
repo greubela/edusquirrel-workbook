@@ -63,10 +63,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
     fullInfo.signals.user.flatMapSwitch(allUserInfoOp => {
       if (allUserInfoOp.isEmpty) fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterNoLogin"))
-      else if (!allUserInfoOp.get.config.isOnlineAccount) {
-        val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
-        fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterLocalLogin"), List(syncDest.mkString("(", ", ", ")")))
-      }
+      else if (!allUserInfoOp.get.config.isOnlineAccount) fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterLocalLogin"))
       else {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
 

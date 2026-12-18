@@ -16,7 +16,8 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   * Each layer's patterns are one ordered list ([[normalizing]], [[adjusting]]; all of them: [[patterns]]).
   *
   *  - Normalized: [[NormalizePython]], then the main guard as module code ([[RemoveMainGuard]], first) and the error
-  *    stream ([[PrintToErrorStream]]); module by module ([[local]]).
+  *    stream ([[PrintToErrorStream]]), methods without `self` as static ([[MethodWithoutSelfIsStatic]]); module by
+  *    module ([[local]]).
   *  - Adjusted: [[AdjustPythonUnsupported]]; module by module.
   *  - Lowered: [[PythonToNeutral]] module by module with the whole program's context, the modules joined, member names
   *    without their visibility prefix ([[PythonMemberVisibility]]), then Python's spellings of built-ins
@@ -55,7 +56,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * the receiver's type ([[it.evadid.vm.conversion.neutral.NeutralExpression.Index]]).
     */
   val normalizing: LayerRewrites[PythonModule[Parsed], PythonModule[Normalized]] =
-    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(PrintToErrorStream)))
+    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(PrintToErrorStream),
+      ProgramPattern(MethodWithoutSelfIsStatic)))
 
   /** The Adjusted layer. */
   val adjusting: LayerRewrites[PythonModule[Normalized], PythonModule[Adjusted]] = LayerRewrites(Vector.empty, AdjustPythonUnsupported, Vector.empty)

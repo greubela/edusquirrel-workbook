@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
 import it.evadid.workbook.abstractions.grading.{GradingResult, *}
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ONLY_MANUALLY
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
@@ -41,8 +41,11 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
       GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, comparison.gradingStatus)
     }(using contextInformation.futureExecutionContext)
 
-  /** Runs the program and records the target with each result, so it grades on request, not on every edit. */
-  override def runningBehavior: FeedbackRunningBehavior = RUN_ONLY_MANUALLY
+  /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:
+    * it reads the static run the exercise records after such a change ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.all]]), so only the
+    * comparison is added.
+    */
+  override def runningBehavior: FeedbackRunningBehavior = RUN_ON_AT_LEAST_MINOR
 
   override def gradingEntity: FeedbackEntity = TestEntity
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
@@ -91,7 +92,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
         case other@(_: JavaThrow[?] | _: JavaYield[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaLabeled[?] | _: JavaAssert[?] |
                     _: JavaSynchronized[?] | _: JavaBlockStatement[?] | _: JavaVariableDeclarations[?] | _: JavaDoWhile[?] | _: JavaSwitch[?] | _: JavaTry[?]) =>
-          JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), "This statement has no shared form.", other)
+          JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement.english, other)
       }
     }
 
@@ -119,7 +120,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         case other@(_: JavaCallOnValue[?] | _: JavaSuper[?] | _: JavaConstructorCall[?] | _: JavaClassLiteral[?] | _: JavaQualifiedThis[?] |
                     _: JavaInstanceOf[?] | _: JavaPatternLabel[?] | _: JavaLambda[?] | _: JavaSwitchExpression[?] | _: JavaMethodReference[?] |
                     _: JavaConditional[?] | _: JavaUpdate[?]) =>
-          JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), "This expression has no shared form.", other)
+          JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), UnsupportedReason.NoSharedExpression.english, other)
       }
     }
   }
