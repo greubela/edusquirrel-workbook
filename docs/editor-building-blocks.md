@@ -1,6 +1,6 @@
 # Shared editor building blocks (design)
 
-Status: **design, awaiting approval.** Decisions are marked **(E?)** and listed at the end.
+Status: **design approved (2026-12-18), being implemented.** Decisions are marked **(E?)** and listed at the end.
 
 Finding D12 of the architecture review: several small editor building blocks exist more than once, each copy with
 its own rule. This design gives each one implementation in `webElements/basic` (client) or core, and says which
@@ -110,7 +110,7 @@ test should pin (screenshots in the PRs).
 ## Decisions
 
 - **E1** Outside change of a draft: kept if it reads as the new value, else replaced (also when invalid).
-  `TextDraftEditor` additionally keeps an uncommitted draft. *Open.*
-- **E2** A nested editor's reset of part of an answer is an ordinary change, not a history reset. *Open.*
-- **E3** Escape closes every modal; outside click only where the owner opts in. *Open.*
-- **E4** All icons as `UiIcon` files, inline SVG only for drawn content. *Open.*
+  `TextDraftEditor` additionally keeps an uncommitted draft. *Approved.*
+- **E2** A nested editor's reset of part of an answer is an ordinary change, not a history reset. *Approved.*
+- **E3** Escape closes every modal; outside click only where the owner opts in. *Approved.*
+- **E4** All icons as `UiIcon` files, inline SVG only for drawn content. *Approved.*
