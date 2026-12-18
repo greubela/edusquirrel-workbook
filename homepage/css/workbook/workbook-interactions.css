@@ -718,7 +718,6 @@ textarea.workbook-interaction {
     right: var(--space-md);
     transform: translateY(-50%);
     padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--color-accent-error);
     border-radius: var(--space-xs);
     background: color-mix(in srgb, var(--color-surface-base) 70%, transparent);
     box-shadow: var(--shadow-medium);
