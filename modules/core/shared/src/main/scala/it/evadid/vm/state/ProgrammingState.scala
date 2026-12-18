@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.vm.naming.BeEntityName

@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.state.*
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas

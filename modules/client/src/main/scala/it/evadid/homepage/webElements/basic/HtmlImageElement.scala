@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.file.*
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.datastructures.state.async.AsyncDataState
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.*
 import it.evadid.homepage.webElements.basic.FullImage.*

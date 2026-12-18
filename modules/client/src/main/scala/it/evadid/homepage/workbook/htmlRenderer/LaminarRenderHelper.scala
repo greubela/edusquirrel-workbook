@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 import org.scalajs.dom.html.Input
 import org.scalajs.dom.{HTMLInputElement, MouseEvent, html}

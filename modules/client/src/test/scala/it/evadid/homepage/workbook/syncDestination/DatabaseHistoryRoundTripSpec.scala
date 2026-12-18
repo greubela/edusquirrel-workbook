@@ -3,8 +3,8 @@ package it.evadid.homepage.workbook.syncDestination
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
 import it.evadid.vm.state.ProgrammingState

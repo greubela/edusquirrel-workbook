@@ -6,7 +6,7 @@ import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, PersonSpri
 import it.evadid.evacuation.evacuationGrid.io.FloorMapIO
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, FloorMatrix, Person}
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext

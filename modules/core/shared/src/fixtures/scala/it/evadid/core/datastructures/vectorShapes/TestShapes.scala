@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.vectorShapes.abstractions.DrawingRoutine.Dr
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
 import it.evadid.core.datastructures.vectorShapes.helper.{AlignmentInParent, RenderingDimension}
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderRelativeCoords
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 /** Minimal shapes for rendering tests: a rectangle, a circle and a left-to-right row of children. */
 object TestShapes {

@@ -4,7 +4,7 @@ import it.evadid.distribution.commandTypes.SQLCommands.DbRequest
 import it.evadid.server.database.Database
 import it.evadid.server.database.schema.SchemaValidation
 import it.evadid.sql.{BackendDatabase, DatabaseConfig, DatabaseConfigWithCredentials, DatabaseConfiguration, DatabaseConnection, DatabaseHistoryFormat}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import scala.util.Try
 
 /** Runs history requests on the database they name: the backend's own one, or one users bring with credentials. */

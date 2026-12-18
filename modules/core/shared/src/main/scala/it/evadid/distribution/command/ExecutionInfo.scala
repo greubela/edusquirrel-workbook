@@ -3,6 +3,7 @@ package it.evadid.distribution.command
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 
 import java.time.Instant
+import it.evadid.core.util.error.SerializedException
 
 sealed trait ExecutionInfo[T] {
 

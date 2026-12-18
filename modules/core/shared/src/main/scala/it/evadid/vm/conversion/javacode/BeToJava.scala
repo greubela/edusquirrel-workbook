@@ -17,7 +17,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.core.util.CodeStringBuilderMutable
+import it.evadid.core.util.text.CodeStringBuilderMutable
 
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,

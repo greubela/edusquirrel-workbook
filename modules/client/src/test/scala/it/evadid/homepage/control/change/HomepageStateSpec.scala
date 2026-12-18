@@ -16,7 +16,8 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, AppLanguage
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig, UserCredentials, UserTokenInfo}
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps

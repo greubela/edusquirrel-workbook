@@ -1,8 +1,9 @@
 package it.evadid.distribution.clients
 
 
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 import org.scalajs.dom.Response
 import org.scalajs.dom

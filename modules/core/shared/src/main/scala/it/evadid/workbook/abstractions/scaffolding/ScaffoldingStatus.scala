@@ -2,7 +2,7 @@ package it.evadid.workbook.abstractions.scaffolding
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import upickle.default.*
 import upickle.implicits.key
 

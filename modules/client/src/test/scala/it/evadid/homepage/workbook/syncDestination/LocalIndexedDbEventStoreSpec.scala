@@ -3,8 +3,8 @@ package it.evadid.homepage.workbook.syncDestination
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}

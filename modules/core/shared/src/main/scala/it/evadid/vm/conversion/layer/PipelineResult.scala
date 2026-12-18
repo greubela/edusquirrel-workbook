@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.project.ModuleId
 import upickle.default.{ReadWriter, readwriter}

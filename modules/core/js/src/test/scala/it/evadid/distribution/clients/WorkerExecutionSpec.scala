@@ -1,11 +1,12 @@
 package it.evadid.distribution.clients
 
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionInfo, ExecutionProgress, ExecutionTimedOut, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionInfo, ExecutionProgress, ExecutionTimedOut}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import munit.FunSuite
 import upickle.default.*
 import java.time.Instant

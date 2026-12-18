@@ -34,7 +34,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.C
 import it.evadid.workbook.interactions.matching.MatchingInteractionState
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext

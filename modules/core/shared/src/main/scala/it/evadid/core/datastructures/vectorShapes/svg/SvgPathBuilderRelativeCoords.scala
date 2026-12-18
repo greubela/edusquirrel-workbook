@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
 import it.evadid.core.datastructures.geometry.{Dimension, Point}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 case class SvgPathBuilderRelativeCoords[T: Fractional](logger: Logger, baseBuilder: SvgPathBuilder[T], maxDimension: Dimension[T]) {
 

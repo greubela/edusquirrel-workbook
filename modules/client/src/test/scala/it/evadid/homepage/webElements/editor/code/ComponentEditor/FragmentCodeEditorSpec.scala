@@ -8,8 +8,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaClassEditor, JavaFunctionEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonClassEditor, PythonFunctionEditor}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased

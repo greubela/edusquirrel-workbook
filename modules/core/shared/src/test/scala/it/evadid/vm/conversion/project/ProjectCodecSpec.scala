@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter.*
 import it.evadid.core.util.io.zip.ZipArchive
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
-import it.evadid.core.util.LocalZone
+import it.evadid.core.util.time.LocalZone
 import scala.concurrent.Future
 import java.util.{Arrays, Base64}
 import java.time.LocalDateTime

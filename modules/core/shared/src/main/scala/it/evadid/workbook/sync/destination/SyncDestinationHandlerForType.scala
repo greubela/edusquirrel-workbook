@@ -1,8 +1,8 @@
 package it.evadid.workbook.sync.destination
 
 import it.evadid.core.util.io.{Serializer, TypeConverter}
-import it.evadid.distribution.command.SerializedException
-import it.evadid.util.MapUtils
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.collection.MapUtils
 import it.evadid.workbook.sync.SyncSuccess
 
 import scala.concurrent.{ExecutionContext, Future}

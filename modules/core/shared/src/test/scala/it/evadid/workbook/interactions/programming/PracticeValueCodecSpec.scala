@@ -11,7 +11,7 @@ import upickle.default.*
 class PracticeValueCodecSpec extends FunSuite {
   test("grading status codecs preserve each refactored status variant") {
     import GradingStatus.*
-    import it.evadid.distribution.command.SerializedException
+    import it.evadid.core.util.error.SerializedException
     val values: List[GradingStatus] = List(Correct, PartiallyCorrect, Incorrect, NotRequested,
       TestError(SerializedException(new IllegalArgumentException("fixture"))))
     values.foreach { value =>

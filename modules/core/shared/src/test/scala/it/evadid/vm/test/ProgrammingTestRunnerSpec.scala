@@ -6,7 +6,7 @@ import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.vm.simulation.python.ProgramLogEvent
 import it.evadid.vm.test.ProgrammingTestInvocation

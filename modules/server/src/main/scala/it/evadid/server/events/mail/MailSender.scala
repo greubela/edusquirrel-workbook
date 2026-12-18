@@ -3,7 +3,7 @@ package it.evadid.server.events.mail
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import jakarta.mail.*
 import jakarta.mail.internet.{AddressException, ContentType, InternetAddress, MimeBodyPart, MimeMessage, MimeMultipart}
 import jakarta.mail.util.ByteArrayDataSource

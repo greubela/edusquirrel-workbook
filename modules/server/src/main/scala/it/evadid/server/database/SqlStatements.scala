@@ -1,7 +1,7 @@
 package it.evadid.server.database
 
 import it.evadid.core.util.io.ParsingContext
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import java.sql.{Connection, PreparedStatement, ResultSet, SQLException, Statement}
 import java.time.Instant

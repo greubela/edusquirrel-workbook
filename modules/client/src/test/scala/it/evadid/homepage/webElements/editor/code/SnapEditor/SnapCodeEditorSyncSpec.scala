@@ -16,8 +16,8 @@ import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.facades.Snap
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.util.logging.derived.PrintToStdLogger
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
 
 class SnapCodeEditorSyncSpec extends EditorDomSuite {
   private val logger = Logger.withNameAndPrefixes(Some("test"), PrintToStdLogger.printNothing)

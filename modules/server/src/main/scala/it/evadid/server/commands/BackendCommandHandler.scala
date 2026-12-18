@@ -14,7 +14,7 @@ import it.evadid.server.events.mail.MailSender
 import it.evadid.server.events.submission.SessionSubmission
 import it.evadid.server.sqlEditor.SqlEditorExecution
 import it.evadid.server.{BlockingExecution, ServerConfig}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import java.net.InetAddress
 import java.time.Instant

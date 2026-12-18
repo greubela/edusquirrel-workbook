@@ -1,14 +1,14 @@
 package it.evadid.core.datastructures.language.serialization
 
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile}
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.*
 import it.evadid.core.datastructures.language.serialization.abstractions.*
-import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*

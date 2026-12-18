@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.state.async
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.observable.*
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 import scala.concurrent.*
 import scala.util.{Failure, Success, Try}

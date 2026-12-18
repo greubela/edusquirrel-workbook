@@ -1,8 +1,8 @@
 package it.evadid.homepage.control
 
 import it.evadid.homepage.control.info.HomepageLoggerInfo
-import it.evadid.util.logging.{BasicLogger, Logger}
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.derived.SyncLogger
 
 /** The page's loggers as [[BasicLogger]]s, so that a test reads what a control reported; pass [[info]] to a
   * [[it.evadid.homepage.control.model.FullInfo]].
