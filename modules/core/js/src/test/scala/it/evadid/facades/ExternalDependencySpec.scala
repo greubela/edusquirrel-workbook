@@ -2,33 +2,52 @@ package it.evadid.facades
 
 import com.raquo.airstream.state.Var
 import it.evadid.facades.BrowserScripts.*
-import it.evadid.util.JsDomSuite
+import it.evadid.util.{FetchFromRemote, JsDomSuite, NativeResource}
+import it.evadid.util.logging.Logger
+import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
 class ExternalDependencySpec extends JsDomSuite {
-  test("instances are created only after their dependency became available") {
-    val loaded = Var(false)
+  private def remote(importModule: String => Future[js.Any]) =
+    FetchFromRemote(Logger.withNameAndPrefixes(Some("dependencies"), PrintToStdLogger.printNothing), JSExecutionContext.queue,
+      importModule)
+
+  test("instances are created only after their runtime was loaded and installed") {
+    val installed = Var(Option.empty[Seq[js.Any]])
     val created = Var(0)
-    val dependency = new ExternalDependency[Int](() => Future {
-      loaded.set(true)
-    }, () => loaded.now(),
-      () => {
-        created.update(_ + 1);
-        created.now()
-      })
+    val namespace = js.Dynamic.literal(name = "module")
+    val fetch = remote(_ => Future.successful(namespace))
+    val runtime = NativeRuntime(Seq(NativeResource.Module("http://localhost/runtime.js")), () => installed.now().nonEmpty,
+      results => installed.set(Some(results)), () => fetch)
+    val dependency = runtime.dependency {
+      created.update(_ + 1)
+      created.now()
+    }
     assert(intercept[IllegalArgumentException](dependency.createLoadedInstance()).getMessage.contains("has not been preloaded"))
     dependency.createInstance().map { instance =>
       assertEquals(instance, 1)
+      assert(installed.now().exists(_.head eq namespace), "install receives the loaded resources")
       assertEquals(dependency.createLoadedInstance(), 2)
     }
   }
 
-  test("synchronous loader failures become failed futures") {
-    val dependency = new ExternalDependency[Int](() => throw IllegalStateException("no network"), () => false, () => 1)
-    dependency.createInstance().failed.map(error => assertEquals(error.getMessage, "no network"))
+  test("loader failures become failed futures and a later preload retries") {
+    val attempts = Var(0)
+    val fetch = remote(_ => {
+      attempts.update(_ + 1)
+      if attempts.now() == 1 then throw IllegalStateException("no network") else Future.successful(js.Dynamic.literal())
+    })
+    val loaded = Var(false)
+    val runtime = NativeRuntime(Seq(NativeResource.Module("http://localhost/flaky.js")), () => loaded.now(),
+      _ => loaded.set(true), () => fetch)
+    runtime.dependency(1).createInstance().failed.flatMap { error =>
+      assertEquals(error.getMessage, "no network")
+      runtime.preload()
+    }.map(_ => assert(loaded.now()))
   }
 
   test("Algebrite is loaded once from its pinned bundle and then evaluates expressions") {

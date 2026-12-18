@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
-import it.evadid.facades.BrowserLoading
+import it.evadid.util.FetchFromRemote
 
 /** The workbook's icons, each an SVG file in `resources/icons/`. A single-colour icon is drawn as a CSS mask in the
   * current text colour, so it follows the theme and the control's state; a `logo` keeps its own colours. Both are
@@ -68,7 +68,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Info extends UiIcon("info")
 
   /** The icon's file, served with the workbook. */
-  def url: String = BrowserLoading.resource(s"icons/$file.svg")
+  def url: String = FetchFromRemote.resourceUrl(s"icons/$file.svg")
 
   /** A new element showing the icon. */
   def element: HtmlElement = span(cls := (if logo then "ui-icon ui-icon--logo" else "ui-icon"), aria.hidden := true,

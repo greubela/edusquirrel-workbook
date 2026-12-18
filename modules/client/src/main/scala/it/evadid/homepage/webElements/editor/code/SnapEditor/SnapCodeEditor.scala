@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
-import com.raquo.airstream.ownership.{Owner, Subscription}
+import com.raquo.airstream.ownership.Owner
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
@@ -10,6 +10,8 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.state.*
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.util.{Failure, Success}
 
 case class SnapCodeEditor(
     logger: Logger,
@@ -43,28 +45,18 @@ case class SnapCodeEditor(
       // avoiding an ambiguous descendant query, this guarantees that Snap
       // installs its listeners only after this exact canvas is connected.
       onMountCallback { ctx =>
-        val active = Var(true)
-        val mounted = Var(false)
-        val request = Var(Option.empty[(HumanLanguage, AnyRef)])
-        new Subscription(ctx.owner, () => active.set(false))
         val canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
-        // Observe the committed request so immediately ready implementations
-        // see the same lifecycle guard as asynchronous dictionary loads.
-        request.signal.changes.collect { case Some(value) => value }.foreach { (language, token) =>
-          impl.whenReady(language, () => {
-            if active.now() && request.now().contains(language -> token) then
-              renderingError.set(None)
-              impl.changeLanguage(language)
-              if !mounted.now() then
-                mountEditorInto(canvas, ctx.owner)
-                mounted.set(true)
-                editorReady.set(true)
-          }, error => {
-            if active.now() && request.now().contains(language -> token) then
-              renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
-          })
+        // Switching drops the readiness of a language no longer requested; unmounting drops all.
+        humanLanguage.distinct.flatMapSwitch(language =>
+          EventStream.fromFuture(impl.ready(language).transform(outcome => Success(language -> outcome)))).foreach {
+          case (language, Success(_)) =>
+            renderingError.set(None)
+            impl.changeLanguage(language)
+            if !editorReady.now() then
+              mountEditorInto(canvas, ctx.owner)
+              editorReady.set(true)
+          case (_, Failure(error)) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
         }(using ctx.owner)
-        humanLanguage.distinct.foreach(language => request.set(Some(language -> new Object)))(using ctx.owner)
       }
     )
   }

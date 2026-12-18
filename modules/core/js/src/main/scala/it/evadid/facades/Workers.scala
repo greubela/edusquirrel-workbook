@@ -1,19 +1,18 @@
 package it.evadid.facades
 
 import com.raquo.airstream.state.Var
+import it.evadid.util.{FetchFromRemote, NativeResource}
 import org.scalajs.dom
 
-import scala.concurrent.Future
 import scala.scalajs.js
 import scala.util.Try
 
 object Workers {
-  private def dependency(url: String, options: dom.WorkerOptions): ExternalDependency[dom.Worker] =
-    new ExternalDependency(() => {
-      BrowserLoading.preload(List(url));
-      Future.unit
-    }, () => true,
-      () => new dom.Worker(url, options))
+  /** Nothing to run on the page: a worker loads its own script, which the browser is hinted to fetch early. */
+  private def dependency(url: String, options: dom.WorkerOptions): ExternalDependency[dom.Worker] = {
+    FetchFromRemote.singleton.hint(Seq(NativeResource.Script(url)))
+    NativeRuntime(Nil, () => true).dependency(new dom.Worker(url, options))
+  }
 
   /** A module worker: Pyodide 314 and later load only into module workers. */
   def module(url: String): ExternalDependency[dom.Worker] =

@@ -1,5 +1,6 @@
 package it.evadid.facades
 
+import it.evadid.util.{FetchFromRemote, NativeResource}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -33,13 +34,15 @@ object JSXGraph {
     !js.isUndefined(library) && library != null
   }
 
-  def preload(): Future[Unit] = if available then Future.unit
-  else BrowserLoading.load(BrowserLoading.resource("programs/20261004JSXGraph/jsxgraphcore.js"))
+  private lazy val runtime = NativeRuntime(
+    Seq(NativeResource.Script(FetchFromRemote.resourceUrl("programs/20261004JSXGraph/jsxgraphcore.js"))), () => available)
+
+  def preload(): Future[Unit] = runtime.preload()
 
   private def api: Api = js.Dynamic.global.globalThis.selectDynamic("JXG").asInstanceOf[Api]
 
   def board(container: dom.Element, config: js.Object): ExternalDependency[Board] =
-    new ExternalDependency(() => preload(), () => available, () => api.JSXGraph.initBoard(container, config))
+    runtime.dependency(api.JSXGraph.initBoard(container, config))
 
   def free(board: Board): Unit = api.JSXGraph.freeBoard(board)
 }
