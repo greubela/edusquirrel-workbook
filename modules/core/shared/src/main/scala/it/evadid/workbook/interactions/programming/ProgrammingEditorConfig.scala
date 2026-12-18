@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.modules.SystemFunctionality
 
+import it.evadid.vm.simulation.python.ProgramSteps
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -31,6 +32,8 @@ enum ProgramStructure derives ReadWriter {
   * the exercise's preview and in Eva's console; a teacher can ban either. `allowedChanges` says which parts of the
   * starting program students may change. `newCommands` and `newStructures` mark what the exercise introduces: the block
   * palette labels the blocks they offer as new (a small, quiet „neu“ beside the block); they allow nothing by themselves.
+  * `debugSteps` is how many lines Eva's debugger records of a run at most
+  * ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]).
   */
 final case class ProgrammingEditorConfig(
     allowedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java),
@@ -44,8 +47,10 @@ final case class ProgrammingEditorConfig(
     projectDownload: Boolean = true,
     allowedChanges: AllowedChanges = AllowedChanges.Everything,
     newCommands: Set[BeCallableReference] = Set.empty,
-    newStructures: Set[ProgramStructure] = Set.empty
+    newStructures: Set[ProgramStructure] = Set.empty,
+    debugSteps: Int = ProgramSteps.defaultMaxSteps
 ) derives ReadWriter {
+  require(debugSteps > 0, "The debugger records at least one step.")
   require(allowedLanguages.nonEmpty && allowedLanguages.distinct.size == allowedLanguages.size,
     "An exercise needs distinct editor languages.")
   require(allowedDependencies.map(_.structureName).distinct.size == allowedDependencies.size,

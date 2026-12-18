@@ -32,9 +32,9 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
   }
 
   /** The steps of `program`, joined from its parts as an answer's annotation joins them, and the reason it failed. */
-  private def steps(program: ProgrammingState): Future[(ProgramSteps, Option[String])] = {
+  private def steps(program: ProgrammingState, maxSteps: Int = ProgramSteps.defaultMaxSteps): Future[(ProgramSteps, Option[String])] = {
     val parts = State(ProgramStepsFormat.empty(program, AnnotationRequest.OfAnswer))
-    PyodideStepsAnnotator().annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
+    PyodideStepsAnnotator(maxSteps).annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome.fold(failure => (parts.now(), Some(failure.getMessage)), steps => (steps, None))))
   }
 
@@ -59,7 +59,10 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
         |""".stripMargin, Python)
     steps(program).map { (run, failure) =>
       val inSquare = Vector(4, 5, 6, 4, 5, 6, 4, 7)
-      assertEquals(run.steps.map(_.line), Vector(1, 3, 9, 10, 11, 12) ++ inSquare ++ Vector(10, 11, 12) ++ inSquare ++ Vector(10, 13, 14))
+      assertEquals(run.steps.map(_.line), Vector(1, 3, 9, 10, 11, 12) ++ inSquare ++ Vector(10, 11, 12) ++ inSquare ++ Vector(10, 13, 14, 14))
+      assertEquals(run.steps.map(_.ended), Vector.fill(run.steps.size - 1)(false) :+ true, "the final state ends the run")
+      assertEquals(run.steps.last.frames, Vector(StepFrame(None, 14, Vector(variable("total", "60"), variable("length", "20")))),
+        "the final state after the error, at the line of the step before it")
       assertEquals(run.steps(7).frames, Vector(
         StepFrame(None, 12, Vector(variable("total", "0"), variable("length", "10"))),
         StepFrame(Some("square"), 5, Vector(variable("size", "10"), variable("side", "0")))),
@@ -73,13 +76,17 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
     }
   }
 
-  test("a stepped run stops after its last step; only Python runs line by line") {
+  test("a stepped run stops after its exercise's step limit, ends with its final state; only Python runs line by line") {
     for {
-      (endless, stopped) <- steps(ProgrammingState.fromRaw("while True:\n    pass\n", Python))
+      (endless, stopped) <- steps(ProgrammingState.fromRaw("while True:\n    pass\n", Python), maxSteps = 50)
+      (finished, _) <- steps(ProgrammingState.fromRaw("x = 1\ny = x + 1\n", Python))
       (_, java) <- steps(ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java))
     } yield {
-      assertEquals(endless.steps.size, ProgramSteps.maxSteps)
-      assert(stopped.exists(_.contains(s"stopped after ${ProgramSteps.maxSteps} steps")), stopped.toString)
+      assertEquals(endless.steps.count(!_.ended), 50)
+      assert(stopped.exists(_.contains("stopped after 50 steps")), stopped.toString)
+      assertEquals(finished.steps.map(step => (step.line, step.ended)), Vector(1 -> false, 2 -> false, 2 -> true))
+      assertEquals(finished.steps.last.frames, Vector(StepFrame(None, 2, Vector(variable("x", "1"), variable("y", "2")))),
+        "the module's variables after the last line")
       assertEquals(java, Some("Only Python programs run line by line."))
     }
   }

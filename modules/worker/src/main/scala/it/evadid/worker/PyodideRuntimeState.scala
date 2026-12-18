@@ -39,7 +39,7 @@ private[worker] object PyodideRuntimeState {
         copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, JobOutput.callsOmitted), calls = calls + 1)
       else this
 
-    /** A step of a stepped run; the program bounds their number itself ([[it.evadid.vm.simulation.python.ProgramSteps.maxSteps]]). */
+    /** A step of a stepped run; the program bounds their number itself (at most `RunPythonRequest.steps`). */
     def withStep(at: Instant, state: String): JobOutput = copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Step, state))
 
     /** The entries not reported yet, if any are due at `now`: always when `force`d, else while the current window

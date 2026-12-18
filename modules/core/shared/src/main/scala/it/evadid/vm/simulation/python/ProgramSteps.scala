@@ -19,10 +19,13 @@ final case class StepFrame(function: Option[String] = None, line: Int, variables
 
 /** One line a stepped run executed: where it was about to run, with the calls it ran in, outermost first, and their
   * variables before it ran; `log` holds what running it logged ([[ProgramLogEvent]]s: output, errors, traced calls).
+  * The last step of a run that ended, also by an error, is its final state instead, `ended`: at the line of the step
+  * before it, with the calls the error left or the module's variables.
   */
-final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[ProgramLogEvent] = Vector.empty) derives ReadWriter
+final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[ProgramLogEvent] = Vector.empty,
+    ended: Boolean = false) derives ReadWriter
 
-/** A program run line by line as an annotation: its first [[ProgramSteps.maxSteps]] steps, after `start`, what was logged
+/** A program run line by line as an annotation: its first steps (by default [[ProgramSteps.defaultMaxSteps]]), after `start`, what was logged
   * before the first line ran (e.g. which of several main methods ran). `main` is the main method it started at, as for a
   * [[ProgramTrace]]. Everything a run logged belongs to exactly one place, so the state before a step derives from the
   * steps before it ([[logBefore]], [[turtleCommandsBefore]]).
@@ -51,8 +54,10 @@ final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[Prog
 }
 
 object ProgramSteps {
-  /** A stepped run stops after this many steps ([[PythonConsoleProgram.wrap]]). */
-  val maxSteps = 1000
+  /** A stepped run stops after this many steps unless its exercise says otherwise ([[PythonConsoleProgram.wrap]],
+    * [[it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.debugSteps]]).
+    */
+  val defaultMaxSteps = 1000
   val maxValueLength = 200
   val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, None)
 

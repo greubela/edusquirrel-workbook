@@ -18,7 +18,8 @@ import java.time.Instant
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat]]): step k shows the state after k
   * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
   * marked, the program's calls with their variables, innermost first, what it printed so far and, for a drawing program,
-  * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run, with the reason a
+  * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with
+  * its variables, at the line it ended on), with the reason a
   * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
   * an unchanged answer; it never runs the program itself. Its toolbar line is `toolbar` ([[EvaToolbarControls]]).
   */
@@ -31,7 +32,11 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   private val recorded: Signal[Option[(AnnotationStatus, ProgramSteps)]] =
     steps.annotation.map(_.collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
   private val run: Signal[ProgramSteps] = recorded.map(_.fold(ProgramSteps.empty)(_._2))
-  private val navigator = StepNavigator(run.map(_.steps.size).distinct, labels.text)
+  /** The last position is the run's end: its final state ([[it.evadid.vm.simulation.python.ProgramStep.ended]]), else,
+    * for a run stopped before it ended, the position after its last step.
+    */
+  private val navigator = StepNavigator(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size)
+    .distinct, labels.text)
   private val position: Signal[(ProgramSteps, Int)] = run.combineWith(navigator.step)
 
   /** The code the recorded run ran, or why it cannot be shown. */
@@ -42,9 +47,12 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
       case ProgramAnalyzer.Status.Pending => Right("")
     })).distinct
 
+  /** Whether position `step` of `value` is the run's end. */
+  private def ends(value: ProgramSteps, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
+
   /** What the line that runs next and the end of the run say. */
   private val status: Signal[String] = steps.annotation.combineWith(navigator.step).flatMapSwitch {
-    case (Some(AnnotationState.Generated(_, value, _)), step) if step < value.steps.size =>
+    case (Some(AnnotationState.Generated(_, value, _)), step) if !ends(value, step) =>
       labels.next.map(_.replace("{line}", value.steps(step).line.toString))
     case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _) => execution.stopped
     case (Some(AnnotationState.Generated(_, _, _)), _) => labels.end
@@ -53,8 +61,9 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
 
   /** The output so far, and at the end what a failed run gives as its reason. */
   private val output: Signal[Option[AnnotationState[ProgramTrace]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
-    val reached = if step >= value.steps.size then status else AnnotationStatus.Completed
-    AnnotationState.Generated(reached, ProgramTrace.of(value.logBefore(step), value.main), Instant.EPOCH)
+    val end = ends(value, step)
+    AnnotationState.Generated(if end then status else AnnotationStatus.Completed,
+      ProgramTrace.of(value.logBefore(if end then value.steps.size else step), value.main), Instant.EPOCH)
   })
 
   /** The drawing commands of the whole run and how many of them ran so far; none for a run that does not draw. */

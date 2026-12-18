@@ -20,15 +20,19 @@ object PythonConsoleProgram {
     * run's log through [[traceModule]] ([[PythonTurtleCalls.Traced]]). Traced runs also log each call of a function
     * the program defines, with its arguments: `square(100)`, a method as `Box -> size(2)` (without `self`), a
     * constructor as `Box(1)`. Special methods other than constructors, generators, coroutines, lambdas and
-    * comprehensions are not logged. A `stepped` run (traced only) also logs each line of the program before it runs as a
+    * comprehensions are not logged. A stepped run (traced only, at most `steps` steps) also logs each line of the program before it runs as a
     * [[ProgramLogKind.Step]] ([[ProgramStep]]: the line and the program's calls with their variables), and stops with a
-    * `StepLimitReached` error before a step beyond [[ProgramSteps.maxSteps]].
+    * `StepLimitReached` error before a step beyond `steps`. When it ends, also by an error, it logs its final state
+    * as a last step ([[ProgramStep.ended]]): at the line of the step before it, with the calls the error left, or the
+    * module's variables.
     */
-  def wrap(source: String, calls: PythonTurtleCalls, stepped: Boolean = false): String = {
+  def wrap(source: String, calls: PythonTurtleCalls, steps: Option[Int] = None): String = {
     require(calls != PythonTurtleCalls.Native, "Native turtle calls run the source as written")
-    require(!stepped || calls == PythonTurtleCalls.Traced, "Steps enter the log of traced runs")
+    require(steps.isEmpty || calls == PythonTurtleCalls.Traced, "Steps enter the log of traced runs")
+    require(steps.forall(_ > 0), "A stepped run runs at least one step")
     val traced = if calls == PythonTurtleCalls.Traced then "True" else "False"
-    val steps = if stepped then "True" else "False"
+    val stepped = if steps.isDefined then "True" else "False"
+    val maxSteps = steps.getOrElse(0)
     val names = ujson.Arr.from(SnapTurtleCatalog.AllowedPythonNames.toSeq.sorted).render()
     val literal = ujson.Str(source).render()
     val receiver = ujson.Str(turtleReceiver).render()
@@ -74,33 +78,51 @@ object PythonConsoleProgram {
        |        pass
        |    # Its error names it alone, not the wrapper it is defined in.
        |    StepLimitReached.__qualname__ = "StepLimitReached"
-       |    def variables(frame):
+       |    def variables(local, module):
        |        # At module level the program's data, not its definitions, the turtle functions or modules.
-       |        module = frame.f_code.co_name == "<module>"
-       |        return [{"name": name, "value": shown(value)[:${ProgramSteps.maxValueLength}]} for name, value in builtins.list(frame.f_locals.items())
+       |        return [{"name": name, "value": shown(value)[:${ProgramSteps.maxValueLength}]} for name, value in builtins.list(local.items())
        |                if not name.startswith("__") and not (module and (builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
+       |    def frames_of(frame):
+       |        frames = []
+       |        current = frame
+       |        while current is not None:
+       |            if current.f_code.co_filename == $file:
+       |                module = current.f_code.co_name == "<module>"
+       |                entry = {"line": current.f_lineno, "variables": variables(current.f_locals, module)}
+       |                if not module:
+       |                    entry["function"] = current.f_code.co_name
+       |                frames.append(entry)
+       |            current = current.f_back
+       |        frames.reverse()
+       |        return frames
        |    step_count = [0]
+       |    last_line = [None]
        |    def step_function(frame, event, arg):
        |        if frame.f_code.co_filename != $file:
        |            return None
        |        if event == "line":
-       |            if step_count[0] >= ${ProgramSteps.maxSteps}:
-       |                raise StepLimitReached("The program was stopped after ${ProgramSteps.maxSteps} steps.")
+       |            if step_count[0] >= $maxSteps:
+       |                raise StepLimitReached("The program was stopped after $maxSteps steps.")
        |            step_count[0] += 1
-       |            frames = []
-       |            current = frame
-       |            while current is not None:
-       |                if current.f_code.co_filename == $file:
-       |                    entry = {"line": current.f_lineno, "variables": variables(current)}
-       |                    if current.f_code.co_name != "<module>":
-       |                        entry["function"] = current.f_code.co_name
-       |                    frames.append(entry)
-       |                current = current.f_back
-       |            frames.reverse()
+       |            last_line[0] = frame.f_lineno
        |            sys.stdout.flush()
        |            sys.stderr.flush()
-       |            console.step(json.dumps({"line": frame.f_lineno, "frames": frames}))
+       |            console.step(json.dumps({"line": frame.f_lineno, "frames": frames_of(frame)}))
        |        return step_function
+       |    def final_step(failed):
+       |        # The state the run ended in, at the line of the last step: the calls the error left, else the module's.
+       |        sys.settrace(None)
+       |        if last_line[0] is None:
+       |            return
+       |        inner = None
+       |        while failed is not None:
+       |            if failed.tb_frame.f_code.co_filename == $file:
+       |                inner = failed.tb_frame
+       |            failed = failed.tb_next
+       |        frames = frames_of(inner) if inner is not None else [{"line": last_line[0], "variables": variables(namespace, True)}]
+       |        sys.stdout.flush()
+       |        sys.stderr.flush()
+       |        console.step(json.dumps({"line": last_line[0], "frames": frames, "ended": True}))
        |    turtle = types.ModuleType("turtle")
        |    def logged_call(name):
        |        def call(*args, **kwargs):
@@ -129,11 +151,18 @@ object PythonConsoleProgram {
        |    try:
        |        if $traced:
        |            sys.setprofile(trace_function)
-       |        if $steps:
+       |        if $stepped:
        |            sys.settrace(step_function)
-       |        exec(compile($literal, $file, "exec"), namespace, namespace)
+       |        try:
+       |            exec(compile($literal, $file, "exec"), namespace, namespace)
+       |        except BaseException:
+       |            if $stepped:
+       |                final_step(sys.exc_info()[2])
+       |            raise
+       |        if $stepped:
+       |            final_step(None)
        |    finally:
-       |        if $steps:
+       |        if $stepped:
        |            sys.settrace(None)
        |        if $traced:
        |            sys.setprofile(None)

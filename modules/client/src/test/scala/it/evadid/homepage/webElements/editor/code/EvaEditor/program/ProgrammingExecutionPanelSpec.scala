@@ -166,7 +166,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows the chosen kind's, each kind's result in a tab once several have one") {
     val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
-    val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
+    val fixture = Fixture(program, own = ProgramTraceAnnotator.all())
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>

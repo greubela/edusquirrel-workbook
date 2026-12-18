@@ -37,26 +37,29 @@ final case class PyodideTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] =
-    ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, stepped = false)(ProgramTrace.of, partial)
+    ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, None)(ProgramTrace.of, partial)
 }
 
 /** Runs a Python program line by line and annotates it with its steps ([[ProgramStepsFormat]]): each line it ran with the
   * program's calls and their variables before it ran, and what running it logged (output, errors, turtle calls). It runs
-  * as [[PyodideTraceAnnotator]] runs a program, with [[RunPythonRequest.stepped]], but only on request and only Python
+  * as [[PyodideTraceAnnotator]] runs a program, with [[RunPythonRequest.steps]], but only on request and only Python
   * as written, whose lines are the student's ([[ProgramTraceAnnotator.runsAsWritten]]). A run stops after
-  * [[ProgramSteps.maxSteps]] steps, and a failed run keeps the steps before its error.
+  * `maxSteps` steps, and a failed run keeps the steps before its error; a run that ended has its final state as its last
+  * step ([[ProgramStep.ended]]).
   */
-final case class PyodideStepsAnnotator(timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
+final case class PyodideStepsAnnotator(maxSteps: Int = ProgramSteps.defaultMaxSteps,
+    timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
   extends WorkbookInteractionAnnotator[ProgrammingState, ProgramSteps] {
   require(timeout > Duration.Zero, "A program needs time to run")
+  require(maxSteps > 0, "A program runs at least one step")
   val format: AnnotationFormat[ProgrammingState, ProgramSteps] = ProgramStepsFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramSteps => Unit): AnnotationRun[ProgramSteps] =
     if !ProgramTraceAnnotator.runsAsWritten(state) then
       AnnotationRun(Future.failed(SerializedException("Only Python programs run line by line.")), () => ())
-    else ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, stepped = true)(ProgramSteps.of, partial)
+    else ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, Some(maxSteps))(ProgramSteps.of, partial)
 }
 
 object ProgramTraceAnnotator {
@@ -65,10 +68,11 @@ object ProgramTraceAnnotator {
   /** The runs a programming exercise offers ([[AnnotationFormat.programRuns]]): statically and in Pyodide, each also
     * after each change of at least MINOR importance; and the run line by line, on request.
     */
-  def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
-    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator(), PyodideStepsAnnotator())
+  def all(maxSteps: Int = ProgramSteps.defaultMaxSteps): List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
+    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator(),
+      PyodideStepsAnnotator(maxSteps))
 
-  /** Runs `state`'s Python form ([[ProgramAnalysis.python]]) in Pyodide with traced turtle calls, `stepped` or not, from
+  /** Runs `state`'s Python form ([[ProgramAnalysis.python]]) in Pyodide with traced turtle calls, stepped (at most `steps` steps) or not, from
     * the main method `request` names ([[mainToRun]]) on a worker of its own ([[ExecutionContextInformation.isolatedExecution]]),
     * which stopping terminates and which is released before the result is known. The annotation is `of` the run's log,
     * after the notes on its start ([[startNotes]]), and the main method it ran; parts of the log go to `partial` as they
@@ -76,7 +80,7 @@ object ProgramTraceAnnotator {
     * A request may take `timeout`; a run that fails records the program's error alone ([[failed]]).
     */
   private[programming] def runInPyodide[A](state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-      timeout: FiniteDuration, stepped: Boolean)(of: (Seq[ProgramLogEvent], Option[StructurePath]) => A, partial: A => Unit): AnnotationRun[A] =
+      timeout: FiniteDuration, steps: Option[Int])(of: (Seq[ProgramLogEvent], Option[StructurePath]) => A, partial: A => Unit): AnnotationRun[A] =
     (mainToRun(state, request), execution.isolatedExecution(timeout)) match {
       case (_, None) => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
       case (Left(reason), Some(isolated)) =>
@@ -91,7 +95,7 @@ object ProgramTraceAnnotator {
         val run = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main)).map(_.result.python).flatMap {
           case Left(reason) => Future.failed(SerializedException(reason))
           case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client,
-              RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced, stepped = stepped),
+              RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced, steps = steps),
               progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, main))))
             .map(reply => of(notes ++ reply.result.log, main))
         }

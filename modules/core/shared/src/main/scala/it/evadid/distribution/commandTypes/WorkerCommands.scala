@@ -41,16 +41,16 @@ object WorkerCommands {
 
   case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter
 
-  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A `stepped` run with
-    * traced turtle calls also logs each line it runs ([[it.evadid.vm.simulation.python.PythonConsoleProgram.wrap]]).
+  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A run with traced
+    * turtle calls and at most `steps` steps also logs each line it runs ([[it.evadid.vm.simulation.python.PythonConsoleProgram.wrap]]).
     */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
-      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, stepped: Boolean = false) derives ReadWriter {
+      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None) derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case calls => PythonConsoleProgram.wrap(code, calls, stepped)
+      case calls => PythonConsoleProgram.wrap(code, calls, steps)
     }
   }
 

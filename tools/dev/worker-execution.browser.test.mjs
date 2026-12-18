@@ -136,8 +136,9 @@ test('traced turtle calls and steps enter the log in order with their time, stre
   assert.deepEqual(await page.evaluate(() => progress['traced-again'].flat().map(entry => entry.message)), ['Turtle -> forward(1)'],
     'a later job reports its calls to its own request');
   assert.equal(await page.evaluate(() => progress.traced.flat().length), traced.log.length);
-  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', stepped: true});
-  assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call'], 'a step enters the log before what its line logs');
+  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', steps: 10});
+  assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call', 'Step'],
+    'a step enters the log before what its line logs; the final state ends it');
   assert.equal(JSON.parse(stepped.log[1].message).line, 2);
 });
 

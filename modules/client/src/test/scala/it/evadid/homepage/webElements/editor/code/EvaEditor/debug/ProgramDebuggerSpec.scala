@@ -26,13 +26,14 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)
 
-  /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails. */
+  /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
   private val steps = ProgramSteps(Vector.empty, Vector(
     ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
     ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
     ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3"))))),
     ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
-    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))))), None)
+    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
+    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)), None)
 
   /** The recorded steps as Eva receives them, and the requests for them. */
   private final class Recorded {
@@ -48,7 +49,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     root.querySelectorAll("button").toSeq.collectFirst { case found: dom.HTMLButtonElement if found.title == title => found }
       .getOrElse(fail(s"no button $title"))
 
-  test("the debugger shows each recorded step: the line that runs next, the calls' variables and the output so far") {
+  test("the debugger shows each recorded step: the line that runs next, the calls' variables and the output so far, then the final state") {
     val recorded = Recorded()
     val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, div())
     val element = debugger.getDomElement()
@@ -77,6 +78,10 @@ class ProgramDebuggerSpec extends EditorDomSuite {
       assertEquals(output, "6\n", "what line 5 printed")
       next()
       assertEquals(status, label("End"))
+      assertEquals(variables, Seq("y6"), "the final state's variables")
+      assert(root.querySelectorAll("button").toSeq.exists(found => found.asInstanceOf[dom.HTMLButtonElement].title ==
+        InteractionEditorTexts(InteractionEditorLabel.StepNavigator("Next")) && found.asInstanceOf[dom.HTMLButtonElement].disabled),
+        "the final state is the last step")
       assert(output.startsWith("6\n") && output.contains("NameError"), s"the reason the run failed at its end: $output")
     } finally close()
   }

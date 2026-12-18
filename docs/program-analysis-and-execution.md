@@ -68,15 +68,18 @@ val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, req
 
 A Python program also runs line by line, on request only: [`PyodideStepsAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
 runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
-`RunPythonRequest.stepped`, and annotates the answer with its
+`RunPythonRequest.steps`, and annotates the answer with its
 [`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
 (`ProgramStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
-as printed Python, whose lines are not the student's.
+as printed Python, whose lines are not the student's. Run never records steps: only the console's trace is recorded,
+and stepping (about four times slower than a traced run) happens only when the debugger asks for it.
 
 - `PythonConsoleProgram.wrap` adds `sys.settrace` to the traced run: before each line of the program it logs a
   `ProgramLogKind.Step` (the line, the program's calls, outermost first, with their variables as `repr`, module level
   without definitions and modules) into the same ordered log as output, errors and turtle calls. After
-  `ProgramSteps.maxSteps` steps the program stops with an error.
+  `ProgrammingEditorConfig.debugSteps` steps (default `ProgramSteps.defaultMaxSteps`, 1000) the program stops with an
+  error. When the run ends, also by an error, it logs its final state as a last step (`ProgramStep.ended`): at the line
+  of the step before it, with the calls the error left or the module's variables.
 - `ProgramSteps.of` reads the log: each step holds what running its line logged, so nothing is recorded twice; the
   state before a step derives from the steps before it (`logBefore`; `turtleCommandsBefore` decodes the traced turtle calls with `TurtleCommand.fromCall`, as the
   interpreter decodes a program's calls). A failed run keeps its
