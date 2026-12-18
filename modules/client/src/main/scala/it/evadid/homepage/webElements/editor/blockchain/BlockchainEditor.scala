@@ -5,12 +5,13 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.blockchain.*
 import org.scalajs.dom
 
-case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initial: TeachingChain, zeros: Int)
+case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], reset: AnswerReset, zeros: Int)
   extends HtmlAppElement {
   private val invalidNonceDrafts = Var(Map.empty[Int, String])
   private val mining = new BlockchainMiningController(state, zeros, callback => {
@@ -60,18 +61,16 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     h2(text <-- textFor("blockEditorTitle")),
     p(text <-- textFor("blockEditorExplanation").map(_.replace("{zeros}", zeros.toString))),
     div(cls := "blockchain-actions",
-      button(typ := "button", text <-- textFor("blockReset"),
-        onClick --> (_ => {
-          mining.cancel();
-          invalidNonceDrafts.set(Map.empty);
-          state.set(initial)
-        })),
+      reset.button(textFor("blockReset"), before = () => {
+        mining.cancel()
+        invalidNonceDrafts.set(Map.empty)
+      }),
       button(typ := "button", text <-- textFor("blockStop"), disabled <-- mining.running.signal.map(!_),
         onClick --> (_ => mining.cancel()))),
     p(cls := "blockchain-mining-status", role := "status", aria.live := "polite",
       text <-- LabelSelection.formatted(mining.message.signal.combineWith(mining.attempts.signal), BlockchainMiningController.messages, textFor)(
         (message, attempts) => Some(message -> Seq("attempts" -> attempts.toString)))),
-    div(cls := "blockchain-blocks", initial.blocks.indices.toList.map(blockCard)))
+    div(cls := "blockchain-blocks", state.now().blocks.indices.toList.map(blockCard)))
 
   override def dismissOnOutsideClick: Boolean = false
 }

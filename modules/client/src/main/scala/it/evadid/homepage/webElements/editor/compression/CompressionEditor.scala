@@ -4,12 +4,13 @@ import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
-case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment)
+case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, reset: AnswerReset)
   extends HtmlAppElement {
 
   import CompressionExperimentView.{localized, summary, format}
@@ -216,12 +217,10 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
-    button(typ := "button", text <-- localized(fullInfo, "resetExperiment"), onClick --> (_ => {
-      playing.set(false);
-      activities.stop();
-      answer.set(initial);
-      resetDrafts.writer.onNext(())
-    })))
+    reset.button(localized(fullInfo, "resetExperiment"), before = () => {
+      playing.set(false)
+      activities.stop()
+    }, after = () => resetDrafts.writer.onNext(())))
 
   private def unmount(): Unit = {
     playing.set(false);

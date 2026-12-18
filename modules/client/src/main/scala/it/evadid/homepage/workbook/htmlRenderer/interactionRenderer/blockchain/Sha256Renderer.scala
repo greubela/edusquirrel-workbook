@@ -7,6 +7,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -35,7 +36,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
       legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(if compare then "shaCompareTask" else "shaPrefixTask").map(_.replace("{zeros}", zeros.toString))),
       div(cls := "hash-controls", textField(true), Option.when(compare)(textField(false)),
-        button(typ := "button", text <-- textFor("reset"), onClick --> (_ => state.set(e.initial)))),
+        AnswerReset.of(fullInfo.interactions, e).button(textFor("reset"))),
       div(cls := "hash-results sha256-results", table(
         caption(text <-- textFor("shaResults")),
         tbody(children <-- state.signal.map(answer => e.hashes(answer).zipWithIndex.map { (hash, i) =>

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.evacuationGrid.model.{DefaultFloors, EvaFloorMap}
@@ -12,7 +13,7 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, Evacuati
 
 /** evacuationGrid's scenario editor bound to a saved floor: [[EvaScenarioEditor]] edits a `Var[EvaFloorMap]` in the floor's sprite map,
   * and the control area adds evacuationGrid's "Scenario as String" with its presets (as in evacuationGrid's scenario manager). */
-case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan,
+case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset,
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
   extends HtmlAppElement {
   /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
@@ -48,11 +49,7 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
             draft.set(plan.scenario)
           }))),
         button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
-        button(typ := "button", text <-- textFor("evacuationReset"),
-          onClick --> (_ => {
-            answer.set(initial);
-            draft.set(initial.scenario)
-          }))),
+        reset.button(textFor("evacuationReset"), after = () => draft.set(answer.now().scenario))),
       p(text <-- textFor("evacuationScenarioPresets")),
       div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
         button(typ := "button", text <-- textFor(key), onClick --> (_ => draft.set(scenario))))))

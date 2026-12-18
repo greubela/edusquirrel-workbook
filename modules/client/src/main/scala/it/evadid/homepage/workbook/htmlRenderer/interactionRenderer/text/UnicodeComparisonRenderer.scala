@@ -7,6 +7,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -41,7 +42,7 @@ case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeC
       legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- localized("unicodeExplanation")),
       div(cls := "unicode-controls", inputField(true), inputField(false),
-        button(typ := "button", text <-- localized("unicodeReset"), onClick --> (_ => state.set(e.initial)))),
+        AnswerReset.of(fullInfo.interactions, e).button(localized("unicodeReset"))),
       p(cls := "unicode-status", role := "status", aria.live := "polite",
         text <-- LabelSelection(state.signal, Seq("unicodeEqual", "unicodeDifferent"), localized)(a =>
           Some(if a.first == a.second then "unicodeEqual" else "unicodeDifferent"))),

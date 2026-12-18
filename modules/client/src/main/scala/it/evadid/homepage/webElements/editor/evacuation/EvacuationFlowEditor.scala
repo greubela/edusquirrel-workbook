@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -17,7 +18,7 @@ import org.scalajs.dom
   * it the scenario's area, background image and text form (Load/Store as JSON or Base64) are edited. Each change is a
   * valid scenario ([[EvacuationFlowInteraction.isValid]]).
   */
-case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], initial: EvacuationFlowScenario)
+case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], reset: AnswerReset)
   extends HtmlAppElement {
 
   import EvacuationFlowEditor.*
@@ -142,10 +143,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
             changeScenario(_ => preset)
           })))),
         div(cls := "evacuation-tools",
-          button(typ := "button", text <-- textFor("evacuationFlowReset"), onClick --> (_ => {
-            chosen.set(None);
-            changeScenario(_ => initial)
-          })),
+          reset.button(textFor("evacuationFlowReset"), before = () => chosen.set(None)),
           button(typ := "button", text <-- textFor("evacuationFlowClear"),
             onClick --> (_ => {
               chosen.set(None);

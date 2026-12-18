@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.compression
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.compression.*
@@ -15,7 +16,7 @@ class CompressionEditorSpec extends UiDomSuite {
 
   private def editor(initial: CompressionExperiment): (Var[CompressionExperiment], Element) = {
     val answer = Var(initial)
-    val created = CompressionEditor(pageInfo, answer, initial)
+    val created = CompressionEditor(pageInfo, answer, initial, AnswerReset.toValue(answer, initial))
     assert(!created.dismissOnOutsideClick)
     answer -> created.getDomElement()
   }

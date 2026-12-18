@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
@@ -77,8 +78,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
       Seq("evacuationSpeedInvalid", "evacuationRunLimit"), textFor)((key, draft) =>
       if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-        Seq("cells" -> EvacuationRun.maxCells.toString, "people" -> EvacuationRun.maxPeople.toString)))),
-    child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor).getDomElement()
+        Seq("cells" -> EvacuationPlayback.maxCells.toString, "people" -> EvacuationPlayback.maxPeople.toString)))),
+    child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, AnswerReset.toValue(plan, initial.floor)).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- textFor("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
