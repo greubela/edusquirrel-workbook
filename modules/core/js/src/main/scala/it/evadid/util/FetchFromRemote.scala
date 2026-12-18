@@ -82,8 +82,12 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
     */
   def getAsResources(ordered: Seq[NativeResource]): Future[Seq[js.Any]] = {
     hint(ordered)
-    ordered.foldLeft(Future.successful(Vector.empty[js.Any]))((done, resource) =>
-      done.flatMap(results => getAsResource(resource).map(results :+ _)))
+    // The first resource starts at once; each later one when the previous has run.
+    def runFrom(rest: List[NativeResource], results: Vector[js.Any]): Future[Seq[js.Any]] = rest match {
+      case Nil => Future.successful(results)
+      case next :: later => getAsResource(next).flatMap(result => runFrom(later, results :+ result))
+    }
+    runFrom(ordered.toList, Vector.empty)
   }
 
   /** Lets the browser fetch `resources` at low priority without running them; one hint per URL. */
