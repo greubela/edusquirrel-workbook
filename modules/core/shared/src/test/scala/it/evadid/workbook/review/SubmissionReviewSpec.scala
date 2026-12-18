@@ -23,7 +23,7 @@ import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.concurrent.ExecutionContext.Implicits.global
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.core.util.InfoUtil
 import it.evadid.workbook.reports.GradingSummary
 import java.time.{LocalDateTime, ZoneOffset}

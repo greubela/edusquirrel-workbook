@@ -1,87 +1,48 @@
-# Turtle operations: one record per operation (design)
+# Turtle operations: one record per operation
 
-Status: **proposal, not implemented.** Open decisions are marked **(T?)** and listed at the end, each with a
-recommendation. Architecture review finding D9.
+Status: **approved and implemented** (architecture review finding D9). Decisions T1–T4 are recorded at the end.
 
-## Today
+Everything about one turtle operation (`left`) is one `TurtleOperation` record in
+[`TurtleOperations.operations`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/turtle/TurtleOperations.scala).
+Before, it was spread over six tables keyed by their own strings (`TurtleFunctionality`, `TurtleIntrinsics`,
+`JavaTurtleLibrary`, the `ModuleCommand`/`TurtleCommand` matches, `SnapTurtleCatalog` and the client's arity table),
+and a forgotten row showed only at run time.
 
-What one turtle operation is (`left`) is spread over six tables, each keyed by its own string:
+## The record
 
-| Table | Holds per operation | Keyed by |
+```scala
+TurtleOperation("left", Seq("lt", "turn_left", "turnleft"), method("heading += angle;", "angle" -> Numeric),
+  one[Left[?]]("Left", [T] => (value: T) => Left(value)), javaName = Some("turnLeft"),
+  snap = block("turnLeft", "turn_left", Motion, NumericInput))
+```
+
+| Field | Holds | Read by |
 | --- | --- | --- |
-| [`TurtleFunctionality.operations`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/TurtleFunctionality.scala) | canonical name, library parameters, `decode` to a `TurtleCommand`, query | canonical name |
-| [`TurtleIntrinsics.table`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/TurtleIntrinsics.scala) | aliases, Java and Python spelling | canonical name (`getOrElse`, so a missing row is silent) |
-| [`JavaTurtleLibrary.body`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/JavaTurtleLibrary.scala) | the Java method body | `universalName` match, throws for a missing case |
-| [`ModuleCommand` codec](../modules/core/shared/src/main/scala/it/evadid/vm/modules/BeModule.scala), `TurtleCommand` `@key`s, `TurtleCommand.name`/`args`/`stringArgs`/`mapNumbers`, `TurtleStitchMode.name` | persisted name, argument layout, canonical name | `TurtleCommand` case (five matches) |
-| [`SnapTurtleCatalog.Primitives`](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapTurtleCatalog.scala) | Snap selector, its own "Python" name and aliases, palette tab, input kinds, injected block spec, example | Snap selector; `turtleCommand` is a **string** (`"pendown"`, an alias, not the canonical `pen_down`) |
-| client `TurtleDrawingGrading.commandArity` (D4) | which call draws geometry | aliases, again |
+| `name`, `aliases`, `pythonName`, `javaName` | canonical name and every accepted spelling | `TurtleOperations.named` (the only alias lookup), [`TurtleIntrinsics`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/TurtleIntrinsics.scala) |
+| `method` | library parameters and the Java body | `turtleClass`, [`JavaTurtleLibrary`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/JavaTurtleLibrary.scala) (shared support code stays there) |
+| `command` | `Drawing` (persisted name, command class, decoding, recorded arguments), `Stitched(mode)` or `Query` | `TurtleCommand.fromCall`/`name`, `TurtleStitchMode.name`, the [`ModuleCommand`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/BeModule.scala) codec |
+| `snap` | selector, Snap's call name, palette tab, slot kinds, injected spec | [`SnapBlockCatalog`](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockCatalog.scala) |
 
-Consequences: the interpreter, `ProgramSteps`, `TurtleCommandSites` and `ReviewChecks` map names through
-`SnapTurtleCatalog.turtleCommandByPythonName`, a second alias path beside `TurtleIntrinsics.operation`; adding an
-operation means touching six files, and a forgotten row is noticed only at run time (or not at all).
+`TurtleOperations.of(command)` finds a command's operation (by class, stitches by mode). `TurtleOperation.python` is the
+Python spelling, also the command name a unit test's recorded drawing shows (`[["penup"], ["forward", 20]]`).
+`SnapBlockCatalog` derives its turtle blocks from the records and keeps only Snap matters of its own: the control blocks
+`receiveGo`/`doWait`, the library blocks (`print`, `fetch_text`), the palette order and the custom-block spec helpers.
+Whether a command draws geometry is decided by its type in `TurtleGradingLogic` (D4), not by an arity table.
 
-## Proposal
+[`TurtleOperationsSpec`](../modules/core/shared/src/test/scala/it/evadid/vm/modules/turtle/TurtleOperationsSpec.scala)
+checks the records: each spelling names one operation, each Snap name is a spelling of its operation, and each
+drawing command maps back to its operation, reads back from its recorded form and carries its persisted name as its
+`$type` tag.
 
-One record per operation, in one table, from which every former table is derived:
+## Decisions
 
-```scala
-final case class TurtleOperation(
-    name: String,                      // canonical, e.g. "left"
-    aliases: Seq[String],              // every accepted spelling, any language: "lt", "turn_left", "turnleft", …
-    method: Option[TurtleMethod],      // parameters and result when programs call it; None = drawing only (stitches, arcs, towards)
-    command: TurtleCommandCodec,       // decode arguments → TurtleCommand, encode back, persisted name (T1)
-    java: Option[JavaTurtleMethod],    // name ("turnLeft") and body ("heading += angle;") (T3)
-    python: Option[String],            // Python `turtle` name where it differs ("penup")
-    snap: Option[SnapTurtleBlock])     // selector, palette tab, input kinds, injected spec, example (T2)
-```
-
-Written as one entry per operation, e.g.
-
-```scala
-TurtleOperation("left", aliases("lt", "turn_left", "turnleft"), method("angle" -> Numeric), one("Left", Left(_)),
-  java = Some(JavaTurtleMethod("turnLeft", "heading += angle;")), snap = Some(SnapTurtleBlock("turnLeft", Motion, n)))
-```
-
-`TurtleOperations` (replacing `TurtleFunctionality`) holds the table and its lookups: `byName`, `byAlias`
-(the current `TurtleIntrinsics.operation` normalisation, the only alias lookup), `bySnapSelector`, `of(command)`.
-Then:
-
-- **Library class and queries:** `turtleClass`, `operationOf`, `queryOf` stay, derived as today.
-- **Intrinsics:** `TurtleIntrinsics` keeps its role as a `NamedIntrinsicTheme` but holds no table; `named`, `spellings`,
-  `javaName`, `pythonName` and `canonical` read the record.
-- **Java library:** `JavaTurtleLibrary` keeps the shared support code (`moveTo`, `circle`, colors, window) and
-  generates each method from `java`; a method without `java` is a test failure, not a run-time throw.
-- **Recorded runs:** `ModuleCommand` writes and reads turtle commands through `command`; `TurtleCommand.name`,
-  `args` and `stringArgs` read it too, so the five matches become one (`mapNumbers` stays, it is structural).
-  `TurtleStitchMode.name` comes from the stitch operations.
-- **Snap:** the turtle part of `SnapTurtleCatalog` is derived from `snap`; Snap's separate "Python" names
-  (`turn_right`, `goto_x_y`, `set_heading`) are already aliases of the operation and are dropped as a second name
-  space, so `turtleCommandByPythonName` and its four callers use `byAlias`. Snap's non-turtle blocks (`receiveGo`,
-  `doWait`, `print`, `print_to_err`, `fetch_text`) and the spec helpers stay in Snap code, outside the turtle
-  register (T2).
-- **Drawing check (D4):** "does this command draw geometry" is a derived predicate on the record, not an arity table;
-  the turtle-grading thread (D4) takes it from here.
-- **Consistency test:** one spec checks every record: aliases unique across operations, each `method` has `java`,
-  each `command` round-trips (`decode ∘ encode`), each Snap selector unique, the persisted names pinned by
-  `PersistedHistorySnapshotSpec`.
-
-Persisted names stay explicit literals in the record, as the persisted-data policy requires.
-
-## Open decisions
-
-- **T1 – Recorded command format.** (a) Keep today's JSON exactly (`["Forward", 100]`, `["Circle", 50, null, null]`,
-  `["Stitch", "Running", [..], [..]]`); the record carries its persisted name and argument layout. (b) One generic
-  form `[name, …numbers, …texts]` for every operation (`["Circle", 50]`, `["running_stitch", 2]`), simpler code,
-  but a format change (old records removed, snapshot updated). *Recommendation: (a)*, no format change in a
-  refactoring.
-- **T2 – Snap block data in the record.** (a) The record's `snap` field holds selector, tab, input kinds, injected
-  spec and example; `SnapTurtleCatalog` keeps only non-turtle blocks and spec helpers (renamed `SnapBlockCatalog`).
-  (b) Snap keeps its own table but keyed by `TurtleOperation`, with a test that both cover the same operations.
-  *Recommendation: (a)*, otherwise it stays two tables.
-- **T3 – Java body in the record.** (a) Java method body as a string in the record (Java source in the core register).
-  (b) Body stays in `JavaTurtleLibrary`, matched on the operation instead of on a string, plus the consistency test.
-  *Recommendation: (a)*; it is the point of one record, and the bodies are one or two lines.
-- **T4 – Package.** The register lives in `vm.modules.turtle`. `TurtleCommand` sits in `core.datastructures` and
-  imports `vm` (review finding R1). (a) Move `TurtleCommand`/`TurtleStitchMode` to `vm.modules.turtle` in the same
-  change. (b) Leave them, R1 separately. *Recommendation: (a)*, the move is mechanical and removes one inverse
-  dependency.
+- **T1 – Recorded format unchanged.** Each `Drawing` carries its persisted name and how its arguments are recorded
+  (numbers, then texts; a circle keeps all three slots with `null`, so steps without an extent stay steps). The
+  derived `TurtleCommand` codec keeps its `@key` tags; the spec checks they equal the persisted names.
+- **T2 – Snap block data in the record.** `SnapTurtleCatalog` became `SnapBlockCatalog`. Snap's call name for a block
+  (`turn_right` for `turn`) stays a field of the record, one of the operation's aliases: read Snap code calls the
+  turtle by it, so a custom block `right` stays a custom block. The other spellings are now all accepted names of
+  the block, so the Python console and unit-test turtle accept every alias (`width`, `setsize`, …).
+- **T3 – Java body in the record.** A method without a body cannot be built.
+- **T4 – `TurtleCommand` and `TurtleStitchMode` moved to `vm.modules.turtle`**, removing an import of `vm` from
+  `core.datastructures`.

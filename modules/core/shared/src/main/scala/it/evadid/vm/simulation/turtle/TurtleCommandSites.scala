@@ -1,8 +1,7 @@
 package it.evadid.vm.simulation.turtle
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
@@ -12,7 +11,6 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
-import it.evadid.vm.state.snap.SnapTurtleCatalog
 import scala.annotation.tailrec
 
 private[simulation] object TurtleCommandSites {
@@ -36,9 +34,9 @@ private[simulation] object TurtleCommandSites {
     val helpers = all.collect { case (_, definition: BeDefineFunction) => SnapExpressionSupport.pythonNameOf(definition) }.toSet
     all.flatMap {
       case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.funcDef).isEmpty &&
-        (TurtleFunctionality.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
+        (TurtleOperations.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
         val python = SnapExpressionSupport.pythonName(call)
-        val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
+        val name = TurtleOperations.named(python).fold(python)(_.python)
         Some(site(path, BeEntityName.fromCodeString(name), call.arguments.toVector))
       case _ => None
     }

@@ -1,11 +1,10 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.vm.modules.{TurtleFunctionality, TurtleQuery}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -20,7 +19,6 @@ import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, NumericLiteral, StringLiteral}
 import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
-import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 import scala.annotation.tailrec
 import scala.util.control.NonFatal
@@ -539,8 +537,8 @@ object BeProgramInterpreter {
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
-          case None if TurtleFunctionality.queryOf(call.funcDef).nonEmpty => state
-          case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, unresolved, state)
+          case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
+          case None if TurtleOperations.isTurtleMethod(call.funcDef) => turtleCommand(call, unresolved, state)
           case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
         }
       }
@@ -549,7 +547,7 @@ object BeProgramInterpreter {
     /** Records the turtle command `call` (its arguments resolved) issues, with `origin`, the call as the program holds it. */
     private def turtleCommand(call: BeFunctionCall, origin: BeFunctionCall, state: State): State = {
       val python = SnapExpressionSupport.pythonName(call)
-      val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
+      val name = TurtleOperations.named(python).fold(python)(_.python)
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
       if !command.args.forall(_.isFinite) then state.copy(status = TurtleExecutionStatus.Failed("A drawing command needs finite numbers."))
@@ -595,8 +593,8 @@ object BeProgramInterpreter {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
             (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
-        case call: BeFunctionCall if TurtleFunctionality.queryOf(call.funcDef).nonEmpty =>
-          (literal(Value.Num(turtleCoordinate(TurtleFunctionality.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
+        case call: BeFunctionCall if TurtleOperations.queryOf(call.funcDef).nonEmpty =>
+          (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
             state.observeCall(call.funcDef))
         case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
           val (value, after) = collectionOperation(call, state)
@@ -644,7 +642,7 @@ object BeProgramInterpreter {
 
   private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
     case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
-    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleFunctionality.isTurtleMethod(call.funcDef) => None
+    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleOperations.isTurtleMethod(call.funcDef) => None
     case _ => state.defs.get(s"${SnapExpressionSupport.pythonName(call)}/${call.funcDef.inputs.size}")
   }
 
@@ -699,7 +697,7 @@ object BeProgramInterpreter {
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
     !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
-      !TurtleFunctionality.isTurtleMethod(call.funcDef)
+      !TurtleOperations.isTurtleMethod(call.funcDef)
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")

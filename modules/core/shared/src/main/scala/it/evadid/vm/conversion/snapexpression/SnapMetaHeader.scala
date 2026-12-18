@@ -11,7 +11,7 @@ import it.evadid.core.util.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
-import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
 import it.evadid.vm.conversion.snapcode.SnapBlockSyntax
 import scala.util.Try
 
@@ -43,8 +43,8 @@ object SnapMetaHeader {
   /** The types `meta` keeps for the custom block `definition`; none where it keeps no entry. */
   private[vm] def blockTypes(meta: SnapStateMetaInformation,
       definition: TurtleStitchProgramModel.CustomBlockDefinition): FunctionConfig =
-    functionTypes(meta, SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
-      math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)))
+    functionTypes(meta, SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec),
+      math.max(definition.inputs.size, SnapBlockCatalog.arityFromSpec(definition.spec)))
       .getOrElse(FunctionConfig(Map.empty, None))
 
   /** The project variables' types `meta` keeps, by Snap name; untyped variables have none. */
@@ -69,8 +69,8 @@ object SnapMetaHeader {
     // The entry function's locals declared without a value are script variables of the green flag script.
     val variables = (project.variables.map(_.name.trim) ++ SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
     val blocks = project.customDefinitions.flatMap { definition =>
-      val name = SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
-      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))
+      val name = SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec)
+      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapBlockCatalog.arityFromSpec(definition.spec)), overloaded = true))
     }.toSet
     meta.copy(variables = meta.variables.filter((name, _) => variables(name)), functions = meta.functions.filter((name, _) => blocks(name)))
   }

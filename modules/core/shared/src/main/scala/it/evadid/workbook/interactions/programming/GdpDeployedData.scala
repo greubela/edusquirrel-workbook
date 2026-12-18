@@ -19,7 +19,7 @@ import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.serialization.WorkbookElementReference
@@ -326,7 +326,7 @@ object GdpDeployedData {
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType, VariablePosition.Program)).toMap
       val functions = elements.filter(_.element.tag == "block-definition").flatMap { definition =>
         definition.element.attribute("s").zip(definition.element.named("header").headOption.map(_.element.text)).collect {
-          case (spec, Signature(parameters, result)) => SnapTurtleCatalog.pythonNameFromCustomSpec(spec) ->
+          case (spec, Signature(parameters, result)) => SnapBlockCatalog.pythonNameFromCustomSpec(spec) ->
             FunctionConfig(typed(parameters.split(",").toSeq).toMap, Option(result).flatMap(dataType))
         }
       }.toMap

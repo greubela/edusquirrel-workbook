@@ -1,5 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
+
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -9,7 +11,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
 import munit.FunSuite
 
@@ -27,9 +29,9 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("catalog aliases map to turtle commands") {
-    assertEquals(SnapTurtleCatalog.snapSelectorByPythonName("right"), "turn")
-    assertEquals(SnapTurtleCatalog.snapSelectorByPythonName("penup"), "up")
-    assertEquals(SnapTurtleCatalog.turtleCommandByPythonName("turn_left"), "left")
+    assertEquals(SnapBlockCatalog.snapSelectorByPythonName("right"), "turn")
+    assertEquals(SnapBlockCatalog.snapSelectorByPythonName("penup"), "up")
+    assertEquals(TurtleOperations.named("turn_left").map(_.name), Some("left"))
   }
 
   test("forward and repeat unroll into turtle commands") {

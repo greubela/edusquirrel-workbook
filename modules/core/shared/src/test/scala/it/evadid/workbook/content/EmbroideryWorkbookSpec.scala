@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.elements.display.ContentDisplay

@@ -5,7 +5,7 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 
 import it.evadid.vm.state.{ProgrammingState}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.color.{RGBColor, WebColor}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference, StringLiteral}
-import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import scala.util.Try
 
 /**

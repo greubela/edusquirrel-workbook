@@ -2,10 +2,10 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic, TurtleGradingLogic}
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 
 object TurtleDrawingGrading {
   private val tolerance = 0.25
@@ -139,8 +139,8 @@ object TurtleDrawingGrading {
 
   /** Pen, control, color and visibility commands and written texts do not change the compared geometry. */
   private def isDecoration(name: String, command: TurtleCommand[Double]): Boolean =
-    SnapTurtleCatalog.primitiveByPythonName.get(name).exists { primitive =>
-      Set(SnapTurtleCatalog.PaletteTab.Pen, SnapTurtleCatalog.PaletteTab.Control).contains(primitive.tab) &&
+    SnapBlockCatalog.primitiveByPythonName.get(name).exists { primitive =>
+      Set(SnapBlockCatalog.PaletteTab.Pen, SnapBlockCatalog.PaletteTab.Control).contains(primitive.tab) &&
         command.args.size + command.stringArgs.size == primitive.arity
     } || Set("color", "pencolor", "setcolor").contains(name) && command.args.size == 3 && command.stringArgs.isEmpty ||
       Set("showturtle", "st", "hideturtle", "ht").contains(name) && command.args.isEmpty && command.stringArgs.isEmpty ||

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
@@ -22,7 +22,7 @@ import upickle.default.ReadWriter
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */
   val turtle: BeDependency = BeDependency(BeEntityName.fromCodeString("Turtle"),
-    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(TurtleFunctionality.turtleClass))
+    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(TurtleOperations.turtleClass))
 
   /** Reading the text behind a URL; Snap's `url` reporter provides it natively. */
   val fetchText: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("fetch_text"), Map(

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper
 import it.evadid.vm.conversion.snapcode.SnapDefinitionLowering
 import it.evadid.vm.state.SnapStateMetaInformation
-import it.evadid.vm.state.snap.{SnapScalaModel, SnapTurtleCatalog}
+import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
 
 /** In Snap, a custom block's script variable hides a project variable of its name; Python and Java cannot show a local
   * that hides a program variable, and variables are known by name. So a script variable named like a program variable
@@ -17,7 +17,7 @@ object SnapNameConflicts {
     val project = TurtleStitchModelMapper.toProject(model)
     val program = SnapMetaHeader.globalVariables(project, meta)
     val renames = project.customDefinitions.flatMap { definition =>
-      val declared = SnapDefinitionLowering.ownNames(definition) -- SnapTurtleCatalog.inputNamesFromSpec(definition.spec)
+      val declared = SnapDefinitionLowering.ownNames(definition) -- SnapBlockCatalog.inputNamesFromSpec(definition.spec)
       val taken = project.variables.map(_.name.trim).toSet ++ SnapDefinitionLowering.ownNames(definition)
       val conflicts = declared.intersect(program).toSeq.sorted
       val fresh = conflicts.foldLeft(Map.empty[String, String]) { (chosen, name) =>
@@ -35,7 +35,7 @@ object SnapNameConflicts {
         }
       }
       val functions = meta.functions.map { (name, config) =>
-        project.customDefinitions.find(definition => SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec) == name)
+        project.customDefinitions.find(definition => SnapBlockCatalog.pythonNameFromCustomSpec(definition.spec) == name)
           .flatMap(definition => renames.get(definition.spec)).fold(name -> config)(names =>
             name -> config.copy(variables = config.variables.map((variable, dataType) => names.getOrElse(variable, variable) -> dataType)))
       }

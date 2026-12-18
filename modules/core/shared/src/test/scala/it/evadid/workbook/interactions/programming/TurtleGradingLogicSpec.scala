@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic, TurtleGradingLogic}
 import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}

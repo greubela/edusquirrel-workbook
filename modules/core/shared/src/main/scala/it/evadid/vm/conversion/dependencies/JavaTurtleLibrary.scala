@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.dependencies
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.{TurtleMethod, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -17,42 +17,16 @@ import it.evadid.vm.types.BeDataType
   */
 private[vm] object JavaTurtleLibrary {
   /** The Java name of a turtle method, as printed in calls and declared in the library class. */
-  def methodName(method: BeDefineFunction): String = TurtleIntrinsics.javaName(TurtleFunctionality.operationOf(method))
+  def methodName(method: BeDefineFunction): String = TurtleIntrinsics.javaName(TurtleOperations.operationOf(method))
 
   private def javaType(dataType: BeDataType): String =
     if dataType == BeDataType.Boolean then "boolean" else if dataType == BeDataType.String then "String"
     else if dataType == BeDataType.AnyType then "Object" else "double"
 
-  /** Statements for the turtle methods that move or turn; the others only change settings. */
-  private def body(method: BeDefineFunction): String = {
-    val inputs = method.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))
-    method.universalName match {
-      case "forward" => s"move(${inputs.head});"
-      case "backward" => s"move(-${inputs.head});"
-      case "left" => s"heading += ${inputs.head};"
-      case "right" => s"heading -= ${inputs.head};"
-      case "pen_up" => "penIsDown = false;"
-      case "pen_down" => "penIsDown = true;"
-      case "goto" => s"moveTo(${inputs(0)}, ${inputs(1)});"
-      case "setx" => s"moveTo(${inputs.head}, posY);"
-      case "sety" => s"moveTo(posX, ${inputs.head});"
-      case "xcor" => "return posX;"
-      case "ycor" => "return posY;"
-      case "setheading" => s"heading = ${inputs.head};"
-      case "home" => "moveTo(0, 0);\n    heading = 0;"
-      case "circle" => s"circle(${inputs.head}, 360);"
-      case "color" => s"penColor = parseColor(${inputs.head});"
-      case "pensize" => s"penWidth = (float) ${inputs.head};"
-      case "dot" => s"marks.add(new Mark(posX, posY, posX, posY, penColor, (float) ${inputs.head}, true));\n    repaint();"
-      case "showturtle" => "turtleVisible = true;\n    repaint();"
-      case "hideturtle" => "turtleVisible = false;\n    repaint();"
-      case "speed" => s"animationSpeed = ${inputs.head} >= 0.5 && ${inputs.head} < 10.5 ? (int) Math.rint(${inputs.head}) : 0;"
-      case "clear" => "marks.clear();\n    labels.clear();\n    repaint();"
-      case "write" => s"labels.add(new Label(posX, posY, String.valueOf(${inputs.head}), penColor));\n    repaint();"
-      case "reset" => "marks.clear();\n    labels.clear();\n    posX = 0;\n    posY = 0;\n    heading = 0;\n    penIsDown = true;\n    penColor = java.awt.Color.BLACK;\n    penWidth = 1;\n    turtleVisible = true;\n    animationSpeed = 3;\n    repaint();"
-      case other => throw IllegalArgumentException(s"No Java turtle implementation for $other")
-    }
-  }
+  /** The method's statements, from its operation's record ([[TurtleMethod.java]]). */
+  private def body(method: BeDefineFunction): String =
+    TurtleOperations.operationOf(method).method.fold(throw IllegalArgumentException(s"No Java turtle implementation for ${method.universalName}"))(
+      _.java.replace("\n", "\n    "))
 
   private def method(method: BeDefineFunction): String = {
     val parameters = method.inputs.map(input => s"${javaType(input.variableType)} ${input.name.getNameIn(English, NamingStyle.CamelCase)}").mkString(", ")
@@ -183,7 +157,7 @@ private[vm] object JavaTurtleLibrary {
   lazy val source: String = withMethods(Nil)
 
   private def withMethods(extra: Seq[String]): String = {
-    val methods = TurtleFunctionality.turtleClass.methods.map(method) ++ extra
+    val methods = TurtleOperations.turtleClass.methods.map(method) ++ extra
     s"class Turtle {\n    // Turtle graphics for running this program on a regular JVM.\n${indent((support +: methods).mkString("\n\n"))}\n}"
   }
 
@@ -192,7 +166,7 @@ private[vm] object JavaTurtleLibrary {
     * `Turtle.fd`, … as aliases). Kept apart from `source`, which printers and parsers match verbatim.
     */
   def exportSource(calledNames: Set[String]): String = {
-    val declared = TurtleFunctionality.turtleClass.methods.map(methodName).toSet
+    val declared = TurtleOperations.turtleClass.methods.map(methodName).toSet
     val aliases = calledNames.toSeq.sorted.filterNot(declared).flatMap { alias =>
       TurtleIntrinsics.named(alias).flatMap(_.definition).map { target =>
         val inputs = target.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))

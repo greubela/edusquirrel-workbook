@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -172,7 +172,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
 
-    if TurtleFunctionality.isTurtleMethod(definition) then
+    if TurtleOperations.isTurtleMethod(definition) then
       spelled(Seq("turtle", definition.universalName), call.arguments.size)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {

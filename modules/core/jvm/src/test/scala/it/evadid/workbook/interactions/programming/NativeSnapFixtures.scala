@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, StandardCopyOption}
 import scala.jdk.CollectionConverters.*
@@ -78,7 +78,7 @@ object NativeSnapFixtures {
       Files.writeString(target.resolve(s"$name.xml"), xml, StandardCharsets.UTF_8)
     }
     // The editor injects these primitives into the bundled TurtleStitch; the generator does the same.
-    val extras = ujson.Arr.from(SnapTurtleCatalog.ExtraPrimitives.flatMap(primitive => primitive.extraSpec.map(spec => ujson.Obj(
+    val extras = ujson.Arr.from(SnapBlockCatalog.ExtraPrimitives.flatMap(primitive => primitive.extraSpec.map(spec => ujson.Obj(
       "selector" -> primitive.snapSelector, "category" -> spec.category, "spec" -> spec.spec, "defaults" -> ujson.Arr.from(spec.defaults)))))
     Files.writeString(target.resolve("extra-primitives.json"), ujson.write(extras, 2), StandardCharsets.UTF_8)
   }

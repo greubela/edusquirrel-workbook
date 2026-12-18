@@ -1,6 +1,6 @@
 package it.evadid.vm.test
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import scala.util.Try
 import upickle.default.ReadWriter
 

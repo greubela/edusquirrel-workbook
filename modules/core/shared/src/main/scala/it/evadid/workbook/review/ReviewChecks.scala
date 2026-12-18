@@ -1,10 +1,9 @@
 package it.evadid.workbook.review
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.vm.state.snap.SnapTurtleCatalog
 
 /** Checks a review scheme adds to programming tasks ([[ReviewRegrade.checks]]), which learners never meet: unit tests
   * on the program's methods by their Python names, run on the shared program, so Java, Python and Snap answers alike.
@@ -14,7 +13,7 @@ object ReviewChecks {
   private def check(id: String, test: String, drawing: Option[DrawingTest] = None): ProgrammingUnitTestGrader =
     ProgrammingUnitTestGrader("review-" + id, test, sharedProgram = true, drawingTest = drawing)
 
-  private def command(pythonName: String): String = "\"" + SnapTurtleCatalog.turtleCommandByPythonName(pythonName) + "\""
+  private def command(pythonName: String): String = "\"" + TurtleOperations.named(pythonName).fold(pythonName)(_.python) + "\""
 
   private def literal(value: Double): String = if value.isWhole then value.toLong.toString else value.toString
 

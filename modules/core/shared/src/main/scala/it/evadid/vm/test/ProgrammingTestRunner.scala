@@ -2,9 +2,9 @@ package it.evadid.vm.test
 
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -26,9 +26,9 @@ private[evadid] object ProgrammingTestRunner {
     Result(BeTestResult.Error(s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"))
 
   private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
-  private val turtlePrimitivesByCommand = SnapTurtleCatalog.Primitives.map(p => p.turtleCommand -> p).toMap
-  private val turtlePrimitives = ujson.Obj.from(SnapTurtleCatalog.Primitives.flatMap { primitive =>
-    primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.turtleCommand,
+  private val turtlePrimitivesByCommand = SnapBlockCatalog.Primitives.map(p => p.command -> p).toMap
+  private val turtlePrimitives = ujson.Obj.from(SnapBlockCatalog.Primitives.flatMap { primitive =>
+    primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.command,
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
 
@@ -113,10 +113,10 @@ private[evadid] object ProgrammingTestRunner {
         val kinds = turtlePrimitivesByCommand(name).inputKinds
         require(inputs.size == kinds.size)
         val args = inputs.zip(kinds).flatMap {
-          case (value, SnapTurtleCatalog.SnapInputKind.Numeric) =>
+          case (value, SnapBlockCatalog.SnapInputKind.Numeric) =>
             require(value.num.isFinite)
             Some(value.num)
-          case (value, SnapTurtleCatalog.SnapInputKind.Bool) => Some(if value.bool then 1.0 else 0.0)
+          case (value, SnapBlockCatalog.SnapInputKind.Bool) => Some(if value.bool then 1.0 else 0.0)
           case (value, _) =>
             require(value.strOpt.isDefined)
             None

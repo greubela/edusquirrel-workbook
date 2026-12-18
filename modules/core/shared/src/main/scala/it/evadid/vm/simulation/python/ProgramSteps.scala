@@ -1,9 +1,9 @@
 package it.evadid.vm.simulation.python
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.ReadWriter
 
@@ -72,7 +72,7 @@ object ProgramSteps {
     case tracedCall(python, arguments) =>
       val values = reprs(arguments).filterNot(keyword.matches)
       val texts = values.collect { case text if text.startsWith("'") || text.startsWith("\"") => unquoted(text) }
-      val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
+      val name = TurtleOperations.named(python).fold(python)(_.python)
       Some(TurtleCommand.fromCall(BeEntityName.fromCodeString(name), values.flatMap(_.toDoubleOption), texts))
     case _ => None
   }
