@@ -334,8 +334,8 @@
     --edusquirrel-uncommitted: 104, 112, 128;
 }
 .edusquirrel-code-mirror :is(.cm-edusquirrel-uncommitted-added, .cm-edusquirrel-uncommitted-changed) {
-    background-image: repeating-linear-gradient(135deg, rgba(var(--edusquirrel-uncommitted), 0.2) 0 3px,
-        rgba(var(--edusquirrel-uncommitted), 0.06) 3px 6px);
+    background-image: repeating-linear-gradient(135deg, rgba(var(--edusquirrel-uncommitted), 0.11) 0 3px,
+        rgba(var(--edusquirrel-uncommitted), 0.03) 3px 6px);
 }
 .edusquirrel-code-mirror .cm-edusquirrel-uncommitted-removed {
     display: inline-block;
