@@ -74,7 +74,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         }
       case Failure(err) =>
         val malformed = SerializedException("Malformed worker response", err)
-        text.flatMap(raw => Try(ujson.read(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
+        text.flatMap(raw => Try(JsonText.parse(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
           case Some(requestId) => finish(requestId, Failure(malformed))
           case None => stop(malformed)
         }

@@ -1,5 +1,6 @@
 package it.evadid.workbook.review
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
@@ -124,7 +125,7 @@ object AnswerText {
   def of(answer: Any, serialized: => String): AnswerText = answer match {
     case program: ProgrammingState => programText(program)
     case text: String => AnswerText(text, None)
-    case _ => AnswerText(Try(ujson.write(ujson.read(serialized), indent = 2)).getOrElse(serialized), None)
+    case _ => AnswerText(Try(JsonText.render(JsonText.parse(serialized), indent = 2)).getOrElse(serialized), None)
   }
 
   /** The latest answer `stored` saved ([[InteractionHistory.latestWrittenAnswer]]), as saved: a program's source
@@ -134,7 +135,7 @@ object AnswerText {
   def saved(stored: InteractionHistoryJson): Option[AnswerText] =
     InteractionHistory.latestWrittenAnswer(stored.historyJson).map { state =>
       Try(state("value")("modules").arr.map(_("text").str).toSeq).toOption.filter(_.nonEmpty)
-        .fold(AnswerText(ujson.write(state, indent = 2), None))(sources => AnswerText(sources.mkString("\n\n"), None))
+        .fold(AnswerText(JsonText.render(state, indent = 2), None))(sources => AnswerText(sources.mkString("\n\n"), None))
     }
 
   /** Java and Python as written, a deployed answer as that version held it, Snap and trees as their Java conversion. */

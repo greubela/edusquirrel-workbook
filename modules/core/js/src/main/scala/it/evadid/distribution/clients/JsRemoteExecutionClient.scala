@@ -71,7 +71,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
     }.flatMap { text =>
       if (!response.ok) {
         val error = Try(handleText(logger, text)).toOption.flatMap(_.result.left.toOption)
-        val detail = error.map(_.msg).getOrElse(Try(ujson.read(text)("error").str).getOrElse(response.statusText))
+        val detail = error.map(_.msg).getOrElse(Try(JsonText.parse(text)("error").str).getOrElse(response.statusText))
         Future.failed(SerializedException(s"Server responded with status ${response.status}: $detail"))
       } else Future.fromTry(Try(handleText(logger, text)))
     }
