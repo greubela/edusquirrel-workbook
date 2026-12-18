@@ -790,6 +790,74 @@
             "time": "2026-11-28T12:00:00.123456794Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000008"
+        },
+        {
+          "$type": "AnnotationRequestedEvent",
+          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+          "timestamp": "2026-11-28T12:00:00.123456793Z",
+          "format": "ProgramSteps",
+          "eventId": "00000000-0000-4000-8000-000000000009"
+        },
+        {
+          "$type": "AnnotationGeneratedEvent",
+          "record": {
+            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+            "format": "ProgramSteps",
+            "status": {
+              "$type": "Failed",
+              "message": "Error"
+            },
+            "value": {
+              "start": [
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Warning",
+                  "message": "Note\n"
+                }
+              ],
+              "steps": [
+                {
+                  "line": 2,
+                  "frames": [
+                    {
+                      "line": 5,
+                      "variables": [
+                        {
+                          "name": "total",
+                          "value": "0"
+                        }
+                      ]
+                    },
+                    {
+                      "function": "square",
+                      "line": 2,
+                      "variables": [
+                        {
+                          "name": "size",
+                          "value": "'10'"
+                        }
+                      ]
+                    }
+                  ],
+                  "log": [
+                    {
+                      "at": "2026-11-28T12:00:00.123456789Z",
+                      "kind": "Output",
+                      "message": "Output\n"
+                    },
+                    {
+                      "at": "2026-11-28T12:00:00.123456789Z",
+                      "kind": "Call",
+                      "message": "Turtle -> forward(10)"
+                    }
+                  ]
+                }
+              ],
+              "main": null
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000010"
         }
       ]
     }

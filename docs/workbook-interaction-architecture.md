@@ -68,26 +68,27 @@ Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen programming editors open as an `EditorWithSidePanel`: the editor beside
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
-`SimpleWebEditor.sideTabs`. Every tabbed component uses
-[`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
-with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
-their look, keyboard behavior and lifetime: only the selected tab's content exists. Every
-tab has a `UiIcon` (an SVG file in `resources/icons/`, drawn as a CSS mask in the text
-color; logos keep their colors) and a caption; where the captions do not fit, only the selected tab
-shows its caption, the others their icon. A structure editor's modes are a second tab list beside Eva's
-language tabs (`EvaToolbarControls.tabs`), with its commit button at the row's right end. The editor and the
-side panel touch; their tab panes fill them below the tabs, the structure editors begin right below the tabs with
-their heading line (no inner card), and the side panel spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
-feedback details, the navigation, the classes of Eva's class diagram) uses
-[`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
-a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. Buttons whose content,
-availability or busy state follow the answer or a request (Check, Hint, login, mailbox actions) are
-[`HtmlButtonElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlButtonElement.scala)s,
-driven by a signal of `ButtonState` (content, enabled, loading, visible), one DOM construction behind its factories.
-While loading a button is `aria-busy`, shows its loading icon if it has one and accepts no click. The side
-panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
-tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
-`--radius-md`, the controls inside them `--radius-sm`.
+`SimpleWebEditor.sideTabs`. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
+semantic tokens to the editor's, so task, previews and feedback follow it.
+
+Shared components keep look, keyboard behavior and lifetime alike:
+
+- **Tabs:** [`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
+  with `HtmlTabElement`s (`homepage/css/generic/controls.css`); only the selected tab's content exists. Every tab has a
+  `UiIcon` (an SVG in `resources/icons/`, drawn as a CSS mask in the text color; logos keep their colors) and a caption;
+  where captions do not fit, only the selected tab shows its caption. A structure editor's modes are a second tab list
+  beside Eva's language tabs (`EvaToolbarControls.tabs`), its commit button at the row's right end.
+- **Collapsing:** everything that expands and collapses (cards, instructions, feedback details, the navigation, the
+  classes of Eva's class diagram) uses [`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
+  a header or toggle with the shared chevron, `aria-expanded` and a hidden body.
+- **Buttons** whose content, availability or busy state follow the answer or a request (Check, Hint, login, mailbox
+  actions) are [`HtmlButtonElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlButtonElement.scala)s
+  driven by a signal of `ButtonState` (content, enabled, loading, visible); while loading a button is `aria-busy`, shows
+  its loading icon if it has one and accepts no click.
+- **Layout:** the editor and the side panel touch; their tab panes fill them below the tabs, the structure editors begin
+  right below the tabs with their heading line (no inner card), and the side panel spaces its cards by `--space-md`.
+  Panels and cards use `--radius-md`, the controls inside them `--radius-sm`.
+
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
 answer tables save entered strings, and the programming structure editors save only
 [committed drafts](code-component-editor-commits.md).
@@ -132,17 +133,15 @@ one criterion. Programming exercises share `ProgrammingHintScaffolder`. The chec
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
 that value and the exercise's initial answer; it is not persisted in the
-configuration. The unified model adds usage-limit checks and a permission grader after
-the supplied task checks. Existing drawing and turtle-limit grader identities remain stable.
-Permission diagnostics alone do not establish task completion and are excluded from LLM hint evidence.
+configuration. Usage-limit and permission graders follow the supplied task checks
+([programming exercises](programming-exercises.md#permissions-and-usage-limits)).
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
 flattening the saved model to strings. Optional explanations say why an option is right or wrong
 (`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several show as one
 `WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
-spellings, by the rule of table cells (`AcceptedAnswers`). Without explanations or a check, definitions and grader
-identities are unchanged, so saved checks of deployed workbooks stay valid. Grader codecs are registered in the
+spellings, by the rule of table cells (`AcceptedAnswers`). Grader codecs are registered in the
 interaction's `InteractionFormat`. Feedback is recorded per answer, independently of display language;
 a language change reuses it and merges feedback translations. Request rules are in
 [state and serialization](state-and-serialization.md#answer-state-and-sessions).
@@ -209,11 +208,8 @@ feedback” section.
 
 ## Presentation, dependencies and registration
 
-- Store authored text and code in `resources/languageMaps/eva/<group>/`, declaring
-  each entry's format there ([language maps](language-maps.md)); use language signals
-  for controls that must update when the selected languages change.
-- Put styles in dedicated `homepage/css/` files and reuse shared color/dimension
-  tokens. Laminar supplies semantic classes and changing state.
+- Authored text and code live in [language maps](language-maps.md), styles in `homepage/css/`
+  ([language maps and styles](../README.md#language-maps-and-styles)); controls follow language signals.
 - Keep native dependency readiness and typed handles in core JS's
   `it.evadid.facades`. Optional preloading must not block the initial page render.
 - Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs

@@ -3,10 +3,13 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.state.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
+import it.evadid.vm.conversion.javacode.JavaNumberModel
+import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind}
 
 /** Programs keep their meaning in every language, including where the languages' rules differ:
   * module variables assigned in functions, string equality, truth values, chained comparisons,
@@ -176,12 +179,75 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
+  test("Java integer division of a constant by a variable truncates in every form and stops at zero") {
+    val members = "static void draw(int d) { Turtle.forward(7 / d); int n = 9; Turtle.forward(n / d); }"
+    val source = java(members, "draw(2); draw(-2);")
+    Seq(source, convertedAllowingLoss(source, Python), convertedAllowingLoss(convertedAllowingLoss(source, Python), Java)).foreach { form =>
+      assertEquals(distances(form), List(3.0, 4.0, -3.0, -4.0), form.toString)
+    }
+    val zero = java(members, "draw(0); Turtle.forward(99);")
+    Seq(zero, convertedAllowingLoss(zero, Python)).foreach { state =>
+      val run = state.toBeExpression.programExecution
+      assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
+    }
+  }
+
+  /** The behavior differences reading `source` reports, by id, with the lines they are reported at. */
+  private def differences(source: ProgrammingStateTextBased): Vector[(String, Option[Int])] =
+    ProgrammingStateConverter.read(source).warnings.flatMap(_.diagnostics).collect {
+      case PipelineDiagnostic(_, location, _, _, PipelineDiagnosticKind.Differs(id, _)) => id.value -> location.map(_.span.startLine)
+    }
+
+  test("Java integer division of two unknown ints computes as Python's, a silent difference at its line") {
+    for member <- Seq(
+      "static void draw(int n, int d) {\nTurtle.forward(n / d); }",
+      "static void draw(int n, int d) {\nTurtle.forward(n / -1); }") do {
+      val source = java(member, "draw(-7, 2); draw(7, 2);")
+      assertEquals(differences(source), Vector("java-int-division-overflow" -> Some(3)), member)
+      assert(JavaNumberModel.intQuotientOverflow.silent)
+      assert(JavaNumberModel.intQuotientOverflow.description.getInLanguage(German).contains("analog zu Python"))
+      val analysis = ProgrammingStateConverter.conversionAnalysis(source, Seq(Python))
+      assertEquals(analysis.reading, Vector.empty, member)
+      assertEquals(analysis.differences.map(_.kind), Vector(PipelineDiagnosticKind.Differs(JavaNumberModel.intQuotientOverflow.id, silent = true)))
+      assertEquals(analysis.targets(Python), TargetConversion.Lossless, member)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
+        assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
+      }
+    }
+    // Where Java overflows, the program computes as Python does.
+    val overflow = java("static void draw(int n, int d) { Turtle.forward(n / d); }", "draw(-2147483647 - 1, -1);")
+    assertEquals(distances(overflow), List(2147483648.0))
+  }
+
+  test("Java longs and int arithmetic divide without overflow: a shown difference for longs, a silent one for ints") {
+    for (member, difference) <- Seq(
+      "static void draw(long n) {\nTurtle.forward(n / 2); }" -> JavaNumberModel.longWithoutOverflow,
+      "static void draw(int n) {\nTurtle.forward((n * n) / 2); }" -> JavaNumberModel.intWithoutOverflow,
+      "static void draw(long n) {\nTurtle.forward(n % 4); }" -> JavaNumberModel.longWithoutOverflow) do {
+      val source = java(member, "draw(-7);")
+      assertEquals(differences(source), Vector(difference.id.value -> Some(3)), member)
+      val expected = if member.contains("%") then List(-3.0) else if member.contains("n * n") then List(24.0) else List(-3.0)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach(form => assertEquals(distances(form), expected, member))
+    }
+    assert(!JavaNumberModel.longWithoutOverflow.silent)
+    assert(JavaNumberModel.intWithoutOverflow.silent)
+  }
+
+  test("Math.round returns a long for a double and an int for a float, as Java's overloads do, and rounds half up") {
+    for (member, difference, expected) <- Seq(
+      ("static void draw(double x) {\nTurtle.forward(Math.round(x) / 2); }", Some(JavaNumberModel.longWithoutOverflow), List(1.0, -1.0, 3.0)),
+      ("static void draw(double x) {\nTurtle.forward(Math.round(x) % 2); }", Some(JavaNumberModel.longWithoutOverflow), List(1.0, 0.0, 1.0)),
+      ("static void draw(double x) {\nfloat f = (float) x;\nTurtle.forward(Math.round(f) / 2); }", None, List(1.0, -1.0, 3.0))) do {
+      val source = java(member, "draw(2.5); draw(-2.5); draw(6.7);")
+      assertEquals(differences(source), difference.toVector.map(_.id.value -> Some(if member.contains("float") then 4 else 3)), member)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach(form => assertEquals(distances(form), expected, member))
+    }
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
-      "static void draw(int n, int d) { Turtle.forward(n / d); }",
-      "static void draw(int n) { Turtle.forward(n / -1); }",
-      "static void draw(long n) { Turtle.forward(n / 2); }",
-      "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
+      "static void draw(double x) { Turtle.forward(Integer.valueOf(7) / 2); }",
+      "static void draw(double x) { Turtle.forward(Integer.valueOf(7) % 2); }") do {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)

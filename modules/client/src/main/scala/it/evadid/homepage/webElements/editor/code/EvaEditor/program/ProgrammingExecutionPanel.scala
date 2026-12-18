@@ -23,7 +23,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
   * links that select them in the editor. A run of a Java or Python program without one says that no main method was
   * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar
-  * holds Run (or Stop) and Debug, which has no function yet. Where several kinds of run have a result for the answer
+  * holds Run (or Stop) and Debug, which opens the `debug`ger while it is available (otherwise its tooltip says it is
+  * not). Where several kinds of run have a result for the answer
   * (statically and in Pyodide), each result is a tab ([[HtmlTabbedElement]]) the user can view
   * ([[ProgramTraceSource.view]]); Run shows the kind it runs again.
   */
@@ -32,10 +33,18 @@ final class ProgrammingExecutionPanel(
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
     reveal: Option[Observer[StructurePath]] = None,
-    openSettings: Option[Observer[Unit]] = None
+    openSettings: Option[Observer[Unit]] = None,
+    debug: Option[ProgrammingExecutionPanel.Debug] = None
 ) extends HtmlAppElement {
 
-  import ProgrammingExecutionPanel.{executedMethod, lineClass, lines}
+  import ProgrammingExecutionPanel.{console, executedMethod, lines}
+
+  private def debugButton: Element = {
+    val available = debug.fold(Val(false))(_.available)
+    button(typ := "button", disabled <-- available.map(!_), UiIcon.Debug.element, span(child.text <-- labels.debug),
+      title <-- available.flatMapSwitch(if _ then labels.debug else labels.debugUnavailable),
+      onClick --> (_ => debug.foreach(_.open())))
+  }
 
   override def getDomElement(): Element = {
     val shown = trace.shownRun
@@ -100,11 +109,7 @@ final class ProgrammingExecutionPanel(
             case _ => false
           }).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
             button(typ := "button", child.text <-- labels.chooseRunner, onClick.mapToUnit --> open)))))),
-        // Read-only log: output as printed, errors and traced calls in their own colours.
-        pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
-          // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-          children <-- annotation.map(lines).split(_.index)((_, _, line) =>
-            span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text)))))
+        console(annotation, labels.console))
     }
 
     // One tab per kind of run, created once: the kinds with a result and the one viewed are offered.
@@ -116,14 +121,27 @@ final class ProgrammingExecutionPanel(
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         controls,
-        button(typ := "button", disabled := true, UiIcon.Debug.element, span(child.text <-- labels.debug),
-          title <-- labels.debugUnavailable)),
+        debugButton),
       // Several kinds' results each have a tab; a single one shows without.
       results.element(root = Seq(cls := "programming-execution__results"), onlyWithChoice = true))
   }
 }
 
 object ProgrammingExecutionPanel {
+  /** The debugger Debug opens while it is `available` (the shown editor has one,
+    * [[it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebugger]]).
+    */
+  final case class Debug(available: Signal[Boolean], open: () => Unit)
+
+  /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
+    * named `label`; also the debugger's output so far.
+    */
+  def console(annotation: Signal[Option[AnnotationState[ProgramTrace]]], label: Signal[String]): Element =
+    pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
+      // Each entry keeps its element while the run appends more; the recorded result may still correct it.
+      children <-- annotation.map(lines).split(_.index)((_, _, line) =>
+        span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
+
   /** The tab of the result of one kind of run, captioned with the setting's name of the kind. */
   private final case class ResultTab(kind: ProgramTraceSource.Run, caption: Signal[String], body: ProgramTraceSource.Run => Element)
     extends HtmlTabElement[Unit] {
@@ -162,7 +180,8 @@ object ProgrammingExecutionPanel {
   private[program] def lineClass(kind: ProgramLogKind): String = kind match {
     case ProgramLogKind.Output => "program-console__output"
     case ProgramLogKind.Error => "program-console__error"
-    case ProgramLogKind.Call => "program-console__call"
+    // Steps reach no console: only stepped runs log them, and their steps are read from the log (ProgramSteps.of).
+    case ProgramLogKind.Call | ProgramLogKind.Step => "program-console__call"
     case ProgramLogKind.Warning => "program-console__warning"
   }
 

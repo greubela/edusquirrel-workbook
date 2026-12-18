@@ -44,6 +44,7 @@ object CodeComponentLabels {
     case Shown extends Key(InteractionEditorLabel.EvaEditor("Shown"))
     case Hidden extends Key(InteractionEditorLabel.EvaEditor("Hidden"))
     case FlowchartGutter extends Key(InteractionEditorLabel.CodeComponentEditor("FlowchartGutter"))
+    case SilentWarnings extends Key(InteractionEditorLabel.CodeComponentEditor("SilentWarnings"))
     case NoClasses extends Key(InteractionEditorLabel.CodeComponentEditor("NoClasses"))
     case NoClassesHint extends Key(InteractionEditorLabel.CodeComponentEditor("NoClassesHint"))
     case ModeClass extends Key(InteractionEditorLabel.CodeComponentEditor("ModeClass"))

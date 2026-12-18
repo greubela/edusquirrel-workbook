@@ -450,9 +450,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       pick(3, "Hidden")
       assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
       assert(!config.now().showFlowchartGutter)
+      assert(radio(4, "Hidden").checked, "silent warnings are hidden by default")
+      pick(4, "Shown")
+      assert(config.now().showSilentWarnings)
       config.update(_.copy(mode = FractionalEditorMode.Function))
       assert(radio(0, "Function").checked, "the buttons follow the configuration")
-      assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1))
+      assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1, 1))
     }
   }
 
@@ -957,6 +960,26 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       5 -> "Built-ins: List item (set)", 6 -> "Built-ins: Turtle command forward"))
     val entries = marks.diagramInformation.observe(using owner).now()
     assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: New list of p items, list item (set), turtle command forward")))
+    owner.killSubscriptions()
+  }
+
+  test("behavior differences are gutter warnings, silent ones only while the configuration shows them") {
+    val text = "public class Main {\n  static void draw(int n, int d, long m) {\n    forward(n / d);\n    forward(m / 2);\n  }\n}"
+    val state = read(text)
+    val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
+    val language = JavaComponentLanguage(labels)
+    val shown = Var(CodeComponentEditorState.of(state))
+    val silentShown = Var(false)
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
+      Val("Sprachwechsel: {description}"), Val("{meanings}"), silentShown.signal)(using language.sources)
+    val owner = ManualOwner()
+    val notes = marks.notes.observe(using owner)
+    def warnings = notes.now().filter(_.severity == "warning").map(note => note.line -> note.message)
+    assertEquals(warnings.map(_._1), Seq(4), warnings)
+    assert(warnings.head._2.startsWith("long-Werte rechnen wie Pythons ganze Zahlen"), warnings)
+    silentShown.set(true)
+    assertEquals(warnings.map(_._1).sorted, Seq(3, 4), warnings)
+    assert(warnings.exists((line, message) => line == 3 && message.startsWith("Division zweier unbekannter Variablen")), warnings)
     owner.killSubscriptions()
   }
 }

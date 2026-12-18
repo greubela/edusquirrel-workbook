@@ -5,19 +5,19 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaToolbarControls}
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, structureButtonsShownVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, silentWarningsShownVar, structureButtonsShownVar}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import java.util.UUID
 
-/** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs and the commit button on Eva's toolbar
-  * ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
+/** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs, followed by its owner's `viewTabs` (such as Debug), and
+  * the commit button on Eva's toolbar ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
-    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English)) {
+    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English), viewTabs: Seq[Element] = Nil) {
 
   import CodeComponentControls.*
 
@@ -35,17 +35,12 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
   private val commitLabel: Signal[String] = labels.select(commits.status)(_.label)
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
-  /** The mode tabs (folder tabs like the language tabs, a second row beside them) and the commit button, which says what committing does and is enabled while drafts change the
+  /** The mode tabs (folder tabs like the language tabs, beside them) and the commit button, which says what committing does and is enabled while drafts change the
     * program; a click while the drafts are analysed commits them as Ctrl+S does.
     */
   def toolbar: Element = div(cls := "eva-editor__controls",
-    EvaToolbarControls.tabs(labels.modes, Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", modeIcon(choice).element,
-        span(cls := "html-tabs__caption", child.text <-- labels(modeLabel(choice))), title <-- labels(modeLabel(choice)),
-        aria.selected <-- mode.map(_ == choice),
-        disabled <-- reachable(choice).map(!_),
-        onClick --> (_ => selection.switchTo(choice)))
-    }),
+    EvaToolbarControls.tabs(labels.modes, Mode.values.toSeq.map(choice =>
+      modeTab(labels, choice, mode.map(_ == choice), reachable(choice), () => selection.switchTo(choice))) ++ viewTabs),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
         child <-- commits.status.map(_.icon).distinct.map(_.element),
@@ -61,7 +56,8 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
       span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
-    * diagram's private members and adding buttons, and the fragment editors' flowchart.
+    * diagram's private members and adding buttons, the fragment editors' flowchart and whether their gutter warns of
+    * silent behavior differences too.
     */
   def settings: Element = {
     def shownOrHidden(name: String, key: Key, value: Var[Boolean]) =
@@ -72,11 +68,16 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
         selection.switchTo, reachable),
       shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
       shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
-      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar))
+      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar),
+      shownOrHidden("silent-warnings", Key.SilentWarnings, config.silentWarningsShownVar))
   }
 }
 
 object CodeComponentControls {
+  /** The tab of the mode `choice` ([[EvaToolbarControls.tab]]). */
+  def modeTab(labels: CodeComponentLabels, choice: Mode, selected: Signal[Boolean], enabled: Signal[Boolean], choose: () => Unit): Element =
+    EvaToolbarControls.tab(modeIcon(choice), labels(modeLabel(choice)), selected, enabled, choose)
+
   private def modeIcon(mode: Mode): UiIcon = mode match {
     case Mode.Function => UiIcon.Function
     case Mode.Class => UiIcon.Classes

@@ -6,7 +6,8 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.DebuggableEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgrammingExecutionPanel}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
@@ -14,9 +15,11 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 import scala.concurrent.Future
 
-/** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
-  * tabs, then the editor's [[EvaToolbarControls]] and, at its right end, the answer's history and project transfers
-  * ([[EvaProjectControls]]), form one toolbar line above it. Beside it, Eva adds its settings
+/** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages. Its toolbar
+  * above the editor has two fixed rows: the language tabs at the left and the editor's view tabs
+  * ([[EvaToolbarControls]]) at the right; below them the answer's history and project transfers
+  * ([[EvaProjectControls]]) at the left, the editor's commit button at the right and, between them, the only place
+  * for notices (a language switch's failure or warnings, [[EvaPseudoDialog]]). Beside it, Eva adds its settings
   * ([[EditorConfigSideTab]]) and the console ([[EditorProgramOutputSideTab]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
@@ -88,12 +91,15 @@ final case class EvaEditor(
     * ([[showLanguage]]); it applies while the answer has modules of that language.
     */
   private val shown = Var(Option.empty[ShownIn])
+  /** Whether the selected tab shows its debugger ([[DebuggableEditor]]); choosing a tab shows its editor. */
+  private val debugging = Var(false)
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
     run = run, analyzer = analyzer,
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
-    target = shown.signal)
+    target = shown.signal,
+    debugger = environment.steps.map(EvaEditorContext.Debugger(debugging.signal, debugging.set, _)))
   private val selected = underlyingVar.signal.combineWith(tabsSignal, shown.signal).map((source, current, view) =>
     view.map(_.language).filter(source.associatedLanguages).flatMap(chosen => current.find(_.language == chosen))
       .orElse(current.find(_.language == source.associatedLanguage))).distinct
@@ -108,9 +114,17 @@ final case class EvaEditor(
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
-    * configuration tab.
+    * configuration tab; of a tab with a debugger, the view it shows.
     */
-  private val editor: Signal[Option[HtmlAppElement]] = languageTabs.selectedContent
+  private val editor: Signal[Option[HtmlAppElement]] = languageTabs.selectedContent.flatMapSwitch {
+    case Some(views: DebuggableEditor) => views.shown.map(Some(_))
+    case other => Val(other)
+  }
+
+  /** The console's Debug: available while the selected tab has a debugger and what running executes can run. */
+  private val debug = ProgrammingExecutionPanel.Debug(
+    languageTabs.selectedContent.map(_.exists(_.isInstanceOf[DebuggableEditor])).combineWith(run).map(_ && _.runnable).distinct,
+    () => debugging.set(true))
 
   def selectedLanguage: Option[ProgrammingLanguage] = {
     val answer = underlyingVar.now()
@@ -169,7 +183,8 @@ final case class EvaEditor(
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels, environment.trace.filter(_.choosable).map(_.runner))) ++
       environment.trace.map(EditorProgramOutputSideTab(environment, _, run,
-        Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer))
+        Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer,
+        Option.when(environment.steps.isDefined)(debug)))
 
   /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =
@@ -198,15 +213,18 @@ final case class EvaEditor(
           mainRuns.emit(main)
       }),
       language.map(_.signal.distinct --> (follow(_))),
+      selected.changes --> (_ => debugging.set(false)),
       language.map(workbook => deployedConversions --> (converted => workbook.set(converted))),
       onMountCallback(context => appearance.watch(context.owner))),
+    // Two fixed rows: the language tabs and the shown editor's view tabs; then the answer's history and transfers,
+    // the notices between them and the editor's commit button.
     header = Seq(cls := "eva-editor__toolbar",
-      child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
+      div(cls := "eva-editor__view-controls",
+        child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls })),
       // Downloads in the language Eva shows, which follows the workbook's language.
       EvaProjectControls(underlyingVar, selected.combineWith(underlyingVar.signal).map((tab, answer) =>
         tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal),
-      child.maybe <-- conversionNotice,
-      child.maybe <-- pseudoDialog.element),
+      div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element)),
     panelModifiers = Seq(cls := "eva-editor__content"),
     // An editor for a single language offers no language choice.
     onlyWithChoice = true)

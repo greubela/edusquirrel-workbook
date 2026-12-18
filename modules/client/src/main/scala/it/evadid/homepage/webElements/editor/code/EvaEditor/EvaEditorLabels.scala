@@ -6,6 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebuggerLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
 import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
 import it.evadid.homepage.webElements.download.ProjectImportLabels
@@ -33,6 +34,7 @@ final case class EvaEditorLabels(
     conversion: Signal[EvaConversionTexts],
     stateDialogs: Signal[EvaStateDialogTexts],
     execution: ProgrammingExecutionLabels,
+    debugger: ProgramDebuggerLabels,
     projectImport: ProjectImportLabels,
     sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
@@ -59,6 +61,7 @@ object EvaEditorLabels {
     conversion = EvaConversionTexts.fromContent(text),
     stateDialogs = EvaStateDialogTexts.fromContent(text),
     execution = ProgrammingExecutionLabels.fromContent(text),
+    debugger = ProgramDebuggerLabels(text),
     projectImport = ProjectImportLabels.fromContent(text),
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),

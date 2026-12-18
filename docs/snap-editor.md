@@ -29,7 +29,6 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 
 ## Presentation and execution
 
-- Unified programming exercises derive their palette from `ProgrammingEditorConfig`: dependencies, permitted callables and language structures. `SnapCodeEditorConfig.forProgramming` maps these rules to supported native blocks. `forPalette` remains for standalone editors and the separate sorting interaction.
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
 - `resources/programs/20260212TurtleStitch` is a deliberately pinned, complete copy of TurtleStitch: our adapters rely on its exact API, so it is not followed dynamically, and it stays as original as possible (files our code does not load are kept; `adjusted/` holds the replaced ones) until the editor is reimplemented in Scala.js.
 - Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
@@ -57,62 +56,22 @@ Snap's shared prototypes, so previews behave natively.
 The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them; Eva offers no
 switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
 
-## Exercise permissions and palette
+## Exercise palette
 
-See [programming exercises](programming-exercises.md) for the shared model and authoring examples.
-Workbook authors configure language-neutral rules rather than Snap selector lists:
+Programming exercises configure language-neutral rules ([permissions](programming-exercises.md#permissions-and-usage-limits)),
+not Snap selector lists; `SnapCodeEditorConfig.forProgramming` maps dependencies, permitted callables and structures
+to supported native blocks. `allowedCommands = None` offers the supported blocks for every function of the selected
+libraries; `Some(Set.empty)` allows no library commands. The allow-list uses resolved callables, including owner and
+parameter types, so aliases refer to the same command. Function and variable capabilities control their creation
+buttons as well as native blocks. A green-flag start is always available; existing imported code stays in the project.
 
-```scala
-val rules = ProgrammingEditorConfig(
-  allowedDependencies = Seq(KnownDependencies.turtle),
-  allowedStructures = Set(ProgramStructure.Repeat),
-  allowedCommands = Some(Set(
-    BeCallableReference.turtle("forward"), BeCallableReference.turtle("right")
-  ))
-)
-val exercise = ProgrammingExercise.recreateTurtleShape(
-  elementId = "draw-square",
-  initProgram = initialProgram,
-  desiredResult = targetShape,
-  editorConfig = rules
-)
-```
-
-`allowedCommands = None` offers the supported blocks for every function of the selected
-libraries; `Some(Set.empty)` allows no library commands. The allow-list uses resolved
-callables, including owner and parameter types, so aliases refer to the same command.
-Function and variable capabilities control their creation buttons as well as native blocks.
 The blocks appear in one list; `groupedPalette = true` shows them in tabs by the category Snap stores for each
 block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), arranged by
 [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapPalette.scala)
 as the block editor's Snap look is: lists and the creation buttons under Variables.
-A green-flag start is always available. Existing imported code stays in the project.
 
-`ProgrammingPermissionsGrader` checks the parsed program independently, unused function bodies included; disallowed
-code stays saved and fails the grade, an unsupported or unreadable program cannot pass, and no editor deletes or rewrites
-code to enforce the rules. Standalone editors may use the presentation presets `ProgrammingEditorPalette` and
+Standalone editors and the sorting interaction use the presentation presets `ProgrammingEditorPalette` and
 `PaletteLayout` (`SnapCodeEditorConfig.forPalette`), which grant no permissions.
-
-## Command usage limits
-
-`ProgrammingEditorConfig.maxCommandUsage` has independent maps keyed by resolved callables:
-
-```scala
-val forward = BeCallableReference.turtle("forward")
-val limits = MaxCommandUsage(
-  occurrencesInCode = Map(forward -> 1),
-  callsDuringExecution = Map(forward -> 4)
-)
-```
-
-This permits one authored forward call reused up to four times. Missing entries are unlimited;
-zero forbids usage and negative maxima are invalid. References can also be constructed from
-`BeDefineFunction` using `BeCallableReference.of`, including user-defined functions.
-
-Static counts include unused bodies and both branches without running the program; runtime counts come from the
-bounded `BeProgramInterpreter` (nested and recursive calls included) and need a completed run, else the grade is an
-error. Each limit is its own required grader: turtle limits keep the deployed `TurtleCommandUsageGrader` identities,
-others use `CommandUsageGrader`. Control structures are checked by permission and structure graders, not usage counts.
 
 ## Verification
 

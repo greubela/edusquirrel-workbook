@@ -42,8 +42,8 @@ is the one place mapping places to statements, used by the view and the grader a
 3. A line of a text belongs to the innermost statement covering it (`statementOn`); the answer stores its first line. In
    Snap the innermost block under the pointer is chosen (`SnapBlockRegion.innermostAt`).
 
-**Snap's block numbers.** Snap's reading records no places (its blocks have none in a text) and adding them to the shared
-reading would put Snap blocks into conversion messages as lines. So `SnapBlockMarks` numbers the command blocks of a
+**Snap's block numbers.** Snap's reading records no places, and adding them would put Snap blocks into conversion
+messages as lines. So `SnapBlockMarks` numbers the command blocks of a
 copy of the document (hats and script variables left out) in document order, a block before the blocks in its slots, and
 writes each number as the last line of the block's comment. Reading keeps a block's comment lines right before its
 statement (`BeSingleLineComment`), so the read tree names each block's statement; a call belongs to the innermost
@@ -72,9 +72,8 @@ instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a t
 each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
 block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions
 of it. The picker marks the hovered and the chosen block with an absolutely placed background over the image, so
-nothing moves. No live Snap editor is needed. Like `SnapPreviewEditor`, it keeps the height of the tab it replaces until
-its image is drawn (`CodeView`'s panel height), so a view at the end of the page does not shrink for a moment and make
-the browser scroll the page up.
+nothing moves; no live Snap editor is needed. Like `SnapPreviewEditor`, it keeps the tab's height until its image is
+drawn, so the page does not jump.
 
 ## Out of scope (follow-ups)
 

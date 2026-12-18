@@ -52,7 +52,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config |
 | `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
-| `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs and commit button (one toolbar line, beside the language tabs) and settings |
+| `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs (right of the language tabs) and commit button (right end of the second toolbar row, which starts with the history and holds the notices between them) and settings |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel`, `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |

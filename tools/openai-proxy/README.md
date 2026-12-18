@@ -1,10 +1,8 @@
 # OpenAI Proxy
 
-Local FastAPI proxy for calling OpenAI from the Scala.js web app.
-
-**Why a proxy?**
-- Browsers must not call OpenAI directly (API key leakage, CORS).
-- The web app uses `fetch()` to call this proxy, which then calls OpenAI.
+Local FastAPI proxy that calls OpenAI with a key the browser never sees, and serves the feedback demo's mini-ML
+endpoints. The demo uses only the latter (`BlockFeedbackConfig.mlLogUrl`/`mlModelUrl`, `http://127.0.0.1:8000/api/ml/…`
+by default); its LLM requests go through the backend (`feedback-llm-request`).
 
 ## Quick start
 
@@ -32,55 +30,11 @@ Health check: http://localhost:8000/health
 
 > Note: `/health` only reports whether a key is present (`hasKey`). It does not validate whether the key is correct.
 
-## Local vs. cloud usage
+## Deploying on a server
 
-### Local (recommended for development)
-
-1) Start the proxy locally (see Quick start).
-2) In the **frontend**, set the LLM proxy URL (or keep the default localhost).
-
-Default if not set:
-
-```
-http://localhost:8000/api/llm/complete
-```
-
-In **Node/SSR environments**, the frontend also tries to load `LLM_PROXY_URL` from a `.env`
-file (first `tools/openai-proxy/.env`, then project root `.env`) before falling back to the default.
-In the browser, use `window.LLM_PROXY_URL` instead.
-
-### Cloud server
-
-**On the server:**
-
-1) Install and configure the proxy exactly as in the local setup.
-2) Provide `.env` with at least:
-
-```bash
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
-```
-
-3) Start the proxy on a public interface:
-
-```bash
-uvicorn app:app --host 0.0.0.0 --port 8000
-# or
-python app.py
-```
-
-4) (Recommended) Put a reverse proxy (Nginx/Traefik) in front and use HTTPS.
-
-**In the frontend:**
-
-- `LLM_PROXY_URL` → `https://YOUR_DOMAIN/api/llm/complete`
-
-If you use the ML endpoints (mini-ML):
-
-- `BlockFeedbackConfig.mlLogUrl` → `https://YOUR_DOMAIN/api/ml/log-example`
-- `BlockFeedbackConfig.mlModelUrl` → `https://YOUR_DOMAIN/api/ml/model`
-
-Otherwise the app will try to reach `127.0.0.1` and fail on other machines.
+Configure it as above, start it on a public interface (`uvicorn app:app --host 0.0.0.0 --port 8000`) behind an HTTPS
+reverse proxy, and point `BlockFeedbackConfig.mlLogUrl`/`mlModelUrl` at `https://YOUR_DOMAIN/api/ml/…`; otherwise the
+demo reaches for `127.0.0.1` and fails on other machines.
 
 ### CORS (optional)
 
@@ -141,13 +95,4 @@ Logs are stored in:
 
 > The proxy reads `.env` from `tools/openai-proxy/.env` and `tools/openai-proxy/.venv/.env` (via python-dotenv).
 
-### Frontend (LLM endpoint selection)
-
-- `LLM_PROXY_URL` (optional)
-  - Node/SSR: read from `.env` (first `tools/openai-proxy/.env`, then repo `.env`).
-  - Browser: set `window.LLM_PROXY_URL`.
-
-## Notes
-
-- On a different machine, users still need to add their own key once (you cannot safely ship a key inside the repo).
-- To change the model: set `OPENAI_MODEL` in `.env`.
+Each machine needs its own key in `.env`; never commit one.

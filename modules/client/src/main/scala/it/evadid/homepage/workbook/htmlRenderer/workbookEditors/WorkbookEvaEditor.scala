@@ -8,7 +8,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramTraceSource, RequestedAnnotation}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.state.ProgrammingState
@@ -20,7 +21,7 @@ import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVa
   * exercise's id, which names project downloads, and the user's structure editor configuration.
   */
 object WorkbookEvaEditor {
-  /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes, an opened
+  /** Eva's environment for `exercise`, which runs and debugs the answer as its annotators do: structure editors write commits that leave drafts as MINOR changes, an opened
     * answer's definition order as a TEMPORARY one, and commit their drafts when the controller asks for the committed
     * answer (before grading or running).
     */
@@ -32,6 +33,8 @@ object WorkbookEvaEditor {
       EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
         fullInfo.homepage.structureEditorConfig.runnerVar)),
+      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramStepsFormat))(
+        RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramStepsFormat, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(EvaEditorEnvironment.AnswerHistory(
         programs.substituteCo[[S] =>> Signal[AnswerNavigation[S]]](fullInfo.interactions.navigationSignal(exercise)),
         choose => fullInfo.interactions.navigate(exercise, navigation =>

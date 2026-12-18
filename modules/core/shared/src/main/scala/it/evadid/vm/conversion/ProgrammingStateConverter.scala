@@ -205,7 +205,8 @@ object ProgrammingStateConverter {
       .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
       targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
-      if normalize then text.flatMap(normalization) else None)
+      if normalize then text.flatMap(normalization) else None,
+      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as

@@ -12,12 +12,12 @@ Programs are handled in two ways, independently of the editor language:
 - **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
   `ProgramAnalysis.turtle` (`completedCommands`, as graders compare them); no client component executes a program to
   draw.
-- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`): the
-  static run (`ProgramRunFormat`, the interpreter on the BeExpression, run on the page as its limits end every run; a `ProgramRun` records the
-  calls of predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), as a drawing may hold thousands, so its log holds what the program printed and its turtle commands as calls,
-  `ProgramRunAnnotator.console`) and the dynamic run (`PyodideTraceFormat`, persisted as `ProgramTrace`). The static
-  run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
-  `ProgramRunConfig` (`ProgramRunFormat.canonical`), so they share one record. In the
+- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`,
+  [runs](#runs)): the static run (`ProgramRunFormat`, the interpreter on the BeExpression) and the dynamic run
+  (`PyodideTraceFormat`, persisted as `ProgramTrace`). A `ProgramRun` logs what the program printed and its calls of
+  predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), since a drawing may hold thousands
+  (`ProgramRunAnnotator.console`). The static run is also the run graders judge: Run, a green flag and graders asking
+  for the startup run request one `ProgramRunConfig` (`ProgramRunFormat.canonical`) and share its record. In the
   dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)),
@@ -63,6 +63,48 @@ feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequ
 feedback.stopAnnotation(PyodideTraceFormat)                         // Stop
 val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, request) // the run of that request, running or recorded
 ```
+
+## Steps
+
+A Python program also runs line by line, on request only: [`PyodideStepsAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
+runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
+`RunPythonRequest.steps`, and annotates the answer with its
+[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
+(`ProgramStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
+as printed Python, whose lines are not the student's. Run never records steps: only the console's trace is recorded,
+and stepping (about four times slower than a traced run) happens only when the debugger asks for it.
+
+- `PythonConsoleProgram.wrap` adds `sys.settrace` to the traced run: before each line of the program it logs a
+  `ProgramLogKind.Step` (the line, the program's calls, outermost first, with their variables as `repr`, module level
+  without definitions and modules) into the same ordered log as output, errors and turtle calls. After
+  `ProgrammingEditorConfig.debugSteps` steps (default `ProgramSteps.defaultMaxSteps`, 1000) the program stops with an
+  error. When the run ends, also by an error, it logs its final state as a last step (`ProgramStep.ended`): at the line
+  of the step before it, with the calls the error left or the module's variables.
+- `ProgramSteps.of` reads the log: each step holds what running its line logged, so nothing is recorded twice; the
+  state before a step derives from the steps before it (`logBefore`; `turtleCommandsBefore` decodes the traced turtle calls with `TurtleCommand.fromCall`, as the
+  interpreter decodes a program's calls). A failed run keeps its
+  steps up to the error (the annotation's parts) and records the program's error as for the console.
+
+```scala
+feedback.getOrCalculateAnnotation(ProgramStepsFormat, force = true) // run line by line
+steps.steps(i).frames.last.variables                               // the variables of the call running step i
+steps.turtleCommandsBefore(i)                                       // e.g. Vector(Forward(100.0), Left(90.0))
+```
+
+### Debugger
+
+Python's Eva tab shows Debug after its mode tabs (Function, Class, UML; the console's Debug opens it too). It switches
+the tab's [`DebuggableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/DebuggableEditor.scala)
+from the language editor to the
+[`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/ProgramDebugger.scala),
+a unit of its own: only the shown one exists, Eva's toolbar and settings follow it, and leaving the editor commits its
+drafts as unmounting does. The debugger requests the answer's `ProgramStepsFormat` annotation
+(`RequestedAnnotation`, reused for an unchanged answer) and never runs anything itself: the recorded run is the only
+reference. A `StepNavigator` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
+runs next marked in CodeMirror), the calls with their variables, the console so far
+(`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page
+supplies `EvaEditorEnvironment.steps` (exercises whose annotators record steps); a tab opts in with
+`CodeComponentEvaTab(…, debuggable = true)`, so Java and Snap can follow with their own views.
 
 ## Run state
 

@@ -20,7 +20,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineLocation, PipelineMessage, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, PipelineMessage, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
@@ -550,6 +550,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case NeutralListOperation.Insert => BeIntrinsic.ListInsert
       case NeutralListOperation.Slice => BeIntrinsic.ListSlice
     }, list, bound)
+    case E.Differing(value, difference) => ParseStep.update(_.withSources(_.differing(difference))).flatMap(_ => expression(value))
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
@@ -685,7 +686,8 @@ private[conversion] object ParsedProgramBuilder {
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
     def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
-      context.sources.applied.map((pattern, span) => pattern -> Some(span)) ++ context.sources.pending.map(_ -> None))
+      context.sources.applied.map((pattern, span) => pattern -> Some(span)) ++ context.sources.pending.map(_ -> None),
+      context.sources.differences.map((difference, span) => difference -> Some(span)) ++ context.sources.pendingDifferences.map(_ -> None))
   }
 
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
@@ -693,10 +695,14 @@ private[conversion] object ParsedProgramBuilder {
     */
   final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
       sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
-      applied: Vector[(PatternInfo, Option[SourceSpan])]) {
+      applied: Vector[(PatternInfo, Option[SourceSpan])], differences: Vector[(BehaviorDifference, Option[SourceSpan])]) {
     /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
     def patternReports: Vector[PipelineDiagnostic] = applied.map((pattern, span) =>
       span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, PipelineLocation(None, at))))
+
+    /** The reports of the behavior differences binding found, at their statements (unlocated where it knows none). */
+    def differenceReports: Vector[PipelineDiagnostic] = differences.map((difference, span) =>
+      BehaviorDifference.diagnostic(difference, span.map(PipelineLocation(None, _))))
   }
 
   /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and

@@ -62,8 +62,7 @@ palette labels the blocks they offer with a small, faded "new" beside the block 
 rules.copy(newCommands = Set(BeCallableReference.turtle("penup")), newStructures = Set(ProgramStructure.Repeat))
 ```
 
-Static checks (`ProgramStructureGrader`, command limits in code) judge only code that can run (`BeProgram.usedCode`):
-unused code, such as Snap scripts without a startup hat, neither satisfies nor violates them.
+## Allowed changes
 
 `editorConfig.allowedChanges` ([`AllowedChanges`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/AllowedChanges.scala))
 says which parts of the starting program students may change: `WhitelistedMethods` (only these functions; all others,
@@ -84,10 +83,34 @@ shown text): CodeMirror drops the reader's changes there and shows them greyed (
 document, such as a language switch, still applies. The class diagram offers no Delete for a locked method. Snap blocks nothing: the
 editors only help avoid accidents, and the grader decides. A starting program's empty `main` is no definition and cannot be named.
 
+## Permissions and usage limits
+
 Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
-tree, not by text filters or editors: typing a forbidden element is allowed and fails the permission grade
-([Snap palettes and command limits](snap-editor.md#exercise-permissions-and-palette)). Hints use the task and usage
-checks as evidence, not permission diagnostics.
+tree, not by text filters or editors. `ProgrammingPermissionsGrader` checks the parsed program, uncalled function bodies
+included: typing a forbidden element is allowed, disallowed code stays saved and fails the grade, an unsupported or
+unreadable program cannot pass, and no editor deletes or rewrites code to enforce the rules. Editors only offer what
+is allowed (Snap's palette: [exercise palette](snap-editor.md#exercise-palette)). Hints use the task and usage checks
+as evidence, not permission diagnostics.
+
+Static checks (`ProgramStructureGrader`, command limits in code) judge only code that can run (`BeProgram.usedCode`):
+unused code, such as Snap scripts without a startup hat, neither satisfies nor violates them.
+
+`maxCommandUsage` has independent maps keyed by resolved callables (`BeCallableReference`, also of user-defined
+functions through `BeCallableReference.of`):
+
+```scala
+val forward = BeCallableReference.turtle("forward")
+val limits = MaxCommandUsage(occurrencesInCode = Map(forward -> 1), callsDuringExecution = Map(forward -> 4))
+```
+
+This permits one authored forward call reused up to four times. Missing entries are unlimited; zero forbids usage and
+negative maxima are invalid. Static counts include uncalled function bodies and both branches without running the program; runtime
+counts come from the bounded `BeProgramInterpreter` (nested and recursive calls included) and need a completed run, else
+the grade is an error. Each limit is its own required grader: turtle limits keep the deployed `TurtleCommandUsageGrader`
+identities, others use `CommandUsageGrader`. Control structures are checked by permission and structure graders, not
+usage counts.
+
+## State and rendering
 
 Configuration never reinterprets state: the primary constructor keeps the supplied state exactly, convenience factories
 add their libraries with `updateDependencies`, and edits and conversions keep a state's dependencies even when the
@@ -112,9 +135,10 @@ upload and download the project), then the whole program (as class mode shows it
 
 Reading a program rather than writing one is a separate interaction: [find the statement that draws a line](find-line-exercise.md).
 
-All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` history contract.
-Its literal name, state codecs and existing grader references remain unchanged, as do the Monks
-workbook's exercise IDs and `_history` keys: it is the deployed GdP workbook, read through
-[`GdpDeployedData`](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version). Definitions
-serialize only the unified model; no old element codec is registered. `SessionFileJourneySpec` restores text, Snap and
-deployed-format histories of all six Monks programming IDs, edits and saves them, keeping answers and feedback.
+## Saved format
+
+All programming exercises save in the deployed `TurtleRecreateShapeInteractionFormat`; its name, state codecs and grader
+references stay as the GdP deployment wrote them, as do the Monks exercise IDs and `_history` keys
+([deployed GdP data](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
+`SessionFileJourneySpec` restores, edits and saves text, Snap and deployed-format histories of all six Monks programming
+exercises, keeping answers and feedback.

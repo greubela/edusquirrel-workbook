@@ -305,16 +305,21 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
-    if operands.contains(NumericWidth.PossiblyWidened) || operands.contains(NumericWidth.Unknown) then
-      E.Unsupported("Java remainder with an unverified numeric range")
-    else unparenthesized(left) match {
+    // Whole numbers that may leave int's range compute without Java's overflow (JavaNumberModel); an operand of unknown
+    // number type stays unsupported, as for division.
+    def remainderOf(value: NeutralExpression) =
+      if operands.contains(NumericWidth.Floating) then value
+      else JavaNumberModel.wholeNumbers(operands).fold(value)(E.Differing(value, _))
+    if operands.contains(NumericWidth.Unknown) then
+      E.Unsupported("Java remainder of an operand whose number type is not known")
+    else remainderOf(unparenthesized(left) match {
       case JavaBinary(_, shifted, JavaBinaryOperator.Plus, added) => unparenthesized(shifted) match {
         case JavaBinary(_, dividend, JavaBinaryOperator.Remainder, inner) if Set(text(inner), text(added)) == Set(text(right)) =>
           E.Binary(NeutralOperator.Remainder, expression(dividend, scope), divisor)
         case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
       }
       case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
-    }
+    })
   }
 
   private def classDef(definition: JavaClassDef[Adjusted]): NeutralStatement = located(definition) {
@@ -567,7 +572,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val dividend = expression(left, scope)
     val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
-    val knownDivisor = numericLiteral(divisor).orElse(right match {
+    // An operand's constant value: a literal or a local initialized with one and never reassigned.
+    def known(operand: NeutralExpression, written: JavaExpression[Adjusted]): Option[Double] = numericLiteral(operand).orElse(written match {
       case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {
         case JavaLiteral(_, JavaLiteralKind.Integer, raw) => raw.toDouble
       }
@@ -576,9 +582,20 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
       // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
-      case (NumericWidth.Int32, NumericWidth.Int32) if knownDivisor.exists(value => value != 0 && value != -1) =>
-        E.Call(Seq("int"), Seq(quotient))
-      case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
+      // Truncating the true quotient is Java's quotient unless it overflows, which for ints only Integer.MIN_VALUE / -1
+      // does: a constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out; otherwise
+      // it computes as Python's, a difference reported (JavaNumberModel). A whole division by zero stops the program in
+      // every language.
+      case (NumericWidth.Int32, NumericWidth.Int32) =>
+        val truncated = E.Call(Seq("int"), Seq(quotient))
+        if known(divisor, right).exists(value => value != 0 && value != -1) || known(dividend, left).exists(_ != Int.MinValue.toDouble) then truncated
+        else E.Differing(truncated, JavaNumberModel.intQuotientOverflow)
+      case (NumericWidth.Unknown, _) | (_, NumericWidth.Unknown) =>
+        // An operand the source does not show to be a whole number may be a decimal, whose quotient Java does not truncate.
+        E.Unsupported("Java division of an operand whose number type is not known")
+      case operands =>
+        val truncated = E.Call(Seq("int"), Seq(quotient))
+        JavaNumberModel.wholeNumbers(Seq(operands._1, operands._2)).fold(truncated)(E.Differing(truncated, _))
     }
   }
 

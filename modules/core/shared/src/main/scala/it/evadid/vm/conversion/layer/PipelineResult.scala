@@ -63,6 +63,11 @@ enum PipelineDiagnosticKind derives ReadWriter {
     */
   @key("applied-pattern")
   case AppliedPattern(pattern: PatternId, relevant: Boolean)
+  /** A supported construct that computes otherwise than the language as written ([[BehaviorDifference]]), `silent` or
+    * not. Editors show it as a warning; it is no change of the program, no message and no loss.
+    */
+  @key("behavior-difference")
+  case Differs(difference: BehaviorDifferenceId, silent: Boolean)
 }
 
 /** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
@@ -142,14 +147,18 @@ sealed trait PipelineResult[+O] {
   /** Every diagnostic in step order, a failure included. */
   def diagnostics: Vector[PipelineDiagnostic] = stepDiagnostics.flatMap(_.diagnostics)
 
-  /** The messages, losses and failure, without the patterns the steps applied. */
-  def messages: Vector[PipelineDiagnostic] = diagnostics.filter(diagnostic => !diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])
+  /** The messages, losses and failure, without the patterns the steps applied and the behavior differences they found. */
+  def messages: Vector[PipelineDiagnostic] = diagnostics.filter(_.kind match {
+    case _: PipelineDiagnosticKind.AppliedPattern | _: PipelineDiagnosticKind.Differs => false
+    case _ => true
+  })
 
   /** What students are told about a conversion: the [[messages]] and the relevant changes of the writing patterns
     * (what the target language changes or leaves out, [[it.evadid.vm.conversion.writing.WritingPattern]]), in step order.
     */
   def notices: Vector[PipelineDiagnostic] = stepDiagnostics.flatMap(step => step.diagnostics.filter(_.kind match {
     case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant && step.step.layer == PipelineLayer.Writing
+    case _: PipelineDiagnosticKind.Differs => false
     case _ => true
   }))
 

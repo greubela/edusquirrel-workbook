@@ -193,6 +193,8 @@
     /* Statements chosen by clicking read-only code (code-view.css): the hovered one tinted, the chosen one stronger. */
     --color-code-statement-hovered: color-mix(in srgb, var(--color-accent-primary) 12%, transparent);
     --color-code-statement-chosen: color-mix(in srgb, var(--color-accent-primary) 28%, transparent);
+    /* The line the debugger is about to execute (program-debugger.css). */
+    --color-code-statement-executed: color-mix(in srgb, var(--color-accent-success) 32%, transparent);
     /* Over coloured Snap blocks the marks need more strength than over code. */
     --color-snap-block-hovered: color-mix(in srgb, var(--color-accent-primary) 14%, transparent);
     --color-snap-block-chosen: color-mix(in srgb, var(--color-accent-primary) 22%, transparent);

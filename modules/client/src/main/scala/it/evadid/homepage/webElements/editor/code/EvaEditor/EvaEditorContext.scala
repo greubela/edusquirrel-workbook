@@ -4,7 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, RequestedAnnotation}
+import it.evadid.vm.simulation.python.ProgramSteps
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
 
@@ -17,7 +18,8 @@ import it.evadid.vm.conversion.layer.StructurePath
   * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `analyzer` is Eva's, which its editors share.
   * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
   * selected ([[EditorMode.switchLanguageCallback]]), read when an editor is created; `target` is the language and
-  * definition the last such switch chose.
+  * definition the last such switch chose. `debugger` is Eva's debugging, which a tab offering a debugger shows instead of
+  * its editor ([[debug.DebuggableEditor]]); none without a way to record steps ([[EvaEditorEnvironment.steps]]).
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
@@ -29,7 +31,8 @@ final case class EvaEditorContext(
     run: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     languageSwitches: () => Map[ProgrammingLanguage, StructurePath => Unit] = () => Map.empty,
-    target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None)
+    target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None),
+    debugger: Option[EvaEditorContext.Debugger] = None
 ) {
   /** How an editor Eva creates now is used: the page's mode with Eva's current tab switches. */
   def mode: EditorMode = environment.mode.withSwitchLanguageCallback(languageSwitches())
@@ -51,4 +54,7 @@ object EvaEditorContext {
     * program), as a language switch of [[EvaEditor.showLanguage]] chose.
     */
   final case class ShownIn(language: ProgrammingLanguage, target: StructurePath)
+
+  /** Whether the selected tab shows its debugger instead of its editor (`show` switches), and the steps it shows. */
+  final case class Debugger(shown: Signal[Boolean], show: Boolean => Unit, steps: RequestedAnnotation[ProgramSteps])
 }

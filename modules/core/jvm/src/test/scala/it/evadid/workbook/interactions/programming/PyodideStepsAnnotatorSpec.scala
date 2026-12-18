@@ -1,0 +1,93 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.state.State
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, StepFrame, StepVariable}
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.test.CPythonRuntime
+import it.evadid.workbook.abstractions.IsolatedExecution
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.support.TestExecutionContext
+import munit.FunSuite
+import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.duration.FiniteDuration
+
+/** Steps of Python programs run in a local CPython as the worker runs them ([[CPythonRuntime]]). */
+class PyodideStepsAnnotatorSpec extends FunSuite {
+  private given ExecutionContext = ExecutionContext.global
+
+  override def munitIgnore: Boolean = !CPythonRuntime.available
+
+  private val execution = new TestExecutionContext() {
+    private val client = ExecutionClient(Seq(
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
+      CPythonRuntime.client))
+
+    override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(IsolatedExecution(client, () => ()))
+  }
+
+  /** The steps of `program`, joined from its parts as an answer's annotation joins them, and the reason it failed. */
+  private def steps(program: ProgrammingState, maxSteps: Int = ProgramSteps.defaultMaxSteps): Future[(ProgramSteps, Option[String])] = {
+    val parts = State(ProgramStepsFormat.empty(program, AnnotationRequest.OfAnswer))
+    PyodideStepsAnnotator(maxSteps).annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
+      .result.transform(outcome => scala.util.Success(outcome.fold(failure => (parts.now(), Some(failure.getMessage)), steps => (steps, None))))
+  }
+
+  private def variable(name: String, value: String) = StepVariable(name, value)
+
+  test("a Python program runs line by line: each step holds its line, the calls with their variables and what it logged") {
+    val program = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |def square(size):
+        |    for side in range(2):
+        |        forward(size)
+        |        left(90)
+        |    return size * 2
+        |
+        |total = 0
+        |for length in [10, 20]:
+        |    print("length", length)
+        |    total = total + square(length)
+        |print(total)
+        |missing()
+        |""".stripMargin, Python)
+    steps(program).map { (run, failure) =>
+      val inSquare = Vector(4, 5, 6, 4, 5, 6, 4, 7)
+      assertEquals(run.steps.map(_.line), Vector(1, 3, 9, 10, 11, 12) ++ inSquare ++ Vector(10, 11, 12) ++ inSquare ++ Vector(10, 13, 14, 14))
+      assertEquals(run.steps.map(_.ended), Vector.fill(run.steps.size - 1)(false) :+ true, "the final state ends the run")
+      assertEquals(run.steps.last.frames, Vector(StepFrame(None, 14, Vector(variable("total", "60"), variable("length", "20")))),
+        "the final state after the error, at the line of the step before it")
+      assertEquals(run.steps(7).frames, Vector(
+        StepFrame(None, 12, Vector(variable("total", "0"), variable("length", "10"))),
+        StepFrame(Some("square"), 5, Vector(variable("size", "10"), variable("side", "0")))),
+        "the module's data without its definitions, then the call running the line")
+      assertEquals(ProgramLogEvent.text(run.steps(4).log, ProgramLogKind.Output), "length 10\n", "what running line 11 printed")
+      val drawn = Vector(10.0, 20.0).flatMap(size => Vector.fill(2)(Vector(TurtleCommand.Forward(size), TurtleCommand.Left(90.0))).flatten)
+      assertEquals(run.turtleCommandsBefore(run.steps.size), drawn, "the commands of the traced turtle calls")
+      assertEquals(run.turtleCommandsBefore(10).size, 2, "forward(10) and left(90) ran before step 10")
+      assertEquals(ProgramLogEvent.text(run.logBefore(run.steps.size), ProgramLogKind.Output), "length 10\nlength 20\n60\n")
+      assert(failure.exists(message => message.contains("line 14") && message.contains("NameError")), failure.toString)
+    }
+  }
+
+  test("a stepped run stops after its exercise's step limit, ends with its final state; only Python runs line by line") {
+    for {
+      (endless, stopped) <- steps(ProgrammingState.fromRaw("while True:\n    pass\n", Python), maxSteps = 50)
+      (finished, _) <- steps(ProgrammingState.fromRaw("x = 1\ny = x + 1\n", Python))
+      (_, java) <- steps(ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java))
+    } yield {
+      assertEquals(endless.steps.count(!_.ended), 50)
+      assert(stopped.exists(_.contains("stopped after 50 steps")), stopped.toString)
+      assertEquals(finished.steps.map(step => (step.line, step.ended)), Vector(1 -> false, 2 -> false, 2 -> true))
+      assertEquals(finished.steps.last.frames, Vector(StepFrame(None, 2, Vector(variable("x", "1"), variable("y", "2")))),
+        "the module's variables after the last line")
+      assertEquals(java, Some("Only Python programs run line by line."))
+    }
+  }
+}
