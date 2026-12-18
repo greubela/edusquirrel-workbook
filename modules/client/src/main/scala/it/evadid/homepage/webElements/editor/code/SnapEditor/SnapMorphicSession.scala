@@ -39,12 +39,14 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   override def ready(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.preloadLanguage(language)
 
   /** Previews wait for their turn: each draws in a browser task of its own after the previous one, so a page of
-    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts.
+    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts. A preview
+    * waits passively, so a slow runtime does not end it: it draws once the runtime has loaded and fails only when
+    * loading fails.
     */
   override def readyToPreview(language: AppLanguage.HumanLanguage): Future[Unit] =
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val turn = SnapMorphicSession.previewTurn.now()
-      .transformWith(_ => Snap.preloadLanguage(language))
+      .transformWith(_ => Snap.loadedLanguage(language))
       .flatMap(_ => SnapMorphicSession.nextBrowserTask())
     SnapMorphicSession.previewTurn.set(turn)
     turn

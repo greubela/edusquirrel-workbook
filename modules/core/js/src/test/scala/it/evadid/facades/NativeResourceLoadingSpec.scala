@@ -54,20 +54,23 @@ class NativeResourceLoadingSpec extends JsDomSuite {
     }
   }
 
-  test("a failed or overdue script is removed so a later request runs it again") {
+  test("a failed script is removed so a later request runs it again; an overdue one keeps loading for the next request") {
     val url = "http://localhost/load/flaky.js"
     val attempts = js.Array[String]()
     val fetch = remote()
-    BrowserScripts.using { src => attempts.push(src); if attempts.length == 1 then Fail else if attempts.length == 2 then Pending else Load() } { _ =>
+    BrowserScripts.using { src => attempts.push(src); if attempts.length == 1 then Fail else Pending } { scripts =>
       fetch.getAsResource(NativeResource.Script(url)).failed.flatMap(error => tick().map(_ => error)).flatMap { error =>
         assertEquals(error.getMessage, s"Failed to load $url")
         assertEquals(headScripts(url), 0)
         fetch.getAsResource(NativeResource.Script(url, deadlineMillis = 1)).failed
       }.flatMap { error =>
         assert(error.getMessage.contains("timed out"))
-        fetch.getAsResource(NativeResource.Script(url))
+        assertEquals(headScripts(url), 1, "an overdue script is not removed")
+        val later = fetch.getAsResource(NativeResource.Script(url))
+        scripts.complete(url)
+        later
       }.map { _ =>
-        assertEquals(attempts.toList, List(url, url, url))
+        assertEquals(attempts.toList, List(url, url), "the later request shares the overdue run")
       }
     }
   }
@@ -103,6 +106,26 @@ class NativeResourceLoadingSpec extends JsDomSuite {
     val module = NativeResource.Module("http://localhost/m.js")
     fetch.getAsResource(module).failed.flatMap(_ => fetch.getAsResource(module).zip(fetch.getAsResource(module)))
       .map(_ => assertEquals(imports.length, 2))
+  }
+
+  test("a runtime whose module misses its deadline fails its preload but is loaded and installed once the module arrives") {
+    val arrival = scala.concurrent.Promise[js.Any]()
+    val fetch = remote(_ => arrival.future)
+    val installed = js.Array[js.Any]()
+    val runtime = NativeRuntime(Seq(NativeResource.Module("http://localhost/late.js", deadlineMillis = 1)),
+      () => installed.nonEmpty, results => installed.push(results.head), () => fetch)
+    val namespace = js.Dynamic.literal(name = "late")
+    val waiting = runtime.loaded()
+    runtime.preload().failed.flatMap { error =>
+      assert(error.getMessage.contains("timed out"))
+      assert(!runtime.available())
+      assert(!waiting.isCompleted, "loaded() has no deadline")
+      arrival.success(namespace)
+      waiting
+    }.map { _ =>
+      assert(runtime.available(), "the late module is installed")
+      assert(installed.head eq namespace)
+    }
   }
 
   test("site resources resolve against the client script or the page location") {

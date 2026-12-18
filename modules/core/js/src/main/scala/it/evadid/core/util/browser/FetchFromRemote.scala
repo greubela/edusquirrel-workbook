@@ -16,8 +16,8 @@ import it.evadid.core.util.io.FetchFrom
 import scala.scalajs.js.timers.{clearTimeout, setTimeout}
 import scala.util.Try
 
-/** Code the page runs rather than reads ([[FetchFromRemote.getAsResource]]). A load that has not completed within
-  * `deadlineMillis` fails, and the next request loads it again.
+/** Code the page runs rather than reads ([[FetchFromRemote.getAsResource]]). A caller that has waited `deadlineMillis`
+  * gets a failure, but the load goes on: once it completes, the next request gets its result at once.
   */
 enum NativeResource(val url: String, val deadlineMillis: Double) {
 
@@ -67,16 +67,24 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
   case _ => file.loadData()
   }))
 
+  /** One run per resource, without deadline: a load that is merely slow is never started twice. */
   private val resources: EvaDataCache[NativeResource, js.Any] =
     EvaDataCache(logger, AsyncCacheFunction {
       case script: NativeResource.Script => runScript(script)
-      case module: NativeResource.Module => withinDeadline(module, Future.fromTry(Try(importModule(module.url))).flatten)
+      case module: NativeResource.Module => Future.fromTry(Try(importModule(module.url))).flatten
     })
 
   /** Runs `resource` once per page and shares the run with every caller: a classic script yields `undefined`, a module
-    * its namespace. A failed run is retried by the next call.
+    * its namespace. A caller waits at most the resource's deadline; a failed run is retried by the next call.
     */
-  def getAsResource(resource: NativeResource): Future[js.Any] = resources.loadAsFuture(resource)
+  def getAsResource(resource: NativeResource): Future[js.Any] = withinDeadline(resource, whenRun(resource))
+
+  /** The shared run of `resource` (as [[getAsResource]]) without deadline: completes whenever the run does. */
+  def whenRun(resource: NativeResource): Future[js.Any] = resources.loadAsFuture(resource match {
+    // One run per URL, whatever deadline its callers wait.
+    case script: NativeResource.Script => NativeResource.Script(script.url, 0)
+    case module: NativeResource.Module => NativeResource.Module(module.url, 0)
+  })
 
   /** Hints the browser to fetch all `ordered` resources at once, then runs them one after another; the first failure
     * stops the rest.
@@ -119,7 +127,7 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
     result.future
   }
 
-  /** Inserts the script; it is removed again when it fails or misses its deadline, so a retry inserts it anew. Scripts
+  /** Inserts the script; it is removed again when it fails, so a retry inserts it anew. Scripts
     * are not `async`, so those inserted together run in insertion order.
     */
   private def runScript(resource: NativeResource.Script): Future[js.Any] = {
@@ -131,10 +139,9 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
     script.setAttribute("fetchpriority", "low")
     script.onload = _ => loaded.trySuccess(js.undefined)
     script.addEventListener("error", (_: dom.Event) => loaded.tryFailure(new IOException(s"Failed to load $url")))
-    val result = withinDeadline(resource, loaded.future)
-    result.failed.foreach(_ => script.remove())
+    loaded.future.failed.foreach(_ => script.remove())
     dom.document.head.appendChild(script)
-    result
+    loaded.future
   }
 
   override def fetchBytes(url: String): Future[Array[Byte]] = {

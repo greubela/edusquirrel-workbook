@@ -15,9 +15,10 @@ scripts), `Snap.load` on top of it, `CodeMirror.loadModules` and `PyodideLoader.
 ## Design
 
 **One loader.** `FetchFromRemote` (core/js) brings anything from a URL into the page: bytes, and native code the page
-runs ([`NativeResource`](../modules/core/js/src/main/scala/it/evadid/util/FetchFromRemote.scala): a classic `Script`
-or an ES `Module`, each with a deadline). `getAsResource` runs one through an `EvaDataCache` (shared, failures and
-missed deadlines retried by the next call; a failed script is removed); `getAsResources` hints all and runs them in
+runs ([`NativeResource`](../modules/core/js/src/main/scala/it/evadid/core/util/browser/FetchFromRemote.scala): a classic `Script`
+or an ES `Module`, each with a deadline). `getAsResource` runs one through an `EvaDataCache` (one run per URL, shared; a failed run is retried by the next
+call and a failed script removed). A caller waits at most the deadline, but the run goes on, so a slow resource is
+never inserted twice and the next call gets it at once; `whenRun` waits without deadline. `getAsResources` hints all and runs them in
 order; `hint` only lets the browser fetch early (workers). `siteRoot`, `resourceUrl` and `workerUrl` live in its
 companion. `DownloadTo` is unchanged: it hands files out.
 
@@ -39,5 +40,7 @@ only the language still requested.
 
 - **D1** `getAsResource` lives only on `FetchFromRemote` (core/js), not on the shared `FetchFrom`: running a script or
   importing a module exists only in the browser (Andre, 2026-12-18).
-- **D2** Each resource has a deadline, 30 s by default and 15 s for CodeMirror. A module that arrives after its
-  deadline is not installed by itself; the browser keeps it, so the next request installs it at once.
+- **D2** Each resource has a deadline, 30 s by default and 15 s for CodeMirror. A runtime whose resources arrive after
+  the deadline is still installed when they do (`NativeRuntime.loaded`, as proposed: CodeMirror still publishes a late
+  module). Snap previews wait passively without deadline (`Snap.loadedLanguage`) and draw once the runtime has loaded;
+  they fail only when loading fails.
