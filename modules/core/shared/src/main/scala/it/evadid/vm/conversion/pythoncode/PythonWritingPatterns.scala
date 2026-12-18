@@ -7,7 +7,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeVisibility}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
-import it.evadid.vm.conversion.layer.PipelineMessage
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
@@ -22,17 +22,13 @@ private[conversion] object PythonWritingPatterns {
   object OverloadsRenamed extends WritingRewrite {
     override val id = "python-overloads-renamed"
     override val relevant = true
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "Python defines one function per name: overloads are written as separately named functions (draw_1) and stay so.",
-      "Python definiert eine Funktion je Namen: Überladungen werden als eigene Funktionen (draw_1) geschrieben und bleiben es.", "Python définit une fonction par nom : les surcharges sont écrites comme des fonctions de noms distincts (draw_1) et le restent.")
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
       val overloads = renamed(expression, humanLanguage)
       WritingPattern.Rewritten(named(expression, overloads), overloads.map { overload =>
         val parameters = overload.definition.inputs.map(input => PythonNames(humanLanguage).entityName(input.name)).mkString(", ")
         val signature = s"${owner(overload.definition, humanLanguage).fold("")(_ + ".")}${overload.spelled}($parameters)"
-        PipelineMessage(s"Python defines one function per name: the overload $signature is written as ${overload.written} and stays so.",
-          s"Python definiert eine Funktion je Namen: die Überladung $signature wird als ${overload.written} geschrieben und bleibt es.", s"Python définit une fonction par nom : la surcharge $signature est écrite sous le nom ${overload.written} et le reste.")
+        Messages("PythonOverloadRenamed", "signature" -> Messages.code(signature), "written" -> Messages.code(overload.written))
       })
     }
 
@@ -100,9 +96,6 @@ private[conversion] object PythonWritingPatterns {
   object PackageMembersPublic extends WritingRewrite {
     override val id = "python-package-members-public"
     override val relevant = true
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "Python cannot show package-private members: they are written as public members and stay public.",
-      "Python kann paketsichtbare Elemente nicht zeigen: Sie werden als öffentliche Elemente geschrieben und bleiben öffentlich.", "Python ne peut pas montrer les membres visibles dans le paquet : ils sont écrits comme membres publics et restent publics.")
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten =
       WritingPattern.Rewritten(withVisibilities(expression)(member = {
@@ -115,9 +108,7 @@ private[conversion] object PythonWritingPatterns {
             case BeDefineFunction.Constructor => s"${className(owner, humanLanguage)}()"
             case _ => s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(method.functionTypeInfo.displayName)}()"
           })
-        members.map(member => PipelineMessage(
-          s"Python cannot show package-private members: $member is written as a public member and stays public.",
-          s"Python kann paketsichtbare Elemente nicht zeigen: $member wird als öffentliches Element geschrieben und bleibt öffentlich.", s"Python ne peut pas montrer les membres visibles dans le paquet : $member est écrit comme membre public et reste public."))
+        members.map(member => Messages("PythonPackageMemberPublic", "member" -> Messages.code(member)))
       })
   }
 
@@ -127,17 +118,12 @@ private[conversion] object PythonWritingPatterns {
   object ClassVisibilityDropped extends WritingRewrite {
     override val id = "python-class-visibility-dropped"
     override val relevant = true
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "Python cannot show a class's visibility: public classes are written without it and become package-private.",
-      "Python kann die Sichtbarkeit einer Klasse nicht zeigen: Öffentliche Klassen werden ohne sie geschrieben und werden paketsichtbar.", "Python ne peut pas montrer la visibilité d’une classe : les classes publiques sont écrites sans elle et deviennent visibles dans le paquet.")
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten =
       WritingPattern.Rewritten(withVisibilities(expression)(member = identity, owner = _ => BeVisibility.Package),
         classes(expression).filter(_.visibility != BeVisibility.Package).map { owner =>
           val modifier = owner.visibility.toString.toLowerCase
-          PipelineMessage(
-            s"Python cannot show a class's visibility: $modifier class ${className(owner, humanLanguage)} is written without it and becomes package-private.",
-            s"Python kann die Sichtbarkeit einer Klasse nicht zeigen: $modifier class ${className(owner, humanLanguage)} wird ohne sie geschrieben und wird paketsichtbar.", s"Python ne peut pas montrer la visibilité d’une classe : $modifier class ${className(owner, humanLanguage)} est écrite sans elle et devient visible dans le paquet.")
+          Messages("PythonClassVisibilityDropped", "modifier" -> Messages.code(modifier), "class" -> Messages.code(className(owner, humanLanguage)))
         })
   }
 

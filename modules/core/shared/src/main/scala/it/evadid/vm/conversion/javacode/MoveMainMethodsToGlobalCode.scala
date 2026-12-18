@@ -18,8 +18,6 @@ import it.evadid.vm.conversion.layer.SameTypePattern
 private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = MoveMainMethodsToGlobalCode.info.id.value
 
-  override val patternDescription: LanguageMap[HumanLanguage] = MoveMainMethodsToGlobalCode.info.description
-
   override val relevant: Boolean = MoveMainMethodsToGlobalCode.info.relevant
 
   /** The classes holding a program start, in source order. */
@@ -88,9 +86,7 @@ private[conversion] object MoveMainMethodsToGlobalCode {
     * `public class Main` with its static members and `main` (global code is public, so the class's name and modifiers
     * are not kept).
     */
-  val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false,
-    "A class with a main method holds global code: its static members and main become global code.",
-    "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.", "Une classe avec une méthode main contient du code global : ses membres statiques et main deviennent du code global.")
+  val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false)
 
   /** The names of the classes with a start that `program` (a module) defines, which its global scripts come from. */
   def entryNames[P](program: Program[JavaCompilationUnit[P]]): Set[String] =

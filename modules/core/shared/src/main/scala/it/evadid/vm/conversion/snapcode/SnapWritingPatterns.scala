@@ -12,7 +12,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.vm.conversion.layer.PipelineMessage
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
 
 /** What Snap cannot hold as the shared tree has it, changed and reported before [[SnapWriter]] writes. */
@@ -24,9 +24,6 @@ private[conversion] object SnapWritingPatterns {
   object CommentsWithoutBlock extends WritingRewrite {
     override val id = "snap-comments-without-block"
     override val relevant = true
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "Snap shows a comment on the block after it: comments without one are not converted.",
-      "Snap zeigt einen Kommentar am Block nach ihm: Kommentare ohne einen solchen werden nicht übernommen.", "Snap affiche un commentaire sur le bloc qui le suit : les commentaires sans bloc ne sont pas convertis.")
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
       val entryCall = expression match {
@@ -55,8 +52,7 @@ private[conversion] object SnapWritingPatterns {
       WritingPattern.Rewritten(if comments.isEmpty then expression else removed(expression), comments.map { comment =>
         val text = comment.commentStr.getInLanguage(humanLanguage).trim
         val shown = if text.length > 40 then text.take(39) + "…" else text
-        PipelineMessage(s"Snap shows a comment on the block after it: the comment \"$shown\" has none and is not converted.",
-          s"Snap zeigt einen Kommentar am Block nach ihm: Der Kommentar „$shown“ hat keinen und wird nicht übernommen.", s"Snap affiche un commentaire sur le bloc qui le suit : le commentaire \"$shown\" n’en a pas et n’est pas converti.")
+        Messages("SnapCommentWithoutBlock", "comment" -> Messages.code(shown))
       })
     }
   }
@@ -71,9 +67,6 @@ private[conversion] object SnapWritingPatterns {
   object ProgramVariablesStartWithValue extends WritingRewrite {
     override val id = "snap-program-variables-start-with-value"
     override val relevant = true
-    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-      "Snap's project variables always hold a value: program variables declared without one start with their type's default value.",
-      "Snaps Projektvariablen haben immer einen Wert: Programmvariablen, die ohne einen deklariert sind, beginnen mit dem Standardwert ihres Typs.", "Les variables de projet de Snap ont toujours une valeur : les variables du programme déclarées sans valeur commencent avec la valeur par défaut de leur type.")
 
     /** The types whose default value Snap shows; a variable of another type stays as it is. */
     private val valued = Set[BeDataType](BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean, BeDataType.String)
@@ -123,8 +116,7 @@ private[conversion] object SnapWritingPatterns {
           case BeUseValue(BeDataValueLiteral(literal), _) => literal
           case other => other.toString
         }
-        PipelineMessage(s"Snap's project variables always hold a value: $name starts with $value.",
-          s"Snaps Projektvariablen haben immer einen Wert: $name beginnt mit $value.", s"Les variables de projet de Snap ont toujours une valeur : $name commence avec $value.")
+        Messages("SnapVariableStartsWithValue", "name" -> Messages.code(name), "value" -> Messages.code(value))
       })
     }
   }

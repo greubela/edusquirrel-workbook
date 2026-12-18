@@ -126,7 +126,7 @@ object DerivedContentView {
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
-    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
+    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.texts)
     val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), analyzer, labels)
     // Eva's colours, without its shell.
     div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,

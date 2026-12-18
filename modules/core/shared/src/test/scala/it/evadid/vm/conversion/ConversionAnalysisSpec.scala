@@ -7,6 +7,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 class ConversionAnalysisSpec extends FunSuite {
   private def state(text: String, language: ProgrammingLanguage): ProgrammingStateTextBased =

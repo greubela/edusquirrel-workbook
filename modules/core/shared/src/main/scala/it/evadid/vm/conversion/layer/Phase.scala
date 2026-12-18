@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.StepResult
@@ -34,7 +36,8 @@ private[conversion] type FromNormalized = Phase.Normalized | Phase.Adjusted
 private[conversion] trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
   def id: String
 
-  def description: LanguageMap[HumanLanguage]
+  /** What the rewrite does, its step's entry `Message-Step-<id>`. */
+  def description: MessageText = Messages.step(id)
 
   /** The layer the rewrite produces. */
   def layer: PipelineLayer

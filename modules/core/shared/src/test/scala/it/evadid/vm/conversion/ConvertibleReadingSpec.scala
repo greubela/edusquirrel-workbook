@@ -14,6 +14,8 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.datastructures.language.MapTexts.english
 
 /** Converting what is no programming state yet ([[ProgrammingStateConverter.convert]]): raw text, a deployed GdP answer
   * and an editor's state, with what converting reports and the dependencies it yields; one module of a program in
@@ -183,15 +185,15 @@ class ConvertibleReadingSpec extends FunSuite {
     assert(java.moduleTexts.head.indexOf("void helper()") < java.moduleTexts.head.indexOf("main(String[]"), java.moduleTexts.head)
     assert(java.moduleTexts.head.contains("Turtle.forward(5);") && java.moduleTexts.head.contains("Turtle.forward(10);"), java.moduleTexts.head)
     assertEquals(drawing(java), drawing(mixed))
-    assertEquals(result.notices.map(_.text), Vector("helper.py is merged into main.java by the Java writer."))
+    assertEquals(result.notices.map(_.english), Vector("helper.py is merged into main.java by the Java writer."))
     val python = merged(mixed, Python)
     assertEquals(textBased(python.orThrow.state).modules.map(_.id.name), Vector("helper.py"))
-    assert(python.notices.exists(_.text == "main.java is merged into helper.py by the Python writer."), python.notices.map(_.text).toString)
+    assert(python.notices.exists(_.english == "main.java is merged into helper.py by the Python writer."), python.notices.map(_.english).toString)
     assertEquals(drawing(python.orThrow.state), drawing(mixed))
     // Into a language without a module: the first module's path with the target's extension.
     val written = merged(ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain)), turtle), Python)
     assertEquals(textBased(written.orThrow.state).modules.map(_.id.name), Vector("main.py"))
-    assert(written.notices.exists(_.text == "main.java is written as main.py by the Python writer."), written.notices.map(_.text).toString)
+    assert(written.notices.exists(_.english == "main.java is written as main.py by the Python writer."), written.notices.map(_.english).toString)
     // A Java class merges into a Python module before its code.
     val classes = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def main():\n    forward(10)\n    Helper.twice(3)\n\nmain()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}\n")), turtle)
@@ -216,17 +218,17 @@ class ConvertibleReadingSpec extends FunSuite {
     val functions = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper() {\n        Turtle.forward(5);\n    }\n\n" +
         "    public static void main(String[] args) {\n    }\n}\n")), turtle)
-    assertEquals(merged(functions, Python).failure.map(_.text),
+    assertEquals(merged(functions, Python).failure.map(_.english),
       Some[String]("Several modules define helper() (main.py, helper.java); rename them before merging the modules."))
     val classes = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain +
       "\nclass Shape {\n    int size() {\n        return 1;\n    }\n}\n"),
       module("shape.py", SourceKind.PythonModule, "class Shape:\n    def area(self) -> int:\n        return 2\n")), turtle)
-    assert(merged(classes, Java).failure.exists(_.text.contains("define Shape (main.java, shape.py)")), merged(classes, Java).diagnostics.map(_.text).toString)
+    assert(merged(classes, Java).failure.exists(_.english.contains("define Shape (main.java, shape.py)")), merged(classes, Java).diagnostics.map(_.english).toString)
     // Functions of different numbers of parameters are overloads, no clash.
     val overloads = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper(int x) {\n        Turtle.forward(x);\n    }\n\n" +
         "    public static void main(String[] args) {\n    }\n}\n")), turtle)
-    assert(!merged(overloads, Python).failure.exists(_.text.contains("Several modules define")))
+    assert(!merged(overloads, Python).failure.exists(_.english.contains("Several modules define")))
     assert(merged(functions, AppLanguage.SnapLanguage).toOption.isEmpty, "only Java and Python have modules")
   }
 }

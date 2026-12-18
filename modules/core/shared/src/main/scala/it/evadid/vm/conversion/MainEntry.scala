@@ -38,7 +38,7 @@ final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSp
 }
 
 object MainEntry {
-  private val info = PipelineStepInfo("main-entries", PipelineLayer.Normalized, "Find the main methods", "Die main-Methoden finden", "Trouver les méthodes main")
+  private val info = PipelineStepInfo("main-entries", PipelineLayer.Normalized)
 
   /** The main methods of a program of Java or of Python modules, in the order the program has them; a run starts at the
     * first one.
@@ -81,8 +81,7 @@ object MainEntry {
       }
   }.cached(Some(32))
 
-  private val startInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
-    "Bei der gewählten main-Methode starten", "Démarrer à la méthode main choisie")
+  private val startInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression)
 
   /** A state of Java or Python modules as the shared tree ([[StateConversion.reading]]) started at its main method
     * `main` ([[step]]) instead of its first one ([[EntryFunction.startingAt]]), calling it last when the program does not
@@ -95,8 +94,7 @@ object MainEntry {
       override def apply(input: (ProgrammingStateTextBased, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
         val (state, main) = input
         Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
-          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-            s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}.", s"Le programme n’a pas de méthode main ${main.label}."))))(StepResult.Succeeded(_))))(index =>
+          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(Messages("NoMainMethod", "main" -> Messages.code(main.label)))))(StepResult.Succeeded(_))))(index =>
           StateConversion.reading(state).map(_.program).map(program => program.expression match {
             case start: BeStartProgram =>
               val started = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),

@@ -11,6 +11,8 @@ import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionKind
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.datastructures.language.MapTexts.english
 
 class SnapPhasesSpec extends FunSuite {
   private def source(block: String) = ProgrammingStateSnapStructured.fromRaw(
@@ -83,7 +85,7 @@ class SnapPhasesSpec extends FunSuite {
   /** The patterns a reading applied, by id, with their English messages. */
   private def applied(result: PipelineResult[?]): Vector[(String, String)] =
     result.diagnostics.collect { case diagnostic@PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
-      id.value -> diagnostic.text
+      id.value -> diagnostic.english
     }
 
   test("timed speech says and thinks without its duration, reported once per block on the Adjusted layer") {
@@ -117,7 +119,7 @@ class SnapPhasesSpec extends FunSuite {
         assertEquals(step.id.value, "snap-adjust-unsupported")
         val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))
-        assertEquals(error.text, s"Not supported: ${reasons.mkString(" ")}")
+        assertEquals(error.english, s"Not supported: ${reasons.mkString(" ")}")
         assertEquals(error.message.getInLanguage(AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")
         assertEquals(error.conversion.map(_.kind), Some(ProgrammingConversionKind.UnsupportedConstruct))
       case other => fail(s"Expected adjustment failure, got $other")

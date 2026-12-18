@@ -14,6 +14,8 @@ enum InteractionEditorLabel {
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, CodeTaskToggle, ChatEditor, TextEditor
   case FindLineEditor
   case MailEditor
+  /** Texts core names where they arise ([[it.evadid.core.datastructures.language.MessageText]]), not an editor's own. */
+  case Message
 
   /** This editor's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(InteractionEditorLabel.languageMapId, s"$this-$key")

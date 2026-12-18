@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.vm.conversion.layer.PipelineLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
@@ -14,7 +16,8 @@ private[conversion] trait ReplacementPattern[I <: GenericAstElement, O <: Generi
   /** A stable literal identifying the pattern in diagnostics, origins and tests ([[PatternId]]). */
   def id: String
 
-  def patternDescription: LanguageMap[HumanLanguage]
+  /** What the pattern changes, in general: its entry `Message-Pattern-<id>`. */
+  def patternDescription: MessageText = Messages.pattern(id)
 
   /** Whether applying this pattern changes how the student's source code looks ([[PatternInfo.relevant]]); each pattern
     * declares it, with its reason.
