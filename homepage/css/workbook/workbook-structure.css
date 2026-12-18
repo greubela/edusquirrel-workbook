@@ -494,40 +494,18 @@ dialog {
 
 /* SPECIFIC STRUCTURE ELEMENTS */
 
-.container-title.container-title-level-1,
-.container-title.container-title-level-2 {
+.container-title.container-title-level-1 {
     border-bottom: var(--space-xs) solid var(--color-background-colored-accented);
-}
-
-/* A section's page opens with its number and title (HtmlWorkbookBodyElement). */
-.section-heading {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: var(--workarea-width);
-    margin: 0 auto;
-    padding: var(--space-lg) var(--space-lg) var(--space-md);
-}
-
-.section-heading-number {
-    color: var(--color-text-secondary);
-    font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.section-heading-title {
-    margin: var(--space-xs) 0 0;
-    font-size: 1.75rem;
 }
 
 /* A task's title: its number (Workbook.taskNumbers, one per point of the progress path) beside the heading. */
 .container-exercise > .container-title {
     display: flex;
     align-items: baseline;
-    gap: var(--space-sm);
+    gap: var(--space-lg);
 }
 
-.container-exercise > .container-title > h3,
+.container-exercise > .container-title > h2,
 .container-exercise > .container-title > .container-number {
     font-size: 1.5em;
     font-weight: 700;

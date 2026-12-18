@@ -26,10 +26,10 @@ trait AtomarLineRendering extends HtmlAppElement {
 
 object AtomarLineRendering {
 
-  /** A container's title, a level below the section's heading on the page, with the container's task number. */
+  /** A container's title with the container's task number. */
   def exerciseContainerTitleLine(fullInfo: FullInfo, container: ExerciseContainer): AtomarLineRendering = {
     val number = fullInfo.signals.workbook.map(_.flatMap(_.loadedWorkbook.taskNumbers.get(container.elementId))).distinct
-    RenderingAsContainerTitle(fullInfo.signals.textSignal(container.containerTitle), 2, number)
+    RenderingAsContainerTitle(fullInfo.signals.textSignal(container.containerTitle), 1, number)
   }
 
   def cardLineContent(workbookElement: WorkbookElement, cards: Seq[ElementCard]): Element = {

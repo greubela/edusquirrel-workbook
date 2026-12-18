@@ -25,19 +25,11 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
 
   override def getDomElement(): L.Element = domElement
 
-  /** The section's heading: its number, as the progress path shows it, above its title. */
-  private def sectionHeading(workbook: Workbook, section: WorkbookSection): Element = headerTag(
-    cls := "section-heading",
-    span(cls := "section-heading-number", text <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Section"))
-      .map(label => s"$label ${workbook.sectionNumbers(section.sectionId)}")),
-    h2(cls := "section-heading-title", text <-- fullInfo.signals.textSignal(section.metadata.sectionTitle))
-  )
-
-  private def createDomSectionContent(workbook: Workbook, workbookSection: WorkbookSection): Seq[Element] =
-    sectionHeading(workbook, workbookSection) +: workbookSection.sectionContent.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
+  private def createDomSectionContent(workbookSection: WorkbookSection): Seq[Element] =
+    workbookSection.sectionContent.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
 
   private def sectionContainer(workbook: Workbook, currentlyActiveSection: Option[WorkbookSection]): Seq[Element] = currentlyActiveSection.match {
-    case Some(s) => createDomSectionContent(workbook, s) ++ createDomSectionNavigation(workbook, s)
+    case Some(s) => createDomSectionContent(s) ++ createDomSectionNavigation(workbook, s)
     case None => List(span(text <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("NoSectionSelected"))))
   }
 
