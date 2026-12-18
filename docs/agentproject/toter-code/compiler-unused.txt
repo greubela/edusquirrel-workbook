@@ -1,0 +1,641 @@
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageContentControl.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageControl.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageControl.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala:14	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionControl.scala:14	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionControl.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionControl.scala:16	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionStorage.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/UserSessionStorage.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/change/WorkbookNavigationControl.scala:10	unused private member
+modules/client/src/main/scala/it/evadid/homepage/control/info/WorkbookUserDataAnalyzer.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/singletons/HtmlFullWorkbookApp.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/control/startup/ClientRuntimeConfig.scala:12	unused import
+modules/client/src/main/scala/it/evadid/homepage/util/numbers/AlgebriteNumber.scala:9	unused private member
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/SimpleChatEditor.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/SimpleChatEditor.scala:13	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/SimpleChatEditor.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/SimpleChatEditor.scala:74	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/BlockEditor/BlockVariableDialog.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/BlockEditor/BlockWorkspace.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/CodeComponentCommits.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/CodeComponentEditor.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/CodeComponentEditor.scala:17	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/CodeComponentLabels.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/FragmentCodeEditor.scala:30	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/FragmentCodeEditor.scala:91	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/JavaEditor/JavaComponentLanguage.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/JavaEditor/JavaStructureDialog.scala:17	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/ProgramOverlays.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/PythonEditor/PythonComponentLanguage.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/ComponentEditor/UncommittedMarks.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/EvaEditor.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/CanvasVisibility.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorConfig.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala:20	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCustomBlockMenus.scala:61	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCustomBlocks.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCustomBlocks.scala:38	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapMorphicSession.scala:36	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapMorphicSession.scala:252	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapPaletteInstaller.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapPreviewEditor.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapPreviewEditor.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapPreviewEditor.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapPreviewEditor.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapProjectRuntime.scala:20	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapProjectRuntime.scala:27	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapProjectRuntime.scala:86	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:35	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:36	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:37	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:38	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:63	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:108	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:143	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:149	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:150	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:151	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:154	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapStageMirror.scala:155	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/CompressionActivitiesEditor.scala:148	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/CompressionEditor.scala:78	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/CompressionEditor.scala:90	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/CompressionExperimentView.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/config/ChatEditorConfig.scala:14	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/qr/QrCodeEditor.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/sql/SqlEditor.scala:95	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlRenderFactory.scala:45	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlWorkbookElement.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlWorkbookElement.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlWorkbookElement.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/LaminarRenderHelper.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/AtomarLineRendering.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/AtomarLineRendering.scala:25	unused pattern variable
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/AtomarLineRendering.scala:26	unused pattern variable
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/AtomarLineRendering.scala:27	unused pattern variable
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/AtomarLineRendering.scala:37	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:13	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:14	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:20	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:21	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:23	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:24	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/DropdownMenuControl.scala:26	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlLoginElement.scala:147	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlWorkbookBodyElement.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlWorkbookDomElement.scala:23	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala:12	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/IconGradingAndScaffolding.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/IconSync.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionFeedbackView.scala:33	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionInfoPanel.scala:14	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlBasicCheckboxRenderer.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlBasicNumberRenderer.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlGptTextfieldInteractionRenderer.scala:85	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlSimpleTextInteractionRenderer.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlSimpleTextInteractionRenderer.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/matching/HtmlLikertScaleRenderer.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/matching/HtmlMatchingInteractionRenderer.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/matching/HtmlMatchingInteractionRenderer.scala:16	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/plot/CoordinatePlotRenderer.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/slideshow/HtmlSlideshowEditor.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/slideshow/HtmlSlideshowEditor.scala:15	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/sortingExercise/HtmlSortingInteractionRenderer.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/sortingReasonExercise/HtmlSortingReasonInteractionRenderer.scala:10	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/sql/HtmlSqlCommandExerciseRenderer.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/sql/HtmlSqlCommandExerciseRenderer.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/sql/HtmlSqlCommandExerciseRenderer.scala:13	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/CompareShapePreview.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchFileUploadCard.scala:40	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRecreateShapeRendererLegacy.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:11	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:17	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:20	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:21	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:22	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:26	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:33	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:48	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:58	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/TurtleJsxGraphRenderer.scala:90	unused implicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/structureRenderer/HtmlExerciseContainerRenderer.scala:7	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/structureRenderer/HtmlExerciseContainerRenderer.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/structureRenderer/HtmlExerciseContainerRenderer.scala:21	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/structureRenderer/HtmlExerciseContainerRenderer.scala:29	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/EditorGradingSideTab.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/EditorWithSidePanel.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/GradingSidePanel.scala:6	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/WorkbookEvaEditor.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/CommandLlmClient.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/PromptTemplates.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/PromptTemplates.scala:214	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/PromptTemplates.scala:347	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/PromptTemplates.scala:429	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ai/QualityGate.scala:698	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/config/BlockFeedbackConfigProvider.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/diagnosis/DiagnosisEngine.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/exercise/FeedbackExerciseDefinition.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/exercise/FeedbackExerciseDefinition.scala:5	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/DecisionLayer.scala:53	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlRouter.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlRouter.scala:13	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlRouter.scala:44	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:26	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:30	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:37	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:110	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlTrainingLogger.scala:113	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/SoftmaxModel.scala:170	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/model/BlockFeedbackModel.scala:4	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackFeedbackBuilder.scala:41	unused private member
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackFeedbackBuilder.scala:205	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackFeedbackBuilder.scala:206	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackFeedbackBuilder.scala:263	unused explicit parameter
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackService.scala:3	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackService.scala:42	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackService.scala:59	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/service/BlockFeedbackService.scala:179	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:8	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:9	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:12	unused import
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:403	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:522	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:526	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:531	Catching Throwable can lead to unexpected behavior
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:627	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:660	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ui/FeedbackDemoElement.scala:666	unused local definition
+modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/model/feedback/FeedbackResult.scala:3	unused import
+modules/core/js/src/main/scala/it/evadid/core/datastructures/canvas/SvgCanvas.scala:7	unused import
+modules/core/js/src/main/scala/it/evadid/core/datastructures/canvas/WebCanvas.scala:6	unused import
+modules/core/js/src/main/scala/it/evadid/core/datastructures/state/StateHelper.scala:80	unused implicit parameter
+modules/core/js/src/main/scala/it/evadid/core/util/io/zip/ZipInflater.scala:5	unused import
+modules/core/js/src/main/scala/it/evadid/distribution/clients/JsRemoteExecutionClient.scala:11	unused import
+modules/core/js/src/main/scala/it/evadid/distribution/clients/JsRemoteExecutionClient.scala:80	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/distribution/clients/WebWorkerExecutionClient.scala:11	unused import
+modules/core/js/src/main/scala/it/evadid/facades/CodeMirror.scala:211	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:16	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:20	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:51	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:81	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:133	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:143	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:263	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:267	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:271	unused explicit parameter
+modules/core/js/src/main/scala/it/evadid/facades/Workers.scala:7	unused import
+modules/core/js/src/main/scala/it/evadid/facades/internal/CodeMirrorFlowchartRendering.scala:150	unused private member
+modules/core/js/src/main/scala/it/evadid/facades/internal/CodeMirrorFlowchartRendering.scala:168	unused private member
+modules/core/js/src/main/scala/it/evadid/util/DownloadToDisc.scala:3	unused import
+modules/core/js/src/main/scala/it/evadid/util/DownloadToDisc.scala:7	unused import
+modules/core/js/src/main/scala/it/evadid/util/DownloadToDisc.scala:9	unused import
+modules/core/js/src/main/scala/it/evadid/util/FetchFromRemote.scala:9	unused import
+modules/core/js/src/main/scala/it/evadid/util/JsHelpers.scala:3	unused import
+modules/core/js/src/main/scala/it/evadid/util/JsHelpers.scala:6	unused import
+modules/core/js/src/main/scala/it/evadid/util/JsHelpers.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/chat/Message.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/chat/MessengerModel.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/chat/SenderRole.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/color/AppColor.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Bounds.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Bounds.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Bounds.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Line.scala:7	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:59	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/ObservableGraph.scala:10	unset private variable, consider using an immutable val instead
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/AppLanguage.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/Direction.scala:52	Catching Throwable can lead to unexpected behavior
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/Direction.scala:52	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/PositionInMatrix.scala:47	unused local definition
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/numbers/NumberConstraint.scala:5	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncData.scala:103	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncData.scala:104	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncDataState.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncDataState.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncDataState.scala:22	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncDataState.scala:24	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/AsyncFuture.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/FailureInfo.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/observable/ConstantValueObservable.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:59	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:218	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:224	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:230	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/remote/RemoteHistoryCache.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/tree/Tree.scala:60	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/tree/nodeImpl/NodeBasedTreeNode.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/user/AllUserInfo.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/user/UserTokenInfo.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/abstractions/AppShapeCompositeControl.scala:10	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/abstractions/AppShapeCompositeControl.scala:41	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/abstractions/AppShapeCompositeControl.scala:44	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/abstractions/AppShapeElement.scala:126	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BeExpressionBlocks.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockPaths.scala:71	unused local definition
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/FlowOverlay.scala:400	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/config/AppShapeRenderingConfig.scala:12	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/RenderingDimension.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/SvgRenderer.scala:6	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/SvgRenderer.scala:12	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/VmToSvg.scala:20	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPath.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilder.scala:143	unused local definition
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderCommand.scala:6	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderCommand.scala:17	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderCommand.scala:19	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderCommand.scala:25	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderRelativeCoords.scala:16	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/TurtleCommand.scala:179	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/TurtleCommand.scala:182	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/TurtlePathBuilder.scala:224	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/TurtlePathBuilder.scala:226	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/BooleanShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/CircleShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/CommandShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/DateShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/DuckShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/LiteralShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/NumericShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/RectangleShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapBooleanShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapCommandShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapHatShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapReporterShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/StringShape.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/util/io/ConstructorLikeParserWithJsonElements.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/core/util/io/ConstructorLikeParserWithJsonElements.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/core/util/io/TypeConverter.scala:15	Catching Throwable can lead to unexpected behavior
+modules/core/shared/src/main/scala/it/evadid/core/util/io/TypeConverter.scala:19	Catching Throwable can lead to unexpected behavior
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RemoteExecutionClient.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RemoteExecutionClient.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RemoteExecutionClient.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RemoteExecutionClient.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RemoteExecutionClient.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionCommand.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionCommandFactory.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionCommandFactory.scala:52	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionCommandFactory.scala:57	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionCommandFactory.scala:72	unused local definition
+modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionHistory.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/MailCommands.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/SQLCommands.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/SqlEditorCommands.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/UserCommands.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/distribution/formats/ExecutionClientResponse.scala:64	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/util/logging/Logger.scala:32	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/util/logging/derived/TimeAndNamePrefixedLogger.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/abstractions/BeExpression.scala:115	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineClass.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineFunction.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineFunction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineFunction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineVariable.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineVariable.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/errors/BeExpressionUnparsable.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/errors/BeExpressionUnsupported.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/errors/BeSingleLineComment.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/errors/BeSingleLineComment.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/usage/BeFunctionCall.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/code/usage/BeFunctionCall.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/controlflow/ControlFlowType.scala:28	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/controlflow/ControlFlowType.scala:36	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConvertibleReading.scala:130	unused local definition
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/Pipelines.scala:17	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/CallBinding.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/CallBinding.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/CallBinding.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/ParsedProgramBuilder.scala:19	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/ParsedProgramBuilder.scala:440	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/SymbolTable.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/SymbolTable.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/KnownDependencies.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/KnownDependencies.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/CoreLibrary.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/CoreLibrary.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/CoreLibrary.scala:55	unused private member
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/ReadIntrinsicCalls.scala:41	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/TurtleIntrinsics.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:17	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:18	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:19	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:22	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:108	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/BeToJava.scala:264	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaAst.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaAst.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaCountingLoops.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaGrammar.scala:28	method ArrowAssoc in object Predef is deprecated since 3.10.0: Use `->` extension method instead.
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaLexer.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaSourcePatterns.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaToNeutral.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:18	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:21	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaValues.scala:237	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/MoveMainMethodsToGlobalCode.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/NormalizeJava.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/PipelineSteps.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/SourceLayout.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/neutral/NeutralProgram.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/neutral/NeutralProgram.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/ModuleLayout.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:16	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:18	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/BeToPython.scala:19	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonAst.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonAst.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonDefinitionOrder.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonGrammar.scala:44	unused private member
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonGrammar.scala:169	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonSourcePatterns.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonValues.scala:20	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/BeToSnap.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/BeToSnap.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/BeToSnap.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/BeToSnap.scala:28	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/BeToSnap.scala:29	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapBlockLowering.scala:159	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapDefinitionLowering.scala:92	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:19	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:21	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:25	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:26	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:27	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:28	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapReporters.scala:30	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapToNeutral.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapControlFlow.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapControlFlow.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapControlFlow.scala:461	unused private member
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapControlFlow.scala:464	unused private member
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapExpressionSupport.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapExpressionSupport.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapExpressionSupport.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapmodelxml/SnapModelToXml.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/turtlestitchexpression/TurtleStitchModelMapper.scala:325	unused private member
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/unittest/ProgramForUnitTestExecution.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/ProjectLayout.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/editing/commits/SourceDiff.scala:58	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/editing/tree/BeProgramEditing.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/editing/tree/BeValueInput.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/io/BeExpressionStructureInfo.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/simulation/turtle/TurtleCommandSites.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeChildInfo.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:194	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:286	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:333	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:337	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataValue.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataValue.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataValue.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/FeedbackEntity.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionFormat.scala:22	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookElement.scala:72	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/GradedState.scala:30	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/GradingResult.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/WorkbookInteractionGrader.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/WorkbookInteractionGrader.scala:62	Catching Throwable can lead to unexpected behavior
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/ScaffoldingResult.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/WorkbookInteractionScaffolder.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/WorkbookInteractionScaffolder.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/WorkbookInteractionScaffolder.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/scaffolding/WorkbookInteractionScaffolder.scala:32	Catching Throwable can lead to unexpected behavior
+modules/core/shared/src/main/scala/it/evadid/workbook/content/CreateEmbroideryWorkbook.scala:337	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/content/CreatePlantworkshopWorkbook.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/content/CreatePlantworkshopWorkbook.scala:57	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/content/MonksReviewScheme.scala:60	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreateBlockchainWorkbook.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreateCompressionWorkbook.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreateImageRecognitionWorkbook.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/control/InteractionController.scala:28	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/display/LabeledWorkbookElement.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/display/LabeledWorkbookElement.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/display/WorkbookSubmissionElement.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/Workbook.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/Workbook.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/Workbook.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/Workbook.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/WorkbookSection.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/InteractionState.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/InteractionState.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/InteractionState.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/InteractionState.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvent.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvent.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvents.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledCheckboxInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledCheckboxInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledCheckboxInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledCheckboxInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledCheckboxInteraction.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/MessagingInteraction.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/BlockchainInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/Sha256Interaction.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/SquareMiddleHashInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/SquareMiddleHashInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/SquareMiddleHashInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/SquareMiddleHashInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/blockchain/SquareMiddleHashInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/CodeTaskToggleState.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/codeTaskToggle/SketchDownloadInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/CompressionExperimentInteraction.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/GptInteractionElement.scala:74	unused pattern variable
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmGrader.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmGrader.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmGrader.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmGrader.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmScaffolder.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmScaffolder.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmScaffolder.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputLlmScaffolder.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/matching/LikertScaleInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/matching/MatchingInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/neuron/ThresholdNeuronInteraction.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/pixel/BinaryPixelInteraction.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/plot/CoordinatePlotInteraction.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingExercise.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingTestGrader.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseRegular/ProgrammingUnitTestGrader.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseRegular/ProgrammingUnitTestGrader.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseRegular/SortListExercise.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/ProgramStructureGrader.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/ProgramStructureGrader.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/RecreateShapeGrader.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/RecreateShapeGrader.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/RecreateShapeGrader.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/RecreateShapeGrader.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleCommandUsageGrader.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleCommandUsageGrader.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleCommandUsageGrader.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleStitchRecreateShapeInteractionLegacy.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleStitchRecreateShapeInteractionLegacy.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/CreateQrCodeInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/CreateQrCodeInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/CreateQrCodeInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/CreateQrCodeInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/CreateQrCodeInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteraction.scala:14	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteractionState.scala:66	unused implicit parameter
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/Slideshow.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/Slideshow.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/Slideshow.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/Slideshow.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/Slideshow.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/slideshow/SlideshowGrader.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingExercise/SortingInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingExercise/SortingInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingExercise/SortingInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingExercise/SortingInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingReasonExercise/SortingReasonInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingReasonExercise/SortingReasonInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingReasonExercise/SortingReasonInteraction.scala:6	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sorting/sortingReasonExercise/SortingReasonInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:7	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlCommandExercise.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/table/AnswerTableInteraction.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/table/AnswerTableInteraction.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/table/AnswerTableInteraction.scala:8	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/table/AnswerTableInteraction.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/table/AnswerTableInteraction.scala:11	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/ChoiceSelectionState.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/DropdownBlanksState.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/FillInBlanksState.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/TableFillInState.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementFactory.scala:15	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementFactory.scala:253	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementFactory.scala:279	unused explicit parameter
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementSerializable.scala:10	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/FormattedSyncDestination.scala:18	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/BufferedSyncDestinationHandler.scala:5	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/BufferedSyncDestinationHandler.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/BufferedSyncDestinationHandler.scala:12	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/BufferedSyncDestinationHandler.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandler.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandler.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandler.scala:9	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandlerBasic.scala:91	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandlerForType.scala:30	unused private member
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHistoryHandler.scala:13	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/FetchResponse.scala:3	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/FetchResponse.scala:4	unused import
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/InteractionHistoryJson.scala:7	unused import
+modules/server/src/main/scala/it/evadid/server/account/AccountRows.scala:12	unused import
+modules/server/src/main/scala/it/evadid/server/account/SignedTokens.scala:17	unused private member
+modules/server/src/main/scala/it/evadid/server/commands/CommandLogWriter.scala:14	unused import
+modules/worker/src/main/scala/it/evadid/worker/WebWorkerBackendServer.scala:13	unused import
+modules/worker/src/main/scala/it/evadid/worker/WebWorkerBackendServer.scala:16	unused import
