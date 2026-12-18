@@ -103,22 +103,18 @@ object SyncDestinationHistoryHandler {
           val saved = previous.flatMap(decoded(_, syncLogger))
           val kept = saved.map(record => record.only(id => !removed(id)))
           val gone = saved.fold(Set.empty[EventId])(_.eventIds) -- kept.fold(Set.empty[EventId])(_.eventIds)
-          incoming match {
-            case None => kept.fold(previous.get -> SyncSuccess.emptyNow[EventId]())(record => record.serialized -> SyncSuccess.removed(gone))
-            // A context keeps one format: events of another are inconsistent and ignored, unless the record holds none.
-            case Some(sent) if kept.exists(record => record.format != sent.format && record.eventIds.nonEmpty) =>
-              syncLogger.logExceptionWarn(s"Ignored the history of ${context.keyForSerialisation} to store",
-                IllegalArgumentException(s"It has the format ${sent.format.name}, the stored one ${kept.get.format.name}"))
-              kept.get.serialized -> SyncSuccess.removed(gone)
-            case Some(sent) =>
-              val base = kept.filter(_.format == sent.format)
-              Try(base.fold(sent)(_.merge(sent))).fold(error => {
-                // Events are immutable: a stored record whose events conflict with the sent ones is kept as it is, and
-                // none of the sent events counts as stored, since an ID it holds may name another event.
-                syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
-                kept.fold(previous.getOrElse(sent.serialized))(_.serialized) -> SyncSuccess.removed(gone)
-              }, merged => merged.serialized ->
-                SyncSuccess.immutable(sent.eventIds, base.fold(Set.empty)(_.eventIds), merged.eventIds).combine(SyncSuccess.removed(gone)))
+          incoming.fold(kept.fold(previous.get -> SyncSuccess.emptyNow[EventId]())(record => record.serialized -> SyncSuccess.removed(gone))) { sent =>
+            InteractionHistoryJson.storing(sent)(kept).fold(error => {
+              // Events are immutable: a stored record whose events conflict with the sent ones is kept as it is, and
+              // none of the sent events counts as stored, since an ID it holds may name another event.
+              syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
+              kept.fold(previous.getOrElse(sent.serialized))(_.serialized) -> SyncSuccess.removed(gone)
+            }, storing => {
+              storing.replaced.foreach(syncLogger.logExceptionWarn(s"Replaced the stored history of ${context.keyForSerialisation}", _))
+              val merged = storing.record.cleaned
+              merged.serialized -> SyncSuccess.immutable(sent.eventIds, storing.kept, merged.eventIds)
+                .combine(SyncSuccess.removed(gone ++ storing.replaced.fold(Set.empty)(_ => kept.fold(Set.empty[EventId])(_.eventIds))))
+            })
           }
         })
 

@@ -9,6 +9,7 @@ import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBas
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** A program's modules may call each other across languages: a Java class calls a Python function and constructs a
   * Python class, Python code calls a Java class's static method and constructs a Java class. The modules are read one by

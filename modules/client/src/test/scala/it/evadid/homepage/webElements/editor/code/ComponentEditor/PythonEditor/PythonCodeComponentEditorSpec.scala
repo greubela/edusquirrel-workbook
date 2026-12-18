@@ -44,7 +44,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     all(root, ".uml-class")
   }
 
-  private lazy val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
+  private lazy val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts)
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
 
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */

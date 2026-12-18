@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -11,9 +11,8 @@ import it.evadid.vm.conversion.layer.SameTypePattern
 /** Module 4: a pattern on every module of a Normalized Python program, rewriting its tree bottom-up ([[PythonAstRewrite]]).
   * Normalizing itself ([[NormalizePython]]) runs before.
   */
-private[conversion] sealed abstract class PythonTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String, french: String)
+private[conversion] sealed abstract class PythonTreePattern(override val id: String, override val relevant: Boolean)
   extends SameTypePattern[Program[PythonModule[Normalized]]] {
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german, french)
 
   /** This pattern, as the origin of the nodes it creates names it. */
   protected val step: PatternId = PatternId(id)
@@ -38,8 +37,7 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
   * then the usual entry point. Only a guard without `else` at module level. Relevant: Python is written back without
   * the guard.
   */
-private[conversion] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard", relevant = true,
-  "The main guard if __name__ == \"__main__\": becomes module code.", "Die Abfrage if __name__ == \"__main__\": wird Modulcode.", "La garde main if __name__ == \"__main__\": devient du code de module.") {
+private[conversion] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard", relevant = true) {
   private def guarded(statement: PythonStatement[Normalized]): Option[Vector[PythonStatement[Normalized]]] = statement match {
     case PythonIf(_, PythonBinary(_, PythonName(_, "__name__"), PythonBinaryOperator.Equal, PythonLiteral(_, PythonLiteralKind.Text, raw)),
       thenBlock, elseBlock) if Set("\"__main__\"", "'__main__'")(raw) && elseBlock.forall(_.statements.isEmpty) => Some(thenBlock.statements)
@@ -59,8 +57,7 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
 /** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. Not relevant: Python
   * writes `print_to_err(...)` back as `print(..., file=sys.stderr)`.
   */
-private[conversion] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream", relevant = false,
-  "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).", "print(..., file=sys.stderr) devient print_to_err(...).") {
+private[conversion] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream", relevant = false) {
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case PythonCall(origin, callee@PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>
       PythonCall(origin.replacedBy(step), PythonName(callee.origin.replacedBy(step), "print_to_err"), arguments.filterNot(isErrorStream))
@@ -76,8 +73,7 @@ private[conversion] object PrintToErrorStream extends PythonTreePattern("python-
   * assigned value, argument, condition or index) and around an arithmetic operation that binds tightly enough where it
   * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
   */
-private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern("python-redundant-parentheses-left-out", relevant = true,
-  "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.", "Les parenthèses qui ne changent rien sont omises.") {
+private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern("python-redundant-parentheses-left-out", relevant = true) {
   private type Expression = PythonExpression[Normalized]
 
   private def primary(value: Expression): Boolean = value match {
@@ -120,8 +116,7 @@ private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern
   * static method `@staticmethod` declares. Not `__init__` and not one already declared static or a class method.
   * Relevant: Python is written back with `@staticmethod`.
   */
-private[conversion] object MethodWithoutSelfIsStatic extends PythonTreePattern("python-method-without-self-is-static", relevant = true,
-  "A method without self becomes a @staticmethod.", "Eine Methode ohne self wird eine @staticmethod.", "Une méthode sans self devient une @staticmethod.") {
+private[conversion] object MethodWithoutSelfIsStatic extends PythonTreePattern("python-method-without-self-is-static", relevant = true) {
   private def withoutSelf(member: PythonStatement[Normalized]): Boolean = member match {
     case method: PythonFunctionDef[Normalized] => method.name != "__init__" && !method.decorators.exists(Set("staticmethod", "classmethod")) &&
       !method.parameters.headOption.exists(_.name == "self")

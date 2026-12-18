@@ -2,6 +2,7 @@ package it.evadid.workbook.sync
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent, InteractionEvent, InteractionEvents}
 
 import java.time.Instant
@@ -106,11 +107,9 @@ object EventSyncStrategy {
   private def answers[F <: InteractionFormat](events: Set[InteractionEvent[F]]): Set[AnswerEvent[F]] =
     events.collect { case event: AnswerEvent[F] => event }
 
-  /** Answers tied for the latest timestamp; a DEFAULT answer counts only if no other answer exists. */
-  private def latest[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
-    val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
-    InteractionEvents.latestTies(if nonDefault.nonEmpty then nonDefault else answers)
-  }
+  /** Answers tied for the latest timestamp among those that count ([[InteractionHistory.counted]]). */
+  private def latest[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] =
+    InteractionEvents.latestTies(InteractionHistory.counted(answers))
 
   val KEEP_MINOR: EventSyncStrategy = KeepImportance(Set(UpdateImportance.MINOR, UpdateImportance.MAJOR))
   val KEEP_LAST_FIVE: EventSyncStrategy = KeepLatestCount(5)

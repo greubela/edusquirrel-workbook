@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.{ConversionChange, ConvertedState, TargetConversion}
@@ -18,9 +18,9 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * of the shown language: a pseudo answer ([[EvaPseudoDialog]]), a module in another language
   * ([[EvaStateDialogs.moduleDialog]]) and an answer in another language than the workbook's
   * ([[EvaStateDialogs.languageDialog]]). Only [[EvaStateDialogTexts.fromContent]] makes one, with a text for every label,
-  * so each lookup finds its text by construction.
+  * so each lookup finds its text by construction. `message` resolves what converting reports in the same language.
   */
-final case class EvaStateDialogTexts private(private val texts: Map[LanguageMapContentId, String]) {
+final case class EvaStateDialogTexts private(private val texts: Map[LanguageMapContentId, String], message: MessageText => String) {
 
   import EvaStateDialogTexts.*
 
@@ -93,8 +93,9 @@ object EvaStateDialogTexts {
     PseudoMissing, PseudoUnknown, PseudoConvert, PseudoAnalysing, PseudoFailed, ModuleTitle, ModuleDescription, ModuleConvert,
     ModuleOriginal, ModuleCancel, LanguageTitle, LanguageDescription, LanguageConvert, LanguageKeep)
 
-  def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaStateDialogTexts] =
-    Signal.combineSeq(all.map(id => text(id).map(id -> _))).map(texts => EvaStateDialogTexts(texts.toMap))
+  def fromContent(text: LanguageMapContentId => Signal[String], messages: Signal[MessageText => String]): Signal[EvaStateDialogTexts] =
+    Signal.combineSeq(all.map(id => text(id).map(id -> _))).combineWith(messages)
+      .map((texts, message) => EvaStateDialogTexts(texts.toMap, message))
 }
 
 object EvaStateDialogs {
@@ -112,11 +113,11 @@ object EvaStateDialogs {
   /** What converting reports to the student: messages, losses and the relevant patterns of any step (behavior differences
     * are warnings of the editor's gutter, not changes).
     */
-  def changes(result: PipelineResult[?], human: HumanLanguage): Seq[String] = result.diagnostics.filter(_.kind match {
+  def changes(result: PipelineResult[?], message: MessageText => String): Seq[String] = result.diagnostics.filter(_.kind match {
     case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
     case _: PipelineDiagnosticKind.Differs => false
     case _ => true
-  }).map(_.message.getInLanguage(human)).distinct
+  }).map(found => message(found.message)).distinct
 
   private def names(dependencies: Iterable[BeDependency], human: HumanLanguage): String =
     dependencies.map(_.structureName.spelling(human)).toSeq.sorted.mkString(", ")
@@ -125,7 +126,7 @@ object EvaStateDialogs {
     * fails.
     */
   def report(result: PipelineResult[ConvertedState], texts: EvaStateDialogTexts, human: HumanLanguage): Seq[Element] = {
-    val found = changes(result, human)
+    val found = changes(result, texts.message)
     val listed = if found.isEmpty then Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
     else Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", found.map(li(_))))
     val dependencies = result.toOption.toSeq.flatMap { converted =>
@@ -137,7 +138,7 @@ object EvaStateDialogs {
           unknown.definedFunctions.map(_.functionTypeInfo.displayName.spelling(human))).distinct.sorted.mkString(", ")))).flatten
     }
     result.failure.fold(listed ++ dependencies)(failure => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
-      failure.message.getInLanguage(human))))
+      texts.message(failure.message))))
   }
 
   /** A dialog (`role="alertdialog"`, labelled by its title) about `conversion` (its [[report]], or that it is analysed
@@ -166,16 +167,16 @@ object EvaStateDialogs {
     * workbook» (`keep`).
     */
   def languageDialog(answerLanguage: ProgrammingLanguage, workbookLanguage: ProgrammingLanguage, target: Status[TargetConversion],
-      texts: EvaStateDialogTexts, conversionTexts: EvaConversionTexts, human: HumanLanguage, code: ConversionChange => Option[String],
+      texts: EvaStateDialogTexts, conversionTexts: EvaConversionTexts, code: ConversionChange => Option[String],
       convert: () => Unit, keep: () => Unit): Element = {
     val answerName = ProgrammingLanguageTab.name(answerLanguage)
     val workbookName = ProgrammingLanguageTab.name(workbookLanguage)
     val body: Seq[Modifier[HtmlElement]] = target match {
       case Status.Pending => Seq(p(texts.analysing))
       case Status.Ready(TargetConversion.WithChanges(found)) =>
-        Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", conversionTexts.lines(found, human, code).map(li(_))))
-      case Status.Ready(TargetConversion.Blocked(error, message)) => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
-        conversionTexts.describe(EvaConversionFailure(error, message), human)))
+        Seq(strong(texts.changes), ul(cls := "eva-state-dialog__changes", conversionTexts.lines(found, code).map(li(_))))
+      case Status.Ready(TargetConversion.Blocked(error, reason)) => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
+        conversionTexts.describe(EvaConversionFailure(error, reason))))
       case Status.Ready(TargetConversion.Lossless) => Seq(p(cls := "eva-state-dialog__unchanged", texts.unchanged))
       case Status.Failed(_) => Nil
     }

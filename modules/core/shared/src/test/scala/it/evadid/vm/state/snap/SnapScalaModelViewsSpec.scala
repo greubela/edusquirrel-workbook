@@ -1,5 +1,6 @@
 package it.evadid.vm.state.snap
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.snap.SnapScalaModel.*
 import it.evadid.vm.state.snap.SnapVocabulary.*
@@ -55,7 +56,7 @@ class SnapScalaModelViewsSpec extends FunSuite {
     assertEquals((stage.costumeIndex, stage.instrument, stage.lineEnds), (Some(1), Some(3), Some(LineEnds.Round)))
     assertEquals((stage.penLog, stage.ternary, stage.hyperops, stage.codify, stage.inheritanceEnabled, stage.sublistIDs, stage.threadSafe),
       (Some(true), Some(false), Some(true), Some(false), Some(true), Some(false), Some(false)))
-    assertEquals(stage.color, Some(Rgba(255, 255, 255, 1)))
+    assertEquals(stage.color, Some(RGBColor.white))
     assertEquals(stage.selectedSprite, Some(1))
     val costume = stage.costumes.head
     assertEquals((costume.name, costume.centerX, costume.centerY, costume.image, costume.embed), (Some("bg"), Some(1.0), Some(2.0), Some("data:a"), Some("x")))
@@ -69,7 +70,7 @@ class SnapScalaModelViewsSpec extends FunSuite {
     assertEquals((sprite.index, sprite.x, sprite.y, sprite.heading, sprite.scale), (Some(1), Some(10.0), Some(-20.0), Some(90.0), Some(0.5)))
     assertEquals((sprite.volume, sprite.pan, sprite.rotationStyle, sprite.instrument, sprite.costumeIndex, sprite.penPoint),
       (Some(70.0), Some(-3.0), Some(RotationStyle.Free), Some(2), Some(0), Some(PenPoint.Tip)))
-    assertEquals((sprite.hidden, sprite.draggable, sprite.color), (Some(false), Some(true), Some(Rgba(0, 128, 0, 1))))
+    assertEquals((sprite.hidden, sprite.draggable, sprite.color), (Some(false), Some(true), Some(RGBColor(0, 128, 0))))
     val variable = sprite.variables.head
     assertEquals((variable.name, variable.hidden, variable.transient), (Some("count"), Some(true), Some(false)))
     assertEquals(variable.value.map(_.text), Some("5"))
@@ -80,7 +81,7 @@ class SnapScalaModelViewsSpec extends FunSuite {
     assertEquals(blocks(1).asInstanceOf[Block].variable, Some("count"))
     assert(blocks(2).asInstanceOf[CustomBlock].isLocal)
     assertEquals(blocks(2).inputs.collect { case literal: Literal => literal.number }, Vector(Some(3.0)))
-    assertEquals(blocks(3).inputs.collect { case color: Color => color.value }, Vector(Some(Rgba(1, 2, 3, 1))))
+    assertEquals(blocks(3).inputs.collect { case color: Color => color.value }, Vector(Some(RGBColor(1, 2, 3))))
     val Vector(flag: Literal, option: Literal) = blocks(4).inputs: @unchecked
     assertEquals(flag.boolean.flatMap(_.value), Some(true))
     assertEquals(option.option.map(_.text), Some("random"))
@@ -101,7 +102,6 @@ class SnapScalaModelViewsSpec extends FunSuite {
     assertEquals(renamed.element.attributes.last.rawValue, "&lt;1&gt;")
     assertEquals(renamed.element.attribute("idx"), Some("1"))
     assertEquals(Element("x", Vector(Attribute("flag", "maybe"))).boolean("flag"), None)
-    assertEquals(Rgba.parse("1,2,3"), None)
     assertEquals(BooleanValue(Element("bool", children = Vector(Text("maybe")))).value, None)
   }
 }

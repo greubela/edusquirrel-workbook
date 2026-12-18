@@ -36,7 +36,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * dependencies', not the program's.
     */
   val libraryCode: SyncPipeline[Vector[TextBasedProgramModule], Vector[TextBasedProgramModule]] =
-    step("python-library-code", PipelineLayer.Raw, "Leave out the library code", "Bibliothekscode auslassen", "Omettre le code des bibliothèques")(
+    step("python-library-code", PipelineLayer.Raw)(
       _.map(module => module.copy(text = PythonLibraryCode.masked(module.text))))
 
   /** Every module is read, one module of global code each, or of unused code
@@ -44,7 +44,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * masked ones.
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
-    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen", "Lire le Python")((masked: Vector[TextBasedProgramModule]) =>
+    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed)((masked: Vector[TextBasedProgramModule]) =>
       PythonProgramParser.program(masked)(global => Program(globalCode = global))))
 
   override def tokens(text: String): Vector[SourceToken] = PythonTokens.scan(text)
@@ -76,7 +76,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
 
   /** A module lowered with the whole program's context ([[PythonToNeutral.module]]), kept per module text and context. */
   private val lowering: SyncPipeline[(SourceProgram[PythonModule[Adjusted]], PythonProgramContext), PythonModulePart] =
-    step("python-lowering", PipelineLayer.LanguageIndependent, "Translate Python to the shared form", "Python in die gemeinsame Form übersetzen", "Traduire le Python dans la forme commune") {
+    step("python-lowering", PipelineLayer.LanguageIndependent) {
       (input: (SourceProgram[PythonModule[Adjusted]], PythonProgramContext)) => PythonToNeutral.module(input._1.texts, input._1.program, input._2)
     }.cachedBy((read, context) => (read.texts, context), Some(128))
 
@@ -101,9 +101,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * definitions in all its modules hide.
     */
   override val resolving: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], NeutralProgram] =
-    inProgram.andThen(step("python-join-modules", PipelineLayer.LanguageIndependent, "Join the modules' Python as one program",
-        "Das Python der Module zu einem Programm verbinden", "Réunir le Python des modules en un seul programme")(PythonToNeutral.joined))
-      .andThen(step("python-member-visibility", PipelineLayer.LanguageIndependent, "Read member visibility from Python names",
-        "Sichtbarkeit von Membern aus Python-Namen lesen", "Lire la visibilité des membres à partir des noms Python")(PythonMemberVisibility(_)))
+    inProgram.andThen(step("python-join-modules", PipelineLayer.LanguageIndependent)(PythonToNeutral.joined))
+      .andThen(step("python-member-visibility", PipelineLayer.LanguageIndependent)(PythonMemberVisibility(_)))
       .andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

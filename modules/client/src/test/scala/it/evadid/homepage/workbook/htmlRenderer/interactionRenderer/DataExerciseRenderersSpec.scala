@@ -17,6 +17,10 @@ import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
+import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.workbook.abstractions.WorkbookElement
@@ -44,6 +48,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 
+  private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:").getOrElse(id.entryKey, id.entryKey))
 
   private def all(root: dom.Element, selector: String): Seq[String] =
@@ -62,7 +68,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the data preview shows the list after the exercise's call") {
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val preview = new ProgramDataPreview(state.signal, swapView, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
     val close = mount(preview)
     eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
       .andThen(_ => close())
@@ -72,7 +78,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
     val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramArgument.NumberList(
       SudokuGrid.default.cells)))
-    val preview = new ProgramDataPreview(state.signal, sudoku, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, sudoku, runs, text).getDomElement()
     val close = mount(preview)
     eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
@@ -84,7 +90,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the data preview explains failed runs and programs that cannot run") {
     val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
-    val preview = new ProgramDataPreview(state.signal, swapView, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
     val close = mount(preview)
     (for {
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
@@ -130,6 +136,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assertEquals(element.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2)
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
+      val answer = fullInfo.interactions.answerSignal(sortExercise).now()
+      assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,
+        AnnotationRequest.RunProgram(sortExercise.exampleRun)).exists(_.isInstanceOf[AnnotationState.Generated[?]]),
+        "the replay is the answer's recorded run of the example call")
     }.andThen(_ => close())
   }
 

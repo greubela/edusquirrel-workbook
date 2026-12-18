@@ -1,9 +1,11 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
+import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -26,9 +28,6 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted
 
-  override val description: LanguageMap[HumanLanguage] = PipelineMessage(
-    "Java without a shared form becomes an unsupported part with its reason.",
-    "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.", "Le Java sans forme commune devient une partie non prise en charge, avec sa raison.")
 
   override def patterns: Vector[PatternInfo] = Vector(AdjustJavaUnsupported.unsupportedStatement, AdjustJavaUnsupported.unsupportedExpression)
 
@@ -37,13 +36,13 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
     val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary, elsewhere).map(overload => overload.method.origin -> overload).toMap
     val adjusted = read.program.map(Adjusting(overloads).unit)
 
-    def reported(pattern: PatternInfo, origin: Origin, english: String, german: String, french: String) =
-      AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $english", s"Nicht unterstützt: $german", s"Non pris en charge : $french"), PipelineLocation.of(origin))
+    def reported(pattern: PatternInfo, origin: Origin, reason: MessageText) =
+      AppliedPattern.diagnostic(pattern, Messages.notSupported(reason), PipelineLocation.of(origin))
 
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, node.reason, node.reason, node.reason))(
-        overload => reported(unsupportedStatement, node.origin, overload.english, overload.german, overload.french))
-      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason, node.reason, node.reason)
+      case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, UnsupportedReason.text(node.reason)))(
+        overload => reported(unsupportedStatement, node.origin, overload.text))
+      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, UnsupportedReason.text(node.reason))
     })
   }
 
@@ -131,10 +130,7 @@ private[conversion] object AdjustJavaUnsupported extends AdjustJavaUnsupported(S
   /** Relevant, as [[unsupportedExpression]]: only Java keeps the part, as its text; other languages, blocks and diagrams
     * lose it.
     */
-  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement", relevant = true,
-    "A declaration or statement without a shared form becomes an unsupported part.",
-    "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une déclaration ou instruction sans forme commune devient une partie non prise en charge.")
-  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression", relevant = true,
-    "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une expression sans forme commune devient une partie non prise en charge.")
+  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement", relevant = true)
+  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression", relevant = true)
 
 }

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebuggerLabels
@@ -39,33 +39,43 @@ final case class EvaEditorLabels(
     sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
     python: PythonEditorLabels,
-    java: JavaEditorLabels
+    java: JavaEditorLabels,
+
+    /** Core's texts in words ([[MessageText.in]]). */
+    messages: Signal[MessageText => String]
 )
 
 object EvaEditorLabels {
-  def fromContent(text: LanguageMapContentId => Signal[String]): EvaEditorLabels = EvaEditorLabels(
-    unavailable = text(InteractionEditorLabel.EvaEditor("Unavailable")),
-    languages = text(InteractionEditorLabel.EvaEditor("Languages")),
-    switchFailed = text(InteractionEditorLabel.EvaEditor("SwitchFailed")),
-    dismissNotice = text(InteractionEditorLabel.EvaEditor("DismissNotice")),
-    loading = text(InteractionEditorLabel.EvaEditor("Loading")),
-    configTab = text(InteractionEditorLabel.EvaEditor("ConfigTab")),
-    noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
-    outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
-    reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
-    newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),
-    history = text(InteractionEditorLabel.EvaEditor("History")),
-    historyBack = text(InteractionEditorLabel.EvaEditor("HistoryBack")),
-    historyForward = text(InteractionEditorLabel.EvaEditor("HistoryForward")),
-    historyLatest = text(InteractionEditorLabel.EvaEditor("HistoryLatest")),
-    conversion = EvaConversionTexts.fromContent(text),
-    stateDialogs = EvaStateDialogTexts.fromContent(text),
-    execution = ProgrammingExecutionLabels.fromContent(text),
-    debugger = ProgramDebuggerLabels(text),
-    projectImport = ProjectImportLabels.fromContent(text),
-    sourceWarnings = SourceWarningLabels(text),
-    blocks = BlockEditorLabels.fromContent(text),
-    python = PythonEditorLabels(text),
-    java = JavaEditorLabels(text)
-  )
+  /** The labels from `text`, one entry's text, and `texts`, every entry's text in the current language (for core's
+    * texts, [[MessageText.in]]).
+    */
+  def fromContent(text: LanguageMapContentId => Signal[String], texts: Signal[LanguageMapContentId => String]): EvaEditorLabels = {
+    val messages = texts.map(found => (message: MessageText) => message.in(found))
+    EvaEditorLabels(
+      unavailable = text(InteractionEditorLabel.EvaEditor("Unavailable")),
+      languages = text(InteractionEditorLabel.EvaEditor("Languages")),
+      switchFailed = text(InteractionEditorLabel.EvaEditor("SwitchFailed")),
+      dismissNotice = text(InteractionEditorLabel.EvaEditor("DismissNotice")),
+      loading = text(InteractionEditorLabel.EvaEditor("Loading")),
+      configTab = text(InteractionEditorLabel.EvaEditor("ConfigTab")),
+      noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
+      outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
+      reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
+      newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),
+      history = text(InteractionEditorLabel.EvaEditor("History")),
+      historyBack = text(InteractionEditorLabel.EvaEditor("HistoryBack")),
+      historyForward = text(InteractionEditorLabel.EvaEditor("HistoryForward")),
+      historyLatest = text(InteractionEditorLabel.EvaEditor("HistoryLatest")),
+      conversion = EvaConversionTexts.fromContent(text, messages),
+      stateDialogs = EvaStateDialogTexts.fromContent(text, messages),
+      execution = ProgrammingExecutionLabels.fromContent(text),
+      debugger = ProgramDebuggerLabels(text),
+      projectImport = ProjectImportLabels.fromContent(text),
+      sourceWarnings = SourceWarningLabels(text, messages),
+      blocks = BlockEditorLabels.fromContent(text),
+      python = PythonEditorLabels(text, messages),
+      java = JavaEditorLabels(text, messages),
+      messages = messages
+    )
+  }
 }
