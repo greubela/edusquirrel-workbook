@@ -107,3 +107,28 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
   override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }
+
+/** A `for` loop that does not count ([[JavaCountingLoops.header]]), e.g. `for (int i = 0; i != 3; i++)` or one without a
+  * condition, is read as its initialisation and a while loop that ends with the updates ([[JavaToNeutral]] lowers it so).
+  * This pattern only reports it at the loop, as the tree keeps the `for` until lowering. Relevant: written back, it is a
+  * while loop. A loop whose updates are no assignments is reported as unsupported instead.
+  */
+private[conversion] object NonCountingForToWhile extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
+  override val id = "java-non-counting-for-to-while"
+  override val relevant = true
+  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+    "A for loop that does not count by a whole step towards a bound with <, <=, > or >= (for example i != 3) becomes a while loop.",
+    "Eine for-Schleife, die nicht mit <, <=, > oder >= in ganzen Schritten auf eine Grenze zuzählt (zum Beispiel i != 3), wird eine while-Schleife.",
+    "Une boucle for qui ne compte pas par pas entiers vers une borne avec <, <=, > ou >= (par exemple i != 3) devient une boucle while.")
+
+  private def loops(ast: Program[JavaCompilationUnit[Normalized]]): Seq[JavaFor[Normalized]] = ast.subtree.collect {
+    case loop: JavaFor[Normalized] @unchecked if JavaCountingLoops.header(loop).isEmpty &&
+      loop.update.forall(_.isInstanceOf[JavaAssignmentExpression[?]]) => loop
+  }.toSeq
+
+  override def matchesPattern(ast: Program[JavaCompilationUnit[Normalized]]): Boolean = loops(ast).nonEmpty
+
+  override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
+
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] = loops(ast).map(loop => PipelineLocation.of(loop.origin))
+}

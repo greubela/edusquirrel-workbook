@@ -69,7 +69,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
         "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
-      PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
+      PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise")))
@@ -89,7 +89,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(relevance, Map(
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
-      "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
+      "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
@@ -102,5 +102,15 @@ class ConversionDiagnosticsSpec extends FunSuite {
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant),
       Vector("java-increment" -> true, "java-move-main-methods-to-global-code" -> false), "applications carry their pattern's flag")
+  }
+
+  test("a Java for loop that does not count is reported where it stands as the while loop it becomes") {
+    val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i != 3; i++) {\n      forward(10);\n    }\n" +
+      "    for (int j = 0; j < 3; j++) {\n      forward(10);\n    }\n  }\n}", Java, KnownDependencies.libraries)
+    val python = ProgrammingStateConverter.convertToLanguage(source, Python)
+    val reading = python.appliedPatterns.filter(_.patternId.value == "java-non-counting-for-to-while")
+    assertEquals(reading.map(applied => applied.relevant -> applied.location.map(_.span.startLine)), Vector(true -> Some(3)), "only the loop that does not count")
+    val written = python.toOption.get.toString
+    assert(written.contains("while i != 3"), written)
   }
 }

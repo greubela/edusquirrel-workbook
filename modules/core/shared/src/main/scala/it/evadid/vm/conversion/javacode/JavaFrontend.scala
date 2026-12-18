@@ -19,7 +19,8 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *    both module by module ([[local]]), then classes' starts and static members as global code
   *    ([[MoveMainMethodsToGlobalCode]], which needs the names of the other modules' classes with a start). Text
   *    comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
-  *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), then [[AdjustJavaUnsupported]]
+  *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
+  *    count reported as the while loops they are read as ([[NonCountingForToWhile]]), then [[AdjustJavaUnsupported]]
   *    (loose methods of all modules share one namespace).
   *  - Lowered: [[JavaToNeutral]] module by module with the whole program's facts, the modules joined (global scripts
   *    numbered across modules), then Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
@@ -57,7 +58,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
   private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
-    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
+    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators), ProgramPattern(NonCountingForToWhile)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
       Vector.empty)
 
   /** The Adjusted layer, in order. */
