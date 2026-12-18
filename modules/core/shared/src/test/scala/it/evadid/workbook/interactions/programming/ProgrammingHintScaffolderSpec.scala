@@ -10,7 +10,6 @@ import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, Lang
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
@@ -80,13 +79,15 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private val taskTexts = Map[HumanLanguage, String](
     German -> "Gib die Summe zweier positiver Zahlen zurück.", English -> "Return the sum of two positive integers.")
 
-  private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
-    TestLanguageMaps.resolver(State[HumanLanguage](language)) { id =>
-      if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
-      else noHintTexts.collectFirst { case (key, text) if id == InteractionEditorLabel.ProgrammingEditor(key) =>
-        Future.successful(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text)))
-      }.getOrElse(Future.failed(java.util.NoSuchElementException(id.fullId)))
+  /** The task's `texts` and the German messages without a hint. */
+  private def maps(texts: Map[HumanLanguage, String])(id: LanguageMapContentId): Option[LanguageMap[HumanLanguage]] =
+    if id == task then Some(LanguageMap.mapBasedLanguageMap(texts))
+    else noHintTexts.collectFirst { case (key, text) if id == InteractionEditorLabel.ProgrammingEditor(key) =>
+      LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> text))
     }
+
+  private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
+    TestLanguageMaps.texts(State[HumanLanguage](language))(maps(texts))
 
   private val noChange = "Zu diesem Stand habe ich keinen weiteren Hinweis."
   private val allPassed = "Deine Lösung besteht bereits alle Prüfungen."
@@ -119,7 +120,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   private def context(backend: ExecutionClient, language: HumanLanguage = German, configuration: Option[LlmConfiguration] = None,
       texts: Map[HumanLanguage, String] = taskTexts) =
-    TestExecutionContext(backend, languageMapIdResolver = Some(resolver(language, texts)), llmConfiguration = configuration)
+    TestExecutionContext(backend, languageTexts = Some(resolver(language, texts)), llmConfiguration = configuration)
 
   test("a Java hint sends one feedback command whose prompt holds the task, the editor, the template, numbered source lines and no checks") {
     val backend = new LlmBackend(reply)
@@ -301,23 +302,19 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val element = exerciseWithHidden()
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val backend = new LlmBackend()
-    val lookupStarted = Promise[Unit]()
-    val fallbackText = Promise[LanguageMap[HumanLanguage]]()
-    val maps = TestLanguageMaps.resolver(State[HumanLanguage](German)) { id =>
-      if id == InteractionEditorLabel.ProgrammingEditor("HintAllChecksPassed") then {
-        lookupStarted.success(())
-        fallbackText.future
-      } else resolver(German).resolveTranslations(id)
-    }
-    val ctx = TestExecutionContext(backend, languageMapIdResolver = Some(maps))
     val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)
+    // The results change while the fallback message is looked up.
+    val changing = TestLanguageMaps.texts(State[HumanLanguage](German)) { id =>
+      if id == InteractionEditorLabel.ProgrammingEditor("HintAllChecksPassed") then {
+        element.addGrading(hiddenPassed.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = hiddenPassed.gradingTime.plusSeconds(1)))
+        Some(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> "Kein Hinweis.")))
+      } else maps(taskTexts)(id)
+    }
+    val ctx = TestExecutionContext(backend, languageTexts = Some(changing))
     element.addGrading(GradingResult(publicCheck, answer, GradingStatus.Correct))
     element.addGrading(hiddenPassed)
     val hint = element.element.scaffoldingElement.get.handleFeedbackGeneration(answer, element.evidence(answer), ctx)
     for {
-      _ <- lookupStarted.future
-      _ = element.addGrading(hiddenPassed.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = hiddenPassed.gradingTime.plusSeconds(1)))
-      _ = fallbackText.success(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> "Kein Hinweis.")))
       error <- hint.failed
     } yield {
       assertEquals(error.getMessage, "requirement failed: The answer or check results changed while preparing this hint.")
@@ -486,7 +483,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
-  test("hints need a resolver, an LLM client, the current answer, a task and a short source; otherwise no command is sent") {
+  test("hints need the texts, an LLM client, the current answer, a task and a short source; otherwise no command is sent") {
     val backend = new LlmBackend(reply)
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java, KnownDependencies.libraries)
@@ -497,12 +494,12 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val java = exercise(answer)
     for {
       noResolver <- refusal(java, answer, TestExecutionContext(backend))
-      noClient <- refusal(java, answer, TestExecutionContext(languageMapIdResolver = Some(resolver(German))))
+      noClient <- refusal(java, answer, TestExecutionContext(languageTexts = Some(resolver(German))))
       changed <- refusal(java, ProgrammingState.fromRaw("Turtle.forward(99);", Java, KnownDependencies.libraries), context(backend))
       noTask <- refusal(java, answer, context(backend, texts = Map.empty))
       tooLong <- refusal(exercise(long), long, context(backend))
     } yield {
-      assert(noResolver.contains("LanguageMapIdResolver"), noResolver)
+      assert(noResolver.contains("language-map texts"), noResolver)
       assert(noClient.contains("no handler for command feedback-llm-request"), noClient)
       assert(changed.contains("answer changed"), changed)
       assert(noTask.contains("instructions are missing"), noTask)

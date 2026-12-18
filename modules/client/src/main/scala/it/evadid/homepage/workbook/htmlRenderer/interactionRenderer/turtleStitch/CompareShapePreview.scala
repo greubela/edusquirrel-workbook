@@ -46,8 +46,8 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
   private def view(prepared: Signal[Try[Either[MessageText, TurtleDrawingScenes.Assessment]]]): Element = {
     val assessments = prepared.map(_.fold(error => Left(MessageText.Untranslated(error.getMessage)), identity))
     val scenes = assessments.scanLeft(_.toOption.map(_.scene))((last, next) => next.toOption.map(_.scene).orElse(last))
-    val failure = assessments.combineWith(fullInfo.signals.texts).map((assessment, texts) =>
-      assessment.left.toOption.map(_.in(texts))).distinct
+    val failure = assessments.combineWith(fullInfo.signals.messages).map((assessment, message) =>
+      assessment.left.toOption.map(message)).distinct
     val drawn = scenes.map(_.isDefined).distinct
     div(cls := "turtle-preview",
       cls("turtle-preview--stale") <-- drawn.combineWith(failure).map((shown, message) => shown && message.isDefined),

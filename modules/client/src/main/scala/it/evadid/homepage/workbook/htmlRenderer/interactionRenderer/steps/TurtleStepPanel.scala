@@ -55,7 +55,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
-      else InteractionEditorLabel.TurtleSteps("Command") -> Seq("step" -> step.toString, "command" -> TurtleStepPanel.describe(all(step - 1))))
+      else InteractionEditorLabel.TurtleSteps("Command") -> Seq(step.toString, TurtleStepPanel.describe(all(step - 1))))
     }),
     child.maybe <-- executions.map {
       case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))

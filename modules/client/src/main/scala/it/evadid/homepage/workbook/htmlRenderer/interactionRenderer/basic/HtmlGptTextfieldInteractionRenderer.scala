@@ -55,10 +55,8 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
 
         val currentUser: ChatParticipant = fullInfo.current.userInfo.map(_.user).getOrElse(MessengerModel.pFallbackStudent)
 
-        workbookElement.initScaffoldingIfEmpty(fullInfo.interactions, currentUser, fullInfo.workbookContextInformation.languageMapIdResolver.get).onComplete {
-          case Success(bool) => if (bool) requestReply(fullInfo, chat, failed)
-          case e: Any => fullInfo.loggerSystemInfo.workbookElementLogger.logWarn(s"HtmlGptTextfieldInteractionRenderer::createRendering -> error of some sort..: ${e.toString}")
-        }(using ExecutionContext.global)
+        if workbookElement.initScaffoldingIfEmpty(fullInfo.interactions, currentUser, fullInfo.signals.texts.now()) then
+          requestReply(fullInfo, chat, failed)
         fullInfo.displayControl.setFullscreen(openChat())
       })
       openChatButton.getDomElement()

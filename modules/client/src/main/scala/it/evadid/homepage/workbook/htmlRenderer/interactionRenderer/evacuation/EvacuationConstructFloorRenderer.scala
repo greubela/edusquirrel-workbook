@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -19,8 +20,7 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
     val state = fullInfo.interactions.boundVar(e, MAJOR)
     val preview = p(cls := "evacuation-preview", role := "status",
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationPreview")))
-        .map((plan, template) => template.replace("{cols}", plan.cols.toString).replace("{rows}", plan.rows.toString)
-          .replace("{people}", plan.peopleCount.toString).replace("{exits}", plan.exitCount.toString)),
+        .map((plan, template) => template.filledIn(Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString))),
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
         Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))

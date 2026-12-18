@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.user.ProgramRunner
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
@@ -194,10 +195,10 @@ object ProgrammingExecutionPanel {
     case AnnotationState.Requested(_) => None
   }
 
-  /** How a run's error reads when it reached a part that cannot run, `{code}` that part's first line: the written
+  /** How a run's error reads when it reached a part that cannot run, `_` that part's first line: the written
     * Python's ([[it.evadid.vm.conversion.RunnableSource]]) or the static run's.
     */
-  private val raisedAt = "EvaNotSupported: {code}"
+  private val raisedAt = "EvaNotSupported: _"
   private val stoppedPrefixes = Seq("EvaNotSupported: ", BeProgramInterpreter.stoppedAt)
 
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
@@ -209,7 +210,7 @@ object ProgrammingExecutionPanel {
     val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
     val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
       val last = message.linesIterator.toSeq.lastOption.getOrElse("")
-      stoppedPrefixes.find(last.startsWith).fold(message)(prefix => stoppedAt.replace("{code}", last.drop(prefix.length)))
+      stoppedPrefixes.find(last.startsWith).fold(message)(prefix => stoppedAt.filledIn(Seq(last.drop(prefix.length))))
     }
     val entries = trace.entries
 

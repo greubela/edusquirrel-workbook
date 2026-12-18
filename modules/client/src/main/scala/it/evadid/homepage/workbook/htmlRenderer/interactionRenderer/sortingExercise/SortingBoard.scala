@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
@@ -138,7 +139,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
       span(
         cls := "sorting-exercise-fullscreen__session-errors",
         child.text <-- stateVar.signal.combineWith(text(InteractionEditorLabel.SortingEditor("SessionErrorCount")))
-          .map((state, template) => template.replace("{count}", state.sessionErrorCount.toString))
+          .map((state, template) => template.filledIn(Seq(state.sessionErrorCount.toString)))
       ),
       button(
         typ := "button",

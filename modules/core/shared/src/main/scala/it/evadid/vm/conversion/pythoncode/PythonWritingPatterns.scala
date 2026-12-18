@@ -28,7 +28,7 @@ private[conversion] object PythonWritingPatterns {
       WritingPattern.Rewritten(named(expression, overloads), overloads.map { overload =>
         val parameters = overload.definition.inputs.map(input => PythonNames(humanLanguage).entityName(input.name)).mkString(", ")
         val signature = s"${owner(overload.definition, humanLanguage).fold("")(_ + ".")}${overload.spelled}($parameters)"
-        Messages("PythonOverloadRenamed", "signature" -> Messages.code(signature), "written" -> Messages.code(overload.written))
+        Messages("PythonOverloadRenamed", Messages.code(signature), Messages.code(overload.written))
       })
     }
 
@@ -108,7 +108,7 @@ private[conversion] object PythonWritingPatterns {
             case BeDefineFunction.Constructor => s"${className(owner, humanLanguage)}()"
             case _ => s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(method.functionTypeInfo.displayName)}()"
           })
-        members.map(member => Messages("PythonPackageMemberPublic", "member" -> Messages.code(member)))
+        members.map(member => Messages("PythonPackageMemberPublic", Messages.code(member)))
       })
   }
 
@@ -123,7 +123,7 @@ private[conversion] object PythonWritingPatterns {
       WritingPattern.Rewritten(withVisibilities(expression)(member = identity, owner = _ => BeVisibility.Package),
         classes(expression).filter(_.visibility != BeVisibility.Package).map { owner =>
           val modifier = owner.visibility.toString.toLowerCase
-          Messages("PythonClassVisibilityDropped", "modifier" -> Messages.code(modifier), "class" -> Messages.code(className(owner, humanLanguage)))
+          Messages("PythonClassVisibilityDropped", Messages.code(modifier), Messages.code(className(owner, humanLanguage)))
         })
   }
 

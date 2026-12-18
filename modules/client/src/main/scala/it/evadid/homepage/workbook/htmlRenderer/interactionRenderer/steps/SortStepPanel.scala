@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -53,16 +54,16 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig
       })
   }
 
-  private def caption(replay: SortStepPanel.Replay, step: Int): (LanguageMapContentId, Seq[(String, String)]) =
+  private def caption(replay: SortStepPanel.Replay, step: Int): (LanguageMapContentId, Seq[String]) =
     if step == 0 then InteractionEditorLabel.SortSteps("Start") -> Nil
     else {
       val (key, values) = replay.steps(step - 1) match {
-        case ListCommand.Get(index, value) => (InteractionEditorLabel.SortSteps("Get"), Map("index" -> index, "value" -> value))
-        case ListCommand.Set(index, value) => (InteractionEditorLabel.SortSteps("Set"), Map("index" -> index, "value" -> value))
-        case ListCommand.Swap(first, second) => (InteractionEditorLabel.SortSteps("Swap"), Map("first" -> first, "second" -> second))
-        case ListCommand.Length(length) => (InteractionEditorLabel.SortSteps("Length"), Map("length" -> length))
+        case ListCommand.Get(index, value) => (InteractionEditorLabel.SortSteps("Get"), Seq(index, value))
+        case ListCommand.Set(index, value) => (InteractionEditorLabel.SortSteps("Set"), Seq(index, value))
+        case ListCommand.Swap(first, second) => (InteractionEditorLabel.SortSteps("Swap"), Seq(first, second))
+        case ListCommand.Length(length) => (InteractionEditorLabel.SortSteps("Length"), Seq(length))
       }
-      key -> values.toSeq.map((name, value) => name -> value.toString)
+      key -> values.map(_.toString)
     }
 
   override def getDomElement(): Element = div(cls := "step-panel sort-step-panel",
@@ -75,9 +76,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig
         input(typ := "checkbox", checked <-- showReads.signal, onChange.mapToChecked --> showReads.writer),
         span(child.text <-- text(InteractionEditorLabel.SortSteps("ShowReads")))),
       span(cls := "step-panel__stats", child.text <-- replay.combineWith(text(InteractionEditorLabel.SortSteps("Stats"))).map { (value, template) =>
-        template.replace("{swaps}", value.count(_.isInstanceOf[ListCommand.Swap]).toString)
-          .replace("{sets}", value.count(_.isInstanceOf[ListCommand.Set]).toString)
-          .replace("{reads}", value.count(command => command.isInstanceOf[ListCommand.Get]).toString)
+        template.filledIn(Seq(value.count(_.isInstanceOf[ListCommand.Swap]).toString, value.count(_.isInstanceOf[ListCommand.Set]).toString, value.count(command => command.isInstanceOf[ListCommand.Get]).toString))
       })),
     child.maybe <-- executions.map {
       case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))

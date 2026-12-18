@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.text
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.control.InteractionSignals.*
@@ -19,32 +20,30 @@ case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeC
   override protected def createRendering(fullInfo: FullInfo, e: UnicodeComparisonInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
 
-    def localized(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
-
     def inputField(first: Boolean): Element = label(
-      span(text <-- localized(if first then "unicodeFirst" else "unicodeSecond")),
+      span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if first then "unicodeFirst" else "unicodeSecond"))),
       textArea(maxLength := UnicodeComparisonInteraction.maxTextLength,
         controlled(value <-- state.signal.map(a => if first then a.first else a.second),
           onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
 
     def codeTable(first: Boolean): Element = table(
-      caption(text <-- localized(if first then "unicodeFirst" else "unicodeSecond")),
-      thead(tr(List("unicodePosition", "unicodeGlyph", "unicodeHex", "unicodeDecimal", "unicodeValidity").map(key => th(text <-- localized(key))))),
+      caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if first then "unicodeFirst" else "unicodeSecond"))),
+      thead(tr(List("unicodePosition", "unicodeGlyph", "unicodeHex", "unicodeDecimal", "unicodeValidity").map(key => th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)))))),
       tbody(children <-- state.signal.map { answer =>
         UnicodeText.characters(if first then answer.first else answer.second).map { character =>
           tr(td(character.position.toString), td(code(character.glyph)), td(code(character.hexadecimal)), td(character.codePoint.toString),
-            td(text <-- localized(if character.wellFormed then "unicodeScalar" else "unicodeUnpaired")),
+            td(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(if character.wellFormed then "unicodeScalar" else "unicodeUnpaired"))),
             cls("unicode-invalid") := !character.wellFormed)
         }
       }))
 
     val dom = fieldSet(cls := "unicode-comparison",
       legend(text <-- fullInfo.signals.textSignal(e.title)),
-      p(text <-- localized("unicodeExplanation")),
+      p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("unicodeExplanation"))),
       div(cls := "unicode-controls", inputField(true), inputField(false),
-        AnswerReset.of(fullInfo.interactions, e).button(localized("unicodeReset"))),
+        AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(DigitalWorkbooks("unicodeReset")))),
       p(cls := "unicode-status", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("unicodeEqual", "unicodeDifferent"), localized)(a =>
+        text <-- LabelSelection(state.signal, Seq("unicodeEqual", "unicodeDifferent"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(a =>
           Some(if a.first == a.second then "unicodeEqual" else "unicodeDifferent"))),
       div(cls := "unicode-tables", codeTable(true), codeTable(false)))
     AtomarLineRendering.basicLine(fullInfo, e, dom)

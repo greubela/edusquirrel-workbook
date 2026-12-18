@@ -35,8 +35,6 @@ class AuthoredLanguageMapsSpec extends FunSuite {
       else Map.empty
     }
 
-    def places(template: String) = "_+".r.findAllIn(template).size
-
     val english = keywords(AppLanguage.English)
     val problems = for {
       language <- AppLanguage.humanLanguages
@@ -44,10 +42,27 @@ class AuthoredLanguageMapsSpec extends FunSuite {
       key = keyword.id.entryKey
       problem <- keywords(language).get(key) match {
         case None => Some(s"$language lacks $key")
-        case Some(template) if english.get(key).exists(places(_) != places(template)) => Some(s"$language: '$template' has other value places")
+        case Some(template) if english.get(key).exists(LanguageMapContent.places(_) != LanguageMapContent.places(template)) => Some(s"$language: '$template' has other value places")
         case _ => None
       }
     } yield problem
+    assert(problems.isEmpty, problems.mkString("\n"))
+  }
+
+  test("every template has English's number of value places in every language, and no text names its values") {
+    def texts(file: Path): Map[String, LanguageMapContent.Text] = ujson.read(Files.readString(file)).obj.toMap
+      .flatMap((key, value) => LanguageMapContent.readAuthored(value).collect { case text: LanguageMapContent.Text => key -> text })
+
+    val problems = files.groupBy(_.getParent).toSeq.flatMap { (group, maps) =>
+      val english = maps.find(_.getFileName.toString == "map-en.json").map(texts).getOrElse(Map.empty)
+      maps.flatMap(file => texts(file).toSeq.flatMap { (key, text) =>
+        val at = s"${root.relativize(file)} '$key'"
+        Option.when("\\{\\w+\\}".r.findFirstIn(text.text).nonEmpty)(s"$at: values go into places (_), not {names}") ++
+          english.get(key).filter(other => other.format == LanguageMapContent.TextFormat.Template &&
+              LanguageMapContent.places(other.text) != (if text.format == LanguageMapContent.TextFormat.Template then LanguageMapContent.places(text.text) else 0))
+            .map(_ => s"$at: other value places than English")
+      })
+    }
     assert(problems.isEmpty, problems.mkString("\n"))
   }
 }

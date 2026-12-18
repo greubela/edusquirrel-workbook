@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.control.InteractionSignals.*
@@ -20,8 +21,7 @@ case object BlockchainRenderer extends LineBasedRenderingFactory[BlockchainInter
     val summary = p(cls := "blockchain-preview", role := "status",
       text <-- state.signal.map(_.validPrefixLength(e.difficultyZeros))
         .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("blockchainWorkbook/blockProgress")))
-        .map((count, template) => template.replace("{count}", count.toString).replace("{total}", e.initial.blocks.size.toString)
-          .replace("{zeros}", e.difficultyZeros.toString)))
+        .map((count, template) => template.filledIn(Seq(count.toString, e.initial.blocks.size.toString, e.difficultyZeros.toString))))
     AtomarLineRendering.editorCardLine(fullInfo, e, e.title, summary,
       () => BlockchainEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e), e.difficultyZeros))
   }

@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import it.evadid.homepage.control.model.FullInfo
@@ -47,7 +48,7 @@ case class InteractionInfoPanel[F <: InteractionFormat](
 
     val unit = label(if count == 1 then WorkbookLabel.InteractionInfo("Attempt") else WorkbookLabel.InteractionInfo("Attempts"))
     div(cls := "interaction-info__attempts", role := "status",
-      title <-- label(WorkbookLabel.InteractionInfo("AttemptsTooltip")).map(_.replace("{count}", count.toString)),
+      title <-- label(WorkbookLabel.InteractionInfo("AttemptsTooltip")).map(_.filledIn(Seq(count.toString))),
       span(cls := "interaction-info__attempts-count", count.toString),
       span(cls := "interaction-info__attempts-label", child.text <-- unit))
   }

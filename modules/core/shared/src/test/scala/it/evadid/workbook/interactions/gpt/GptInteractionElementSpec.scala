@@ -18,7 +18,7 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.core.datastructures.chat.{MessengerModel, SenderRole}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
+import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance
@@ -34,16 +34,9 @@ class GptInteractionElementSpec extends FunSuite {
   private val hint = LanguageMapContentId("test/gptHint")
   private val context = TestExecutionContext()
 
-  private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python)), ConsoleLogger("resolver")) {
-    override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-      Future.successful(LanguageMap.universalMap(s"text of ${id.fullId}"))
-
-    override def languageFuture(): Future[HumanLanguage] =
-      if fail then Future.failed(IllegalStateException("offline")) else super.languageFuture()
-  }
+  /** Every entry's text names its id; the texts of no entry where `loaded` is false. */
+  private def texts(loaded: Boolean = true) =
+    TestLanguageMaps.texts(State[HumanLanguage](English))(id => Option.when(loaded)(LanguageMap.universalMap(s"text of ${id.fullId}"))).now().get
 
   private val usage = UsageContext("test", "gpt", "student")
 
@@ -63,32 +56,22 @@ class GptInteractionElementSpec extends FunSuite {
     val answers = answersOf(element)
     answers.setStateFromUserInteraction(input, "my answer", UpdateImportance.MAJOR, Instant.now().plusSeconds(1))
     assertEquals(element.childrenOfThisElement.map(_.elementId), Seq("gpt_scaffoldingMessenger"))
-    element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, resolver()).flatMap { first =>
-      assert(first, "the student's answer is part of the chat")
-      val texts = messages(answers, element).map(_.text)
-      assert(texts.contains(s"text of ${task.fullId}"), texts)
-      assert(texts.contains(s"@assistant: text of ${hint.fullId}"), texts)
-      assert(texts.contains("my answer"), texts)
-      element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, resolver()).map { second =>
-        assertEquals(second, messages(answers, element).last.author.role == SenderRole.USER,
-          "an existing chat is reported by its last author instead of being initialised again")
-        assertEquals(messages(answers, element).map(_.text), texts)
-      }
-    }
+    assert(element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, texts()), "the student's answer is part of the chat")
+    val shown = messages(answers, element).map(_.text)
+    assert(shown.contains(s"text of ${task.fullId}"), shown)
+    assert(shown.contains(s"@assistant: text of ${hint.fullId}"), shown)
+    assert(shown.contains("my answer"), shown)
+    assertEquals(element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, texts()),
+      messages(answers, element).last.author.role == SenderRole.USER,
+      "an existing chat is reported by its last author instead of being initialised again")
+    assertEquals(messages(answers, element).map(_.text), shown)
   }
 
-  test("unresolved texts are marked and failed resolution leaves the chat empty") {
+  test("texts that are not loaded are marked as unresolved") {
     val element = GptInteractionElement("gpt-unresolved", TextInteraction("gpt-empty"), task, Seq(hint), Nil)
     val answers = answersOf(element)
-    assert(!element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, Map.empty, English))
+    assert(!element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, texts(loaded = false)))
     assert(messages(answers, element).exists(_.text.contains(s"[unresolved: ${task.fullId}]")))
-    assert(!element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, Map.empty, English))
-    val failing = GptInteractionElement("gpt-offline", TextInteraction("gpt-offline-answer"), task, Seq(hint), Nil)
-    val failingAnswers = answersOf(failing)
-    failing.initScaffoldingIfEmpty(failingAnswers, MessengerModel.pFallbackStudent, resolver(fail = true)).map { initialised =>
-      assert(!initialised)
-      assert(messages(failingAnswers, failing).isEmpty)
-      assertEquals(GptInteractionElement("no-hints", TextInteraction("x"), task, Nil, Nil).scaffoldingInteractionOp, None)
-    }
+    assertEquals(GptInteractionElement("no-hints", TextInteraction("x"), task, Nil, Nil).scaffoldingInteractionOp, None)
   }
 }

@@ -120,7 +120,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
   }
 
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
-    Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: {code}"))
+    Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"))
 
   test("the download button saves the program in the language it is given, such as the one a preview shows") {
     val recorder = Recorder()

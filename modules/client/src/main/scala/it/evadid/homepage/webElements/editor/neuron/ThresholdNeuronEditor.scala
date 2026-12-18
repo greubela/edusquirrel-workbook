@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.neuron
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -20,36 +22,35 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters
   private val threshold = field(_.threshold, (p, v) => p.copy(threshold = v))
   private val invalid = Signal.combineSeq((weights :+ threshold).map(_.invalid)).map(_.exists(identity))
 
-  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private def binary(value: Boolean): String = if value then "1" else "0"
 
   override def getDomElement(): Element = div(cls := "neuron-editor",
-    h2(text <-- textFor("neuronTitle")), p(text <-- textFor("neuronExplanation")),
+    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("neuronTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("neuronExplanation"))),
     div(cls := "neuron-controls",
       labels.zipWithIndex.map { (labelId, i) =>
         label(
           span(text <-- fullInfo.signals.textSignal(labelId)),
           input(typ := "number", stepAttr := "any", weights(i).binders))
       },
-      label(span(text <-- textFor("threshold")), input(typ := "number", stepAttr := "any", threshold.binders)),
-      reset.button(textFor("reset"))
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("threshold"))), input(typ := "number", stepAttr := "any", threshold.binders)),
+      reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("reset")))
     ),
-    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq("invalidNumbers"), textFor)(Option.when(_)("invalidNumbers"))),
+    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq("invalidNumbers"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(Option.when(_)("invalidNumbers"))),
     div(cls := "neuron-results", table(
-      caption(text <-- textFor("examples")),
-      thead(tr(th(text <-- textFor("example")), labels.map(id => th(text <-- fullInfo.signals.textSignal(id))),
-        th(text <-- textFor("sum")), th(text <-- textFor("output")), th(text <-- textFor("expected")), th(text <-- textFor("result")))),
+      caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("examples"))),
+      thead(tr(th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("example"))), labels.map(id => th(text <-- fullInfo.signals.textSignal(id))),
+        th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("sum"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("output"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("expected"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("result"))))),
       tbody(examples.map(e => tr(
         th(text <-- fullInfo.signals.textSignal(e.label)), e.inputs.map(x => td(x.toInt.toString)),
         td(text <-- state.signal.map(_.weightedSum(e.inputs).toString)),
         td(text <-- state.signal.map(p => binary(p.activates(e.inputs)))), td(binary(e.expected)),
-        td(text <-- LabelSelection(state.signal.map(_.activates(e.inputs) == e.expected), Seq("matches", "differs"), textFor)(b =>
+        td(text <-- LabelSelection(state.signal.map(_.activates(e.inputs) == e.expected), Seq("matches", "differs"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(b =>
           Some(if b then "matches" else "differs")))
       )))
     )),
     p(role := "status", aria.live := "polite", text <-- state.signal.map(p => examples.count(e => p.activates(e.inputs) == e.expected))
-      .combineWith(textFor("neuronProgress")).map((count, text) => text.replace("{count}", count.toString).replace("{total}", examples.size.toString)))
+      .combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("neuronProgress"))).map((count, text) => text.filledIn(Seq(count.toString, examples.size.toString))))
   )
 
   override def dismissOnOutsideClick: Boolean = false

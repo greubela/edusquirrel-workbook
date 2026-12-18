@@ -11,24 +11,25 @@ import java.nio.file.{Files, Path}
   */
 object MapTexts {
   private val root = Path.of(sys.props("user.dir"), "resources", "languageMaps", "eva")
-  private val cached = scala.collection.concurrent.TrieMap.empty[(String, HumanLanguage), Map[String, String]]
+  private val cached = scala.collection.concurrent.TrieMap.empty[(String, HumanLanguage), Map[String, LanguageMapContent.Text]]
 
-  private def entries(mapId: String, human: HumanLanguage): Map[String, String] = cached.getOrElseUpdate((mapId, human), {
+  private def entries(mapId: String, human: HumanLanguage): Map[String, LanguageMapContent.Text] = cached.getOrElseUpdate((mapId, human), {
     val file = Files.list(root).toArray.map(_.asInstanceOf[Path]).find(_.getFileName.toString.toLowerCase == mapId)
       .map(_.resolve(s"map-${human.localeCode}.json")).filter(Files.exists(_))
-    file.fold(Map.empty)(found => ujson.read(Files.readString(found)).obj.toMap.collect { case (key, ujson.Str(value)) => key.toLowerCase -> value })
+    file.fold(Map.empty)(found => ujson.read(Files.readString(found)).obj.toMap.flatMap((key, value) =>
+      LanguageMapContent.readAuthored(value).collect { case text: LanguageMapContent.Text => key.toLowerCase -> text }))
   })
 
   /** The text of `id` in `human`, else in English, else its id. */
-  def text(human: HumanLanguage)(id: LanguageMapContentId): String =
-    entries(id.languageMapId, human).get(id.entryKey).filter(_.nonEmpty)
-      .orElse(entries(id.languageMapId, English).get(id.entryKey)).getOrElse(id.fullId)
+  def text(human: HumanLanguage)(id: LanguageMapContentId): LanguageMapContent =
+    entries(id.languageMapId, human).get(id.entryKey).filter(_.text.nonEmpty)
+      .orElse(entries(id.languageMapId, English).get(id.entryKey)).getOrElse(LanguageMapContent.plain(id.fullId))
 
   /** The entries `message` and the texts nested in its arguments name that have no English text. */
   def missing(message: MessageText): Seq[LanguageMapContentId] = message match {
     case MessageText.Untranslated(_) => Nil
     case MessageText.Entry(id, args) =>
-      Option.unless(entries(id.languageMapId, English).get(id.entryKey).exists(_.nonEmpty))(id).toSeq ++ args.values.toSeq.flatMap {
+      Option.unless(entries(id.languageMapId, English).get(id.entryKey).exists(_.text.nonEmpty))(id).toSeq ++ args.flatMap {
         case MessageArg.Text(nested) => missing(nested)
         case MessageArg.Texts(nested, _) => nested.flatMap(missing)
         case _ => Nil

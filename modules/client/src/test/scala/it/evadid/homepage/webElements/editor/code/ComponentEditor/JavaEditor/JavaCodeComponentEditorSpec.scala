@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -294,7 +295,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "error", InteractionEditorTexts.english("message-unknownname").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "error", InteractionEditorTexts.english("message-unknownname").filledIn(Seq("Score.board.show")))))
           owner.killSubscriptions()
         }
       }
@@ -705,7 +706,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
 
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
@@ -922,7 +923,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
-      Val("Built-ins: {meanings}"))(using language.sources)
+      Val("Built-ins: _"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
     val described = analysed.analysis.reading.map(change => InteractionEditorTexts.messagesIn(English)(change.message)).toSet
@@ -939,7 +940,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
-      Val("{meanings}"))(using language.sources)
+      Val("_"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
     assert(notes.now().exists(note => note.line == 2 && note.message.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern")),
@@ -958,7 +959,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
-      Val("Built-ins: {meanings}"))(using language.sources)
+      Val("Built-ins: _"))(using language.sources)
     val owner = ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
     assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
@@ -976,7 +977,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val shown = Var(CodeComponentEditorState.of(state))
     val silentShown = Var(false)
     val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
-      Val("{meanings}"), silentShown.signal)(using language.sources)
+      Val("_"), silentShown.signal)(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
 

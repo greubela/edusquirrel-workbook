@@ -45,11 +45,10 @@ final case class EvaEditorLabels(
 )
 
 object EvaEditorLabels {
-  /** The labels from `text`, one entry's text, and `texts`, every entry's text in the current language (for core's
-    * texts, [[MessageText.in]]).
+  /** The labels from `text`, one entry's text, and `messages`, core's texts in the current language
+    * (`HomepageSignalInfo.messages`).
     */
-  def fromContent(text: LanguageMapContentId => Signal[String], texts: Signal[LanguageMapContentId => String]): EvaEditorLabels = {
-    val messages = texts.map(found => (message: MessageText) => message.in(found))
+  def fromContent(text: LanguageMapContentId => Signal[String], messages: Signal[MessageText => String]): EvaEditorLabels = {
     EvaEditorLabels(
       unavailable = text(InteractionEditorLabel.EvaEditor("Unavailable")),
       languages = text(InteractionEditorLabel.EvaEditor("Languages")),

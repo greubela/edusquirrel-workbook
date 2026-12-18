@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -57,7 +58,7 @@ final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Sig
 
   def element: Element = {
     val position = step.combineWith(total, label(InteractionEditorLabel.StepNavigator("Position"))).map { (current, count, template) =>
-      template.replace("{step}", current.toString).replace("{total}", count.toString)
+      template.filledIn(Seq(current.toString, count.toString))
     }
     div(cls := "step-navigator", role := "group", aria.label <-- label(InteractionEditorLabel.StepNavigator("Navigation")),
       total.changes --> { _ => playback.pause(); requested.set(0) },

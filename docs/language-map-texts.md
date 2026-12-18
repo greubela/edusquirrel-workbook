@@ -1,6 +1,6 @@
 # Language-map texts: one way, one syntax (design)
 
-Status: **design approved, in implementation.** Builds on [messages](messages.md) (`MessageText`, PR 1008). Decisions are
+Status: **implemented** (PR 1015). Builds on [messages](messages.md) (`MessageText`, PR 1008). Decisions are
 marked **(T?)** and listed at the end.
 
 ## Today
@@ -25,20 +25,20 @@ a hard-coded group prefix (`"digitalWorkbooks/" + key`).
 ### One lookup, read as a signal
 
 - Core gets one pure lookup, `LanguageTexts`: the loaded maps and a `LanguageSelection` → `id => LanguageMapContent`,
-  with the one fallback (`[id]` while loading or missing). `WorkbookContent.content(texts)` defines combined, named and
-  map-based content once; the client's `contentSignal(content)` and core's callers both use it.
-- Client: `HomepageSignalInfo.texts: Signal[LanguageTexts]`; `contentSignal`, `textSignal` and `MessageTexts` derive from
-  it.
-- Core code that needs text outside a view (LLM prompts, a test's public description) gets
-  `ExecutionContextInformation.texts(ids): Future[LanguageTexts]`, which the client implements as the first value of
-  that signal in which `ids` are loaded. `LanguageMapIdResolver` and `getInLanguage` go; nothing throws for a missing
-  map **(T1)**.
-- Client views never use the `Future` form (`HtmlGptTextfieldInteractionRenderer` reads the signal).
+  with the one fallback (the loading text while a map loads, `[id]` when it has no entry). `LanguageTexts.content(workbookContent)`
+  defines combined, named and map-based content once; the client's `contentSignal(content)` uses it.
+- Client: `HomepageSignalInfo.texts: StrictSignal[LanguageTexts]`; `contentSignal`, `textSignal`, `messageSignal` and
+  `messages` derive from it.
+- Core code that needs text outside a view (LLM prompts, a test's public description, programming hints) gets
+  `ExecutionContextInformation.languageTexts: Option[ObservableValue[LanguageTexts]]`, which the client feeds from that
+  signal (`FullInfo`). `LanguageMapIdResolver` and `getInLanguage` are gone; nothing throws for a missing map **(T1)**.
+- Client views read the signal (`HtmlGptTextfieldInteractionRenderer` takes its current value).
 
 ### One syntax: `_`
 
 - Every text with values is a `{"template": "…"}` entry; each run of underscores is filled by the next value, as
-  `blockKeywords` and `filledIn` do today. `{name}` disappears from the maps.
+  `blockKeywords` do. `{name}` is gone from the maps. The one filler is `LanguageMapContent.filledIn` (on a `Text`, and
+  as a string extension for a template already read as text); a missing value shows as `[?]`.
 - `MessageText.Entry(id, args: Vector[MessageArg])`: arguments by position, not by name **(T2)**. `MessageText.in`
   fills through `Template.filledIn`, so core and client share one filler.
 - The 74 `.replace` calls, `LabelSelection.fill` and `FeedbackPresentation.fill` become `textSignal(id, values)` /
@@ -46,13 +46,15 @@ a hard-coded group prefix (`"digitalWorkbooks/" + key`).
 - Word order: values come in one order for all languages. Of 158 entries with placeholders, only two reorder them
   (German `Message-ModulesMergedInto`, `Message-ModulesWrittenAs`); they are reworded **(T3)**.
 - A literal underscore in a template is passed as a value (none exists today).
+- One exception: `ProgramDataTestGrader.publicDescriptionArguments` stays a name → value map, because deployed answers
+  store it; its values fill the template sorted by name (`descriptionValues`).
 - `AuthoredLanguageMapsSpec` checks, for every template, that each language has English's number of places (today only
   `blockKeywords`), and that no non-template entry is filled.
 
 ### Group prefixes
 
 The private `textFor(key)` helpers become label holders like `WorkbookLabel` / `InteractionEditorLabel`, one per group
-they read (`DigitalWorkbooksLabel("evacuationTitle")`), so `ui-label-keys.test.mjs` checks their keys too **(T4)**.
+they read (`WorkbookContentLabel.DigitalWorkbooks("evacuationTitle")`, also `BlockchainWorkbook`, `CompressionWorkbook`), so `ui-label-keys.test.mjs` checks their keys too **(T4)**.
 
 ## Plan
 
@@ -63,7 +65,7 @@ they read (`DigitalWorkbooksLabel("evacuationTitle")`), so `ui-label-keys.test.m
 
 ## Decisions
 
-- **T1** Core reads texts through `ExecutionContextInformation.texts`, fed by the client's signal; the throwing
+- **T1** Core reads texts through `ExecutionContextInformation.languageTexts`, fed by the client's signal; the throwing
   `Future` resolver goes. *Agreed.*
 - **T2** `MessageText` arguments by position (`_`), not by name. *Agreed.*
 - **T3** Same value order in every language; the two German messages are reworded. *Agreed.*

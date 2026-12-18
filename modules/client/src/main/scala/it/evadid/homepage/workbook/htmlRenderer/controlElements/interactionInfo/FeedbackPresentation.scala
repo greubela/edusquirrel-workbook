@@ -11,10 +11,6 @@ import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 
 /** Labels, tones and icons belong to the browser; status decisions belong to reporters. */
 private[interactionInfo] object FeedbackPresentation {
-  /** Replaces `{name}` placeholders of a translated template, e.g. the list of a generated sort test. */
-  def fill(template: String, arguments: Map[String, String]): String =
-    arguments.foldLeft(template) { case (text, (name, value)) => text.replace(s"{$name}", value) }
-
   /** A feedback icon, sized and animated by `feedback-icon` (the pending one turns). */
   def createFeedbackIcon(icon: UiIcon): HtmlElement =
     icon.element.amend(cls := s"feedback-icon feedback-icon--${icon.file.stripPrefix("feedback-")}")

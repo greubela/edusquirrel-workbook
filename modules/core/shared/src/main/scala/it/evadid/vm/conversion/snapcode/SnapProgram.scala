@@ -50,8 +50,8 @@ private[vm] object AdjustSnapUnsupported {
     def notSupported(reason: String) = Messages.notSupported(UnsupportedReason.text(reason))
 
     val (failure, reported) =
-      if blocks.nonEmpty then (Messages("SnapUnsupportedBlocks", "blocks" -> Messages.code(blocks.mkString(", "))),
-        blocks.map(block => Messages("SnapUnsupportedBlock", "block" -> Messages.code(block))))
+      if blocks.nonEmpty then (Messages("SnapUnsupportedBlocks", Messages.code(blocks.mkString(", "))),
+        blocks.map(block => Messages("SnapUnsupportedBlock", Messages.code(block))))
       else (notSupported(reasons.mkString(" ")), reasons.map(notSupported))
     if reported.isEmpty then StepResult.Succeeded(input.withProject(input.project))
     else StepResult.Failed(PipelineDiagnostic(failure, conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))),

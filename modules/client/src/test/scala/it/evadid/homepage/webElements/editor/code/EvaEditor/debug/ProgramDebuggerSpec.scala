@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.debug
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -21,7 +22,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 class ProgramDebuggerSpec extends EditorDomSuite {
   private val text: LanguageMapContentId => Signal[String] = id => Val(InteractionEditorTexts(id))
-  private val labels = EvaEditorLabels.fromContent(text, InteractionEditorTexts.texts)
+  private val labels = EvaEditorLabels.fromContent(text, InteractionEditorTexts.messages)
   private val at = Instant.EPOCH
 
   private val program = ProgrammingState.fromRaw("def twice(x):\n    return 2 * x\n\ny = twice(3)\nprint(y)\nmissing()\n", Python)
@@ -66,10 +67,10 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
     try {
       assertEquals(recorded.requests.now(), Vector(AnnotationRequest.OfAnswer), "opening it requests the answer's steps")
-      assertEquals(status, label("Next").replace("{line}", "1"))
+      assertEquals(status, label("Next").filledIn(Seq("1")))
       next()
       next()
-      assertEquals(status, label("Next").replace("{line}", "2"))
+      assertEquals(status, label("Next").filledIn(Seq("2")))
       assertEquals(variables, Seq("x3"), "the call of twice with its variable; the module has none yet")
       assertEquals(output, "")
       next()

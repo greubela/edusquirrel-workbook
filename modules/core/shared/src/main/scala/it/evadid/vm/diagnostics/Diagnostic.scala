@@ -55,12 +55,12 @@ final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: S
 object Diagnostic {
   /** `subject`, a statement the grammar cannot read. */
   def unreadable(subject: String, location: TextRange): Diagnostic =
-    Diagnostic(DiagnosticKind.Unreadable, Severity.Error, subject, location, Messages("Unreadable", "name" -> Messages.code(subject)))
+    Diagnostic(DiagnosticKind.Unreadable, Severity.Error, subject, location, Messages("Unreadable", Messages.code(subject)))
 
   /** `subject`, code without a shared form, for `reason`. */
   def unsupported(subject: String, location: TextRange, reason: MessageText): Diagnostic =
     Diagnostic(DiagnosticKind.Unsupported, Severity.Error, subject, location,
-      Messages("Unsupported", "name" -> Messages.code(subject), "reason" -> Messages.text(reason)))
+      Messages("Unsupported", Messages.code(subject), Messages.text(reason)))
 
   /** `subject`, code without a shared form, for the reason reading `stated` (in English, [[UnsupportedReason.text]]);
     * for no particular reason where it stated none.
@@ -70,9 +70,9 @@ object Diagnostic {
 
   /** `subject`, the dotted path of a call or attribute nothing defines. */
   def unknownName(subject: String, location: TextRange): Diagnostic =
-    Diagnostic(DiagnosticKind.UnknownName, Severity.Error, subject, location, Messages("UnknownName", "name" -> Messages.code(subject)))
+    Diagnostic(DiagnosticKind.UnknownName, Severity.Error, subject, location, Messages("UnknownName", Messages.code(subject)))
 
   /** `subject`, a Java local declared again. */
   def redeclared(subject: String, location: TextRange): Diagnostic =
-    Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("Redeclared", "name" -> Messages.code(subject)))
+    Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("Redeclared", Messages.code(subject), Messages.code(subject)))
 }

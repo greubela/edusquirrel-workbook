@@ -78,7 +78,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   /** The review as a spreadsheet: `ods`, else CSV; labels in the current language. */
   def download(ods: Boolean): Unit = workbook.now().foreach { reviewed =>
-    val rows = ReviewSheet.rows(reviewed.scheme, submissions.now(), decisions.now(), fullInfo.signals.texts.now())
+    val rows = ReviewSheet.rows(reviewed.scheme, submissions.now(), decisions.now(), fullInfo.signals.texts.now().text)
     val name = InfoUtil.downloadName("review " + reviewed.workbookId)
     if ods then fullInfo.contentControl.downloadToDisc.downloadFile(name + ".ods", ReviewSheet.ods(rows, Instant.now()))
     else fullInfo.contentControl.downloadToDisc.downloadFile(name + ".csv", ReviewSheet.csv(rows))

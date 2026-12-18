@@ -103,7 +103,10 @@ a selection field, a key type and its `LanguageKey`.
   `interactionEditor`, `login` and the open workbook's title group); complete
   from 95 %.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
-  `textSignal(id)` (`textSignal(id, values)` fills a template).
+  `textSignal(id)` (`textSignal(id, values)` fills a template). All of them, and core
+  through `ExecutionContextInformation.languageTexts`, read the one lookup
+  `LanguageTexts` (`HomepageSignalInfo.texts`); see [language-map texts](language-map-texts.md).
+  Templates (`_`) are the only syntax for values: never `{name}` or `.replace`.
 - [WorkbookContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/WorkbookContentView.scala)
   is the **only** pipeline that renders content blocks (`ContentDisplay`, choice
   options, …): text in its format, images as an `HtmlImageElement`, code in a

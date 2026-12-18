@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.{ContentView, DrawingSource, WorkbookContent}
 import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
 
@@ -68,8 +69,8 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       p(cls := "find-line-choice", aria.live := "polite",
         text <-- answer.signal.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
           label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {
-          case (Some(chosen), _, block, _) if chosen.language == SnapLanguage => block.replace("{language}", chosen.language.name)
-          case (Some(chosen), line, _, _) => line.replace("{line}", chosen.place.toString).replace("{language}", chosen.language.name)
+          case (Some(chosen), _, block, _) if chosen.language == SnapLanguage => block.filledIn(Seq(chosen.language.name))
+          case (Some(chosen), line, _, _) => line.filledIn(Seq(chosen.place.toString, chosen.language.name))
           case (None, _, _, none) => none
         }),
       Option.unless(inEditor)(div(cls := "editor-card__actions", AtomarLineRendering.openEditorButton(fullInfo, () => editor()))))

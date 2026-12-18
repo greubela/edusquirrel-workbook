@@ -10,8 +10,8 @@ import it.evadid.core.datastructures.user.User
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.homepage.control.info.interaction.InteractionReporterRegistry
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
-import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.core.datastructures.state.StateHelper.RichSignal
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.homepage.control.change.*
@@ -54,7 +54,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   val current: HomepageCurrentInfo = HomepageCurrentInfo(this)
 
-  private val languageSelectionObservable = signals.languageSelection.toObservableValue(using owner)
+  private val languageTextsObservable = signals.texts.toObservableValue(using owner)
 
   private def backendToken = homepageInfoNow().userInfo.flatMap(_.credentials.signedBackendToken)
 
@@ -117,11 +117,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override lazy val executor: ExecutionClient = ExecutionClient(List(workers.execution, defaults.backendExecutorWithCredentials(token)))
 
-      override lazy val languageMapIdResolver: Option[LanguageMapIdResolver] = Some(new LanguageMapIdResolver(languageSelectionObservable, loggerSystemInfo.contentControlLogger) {
-        override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] = Future {
-          homepage.now().languageMapStore.languageMaps(id)
-        }(using ExecutionContext.global)
-      })
+      override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
 
