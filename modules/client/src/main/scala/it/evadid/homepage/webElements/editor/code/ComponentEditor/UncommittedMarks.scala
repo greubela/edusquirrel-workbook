@@ -22,15 +22,15 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * changes are computed locally in a Future at most once per second while the state changes ([[intervalMillis]]), the
   * last one after the changes stop.
   *
-  * Positions are in the printed program, the program text as shown ([[CodeComponentEditorState.written]]); the fragment
-  * editors place them in their fragments ([[FragmentRange]]). The analysis's spans refer to the program text it
+  * Positions are in the printed program, the program text as shown ([[CodeComponentEditorState.written]]); the owner
+  * editor places them in its owner's text ([[OwnerText]]). The analysis's spans refer to the program text it
   * analysed, whose lines are mapped to the shown ones (so are other analyses' lines, such as the main methods' green
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
     humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], clashingText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String])
-  (using sources: FragmentSource) {
+  (using sources: OwnerSources) {
 
   import UncommittedMarks.*
 

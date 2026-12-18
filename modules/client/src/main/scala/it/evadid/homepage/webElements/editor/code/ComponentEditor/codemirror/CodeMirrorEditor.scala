@@ -74,7 +74,10 @@ case class CodeMirrorEditor(
     completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None,
 
     /** Statements chosen by clicking their lines. */
-    picking: Option[StatementPicking] = None
+    picking: Option[StatementPicking] = None,
+
+    /** The function the code is focused on and the ranges folded around it ([[CodeMirrorFocusing.Focus]]). */
+    focusing: Signal[Option[CodeMirrorFocusing.Focus]] = Val(None)
 ) extends HtmlAppElement with CodeEditorClicks {
 
   import CodeMirrorEditor.*
@@ -91,6 +94,27 @@ case class CodeMirrorEditor(
     case Content.Edited(answer, _, _) => answer.signal
     case Content.Shown(code) => code
   }
+
+  private val focusPlaces = new EventBus[(Int, String)]
+
+  /** Where the reader moves the focus (the start of a range they unfold, or the cursor they place), with the document
+    * it lies in.
+    */
+  val focusMoves: EventStream[(Int, String)] = focusPlaces.events
+
+  private val anyFolded = Var(false)
+
+  /** Whether any range of the document is folded. */
+  val folded: Signal[Boolean] = anyFolded.signal
+
+  /** Requests to fold what [[focusing]] folds (`true`) or to unfold all (`false`). */
+  private val foldRequests = new EventBus[Boolean]
+
+  /** Unfolds every folded range. */
+  def unfoldAll(): Unit = foldRequests.emit(false)
+
+  /** Folds what [[focusing]] folds around the focus again. */
+  def foldAround(): Unit = foldRequests.emit(true)
 
   private val flagClicks = new EventBus[StructurePath]
   override val mainRuns: EventStream[StructurePath] = flagClicks.events
@@ -215,7 +239,9 @@ case class CodeMirrorEditor(
               unwrittenText.set(Some(value)),
             languageToJs(language), flowchart.map(current => (source, heights) =>
               current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
-            firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions))
+            firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions,
+            onFocusAt = offset => if !lifetime.isKilled then handle.now().foreach(native => focusPlaces.emit(offset -> native.getDoc())),
+            onFolded = found => if !lifetime.isKilled then anyFolded.set(found)))
           created.foreach { native =>
             if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
             else {
@@ -226,14 +252,17 @@ case class CodeMirrorEditor(
                 native.destroy()
                 handle.update(_.filterNot(_ == native))
               })
-              // Marks after the text they belong to: a new text removes the marks of the previous one.
-              text.combineWith(statementMarks).foreach { (value, marks) =>
+              val focused = CodeMirrorFocusing(native)
+              // Marks and the focus after the text they belong to: a new text removes the marks of the previous one.
+              text.combineWith(statementMarks, focusing).foreach { (value, marks, focus) =>
                 if !sameSource(native.getDoc(), value) then {
                   unwrittenText.set(None)
                   native.setDoc(value)
                 }
                 marks.foreach(native.setStatementMarks)
+                focused.show(focus)
               }(using ctx.owner)
+              foldRequests.events.withCurrentValueOf(focusing).foreach(focused.request)(using ctx.owner)
               // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
               // editable.
               handle.set(Some(native))
@@ -260,6 +289,7 @@ case class CodeMirrorEditor(
 
 object CodeMirrorEditor {
   val typingWriteDelayMillis: Int = 400
+
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =

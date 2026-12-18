@@ -122,11 +122,13 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val environment = EvaTestContext.environment(labels).copy(partialAnswer = Some(state), temporaryAnswer = Some(state))
     val close = mount(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))), environment, Some(tabs.take(1))).getDomElement())
     val textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
-    // A draft changing how the rest of its class reads stays behind a forced commit.
-    textarea.value = "public static void main(String[] args) {\n  Turtle.forward(10);\n  if (true) {\n  }"
-    textarea.dispatchEvent(Dynamic.newInstance(Dynamic.global.window.Event)("input",
-      Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
-    Future.unit.flatMap { _ =>
+    eventually(textarea.value.contains("forward(10)"), "the class is shown").flatMap { _ =>
+      // A draft adding a second class of a taken name never commits, so it stays behind a forced commit.
+      textarea.value = javaMain + "\nclass Main {}\n"
+      textarea.dispatchEvent(Dynamic.newInstance(Dynamic.global.window.Event)("input",
+        Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+      Future.unit
+    }.flatMap { _ =>
       close()
       eventually(state.now().isInstanceOf[PseudoProgrammingState], "the drafts are kept")
     }.map { _ =>
@@ -156,7 +158,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       eventually(editor.selectedLanguage.contains(Python), "Eva shows the Python tab")
     }.map { _ =>
       assertEquals(state.now(), mixed, "showing it in its language changes nothing")
-      assert(dom.document.querySelectorAll(".java-function-editor__uml .uml-class").toSeq.exists(_.textContent.contains("helper")),
+      assert(dom.document.querySelectorAll(".structure-editor__uml .uml-class").toSeq.exists(_.textContent.contains("helper")),
         "the Python tab shows the program's diagram, the module among it")
     }.andThen { case _ => close() }
   }
