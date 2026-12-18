@@ -160,7 +160,7 @@ final class CodeComponentEditor(
     .map((current, scope) => current == Mode.Function && scope.contains(Scope.Owner)).distinct
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
-    switchesView, central)
+    switchesView, central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct)
 
   override def commitPreview: Signal[CommitPreview] = commits.commitPreview
 
@@ -185,7 +185,7 @@ final class CodeComponentEditor(
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
 
   private val controls = CodeComponentControls(labels, navigation.mode, selection,
-    selection.reachable(structureReady), commits, config)
+    selection.reachable(structureReady), commits, config, humanLanguage)
 
   /** The question about a module of another language; «Show in original language» commits, then asks the owner. */
   private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>

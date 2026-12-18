@@ -124,7 +124,8 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     tasks.zipWithIndex.foreach { (task, index) =>
       val tabs = SnapCodeEditorConfig.forProgramming(task.editorConfig).libraryTabs
       val selectors = tabs.flatMap(_.selectableElements.map(_.id)).toSet
-      assertEquals(selectors, Set("receiveGo", "forward", "turnLeft") ++ Option.when(index == 1)("doRepeat"))
+      // Console output (`say`) belongs to every exercise.
+      assertEquals(selectors, Set("receiveGo", "forward", "turnLeft", "bubble") ++ Option.when(index == 1)("doRepeat"))
       assert(tabs.forall(tab => !tab.includeVariableControls && !tab.includeMakeBlockButton))
     }
   }

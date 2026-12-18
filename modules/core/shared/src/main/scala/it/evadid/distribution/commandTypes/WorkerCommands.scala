@@ -28,9 +28,9 @@ object WorkerCommands {
   case class ProgramAnalysisRequest(state: ProgrammingState,
       main: Option[StructurePath] = None) derives ReadWriter
 
-  /** A program and the languages whose conversion of it to analyse. */
+  /** A program and the languages whose conversion of it to analyse; with `normalize`, also what normalizing it changes. */
   case class ConversionAnalysisRequest(state: ProgrammingState,
-      targets: Seq[AppLanguage.ProgrammingLanguage]) derives ReadWriter
+      targets: Seq[AppLanguage.ProgrammingLanguage], normalize: Boolean = false) derives ReadWriter
 
   /** A source to chart in a language, read as a program depending on `dependencies` ([[FlowchartGutter.of]]). */
   case class FlowchartRequest(language: AppLanguage.ProgrammingLanguage, source: String,

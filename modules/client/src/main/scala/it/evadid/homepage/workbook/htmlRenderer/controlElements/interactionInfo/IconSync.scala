@@ -28,7 +28,8 @@ case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, workbookInteract
         case Status.Synced => (WorkbookLabel.SyncIcon("TooltipFull"), Seq(report.total.toString))
       }
       fullInfo.signals.textSignal(key, arguments)
-    }, WorkbookLabel.SyncIcon("Label"), () => onSyncRequested())
+    }, WorkbookLabel.SyncIcon("Label"), report => report.status == Status.Unsynced || report.status == Status.Partial,
+      () => onSyncRequested())
   }
 
   /** Like the grading icon, a click starts the work: the current answer is committed and synchronized. */

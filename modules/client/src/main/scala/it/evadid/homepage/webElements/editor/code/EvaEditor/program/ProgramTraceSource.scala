@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.user.ProgramRunner
 import it.evadid.util.logging.Logger
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
@@ -48,10 +49,13 @@ object ProgramTraceSource {
     * stops it, and `annotation` is the trace of that answer's run for the latest request, running or recorded.
     * `requested` is when `run` was last called: an unchanged answer's completed run is not run again
     * ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateAnnotation]]), so a run recorded before it answered
-    * that request. The feedback control owns the run; the console only shows it.
+    * that request. `startsAtMain` is whether the answer's runs start at a main method
+    * ([[it.evadid.vm.analysis.ProgramAnalysis.startsAtMain]]), so a run without one says none was found. The feedback
+    * control owns the run; the console only shows it.
     */
   final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[Option[AnnotationState[ProgramTrace]]],
-      run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None))
+      run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None),
+      startsAtMain: Signal[Boolean] = Val(false))
 
   /** The runs of `exercise`, one per kind of run it has an annotator of, in the feedback control of `interactions`'
     * current session, chosen by `runner` (the user's setting).
@@ -83,9 +87,10 @@ object ProgramTraceSource {
         .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run (${kind.name})", error))(using ExecutionContext.parasitic)
     }
 
+    val program = interactions.historySignal(exercise).map(_.latestAnswer.map(answer => programs(answer.value)))
     val annotation = request.signal.flatMapSwitch(asked => interactions.annotationSignal(exercise, format, asked)
-      .combineWith(interactions.historySignal(exercise).map(_.latestAnswer.map(answer => programs(answer.value))))
-      .map((state, answer) => state.zip(answer).map((value, program) => shown(program, value))))
-    Run(kind, annotation, run, () => interactions.feedback(exercise).stopAnnotation(format, request.now()), requested.signal)
+      .combineWith(program).map((state, answer) => state.zip(answer).map((value, program) => shown(program, value))))
+    Run(kind, annotation, run, () => interactions.feedback(exercise).stopAnnotation(format, request.now()), requested.signal,
+      program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
   }
 }

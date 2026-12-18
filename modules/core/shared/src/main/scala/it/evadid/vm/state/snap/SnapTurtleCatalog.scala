@@ -86,6 +86,8 @@ object SnapTurtleCatalog {
     Primitive("setHeading", "set_heading", List("setheading", "seth"), "setheading", "set_heading(degrees)", PaletteTab.Motion, inputKinds = n),
     Primitive("setXPosition", "set_x", List("setx"), "setx", "set_x(x)", PaletteTab.Motion, inputKinds = n),
     Primitive("setYPosition", "set_y", List("sety"), "sety", "set_y(y)", PaletteTab.Motion, inputKinds = n),
+    Primitive("xPosition", "xcor", Nil, "xcor", "xcor()", PaletteTab.Motion, inputKinds = none),
+    Primitive("yPosition", "ycor", Nil, "ycor", "ycor()", PaletteTab.Motion, inputKinds = none),
     injected("backward", "backward", List("back", "bk"), "backward", "backward(steps)", PaletteTab.Motion,
       "move back %n steps", "motion", List(10), n),
     injected("home", "home", Nil, "home", "home()", PaletteTab.Motion, "go to origin", "motion", Nil, none),
@@ -114,8 +116,16 @@ object SnapTurtleCatalog {
   val AllowedPythonNames: Set[String] =
     Primitives.flatMap(_.allPythonNames).toSet
 
+  /** Snap's `change x by` and `change y by`, which the turtle API has no command for: they read as setting the
+    * coordinate to itself plus the amount (`setx(xcor() + dx)`), and the writer shows that form as the block again.
+    * Each maps to the selectors of its setting command and of its coordinate reporter.
+    */
+  val RelativeMoves: Map[String, (String, String)] = Map(
+    "changeXPosition" -> ("setXPosition", "xPosition"),
+    "changeYPosition" -> ("setYPosition", "yPosition"))
+
   val AllowedSnapSelectors: Set[String] =
-    SnapBlocks.map(_.snapSelector).toSet
+    SnapBlocks.map(_.snapSelector).toSet ++ RelativeMoves.keySet
 
   val snapSelectorByPythonName: Map[String, String] =
     SnapBlocks.flatMap { primitive =>

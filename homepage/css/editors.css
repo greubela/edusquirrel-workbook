@@ -221,14 +221,13 @@
     position: relative;
 }
 
+/* A block image keeps its size; where it is wider than its place, the card around it scrolls sideways. */
 .be-program-snap-renderer:not(.be-program-snap-renderer--editor) {
     width: fit-content;
-    max-width: 100%;
 }
 
 .be-program-snap-renderer > canvas {
     display: block;
-    max-width: 100%;
 }
 
 .be-program-snap-renderer:not(.be-program-snap-renderer--editor) > canvas {

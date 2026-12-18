@@ -38,6 +38,9 @@ final case class ProgrammingExecutionLabels(
     /** Before the main method the shown run executed, which follows it as links to its class and method. */
     executedMethod: Signal[String],
 
+    /** Instead of those, after a run of a program that starts at main methods but has none. */
+    noMainMethod: Signal[String],
+
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
 )
@@ -61,5 +64,6 @@ object ProgrammingExecutionLabels {
     unavailable = text(InteractionEditorLabel.ProgramExecution("Unavailable")),
     download = text(InteractionEditorLabel.ProgramExecution("DownloadProject")),
     executedMethod = text(InteractionEditorLabel.ProgramExecution("ExecutedMethod")),
+    noMainMethod = text(InteractionEditorLabel.ProgramExecution("NoMainMethod")),
     draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")))
 }

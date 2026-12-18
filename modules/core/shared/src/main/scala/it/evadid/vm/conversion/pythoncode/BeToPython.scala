@@ -97,7 +97,8 @@ object BeToPython {
     * declares `global`. A program with an entry function ([[EntryFunction]]) keeps it. A program that defines a function
     * or class named `main` that is no entry function (names are compared by their parts, so a class `Main` counts) keeps
     * its startup at module level, so the entry point cannot replace or shadow it. Classes started by one class's static
-    * `main` ([[EntryFunction.entryClass]]) stay as they are: `Main.main()`.
+    * `main` ([[EntryFunction.entryClass]]) stay as they are: `Main.main()`. Definitions without any statement to run
+    * get no entry point; an empty program is `def main(): pass` and `main()`.
     */
   def entryPoint(program: BeStartProgram): BeStartProgram = {
     val (rest, entryBody) = EntryFunction.split(program)
@@ -109,8 +110,11 @@ object BeToPython {
     }) then program
     else {
       val layout = ModuleLayout.of(rest)
-      val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody((layout.main ++ entryBody).toList), BeDefineFunction.functionInfo(mainName))
-      BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
+      val started = layout.main ++ entryBody
+      val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody(started.toList), BeDefineFunction.functionInfo(mainName))
+      // Definitions alone (a module of classes) run nothing: no empty `def main(): pass` is added to them.
+      if started.isEmpty && layout.module.nonEmpty then BeStartProgram(Some(BeSequence.optionalBody(layout.module.toList)))
+      else BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
     }
   }
 

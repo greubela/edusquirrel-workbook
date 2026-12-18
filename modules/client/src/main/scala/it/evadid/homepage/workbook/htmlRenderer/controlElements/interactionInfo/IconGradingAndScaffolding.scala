@@ -29,7 +29,8 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
     }, current => current.feedback match {
       case Some(feedback) => fullInfo.signals.languageSelection.map(feedback.resolveText)
       case None => fullInfo.signals.textSignal(current.status.message)
-    }, WorkbookLabel.ScaffoldingStatus("Label"), () => onScaffoldingRequested())
+    }, WorkbookLabel.ScaffoldingStatus("Label"), current => current.status == Status.NotRequested || current.status == Status.Error,
+      () => onScaffoldingRequested())
   }
 
   /** The grading icon, one stable element following `summary` (see [[InteractionInfoPanel.statusIcon]]). */
@@ -51,7 +52,8 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
         case _ => (WorkbookLabel.GradingIcon("TooltipNrCorrect"), Seq(report.correct.toString, report.total.toString))
       }
       fullInfo.signals.textSignal(key, arguments)
-    }, WorkbookLabel.GradingIcon("Label"), () => onGradingRequested())
+    }, WorkbookLabel.GradingIcon("Label"), report => report.status != NotFinished && report.status != Correct,
+      () => onGradingRequested())
   }
 
   def onScaffoldingRequested(): Unit = {

@@ -147,6 +147,11 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         case List(Literal(text)) => Right(E.Literal(StringLiteral.quote(text)))
         case _ => Right(joined(expanded(block.inputs.toList)))
       }
+      case selector if SnapTurtleCatalog.RelativeMoves.contains(selector) =>
+        val (set, coordinate) = SnapTurtleCatalog.RelativeMoves(selector)
+        val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
+        Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(set)),
+          Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(coordinate)), Nil), amount))))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
