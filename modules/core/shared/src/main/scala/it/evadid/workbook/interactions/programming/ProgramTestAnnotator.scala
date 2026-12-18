@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.test.{BeTestResult, ProgramTestRun}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}

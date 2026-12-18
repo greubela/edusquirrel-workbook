@@ -1,7 +1,8 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, ExecutionProgress, SerializedException}
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, ExecutionProgress}
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 
 import scala.concurrent.Future

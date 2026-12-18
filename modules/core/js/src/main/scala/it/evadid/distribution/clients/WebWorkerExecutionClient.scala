@@ -1,12 +1,13 @@
 package it.evadid.distribution.clients
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 import it.evadid.core.datastructures.state.State
 import scala.concurrent.{Future, Promise}

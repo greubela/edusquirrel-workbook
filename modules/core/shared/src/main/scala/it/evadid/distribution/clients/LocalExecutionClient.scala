@@ -6,12 +6,13 @@ import it.evadid.distribution.command.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import upickle.default.*
 import java.time.Instant
 import scala.concurrent.Future
 import scala.util.{Failure, Success, Try}
 import scala.util.control.NonFatal
+import it.evadid.core.util.error.SerializedException
 
 /** Executes a typed local command and builds its transport response. */
 trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient {

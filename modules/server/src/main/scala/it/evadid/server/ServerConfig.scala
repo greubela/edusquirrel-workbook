@@ -2,7 +2,7 @@ package it.evadid.server
 
 import it.evadid.llm.LlmConfiguration
 import it.evadid.sql.DatabaseConfigWithCredentials
-import it.evadid.util.JvmUtils
+import it.evadid.server.JvmUtils
 
 /** Complete server configuration, read once at startup; invalid or partial settings fail before serving requests. */
 final case class ServerConfig(

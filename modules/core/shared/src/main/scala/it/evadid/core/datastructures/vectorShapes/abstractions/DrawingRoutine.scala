@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.vectorShapes.abstractions
 import it.evadid.core.datastructures.geometry.{AspectRatio, Bounds, Dimension}
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPath.BuilderBasedSvgPath
 import it.evadid.core.datastructures.vectorShapes.svg.{SvgPath, SvgPathBuilder, SvgPathBuilderRelativeCoords}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 trait DrawingRoutine[T: Fractional] {
 

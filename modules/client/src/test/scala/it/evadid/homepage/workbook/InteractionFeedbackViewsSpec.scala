@@ -28,8 +28,8 @@ import scala.scalajs.js.Dynamic
 import org.scalajs.dom.{Element, HTMLButtonElement}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionFeedbackView}
-import it.evadid.distribution.command.SerializedException
-import it.evadid.core.util.LocalZone
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.time.LocalZone
 
 class InteractionFeedbackViewsSpec extends EditorDomSuite {
   // Shown in local time, so the fixture is a local wall time.

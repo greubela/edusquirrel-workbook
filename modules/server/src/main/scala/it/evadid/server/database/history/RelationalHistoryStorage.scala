@@ -2,7 +2,7 @@ package it.evadid.server.database.history
 
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.server.database.SqlStatements
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.storage.remote.RemoteCursor
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}

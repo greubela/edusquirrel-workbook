@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.user.{User, UserConfig}
 import it.evadid.core.datastructures.user.User.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.server.database.{Database, SqlStatements}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.sql.{Connection, ResultSet}
 import java.time.Instant
 import scala.util.Try

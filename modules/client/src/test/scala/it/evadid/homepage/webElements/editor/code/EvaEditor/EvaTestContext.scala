@@ -3,8 +3,8 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionFailure, EvaEditorContext, EvaEditorEnvironment, EvaEditorLabels}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 
 
 /** Eva environments and editor contexts for specs: a silent logger, the given labels and page language (English). */

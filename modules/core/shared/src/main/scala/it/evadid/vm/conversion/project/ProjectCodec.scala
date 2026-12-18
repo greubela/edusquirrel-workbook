@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.core.util.io.zip.{TarGzArchive, ZipArchive, ZipArchiveError}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies

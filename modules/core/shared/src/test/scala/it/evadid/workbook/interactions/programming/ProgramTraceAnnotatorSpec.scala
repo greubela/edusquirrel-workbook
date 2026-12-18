@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, RoutedExecutionClient, TimingOutExecutionClient}
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis

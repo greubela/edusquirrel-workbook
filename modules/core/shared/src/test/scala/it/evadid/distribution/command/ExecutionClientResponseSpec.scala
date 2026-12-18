@@ -2,10 +2,11 @@ package it.evadid.distribution.command
 
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.*
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
+import it.evadid.core.util.error.SerializedException
 
 class ExecutionClientResponseSpec extends FunSuite {
   private val time = Instant.parse("2026-11-12T12:00:00Z")

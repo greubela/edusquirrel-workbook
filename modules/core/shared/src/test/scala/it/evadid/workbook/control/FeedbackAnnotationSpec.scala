@@ -14,8 +14,8 @@ import it.evadid.workbook.model.InteractionScope
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.model.InteractionInfo
 import munit.FunSuite
 

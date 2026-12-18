@@ -3,7 +3,7 @@ package it.evadid.workbook.reports
 import it.evadid.workbook.abstractions.grading.*
 import GradingImportance.HIDDEN_TEST
 import GradingStatus.*
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.FeedbackEntity
 
 /** Shared counts for current-answer feedback; only authored graders are displayed. */

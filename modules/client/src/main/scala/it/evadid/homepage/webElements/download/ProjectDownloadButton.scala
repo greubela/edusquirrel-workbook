@@ -6,9 +6,10 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.util.{DownloadTo, DownloadToDisc}
+import it.evadid.core.util.io.DownloadTo
+import it.evadid.core.util.browser.DownloadToDisc
 
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 
 import java.time.Instant
 

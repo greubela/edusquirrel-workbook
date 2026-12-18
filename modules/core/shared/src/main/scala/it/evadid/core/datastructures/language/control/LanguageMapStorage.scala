@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.serialization.*
 import it.evadid.core.datastructures.language.serialization.abstractions.*
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import upickle.default.*
 
 case class LanguageMapStorage

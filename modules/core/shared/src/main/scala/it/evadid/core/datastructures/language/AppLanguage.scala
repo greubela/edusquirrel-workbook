@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.util.io.Serializer
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import scala.reflect.ClassTag
 import upickle.default.*
 

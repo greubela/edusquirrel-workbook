@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.emailSimulator
 
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import upickle.default.*
 
 import java.time.Instant

@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorFlowchartGutter
 import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.editing.tree.{BeNodePath, BeProgramEditing}

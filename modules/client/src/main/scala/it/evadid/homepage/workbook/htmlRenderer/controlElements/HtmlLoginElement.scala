@@ -13,7 +13,7 @@ import it.evadid.distribution.commandTypes.UserCommands.AuthMailRequest
 import it.evadid.homepage.control.change.AuthenticationFailure
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom.HTMLInputElement
 
 import scala.concurrent.{ExecutionContext, Future}

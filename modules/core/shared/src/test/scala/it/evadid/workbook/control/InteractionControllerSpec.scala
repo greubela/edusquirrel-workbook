@@ -5,8 +5,8 @@ import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
-import it.evadid.util.logging.{BasicLogger, Logger}
-import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.interactions.basic.TextInteraction

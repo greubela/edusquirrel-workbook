@@ -2,8 +2,8 @@ package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js

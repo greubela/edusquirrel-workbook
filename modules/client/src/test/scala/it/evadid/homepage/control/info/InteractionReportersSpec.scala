@@ -25,7 +25,7 @@ import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
 import it.evadid.core.datastructures.chat.MessengerModel
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionReportersSpec extends EditorDomSuite {

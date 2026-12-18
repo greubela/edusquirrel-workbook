@@ -2,7 +2,7 @@ package it.evadid.distribution.clients
 
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.concurrent.Future
 import scala.concurrent.duration.FiniteDuration

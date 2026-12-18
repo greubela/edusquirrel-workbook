@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.info
 
-import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 
 case class HomepageLoggerInfo() {
 
