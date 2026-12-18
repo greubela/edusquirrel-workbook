@@ -1,0 +1,186 @@
+modules/client/src/main/scala/MainApp.scala:11	def	mainApp
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageContentControl.scala:24	val	postToRemote
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageContentControl.scala:34	def	relativeToArtifactsFolder
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageContentControl.scala:48	def	asDirectoryRelativeToResources
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageControl.scala:30	def	setUser
+modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageControl.scala:32	def	setCredentials
+modules/client/src/main/scala/it/evadid/homepage/control/info/HomepageLoggerInfo.scala:17	val	syncCacheLogger
+modules/client/src/main/scala/it/evadid/homepage/control/info/HomepageLoggerInfo.scala:21	val	debugFuncLogger
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/ai/PromptTemplates.scala:347	val	testsSection
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/diagnosis/PythonCodeMirrorDiagnostics.scala:20	def	forProgram
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/service/BlockFeedbackFeedbackBuilder.scala:41	def	looksSmallBounded
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/service/BlockFeedbackService.scala:74	def	generateFeedbackForExercise
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/service/BlockFeedbackService.scala:109	def	generateFeedbackForExerciseId
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/service/BlockFeedbackTestRunner.scala:27	def	executeWithRunner
+modules/client/src/main/scala/it/evadid/homepage/ultrichdemo/ui/FeedbackDemoElement.scala:526	def	hasCodeMirrorFacade
+modules/client/src/main/scala/it/evadid/homepage/util/SvgFactory.scala:5	object	SvgFactory
+modules/client/src/main/scala/it/evadid/homepage/util/SvgFactory.scala:7	def	createButtonArrowDown
+modules/client/src/main/scala/it/evadid/homepage/util/SvgFactory.scala:24	def	createButtonArrowRight
+modules/client/src/main/scala/it/evadid/homepage/util/Timing.scala:4	def	executeAndTime
+modules/client/src/main/scala/it/evadid/homepage/util/numbers/AlgebriteNumber.scala:22	def	unary_
+modules/client/src/main/scala/it/evadid/homepage/util/numbers/AlgebriteNumber.scala:37	def	equivalentTo
+modules/client/src/main/scala/it/evadid/homepage/util/numbers/AlgebriteNumber.scala:54	def	toStringWithApprox
+modules/client/src/main/scala/it/evadid/homepage/util/numbers/AlgebriteNumber.scala:86	def	negate
+modules/client/src/main/scala/it/evadid/homepage/webElements/basic/FullImage.scala:47	class	DataSourceImage
+modules/client/src/main/scala/it/evadid/homepage/webElements/basic/MediaQuery.scala:8	object	MediaQuery
+modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/SimpleWebEditor.scala:12	def	editorId
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:12	class(nur Tests)	DomElementSingle
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:16	class	DomElementList
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:20	class	DomElementSignal
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:24	class	DomElementSignalList
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:28	class	DomEventStreamSingle
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/DomElementCollection.scala:32	class	DomEventStreamList
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/atomarLineRenderings/RenderingAsContainerTitle.scala:8	val	isInteraction
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlLoginElement.scala:35	def	loginSucceededFuture
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/HtmlLoginElement.scala:146	def	createFileInput
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionInfoPanelIcons.scala:155	def	svgScaffoldingTick
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionInfoPanelIcons.scala:164	def	svgScaffoldingIcon
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/HtmlLabeledWorkbookElementRenderer.scala:21	object	HtmlInstructionLabeledPairRenderer
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:38	def	renderProjectEmpty
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/HtmlTurtleStitchRendererHelper.scala:66	def	cardHeadline
+modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/structureRenderer/HtmlExerciseContainerRenderer.scala:22	val	clsStringTitle
+modules/core/js/src/main/scala/it/evadid/core/datastructures/canvas/SvgCanvas.scala:9	class	SvgCanvas
+modules/core/js/src/main/scala/it/evadid/core/datastructures/state/StateHelper.scala:83	class	RichAsyncData
+modules/core/js/src/main/scala/it/evadid/facades/Pyodide.scala:10	def	unregisterJsModule
+modules/core/js/src/main/scala/it/evadid/facades/Snap.scala:94	def	setTranslation
+modules/core/js/src/main/scala/it/evadid/facades/internal/CodeMirrorFlowchartRendering.scala:80	val	elementClass
+modules/core/js/src/main/scala/it/evadid/util/PostToRemote.scala:16	def	postTo
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/color/AppColor.scala:18	def	getStyle
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/color/AppColor.scala:33	val	cssContrastColorMain
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/color/AppColor.scala:35	val	cssContrastColorMainLighter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/file/FileDescription.scala:117	def	domainAndDirNames
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/file/FileDescription.scala:120	val	splitted
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/file/ImageTag.scala:18	object	WIZARDS_IP
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/file/ImageTag.scala:20	object	USER_CONTENT
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/file/ImageTag.scala:22	object	UNKNOWN_LICENCE
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Bounds.scala:38	def	areaString
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Dimension.scala:43	val	withoutOffset
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:15	val	asDimension
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/geometry/Point.scala:48	def	fromDoublePoint
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/PositionableGraph.scala:2	trait	PositionableGraph
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/AppLanguage.scala:84	val	turtleStitchLangMap
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/Matrix.scala:77	def	dimFromMatrix
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixDimension.scala:16	def	positionsClockwise
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixDimension.scala:43	def	tupToDim
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixDimension.scala:49	def	parseFromInt
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixPosition.scala:22	def	bottomLeft
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixPosition.scala:64	def	tupToPos
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/matrix/MatrixPosition.scala:66	def	pimToPos
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/FailureInfo.scala:15	class	FailureAfterSuccess
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/FailureInfo.scala:17	class	FaiureInfoUntyped
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/async/FailureInfo.scala:21	class	SerializedFailureInfo
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/observable/ConstantEmptyObservable.scala:6	class(nur Tests)	ConstantEmptyObservable
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/EvaDataCache.scala:236	def	reloadAll
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/tree/Tree.scala:69	def	mapWithEnrichedContext
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/abstractions/AppShapeCompositeControl.scala:23	class	ResizingBehavior
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockPaths.scala:9	def	buildCommandShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockPaths.scala:70	def	transformX
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockPaths.scala:230	def	buildCreateStructureShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/FlowDecorationPaths.scala:69	def	controlArrowCrossDown
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/compositions/CompositionGrid.scala:12	class(nur Tests)	CompositionGrid
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/compositions/CompositionHBox.scala:11	class(nur Tests)	CompositionHBox
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/compositions/CompositionVBox.scala:11	class(nur Tests)	CompositionVBox
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:17	object(nur Tests)	TopLeft
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:19	object(nur Tests)	TopCenter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:21	object(nur Tests)	TopRight
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:23	object(nur Tests)	MiddleLeft
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:27	object(nur Tests)	MiddleRight
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:29	object(nur Tests)	BottomLeft
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:31	object(nur Tests)	BottomCenter
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/helper/AlignmentInParent.scala:33	object(nur Tests)	BottomRight
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/SvgRenderer.scala:11	class	RenderingResult
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/VmToSvg.scala:17	object(nur Tests)	VmToSvg
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/renderer/VmToSvg.scala:34	def	renderOverlay
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilder.scala:143	val	thousand
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilder.scala:184	def	toRelativeCommandString
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilder.scala:185	def	toAbsoluteCommandString
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathBuilderCommand.scala:232	class(nur Tests)	RawAppend
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SvgPathParser.scala:5	object(nur Tests)	SvgPathParser
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/TurtlePathBuilder.scala:16	def	pathBuilderCommands
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/BooleanShape.scala:7	class(nur Tests)	BooleanShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/CircleShape.scala:7	class(nur Tests)	CircleShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/CommandShape.scala:7	class(nur Tests)	CommandShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/DateShape.scala:7	class(nur Tests)	DateShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/LiteralShape.scala:7	class(nur Tests)	LiteralShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/NumericShape.scala:7	class(nur Tests)	NumericShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/RectangleShape.scala:7	class(nur Tests)	RectangleShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapBooleanShape.scala:18	class(nur Tests)	SnapBooleanShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapCShape.scala:19	class(nur Tests)	SnapCShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapCommandShape.scala:17	class(nur Tests)	SnapCommandShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapHatShape.scala:18	class(nur Tests)	SnapHatShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/SnapReporterShape.scala:17	class(nur Tests)	SnapReporterShape
+modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/drawingRoutines/StringShape.scala:7	class(nur Tests)	StringShape
+modules/core/shared/src/main/scala/it/evadid/core/util/io/ConstructorLikeParserWithJsonElements.scala:35	def	valueAsString
+modules/core/shared/src/main/scala/it/evadid/core/util/io/TypeConverter.scala:77	val	singleValueMap
+modules/core/shared/src/main/scala/it/evadid/distribution/clients/RoutedExecutionClient.scala:11	class(nur Tests)	RoutedExecutionClient
+modules/core/shared/src/main/scala/it/evadid/distribution/command/SerializedException.scala:23	val	MethodName
+modules/core/shared/src/main/scala/it/evadid/distribution/command/SerializedException.scala:25	val	lineNumber
+modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/LLMCommands.scala:12	class	MessengerChatCompletionResponse
+modules/core/shared/src/main/scala/it/evadid/util/JvmUtils.scala:4	def	envOrError
+modules/core/shared/src/main/scala/it/evadid/util/JvmUtils.scala:11	def	envInt
+modules/core/shared/src/main/scala/it/evadid/vm/BeProgram.scala:48	def	createOneParFunc
+modules/core/shared/src/main/scala/it/evadid/vm/code/abstractions/BeDefineStructure.scala:18	val	defineBasicFunctions
+modules/core/shared/src/main/scala/it/evadid/vm/code/abstractions/BeDefineStructure.scala:20	val	defineDefaultOperators
+modules/core/shared/src/main/scala/it/evadid/vm/code/abstractions/BeDefineStructure.scala:21	val	defineTurtleEnvironment
+modules/core/shared/src/main/scala/it/evadid/vm/code/abstractions/BeDefineStructure.scala:23	val	defineRobotEnvironment
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/BeDefineClass.scala:79	def	fromLanguageMap
+modules/core/shared/src/main/scala/it/evadid/vm/code/defining/KnownBeDefineStructures.scala:11	object(nur Tests)	KnownBeDefineStructures
+modules/core/shared/src/main/scala/it/evadid/vm/controlflow/ControlFlowType.scala:10	object	ControlFlowStart
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/CoreLibrary.scala:151	val	operatorDefinitionsBySymbolAndArity
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:50	def	EQEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:52	def	NOTEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:54	def	LESSEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:56	def	GREATEREQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:68	def	PLUSEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:70	def	MINEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:72	def	STAREQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:74	def	SLASHEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:76	def	PERCENTEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:78	def	AMPEREQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:80	def	VBAREQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:82	def	CIRCUMFLEXEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:84	def	LEFTSHIFTEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:86	def	RIGHTSHIFTEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:88	def	DOUBLESTAREQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:92	def	DOUBLESLASHEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:96	def	ATEQUAL
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:104	def	EXCLAMATION
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:154	def	LAMBDA
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:195	def	NAME_OR_CASE
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:197	def	NAME_OR_WILDCARD
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala:227	def	EXPLICIT_LINE_JOINING
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapCustomBlockRules.scala:65	def	bodyScript
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapCustomBlockRules.scala:250	def	resolvesInSnap
+modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapExpressionSupport.scala:131	def	customBlockSemanticSpecOf
+modules/core/shared/src/main/scala/it/evadid/vm/io/BeSegmentedCodeElement.scala:43	class(nur Tests)	BeRenderingLine
+modules/core/shared/src/main/scala/it/evadid/vm/naming/NamingStyle.scala:64	object(nur Tests)	AllcapsSchool
+modules/core/shared/src/main/scala/it/evadid/vm/test/BeTestResult.scala:6	def	hasPassed
+modules/core/shared/src/main/scala/it/evadid/vm/test/ProgrammingTestRunner.scala:392	def	isatty
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeChildRole.scala:72	class(nur Tests)	RecentlyInsertedInto
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:227	class	ClassDataTypeImpl
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:245	val	allowImplicitCastTo
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:338	val	allKnownTypesThatHaveLiterals
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeDataType.scala:343	def	getShape
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeScope.scala:17	class(nur Tests)	InFunctionScope
+modules/core/shared/src/main/scala/it/evadid/vm/types/BeScope.scala:21	class(nur Tests)	InClassScope
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookElement.scala:33	val	toStringRegularJson
+modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/GradedState.scala:15	val	timestampLatestTest
+modules/core/shared/src/main/scala/it/evadid/workbook/content/CreatePlantworkshopWorkbook.scala:56	def	missingElementPlaceholder
+modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/EmbroideryPreviewTargets.scala:12	object(nur Tests)	EmbroideryPreviewTargets
+modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/EmbroideryPreviewTargets.scala:47	val	shapeNames
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/basic/LabeledNumberInteraction.scala:34	class(nur Tests)	NumberInteractionConfig
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/choice/WorkbookContentChoiceInteraction.scala:57	val	lastEvent
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/choice/WorkbookContentChoiceInteraction.scala:62	val	currentlySelected
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala:246	def	outerContext
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/reorderExercise/ReorderInteractionState.scala:75	def	forIds
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/ChoiceSelectionState.scala:15	def	withSingleSelection
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/ChoiceSelectionState.scala:18	def	withToggledSelection
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/DropdownBlanksState.scala:12	def	selectedOptionIndex
+modules/core/shared/src/main/scala/it/evadid/workbook/interactions/todo/DropdownBlanksState.scala:15	def	withSelection
+modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradingSummary.scala:40	def	hiddenCount
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementReference.scala:26	def	resolveWith
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementSerializable.scala:32	val	toRegularJson
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementSerializable.scala:76	def	getOptionalElement
+modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementSerializable.scala:97	def	getElements
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/SyncDestinationHandlerBasic.scala:91	def	withReplacedSyncLogger
+modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/FetchResponse.scala:14	def	fetchedValuesFromMap
