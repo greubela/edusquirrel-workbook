@@ -37,13 +37,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides what the run needs before any runner builds anything. Pull requests that change only Markdown skip every
+  # suite (the "tests" gate below still reports success). Pushes wait briefly first: merges often land in bursts, and
+  # each new push cancels the previous run, so a run cancelled while it waits here costs one short job instead of
+  # nine runners' worth of minutes.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+    steps:
+      - name: Let a burst of pushes settle
+        if: ${{ github.event_name == 'push' }}
+        run: sleep 100
+      - name: Check whether the pull request changes only Markdown
+        id: files
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Old names of renamed files count too, so renaming code to .md is not taken for a docs change.
+          files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          printf '%s\n' "$files"
+          if [[ -n "$files" ]] && ! grep -qv '\.md$' <<<"$files"; then
+            echo "Only Markdown changed: skipping the test suites."
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # Only main's deploy requests it; pull requests run the core tests once, uninstrumented (scala-jvm).
   core-coverage:
-    if: ${{ inputs.coverage }}
+    needs: plan
+    if: ${{ !cancelled() && inputs.coverage }}
     uses: ./.github/workflows/core-coverage.yml
 
   # Node checks need no Scala build, so they report within a minute.
   static-tests:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -60,6 +98,8 @@ jobs:
   # shared and JVM-only core suites (the JVM runs them several times faster than
   # Scala.js), the server, its MySQL integration and the assembly check.
   scala-jvm:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     # Allow a clean build cache.
     timeout-minutes: 30
@@ -128,6 +168,8 @@ jobs:
         run: node tools/dev/check-server-assembly.mjs
 
   scala-js:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.docs_only != 'true' }}
     env:
       TZ: Europe/Berlin
     runs-on: ubuntu-latest
@@ -176,6 +218,8 @@ jobs:
   # Builds the bundles for the browser checks alongside scala-js, so those checks
   # need not wait for every Scala test. scala-js alone saves the Scala.js build cache.
   browser-bundles:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     outputs:
       browser_artifact_name: browser-bundles-${{ github.run_attempt }}
@@ -279,7 +323,8 @@ jobs:
 
   # Runs alongside the tests, which the deploy still waits for.
   pages-build:
-    if: ${{ inputs.build-pages }}
+    needs: plan
+    if: ${{ !cancelled() && inputs.build-pages }}
     runs-on: ubuntu-latest
     # A deploy-only retry must retain the artifact name from its producing build.
     outputs:
@@ -360,10 +405,14 @@ jobs:
   # Preserve the required "tests" status as the gate for the whole test suite.
   tests:
     if: ${{ always() }}
-    needs: [static-tests, scala-jvm, scala-js, browser-bundles, browser-tests, core-coverage]
+    needs: [plan, static-tests, scala-jvm, scala-js, browser-bundles, browser-tests, core-coverage]
     runs-on: ubuntu-latest
     steps:
+      - name: Accept a pull request that changes only Markdown
+        if: ${{ needs.plan.outputs.docs_only == 'true' }}
+        run: echo "Only Markdown changed; the test suites were skipped."
       - name: Require every test job to pass
+        if: ${{ needs.plan.outputs.docs_only != 'true' }}
         env:
           STATIC_RESULT: ${{ needs.static-tests.result }}
           SCALA_JVM_RESULT: ${{ needs.scala-jvm.result }}
