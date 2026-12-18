@@ -19,6 +19,11 @@ trait Editor[T] extends HtmlAppElement {
 
   /** Keys of side tabs ([[HtmlTabElement.tabKey]]) the editor asks its owner to show, e.g. after a user action. */
   def sideTabRequests: EventStream[String] = EventStream.empty
+
+  /** Whether the editor shows its answer's history ([[it.evadid.homepage.webElements.editor.AnswerHistory]]) itself,
+    * as Eva does in its toolbar; its owner then shows none.
+    */
+  def showsHistory: Boolean = false
 }
 
 /** An editor with settings the learner or teacher changes while it is open (E3); everything fixed for its lifetime is

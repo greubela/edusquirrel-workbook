@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramTraceSource, RequestedAnnotation}
 import it.evadid.vm.simulation.python.ProgramSteps
 import it.evadid.core.util.logging.Logger
-import it.evadid.workbook.history.AnswerNavigation
+import it.evadid.homepage.webElements.editor.AnswerHistory
 import it.evadid.vm.state.ProgrammingState
 
 /** What the surrounding page supplies to Eva and, through [[EvaEditorContext]], to every language editor: logging,
@@ -16,7 +16,7 @@ import it.evadid.vm.state.ProgrammingState
   * `program`) and the date. `trace` runs the answer for the program output tab; without it, Eva
   * has no such tab. `steps` runs it line by line for the debugger ([[debug.ProgramDebugger]]); without it, no editor
   * offers one. `history` is the answer's history in the interaction controller, which owns the exercise's default
-  * answer: the console's reset, back, forward and latest restore earlier answers through it; `startingAnswer` is that
+  * answer: the toolbar's history buttons restore earlier answers through it; `startingAnswer` is that
   * default answer, whose libraries are the ones an import may depend
   * on (without it, the current answer's). Editors that keep drafts ([[EvaCommitControls]]) write commits leaving drafts to
   * `partialAnswer` (the answer as a MINOR change; Eva's answer without one) and commit everything on
@@ -30,15 +30,9 @@ final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, h
     mode: EditorMode = EditorMode.Standalone(),
     trace: Option[ProgramTraceSource] = None,
     steps: Option[RequestedAnnotation[ProgramSteps]] = None,
-    history: Option[EvaEditorEnvironment.AnswerHistory] = None,
+    history: Option[AnswerHistory[ProgrammingState]] = None,
     startingAnswer: Option[ProgrammingState] = None,
     partialAnswer: Option[Var[ProgrammingState]] = None,
     temporaryAnswer: Option[Var[ProgrammingState]] = None,
     commitRequests: EventStream[Unit] = EventStream.empty,
     structureEditorConfig: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default))
-
-object EvaEditorEnvironment {
-  /** Where the answer stands in its history ([[AnswerNavigation]]), and the request to restore where a choice leads. */
-  final case class AnswerHistory(navigation: Signal[AnswerNavigation[ProgrammingState]],
-      navigate: (AnswerNavigation[ProgrammingState] => Option[AnswerNavigation.Target[ProgrammingState]]) => Unit)
-}

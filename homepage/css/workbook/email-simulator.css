@@ -97,5 +97,3 @@
 }
 
 /* The fullscreen mailbox with the shared feedback panel beside it; stacked on narrow screens. */
-.mailbox-fullscreen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: var(--space-md); align-items: start; }
-@media (max-width: 850px) { .mailbox-fullscreen { grid-template-columns: minmax(0, 1fr); } }

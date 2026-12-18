@@ -56,6 +56,9 @@ final case class EvaEditor(
     language: Option[WorkbookLanguage] = None,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 ) extends ConfigurableEditor[ProgrammingState, EvaEditorConfig] {
+
+  override def showsHistory: Boolean = environment.history.isDefined
+
   val appearance: EditorAppearance = EditorAppearance()
 
   /** The structure editors' configuration, which they observe and change while they are shown. */

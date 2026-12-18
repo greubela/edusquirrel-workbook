@@ -102,7 +102,7 @@
 @media (pointer: coarse) {
     .eva-editor__project { min-height: 44px; }
 }
-.eva-editor__project :is(.eva-editor__history, .eva-editor__import, .eva-editor__download) { display: contents; }
+.eva-editor__project :is(.answer-history, .eva-editor__import, .eva-editor__download) { display: contents; }
 .eva-editor__project button:is(*, :hover, :focus) {
     min-width: 0;
     min-height: 0;
