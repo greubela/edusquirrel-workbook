@@ -18,7 +18,7 @@ class ReviewChecksSpec extends FunSuite {
 
   override def munitIgnore: Boolean = !CPythonRuntime.available
 
-  private val python = Seq(CPythonRuntime.client)
+  private val python = CPythonRuntime.client
 
   private val solved =
     """class Drawing {

@@ -1,6 +1,8 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.layer.Program
+import it.evadid.core.datastructures.language.MessageText
+
+import it.evadid.vm.conversion.layer.{Messages, Program}
 
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
   * step ([[AdjustJavaUnsupported]]) asks here for each declaration, statement and expression and keeps those with a
@@ -114,10 +116,10 @@ private[conversion] object JavaUnsupported {
   }
 
   /** A method without a shared form for overloading another of its class or global script with as many parameters, or
-    * a constructor overloading another, with the reason in English, German and French: the shared form tells functions of one
+    * a constructor overloading another, with the reason in English and as text: the shared form tells functions of one
     * name apart by their number of parameters, and a class has one constructor, as in Python.
     */
-  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, german: String, french: String)
+  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, text: MessageText)
 
   /** The methods of a program's classes (library classes excepted), its loose code and its global scripts that overload
     * another with as many parameters, and the constructors that overload another. A global script's start ([[MoveMainMethodsToGlobalCode.startOf]]) is no function,
@@ -155,11 +157,14 @@ private[conversion] object JavaUnsupported {
 
   private def signature(method: JavaMethodDef[?]): String = s"${method.name}(${method.parameters.map(_.javaType.spelling).mkString(", ")})"
 
-  private def overloaded(method: JavaMethodDef[?]): Overload =
+  private def overloaded(method: JavaMethodDef[?]): Overload = {
+    val stated = Messages.code(signature(method))
+    // The English reason is what the unsupported statement keeps until reasons are texts too (docs/messages.md, step 1b).
     if method.isConstructor then Overload(method,
       s"The constructor ${signature(method)} is overloaded; a class of the shared form has one constructor, as in Python.",
-      s"Der Konstruktor ${signature(method)} ist überladen; eine Klasse der gemeinsamen Form hat einen Konstruktor, wie in Python.", s"Le constructeur ${signature(method)} est surchargé ; une classe de la forme commune a un seul constructeur, comme en Python.")
+      Messages("OverloadedConstructor", "signature" -> stated))
     else Overload(method,
       s"The method ${signature(method)} has an overload with as many parameters; the shared form tells overloads apart by their number of parameters alone.",
-      s"Die Methode ${signature(method)} hat eine Überladung mit ebenso vielen Parametern; die gemeinsame Form unterscheidet Überladungen allein an der Zahl ihrer Parameter.", s"La méthode ${signature(method)} a une surcharge avec autant de paramètres ; la forme commune ne distingue les surcharges que par leur nombre de paramètres.")
+      Messages("OverloadedMethod", "signature" -> stated))
+  }
 }

@@ -18,18 +18,28 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
 
   protected val contextTable: HistorySql.ContextTableSql = sql
 
+  /** Follows [[InteractionHistoryJson.storing]]: the stored history is read in the sent format and merged with the
+    * sent one, or replaced where it cannot be read so; a history that conflicts with it is not stored (reported, none
+    * confirmed).
+    */
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
-    val format = request.history.format
-    val incoming = request.history.typedAs[format.type](format)
+    val sent = request.history
+    val format = sent.format
+    val incoming = sent.typedAs[format.type](format)
     val codec = InteractionFormat.codecsFor[format.type](format).historySerializer
-    val empty = InteractionHistory.empty[format.type](format)
-    // A history of an earlier format is replaced (see HistorySql.lockedContextRow).
-    val previous = lockedContextRow(request.syncContext, format, Seq(codec.serialize(empty))) { (row, sameFormat) =>
-      if sameFormat then InteractionHistoryJson(format, row.getString("history_json")).typedAs[format.type](format) else empty
+    val key = request.syncContext.keyForSerialisation
+    val stored = lockedContextRow(request.syncContext, format, Seq(codec.serialize(InteractionHistory.empty[format.type](format)))) { row =>
+      row.getString("format") -> row.getString("history_json")
     }
-    val merged = previous.mergeWith(incoming)
-    statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
-    SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
+    InteractionHistoryJson.storing(sent)(Some(InteractionHistoryJson(InteractionFormat.fromName(stored._1), stored._2))).fold(error => {
+      logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
+      SyncSuccess.emptyNow[EventId]()
+    }, storing => {
+      storing.replaced.foreach(logger.logExceptionWarn(s"Replaced the stored history of $key", _))
+      val merged = storing.record.typedAs[format.type](format)
+      statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
+      SyncSuccess.immutable(incoming.events.ids, storing.kept, merged.events.ids)
+    })
   }
 
   protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =

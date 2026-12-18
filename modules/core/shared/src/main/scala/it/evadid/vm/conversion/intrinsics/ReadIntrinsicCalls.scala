@@ -1,8 +1,10 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.PipelineMessage
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -21,9 +23,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     */
   override val relevant: Boolean = true
 
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-    s"$language's spellings of built-in and library calls become their shared meaning.",
-    s"Die $language-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.", s"Les écritures $language des appels intégrés et de bibliothèque prennent leur signification commune.")
+  override val patternDescription: MessageText = Messages("Pattern-intrinsics-read", "language" -> Messages.code(language.toString))
 
   override def matchesPattern(ast: NeutralProgram): Boolean = replaced(ast) != ast
 

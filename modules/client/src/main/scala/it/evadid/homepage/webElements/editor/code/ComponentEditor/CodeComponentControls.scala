@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, 
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, silentWarningsShownVar, structureButtonsShownVar}
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import java.util.UUID
 
@@ -17,7 +16,7 @@ import java.util.UUID
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
-    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English), viewTabs: Seq[Element] = Nil) {
+    config: Var[FractionalCodeEditorConfig], viewTabs: Seq[Element] = Nil) {
 
   import CodeComponentControls.*
 
@@ -25,10 +24,10 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
     * or, when it normalizes, each change normalizing makes, one per line; committing stores the text as typed.
     */
   private val commitWarning: Signal[Option[String]] = commits.status
-    .combineWith(labels(Key.CommitSwitchesViewHint), labels(Key.NormalizeHint), commits.normalizable, humanLanguage).map {
+    .combineWith(labels(Key.CommitSwitchesViewHint), labels(Key.NormalizeHint), commits.normalizable, labels.messages).map {
       case (CodeComponentCommits.Status.SwitchesView, switching, _, _, _) => Some(switching)
-      case (CodeComponentCommits.Status.Normalize, _, hint, found, human) =>
-        Some((hint +: found.toSeq.flatMap(_.changes).map(change => "• " + change.message.getInLanguage(human)).distinct).mkString("\n"))
+      case (CodeComponentCommits.Status.Normalize, _, hint, found, message) =>
+        Some((hint +: found.toSeq.flatMap(_.changes).map(change => "• " + message(change.message)).distinct).mkString("\n"))
       case _ => None
     }.distinct
   /** The commit button's caption, also leading its tooltip, as the toolbar may show only its icon. */

@@ -37,7 +37,7 @@ object RemoteExecutionConfig {
     DeferredExecutionClient(config.map(_.executor(token))(using ExecutionContext.global))
 
   private case class DeferredExecutionClient(client: Future[ExecutionClient]) extends ExecutionClient {
-    override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+    override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = RemoteExecutionClient.sendsToBackend(executionCommand)
 
     override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
         progress: ExecutionProgress): Future[ExecutionClientResponse] =

@@ -353,7 +353,7 @@ class MonksWorkbookSpec extends FunSuite {
     */
   private def grade(id: String, source: String) = {
     val state = ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).defaultValue.availableDependencies)
-    val context = TestExecutionContext(List(CPythonRuntime.client))
+    val context = TestExecutionContext(CPythonRuntime.client)
     Future.traverse(drawingTask(id).gradingElements ++ reviewChecks(id))(_.gradeStateSafe(state, true, UpdateImportance.MAJOR, context))
   }
 
@@ -389,7 +389,7 @@ class MonksWorkbookSpec extends FunSuite {
     val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
     val scheme = MonksReviewScheme.scheme
     Future.traverse(MonksReviewScheme.editorTasks)(id =>
-      submission.interaction(id).get.regrade(scheme.regrade(id), TestExecutionContext(List(CPythonRuntime.client))).map(id -> _)
+      submission.interaction(id).get.regrade(scheme.regrade(id), TestExecutionContext(CPythonRuntime.client)).map(id -> _)
     ).map { regraded =>
       val decided = ReviewedSubmission(ReviewFacts(submission, regraded.toMap), scheme).automatic
       assertEquals(Seq("editorMost", "editorAll", "editorJump", "editorTower", "editorPyramid", "editorStairs").map(decided),

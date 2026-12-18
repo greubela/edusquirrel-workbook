@@ -7,35 +7,28 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
-import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.simulation.data.ListCommand
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.ProgrammingState
 
-import scala.concurrent.{ExecutionContext, Future}
-import scala.util.control.NonFatal
+import scala.concurrent.ExecutionContext
 
 /**
-  * Replays the list operations of `sortFunction` called with `example`, one recorded `ListCommand` per step, as bars;
-  * two changes that exchange two values are one swap. By default only changes (set, swap) are steps; reads can be included. Highlighted bars show the
-  * positions the current step read or changed.
+  * Replays the list operations of `run`, the sort function called with `example`, one recorded `ListCommand` per step,
+  * as bars; two changes that exchange two values are one swap. By default only changes (set, swap) are steps; reads can
+  * be included. Highlighted bars show the positions the current step read or changed. The call is a preview run of the
+  * answer ([[PreviewRuns]]), started once the answer has rested.
   */
-final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, example: Seq[Int],
+final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig, example: Seq[Int], runs: PreviewRuns,
     text: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   private val showReads = Var(false)
 
-  private val executions: Signal[Option[Either[String, ProgramExecution]]] =
-    state.signal.changes.debounce(300).toSignal(state.now()).flatMapSwitch { value =>
-      Signal.fromFuture(Future(ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
-        try Right(program.execute(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(example)))))
-        catch {
-          case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
-        }
-      }))
-    }
+  private val executions: Signal[Option[Either[String, ProgramRun]]] =
+    runs.rendering(state, run).result.map(_.map(PreviewRuns.outcome))
 
   private val replay: Signal[SortStepPanel.Replay] = executions.combineWith(showReads.signal).map { (execution, reads) =>
     SortStepPanel.Replay(example.toVector, execution.flatMap(_.toOption).fold(Nil)(run => ListCommand.withSwaps(example, run.listCommands)), reads)

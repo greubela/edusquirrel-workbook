@@ -20,7 +20,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, PipelineMessage, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, Messages, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
@@ -714,35 +714,25 @@ private[conversion] object ParsedProgramBuilder {
   /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
     * upper camel case ([[BeDataType.ClassType]]); binding reports a class written otherwise ([[classNameWritten]]).
     */
-  val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true,
-    "Class names are written with capital initials: my_class becomes MyClass, also where the class is used.",
-    "Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus my_class wird MyClass, auch wo die Klasse verwendet wird.",
-    "Les noms de classe s’écrivent avec des initiales majuscules : my_class devient MyClass, aussi là où la classe est utilisée.")
+  val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true)
 
   /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` otherwise (`math` as `Math`). */
   def classNameWritten(name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).formatTypeForDisplay.getInLanguage(Java)
-    Option.when(written != name)(classNameCapitalized.copy(description = PipelineMessage(
-      s"Class names are written with capital initials: $name becomes $written, also where the class is used.",
-      s"Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus $name wird $written, auch wo die Klasse verwendet wird.",
-      s"Les noms de classe s’écrivent avec des initiales majuscules : $name devient $written, aussi là où la classe est utilisée.")))
+    Option.when(written != name)(classNameCapitalized.copy(description = Messages("ClassNameWritten", "name" -> Messages.code(name), "written" -> Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
     * of a text `s` (as an f-string's field `{s}` reads, [[it.evadid.vm.conversion.pythoncode.NormalizePython]]). Binding
     * leaves out a conversion of a value to the type it has, as it changes nothing.
     */
-  val sameTypeConversion: PatternInfo = PatternInfo("conversion-to-own-type-left-out", relevant = true,
-    "A conversion of a value to the type it already has is left out: float(d) of a decimal d becomes d.",
-    "Eine Umwandlung eines Werts in den Typ, den er schon hat, entfällt: Aus float(d) einer Dezimalzahl d wird d.", "Une conversion d’une valeur vers le type qu’elle a déjà est omise : float(d) d’un décimal d devient d.")
+  val sameTypeConversion: PatternInfo = PatternInfo("conversion-to-own-type-left-out", relevant = true)
 
   /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
     * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
     * parameter's argument, a power's operand) by the decimal literal, as the value is a decimal from then on.
     */
-  val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true,
-    "A whole-number literal where a decimal is expected is replaced by a decimal literal: 3 becomes 3.0.",
-    "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.", "Un littéral entier là où un décimal est attendu est remplacé par un littéral décimal : 3 devient 3.0.")
+  val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true)
 
   /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
     * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in

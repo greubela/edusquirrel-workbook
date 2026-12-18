@@ -2,6 +2,7 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclaration, ParameterDeclaration, SourceMemberKind, SourceText}
 
 /** Python's [[StructureWriter]]: members go at the end of their class (replacing a lone `pass`), module functions before
@@ -10,12 +11,8 @@ import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclarati
 object PythonStructureWriter extends StructureWriter {
   override def language: ProgrammingLanguage = Python
 
-  private val keywords = Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
-    "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
-    "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield")
-
   override def validName(name: String): Boolean = name.headOption.exists(c => c.isLetter || c == '_') &&
-    name.forall(c => c.isLetterOrDigit || c == '_') && !keywords(name)
+    name.forall(c => c.isLetterOrDigit || c == '_') && !SourceNames.reservedWords(Python)(name)
 
   override def typesRequired: Boolean = false
 

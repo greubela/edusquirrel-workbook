@@ -20,9 +20,10 @@ import scala.scalajs.js
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.Instant
 import it.evadid.vm.state.snap.SnapScalaModel
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class EvaEditorSpec extends EditorDomSuite {
-  private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
+  private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.texts)
 
   test("the toolbar's history buttons reset to the default and step back and forward through the written answers") {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
@@ -98,7 +99,8 @@ class EvaEditorSpec extends EditorDomSuite {
         }
       }
     }
-    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels, human), Some(choices),
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(
+      EvaEditorLabels.fromContent(_ => Val("_"), human.map(language => InteractionEditorTexts.textIn(language))), human), Some(choices),
       language = workbookLanguage.map(WorkbookLanguage(_, Val(languages))), analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }

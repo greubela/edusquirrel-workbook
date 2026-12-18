@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -82,7 +83,7 @@ two</options></input></inputs>
     val stage = scene.stage.get
     assertEquals(stage.width, Some(480.0))
     assertEquals(stage.threadSafe, Some(true))
-    assertEquals(stage.color, Some(Rgba(255, 255, 255, 1)))
+    assertEquals(stage.color, Some(RGBColor.white))
     assertEquals(stage.costumes.head.image, Some("data:image/png;base64,IMAGE"))
     assertEquals(stage.sounds.head.data, Some("data:audio/wav;base64,AUDIO"))
     val sprite = stage.sprites.head

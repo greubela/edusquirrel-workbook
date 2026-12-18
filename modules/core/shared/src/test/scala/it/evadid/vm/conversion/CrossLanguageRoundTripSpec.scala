@@ -10,6 +10,7 @@ import scala.util.control.NonFatal
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Language A → BeExpression → language B → BeExpression → language A, after normalising A once.
   *

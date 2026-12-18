@@ -1,5 +1,6 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.modules.{TurtleFunctionality, TurtleQuery}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
@@ -786,7 +787,7 @@ object BeProgramInterpreter {
 
   private def text(value: Value): String = value match
     case Value.Text(text) => text
-    case Value.Num(number) => if number == math.rint(number) && !number.isInfinite then number.toLong.toString else number.toString
+    case Value.Num(number) => NumberText(number)
     case Value.Ref(_) => "collection"
     case Value.Nothing => "None"
 
