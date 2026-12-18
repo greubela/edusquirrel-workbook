@@ -177,8 +177,23 @@ geometry, source diagrams/newspaper material and full equivalence remain to be
 reviewed. PDF page 15 repeats locker-gap instructions under a speed heading;
 that apparent source error is not duplicated as another activity.
 
-The retained [migration plan](../tmp/evacuation/NEXT_MIGRATION_STEP.md) contains
-source-review references and acceptance criteria.
+**Next step: the original sports hall.** Page 7 of the
+[PDF](../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf) loads a sports-hall scenario from a separate
+WueCampus text that the PDF does not contain. Replace the authored 11 × 9 locker room only with a verified adaptation:
+
+1. Compare the PDF's sports-hall figures with the native scenarios in `DefaultFloors` (`dfSportsHall40/70/120`,
+   `tdSportsHall40`; their names prove no equivalence) and record dimensions, exits, lockers, occupants and movement
+   properties; find the original load code where the figures do not settle them.
+2. Check the fit: `EvacuationFloorPlan` saves evacuationGrid scenario strings (`default16`, `topdown32`, at most
+   64 × 64 cells); never flatten obstacles, widen doors or change movement properties silently.
+3. Add verified presets in `CreateEvacuationWorkbook` through `EvacuationSimulationInteraction`; keep interaction and
+   answer ids, and never overwrite a saved answer by changing a default.
+4. Bring the source figures and instructions into the locker and door tasks (images in
+   `resources/workbookresources/evacuation/`, text in the language maps); explain the 0.5 m grid against the PDF's
+   1.2 m door and invent no reference time.
+5. Tests: geometry of the confirmed scenario, round trips of old and new floor answers, deterministic playback, stable
+   activity ids; browser checks for editing, comparison runs and reload. Keep the classic PDF link until a page-by-page
+   equivalence review passes.
 
 ## Separate embroidery preview edition
 

@@ -21,7 +21,7 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
    `PythonToExpression.arranged`).
 3. **`ProgrammingStateBeExpression` → state:** `ProgrammingStateTextBased.of(program, language)` and
    `ProgrammingStateSnapStructured.of` apply their [writing patterns](#writing-patterns), then write (Snap also records
-   its meta information). The written text is read by the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
+   its meta information). The written text is read by the parse step;
    other printed text is never read back.
 
 There are no language-to-language converters: every conversion and every run in another language goes through
@@ -34,7 +34,7 @@ States carry their `availableDependencies`; edits and all three converters keep 
 ### States and what converts to them
 
 A `ProgrammingState` is `ProgrammingStateTextBased`, `ProgrammingStateSnapStructured`, `ProgrammingStateBeExpression` or
-`PseudoProgrammingState` ([state model](../tmp/pipeline-refactor/STATE_MODEL.md)). A `ConvertibleToProgrammingState`
+`PseudoProgrammingState` ([persisted form](#persisted-form)). A `ConvertibleToProgrammingState`
 (raw text `TextBasedProgramModule`/`RawProgram`, `GdpDeployedData.DeployedAnswer`, `CodeComponentEditorState`) becomes
 one only through `ProgrammingStateConverter.convert(convertible, language, dependencies)` (`ConvertibleReading`, cached):
 one step per kind (`convertible-raw-text`; `convertible-gdp-deployed` with a notice; `convertible-editor-commit`, the
@@ -58,9 +58,25 @@ states with drafts left after a forced commit). Readers use `ProgrammingState.re
 `ProgrammingState.settled` converts an editor state once the latest answer is committed; deployed answers convert only on
 the student's request. `ConvertibleReadingSpec`.
 
+### Persisted form
+
+Literal `$type` tags; libraries of the registry (`KnownDependencies`) are written by name, others (teacher-defined) in
+full; an unknown name is malformed data, discarded at the storage boundary. Only `GdpDeployedAnswer` and
+`CodeComponentEditorState` are stored inside a Pseudo state, never raw text.
+
+```json
+{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"forward(10)"}],"dependencies":["Turtle"]}}
+{"$type":"SnapStructured","value":{"model":…,"metaInformation":{…,"availableDependencies":["Turtle"]}}}
+{"$type":"Expression","value":{"expression":…,"availableDependencies":[]}}
+{"$type":"Pseudo","value":{"hash":"<fingerprint>","convertible":{"$type":"CodeComponentEditorState","value":{"fullProgram":…,"focus":…,"currentlyShowing":…,"uncommittedChanges":[…]}}}}
+```
+
+A module id is `ModuleIdPathBased(path)` or `ModuleIdUuidBased(uuid)` (a new module is named after its class).
+`AtomarModules` is the one splitter of a module's text into one module per top-level class plus its global code.
+
 ### Text is the state
 
-A Java or Python state's text is its central source of truth ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D9): saved,
+A Java or Python state's text is its central source of truth: saved,
 downloaded and loaded again, the text is all that remains. Internal forms (the cached Parsed layer, `RawProgram`) derive
 from the text and add nothing to it; there is no meta information beside it. What a language cannot show, its writer
 changes explicitly and reports ([writing patterns](#writing-patterns)); the change stays on the way back. Snap is the one
@@ -241,7 +257,7 @@ print(Box())      print(Box())
 [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s: a `path` (e.g.
 `[class Second, function main(String[])]`), the `module` and the signature's `span`.
 
-- Java ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D7): each class's `static void main(String[])`; later ones become
+- Java: each class's `static void main(String[])`; later ones become
   the uncalled `main2`, `main3`, … (`JavaToNeutral.startName`).
 - Python: at most one, the `main()` or `Main.main()` the module code's last statement calls without arguments.
 
@@ -348,7 +364,7 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
 
 ## Formatting
 
-Formatting is an edit of the text, not a converter (D11): it changes only the whitespace between tokens, so the module
+Formatting is an edit of the text, not a converter: it changes only the whitespace between tokens, so the module
 keeps its tokens and comments and reads as the same program; where it would not, or the code there cannot be read, it
 fails and the text stays as written. `ProgrammingStateConverter.formatted(module, path)` formats one module, or the
 definition at a structure path, through `TextReading.formatting`:
@@ -367,7 +383,7 @@ definition at a structure path, through `TextReading.formatting`:
 ## Completion
 
 Editors offer the members of the receiver before the cursor (`servers.`, `self.box.`), elsewhere the names in scope, from the program as written,
-never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` (D12,
+never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` (
 [`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
 `CodeCompletionSpec`).
 
@@ -427,3 +443,27 @@ integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct f
 The corpora in `vm/conversion/roundtrip` check normalized trees, writing fixpoints and interpreter behavior in each
 language and through the other (`CorpusRoundTripSpec`); JVM `ExternalExecutionSpec` runs written programs with `javac`
 and `python3`; `tools/dev/snap-conversion.browser.test.mjs` checks the bundled Snap runtime.
+
+## Design rules and open points
+
+Rules that keep the pipeline small (see also the hard rule above):
+
+- Atomic steps opt in to an `EvaDataCache`; compositions never cache again. Cache keys are text or tree roots that
+  cache their own hash. Editors run expensive steps only after a pause in typing and keep the latest result only;
+  saving, submitting and grading use the current state at once.
+- Neutral operators are a closed set; operators without a shared meaning (Python `is`, `@`) are unsupported with a
+  reason. Python's `in` is membership, not an operator.
+- Kept as text scans on purpose (they need no tree): layout metrics, `PromptTemplates`, `QualityGate`, test-code call
+  names in `FunctionNameChecker`, `PythonModuleText.splitImports`, `JavaInputLimits`. Snap's block catalog
+  (`SnapTurtleCatalog`) stays its own table. Java's scoping rules live once in `JavaLocals`; the lowering's own walk
+  (`JavaToNeutral.Scope`) reads them.
+
+Open:
+
+- Several modules: located warnings (`SourceWarning` has no module), a Python program of several modules runs as its
+  written conversion, a class defined in several modules is drawn and edited from the first; loose Java code (`.jsh`)
+  is lowered per module; `Owner.name` staticness and built-in hiding look at the module's own language only; object
+  programs across languages are checked as Python only.
+- A class diagram for the block editor and Snap: through the Java writer and the Java UML route, never a second
+  diagram builder.
+- A warning for private members used outside their class; `d.get(k)` without a default (no shared form for `None`).
