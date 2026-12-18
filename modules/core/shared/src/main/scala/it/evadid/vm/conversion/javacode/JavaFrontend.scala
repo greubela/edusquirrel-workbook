@@ -41,7 +41,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * out of its class gives ([[MoveMainMethodsToGlobalCode]]).
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
-    step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen", "Lire le Java")(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
+    step("java-syntax", PipelineLayer.Parsed)(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
 
   override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
 
@@ -103,7 +103,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * and the facts.
     */
   private val lowering: SyncPipeline[(SourceProgram[JavaCompilationUnit[Adjusted]], Elsewhere, JavaProgramFacts), JavaModulePart] =
-    step("java-lowering", PipelineLayer.LanguageIndependent, "Translate Java to the shared form", "Java in die gemeinsame Form übersetzen", "Traduire le Java dans la forme commune") {
+    step("java-lowering", PipelineLayer.LanguageIndependent) {
       (input: (SourceProgram[JavaCompilationUnit[Adjusted]], Elsewhere, JavaProgramFacts)) => JavaToNeutral.module(input._1.texts, input._1.program, input._3)
     }.cachedBy((read, elsewhere, facts) => (read.texts, elsewhere, facts), Some(128))
 
@@ -111,7 +111,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * their shared namespace checked across modules.
     */
   private val joining: SyncPipeline[Vector[JavaModulePart], NeutralProgram] =
-    step("java-join-modules", PipelineLayer.LanguageIndependent, "Join the modules' Java as one program", "Das Java der Module zu einem Programm verbinden", "Réunir le Java des modules en un seul programme")(
+    step("java-join-modules", PipelineLayer.LanguageIndependent)(
       JavaToNeutral.joined)
 
   /** The modules of a program lowered one by one, each with what the program's other modules tell: its start moved and

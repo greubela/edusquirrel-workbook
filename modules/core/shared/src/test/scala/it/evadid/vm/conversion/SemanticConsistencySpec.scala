@@ -10,6 +10,8 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.vm.conversion.javacode.JavaNumberModel
 import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind}
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.datastructures.language.MapTexts.english
 
 /** Programs keep their meaning in every language, including where the languages' rules differ:
   * module variables assigned in functions, string equality, truth values, chained comparisons,
@@ -307,6 +309,6 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("unsupported Snap blocks are reported without internal messages") {
     val result = ProgrammingStateConverter.convertToLanguage(snap("""<block s="doForever"><script><block s="forward"><l>1</l></block></script></block>"""), Python)
-    assert(result.messages.head.text.startsWith("Unsupported Snap blocks: doForever"), result.messages.toString)
+    assert(result.messages.head.english.startsWith("Unsupported Snap blocks: doForever"), result.messages.toString)
   }
 }

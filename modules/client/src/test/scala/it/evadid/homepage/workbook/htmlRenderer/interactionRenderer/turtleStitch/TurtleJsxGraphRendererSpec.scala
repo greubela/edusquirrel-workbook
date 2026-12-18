@@ -172,11 +172,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
   }
 
   test("angle sectors lie between adjacent segments at both corners of a stepped path") {
-    val expected = TurtleGraphic.TurtleLineBasedProgram(List(
-      Line(Point(0.0, 0.0), Point(100.0, 0.0)),
-      Line(Point(100.0, 0.0), Point(100.0, 100.0)),
-      Line(Point(100.0, 100.0), Point(200.0, 100.0))
-    ))
+    // The target's own turns make its angles (a target given as lines has none).
+    val expected = TurtleGraphic(List(TurtleCommand.Forward(100.0), TurtleCommand.Right(90.0), TurtleCommand.Forward(100.0),
+      TurtleCommand.Left(90.0), TurtleCommand.Forward(100.0)))
     // The actual program misses both turns. Markers must still
     // follow the expected segments, including the two missing ones.
     val actual = List(TurtleCommand.Forward(100.0), TurtleCommand.Forward(100.0))

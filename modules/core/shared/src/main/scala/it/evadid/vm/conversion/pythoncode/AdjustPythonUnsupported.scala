@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
+import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -21,18 +21,12 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted
 
-  override val description: LanguageMap[HumanLanguage] = PipelineMessage(
-    "Python without a shared form becomes an unsupported part with its reason.",
-    "Python ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.", "Le Python sans forme commune devient une partie non prise en charge, avec sa raison.")
 
   /** Relevant, as [[unsupportedExpression]]: only Python keeps the part, as its text; other languages, blocks and
     * diagrams lose it.
     */
-  val unsupportedStatement: PatternInfo = PatternInfo("python-unsupported-statement", relevant = true,
-    "A definition or statement without a shared form becomes an unsupported part.",
-    "Eine Definition oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une définition ou instruction sans forme commune devient une partie non prise en charge.")
-  val unsupportedExpression: PatternInfo = PatternInfo("python-unsupported-expression", relevant = true,
-    "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.", "Une expression sans forme commune devient une partie non prise en charge.")
+  val unsupportedStatement: PatternInfo = PatternInfo("python-unsupported-statement", relevant = true)
+  val unsupportedExpression: PatternInfo = PatternInfo("python-unsupported-expression", relevant = true)
 
   override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)
 
@@ -41,7 +35,7 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
     val adjusted = read.program.map(module)
 
     def reported(pattern: PatternInfo, origin: Origin, reason: String) =
-      AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason", s"Non pris en charge : $reason"), PipelineLocation.of(origin))
+      AppliedPattern.diagnostic(pattern, Messages.notSupported(UnsupportedReason.text(reason)), PipelineLocation.of(origin))
 
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
       case node: PythonUnsupportedStatement => reported(unsupportedStatement, node.origin, node.reason)

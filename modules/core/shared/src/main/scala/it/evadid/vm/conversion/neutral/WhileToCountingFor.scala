@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.neutral
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage}
+import it.evadid.vm.conversion.layer.{PipelineLocation, Messages}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -30,9 +30,6 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   /** Relevant: written back, the while loop is a counting loop (`for`). */
   override val relevant: Boolean = true
 
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-    "A while loop that counts with a variable of its own becomes a counting loop.",
-    "Eine while-Schleife, die mit einer eigenen Variable zählt, wird eine Zählschleife.", "Une boucle while qui compte avec sa propre variable devient une boucle de comptage.")
 
   override def matchesPattern(ast: NeutralProgram): Boolean = replaced(ast) != ast
 

@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.ExecutionContext
 
 case class TestExecutionContext(
-    availableExecutionClients: List[ExecutionClient] = Nil,
+    executor: ExecutionClient = ExecutionClient(Nil),
     languageMapIdResolver: Option[LanguageMapIdResolver] = None,
     futureExecutionContext: ExecutionContext = ExecutionContext.global,
     override val llmConfiguration: Option[LlmConfiguration] = None,

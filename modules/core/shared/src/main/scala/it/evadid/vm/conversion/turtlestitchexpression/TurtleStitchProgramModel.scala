@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.state.snap.SnapVocabulary
 import upickle.implicits.key
 
@@ -81,7 +82,7 @@ private[vm] object TurtleStitchProgramModel {
       width: Int = 480,
       height: Int = 360,
       costume: Int = 0,
-      color: Rgba = Rgba(255, 255, 255, 1.0),
+      color: RGBColor = RGBColor.white,
       tempo: Double = 60.0,
       threadsafe: Boolean = false,
       penlog: Boolean = false,
@@ -123,7 +124,7 @@ private[vm] object TurtleStitchProgramModel {
       draggable: Boolean = true,
       hidden: Boolean = false,
       costume: Int = 0,
-      color: Rgba = Rgba(0, 0, 0, 1.0),
+      color: RGBColor = RGBColor.black,
       pen: String = "tip",
       solution: Option[SpriteSolution] = None,
       inheritance: Option[SpriteInheritance] = None,
@@ -192,7 +193,7 @@ private[vm] object TurtleStitchProgramModel {
   final case class BoolLiteral(value: Boolean) extends InputValue
 
   @key("ColorLiteral")
-  final case class ColorLiteral(value: Rgba) extends InputValue
+  final case class ColorLiteral(value: RGBColor) extends InputValue
 
   @key("ListLiteral")
   final case class ListLiteral(items: Vector[InputValue]) extends InputValue
@@ -274,6 +275,4 @@ private[vm] object TurtleStitchProgramModel {
       synch: Boolean,
       scale: Option[Double] = None
   )
-
-  final case class Rgba(r: Int, g: Int, b: Int, a: Double)
 }

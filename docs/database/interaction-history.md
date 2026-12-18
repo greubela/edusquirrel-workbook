@@ -62,11 +62,26 @@ records are dropped with a warning. A write takes several tasks (opening, readin
 reloaded or closed no longer runs, so until it commits its events are also kept synchronously in `localStorage`
 (`EvaDidInteractionDB.unconfirmed…`, one item per record); the next opening writes them first. The editors commit
 their drafts when the page is hidden, and the page runs its pending stores then (`FullInfo`), so what was typed last
-survives. The client knows each exercise's current format (its workbook definition), so that format wins: a read of
-another format is discarded, and a write drops the stored records of another format (an exercise ID that now names
-an exercise of another kind, e.g. after a workbook gained an element with automatic IDs). The store rejects different
-content under a stored ID, like the backend layouts. Malformed local records are excluded individually; malformed backend requests or stored
-events fail explicitly.
+survives. Writes follow the [format rule](#format-and-conflict-rule) like every store. Malformed local records are
+excluded individually; malformed backend requests fail explicitly.
+
+### Format and conflict rule
+
+Every store (localStorage, IndexedDB, blob and relational layouts) keeps a sent history by one core rule,
+[`InteractionHistoryJson.storing`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/InteractionHistoryJson.scala).
+Decisions (architecture review D1, agreed with the user):
+
+- The format of the workbook element, which the sent history carries, decides; a context's format never changes.
+  Stores that do not need the format to store (the blob) store with the format given.
+- A stored record that cannot be read in that format (it names another format, e.g. an exercise ID that now names an
+  exercise of another kind after a workbook gained an element with automatic IDs, or it is malformed) is replaced by
+  the sent history and reported as a warning. Records are not read again in another format: formats with identical
+  payloads (text and SQL) must stay apart.
+- Events are immutable: where a sent ID names other stored content, the store changes nothing, reports a warning and
+  confirms none of the sent events (a no-op, not an error; the server does not roll the batch back). The check is
+  `InteractionHistory.mergeWith` (`InteractionEvents`); stores that keep one record per event give the rule only the
+  stored events the sent history names.
+- A read of another format than the element's is discarded with a warning (`typedAs`).
 
 ### Known events, reads and cost
 
@@ -103,12 +118,11 @@ events fail explicitly.
 | `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; separate answer, grading, scaffolding and annotation event rows (`annotation_event` names its `annotation_format`) | More tables and writes; cursors are row IDs, so a poll finds an event stored late whatever its time |
 
 - Identity is `(programId, scenarioId, userId, keyForSerialisation)`; exercise IDs are the keys (case and trailing
-  spaces significant; a new ID is a new exercise). The server does not check formats: a context takes the format sent
-  last (the client's current one). A blob is replaced; relational events of the earlier format stay in their rows but
-  are no longer read (each is discarded as unreadable). Numeric row IDs stay on
-  the server, apart from the cursor text.
-- Both layouts confirm a replayed equal event as unchanged and reject different content under a stored ID; relational
-  rows are unique per `(sync_id, event_id)`. Timestamps are never adjusted for uniqueness. Events without an ID are
+  spaces significant; a new ID is a new exercise). Formats follow the [format rule](#format-and-conflict-rule): a
+  blob of another format is replaced, relational events of another format are deleted and the context takes the sent
+  format. Numeric row IDs stay on the server, apart from the cursor text.
+- Both layouts confirm a replayed equal event as unchanged and leave the stored history unchanged where a sent ID
+  names different content; relational rows are unique per `(sync_id, event_id)`. Timestamps are never adjusted for uniqueness. Events without an ID are
   unsupported. Synchronization only inserts. `delete-history-events-request` removes events by ID (account
   deletion, moving a context to another format); nothing sends it automatically, and there are no tombstones.
 - Rows the deployed GdP version wrote decode through `GdpDeployedData` and compare equal to their events sent back:

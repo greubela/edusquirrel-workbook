@@ -7,7 +7,7 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.InteractionHistoryJson.WrittenEvent
 import upickle.default.*
-import scala.util.Try
+import scala.util.{Failure, Success, Try}
 import scala.util.hashing.MurmurHash3
 
 /** Self-describing transport and storage boundary; decoding never needs a workbook registry. The history is nested
@@ -47,6 +47,15 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
     InteractionHistoryJson.fromHistory(format, toTyped.mergeWith(other.typedAs(format)).cleanedHistory(),
       writtenEvents ++ other.writtenEvents)
 
+  /** Without superseded DEFAULT and TEMPORARY answers ([[InteractionHistory.cleanedHistory]]); this envelope itself
+    * where it holds none.
+    */
+  def cleaned: InteractionHistoryJson = {
+    val history = toTyped
+    val clean = history.cleanedHistory()
+    if clean eq history then this else InteractionHistoryJson.fromHistory(format, clean, writtenEvents)
+  }
+
   /** The strategy's selection of the events; this envelope itself where it selects every event of a history the
     * current codecs wrote.
     */
@@ -75,6 +84,31 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
 }
 
 object InteractionHistoryJson {
+  /** What a store keeps of a sent history ([[storing]]): `record` holds the stored events it was given and the sent
+    * ones, in the sent format; `kept` names the stored events among them. `replaced` is why the stored record could not
+    * be read in the sent format, so that `record` holds the sent events alone and the store drops its record.
+    */
+  final case class Storing(record: InteractionHistoryJson, kept: Set[EventId], replaced: Option[Throwable])
+
+  /** The one rule by which every store keeps a sent history. The format of `sent` is the workbook element's: it
+    * decides and never changes. A stored record that cannot be read in it (it names another format, or it is
+    * malformed) is replaced by `sent` ([[Storing.replaced]], which the store reports). Events are immutable: where an
+    * ID of `sent` names other stored content, the result fails, and the store keeps its record, reports it and confirms
+    * none of the sent events. A store that keeps one record per event may give only the stored events that `sent`
+    * names where they are stored under its format; any failure to read `stored` counts as unreadable.
+    */
+  def storing(sent: InteractionHistoryJson)(stored: => Option[InteractionHistoryJson]): Try[Storing] =
+    Try(stored.map { record =>
+      require(record.format == sent.format, s"The stored history has the format ${record.format.name}, the sent one ${sent.format.name}")
+      record.toTyped
+      record
+    }) match {
+      case Failure(unreadable) => Success(Storing(sent, Set.empty, Some(unreadable)))
+      case Success(None) => Success(Storing(sent, Set.empty, None))
+      case Success(Some(base)) => Try(Storing(fromHistory(sent.format, base.typedAs(sent.format).mergeWith(sent.typedAs(sent.format)),
+        base.writtenEvents ++ sent.writtenEvents), base.eventIds, None))
+    }
+
   def fromHistory[F <: InteractionFormat](format: F, history: InteractionHistory[F]): InteractionHistoryJson =
     fromHistory(format, history, Map.empty)
 

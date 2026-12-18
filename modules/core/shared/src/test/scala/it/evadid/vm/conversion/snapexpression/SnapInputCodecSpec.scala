@@ -32,13 +32,10 @@ class SnapInputCodecSpec extends FunSuite {
     assertEquals(SnapInputCodec.parseColor("not a colour"), None)
   }
 
-  test("colors are written as named Python colours, rgb() text and Snap RGBA") {
+  test("colors are written as named Python colours, rgb() text ") {
     assertEquals(SnapInputCodec.pythonQuotedColor(RGBColor(255, 0, 0)), "\"red\"")
     assertEquals(SnapInputCodec.pythonQuotedColor(RGBColor(1, 2, 3)), "\"rgb(1, 2, 3)\"")
     assertEquals(SnapInputCodec.pythonQuotedColorFromRaw("0,0,255"), Some("\"blue\""))
-    assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 255)), "1,2,3,1")
-    assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 0)), "1,2,3,0")
-    assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 51)), "1,2,3,0.2")
     assertEquals(SnapInputCodec.colorNode(RGBColor(1, 2, 3)).toXml, "<color>1,2,3,1</color>")
   }
 

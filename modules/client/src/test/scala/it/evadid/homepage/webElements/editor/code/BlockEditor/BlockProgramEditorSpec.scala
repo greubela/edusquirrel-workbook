@@ -21,6 +21,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class BlockProgramEditorSpec extends EditorDomSuite {
   override def beforeAll(): Unit = {
@@ -213,7 +214,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val unmount = mount(tab.content(EvaEditor.EvaEditorTab.Binding(state,
       Var(FractionalCodeEditorConfig.Default),
       EvaEditor.EvaTestContext(
-        EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
+        EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey), InteractionEditorTexts.texts)))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
 

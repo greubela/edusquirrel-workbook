@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -7,7 +9,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.{
-  AppliedPattern, LayerPatterns, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
+  AppliedPattern, LayerPatterns, Messages, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
   PipelineResult, PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline
 }
 import it.evadid.vm.state.ProgrammingStateBeExpression
@@ -23,8 +25,8 @@ private[conversion] trait WritingPattern {
   /** A stable literal identifying the pattern in diagnostics and tests. */
   def id: String
 
-  /** What the pattern changes, in general (the pattern catalogue). */
-  def patternDescription: LanguageMap[HumanLanguage]
+  /** What the pattern changes, in general (the pattern catalogue): its entry `Message-Pattern-<id>`. */
+  def patternDescription: MessageText = Messages.pattern(id)
 
   /** Whether the change alters how the program looks once written ([[PatternInfo.relevant]]); only relevant
     * applications are noted to students ([[it.evadid.vm.conversion.ConversionAnalysis]], the switch notice).
@@ -34,7 +36,7 @@ private[conversion] trait WritingPattern {
   final def info: PatternInfo = PatternInfo(PatternId(id), patternDescription, relevant)
 
   /** One application, reported unlocated (the shared tree has no places), with its `message`. */
-  final def applied(message: LanguageMap[HumanLanguage]): PipelineDiagnostic = AppliedPattern.unlocated(info, message)
+  final def applied(message: MessageText): PipelineDiagnostic = AppliedPattern.unlocated(info, message)
 }
 
 /** A [[WritingPattern]] that changes the shared tree before the writer writes: its own step of the writer's pipeline
@@ -66,7 +68,7 @@ object WritingPattern {
   }
 
   /** A rewrite's result: the rewritten tree and one message per change. */
-  final case class Rewritten(expression: BeExpression, changes: Vector[LanguageMap[HumanLanguage]])
+  final case class Rewritten(expression: BeExpression, changes: Vector[MessageText])
 
   /** `patterns` as consecutive steps, in order; no step for none. */
   private[conversion] def steps(patterns: Vector[WritingRewrite], humanLanguage: HumanLanguage)

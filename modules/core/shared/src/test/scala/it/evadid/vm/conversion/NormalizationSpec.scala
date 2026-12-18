@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Normalizing reads a program into the shared tree and writes it again in its own language, laid out as formatting
   * lays it out, and lists what that changes: the relevant patterns, then every changed passage.

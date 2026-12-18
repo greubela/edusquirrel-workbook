@@ -74,6 +74,15 @@ class TurtleGraphicSpec extends FunSuite {
     }
   }
 
+  test("angles come only from turn commands: not from an arc's own turns, nor from a graphic given as lines or SVG") {
+    val withArc = trace(cmd("forward", 10), cmd("left", 90), cmd("circle", 10), cmd("forward", 10))
+    assertEquals(withArc.renderAngles.map(_.lineBefore).toList, List(0))
+    val square = List(Line(Point(0.0, 0.0), Point(10.0, 0.0)), Line(Point(10.0, 0.0), Point(10.0, 10.0)))
+    val lines = TurtleGraphic.TurtleLineBasedProgram(square)
+    assertEquals(TurtleGraphic.TurtleGraphicProgram(lines.toTurtleProgram).renderAngles.size, 1)
+    for drawing <- List(lines, TurtleGraphic.TurtleGraphicSvgString(lines.toSvgPathDString)) do assertEquals(drawing.renderAngles.toList, Nil)
+  }
+
   test("aliases, backwards and negative forwards follow SVG coordinates") {
     val graphic = trace(cmd("bk", 10), cmd(" TURN-RIGHT ", 90), cmd("pu"), cmd("fd", 20), cmd("pd"), cmd("lt", 90), cmd("fd", -5))
     graphic.renderMovements.zip(List((-10.0, 0.0), (-10.0, 20.0), (-15.0, 20.0))).foreach { (movement, xy) => point(movement.end, xy._1, xy._2) }
