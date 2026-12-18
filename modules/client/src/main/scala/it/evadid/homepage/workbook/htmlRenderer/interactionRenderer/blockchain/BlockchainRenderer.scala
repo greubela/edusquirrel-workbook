@@ -22,6 +22,6 @@ case object BlockchainRenderer extends LineBasedRenderingFactory[BlockchainInter
         .map((count, template) => template.replace("{count}", count.toString).replace("{total}", e.initial.blocks.size.toString)
           .replace("{zeros}", e.difficultyZeros.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, e.title, summary,
-      () => BlockchainEditor(fullInfo, state, e.initial, e.difficultyZeros, Val(false)))
+      () => BlockchainEditor(fullInfo, state, e.initial, e.difficultyZeros))
   }
 }

@@ -5,7 +5,6 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.control.InteractionController
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.reports.InteractionReport
 

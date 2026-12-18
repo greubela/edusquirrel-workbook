@@ -6,7 +6,6 @@ import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 import it.evadid.workbook.serialization.SerializedWorkbook
-import it.evadid.core.datastructures.state.State
 import upickle.default.ReadWriter
 import it.evadid.core.datastructures.language.WorkbookContent
 import scala.reflect.ClassTag

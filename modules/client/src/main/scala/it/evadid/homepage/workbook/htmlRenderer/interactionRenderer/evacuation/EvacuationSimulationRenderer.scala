@@ -20,6 +20,6 @@ case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[Evacu
         .map((value, template) => template.replace("{runs}", value.measurements.size.toString)
           .replace("{people}", value.floor.peopleCount.toString).replace("{exits}", value.floor.exitCount.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
-      () => EvacuationSimulationEditor(fullInfo, state, e.initial, Val(false)))
+      () => EvacuationSimulationEditor(fullInfo, state, e.initial))
   }
 }

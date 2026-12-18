@@ -24,7 +24,7 @@ class CoordinatePlotEditorSpec extends UiDomSuite {
 
   test("points typed with either decimal separator are added, replaced by x, plotted and removed") {
     val answer = Var(PlotAnswer())
-    mounted(CoordinatePlotEditor(pageInfo, config, answer, Var(false)).getDomElement()) { root =>
+    mounted(CoordinatePlotEditor(pageInfo, config, answer).getDomElement()) { root =>
       assertEquals(all(root, ".coordinate-plot__tick-x").map(_.textContent), List("0", "2", "4", "6", "8", "10"))
       assertEquals(all(root, ".coordinate-plot__tick-y").map(_.textContent), List("0", "25", "50", "75", "100"))
       assert(isDisabled(add(root)), "nothing entered yet")
@@ -52,10 +52,9 @@ class CoordinatePlotEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the connect option toggles the curve and locking disables every control") {
+  test("the connect option toggles the curve") {
     val answer = Var(PlotAnswer(Seq(PlotPoint(0, 0), PlotPoint(10, 100))))
-    val locked = Var(false)
-    mounted(CoordinatePlotEditor(pageInfo, config, answer, locked).getDomElement()) { root =>
+    mounted(CoordinatePlotEditor(pageInfo, config, answer).getDomElement()) { root =>
       val connect = one(root, "input[type=checkbox]")
       assert(connect.asInstanceOf[dom.html.Input].checked)
       click(connect)
@@ -63,12 +62,6 @@ class CoordinatePlotEditorSpec extends UiDomSuite {
       assertEquals(all(root, "polyline.coordinate-plot__curve").size, 0)
       click(connect)
       assertEquals(answer.now().connected, true)
-      locked.set(true)
-      assert(fields(root).forall(isDisabled) && isDisabled(connect))
-      enter(root, "4", "50")
-      assert(isDisabled(add(root)))
-      assert(all(root, "tbody button").forall(isDisabled))
-      assertEquals(answer.now().points.size, 2)
     }
   }
 }

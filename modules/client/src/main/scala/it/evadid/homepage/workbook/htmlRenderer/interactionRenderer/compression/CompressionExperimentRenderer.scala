@@ -20,11 +20,11 @@ case object CompressionExperimentRenderer extends LineBasedRenderingFactory[Comp
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     e.initial match {
       case _: WrittenAnswer | _: EthicalReflection | _: PreviousAnswer =>
-        return AtomarLineRendering.basicLine(fullInfo, e, CompressionActivitiesEditor(fullInfo, state, e.initial, Val(false)).getDomElement(), "compression-inline")
+        return AtomarLineRendering.basicLine(fullInfo, e, CompressionActivitiesEditor(fullInfo, state, e.initial).getDomElement(), "compression-inline")
       case _ => ()
     }
     val open = HtmlButtonElement.withTextLabel(fullInfo, LanguageMapContentId("compressionWorkbook/openExperiment"), _ =>
-      fullInfo.displayControl.setFullscreen(CompressionEditor(fullInfo, state, e.initial, Val(false))))
+      fullInfo.displayControl.setFullscreen(CompressionEditor(fullInfo, state, e.initial)))
     val preview = div(cls := "compression-preview", p(role := "status", text <-- CompressionExperimentView.summary(fullInfo, state.signal)), open.getDomElement())
     AtomarLineRendering.cardLine(fullInfo, e, List(ElementCard(fullInfo, WorkbookContent(e.title), preview)))
   }

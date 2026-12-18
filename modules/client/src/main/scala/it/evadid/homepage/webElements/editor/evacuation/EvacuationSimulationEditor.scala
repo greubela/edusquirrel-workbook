@@ -12,7 +12,7 @@ import org.scalajs.dom
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
 
-case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment, locked: Signal[Boolean])
+case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment)
   extends HtmlAppElement {
   private val editing = Var(true)
   private val plan = Var(answer.now().floor)
@@ -46,11 +46,10 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           speedDraft.set(value.settings.speedMetresPerSecond.toString)
         if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
       })(using ctx.owner)
-      locked.changes.foreach(value => if (value) playback.pause())(using ctx.owner)
     }), onUnmountCallback(_ => playback.pause()),
     h2(text <-- textFor("evacuationSimulationTitle")), p(text <-- textFor("evacuationRules")),
     div(cls := "evacuation-tools",
-      label(span(text <-- textFor("evacuationNeighbourhood")), select(disabled <-- locked,
+      label(span(text <-- textFor("evacuationNeighbourhood")), select(
         value <-- answer.signal.map(_.settings.neighbourhood.toString),
         option(value := "Four", text <-- textFor("evacuationFour")), option(value := "Eight", text <-- textFor("evacuationEight")),
         onChange.mapToValue --> (value => {
@@ -58,7 +57,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           answer.update(e => e.copy(settings = e.settings.copy(
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
         }))),
-      label(span(text <-- textFor("evacuationSpeed")), input(typ := "text", disabled <-- locked,
+      label(span(text <-- textFor("evacuationSpeed")), input(typ := "text",
         aria.invalid <-- speedDraft.signal.map(v => settingsSpeed(v).isEmpty.toString),
         value <-- speedDraft.signal, onInput.mapToValue --> (value => {
           speedDraft.set(value);
@@ -66,25 +65,25 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           settingsSpeed(value).foreach(speed => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = speed))))
         }))),
       button(typ := "button", text <-- textFor("evacuationPrepare"),
-        disabled <-- locked.combineWith(speedDraft.signal).map((disabled, value) => disabled || settingsSpeed(value).isEmpty),
+        disabled <-- speedDraft.signal.map(value => settingsSpeed(value).isEmpty),
         onClick --> (_ => {
           if (playback.prepare(answer.now())) {
             error.set("");
             editing.set(false)
           } else error.set("evacuationRunLimit")
         })),
-      button(typ := "button", text <-- textFor("evacuationEdit"), disabled <-- locked,
+      button(typ := "button", text <-- textFor("evacuationEdit"),
         onClick --> (_ => resetPlayback()))),
     p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
       Seq("evacuationSpeedInvalid", "evacuationRunLimit"), textFor)((key, draft) =>
       if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
         Seq("cells" -> EvacuationRun.maxCells.toString, "people" -> EvacuationRun.maxPeople.toString)))),
-    child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor, locked).getDomElement()
+    child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
-        button(typ := "button", text <-- textFor("evacuationPrevious"), disabled <-- locked.combineWith(playback.step.signal).map((disabled, step) => disabled || step == 0), onClick --> (_ => playback.previous())),
-        button(typ := "button", text <-- textFor("evacuationNext"), disabled <-- locked.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.next())),
-        button(typ := "button", text <-- textFor("evacuationPlay"), disabled <-- locked.combineWith(playback.running.signal, playback.atEnd.signal).map((disabled, busy, done) => disabled || busy || done), onClick --> (_ => playback.play())),
+        button(typ := "button", text <-- textFor("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
+        button(typ := "button", text <-- textFor("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
+        button(typ := "button", text <-- textFor("evacuationPlay"), disabled <-- playback.running.signal.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
         button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
         button(typ := "button", text <-- textFor("evacuationRestart"), onClick --> (_ => playback.reset()))),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
@@ -94,10 +93,10 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
         EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get, playback.floor.signal, Val(Nil), TileMapController.noopController)))),
     div(cls := "evacuation-tools", label(span(text <-- textFor("evacuationRunLabel")),
-      input(typ := "text", maxLength := 80, disabled <-- locked, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
+      input(typ := "text", maxLength := 80, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
       button(typ := "button", text <-- textFor("evacuationRecord"),
-        disabled <-- locked.combineWith(playback.atEnd.signal, labelDraft.signal, answer.signal)
-          .map((disabled, done, label, value) => disabled || !done || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
+        disabled <-- playback.atEnd.signal.combineWith(labelDraft.signal, answer.signal)
+          .map((done, label, value) => !done || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
         onClick --> (_ => {
           answer.update(_.record(playback.measurement(labelDraft.now())));
           labelDraft.set("")
@@ -109,12 +108,12 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           .replace("{people}", run.floor.peopleCount.toString).replace("{exits}", run.floor.exitCount.toString)
           .replace("{neighbours}", neighbours).replace("{speed}", run.settings.speedMetresPerSecond.toString))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
         td(run.remainingPeople.toString), td(text <-- textFor(s"evacuation${run.outcome}Name")),
-        td(button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRestoreRun"),
+        td(button(typ := "button", text <-- textFor("evacuationRestoreRun"),
           onClick --> (_ => {
             resetPlayback();
             answer.update(_.copy(floor = run.floor, settings = run.settings))
           })),
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRemoveRun"),
+          button(typ := "button", text <-- textFor("evacuationRemoveRun"),
             onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),
     p(text <-- textFor("evacuationMeasurementsNote")))
 

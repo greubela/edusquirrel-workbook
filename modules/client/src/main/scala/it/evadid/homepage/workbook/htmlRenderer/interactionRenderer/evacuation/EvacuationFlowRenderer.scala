@@ -23,7 +23,7 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
 
     val actions = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
-        EvacuationFlowEditor(fullInfo, state, e.initial, Val(false)))).getDomElement(),
+        EvacuationFlowEditor(fullInfo, state, e.initial))).getDomElement(),
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
         _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
     val preview = ElementCard.preview(fullInfo, WorkbookContent(key("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",

@@ -52,9 +52,9 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
     def picking(language: ProgrammingLanguage): Option[StatementPicking] = Some(StatementPicking(
       written.map(found => (line: Int) => found.collect { case source: WrittenStatements.Source if source.language == language => source }
         .flatMap(_.statementOn(line))),
-      chosenIn(language), choose(language), Val(false)))
+      chosenIn(language), choose(language)))
 
-    val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage), Val(false))
+    val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage))
 
     val shown = written.map(_.map {
       case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text)

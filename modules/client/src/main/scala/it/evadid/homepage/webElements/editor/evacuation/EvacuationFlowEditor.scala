@@ -17,7 +17,7 @@ import org.scalajs.dom
   * it the scenario's area, background image and text form (Load/Store as JSON or Base64) are edited. Each change is a
   * valid scenario ([[EvacuationFlowInteraction.isValid]]).
   */
-case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], initial: EvacuationFlowScenario, locked: Signal[Boolean])
+case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], initial: EvacuationFlowScenario)
   extends HtmlAppElement {
 
   import EvacuationFlowEditor.*
@@ -26,7 +26,6 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   private val chosen = Var(Option.empty[Selection])
   /** The chosen router or connection while the scenario still holds it. */
   private val selection: Signal[Option[Selection]] = answer.signal.combineWith(chosen.signal).map((scenario, current) => current.filter(_.isIn(scenario.graph))).distinct
-  private val isLocked = Var(false)
   /** The scenario text box: what Load reads and Store writes. */
   private val scenarioText = Var("")
   /** Why the last Load or background image was not taken. */
@@ -36,10 +35,11 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   /** Applies `update` if it gives a valid scenario; whether it did. */
-  private def changeScenario(update: EvacuationFlowScenario => EvacuationFlowScenario): Boolean = !isLocked.now() && {
+  private def changeScenario(update: EvacuationFlowScenario => EvacuationFlowScenario): Boolean = {
     val changed = update(answer.now())
     EvacuationFlowInteraction.isValid(changed) && {
-      answer.set(changed); true
+      answer.set(changed);
+      true
     }
   }
 
@@ -49,7 +49,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
 
   private def chosenRouter: Option[Router] = chosen.now().collect { case Selection.OfRouter(router) if currentGraph.nodesList.contains(router) => router }
 
-  private def click(pos: Point[Double]): Unit = if (!isLocked.now()) {
+  private def click(pos: Point[Double]): Unit = {
     val graph = currentGraph
     val hit = graph.closestRouter(pos).filter(_._2 <= hitDistance).map(_._1)
     tool.now() match {
@@ -70,7 +70,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   }
 
   private def numberInput(current: Signal[Int], min: Int, max: Int, update: Int => Unit): Input =
-    input(typ := "number", minAttr := min.toString, maxAttr := max.toString, disabled <-- locked,
+    input(typ := "number", minAttr := min.toString, maxAttr := max.toString,
       value <-- current.map(_.toString), onChange.mapToValue --> (text => text.trim.toIntOption.map(_.max(min).min(max)).foreach(update)))
 
   private def routerPanel(router: Router): HtmlElement = div(cls := "evacuation-flow-selection",
@@ -79,9 +79,9 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
     label(span("Y"), numberInput(Val(router.pos.y.round.toInt), 0, answer.now().height, y => replace(router, router.changeY(y)))),
     label(span(text <-- textFor("evacuationFlowPeople")), numberInput(Val(router.initCapacity), 0, EvacuationFlowInteraction.maxPeoplePerRouter,
       people => replace(router, router.changeInit(people)))),
-    label(cls := "evacuation-flow-checkbox", input(typ := "checkbox", disabled <-- locked, checked := router.isExit,
+    label(cls := "evacuation-flow-checkbox", input(typ := "checkbox", checked := router.isExit,
       onChange.mapToChecked --> (exit => replace(router, router.setExit(exit)))), span(text <-- textFor("evacuationFlowExit"))),
-    button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowDelete"), onClick --> (_ => change(_.deleteNodeAndEdges(router)))))
+    button(typ := "button", text <-- textFor("evacuationFlowDelete"), onClick --> (_ => change(_.deleteNodeAndEdges(router)))))
 
   private def replace(router: Router, changed: Router): Unit = {
     change(_.replaceNode(router, changed))
@@ -105,7 +105,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
         1, EvacuationFlowEditor.maxSpeed, speed => update(_.changeSpeed(length, speed)))),
       p(text <-- textFor("evacuationFlowCapacity").combineWith(info).map((template, connection) =>
         template.replace("{capacity}", connection.fold("–")(c => f"${c.capacityPerSecond}%.2f")))),
-      button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowDelete"), onClick --> (_ => change(_.deleteEdgesBetween(a, b)))))
+      button(typ := "button", text <-- textFor("evacuationFlowDelete"), onClick --> (_ => change(_.deleteEdgesBetween(a, b)))))
   }
 
   private def drawWithSelection(canvas: EvaCanvas[?], value: (EvacuationFlowScenario, Option[Selection])): Unit = {
@@ -119,15 +119,15 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   }
 
   override def getDomElement(): Element = div(cls := "evacuation-editor evacuation-flow-editor",
-    onMountCallback(ctx => locked.foreach(isLocked.set)(using ctx.owner)),
     h2(text <-- textFor("evacuationFlowEditorTitle")), p(text <-- textFor("evacuationFlowEditorHelp")),
     div(cls := "evacuation-tools", role := "group", aria.label <-- textFor("evacuationFlowTool"),
-      Tool.values.toSeq.map(option => button(typ := "button", disabled <-- locked, text <-- textFor(s"evacuationFlowTool$option"),
+      Tool.values.toSeq.map(option => button(typ := "button", text <-- textFor(s"evacuationFlowTool$option"),
         aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => {
-          tool.set(option); chosen.set(None)
+          tool.set(option);
+          chosen.set(None)
         })))),
     div(cls := "evacuation-flow-workspace",
-      div(cls := "evacuation-flow-main", cls("evacuation-flow-main--locked") <-- locked,
+      div(cls := "evacuation-flow-main",
         EvacuationFlowCanvas(answer.signal.combineWith(selection), _._1, drawWithSelection, Some(click))),
       div(cls := "evacuation-flow-side",
         child <-- selection.map {
@@ -137,16 +137,19 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
         },
         p(text <-- textFor("evacuationFlowPresets")),
         div(cls := "evacuation-tools", EvacuationFlowInteraction.presets.map((key, preset) =>
-          button(typ := "button", disabled <-- locked, text <-- textFor(key), onClick --> (_ => {
-            chosen.set(None); changeScenario(_ => preset)
+          button(typ := "button", text <-- textFor(key), onClick --> (_ => {
+            chosen.set(None);
+            changeScenario(_ => preset)
           })))),
         div(cls := "evacuation-tools",
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowReset"), onClick --> (_ => {
-            chosen.set(None); changeScenario(_ => initial)
+          button(typ := "button", text <-- textFor("evacuationFlowReset"), onClick --> (_ => {
+            chosen.set(None);
+            changeScenario(_ => initial)
           })),
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowClear"),
+          button(typ := "button", text <-- textFor("evacuationFlowClear"),
             onClick --> (_ => {
-              chosen.set(None); change(_ => EvaGraphModel.emptyGraph())
+              chosen.set(None);
+              change(_ => EvaGraphModel.emptyGraph())
             }))),
         areaPanel, backgroundPanel, textPanel)))
 
@@ -175,17 +178,18 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
 
     div(cls := "evacuation-flow-selection",
       p(text <-- textFor("evacuationFlowBackground")),
-      label(span(text <-- textFor("evacuationFlowBackgroundUpload")), input(typ := "file", accept := "image/*", disabled <-- locked,
+      label(span(text <-- textFor("evacuationFlowBackgroundUpload")), input(typ := "file", accept := "image/*",
         inContext(field => onChange --> (_ => {
-          Option(field.ref.files).flatMap(files => Option(files.item(0))).foreach(upload); field.ref.value = ""
+          Option(field.ref.files).flatMap(files => Option(files.item(0))).foreach(upload);
+          field.ref.value = ""
         })))),
       label(span(text <-- textFor("evacuationFlowBackgroundAlpha")), input(typ := "range", minAttr := "0", maxAttr := "255",
-        disabled <-- locked.combineWith(background).map((isLocked, image) => isLocked || image.isEmpty),
+        disabled <-- background.map(_.isEmpty),
         value <-- background.map(_.fold(EvacuationFlowBackground.defaultAlpha)(_.alpha).toString),
         onInput.mapToValue --> (text => text.toIntOption.foreach(alpha => changeScenario(scenario =>
           scenario.copy(background = scenario.background.map(_.copy(alpha = alpha)))))))),
       button(typ := "button", text <-- textFor("evacuationFlowBackgroundDelete"),
-        disabled <-- locked.combineWith(background).map((isLocked, image) => isLocked || image.isEmpty),
+        disabled <-- background.map(_.isEmpty),
         onClick --> (_ => changeScenario(_.copy(background = None)))))
   }
 
@@ -194,7 +198,7 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
     label(span(text <-- textFor("evacuationFlowScenarioText")), textArea(rows := 4, value <-- scenarioText.signal,
       onInput.mapToValue --> scenarioText.writer)),
     div(cls := "evacuation-tools",
-      button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowLoad"), onClick --> (_ =>
+      button(typ := "button", text <-- textFor("evacuationFlowLoad"), onClick --> (_ =>
         EvacuationFlowInteraction.readGraph(scenarioText.now()) match {
           case Right(loaded) =>
             chosen.set(None)

@@ -21,10 +21,10 @@ object SnapBlockRegion {
 
 /** Choosing a block of a Snap project by pointer: the blocks whose comments' last line `numberIn` names
   * ([[SnapPreviewRenderer.renderBlocks]]); the block under the pointer is marked, a click chooses its number. `chosen`
-  * is the chosen block's number. Nothing is chosen while `locked`.
+  * is the chosen block's number.
   */
 final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: String => String, chosen: Signal[Option[Int]],
-    choose: Int => Unit, locked: Signal[Boolean])
+    choose: Int => Unit)
 
 /** The project `xml` as an image of its scripts and custom block definitions whose blocks are chosen by clicking them
   * (`picking`); the hovered block is marked by a background over it, the chosen one by a band across the image and an arrow at
@@ -76,15 +76,13 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
     SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
     child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
     div(cls := "snap-block-picker__surface",
-      cls("snap-block-picker__surface--picking") <-- picking.locked.map(!_),
+      cls := "snap-block-picker__surface--picking",
       onMouseMove --> (event => hovered.set(regionAt(event))),
       onMouseLeave --> (_ => hovered.set(None)),
-      onClick.compose(_.withCurrentValueOf(picking.locked)) --> { (event, locked) =>
-        if !locked then regionAt(event).foreach(region => picking.choose(region.number))
-      },
+      onClick --> (event => regionAt(event).foreach(region => picking.choose(region.number))),
       child <-- xml.combineWith(humanLanguage).distinct.map(image),
-      children <-- regions.signal.combineWith(picking.chosen, hovered.signal, picking.locked).map { (all, chosen, pointed, locked) =>
-        pointed.filterNot(_ => locked).map(mark(_, "hovered")).toSeq ++
+      children <-- regions.signal.combineWith(picking.chosen, hovered.signal).map { (all, chosen, pointed) =>
+        pointed.map(mark(_, "hovered")).toSeq ++
           chosen.flatMap(number => all.find(_.number == number)).toSeq.flatMap(region => Seq(mark(region, "chosen", fullWidth = true), pointer(region)))
       })
   )
