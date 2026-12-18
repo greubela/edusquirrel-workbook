@@ -1,6 +1,6 @@
 # Editor architecture: one contract, side panel apart (design)
 
-Status: **design, open for decision.** Nothing of it is implemented. Decisions are marked **(E?)** and listed at the
+Status: **design approved (E1 B, E2 S3, E4, E5), not yet implemented; E3 open.** Decisions are marked **(E?)** and listed at the
 end. Finding R4 of the architecture review; it touches the shared editor building blocks (D12: answer reset through
 `AnswerNavigation`, `ParsedDraft`, playback, file choice, dialog, icons), which this design reuses rather than repeats.
 
@@ -176,29 +176,30 @@ its settings tab). Without a task the shell shows only the editor's tabs; withou
 - **+** Keeps today's look for Eva (one tab column), extends it to all editors.
 - **+** Clear ownership: the renderer supplies the `TaskPanel`, the editor its tabs, the shell only arranges.
 - **−** Slightly more than S1 (the `TaskPanel` moves behind an option and the shell moves out of the renderer).
-- **−** Tab order across sources needs a rule (proposal: task first, then the editor's tabs, settings last).
+- **−** Tab order across sources needs a rule: all of the task's tabs first, then all of the editor's (**E2**).
 
-## Recommendation
+## Decision
 
-**B + S3.** Option B gives the configurable tier Andre asked for without the large factory refactoring of C, and S3
+**B + S3** (E1, E2). Option B gives the configurable tier Andre asked for without the large factory refactoring of C, and S3
 is the only side-panel option in which the editor is complete standalone *and* today's layout stays. C stays possible
 later: B's traits are what C's `EditorParts` would carry.
 
-Order of work (each step its own PR, after approval):
+Order of work (each step its own PR):
 
 1. Locked as one signal adapter; remove the `Var` copies (independent of E1/E2).
 2. `Editor[T]` / `ConfigurableEditor[T, C]` replacing `SimpleWebEditor`; Eva, text and chat move first.
 3. `EditorShell` with optional `TaskPanel` in `webElements`; programming and find-line move, then the mailbox.
-4. The remaining editors adopt `Editor[T]` and open through `editorCard` + `EditorShell` (after D12's `ParsedDraft`
+4. The remaining editors, and the inline ones where they fit (E4), adopt `Editor[T]` and open through `editorCard` + `EditorShell` (after D12's `ParsedDraft`
    and reset, so they lose `initial` and their mount subscriptions in the same step).
-5. Update [workbook interaction architecture](workbook-interaction-architecture.md); remove this file's open parts.
+5. The shell offers back / forward / latest for every editor (E5).
+6. Update [workbook interaction architecture](workbook-interaction-architecture.md); remove this file's open parts.
 
 ## Decisions
 
 | | Question | Options | Recommended | Decided |
 | --- | --- | --- | --- | --- |
-| **E1** | Editor contract | A one trait · B simple + configurable · C factory with context | B | open |
-| **E2** | Side panel | S1 generalise tabs · S2 editor keeps its panels · S3 one shell, two tab sources | S3 | open |
+| **E1** | Editor contract | A one trait · B simple + configurable · C factory with context | B | **B** |
+| **E2** | Side panel | S1 generalise tabs · S2 editor keeps its panels · S3 one shell, two tab sources | S3 | **S3**; tabs: all of the task's first, then all of the editor's |
 | **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | open |
-| **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | open |
-| **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | open |
+| **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | **yes, without shell, where it fits technically** |
+| **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | **yes, in the shell, unless an editor's answer speaks against it** |
