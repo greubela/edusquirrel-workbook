@@ -151,6 +151,14 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     }
   }
 
+  test("heading arrows point along the turtle's heading") {
+    for (heading, (dx, dy)) <- List(0.0 -> (1.0, 0.0), 90.0 -> (0.0, 1.0), 180.0 -> (-1.0, 0.0), 270.0 -> (0.0, -1.0)) do
+      val arrow = TurtleJsxGraphRenderer.headingArrow(Point(1.0, 2.0), heading, 10.0)
+      point(arrow.head.head, 1.0 + 10.0 * dx, 2.0 + 10.0 * dy)
+      assertEquals(arrow.head.head, arrow.head.last, "closed head")
+      point(arrow.shaft._1, 1.0, 2.0)
+  }
+
   test("texts the turtle wrote are shown where it wrote them") {
     val graph = new Graph
     val written = TurtleJsxGraphRenderer.buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)

@@ -338,7 +338,7 @@ object ProgrammingHintScaffolder {
       |omit proposed changes, replacement behavior, recipes and descriptions of the code they should write.
       |When a check supplies an exact expected value or command, use it to locate the discrepancy. In the hint, report the observed result and leave the expected value or command for the learner to work out from the task.
       |For a draft that cannot run, stick to what is visibly unfinished. If there is no supported discrepancy,
-      |return {"hints":[]}. Use plain language, no headings, one line, at most 320 characters.
+      |return {"hints":[]}. Use plain language, no headings, no Markdown, one line, at most 320 characters.
       |
       |editorLanguage names what the learner edits. When it differs from source.language (Snap block programs are
       |sent as the Python they correspond to), speak in the learner's terms: name blocks by what they do, call the
@@ -373,7 +373,10 @@ object ProgrammingHintScaffolder {
     case _ => "not-run"
   }
 
-  private val quotedIdentifier = "`([A-Za-z_$][A-Za-z0-9_$]*)`".r
+  /** Code the model quotes as Markdown inline code, such as `polygon(4, 30)` or `turtle.forward(50)`: the hint shows it
+    * as plain text.
+    */
+  private val inlineCode = "`([^`\\r\\n]+)`".r
 
   private val internalId = """\b(?:source|check)-[0-9]+\b""".r
 
@@ -398,7 +401,7 @@ object ProgrammingHintScaffolder {
     require(values.size <= 3)
     values.toVector.map { value =>
       require(value.objOpt.exists(_.keySet == Set("text", "evidenceIds")))
-      val text = quotedIdentifier.replaceAllIn(value("text").str.trim, "$1")
+      val text = inlineCode.replaceAllIn(value("text").str.trim, "$1")
       require(text.nonEmpty && text.length <= 320)
       require(!text.exists(char => Character.isISOControl(char) || char == '\u2028' || char == '\u2029' || char == '`'))
       require(internalId.findFirstIn(text).isEmpty)

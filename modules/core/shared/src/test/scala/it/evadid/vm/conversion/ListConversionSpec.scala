@@ -123,7 +123,7 @@ class ListConversionSpec extends FunSuite {
         pattern.value -> at.span.startLine
     }
     assertEquals(notices, Vector("java-array-brackets-after-name" -> 5, "java-increment" -> 6, "java-increment" -> 9,
-      "java-compound-assignment" -> 15, "java-increment" -> 19))
+      "java-compound-assignment" -> 15, "java-increment" -> 19, "java-non-counting-for-to-while" -> 9, "java-non-counting-for-to-while" -> 15))
     assertEquals(sieve.toBeExpression.programExecution.stdout, Seq(2, 3, 5, 7, 11, 13, 17, 19, 23, 29).mkString("", "\n", "\n"))
   }
 

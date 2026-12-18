@@ -80,6 +80,39 @@ private[evadid] object CodeMirrorRuntime {
       }
     })
 
+  /** The changes repairing a Python document's indentation ([[CodeIndentation.pythonRepairs]]), except on the locked
+    * ranges and, when `keepCursorLines`, on the lines holding a cursor, which may still be typed.
+    */
+  private def indentationRepairs(state: State, keepCursorLines: Boolean): js.Array[js.Object] = {
+    val doc = state.doc
+    val cursorLines = if !keepCursorLines then Set.empty[Int]
+    else state.selection.ranges.toSet.flatMap(range => doc.lineAt(range.from).number to doc.lineAt(range.to).number)
+    val locked = state.field(lockedRanges.ranges)
+    CodeIndentation.pythonRepairs(doc.toString(), indent, index => cursorLines(index + 1) || {
+      val line = doc.line(index + 1)
+      locked.exists((from, to) => from <= line.to && to >= line.from)
+    }).map { repair =>
+      val from = doc.line(repair.line + 1).from
+      js.Dynamic.literal(from = from, to = from + repair.width, insert = repair.indent): js.Object
+    }.toJSArray
+  }
+
+  /** Python never gets indentation Python rejects: when the reader's cursor leaves its line, the other lines' indentation
+    * is repaired in the same transaction (and undone with it); the cursor's line follows when the editor loses focus.
+    */
+  private def indentationRepair(programmatic: () => Boolean): Extension =
+    Libraries.EditorState.transactionFilter.of(((transaction: Transaction) => {
+      def cursorLine(state: State) = state.doc.lineAt(state.selection.main.head).number
+
+      val before = transaction.startState
+      if programmatic() || before.readOnly || cursorLine(before) == cursorLine(transaction.state) then transaction: js.Any
+      else {
+        val repairs = indentationRepairs(transaction.state, keepCursorLines = true)
+        if repairs.isEmpty then transaction: js.Any
+        else js.Array[js.Any](transaction, js.Dynamic.literal(changes = repairs, sequential = true)): js.Any
+      }
+    }): js.Function1[Transaction, js.Any])
+
   private def sharedExtensions(python: Boolean): js.Array[Extension] = js.Array(
     Libraries.EditorView.editorAttributes.of(js.Dynamic.literal(`class` = "edusquirrel-code-mirror")),
     Libraries.EditorState.tabSize.of(4), Libraries.indentUnit.of(indent),
@@ -206,6 +239,7 @@ private[evadid] object CodeMirrorRuntime {
         lineNumbers.of(numberGutter(config.firstLineNumber)),
         access.of(accessOf(config.readOnly)),
         lockedRanges.filter(() => programmatic),
+        if isPython(language) then indentationRepair(() => programmatic) else js.Array[Extension](),
         config.completions.fold[Extension](js.Array[Extension]())(completion(source, _)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
@@ -219,6 +253,13 @@ private[evadid] object CodeMirrorRuntime {
         }))))
     private val view = CodeMirror.view(
       js.Dynamic.literal(state = state, parent = config.parent)).createLoadedInstance()
+
+    if isPython(language) then view.dom.addEventListener("focusout", (_: dom.FocusEvent) =>
+      // Focus may move within the editor, e.g. to its search field: only leaving it counts.
+      js.timers.setTimeout(0)(if !destroyed && !view.hasFocus && !view.state.readOnly then {
+        val repairs = indentationRepairs(view.state, keepCursorLines = false)
+        if repairs.nonEmpty then view.dispatch(js.Dynamic.literal(changes = repairs, userEvent = "input"))
+      }))
 
     private val themeObserver = if themeTarget.nonEmpty then Some(new dom.MutationObserver((_, _) =>
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None

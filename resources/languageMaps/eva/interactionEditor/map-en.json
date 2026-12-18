@@ -92,6 +92,8 @@
   "StepNavigator-Previous": "Previous step",
   "StepNavigator-Next": "Next step",
   "StepNavigator-Last": "To the end",
+  "StepNavigator-Play": "Play the steps",
+  "StepNavigator-Pause": "Pause",
   "StepNavigator-Position": "Step {step} of {total}",
   "TurtleSteps-Command": "Step {step}: {command}",
   "TurtleSteps-Title": "Step by step",

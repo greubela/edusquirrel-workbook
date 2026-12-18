@@ -155,6 +155,11 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals((conditional.span.text(source), conditional.span.startLine), ("a if b else c", 6))
     assert(parsed(5).asInstanceOf[PythonExpressionStatement[?]].expression.isInstanceOf[PythonLambda[?]])
     assertEquals(parsed(5).span.text(source), "lambda v: v")
+    // A line indented at no open block's level is one unreadable line of the innermost block; the rest stays readable.
+    val misindented = "class A:\n    def m(self):\n        a()\n      b()\n   c()\n        d()\n    def n(self):\n        e()\n"
+    val owner = module(misindented).statements.head.asInstanceOf[PythonClassDef[?]]
+    assertEquals(owner.members.map(_.getClass.getSimpleName), Vector("PythonFunctionDef", "PythonFunctionDef"))
+    assertEquals(owner.subtree.collect { case node: PythonUnparsable[?] => node.span.text(misindented).trim }.toVector, Vector("b()", "c()"))
   }
 
   test("the tree holds Python without a shared form as written") {

@@ -98,6 +98,7 @@ object CodeMirror {
     @js.native trait State extends js.Object {
       val doc: Text = js.native
       val selection: Selection = js.native
+      val readOnly: Boolean = js.native
 
       def field[A](field: Field[A]): A = js.native
 
@@ -297,6 +298,11 @@ object CodeMirror {
         * drops those within its ranges.
         */
       val changeFilter: Facet[js.Function1[Transaction, js.Any]] = js.native
+
+      /** Filters of transactions: return the transaction itself, or it and further specs (`sequential` ones refer to
+        * the document after it), which skip the change filters.
+        */
+      val transactionFilter: Facet[js.Function1[Transaction, js.Any]] = js.native
     }
 
     @js.native trait ViewFactory extends js.Object {

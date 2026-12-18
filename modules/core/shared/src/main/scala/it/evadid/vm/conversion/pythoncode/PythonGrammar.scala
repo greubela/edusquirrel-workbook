@@ -69,11 +69,19 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     val text = summon[P[Any]].input
     P(Index).flatMapX { start =>
       blockIndent(text.slice(start, text.length)) match {
-        case Some(indent) if indent > level => executionBlock(indent)
+        case Some(indent) if indent > level => executionBlock(indent, enclosingLevels(text.slice(0, start)))
         case _ => Fail
       }
     }
   }
+
+  /** The indentation of the blocks enclosing a block that starts after `before`: its header's and that of each header
+    * around it, read from the last line backwards (the text joins logical lines).
+    */
+  private def enclosingLevels(before: String): Set[Int] =
+    before.split("\n").reverseIterator.map(line => line.takeWhile(_ == ' ').length -> line.trim)
+      .filter((_, content) => content.nonEmpty && !content.startsWith("#"))
+      .foldLeft(List(Int.MaxValue))((levels, line) => if line._1 < levels.head then line._1 :: levels else levels).tail.toSet + 0
 
   /** The block after a header's `:`: indented lines, or simple statements on the header's own line (`if x: y = 1`). */
   private def suite[$: P](level: Int): P[PythonBlock[Parsed]] =
@@ -94,8 +102,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // 3. SEQUENCES OF STATEMENTS OR EXPRESSIONS
   // ==========================================
 
-  private def executionBlock[$: P](indent: Int): P[PythonBlock[Parsed]] =
-    P(captured(indentedStatement(indent).rep(1))).map((range, statements) => blockOf(range, statements.flatten))
+  /** A block's statements at `indent`, within blocks at the `enclosing` levels. */
+  private def executionBlock[$: P](indent: Int, enclosing: Set[Int]): P[PythonBlock[Parsed]] =
+    P(captured(indentedStatement(indent, enclosing).rep(1))).map((range, statements) => blockOf(range, statements.flatten))
 
   private def parameters[$: P]: P[Seq[PythonParameter[Parsed]]] = P(parameter.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)))
 
@@ -139,12 +148,18 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def emptyLine[$: P]: P[Unit] = P(INLINE_WS ~~ NEWLINE)
 
-  private def indentedStatement[$: P](level: Int): P[Seq[PythonStatement[Parsed]]] =
+  /** A line of a block at `level`. A line indented deeper than the block, or less deeply but at none of the `enclosing`
+    * levels, which it therefore cannot close, is an unparsable line of the block: only that line is lost, not the
+    * statements around it.
+    */
+  private def indentedStatement[$: P](level: Int, enclosing: Set[Int]): P[Seq[PythonStatement[Parsed]]] =
     P(" ".rep(level) ~~ commentLine).map(Seq(_))
       | P(checkIndent(level) ~~ statement(level))
       | emptyLine.map(_ => Nil)
       | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
       Seq(PythonUnparsable[Parsed](range, "Unexpected indentation.")))
+      | P(!commentLine ~~ captured(" ".rep(1).!.filter(spaces => spaces.length < level && !enclosing(spaces.length)) ~~ ANYLINE) ~~ NEWLINE)
+      .map((range, _) => Seq(PythonUnparsable[Parsed](range, "The indentation matches no enclosing block.")))
 
   private def comment[$: P]: P[PythonComment[Parsed]] =
     P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment[Parsed](range, text.trim))

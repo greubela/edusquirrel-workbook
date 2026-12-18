@@ -347,6 +347,16 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
+  test("code the model quotes, such as a call of the learner's own function, is shown as plain text") {
+    val program = "import turtle\n\ndef polygon(corners: int, length: int):\n    pass\n\ndef main():\n    turtle.forward(50)\n" +
+      "    polygon(4, 30)\n\nmain()\n"
+    val backend = new LlmBackend(hints("Was zeichnet `polygon(4, 30)`, nachdem `turtle.forward(50)` gelaufen ist?" -> "source-8"))
+    exercise(ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries)).hint(context(backend)).map { result =>
+      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
+        German -> "Was zeichnet polygon(4, 30), nachdem turtle.forward(50) gelaufen ist?"))))
+    }
+  }
+
   test("replies outside the hint contract are rejected") {
     val invalid = List(
       hints(Seq.fill(4)("Trace the return." -> "task") *),
@@ -358,6 +368,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       """{"hints":[{"text":"Which line?","evidenceIds":["task","task"]}]}""",
       """{"hints":[{"text":[[[["x"]]]],"evidenceIds":[]}]}""",
       """{"hints":[{"text":"","evidenceIds":["task"]}]}""",
+      // A lone backtick quotes nothing.
+      """{"hints":[{"text":"Which value does `sum return?","evidenceIds":["source-3"]}]}""",
       """Sure! Here is a hint: which line?""")
     Future.traverse(invalid) { raw =>
       val backend = new LlmBackend(raw)

@@ -467,7 +467,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * It becomes a fixed repetition, a counting loop or a stepped while loop ([[NeutralStatement.countingLoop]]); the
     * counter is observed only in the body, as Java scopes it to the loop. Calls are assumed not to change the bound.
     * Any other loop whose updates are assignments runs its initialisation and then a while loop that ends with the
-    * updates.
+    * updates, which [[NonCountingForToWhile]] reports.
     */
   private def forLoop(loop: JavaFor[Adjusted], scope: Scope): Seq[NeutralStatement] = {
     // Increments are assignments here (NormalizeJava).
