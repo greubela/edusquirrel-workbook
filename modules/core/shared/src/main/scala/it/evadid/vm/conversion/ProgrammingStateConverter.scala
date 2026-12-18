@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{
   LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, Messages, PipelineResult,
-  PipelineStepInfo, SourceSpan, StructurePath
+  PipelineStepInfo, SourceSpan, StructurePath, StructureType
 }
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure}
@@ -25,6 +25,7 @@ import it.evadid.vm.state.{
 }
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -202,10 +203,32 @@ object ProgrammingStateConverter {
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
+      targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
       reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
+  }
+
+  /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
+    * before: blocked by `state`'s errors, or the changes the conversion reported, located in `state`. The notices row
+    * shows a switch's outcome so ([messages](../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)).
+    */
+  def consequence(state: ProgrammingState, result: PipelineResult[?]): Consequence = {
+    val text = ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased => Some(value)
+      case _ => None
+    }
+    consequence(state, result, ConversionAnalysis.definitionsOf(text))
+  }
+
+  private def consequence(state: ProgrammingState, result: PipelineResult[?], definitions: ConversionAnalysis.Definitions): Consequence = {
+    // A program of one text, whose errors and failures are located in it.
+    val single = ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased if value.modules.size == 1 => Some(value)
+      case _ => None
+    }
+    ConversionAnalysis.target(result, definitions, single.fold(Vector.empty)(found => UnsupportedCode.kept(found.raw)),
+      single.map(_.modules.head.text))
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as
@@ -311,6 +334,25 @@ object ProgrammingStateConverter {
   def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
     case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaLocals.redeclared)
     case ParsedProgram.Python(_) => Vector.empty
+  }
+
+  /** Where the text of `state` (one Java or Python module) defines a function or method again at a path an earlier one
+    * has ([[StructurePath.definitions]]: by name, in Java also by parameter types), which replaces the earlier one: each
+    * name with the first line of its later definition, in source order.
+    */
+  def redefinedFunctions(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = state.modules match {
+    case Vector(module) if Pipelines.textReading(state.associatedLanguage).nonEmpty =>
+      val text = module.text
+      val functions = Try(source(text, state.associatedLanguage).definitions).getOrElse(Vector.empty)
+        .filter(_.path.definitions.lastOption.exists(_.typeToDefine == StructureType.Function))
+      functions.zipWithIndex.collect { case (defined, index) if functions.take(index).exists(_.path == defined.path) =>
+        val end = text.indexOf('\n', defined.span.start) match {
+          case -1 => defined.span.end;
+          case found => found.min(defined.span.end)
+        }
+        defined.path.definitions.last.identifierGiven -> defined.span.copy(end = end, endLine = defined.span.startLine)
+      }
+    case _ => Vector.empty
   }
 
   /** The parts of the text of `state` (one Java or Python module) that reading keeps without a shared form, before

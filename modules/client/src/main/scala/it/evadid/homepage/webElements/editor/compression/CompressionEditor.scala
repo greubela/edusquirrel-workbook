@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
 import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
@@ -7,14 +8,13 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft, Playback}
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
 
 import scala.concurrent.duration.DurationInt
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
 case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, reset: AnswerReset)
-  extends HtmlAppElement {
+  extends Editor[CompressionExperiment] {
 
   import CompressionExperimentView.summary
 

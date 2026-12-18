@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralStatement, NeutralTree}
@@ -69,7 +70,7 @@ private[vm] object SnapStaticClasses {
       }.distinctBy(_._1).map(_._2).toSet
       val classes = owners.map { owner =>
         val fields = variables.filter(variable => split(variable).exists(_._1.equalsIgnoreCase(owner))).map(variable =>
-          S.Field(split(variable).get._2, Some(SnapValueTypes.neutral(typeOf(variable))),
+          S.Field(split(variable).get._2, Some(TypeEvidence.neutral(typeOf(variable))),
             initializers.get(SnapValueTypes.key(variable)).map(expression), isStatic = true))
         val methods = definitions.filter(definition => split(definition.name).exists(_._1.equalsIgnoreCase(owner))).map(definition =>
           definition.copy(name = split(definition.name).get._2, kind = NeutralFunctionKind.StaticMethod, body = statements(definition.body)))

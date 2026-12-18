@@ -19,18 +19,12 @@ trait EvaCommitControls {
   * unreadable statements) writes is computed in a Future, and until it is computed for the current drafts
   * (`analysed`), `written` and `left` are those of earlier drafts.
   *
-  * @param pending      whether the drafts change the committed program
-  * @param analysed     whether `written` and `left` are of the current drafts
-  * @param written      the answer a forced commit writes
-  * @param left         the definitions whose drafts it leaves, as they change how what follows them reads (`Impossible`)
-  * @param switchesView whether committing switches what the editor shows (e.g. a function's draft holding another
-  *                     declaration widens Function Mode to Class Mode); no automatic commit is written meanwhile
+  * @param pending  whether the drafts change the committed program
+  * @param analysed whether `written` and `left` are of the current drafts
+  * @param written  the answer a forced commit writes
+  * @param left     the definitions whose drafts it leaves, as they change how what follows them reads (`Impossible`)
   */
-final case class CommitPreview(pending: Boolean, analysed: Boolean, written: ProgrammingState, left: Seq[StructurePath],
-    switchesView: Boolean) {
+final case class CommitPreview(pending: Boolean, analysed: Boolean, written: ProgrammingState, left: Seq[StructurePath]) {
   /** The definitions a forced commit leaves, once analysed for the current drafts. */
   def leftOnceAnalysed: Option[Seq[StructurePath]] = Option.when(analysed)(left)
-
-  /** Whether automatic commits may write the drafts that read completely: not while committing switches the view. */
-  def automatic: Boolean = !switchesView
 }

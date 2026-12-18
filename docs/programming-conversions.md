@@ -195,7 +195,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
-  `Object`). Annotate list parameters of functions only a test calls.
+  `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
 - **Overloads** are told apart by parameter count (`CallBinding`); same-arity and constructor overloads are unsupported
   (`JavaUnsupported.overloads`). Snap keys them `draw/1` (`SnapMetaHeader.functionKey`); Python's writing pattern
@@ -224,6 +224,7 @@ a parameterless `main` startup calls once, last:
 | --- | --- | --- | --- |
 | entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
+| program functions | module functions | `public static` methods of `Main` (loose `.jsh` code: `static`) | custom blocks |
 | locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
 An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
@@ -286,11 +287,14 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
 the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
-binder asks the source language's `WrittenForms` (`JavaWrittenForms`; none for the others) rather than checking the
-language.
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
+checking the language. Python's writer writes every type binding knows, so binding reports each type a Python source
+leaves out at its statement: a variable's where it is first assigned, a function's parameters and result (as
+`ParsedTypeInference` found them, else `Any`), a class's attributes.
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or
 written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only relevant
@@ -329,13 +333,23 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | --- | --- | --- |
 | Java | `java-printed-values-joined` | printing several values prints one text joined with spaces |
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
+| | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
+| | `python-statements-in-main` | the statements of startup are written into `def main()`, called at the module's end (reported by the writer; `BeToPython.entryPoint`) |
+| | `python-names-kept-apart` | the same for Python (`lambda_`, a function `print` → `print_`) |
 | Snap | `snap-comments-without-block` | comments not on a block are removed |
 | | `snap-program-variables-start-with-value` | a program variable declared without a value starts with its type's default |
 
 All are relevant (the [conversion analysis](#conversion-analysis) and the switch notice report them).
+
+**Names kept apart** have one rule, [`SourceNames`](../modules/core/shared/src/main/scala/it/evadid/vm/naming/SourceNames.scala):
+a program's name that is a keyword of the target language or a name of its own library the writer writes unqualified
+(Java `Math`, `String`, `List`; Python `print`, `len`, `max`) would hide it, so the writer spells it with a trailing
+underscore wherever it writes it (class names through `BeDataType.ClassType`) and reports it once (`NamesKeptApart`).
+Library functions and calls the program does not define keep their names. Reading drops the underscore again, so the
+name is kept apart only in the language that needs it.
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
 
 ## Reading text as written
@@ -357,7 +371,7 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   never from searching text.
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
-  `redeclaredLocals`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
+  `redeclaredLocals`, `redefinedFunctions`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
   text as written); `RawProgram` is Layer 0 only.
 
 `SourceViewSpec`, `SourceBindingSpec`, `ReadingDiagnosticsSpec`, `SnapSourceSpec`.
@@ -419,9 +433,10 @@ path; `intrinsics` are information only. It is serializable and runs in the anal
 With `normalize`, it also holds the
 [`Normalization`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
 text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
-changes its text, with the pattern changes on the way and one `normalized-text` change per changed passage (lines
-changed, added or left out). The component editor's commit button then reads „Normalize“, lists these changes in its
-tooltip and commits the normalized state.
+changes its text, with the pattern changes on the way and `normalized-text` changes for the rest, line by line: a line
+changed (unless a pattern reports at it; with the words it leaves out, adds or replaces, e.g. „public ergänzt“), left out or added, blank lines, and once that indentation changes. The
+component editor's commit button then reads „Normalize“, lists these changes in its tooltip, marks the located ones
+in the gutter (`UncommittedMarks.notes`) and commits the normalized state.
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;
@@ -438,7 +453,9 @@ stands, a reporter in a script is an expression statement, text a slot would rea
 a widening shown as text keeps its `float` block (`SnapExpressionSupport`, `SnapReporters`, `SnapControlFlow.shownWidening`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
-integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.
+integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text. Directions count as in Python's turtle
+(0 = right, counterclockwise), also in Snap's `point in direction`: Snap's own executor is not used, and the editor's
+direction menu and dial show that convention ([Snap editor](snap-editor.md)).
 
 The corpora in `vm/conversion/roundtrip` check normalized trees, writing fixpoints and interpreter behavior in each
 language and through the other (`CorpusRoundTripSpec`); JVM `ExternalExecutionSpec` runs written programs with `javac`

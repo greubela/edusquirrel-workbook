@@ -9,6 +9,13 @@ directories.
   (`docs/<topic>.md`, marked as design, with its open decisions) that is agreed with the user. Implement nothing of it
   before the user has explicitly approved the design; record each decision in the document.
 
+- Design before features: structure, architecture and an elegant design (look and UX) take priority over feature
+  breadth. In discussions, plans and to-do lists, analyse each change's design technically (where it belongs, what it
+  touches, whether it fits the existing structure), visually and for UX. Keep the golden rules: one way to do a thing;
+  better unsupported than weird without an explicit warning. Prefer leaving a feature out, or recording it as an open
+  design question, to one that bends the structure, adds a second way or has no clearly fitting design; note the reason
+  (e.g. "would change Snap's logic, not inherent program logic", "intrudes on the structure", "no obvious design option").
+
 - Implement each rule or (partial) piece of functionality in exactly one place and call it from everywhere it is needed (e.g. which answer is the latest: `InteractionHistory.latest`). Do not repeat it elsewhere, even in part, without an extremely good reason, which is then stated at both places.
 
 - Use canonical definitions and API names. Update callers when moving or renaming code; do not add compatibility aliases, re-exports or forwarding methods merely to retain old source names.
@@ -99,6 +106,10 @@ another name in the file (such as `java.util.List` next to Scala's `List`) and i
 of one segment (`ujson.Obj`) stay as they are.
 
 ## Pull requests
+
+Work that builds on an unmerged pull request goes on top of it, not beside it: branch from that pull request's
+branch, target the base branch, and close the earlier pull request with a link to the new one, so that one merge brings
+everything in. Do not leave several open pull requests that must be merged in a particular order.
 
 Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
 

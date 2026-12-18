@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -8,14 +9,13 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.control.DraftText
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.qr.QrCodeRequirements
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
 import com.raquo.laminar.codecs.StringAsIsCodec
 
 /** Text edits are live. Invalid drafts stay visible but never replace the last valid saved symbol. */
-case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
-  private val editorState = new QrCodeEditorState(state)
+case class QrCodeEditor(fullInfo: FullInfo, answer: Var[QrCode], requirements: QrCodeRequirements) extends Editor[QrCode] {
+  private val editorState = new QrCodeEditorState(answer)
 
   import editorState.*
 
@@ -35,7 +35,7 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
     cls := "qr-editor",
     onMountCallback { ctx =>
       // Restored/synchronized state also updates an already constructed editor.
-      state.signal.changes.foreach { code =>
+      answer.signal.changes.foreach { code =>
         // The text follows the answer as every draft does; whether it fits also depends on the options, so the
         // editor keeps its own state (QrCodeEditorState) rather than a ParsedDraft.
         val shown = DraftText.following[String](draft.now(), code.text, identity, Some(_))
@@ -70,7 +70,7 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
     div(cls := "qr-editor__result",
       child <-- error.signal.map(invalid => if invalid then
         div(cls := "qr-editor__invalid", text <-- labelText(InteractionEditorLabel.QrEditor("InvalidPreview")))
-      else QrCodeView.preview(fullInfo, state.signal, requirements))
+      else QrCodeView.preview(fullInfo, answer.signal, requirements))
     )
   )
 

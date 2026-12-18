@@ -2,7 +2,7 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.printing.SourceNames
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.layer.{AttributeDeclaration, OtherMemberDeclaration, ParameterDeclaration, SourceMemberKind, SourceText}
 
 /** Python's [[StructureWriter]]: members go at the end of their class (replacing a lone `pass`), module functions before

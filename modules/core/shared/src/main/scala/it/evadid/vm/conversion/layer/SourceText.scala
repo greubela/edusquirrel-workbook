@@ -29,20 +29,6 @@ object SourceText {
     lines.map(_.drop(indent)).mkString("\n").trim
   }
 
-  /** Maps `offset` in `from` to the same place in `to`, which holds the same lines with other indentation (a Python
-    * method with or without its class indentation, as [[dedent]] and [[indentedLike]] give); identical texts map to the
-    * same offset.
-    */
-  def reindentedOffset(from: String, to: String, offset: Int): Int = {
-    def indent(line: String) = line.takeWhile(c => c == ' ' || c == '\t').length
-
-    val (fromLines, toLines, bounded) = (SourceLines(from), SourceLines(to), offset.max(0).min(from.length))
-    val line = fromLines.line(bounded).min(toLines.lineCount)
-    val target = toLines.lineText(line)
-    toLines.offset(line, 1) +
-      (fromLines.column(bounded) - 1 + indent(target) - indent(fromLines.lineText(line))).max(0).min(target.length)
-  }
-
   /** A [[dedent]]ed declaration `draft` at the indentation (and final line break) of the declaration `original`. */
   def indentedLike(draft: String, original: String): String = {
     val indent = original.takeWhile(c => c == ' ' || c == '\t')

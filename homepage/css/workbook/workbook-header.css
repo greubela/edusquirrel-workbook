@@ -173,30 +173,23 @@
     white-space: nowrap;
 }
 
-/* Flags and programming languages: a horizontal strip. The chosen one is framed in the flyout's text colour, a hovered
-   one gets a lighter background. */
+/* Flags and programming languages: a horizontal strip of framed choices (generic/controls.css). In the dark flyout
+   they keep those rules and only take the flyout's colours: no resting background, the rail's grey on hover and the
+   chosen one framed in the flyout's text colour. */
+.workbook-rail-menu__flyout {
+    --color-button-background: transparent;
+    --color-choice-hover: var(--color-text-secondary);
+    --textcolor-regular: var(--color-text-inverse);
+}
+
 .workbook-rail-menu__flyout .select-language-line,
 .workbook-rail-menu__flyout .select-programming-language-line {
     gap: var(--space-xs);
 }
 
-.workbook-rail-menu__flyout .select-language-line > div {
+.select-language-line > .framed-choice {
     display: flex;
     padding: var(--space-xs) var(--space-sm);
-    border: var(--space-borders) solid transparent;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-}
-
-.workbook-rail-menu__flyout .select-language-line > div:is(:hover, :focus-visible),
-.workbook-rail-menu__flyout .select-programming-language-line[role] .select-programming-language-line__choice:is(:hover, :focus-visible) {
-    background: var(--color-text-secondary);
-    outline: none;
-}
-
-.workbook-rail-menu__flyout .select-language-line > div[aria-pressed="true"],
-.workbook-rail-menu__flyout .select-programming-language-line[role] .select-programming-language-line__choice.framed-choice--chosen {
-    border-color: var(--color-text-inverse);
 }
 
 .workbook-rail-menu__flyout .select-language-line > div > .ui-icon {
@@ -204,20 +197,16 @@
     height: 18px;
 }
 
-/* A choice: logo and name. Logos keep their colours on a light plate (below). */
-.select-programming-language-line[role] .select-programming-language-line__choice {
+/* A programming language: logo and name. Logos keep their colours on a light plate (below). */
+.select-programming-language-line__choice.framed-choice:is(*, :hover, :focus) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
     padding: var(--space-xs) var(--space-md);
-    color: inherit;
     font: inherit;
-    background: transparent;
-    border-color: transparent;
-    cursor: pointer;
 }
 
-.select-programming-language-line[role] .select-programming-language-line__choice[aria-pressed="true"] {
+.select-programming-language-line__choice.framed-choice[aria-pressed="true"] {
     font-weight: 600;
 }
 
@@ -285,12 +274,13 @@
     border-radius: var(--radius-sm);
 }
 
-.section-row:hover {
-    background: var(--color-text-secondary);
+/* Like a framed choice in the flyout (above): grey on hover, the current one framed. */
+.section-row:hover:not(:has(.section-task:hover)) {
+    background: var(--color-choice-hover);
 }
 
 .section-row--current {
-    border-color: var(--color-text-inverse);
+    border-color: var(--textcolor-regular);
     font-weight: 600;
 }
 

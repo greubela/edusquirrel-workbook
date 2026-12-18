@@ -14,7 +14,7 @@ object TurtleLegend {
   enum Entry(val label: LanguageMapContentId, val band: Boolean, val line: Option[String]) {
     case Correct extends Entry(InteractionEditorLabel.TurtleStitch("LegendCorrect"), true, Some("turtle-line--correct"))
     case Unexpected extends Entry(InteractionEditorLabel.TurtleStitch("LegendUnexpected"), false, Some("turtle-line--unexpected"))
-    case Missing extends Entry(InteractionEditorLabel.TurtleStitch("LegendMissing"), true, None)
+    case Missing extends Entry(InteractionEditorLabel.TurtleStitch("LegendMissing"), true, Some("turtle-line--missing"))
     case Duplicate extends Entry(InteractionEditorLabel.TurtleStitch("LegendDuplicate"), false, Some("turtle-line--duplicate"))
     case Template extends Entry(InteractionEditorLabel.TurtleSteps("LegendTemplate"), true, None)
     case Drawn extends Entry(InteractionEditorLabel.TurtleSteps("LegendDrawn"), false, Some("turtle-line--neutral"))

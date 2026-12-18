@@ -58,12 +58,12 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 
-  private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
+  private def heading(root: dom.Element) = one(root, ".structure-editor__workspace-heading h3").textContent
 
-  private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
+  private def status(root: dom.Element) = one(root, ".structure-editor__sync").textContent
 
   /** Switches to UML Mode unless the class diagram is shown. */
-  private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
+  private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "Diagram"))
 
   /** The diagram's entry `label`, in UML Mode. */
   private def entry(root: dom.Element, label: String) = {
@@ -83,7 +83,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
   test("the diagram shows every module's classes; a class chosen there is edited and committed in its own module") {
     val central = Central(module("Main.java", mainText), module("Helper.java", helperText))
     mountedAsync(view(central.editor)) { root =>
-      assertEquals(heading(root), "Main.main", "the editor opens at the start, in its module")
+      assertEquals(heading(root), "class Main", "the editor opens at the start, in its module")
       assertEquals(boxes(root), List("Main", "Helper"))
       click(entry(root, "Helper"))
       assertEquals(heading(root), "class Helper")
@@ -105,7 +105,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
     def opened(choose: dom.Element => dom.Element)(check: dom.Element => Unit): Future[Unit] = {
       val central = Central(module("Main.java", mainText), module("Tool.java", toolText))
       mountedAsync(view(central.editor)) { root =>
-        assertEquals(heading(root), "Main.main", "the editor opens in the module of the start")
+        assertEquals(heading(root), "class Main", "the editor opens in the module of the start")
         click(choose(root))
         check(root)
         Future.unit
@@ -122,8 +122,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "class Tool")
       assertEquals(valueOf(field(root)), toolText.trim)
     }.flatMap(_ => opened(member(_, "twice")) { root =>
-      assertEquals(heading(root), "Tool.twice")
-      assert(valueOf(field(root)).contains("return size * 2;"), valueOf(field(root)))
+      assertEquals(heading(root), "class Tool", "a function is the focus of its class's code")
+      assertEquals(valueOf(field(root)), toolText.trim)
     }).flatMap(_ => opened(member(_, "size")) { root =>
       val dialog = one(root, "dialog")
       assertEquals(valueOf(withText(dialog, "label", "Attribute name").map(one(_, "input")).head), "size")
@@ -180,7 +180,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
     val central = Central(module("Helper.java", "public " + mainText.replace("public class Main", "class Helper")))
     mountedAsync(view(central.editor)) { root =>
       click(entry(root, "Helper"))
-      assertEquals(status(root), "Class view")
+      assertEquals(status(root), "Code view")
       typeInto(field(root), valueOf(field(root)).replace("class Helper", "class Start"))
       save(root)
       eventually(central.paths == Vector("Start.java"), s"the module follows its class: ${central.paths}").map { _ =>
@@ -197,7 +197,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       save(root)
       eventually(central.text("Helper.java").contains("class TOOL"), "the rename commits").map { _ =>
         assertEquals(central.paths, Vector("Main.java", "Helper.java", "Tool.java"))
-        assertEquals(one(root, ".java-function-editor__module-clash").textContent,
+        assertEquals(one(root, ".structure-editor__module-clash").textContent,
           "The module keeps its file name: TOOL.java is already another module's.")
       }
     }
@@ -233,10 +233,9 @@ class MultiModuleEditorSpec extends UiDomSuite {
     mountedAsync(view(central.editor)) { root =>
       assertEquals(boxes(root), List("Main", "Helper"))
       click(ofMain("Main"))
-      assertEquals((status(root), heading(root), valueOf(field(root))), ("Class view", "Main", script))
+      assertEquals((status(root), heading(root), valueOf(field(root))), ("Code view", "Main", script))
       click(ofMain("twice"))
-      assertEquals(heading(root), "Main.twice")
-      assert(valueOf(field(root)).startsWith("int twice(int x) {"), valueOf(field(root)))
+      assertEquals((heading(root), valueOf(field(root))), ("Main", script), "a function is the focus of its module code")
       typeInto(field(root), valueOf(field(root)).replace("2 * x", "3 * x"))
       eventually(central.text("draw.jsh").contains("3 * x"), "the method commits into the loose statements").map { _ =>
         assertEquals(central.text("draw.jsh"), script.replace("2 * x", "3 * x"), "no class wraps them")
@@ -261,7 +260,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       assertEquals(boxes(root), List("__main__", "tools"))
       click(entry(root, "tools"))
-      assertEquals(status(root), "Class view")
+      assertEquals(status(root), "Code view")
       assertEquals(heading(root), "tools")
       assertEquals(valueOf(field(root)), toolsText.trim)
       typeInto(field(root), toolsText.trim.replace("return 2", "return 3"))

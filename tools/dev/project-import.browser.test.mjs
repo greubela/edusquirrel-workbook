@@ -41,7 +41,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
-    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Code', exact: true}).click();
     const shown = () => page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor'))?.state.doc.toString());
     await page.waitForFunction(() => {

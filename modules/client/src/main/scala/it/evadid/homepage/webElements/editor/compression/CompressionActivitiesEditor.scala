@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
 import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.workbook.control.InteractionSignals.*
@@ -8,7 +9,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection, Playback}
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
@@ -18,7 +18,7 @@ import scala.scalajs.js.Dynamic
 import scala.concurrent.duration.DurationInt
 
 /** Native Laminar controls for the activities that accompany the compression models. */
-case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment) extends HtmlAppElement {
+case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment) extends Editor[CompressionExperiment] {
 
 
   private def action(key: String)(run: => Unit): Element =

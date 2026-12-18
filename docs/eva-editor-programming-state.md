@@ -56,7 +56,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorShell` (`TaskEditorShell`), `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |
-| `ProgrammingExecutionPanel` | [Download and import](programming-project-formats.md#downloads-and-imports), Run/Stop, the answer's history (`EvaEditorEnvironment.AnswerHistory`), the executed main method and the read-only console of the committed answer's trace ([runs](program-analysis-and-execution.md#runs)) |
+| `ProgrammingExecutionPanel` | [Download and import](programming-project-formats.md#downloads-and-imports), Run/Stop, the answer's history (`AnswerHistory`), the executed main method and the read-only console of the committed answer's trace ([runs](program-analysis-and-execution.md#runs)) |
 
 Panels receive the central answer and task configuration directly; they never read state back from editors
 ([program analysis and execution](program-analysis-and-execution.md)). CodeMirror derives fallback visibility and
@@ -65,14 +65,15 @@ fallback and permits retry. Flowcharts come from the worker (`FlowchartRequest`,
 
 ## Structure editors
 
-`CodeComponentEditor` edits Java and Python alike in Function, Class or UML mode, creating only the selected view;
-there is no whole-program text view. Parts with one concern each:
+`CodeComponentEditor` edits Java and Python alike in two modes, «Code» (Class mode: one class or module code) and
+«Diagramm» (UML mode), creating only the selected view; there is no whole-program text view. Parts with one concern
+each:
 
 | Part | Concern |
 | --- | --- |
-| `CodeComponentEditor` | Composes the parts; opens the selection in fragment editors and follows their commits |
+| `CodeComponentEditor` | Composes the parts; opens the selection's class in the class editor, whose focus moves follow the reader |
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md#commits); commit status; opening state (`opened`) |
-| `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions) |
+| `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions); a selected function is the focus |
 | `CodeComponentSelection` | Focused module, what the editors show (`shown`), choices that commit first, renames |
 | `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons |
 | `CodeComponentControls` | Mode tabs, commit button, settings |
@@ -80,9 +81,9 @@ there is no whole-program text view. Parts with one concern each:
 | `CodeComponentEvaTab` | Eva's Java and Python tabs |
 | `CodeComponentAnalysis` | Worker analysis of all modules: warnings, «unknown» classes, main methods |
 | `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags, definition links |
-| `CodeComponentLanguage` | Per-language entry point, headings, fragment editors, dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
-| `FragmentCodeEditor`, `FragmentSource` | Class and function views over a `FragmentRange`, placed where the owner is written |
-| `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
+| `CodeComponentLanguage` | Per-language entry point, headings, owners (`OwnerSources`), dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
+| `OwnerCodeEditor`, `OwnerText`, `OwnerSources` | The code view of one class or module (`OwnerText`), placed where the owner is written, focused on a function; the owners' functions ↔ diagram keys from `CodeComponentEditorState.functionsOf` |
+| `codemirror` (`CodeMirrorEditor`, `CodeMirrorFocusing`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
 
 - **Navigation** reads the committed diagram; Ctrl/Cmd+click on a class or function name commits, then chooses its
   definition (`CodeComponentSelection.goTo`, `Position.definition`), with names underlined while the key is held
@@ -94,9 +95,15 @@ there is no whole-program text view. Parts with one concern each:
   of the user's `UserConfig`, so it stays across exercises and is saved with the profile (`UserSessionControl`: in the
   browser at once, in an online account after a pause); Eva gets it as a view of the page's user
   (`HomepageControl.structureEditorConfig`, `EvaEditorEnvironment.structureEditorConfig`, `EvaEditorTab.Binding`), so it
-  also survives language switches. The editor opens at the
-  entry point; methods are shown dedented (`SourceText.dedent`/`indentedLike`), and a draft growing beyond its
-  declaration widens the view (`FragmentCodeEditor.Scope`), never while brackets are open.
+  also survives language switches. A stored mode the reader does not know (the former `function`) discards the
+  record. The editor opens at the entry point: the class of the `main` method, focused on it.
+- **Focus:** choosing a function in the diagram, or opening at `main`, shows its class focused on it
+  (`Position.focus`, `OwnerCodeEditor`): the class's other functions are folded once the class is shown and every line
+  outside the focus is faint (`CodeMirrorFocus`, `cm-edusquirrel-unfocused`). Unfolding a function or placing the
+  cursor in it moves the focus there without committing (`CodeMirrorEditor.focusMoves`, `Position.focusOn`); the
+  function left keeps its unfolded state. The workspace heading offers «Alles aufklappen» / «Andere einklappen».
+  `CodeMirrorFocusing` applies the focus to the native editor. Folding uses the vendored bundle's fold commands
+  (`foldKeymap`): CodeMirror decides what of a function folds (`CodeMirrorFocus.fold`).
 - **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis

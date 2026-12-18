@@ -29,6 +29,8 @@ private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo, onChosen:
       role := "button",
       tabIndex := 0,
       aria.label := language.name,
+      cls := "framed-choice",
+      cls("framed-choice--chosen") <-- fullInfo.signals.currentLanguage.map(_ == language),
       aria.pressed <-- fullInfo.signals.currentLanguage.map(current => (current == language).toString),
       onClick --> (_ => choose()),
       onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>

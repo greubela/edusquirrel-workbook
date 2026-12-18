@@ -12,9 +12,11 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
   * without a task it shows only the editor's tabs, without any tab the editor alone. The first tab is selected
   * initially, the editor's `sideTabRequests` select others; only the selected tab's content exists. The panel is
   * an editor shell in the editor's light or dark theme, so the task, feedback and the editor's tabs look like part
-  * of the editor.
+  * of the editor. `history`, the answer's history buttons ([[AnswerHistory]], E5), ends the tabs' row; without tabs it
+  * stands above the editor.
   */
-final case class EditorShell(editor: Editor[?], taskTabs: Seq[HtmlTabElement[Any]], tabsLabel: Signal[String]) extends HtmlAppElement {
+final case class EditorShell(editor: Editor[?], taskTabs: Seq[HtmlTabElement[Any]], tabsLabel: Signal[String],
+    history: Option[Element]) extends HtmlAppElement {
   private val tabs: Seq[HtmlTabElement[Any]] = taskTabs ++ Editor.tabsOf(editor)
 
   private val chosen = Var(tabs.headOption)
@@ -26,8 +28,9 @@ final case class EditorShell(editor: Editor[?], taskTabs: Seq[HtmlTabElement[Any
 
   override def getDomElement(): Element =
     div(cls := "editor-with-side-panel",
+      Option.when(tabs.isEmpty)(history.map(div(cls := "editor-shell__history", _))).flatten,
       div(cls := "fullscreen-editor", editor.getDomElement()),
-      Option.when(tabs.nonEmpty)(sidePanel.element(root = Seq(cls := "editor-side-panel editor-appearance",
+      Option.when(tabs.nonEmpty)(sidePanel.element(header = history.toSeq, root = Seq(cls := "editor-side-panel editor-appearance",
         dataAttr("editor-theme") <-- appearance.theme,
         editor.sideTabRequests.map(key => tabs.find(_.tabKey == key)).collect { case Some(tab) => Some(tab) } --> chosen.writer,
         onMountCallback(context => appearance.watch(context.owner))))))

@@ -16,22 +16,22 @@ private[SnapEditor] object SnapPreviewRenderer:
   def render(xml: String, canvas: Canvas, config: SnapCodeEditorConfig,
       language: AppLanguage.HumanLanguage): Unit =
     withPreviewEditor(xml, config, language) { ide =>
+      SnapDefinitionTiles.show(ide, editable = false)
       drawScripts(ide, canvas)
       CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
     }
 
-  /** Renders `xml`'s scripts and, below them, its custom blocks' definitions (each under its prototype hat, as Snap's
-    * block editor shows it) into `canvas`, and answers where each block whose comment's last line `numberIn` names lies
-    * in the image. Those lines are not drawn (`withoutNumber` gives the rest of a comment); comments in definitions are
+  /** Renders `xml`'s scripts and its custom blocks' definitions (as tiles, [[SnapDefinitionTiles]]) into `canvas`, and
+    * answers where each block whose comment's last line `numberIn` names lies in the image. Those lines are not drawn (`withoutNumber` gives the rest of a comment); comments in definitions are
     * not drawn at all.
     */
   def renderBlocks(xml: String, canvas: Canvas, config: SnapCodeEditorConfig, language: AppLanguage.HumanLanguage,
       numberIn: String => Option[Int], withoutNumber: String => String): Vector[SnapBlockRegion] =
     withPreviewEditor(xml, config, language) { ide =>
       val scripts = ide.currentSprite.scripts.asInstanceOf[js.Dynamic]
-      // The scripts' comments go first: they would otherwise stretch the scripts' area the definitions are put below.
+      // The scripts' comments lose their numbering lines first, so the table is arranged with their shown sizes.
       val inScripts = numberedBlocks(scripts.selectDynamic("children").asInstanceOf[js.Array[js.Dynamic]].toVector, numberIn, withoutNumber)
-      val numbered = inScripts ++ numberedBlocks(addDefinitions(ide, scripts), numberIn, withoutNumber)
+      val numbered = inScripts ++ numberedBlocks(SnapDefinitionTiles.show(ide, editable = false), numberIn, withoutNumber)
       val box = picturedBounds(scripts)
       drawScripts(ide, canvas)
       box.fold(Vector.empty[SnapBlockRegion]) { (left, top, width, height) =>
@@ -82,20 +82,6 @@ private[SnapEditor] object SnapPreviewRenderer:
     canvas.width = math.max(1, CanvasSize.roundedWidth(scriptsImage))
     canvas.height = math.max(1, CanvasSize.roundedHeight(scriptsImage))
     canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(scriptsImage, 0, 0)
-
-  /** Each custom block's definition as Snap's block editor shows it, stacked below the scripts; their hats. */
-  private def addDefinitions(ide: IDEMorph, scripts: js.Dynamic): Vector[js.Dynamic] =
-    val gap = 12.0
-    val start = picturedBounds(scripts).fold((scripts.left().asInstanceOf[Double] + gap, scripts.top().asInstanceOf[Double] + gap))(
-      (left, top, _, height) => (left, top + height + gap))
-    customBlockDefinitions(ide).foldLeft((start._2, Vector.empty[js.Dynamic])) { case ((y, hats), definition) =>
-      val hat = js.Dynamic.newInstance(js.Dynamic.global.selectDynamic("PrototypeHatBlockMorph"))(definition)
-      val body = definition.selectDynamic("body")
-      if !js.isUndefined(body) && body != null then hat.nextBlock(body.selectDynamic("expression").fullCopy())
-      hat.setPosition(new SnapPoint(start._1, y))
-      scripts.add(hat)
-      (hat.fullBounds().bottom().asInstanceOf[Double] + gap, hats :+ hat)
-    }._2
 
   /** The blocks in `roots` whose comments name their numbers, their numbering lines taken off the comments. */
   private def numberedBlocks(roots: Vector[js.Dynamic], numberIn: String => Option[Int], withoutNumber: String => String): Vector[(Int, js.Dynamic)] =

@@ -70,6 +70,23 @@ class ProgramCommitsSpec extends FunSuite {
     ).foreach((clue, edited) => assertEquals(ProgramCommits.sizes(program, drafts(program, edited)), Map(method("b") -> CommitSize.Impossible), clue))
   }
 
+  test("a class renamed or added under another class's name never commits and is marked at its header") {
+    val classes = "class Box:\n    size = 1\n\nclass Crate:\n    size = 2\n\nb = Box()\n"
+    val committed = python(classes)
+    Seq("renamed" -> classes.replace("class Crate:", "class Box:"), "added" -> (classes + "\nclass Box:\n    size = 3\n")).foreach { (clue, typed) =>
+      val found = ProgramCommits.typed(committed, typed)
+      assertEquals(ProgramCommits.sizes(committed, found).values.toSet, Set(CommitSize.Impossible), clue)
+      assertEquals(ProgramCommits.forced(committed, found).program, committed, clue)
+      assertEquals(ProgramCommits.automatic(committed, found).program, committed, clue)
+      val shown = ProgramCommits.shown(committed, found)
+      val marked = UncommittedChanges.of(Python, committed.text, shown, ProgramCommits.written(committed, found, shown)).clashing
+      assertEquals(marked.map((region, name) => (region.start.line, name)), Vector((if clue == "renamed" then 4 else 9) -> "Box"), clue)
+    }
+    // Renamed to a free name, the class commits.
+    val free = ProgramCommits.typed(committed, classes.replace("class Crate:", "class Chest:"))
+    assertEquals(ProgramCommits.forced(committed, free).program.text, classes.replace("class Crate:", "class Chest:").trim)
+  }
+
   test("an import typed before the GdP workbook's main is a draft of the module code, which commits, unfinished only when forced") {
     // The GdP workbook's first Python answer: its main starts the module code, so text typed before it lies at its start.
     val start = python("def main():\n    pass\nmain()")

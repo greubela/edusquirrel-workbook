@@ -1,12 +1,12 @@
 package it.evadid.homepage.webElements.editor.sql
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.vm.conversion.sqlblocks.SqlBlocks
 
 import com.raquo.laminar.api.L.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.SqlEditorCommands
 import it.evadid.distribution.commandTypes.SqlEditorCommands.*
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
@@ -15,14 +15,14 @@ import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
-final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
-    loadingLabel: Signal[String]) extends HtmlAppElement {
+final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
+    loadingLabel: Signal[String]) extends Editor[String] {
 
   import SqlEditor.{Block, Blocks}
 
   private val blockMode = Var(false)
   /** The blocks of the SQL text, with the id the next new block gets. */
-  private val blockState = Var(Blocks.empty.withTexts(SqlBlocks.split(state.now())))
+  private val blockState = Var(Blocks.empty.withTexts(SqlBlocks.split(answer.now())))
   private val blocks = blockState.signal.map(_.items)
   private val busy = Var(false)
   private val connection = Var("Connection not checked")
@@ -37,10 +37,10 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
 
   override def dismissOnOutsideClick: Boolean = false
 
-  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(state, loadingLabel), SQL)
+  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(answer, loadingLabel), SQL)
 
   /** Sets the blocks and the SQL text they join to in one transaction. */
-  private def publish(next: Blocks): Unit = Var.set(blockState -> next, state -> SqlBlocks.join(next.items.map(_.text)))
+  private def publish(next: Blocks): Unit = Var.set(blockState -> next, answer -> SqlBlocks.join(next.items.map(_.text)))
 
   private def publishItems(items: List[Block]): Unit = publish(blockState.now().copy(items = items))
 
@@ -52,7 +52,7 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
     publishItems(SqlBlocks.move(current, from, from + offset))
   }
 
-  private def add(text: String): Unit = publish(blockState.now().withTexts(SqlBlocks.split(SqlBlocks.appendClause(state.now(), text))))
+  private def add(text: String): Unit = publish(blockState.now().withTexts(SqlBlocks.split(SqlBlocks.appendClause(answer.now(), text))))
 
   private def request(run: Boolean): Unit = {
     if busy.now() then return
@@ -63,7 +63,7 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
     // Read now: inside a transaction (a click) the Var takes the new value only once this one ends.
     val current = generation.now() + 1
     generation.set(current)
-    SqlEditorCommands.execute.sendCommandTo(backend, Request(databaseConfig, if run then Some(state.now()) else None))
+    SqlEditorCommands.execute.sendCommandTo(backend, Request(databaseConfig, if run then Some(answer.now()) else None))
       .map(info => info.result)
       .onComplete { result =>
         if current == generation.now() then {
@@ -155,10 +155,10 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
     cls := "sql-editor",
     styleTag(SqlEditor.styles),
     onMountCallback { ctx =>
-      blockState.update(_.withTexts(SqlBlocks.split(state.now())))
+      blockState.update(_.withTexts(SqlBlocks.split(answer.now())))
       // The text changed elsewhere (the text editor, the answer): the blocks follow it. Blocks published with their text
       // already join to it.
-      state.signal.changes.foreach { source =>
+      answer.signal.changes.foreach { source =>
         if SqlBlocks.join(blockState.now().items.map(_.text)) != source then blockState.update(_.withTexts(SqlBlocks.split(source)))
       }(using ctx.owner)
       request(false)
@@ -172,7 +172,7 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
         button(typ := "button", role := "tab", aria.selected <-- blockMode.signal, "SQL blocks",
           onClick --> (_ => blockMode.set(true)))
       ),
-      HtmlButtonElement.withLabel(Val("Run"), _ => request(true), busy.signal.combineWith(state.signal)
+      HtmlButtonElement.withLabel(Val("Run"), _ => request(true), busy.signal.combineWith(answer.signal)
         .map((running, sql) => ButtonState(enabled = !running && sql.trim.nonEmpty))).getDomElement(),
       HtmlButtonElement.withLabel(Val("Check connection"), _ => request(false), busy.signal.map(running => ButtonState(enabled = !running)))
         .getDomElement()

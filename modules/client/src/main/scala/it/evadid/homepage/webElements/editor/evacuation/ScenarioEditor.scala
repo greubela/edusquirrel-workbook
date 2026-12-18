@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
@@ -7,7 +8,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.evacuationGrid.model.{DefaultFloors, EvaFloorMap}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationFloorRequirements}
@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, Evacuati
   * and the control area adds evacuationGrid's "Scenario as String" with its presets (as in evacuationGrid's scenario manager). */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], reset: AnswerReset,
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
-  extends HtmlAppElement {
+  extends Editor[EvacuationFloorPlan] {
   /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
   private val draft = Var(answer.now().scenario)
 

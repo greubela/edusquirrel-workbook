@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.neutral.{NeutralElement, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -100,12 +101,12 @@ private[vm] object SnapScopes {
 
     def statementIn(value: NeutralStatement, bound: Set[String]): (NeutralStatement, Set[String]) = value match {
       case S.Assign(name, None, assigned, _) if !bound(key(name)) && declares(key(name)) =>
-        (S.Assign(name, Some(SnapValueTypes.neutral(typeOf(name))), assigned), bound + key(name))
+        (S.Assign(name, Some(TypeEvidence.neutral(typeOf(name))), assigned), bound + key(name))
       case assignment: S.Assign => (assignment, bound + key(assignment.name))
       case declaration: S.Declare => (declaration, bound + key(declaration.name))
       case loop: S.For =>
         val (body, after) = scope(loop.body, bound + key(loop.variable))
-        (loop.copy(body = body, typeHint = loop.typeHint.orElse(Some(SnapValueTypes.neutral(typeOf(loop.variable))))), after)
+        (loop.copy(body = body, typeHint = loop.typeHint.orElse(Some(TypeEvidence.neutral(typeOf(loop.variable))))), after)
       // The items give a loop's variable its type.
       case loop: S.ForEach =>
         val (body, after) = scope(loop.body, bound + key(loop.variable))

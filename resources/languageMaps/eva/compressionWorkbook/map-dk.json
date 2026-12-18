@@ -44,7 +44,6 @@
   "storageName": "Fil eller gruppe",
   "storageSize": "Størrelse (MB)",
   "storageInformation": "Egenskaber",
-  "openExperiment": "Åbn eksperiment",
   "sourceCommonAnswerPlaceholder": "Dit svar ...",
   "sourceCommonShowHint": "Vis tip",
   "sourceCommonChallengeTitle": {"html": "Challenge"},

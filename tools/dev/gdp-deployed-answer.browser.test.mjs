@@ -68,6 +68,9 @@ test('Convert converts the block program\'s tree to Java, whose editor opens at 
   await page.locator('dialog[open] .eva-state-dialog__convert').click();
   await dialog().waitFor({state:'detached'});
   await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Java"]')?.getAttribute('aria-selected') === 'true');
-  await page.waitForFunction(() => document.querySelector('.eva-editor .java-function-editor__workspace-heading h3')?.textContent === 'Main.main');
+  await page.waitForFunction(() => document.querySelector('.eva-editor .structure-editor__workspace-heading h3')?.textContent === 'class Main');
+  // Focused on main: its lines alone are not faint.
+  await page.waitForFunction(() => [...document.querySelectorAll('.eva-editor .cm-line:not(.cm-edusquirrel-unfocused)')]
+    .some(line => line.textContent.includes('void main(')));
   assert.deepEqual(errors, []);
 });

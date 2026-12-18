@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -9,13 +10,12 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
 
 case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment)
-  extends HtmlAppElement {
+  extends Editor[EvacuationExperiment] {
   private val editing = Var(true)
   private val plan = Var(answer.now().floor)
   private val speed = ParsedDraft[Double](answer.signal.map(_.settings.speedMetresPerSecond),

@@ -76,7 +76,7 @@ const dialog = () => slow.page.locator('dialog[open]');
 const pythonClassMode = async () => {
   await dialog().getByRole('tab', {name:'Python',exact:true}).click();
   // The whole module is replaced, so the Python tab shows its module code in Class Mode rather than its main function.
-  await dialog().getByRole('tab', {name:/^(Class|Klasse)$/}).click();
+  await dialog().getByRole('tab', {name:'Code', exact:true}).click();
 };
 
 before(async () => {

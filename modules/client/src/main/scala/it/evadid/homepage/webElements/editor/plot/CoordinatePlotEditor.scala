@@ -1,17 +1,17 @@
 package it.evadid.homepage.webElements.editor.plot
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.interactions.plot.*
 
 /** Inline editor: numeric controls also make the graph usable without a mouse. */
-case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer]) extends HtmlAppElement {
+case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer]) extends Editor[PlotAnswer] {
 
   private val xDraft = Var("")
   private val yDraft = Var("")

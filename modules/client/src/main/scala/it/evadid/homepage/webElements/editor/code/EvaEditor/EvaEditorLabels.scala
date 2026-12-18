@@ -10,6 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebugge
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
 import it.evadid.homepage.webElements.download.ProjectImportLabels
+import it.evadid.homepage.webElements.editor.AnswerHistory
 
 /** UI strings for Eva; supply via [[fromContent]] from a workbook renderer. */
 final case class EvaEditorLabels(
@@ -26,11 +27,8 @@ final case class EvaEditorLabels(
     /** Beside blocks new to the exercise in the block palette. */
     newBlock: Signal[String],
 
-    /** The answer's history buttons beside reset: their group, back, forward and latest. */
-    history: Signal[String],
-    historyBack: Signal[String],
-    historyForward: Signal[String],
-    historyLatest: Signal[String],
+    /** The answer's history buttons ([[AnswerHistory]]). */
+    history: AnswerHistory.Labels,
     conversion: Signal[EvaConversionTexts],
     stateDialogs: Signal[EvaStateDialogTexts],
     execution: ProgrammingExecutionLabels,
@@ -60,10 +58,7 @@ object EvaEditorLabels {
       outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
       reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
       newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),
-      history = text(InteractionEditorLabel.EvaEditor("History")),
-      historyBack = text(InteractionEditorLabel.EvaEditor("HistoryBack")),
-      historyForward = text(InteractionEditorLabel.EvaEditor("HistoryForward")),
-      historyLatest = text(InteractionEditorLabel.EvaEditor("HistoryLatest")),
+      history = AnswerHistory.Labels.fromContent(text),
       conversion = EvaConversionTexts.fromContent(text, messages),
       stateDialogs = EvaStateDialogTexts.fromContent(text, messages),
       execution = ProgrammingExecutionLabels.fromContent(text),

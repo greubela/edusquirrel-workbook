@@ -1,11 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.{MessageArg, MessageText}
-
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineLocation, Messages, PipelineStepId, SourceLines, SourceSpan, StructurePath}
-import it.evadid.vm.editing.commits.SourceDiff
 import it.evadid.vm.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
 
@@ -31,7 +27,8 @@ object Normalization {
         Option.when(laidOut.text != module.text) {
           val definitions = ConversionAnalysis.definitionsOf(Some(state))
           val reported = ConversionAnalysis.changes(result.stepDiagnostics, definitions)
-          Normalization(state.withModule(laidOut), reported ++ passages(module.text, laidOut.text).map { (span, message) =>
+          Normalization(state.withModule(laidOut), reported ++ passages(module.text, laidOut.text, reported.flatMap(_.location)
+            .filter(_.module.forall(_ == module.module.id)).map(_.span.startLine).toSet).map { (span, message) =>
             val location = PipelineLocation(Some(module.module.id), span)
             ConversionChange(PipelineLayer.Writing, textStep, PipelineDiagnosticKind.Message, message,
               definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)), Some(location))
@@ -41,38 +38,110 @@ object Normalization {
     case _ => None
   }
 
-  /** Each passage of `read` that `written` changes, at its whole lines in `read`, with a message naming each line it
-    * changes, adds or leaves out (a line changed in place as `before → after`); a passage of blank lines only says that
-    * blank lines are adjusted.
+  /** What `written` changes in `read`, line by line, each at its line in `read`: a line changed in place
+    * (`before → after`, with the words it leaves out, adds or replaces; except where a pattern reports at that line: `reported`, line numbers of `read`), a line left
+    * out, the lines added at one place (at the line they come before), the blank lines left out or added there, and once, at the first line it applies
+    * to, that indentation and spacing change. Lines are compared trimmed, paired by a longest common subsequence.
     */
-  private def passages(read: String, written: String): Vector[(SourceSpan, MessageText)] = {
-    def lines(text: String, region: SourceDiff.Region): Vector[String] = {
-      val start = SourceLines.lineStart(text, region.start.offset)
-      // An insertion within a line (as after its last character) belongs to that line; one at its start to none.
-      val end = if region.isEmpty && start == region.start.offset then start
-      else SourceLines.lineEnd(text, if region.isEmpty then region.start.offset else region.end.offset - 1)
-      text.substring(start, end).linesIterator.map(_.trim).filter(_.nonEmpty).toVector
+  private def passages(read: String, written: String, reported: Set[Int]): Vector[(SourceSpan, MessageText)] = {
+    val (before, after) = (read.split("\n", -1).toVector, written.split("\n", -1).toVector)
+    val lines = SourceLines(read)
+
+    // The span of the line at `index` of `read` (from 0), at the last line where `read` has no more.
+    def at(index: Int) = {
+      val line = index.min(before.size - 1) + 1
+      val start = lines.offset(line, 1)
+      SourceSpan(start, start + before(line - 1).length, line, line)
     }
 
-    SourceDiff.spans(read, written).map { span =>
-      val (readLines, writtenLines) = (lines(read, span.committed), lines(written, span.shown))
-      // Lines both sides share around the change (a region reaches to whole lines) are not part of it.
-      val common = readLines.zip(writtenLines).takeWhile(_ == _).size
-      val (readRest, writtenRest) = (readLines.drop(common), writtenLines.drop(common))
-      val trailing = readRest.reverse.zip(writtenRest.reverse).takeWhile(_ == _).size
-      val (before, after) = (readRest.dropRight(trailing), writtenRest.dropRight(trailing))
-      val changed = before.zip(after).collect { case (old, now) if old != now => s"$old → $now" }
-      val (added, left) = (after.drop(before.size), before.drop(after.size))
-
-      def clause(found: Seq[String], text: MessageArg => MessageText) = Option.when(found.nonEmpty)(text(Messages.code(found.mkString("; "))))
-
-      val clauses = Vector(clause(changed, lines => Messages("NormalizedChanged", lines)),
-        clause(added, lines => Messages("NormalizedAdded", lines)), clause(left, lines => Messages("NormalizedLeftOut", lines))).flatten
-      val message =
-        if clauses.isEmpty then Messages("NormalizedSpacing")
-        else Messages("NormalizedPassage", Messages.texts(clauses, ". "))
-      val region = span.committed
-      SourceSpan(region.start.offset, region.end.offset, region.start.line, region.end.line.max(region.start.line)) -> message
+    val (runs, matched) = changedRuns(before.map(_.trim), after.map(_.trim))
+    val changes = runs.flatMap { (start, left, added) =>
+      val (leftLines, blanksLeft) = left.partition(before(_).trim.nonEmpty)
+      val (addedLines, blanksAdded) = added.partition(after(_).trim.nonEmpty)
+      // Lines added stand before the next line both share.
+      val anchor = start + left.size
+      val pairs = paired(leftLines.map(before(_).trim), addedLines.map(after(_).trim)).map((old, now) => leftLines(old) -> addedLines(now))
+      val changed = pairs.filterNot((old, _) => reported(old + 1)).map { (old, now) =>
+        val (was, is) = (before(old).trim, after(now).trim)
+        val change = Messages.code(s"$was → $is")
+        val how = wordChanges(was, is)
+        at(old) -> (if how.isEmpty then Messages("NormalizedChanged", change)
+        else Messages("NormalizedChangedWords", Messages.texts(how, ", "), change))
+      }
+      val leftOut = leftLines.filterNot(old => pairs.exists(_._1 == old)).map { old =>
+        at(old) -> Messages("NormalizedLeftOut", Messages.code(before(old).trim))
+      }
+      val inserted = Option(addedLines.filterNot(now => pairs.exists(_._2 == now)).map(after(_).trim)).filter(_.nonEmpty).map(_.mkString("; ")).map { text =>
+        at(anchor) -> Messages("NormalizedAdded", Messages.code(text))
+      }
+      val blanks = Option.when(blanksLeft.nonEmpty)(at(blanksLeft.head) -> Messages("NormalizedBlankLinesLeftOut", Messages.number(blanksLeft.size))) ++
+        Option.when(blanksAdded.nonEmpty)(at(anchor) -> Messages("NormalizedBlankLinesAdded", Messages.number(blanksAdded.size)))
+      changed ++ leftOut ++ inserted ++ blanks
     }
+    val spacing = matched.find((old, now) => before(old) != after(now)).map((old, _) => at(old) -> Messages("NormalizedSpacing"))
+    (changes ++ spacing).sortBy(_._1.start)
+  }
+
+  /** How `after` changes the words of `before` (names, numbers, single signs): each run of words left out, added, or
+    * replaced by others, by the same longest common subsequence as lines.
+    */
+  private def wordChanges(before: String, after: String): Vector[MessageText] = {
+    def words(line: String) = """\w+|\S""".r.findAllMatchIn(line).toVector
+
+    val (was, is) = (words(before), words(after))
+
+    // The text of the words at `indices` as the line spells them, spaces between them included.
+    def spelled(line: String, found: Vector[scala.util.matching.Regex.Match], indices: Vector[Int]) =
+      line.substring(found(indices.head).start, found(indices.last).end)
+
+    changedRuns(was.map(_.matched), is.map(_.matched))._1.map { (_, left, added) =>
+      if added.isEmpty then
+        Messages("NormalizedWordsLeftOut", Messages.code(spelled(before, was, left)))
+      else if left.isEmpty then
+        Messages("NormalizedWordsAdded", Messages.code(spelled(after, is, added)))
+      else
+        Messages("NormalizedWordsReplaced", Messages.code(spelled(before, was, left)), Messages.code(spelled(after, is, added)))
+    }
+  }
+
+  /** The lines of `left` changed into lines of `added`, as pairs of their indices in order: each line of `left` with the
+    * most similar line of `added` after the one paired before, if they share at least half of their characters.
+    */
+  private def paired(left: Vector[String], added: Vector[String]): Vector[(Int, Int)] = {
+    def similarity(a: String, b: String) = {
+      val shared = Array.ofDim[Int](a.length + 1, b.length + 1)
+      for (i <- a.indices.reverse; j <- b.indices.reverse) shared(i)(j) =
+        if a(i) == b(j) then shared(i + 1)(j + 1) + 1 else shared(i + 1)(j).max(shared(i)(j + 1))
+      2.0 * shared(0)(0) / (a.length + b.length).max(1)
+    }
+
+    left.indices.foldLeft((Vector.empty[(Int, Int)], 0)) { case ((pairs, from), old) =>
+      added.indices.drop(from).map(now => now -> similarity(left(old), added(now))).maxByOption(_._2).filter(_._2 >= 0.5)
+        .fold((pairs, from))((now, _) => (pairs :+ (old -> now), now + 1))
+    }._1
+  }
+
+  /** The runs of lines `before` and `after` do not share (by a longest common subsequence), each as the index of
+    * `before` where it starts, the indices of `before` it leaves out and those of `after` it adds there; with the
+    * pairs of indices of the lines both share.
+    */
+  private def changedRuns(before: Vector[String], after: Vector[String]): (Vector[(Int, Vector[Int], Vector[Int])], Vector[(Int, Int)]) = {
+    val longest = Array.ofDim[Int](before.size + 1, after.size + 1)
+    for (i <- before.indices.reverse; j <- after.indices.reverse) longest(i)(j) =
+      if before(i) == after(j) then longest(i + 1)(j + 1) + 1 else longest(i + 1)(j).max(longest(i)(j + 1))
+
+    // Walks both from the start: a shared line ends a run, else the side the longest rest keeps goes on.
+    @annotation.tailrec
+    def walk(i: Int, j: Int, start: Int, left: Vector[Int], added: Vector[Int], runs: Vector[(Int, Vector[Int], Vector[Int])],
+        matched: Vector[(Int, Int)]): (Vector[(Int, Vector[Int], Vector[Int])], Vector[(Int, Int)]) = {
+      def ended = if left.isEmpty && added.isEmpty then runs else runs :+ (start, left, added)
+
+      if i == before.size && j == after.size then (ended, matched)
+      else if i < before.size && j < after.size && before(i) == after(j) then walk(i + 1, j + 1, i + 1, Vector.empty, Vector.empty, ended, matched :+ (i -> j))
+      else if j == after.size || i < before.size && longest(i + 1)(j) >= longest(i)(j + 1) then walk(i + 1, j, start, left :+ i, added, runs, matched)
+      else walk(i, j + 1, start, left, added :+ j, runs, matched)
+    }
+
+    walk(0, 0, 0, Vector.empty, Vector.empty, Vector.empty, Vector.empty)
   }
 }

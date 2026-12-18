@@ -13,7 +13,7 @@ enum InteractionEditorLabel {
   case ProgrammingEditor, ProgramData, ProgramDebugger, StepNavigator, SortSteps, TurtleSteps, TurtleStitch
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, CodeTaskToggle, ChatEditor, TextEditor
   case FindLineEditor
-  case MailEditor
+  case MailEditor, SqlEditor
   /** Texts core names where they arise ([[it.evadid.core.datastructures.language.MessageText]]), not an editor's own. */
   case Message
 

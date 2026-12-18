@@ -1,13 +1,13 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.neutral.*
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, MathIntrinsics}
+import it.evadid.vm.conversion.intrinsics.MathIntrinsics
 
 import it.evadid.vm.code.defining.BeDefineFunction
-import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.binding.TypeEvidence.{agreed, arithmetic, isNumber, logic}
 
 /** Fills in the types an untyped source leaves out, before the shared tree is built, so that typed targets
   * such as Java receive compilable signatures.
@@ -22,9 +22,6 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
 private[conversion] object ParsedTypeInference {
-  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "**")
-  private val logic = Set("<", "<=", ">", ">=", "==", "!=", "and", "or", "&&", "||", "not", "!")
-
   def infer(program: NeutralProgram): NeutralProgram = {
     // Signatures depend on each other through calls: rounds settle chains of helper functions before the
     // remaining results fall back to `AnyValue`.
@@ -109,22 +106,18 @@ private[conversion] object ParsedTypeInference {
     expression match {
       case E.Call(Seq(callee), arguments) =>
         arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, arguments.size, index, functions) }
-      case E.Binary(operator, E.Name(`name`), other) if arithmetic(operator.symbol) =>
+      case E.Binary(operator, E.Name(`name`), other) if arithmetic(operator) =>
         Seq(typeOf(other, Map.empty, functions).filter(isNumber))
-      case E.Binary(operator, other, E.Name(`name`)) if arithmetic(operator.symbol) =>
+      case E.Binary(operator, other, E.Name(`name`)) if arithmetic(operator) =>
         Seq(typeOf(other, Map.empty, functions).filter(isNumber))
       case _ => Nil
     }
-
-  private def isNumber(parsed: NeutralType): Boolean = parsed == NeutralType.Numeric || parsed == NeutralType.Integer
 
   private def argumentType(callee: String, arity: Int, index: Int, functions: Map[(String, Int), S.FunctionDef]): Option[NeutralType] =
     called(functions, callee, arity).flatMap(_.parameters.lift(index).flatMap(_.typeHint))
       .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
-  private def known(name: String): Option[BeDefineFunction] =
-    IntrinsicSpellings.named(name).flatMap(_.definition)
-      .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
+  private def known(name: String): Option[BeDefineFunction] = TypeEvidence.library(name)
 
   private def returnedType(definition: S.FunctionDef, functions: Map[(String, Int), S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val parameters = moduleTypes ++ definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
@@ -149,15 +142,15 @@ private[conversion] object ParsedTypeInference {
   /** The type of an expression when it is evident from its form alone. */
   private def typeOf(expression: NeutralExpression, locals: Map[String, NeutralType], functions: Map[(String, Int), S.FunctionDef]): Option[NeutralType] =
     expression match {
-      case E.Literal(raw) => parsedType(BeUseValue(BeDataValueLiteral(raw), None).staticInformationExpression.staticType)
+      case E.Literal(raw) => parsedType(TypeEvidence.literal(raw))
       case E.Name(name) => locals.get(name)
-      case E.Unary(operator, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
+      case E.Unary(operator, _) if logic(operator) => Some(NeutralType.Boolean)
       case E.Unary(NeutralOperator.Minus, operand) => typeOf(operand, locals, functions).filter(isNumber)
       case E.Binary(NeutralOperator.BitOr | NeutralOperator.BitAnd | NeutralOperator.Minus, left, right)
         if typeOf(left, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) && typeOf(right, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) =>
         typeOf(left, locals, functions)
-      case E.Binary(operator, _, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
-      case E.Binary(operator, left, right) if arithmetic(operator.symbol) =>
+      case E.Binary(operator, _, _) if logic(operator) => Some(NeutralType.Boolean)
+      case E.Binary(operator, left, right) if arithmetic(operator) =>
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
           case (Some(a), Some(b)) if isNumber(a) && isNumber(b) =>
             Some(if a == NeutralType.Integer && b == NeutralType.Integer &&
@@ -196,19 +189,9 @@ private[conversion] object ParsedTypeInference {
       case _ => None
     }
 
+  /** A type as evidence: only numbers, truth values and text are; other types give none. */
   private def parsedType(dataType: BeDataType): Option[NeutralType] =
-    if dataType == BeDataType.Int then Some(NeutralType.Integer)
-    else if dataType == BeDataType.Numeric then Some(NeutralType.Numeric)
-    else if dataType == BeDataType.Boolean then Some(NeutralType.Boolean)
-    else if dataType == BeDataType.String then Some(NeutralType.Text)
-    else None
-
-  /** The single type all known evidence agrees on; unknown evidence is ignored, conflicting evidence is none. */
-  private def agreed(evidence: Seq[Option[NeutralType]]): Option[NeutralType] = evidence.flatten.distinct match {
-    case Seq(single) => Some(single)
-    case types if types.nonEmpty && types.forall(isNumber) => Some(NeutralType.Numeric)
-    case _ => None
-  }
+    Some(TypeEvidence.neutral(dataType)).filter(Set(NeutralType.Integer, NeutralType.Numeric, NeutralType.Boolean, NeutralType.Text))
 
   private def definitions(statements: Seq[NeutralStatement]): Seq[S.FunctionDef] = statements.flatMap {
     case definition: S.FunctionDef => definition +: definitions(definition.body)

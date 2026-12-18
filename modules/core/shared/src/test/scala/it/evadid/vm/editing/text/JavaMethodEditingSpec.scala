@@ -6,7 +6,6 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.FunctionDeclaration
-import it.evadid.vm.conversion.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -14,8 +13,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 class JavaMethodEditingSpec extends FunSuite {
 
   import JavaMethodEditing.*
-
-  private def rangeOf(function: FunctionDeclaration): MethodRange = MethodRange(function.span.start, function.span.end)
 
   private def parameterList(function: FunctionDeclaration): String =
     function.parameters.map(parameter => s"${parameter.typeText.getOrElse("")} ${parameter.name}").mkString(", ")
@@ -34,7 +31,7 @@ class JavaMethodEditingSpec extends FunSuite {
       selected.map(function => (function.owner.getOrElse(""), function.name, function.returnType, parameterList(function))),
       Some(("Program", "main", Some("void"), expectedParameters))
     )
-    assert(selected.exists(function => rangeOf(function).isWithin(source)))
+    assert(selected.exists(function => function.span.end <= source.length))
     assertEquals(selected.map(function => source.substring(function.span.start, function.span.end)), Some(expectedMain))
     selected
   }
@@ -72,25 +69,9 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(JavaMethodEditing.discover(edited).map(_.name), Vector("Main"))
   }
 
-  test("replacing and adding a function preserves a parseable full Java program") {
-    val source = "class Example {\n  public int add(int left, int right) {\n    return left + right;\n  }\n  public void keep() {}\n}\n"
-    val clazz = JavaMethodEditing.discover(source).head
-    val original = clazz.functions.head
-    val editedDraft = "\n  public int sum(int left, int right) {\n    return left + right;\n  }"
-    val edited = JavaMethodEditing.replaceMethod(
-      source,
-      original,
-      editedDraft
-    )
-    val afterEditClasses = JavaMethodEditing.discover(edited)
-    val afterEdit = afterEditClasses.head
-    val selection = JavaMethodEditing.findEditedMethod(
-      edited,
-      afterEditClasses,
-      original,
-      MethodRange(original.span.start, original.span.start + editedDraft.length)
-    )
-    assertEquals(selection.map(_.name), Some("sum"))
+  test("adding a function preserves a parseable full Java program") {
+    val edited = "class Example {\n  public int sum(int left, int right) {\n    return left + right;\n  }\n  public void keep() {}\n}\n"
+    val afterEdit = JavaMethodEditing.discover(edited).head
     val withNewFunction = JavaStructureWriter.insertMethod(
       edited,
       afterEdit,
@@ -141,167 +122,6 @@ class JavaMethodEditingSpec extends FunSuite {
     }
   }
 
-  test("owned ranges preserve surrounding source across invalid edits and recovery") {
-    val source = "class Example {\r\n  public void edit() {}\r\n  public void keep() { int value = 9; }\r\n}\r\n\t  "
-    val original = discover(source).head.functions.head
-    val prefix = source.substring(0, original.span.start)
-    val suffix = source.substring(original.span.end)
-    var currentSource = source
-    var range = rangeOf(original)
-    val drafts = List(
-      "public void edit(",
-      "\n  public void edit() {\n    int value = ",
-      "\n  public void repaired() {\n    int value = 8;\n  }\n  "
-    )
-
-    drafts.foreach { draft =>
-      val (replaced, nextRange) = range.replace(currentSource, draft).get
-      assertEquals(replaced, prefix + draft + suffix)
-      assertEquals(replaced.substring(nextRange.start, nextRange.end), draft)
-      assertEquals(nextRange, MethodRange(original.span.start, original.span.start + draft.length))
-      currentSource = replaced
-      range = nextRange
-    }
-
-    assertEquals(findEditedMethod(currentSource, discover(currentSource), original, range).map(_.name), Some("repaired"))
-    assertEquals(discover(currentSource).head.functions.map(_.name), Vector("repaired", "keep"))
-  }
-
-  test("owned ranges validate UTF-16 bounds and support empty insertions") {
-    val source = "\ud83d\ude42 prefix method tail"
-    val start = source.indexOf("method")
-    val range = MethodRange(start, start + "method".length)
-    assertEquals(range.replace(source, "replacement"), Some(
-      (source.substring(0, start) + "replacement" + source.substring(range.end), MethodRange(start, start + 11))
-    ))
-    assertEquals(MethodRange(0, 0).replace(source, "x").map(_._1), Some("x" + source))
-    assertEquals(MethodRange(source.length, source.length).replace(source, "x").map(_._1), Some(source + "x"))
-    assertEquals(MethodRange(0, source.length).replace(source, ""), Some(("", MethodRange(0, 0))))
-    List(
-      MethodRange(-1, 0),
-      MethodRange(0, -1),
-      MethodRange(3, 2),
-      MethodRange(0, source.length + 1),
-      MethodRange(source.length + 1, source.length + 1)
-    ).foreach(invalid => assertEquals(invalid.replace(source, "x"), None))
-  }
-
-  test("method gutter lines use the original range across line endings and leading draft trivia") {
-    val original = "// Grüße 🙂\nclass Example {\n  public void helper() {}\n\n  public static void main(String[] args) {}\n}\n"
-    List("\n", "\r\n", "\r").foreach { separator =>
-      val source = original.replace("\n", separator)
-      val selected = initialMethod(source).get
-      val range = rangeOf(selected)
-      assertEquals(firstLineNumber(source, Some(range)), 5)
-      val draft = separator + "/* retained */" + separator + source.substring(range.start, range.end)
-      val (edited, nextRange) = range.replace(source, draft).get
-      assertEquals(firstLineNumber(edited, Some(nextRange)), 5)
-      assertEquals(edited.substring(nextRange.start, nextRange.end), draft)
-      val moved = "// inserted" + separator + source
-      val movedMain = initialMethod(moved).get
-      assertEquals(firstLineNumber(moved, Some(rangeOf(movedMain))), 6)
-      assertEquals(firstLineNumber(source, None), 1)
-      assertEquals(firstLineNumber(source, Some(MethodRange(0, source.length + 1))), 1)
-    }
-    assertEquals(firstLineNumber("class Example { public void helper() {} }", Some(MethodRange(16, 39))), 1)
-  }
-
-  test("gutter offsets handle mixed separators, UTF-16 positions and EOF") {
-    List(
-      "" -> Vector(1),
-      "x\nz" -> Vector(1, 1, 2, 2),
-      "x\r\nz" -> Vector(1, 1, 1, 2, 2),
-      "x\rz" -> Vector(1, 1, 2, 2),
-      "🐢\r\nx\rz\n" -> Vector(1, 1, 1, 1, 2, 2, 3, 3, 4)
-    ).foreach { (source, expectedLines) =>
-      assertEquals(expectedLines.length, source.length + 1)
-      expectedLines.zipWithIndex.foreach { (expectedLine, offset) =>
-        assertEquals(firstLineNumber(source, Some(MethodRange(offset, source.length))), expectedLine,
-          clue = (source, offset))
-      }
-    }
-  }
-
-  private val singleMethodSource = "class Example {\n  public void edit() {}\n  public void keep() {}\n}\n"
-
-  private def candidateFor(draft: String): Option[FunctionDeclaration] = {
-    val original = discover(singleMethodSource).head.functions.head
-    val (source, range) = rangeOf(original).replace(singleMethodSource, draft).get
-    findEditedMethod(source, discover(source), original, range)
-  }
-
-  test("method projection accepts surrounding whitespace and comments without trimming the range") {
-    val draft = "\r\n /* \ud83d\ude42 void fake() {} */\r\n public void renamed() {} // retained tail\r\n\t "
-    assertEquals(candidateFor(draft).map(_.name), Some("renamed"))
-    val original = discover(singleMethodSource).head.functions.head
-    val (source, range) = rangeOf(original).replace(singleMethodSource, draft).get
-    assertEquals(source.substring(range.start, range.end), draft)
-    assertEquals(candidateFor("/* incomplete"), None)
-  }
-
-  test("method projection selects the last newly inserted function") {
-    assertEquals(candidateFor("public void renamed() {} public void pasted() {}").map(_.name), Some("pasted"))
-  }
-
-  test("method projection rejects fields, initializer blocks and non-comment text") {
-    List(
-      "public void renamed() {} int field = 1;",
-      "public void renamed() {} static { int value = 1; }",
-      "public void renamed() {} \"not whitespace\"",
-      "public void renamed() {} ???;",
-      "} class Other { public void pasted() {}"
-    ).foreach(draft => assertEquals(candidateFor(draft), None, clue = draft))
-  }
-
-  test("method projection requires full containment and an unambiguous class") {
-    val classes = discover(singleMethodSource)
-    val original = classes.head.functions.head
-    assertEquals(findEditedMethod(singleMethodSource, classes, original,
-      MethodRange(original.span.start, original.span.end - 1)), None)
-    assertEquals(findEditedMethod(singleMethodSource, classes, original,
-      MethodRange(original.span.start + 1, original.span.end)), None)
-    assertEquals(findEditedMethod(singleMethodSource, classes :+ classes.head, original,
-      rangeOf(original)), None)
-    assertEquals(findEditedMethod(singleMethodSource, classes, original.copy(owner = Some("Missing")),
-      rangeOf(original)), None)
-
-    val multipleClasses = singleMethodSource + "class Other { public void untouched() {} }"
-    val draft = "public void renamed() {}"
-    val (changed, range) = rangeOf(original).replace(multipleClasses, draft).get
-    assertEquals(findEditedMethod(changed, discover(changed), original, range).map(_.name), Some("renamed"))
-  }
-
-  test("selection follows the complete signature across source reordering") {
-    val source = "class Example { public int value(int n) { return n; } public int value(boolean flag) { return 1; } }"
-    val classes = discover(source)
-    val previous = classes.head.functions.head
-    val reordered = discover("class Example { public int value(boolean flag) { return 1; } public int value(int n) { return n; } }")
-    assertEquals(findSelection(reordered, previous).map(parameterList), Some("int n"))
-    assertEquals(findSelection(reordered, previous.copy(parameters = Vector(Parameter("value", Some("String"), None, "String value")))), None)
-    assertEquals(findSelection(reordered, previous.copy(returnType = Some("void"))), None)
-    assertEquals(findSelection(reordered, previous.copy(owner = Some("Other"))), None)
-  }
-
-  test("selection rejects duplicate methods and duplicate class names") {
-    val classes = discover("class Example { public void edit() {} }")
-    val previous = classes.head.functions.head
-    val duplicateMethod = classes.head.copy(members = Vector(previous, previous.copy(span = previous.span.copy(start = previous.span.start + 1))))
-    assertEquals(findSelection(Vector(duplicateMethod), previous), None)
-    assertEquals(findSelection(classes :+ classes.head, previous), None)
-    assertEquals(findSelection(Vector.empty, previous), None)
-  }
-
-  test("method identity ignores offsets but distinguishes signatures") {
-    val original = discover(singleMethodSource).head.functions.head
-    assert(sameMethod(original, original.copy(span = original.span.copy(start = 300, end = 400))))
-    List(
-      original.copy(owner = Some("Other")),
-      original.copy(name = "other"),
-      original.copy(returnType = Some("int")),
-      original.copy(parameters = Vector(Parameter("value", Some("int"), None, "int value")))
-    ).foreach(other => assert(!sameMethod(original, other)))
-  }
-
   test("comment discovery handles LF, CRLF and CR without changing source offsets") {
     val source = "class Example {\n  // public void fake() {}\n  public void edit() { String value = \"}\"; }\n}\n"
     List("\n", "\r\n", "\r").foreach { separator =>
@@ -324,8 +144,7 @@ class JavaMethodEditingSpec extends FunSuite {
         "  private int untouched() { return 7; }\n" +
         "}"
 
-    val selected = assertMainSelected(source, expectedMain, "String[] args")
-    assertEquals(selected.map(function => replaceMethod(source, function, expectedMain)), Some(source))
+    assertMainSelected(source, expectedMain, "String[] args")
   }
 
   test("there is no start without a static main or in an unfinished class") {

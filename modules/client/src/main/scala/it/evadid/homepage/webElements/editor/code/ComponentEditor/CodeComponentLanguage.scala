@@ -11,15 +11,12 @@ import it.evadid.core.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 
-/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
-  * class and function editors and the dialogs that add classes and members. The class diagram is the shown program's
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, how its
+  * sources divide into owners ([[OwnerSources]]) and the dialogs that add classes and members. The class diagram is the shown program's
   * ([[CodeComponentEditorState.diagram]]) in every language.
   */
 trait CodeComponentLanguage {
-  /** Identifies a function for the function editor. */
-  type Function
-
-  def sources: FragmentSource
+  def sources: OwnerSources
 
   def labels: CodeComponentLabels
 
@@ -29,22 +26,8 @@ trait CodeComponentLanguage {
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
 
-  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor; `moduleCode` when its box
-    * is a module's code (Python's).
-    */
-  def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String
-
-  def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function]
-
-  def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName]
-
-  /** The function of the diagram entry `key` in `state`. */
-  def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function]
-
-  /** The diagram entry of `function`, as edited into `state`. */
-  def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey]
+  /** The heading of the class `key` in the class editor; `moduleCode` when its box is a module's code (Python's). */
+  def heading(key: UmlEntityKey, moduleCode: Boolean): String
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
     * offered only while `removingShown` holds. A language whose classes each have a module of their own (Java) adds a

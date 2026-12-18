@@ -60,6 +60,10 @@ final case class GradingSidePanel[F <: InteractionFormat](
 
   private lazy val feedback = InteractionInfoSidebar(fullInfo, interaction, gradingReporter)
 
+  /** Nothing to show: no task, no modules, and the interaction offers neither hints nor checks. */
+  def isEmpty: Boolean =
+    associatedInstruction.isEmpty && additionalModules.isEmpty && !gradingReporter.isScaffoldingSupported && !gradingReporter.isGradingSupported
+
   override def getDomElement(): Element =
     div(cls := "grading-side-panel",
       instructionCard,

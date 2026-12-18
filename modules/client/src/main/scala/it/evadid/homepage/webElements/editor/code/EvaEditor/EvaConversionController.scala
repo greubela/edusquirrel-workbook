@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, 
 import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, TargetConversion}
+import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
@@ -28,7 +28,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   import EvaConversionController.*
 
   private val request = Var(Option.empty[Request])
-  private val lastSwitch = Var(Option.empty[PipelineResult[ProgrammingState]])
+  private val lastSwitch = Var(Option.empty[Switched])
   private val mounted = Var(false)
   private val commits = new EventBus[Unit]
 
@@ -55,15 +55,15 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     * re-analysis included, so the tabs offer only what the current answer converts to), then that analysis; the
     * answer's own language is lossless.
     */
-  def target(language: ProgrammingLanguage): Signal[Status[TargetConversion]] =
+  def target(language: ProgrammingLanguage): Signal[Status[Consequence]] =
     analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
 
   /** [[target]] for one `analysis` of an answer with modules of the languages `current`. */
-  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[TargetConversion] =
+  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[Consequence] =
     (analysis, current) match {
       // A language the answer has modules of is shown without converting.
-      case (_, current) if current(language) => Status.Ready(TargetConversion.Lossless)
-      case (Status.Ready(found), _) => found.targets.get(language).fold[Status[TargetConversion]](Status.Pending)(Status.Ready(_))
+      case (_, current) if current(language) => Status.Ready(Consequence.Unchanged)
+      case (Status.Ready(found), _) => found.targets.get(language).fold[Status[Consequence]](Status.Pending)(Status.Ready(_))
       case (Status.Failed(reason), _) => Status.Failed(reason)
       case (Status.Pending, _) => Status.Pending
     }
@@ -72,12 +72,12 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
 
   /** The outcome of the last requested switch until the answer changes. */
-  val lastOutcome: Signal[Option[PipelineResult[ProgrammingState]]] = lastSwitch.signal
+  val lastOutcome: Signal[Option[Switched]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
-  val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(EvaConversionFailure.of))
+  val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(found => EvaConversionFailure.of(found.result)))
 
-  def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(EvaConversionFailure.of)
+  def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(found => EvaConversionFailure.of(found.result))
 
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
@@ -101,7 +101,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
               // One transaction: no observer sees the switch finished while the answer is still the old one.
               outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, answer -> converted))
-              lastSwitch.set(Some(outcome))
+              lastSwitch.set(Some(Switched(source, tab.language, outcome)))
             }
           }
         }
@@ -127,6 +127,14 @@ object EvaConversionController {
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request
 
+  /** A requested switch of the answer `source` to `language` and its `result`. */
+  final case class Switched(source: ProgrammingState, language: ProgrammingLanguage, result: PipelineResult[ProgrammingState]) {
+    /** What the switch did ([[ProgrammingStateConverter.consequence]]), with the code each change changed in `source`. */
+    lazy val consequence: Consequence = ProgrammingStateConverter.consequence(source, result)
+
+    def code(change: ConversionChange): Option[String] = Analysed(source, ConversionAnalysis(Vector.empty, Map.empty)).code(change)
+  }
+
   /** An analysed answer (as a switch converts it, after the forced commit) and its [[ConversionAnalysis]]. */
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
     /** What running changes: a Python program runs as written, any other as its Python conversion
@@ -136,7 +144,7 @@ object EvaConversionController {
     def running: Vector[ConversionChange] =
       if state.associatedLanguages == Set(Python) then Vector.empty
       else analysis.targets.get(Python) match {
-        case Some(TargetConversion.WithChanges(found)) => found
+        case Some(Consequence.Changes(found)) => found
         case Some(_) => Vector.empty
         case None => analysis.reading
       }
