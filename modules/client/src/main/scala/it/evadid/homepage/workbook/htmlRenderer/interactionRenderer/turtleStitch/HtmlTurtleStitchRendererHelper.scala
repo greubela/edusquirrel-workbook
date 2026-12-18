@@ -76,8 +76,7 @@ object HtmlTurtleStitchRendererHelper {
       div(
         cls := "preview-content",
         child <-- project.map(_.fold(emptyNode)(program => CodeView.selectedProgram(Val(program),
-          fullInfo.homepage.programmingLanguage, offered,
-          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
+          fullInfo.homepage.programmingLanguage.signal, offered, fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
       )
     )
 

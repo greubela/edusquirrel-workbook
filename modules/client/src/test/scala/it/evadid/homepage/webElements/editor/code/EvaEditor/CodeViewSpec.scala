@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView.Shown
 import it.evadid.vm.state.ProgrammingState
-import org.scalajs.dom.html.Button
 import scala.concurrent.ExecutionContext
 
 class CodeViewSpec extends EditorDomSuite {
@@ -49,23 +48,21 @@ class CodeViewSpec extends EditorDomSuite {
     assertEquals(CodeView.authored(LanguageMapContent.Code(SnapLanguage, "<project/>")), Shown.Blocks(ProgrammingState.fromRaw("<project/>", SnapLanguage)))
   }
 
-  test("the chosen language is shown when offered, otherwise the first offered one, and tabs set the choice") {
+  test("the chosen language is shown when offered, otherwise the first offered one, without a choice in the view") {
     val choice = Var[ProgrammingLanguage](Java)
-    val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), Val("Languages"), Val(English))
+    val view = CodeView.selectedProgram(Val(python), choice.signal, Val(Seq[ProgrammingLanguage](Python, Java)), Val(English))
     val close = mount(view)
-
-    def selected = Option(view.ref.querySelector("[role=tab][aria-selected=true]")).map(_.textContent).getOrElse("")
 
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
 
-    eventually(selected == "Java" && code.contains("x"), "Java is shown").flatMap { _ =>
+    eventually(code.contains("println"), "Java is shown").flatMap { _ =>
       choice.set(C)
-      eventually(selected == "Python" && code.contains("print(x)"), "an unoffered choice shows the first offered language")
+      eventually(code.contains("print(x)") && !code.contains("println"), "an unoffered choice shows the first offered language")
     }.map { _ =>
-      view.ref.querySelectorAll("[role=tab]")(1).asInstanceOf[Button].click()
-      assertEquals(choice.now(), Java)
+      assertEquals(view.ref.querySelectorAll("[role=tab]").length, 0)
     }.andThen(_ => close())
   }
+
   test("read-only project views retain helper definitions and detached scripts") {
     val project = ProgrammingState.fromRaw("def helper(n):\n    print(n)\n\ndef main():\n    helper(3)\n\nmain()\n", Python)
     CodeView.project(project, Python) match {

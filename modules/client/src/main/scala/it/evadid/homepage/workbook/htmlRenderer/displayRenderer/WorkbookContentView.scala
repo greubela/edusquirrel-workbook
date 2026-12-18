@@ -3,8 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContent, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.util.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlImageElement
@@ -40,9 +39,8 @@ object WorkbookContentView {
 
   /** A read-only program in the selected programming language. */
   def program(fullInfo: FullInfo, state: ProgrammingState): Element =
-    CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage,
-      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)),
-      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
+    CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
+      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage)
 
   /** A drawing's board in a container of class `css`, labelled with its `name`; a new name keeps the board. */
   def drawing(content: WorkbookContent.DrawingContent, name: Signal[String], css: String): Element =
@@ -56,8 +54,7 @@ object WorkbookContentView {
         case Kind.Code => CodeView(current.map {
           case code: LanguageMapContent.Code => Some(CodeView.authored(code))
           case _ => None
-        }, codeLanguages(fullInfo, content), fullInfo.homepage.programmingLanguage,
-          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
+        }, fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
         // Until the kind switch replaces this element, other content is read as an image source.
         case Kind.Image => HtmlImageElement.content(fullInfo, current.map {
           case image: LanguageMapContent.Image => image
@@ -80,19 +77,6 @@ object WorkbookContentView {
       case _: LanguageMapContent.Image => Image
       case _: LanguageMapContent.Code => Code
     }
-  }
-
-  /** The programming languages `content` has code for, in display order. */
-  private def codeLanguages(fullInfo: FullInfo, content: WorkbookContent): Signal[Seq[ProgrammingLanguage]] = content match {
-    case WorkbookContent.IdBasedContent(id) => fullInfo.signals.languageMapSignal(id).map(codeLanguages)
-    case WorkbookContent.LanguageMapBasedContent(map) => Val(codeLanguages(map))
-    case WorkbookContent.HardcodedContent(_) => Val(Nil)
-    case WorkbookContent.CombinedContent(_) | _: WorkbookContent.NamedContent => Val(Nil)
-  }
-
-  private def codeLanguages(map: LanguageMap[?]): Seq[ProgrammingLanguage] = {
-    val written = map.entries.collect { case LanguageMap.Entry(_, code: LanguageMapContent.Code) => code.programmingLanguage }.toSet
-    AppLanguage.programmingLanguages.filter(written)
   }
 
   private def text(content: LanguageMapContent): Element = content match {

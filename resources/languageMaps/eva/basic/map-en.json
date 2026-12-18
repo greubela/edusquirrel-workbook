@@ -64,5 +64,6 @@
   "InteractionInfo-Attempt": "attempt",
   "InteractionInfo-Attempts": "attempts",
   "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
-  "LanguageFlags-PartlyTranslated": {"template": "Partly translated (_ %)"}
+  "LanguageFlags-PartlyTranslated": {"template": "Partly translated (_ %)"},
+  "LanguageFlags-ProgrammingLanguage": "Programming language"
 }

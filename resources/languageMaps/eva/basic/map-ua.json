@@ -32,5 +32,6 @@
   "GradingStatus-ExecutionError": "Помилка виконання",
   "GradingStatus-NotRequested": "Не запитано",
   "ScaffoldingStatus-Ready": "Готово",
-  "LanguageFlags-PartlyTranslated": {"template": "Перекладено частково (_ %)"}
+  "LanguageFlags-PartlyTranslated": {"template": "Перекладено частково (_ %)"},
+  "LanguageFlags-ProgrammingLanguage": "Мова програмування"
 }

@@ -130,6 +130,42 @@
     opacity: 0.55;
 }
 
+/* HEADER --> PROGRAMMING LANGUAGE: the workbook's one programming language, below the flags. Each choice is a quiet
+   logo and name; the chosen one takes the accented background, hover a lighter one. */
+.select-programming-language-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.select-programming-language-line[hidden] {
+    display: none;
+}
+
+.select-programming-language-line__choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-md);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.select-programming-language-line__choice:hover,
+.select-programming-language-line__choice:focus-visible {
+    background: var(--color-background-colored);
+}
+
+.select-programming-language-line__choice[aria-pressed="true"] {
+    background: var(--color-background-colored-accented);
+    font-weight: 600;
+}
+
 /* HEADER --> SECTION */
 
 /* Each section shows its number in the grid cell its workbook's SectionLayout gives it; its title, the button's
