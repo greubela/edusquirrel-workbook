@@ -155,9 +155,11 @@ object SnapCodeEditorConfig:
     val selectors = ((Seq("receiveGo") ++ offered(control)) ++ commandSelectors(functions) ++ library ++ offered(data)).distinct
     val newSelectors = (commandSelectors(functions.filter(definition => config.newCommands(BeCallableReference.of(definition)))) ++
       structures.filter((kind, _) => config.newStructures(kind)).flatMap(structure(_, _))).toSet
+    // The tab's colour is that of its custom blocks, which move onto it (SnapExerciseCategories.retag): the Variables
+    // colour they have in scripts and previews (SnapReporters.DefaultNewBlockCategory), not a grey of their own.
     Testing.copy(parts = Testing.parts.copy(libraryCategories = config.groupedPalette),
       libraryTabs = Seq(mixedTab("blocks", "Blocks", selectors.map(selector => block(selector).copy(isNew = newSelectors(selector))),
-        includeVariableControls = config.allowedStructures(ProgramStructure.Variables),
+        color = BlockCategory.Variables, includeVariableControls = config.allowedStructures(ProgramStructure.Variables),
         includeMakeBlockButton = config.allowedStructures(ProgramStructure.Functions))),
       groupByCategory = config.groupedPalette)
   }
