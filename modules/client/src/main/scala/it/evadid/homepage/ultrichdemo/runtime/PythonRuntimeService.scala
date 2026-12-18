@@ -4,7 +4,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.WebWorkerExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.WorkbookWorker
+import it.evadid.homepage.control.singletons.PageWorkers
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
@@ -53,7 +53,7 @@ object PythonRuntimeService {
   // PythonFeedbackRuntime bounds each run and terminates the worker on its timeout; the client's own limit only
   // catches a worker that never answers.
   private def client(): WebWorkerExecutionClient = session.now().map(_.client).getOrElse {
-    val client = WorkbookWorker.create(timeoutMilliseconds = 300000)
+    val client = PageWorkers.create(timeoutMilliseconds = 300000)
     session.set(Some(Session(client, execute(client, RunPythonRequest("")).map(_ => ()))))
     client
   }

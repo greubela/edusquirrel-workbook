@@ -6,7 +6,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.scalajs.js
 
-class HomepageWorkerDefaultsSpec extends EditorDomSuite {
+class PageWorkersSpec extends EditorDomSuite {
   private val created = Var(0)
   private val terminated = Var(false)
 
@@ -18,7 +18,7 @@ class HomepageWorkerDefaultsSpec extends EditorDomSuite {
     def terminate(): Unit = terminated.set(true)
   }
 
-  test("defaults retain one execution client whether its worker is preheated or created on demand") {
+  test("page workers retain one execution client whether its worker is preheated or created on demand") {
     val root = js.Dynamic.global.globalThis
     val previousWorker = root.selectDynamic("Worker")
     val window = org.scalajs.dom.window.asInstanceOf[js.Dynamic]
@@ -27,9 +27,9 @@ class HomepageWorkerDefaultsSpec extends EditorDomSuite {
       EDUSQUIRREL_BACKEND_MODULE_WORKERS = "1", EDUSQUIRREL_BACKEND_MODULE_WORKER_SCRIPT = "https://example.test/worker.js"))
     root.updateDynamic("Worker")(js.constructorOf[FakeWorker])
     try {
-      val defaults = HomepageDefaults()
-      val client = defaults.workerExecuter
-      assert(client eq defaults.workerExecuter)
+      val workers = PageWorkers()
+      val client = workers.execution
+      assert(client eq workers.execution)
       assert(created.now() <= 1, "reuse the shared preheated worker or create a single worker")
       assert(client.canExecuteCommand(ExecutionCommand(WorkerCommands.health.name, ujson.Obj())))
       client.close()
