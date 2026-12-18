@@ -103,7 +103,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
     val source = JavaTurtleLibrary.source
     TurtleFunctionality.turtleClass.methods.foreach { method =>
       val name = JavaTurtleLibrary.methodName(method)
-      assert(source.contains(s"public static void $name("), name)
+      assert(source.contains(s"public static void $name(") || source.contains(s"public static double $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),
       "Java uses turnLeft and setPosition; goto is reserved")

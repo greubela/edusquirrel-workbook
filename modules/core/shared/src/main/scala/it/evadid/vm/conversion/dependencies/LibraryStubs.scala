@@ -70,6 +70,10 @@ private[vm] object LibraryStubs {
       |    pass
       |def sety(y):
       |    pass
+      |def xcor():
+      |    pass
+      |def ycor():
+      |    pass
       |def dot(size=None, *color):
       |    pass
       |def showturtle():
