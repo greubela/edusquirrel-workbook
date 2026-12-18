@@ -19,11 +19,11 @@ final case class ProgramTest(code: String, sharedProgram: Boolean = false, obser
   /** What a recorded run names its test by: the content of the whole request. */
   lazy val key: String = ContentIdentity.key(writeJs(this))
 
-  /** Runs the test on `state` with the first of `clients` that runs Python. */
-  def run(state: ProgrammingState, clients: Seq[ExecutionClient])(using ExecutionContext): Future[ProgrammingTestRunner.Result] =
+  /** Runs the test on `state` with `executor`, which runs it where Python runs. */
+  def run(state: ProgrammingState, executor: ExecutionClient)(using ExecutionContext): Future[ProgrammingTestRunner.Result] =
     Future(if sharedProgram then ProgramForUnitTestExecution.fromSharedExpression(state) else ProgramForUnitTestExecution.fromState(state))
       .flatMap {
-        case Right(program) => ProgrammingTestRunner.execute(program, code, clients, observeProgram = observeProgram,
+        case Right(program) => ProgrammingTestRunner.execute(program, code, executor, observeProgram = observeProgram,
           observeInvocation = observeInvocation, observeComparison = observeComparison, collectDrawing = collectDrawing,
           checkDrawingUsesRecursion = checkDrawingUsesRecursion, drawingOwner = drawingOwner)
         case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error.message)))
