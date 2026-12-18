@@ -246,6 +246,9 @@ object TurtleJsxGraphRenderer:
     )).createLoadedInstance()
     try {
       draw(board, scene, bounds)
+      // A double click returns from zooming and panning to the initial view.
+      container.addEventListener("dblclick", (_: dom.MouseEvent) =>
+        board.setBoundingBox(js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), true))
       board
     } catch
       case NonFatal(error) =>

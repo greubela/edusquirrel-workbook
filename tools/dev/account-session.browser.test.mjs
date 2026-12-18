@@ -33,6 +33,9 @@ function envelope(command, value) {
 // Opens a page in a fresh context, whose pages are served the repository, an empty `/seed` page and, through `execute`, backend commands.
 async function openPage({execute, onMissing = () => {}} = {}) {
   const context = await browser.newContext();
+  // As in the other workbook suites: in CI, three suites of this file and two other files load the client at once,
+  // and a page load (more so with a cached login) can take nearly 30 s, Playwright's default.
+  context.setDefaultTimeout(60000);
   const errors = [];
   context.on('page', next => next.on('pageerror', error => errors.push(error.message)));
   const page = await context.newPage();

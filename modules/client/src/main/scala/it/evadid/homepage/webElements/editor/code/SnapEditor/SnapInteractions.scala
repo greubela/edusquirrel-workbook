@@ -63,7 +63,8 @@ enum SnapMenuEntry(val labels: Seq[String], val hints: Seq[String] = Nil) extend
   case Extract extends SnapMenuEntry(Seq("extract"))
   /** Deletes a block, a comment or a variable in the palette. */
   case Delete extends SnapMenuEntry(Seq("delete"))
-  case RenameVariable extends SnapMenuEntry(Seq("rename...", "rename all..."))
+  /** Recognised by its hints: German Snap shows "rename..." and [[Relabel]]'s "relabel..." both as "Umbenennen...". */
+  case RenameVariable extends SnapMenuEntry(Nil, Seq("rename only\nthis reporter", "rename all blocks that\naccess this variable"))
   case ScriptVariableSlots extends SnapMenuEntry(Seq("insert a variable", "delete variable"))
   case InputSlots extends SnapMenuEntry(Seq("insert a slot", "delete slot"))
   case EditBlockDefinition extends SnapMenuEntry(Seq("edit..."))
@@ -97,6 +98,8 @@ enum SnapFeature(val labels: Seq[String], val keys: Seq[String]) extends SnapMen
   /** Finding palette blocks by typing. */
   case BlockSearch extends SnapFeature(Seq("find blocks..."), Seq("ctrl f"))
   case UndoRedo extends SnapFeature(Seq("undrop", "redrop", "clear undrop queue"), Seq("ctrl z", "ctrl shift z", "ctrl y"))
+  /** Snap's own undo and redo arrows in the scripts area; Eva's history (Back) takes their place. */
+  case UndoArrows extends SnapFeature(Nil, Nil)
   /** Building scripts with the keyboard (shift-click, shift-enter, the keyboard button). */
   case KeyboardEntry extends SnapFeature(Nil, Seq("shift enter"))
   /** Running scripts in the editor: clicking a script, ctrl-enter, "when key pressed" scripts and result pictures.

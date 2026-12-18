@@ -8,7 +8,7 @@ class SnapInteractionsSpec extends FunSuite {
 
   /** Snap shows entries translated; a German stand-in proves matching goes through the translation. */
   private val german = Map("duplicate" -> "duplizieren", "delete" -> "löschen", "help..." -> "Hilfe...",
-    "find blocks" -> "Blöcke suchen")
+    "find blocks" -> "Blöcke suchen", "rename..." -> "Umbenennen...", "relabel..." -> "Umbenennen...")
   private val localize = (key: String) => german.getOrElse(key, key)
 
   private def entry(text: String) = Entry(Some(text), None)
@@ -32,6 +32,12 @@ class SnapInteractionsSpec extends FunSuite {
     val picture = Entry(None, Some("only duplicate this block"))
     assertEquals(shown(SnapInteractions(Set(SnapMenuEntry.DuplicateThisBlock), Set.empty), picture), Seq(picture))
     assertEquals(shown(SnapInteractions(Set.empty, Set.empty), picture), Nil)
+  }
+
+  test("renaming a variable stays while relabelling a block, translated alike, stays hidden") {
+    val rename = Entry(Some("Umbenennen..."), Some("rename only\nthis reporter"))
+    val relabel = entry("Umbenennen...")
+    assertEquals(shown(SnapInteractions.Building, rename, relabel), Seq(rename))
   }
 
   test("a feature's keys work only while the feature is allowed") {
