@@ -262,11 +262,14 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
 the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
-binder asks the source language's `WrittenForms` (`JavaWrittenForms`; none for the others) rather than checking the
-language.
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`, `PythonWrittenForms`; none for Snap) rather than
+checking the language. Python's writer writes every type binding knows, so binding reports each type a Python source
+leaves out at its statement: a variable's where it is first assigned, a function's parameters and result (as
+`ParsedTypeInference` found them, else `Any`), a class's attributes.
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or
 written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only relevant
@@ -292,6 +295,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
+| | `python-statements-in-main` | the statements of startup are written into `def main()`, called at the module's end (reported by the writer; `BeToPython.entryPoint`) |
 | Snap | `snap-comments-without-block` | comments not on a block are removed |
 | | `snap-program-variables-start-with-value` | a program variable declared without a value starts with its type's default |
 

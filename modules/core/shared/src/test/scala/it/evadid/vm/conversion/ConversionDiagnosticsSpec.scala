@@ -98,7 +98,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,
-      "class-name-capitalized" -> true))
+      "class-name-capitalized" -> true, "python-variable-type-written" -> true, "python-signature-types-written" -> true,
+      "python-attribute-type-written" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
         ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))

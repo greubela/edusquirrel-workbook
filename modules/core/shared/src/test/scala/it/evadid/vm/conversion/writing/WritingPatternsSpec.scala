@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSingleLineComment
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
@@ -25,7 +25,8 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept"))
-    assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped"))
+    assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
+      "python-statements-in-main"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
@@ -42,7 +43,7 @@ class WritingPatternsSpec extends FunSuite {
   test("a pattern without its subject changes nothing and reports nothing") {
     val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
     val plain = python.toBeExpression.expression
-    (PythonWritingPatterns.all ++ SnapWritingPatterns.all).foreach { pattern =>
+    (PythonWritingPatterns.rewrites ++ SnapWritingPatterns.all).foreach { pattern =>
       val rewritten = pattern.rewrite(plain, English)
       assert(rewritten.expression eq plain, pattern.id)
       assertEquals(rewritten.changes, Vector.empty, pattern.id)
@@ -69,6 +70,31 @@ class WritingPatternsSpec extends FunSuite {
     assert(python.moduleTexts.head.contains("def draw_1(size: int):") && python.moduleTexts.head.contains("draw_1(5)"), python.moduleTexts.head)
     assertEquals(applied(python, Python), Vector.empty, "the written names need no renaming")
     assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
+  }
+
+  test("python-statements-in-main and the types Python writes: reported at the source that leaves them out, not again once written") {
+    val source = "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n" +
+      "def twice(n):\n    return n * 2\n\nx = 1.5\nd = Dog(\"a\")\nprint(twice(3))\n"
+
+    def rewritten(text: String) = StateConversion.rewritten(Python)(ProgrammingState.fromRaw(text, Python))
+
+    val result = rewritten(source)
+    val reported = result.diagnostics.collect {
+      case diagnostic if diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern] =>
+        (diagnostic.location.map(_.span.startLine), diagnostic.message.getInLanguage(English))
+    }
+    assertEquals(reported, Vector(
+      Some(2) -> "def __init__ is written with the types of its parameters and result: name: str.",
+      Some(5) -> "def twice is written with the types of its parameters and result: n: int, -> int.",
+      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
+      Some(8) -> "x is written with its type where it is first assigned: x: float.",
+      Some(9) -> "d is written with its type where it is first assigned: d: Dog.",
+      None -> ("A Python program starts in def main(), which the module calls at its end: its 2 statement(s) outside definitions " +
+        "are written there. The module variables they assign are declared above it: d: Dog.")))
+    val written = result.orThrow.toString
+    assert(written.contains("def main():\n    global d\n    d = Dog(\"a\")\n    print(twice(3))\nmain()"), written)
+    assertEquals(rewritten(written).diagnostics.filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), Vector.empty,
+      "written back, the program holds its types and its main")
   }
 
   test("snap-comments-without-block: Snap leaves out each comment with no block after it, reported with its text") {

@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern
 import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
-  * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot
+  * `def main()` (reported, [[PythonWritingPatterns.StatementsInMain]]), as global code. A module of classes alone starts with the module code's imports. What Python cannot
   * show (overloads, package-private members, a class's visibility) its patterns change and report
   * ([[PythonWritingPatterns]]).
   */
@@ -26,7 +26,8 @@ private[conversion] object PythonWriter extends LanguageWriter {
     val unusedName = BeProgram.unusedCodeName(1).universalInterpretation()
     StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script)) ++
-        unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt))
+        unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt),
+      PythonWritingPatterns.StatementsInMain.messageFor(program.expression, humanLanguage).map(PythonWritingPatterns.StatementsInMain.applied).toVector)
   }
 
   /** With the module code, its text with the classes where the writer placed them ([[WrittenProgram.classesAt]]);
