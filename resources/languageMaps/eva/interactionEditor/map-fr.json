@@ -125,6 +125,7 @@
   "EvaEditor-SwitchFailed": "Impossible de changer de langage",
   "EvaEditor-DismissNotice": "Fermer l’avis",
   "EvaEditor-Loading": "Chargement de l'éditeur…",
+  "EvaEditor-NewBlock": "nouveau",
   "EvaEditor-PseudoTitle": "Cette réponse n’est pas encore au format actuel",
   "EvaEditor-PseudoLegacy": "Elle a été enregistrée par une version antérieure du cahier. La conversion l’enregistre au format actuel ; d’ici là, elle est affichée convertie et rien n’est enregistré.",
   "EvaEditor-PseudoEditor": "Elle contient des modifications de ta dernière visite qui n’ont pas encore été enregistrées ; elles sont affichées comme brouillons. La conversion les enregistre.",

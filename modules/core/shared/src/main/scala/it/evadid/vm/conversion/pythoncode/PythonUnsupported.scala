@@ -85,7 +85,9 @@ private[conversion] object PythonUnsupported {
     case PythonSubscript(_, _, indices) if indices.size > 1 && indices.exists(index => index.isInstanceOf[PythonSlice[?]]) => Some(sliceReason)
     case PythonLiteral(_, PythonLiteralKind.Ellipsis, _) => Some("The ellipsis ... is not supported.")
     case PythonLiteral(_, PythonLiteralKind.Imaginary, _) => Some("Complex numbers are not supported.")
-    case PythonLiteral(_, PythonLiteralKind.PrefixedText, _) => Some("String prefixes such as f, r and b are not supported.")
+    case PythonLiteral(_, PythonLiteralKind.PrefixedText, raw) if raw.toLowerCase.startsWith("f\"") || raw.toLowerCase.startsWith("f'") =>
+      Some("f-strings are supported with plain values such as {name} only, without !r, a format such as :.2f or =.")
+    case PythonLiteral(_, PythonLiteralKind.PrefixedText, _) => Some("String prefixes such as r and b are not supported.")
     case _: PythonAdjacentStrings[?] => Some("Adjacent strings without + between them are not supported.")
     case dict: PythonDict[Normalized] if dict.unpacked.nonEmpty => Some("Unpacking with ** is not supported.")
     case _: PythonStarred[?] => Some(unpackingItems)

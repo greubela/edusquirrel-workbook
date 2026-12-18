@@ -885,6 +885,48 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(java.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("heading")), java.messages)
   }
 
+  test("an f-string with plain fields is the text joined with str() of each field in every language; one with a format is unsupported") {
+    val source =
+      """def greet(name: str, age: int):
+        |    print(f"Hallo {name}, du bist {age} Jahre alt.")
+        |
+        |
+        |def main():
+        |    width: float = 2.5
+        |    print(f"{width}")
+        |    print(f'Fläche: {width * 2} m², {{fest}}\t!')
+        |    print(f"ohne Feld" + "!")
+        |    greet("Ada", 36)
+        |
+        |
+        |main()
+        |""".stripMargin
+    val python = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+    assertEquals(python.toBeExpression.programExecution.stdout,
+      "2.5\nFläche: 5.0 m², {fest}\t!\nohne Feld!\nHallo Ada, du bist 36 Jahre alt.\n")
+    assertRoundTrips(python, all, None)
+    val java = ProgrammingStateConverter.convertToLanguage(python, Java)
+    assertEquals(rendered(java.orThrow, Java),
+      """public class Main {
+        |    static void greet(String name, int age) {
+        |        System.out.println("Hallo " + name + ", du bist " + age + " Jahre alt.");
+        |    }
+        |
+        |    public static void main(String[] unusableArgs) {
+        |        double width = 2.5;
+        |        System.out.println(String.valueOf(width));
+        |        System.out.println("Fläche: " + width * 2 + " m², {fest}\t!");
+        |        System.out.println("ohne Feld" + "!");
+        |        greet("Ada", 36);
+        |    }
+        |}""".stripMargin)
+    assertEquals(reportedPatterns(java), Vector("python-f-string-to-concatenation@2", "python-f-string-to-concatenation@7",
+      "python-f-string-to-concatenation@8", "python-f-string-to-concatenation@9", "conversion-to-own-type-left-out@2"))
+    val formatted = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("x = 2.5\nprint(f\"{x:.2f}\")\n", Python), Java)
+    assert(formatted.losesFunctionality && formatted.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("f-strings")),
+      formatted.messages)
+  }
+
   test("a Snap project converts to Python as expected, reporting how it reads Snap's own constructs") {
     val xml =
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts>""" +

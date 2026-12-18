@@ -186,7 +186,7 @@ class PythonGrammarSpec extends FunSuite {
     val nodes = statements.flatMap(_.subtree).toVector
     assert(nodes.exists(_.isInstanceOf[PythonSlice[?]]))
     assert(nodes.exists { case dict: PythonDict[?] => dict.unpacked.size == 1; case _ => false })
-    assert(nodes.exists { case PythonLiteral(_, PythonLiteralKind.PrefixedText, "f'{first}'") => true; case _ => false })
+    assert(nodes.exists { case PythonFormattedText(_, Vector(Right(PythonName(_, "first")))) => true; case _ => false })
     assert(nodes.exists { case PythonLiteral(_, PythonLiteralKind.Imaginary, "2j") => true; case _ => false })
     assert(statements.last.isInstanceOf[PythonTypeAlias[?]])
   }

@@ -703,7 +703,8 @@ private[conversion] object ParsedProgramBuilder {
     */
   def patterns(language: ProgrammingLanguage): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion) ++ WrittenForms.of(language).patterns
 
-  /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n`. Binding
+  /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
+    * of a text `s` (as an f-string's field `{s}` reads, [[it.evadid.vm.conversion.pythoncode.NormalizePython]]). Binding
     * leaves out a conversion of a value to the type it has, as it changes nothing.
     */
   val sameTypeConversion: PatternInfo = PatternInfo("conversion-to-own-type-left-out", relevant = true,

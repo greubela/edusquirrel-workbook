@@ -37,6 +37,7 @@
   "EvaEditor-SwitchFailed": "No se pudo cambiar de lenguaje",
   "EvaEditor-DismissNotice": "Cerrar aviso",
   "EvaEditor-Loading": "Cargando el editor…",
+  "EvaEditor-NewBlock": "nuevo",
   "BlockEditor-Library": "Bloques",
   "BlockEditor-LibraryHint": "Arrastra un bloque al programa. Arrastra un bloque del programa de vuelta aquí para eliminarlo.",
   "BlockEditor-Program": "Programa",

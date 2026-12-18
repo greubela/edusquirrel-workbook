@@ -37,6 +37,7 @@
   "EvaEditor-SwitchFailed": "Dil değiştirilemedi",
   "EvaEditor-DismissNotice": "Bildirimi kapat",
   "EvaEditor-Loading": "Düzenleyici yükleniyor…",
+  "EvaEditor-NewBlock": "yeni",
   "BlockEditor-Library": "Bloklar",
   "BlockEditor-LibraryHint": "Bir bloğu programa sürükle. Kaldırmak için bir program bloğunu buraya geri sürükle.",
   "BlockEditor-Program": "Program",

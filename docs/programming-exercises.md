@@ -54,6 +54,14 @@ val task = ProgrammingExercise(
 )
 ```
 
+`editorConfig.newCommands` and `newStructures` name what a task introduces compared with the one before; the block
+palette labels the blocks they offer with a small, faded "new" beside the block (`SnapCodeEditorConfig.forProgramming`,
+`SnapPaletteInstaller`). They allow nothing themselves, and the text editors ignore them:
+
+```scala
+rules.copy(newCommands = Set(BeCallableReference.turtle("penup")), newStructures = Set(ProgramStructure.Repeat))
+```
+
 Static checks (`ProgramStructureGrader`, command limits in code) judge only code that can run (`BeProgram.usedCode`):
 unused code, such as Snap scripts without a startup hat, neither satisfies nor violates them.
 

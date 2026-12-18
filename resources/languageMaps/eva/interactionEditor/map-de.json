@@ -133,6 +133,7 @@
   "EvaEditor-SwitchFailed": "Sprache konnte nicht gewechselt werden",
   "EvaEditor-DismissNotice": "Hinweis schließen",
   "EvaEditor-Loading": "Editor wird geladen…",
+  "EvaEditor-NewBlock": "neu",
   "EvaEditor-PseudoTitle": "Diese Antwort ist noch nicht im aktuellen Format",
   "EvaEditor-PseudoLegacy": "Sie wurde von einer früheren Version des Workbooks gespeichert. Umwandeln speichert sie im aktuellen Format; bis dahin wird sie umgewandelt angezeigt und nichts gespeichert.",
   "EvaEditor-PseudoEditor": "Sie enthält noch nicht gespeicherte Änderungen von deinem letzten Besuch; sie werden als Entwürfe angezeigt. Umwandeln speichert sie.",

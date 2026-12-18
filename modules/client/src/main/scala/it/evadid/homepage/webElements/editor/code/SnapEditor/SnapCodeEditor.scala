@@ -18,7 +18,8 @@ case class SnapCodeEditor(
     impl: SnapCodeEditorImpl,
     loadingLabel: Signal[String],
     humanLanguage: Signal[HumanLanguage] = Val(English),
-    conversionMarked: Signal[Boolean] = Val(false)
+    conversionMarked: Signal[Boolean] = Val(false),
+    newBlockLabel: Signal[String] = Val("new")
 ) extends HtmlAppElement {
 
   /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
@@ -28,6 +29,7 @@ case class SnapCodeEditor(
     state.zoomLazy(SnapCodeEditor.shown)((current, value) => value.filter(_ => SnapCodeEditor.shownAsSnap(current)).getOrElse(current))
 
   private[SnapEditor] def mountEditorInto(canvas: Canvas, owner: Owner): Unit = {
+    newBlockLabel.foreach(impl.labelNewBlocks)(using owner)
     impl.renderEditorInto(project, canvas, config)(using owner)
   }
 
@@ -134,7 +136,7 @@ object SnapCodeEditor {
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
-        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined))
+        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined), context.labels.newBlock)
     }
   }
 }

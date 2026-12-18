@@ -22,6 +22,9 @@ final case class EvaEditorLabels(
     outputTab: Signal[String],
     reset: Signal[String],
 
+    /** Beside blocks new to the exercise in the block palette. */
+    newBlock: Signal[String],
+
     /** The answer's history buttons beside reset: their group, back, forward and latest. */
     history: Signal[String],
     historyBack: Signal[String],
@@ -48,6 +51,7 @@ object EvaEditorLabels {
     noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
     outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
     reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
+    newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),
     history = text(InteractionEditorLabel.EvaEditor("History")),
     historyBack = text(InteractionEditorLabel.EvaEditor("HistoryBack")),
     historyForward = text(InteractionEditorLabel.EvaEditor("HistoryForward")),

@@ -7,11 +7,12 @@ import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.layer.AppliedPattern
+import it.evadid.vm.types.StringLiteral
 
 /** The normalizing step for Python: a Python tree as Parsed in its canonical form, with unchanged behaviour. Augmented
-  * assignments and comparison chains are Parsed only: `x op= y` becomes `x = x op y` (an operator without a shared
-  * meaning stays explicit in the value), and `a < b < c` becomes `a < b and b < c`. The other normalizing patterns run
-  * on the Normalized tree ([[PythonTreePattern]]).
+  * assignments, comparison chains and f-strings are Parsed only: `x op= y` becomes `x = x op y` (an operator without a
+  * shared meaning stays explicit in the value), `a < b < c` becomes `a < b and b < c`, and `f"Hi {name}!"` becomes
+  * `"Hi " + str(name) + "!"`. The other normalizing patterns run on the Normalized tree ([[PythonTreePattern]]).
   */
 private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
   override val id = "python-normalize"
@@ -19,8 +20,9 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
   override val layer: PipelineLayer = PipelineLayer.Normalized
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
-    "Python's shorthand assignments and comparison chains become their plain forms.",
-    "Pythons Kurzformen von Zuweisungen und Vergleichsketten werden ihre einfachen Formen.", "Les affectations abrégées et les chaînes de comparaisons de Python prennent leur forme simple.")
+    "Python's shorthand assignments, comparison chains and f-strings become their plain forms.",
+    "Pythons Kurzformen von Zuweisungen, Vergleichsketten und f-Strings werden ihre einfachen Formen.",
+    "Les affectations abrégées, les chaînes de comparaisons et les f-strings de Python prennent leur forme simple.")
 
   /** Relevant: written back, `x += y` reads `x = x + y`. */
   val augmentedAssignment: PatternInfo = PatternInfo("python-augmented-assignment", relevant = true,
@@ -29,12 +31,19 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
   val comparisonChain: PatternInfo = PatternInfo("python-comparison-chain", relevant = true,
     "A chained comparison a < b < c becomes a < b and b < c.", "Ein Vergleich a < b < c wird a < b and b < c.", "Une comparaison chaînée a < b < c devient a < b and b < c.")
 
-  override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain)
+  /** Relevant: written back, `f"Hi {name}!"` reads `"Hi " + str(name) + "!"`. */
+  val formattedText: PatternInfo = PatternInfo("python-f-string-to-concatenation", relevant = true,
+    "An f-string f\"Hi {name}!\" becomes \"Hi \" + str(name) + \"!\".",
+    "Ein f-String f\"Hallo {name}!\" wird \"Hallo \" + str(name) + \"!\".",
+    "Une f-string f\"Salut {name} !\" devient \"Salut \" + str(name) + \" !\".")
+
+  override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain, formattedText)
 
   override def rewrite(read: SourceProgram[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
     StepResult.Succeeded(read.program.map(module), read.program.subtree.toVector.collect {
       case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedAssignment, PipelineLocation.of(node.origin))
       case node: PythonComparison => AppliedPattern.diagnostic(comparisonChain, PipelineLocation.of(node.origin))
+      case node: PythonFormattedText => AppliedPattern.diagnostic(formattedText, PipelineLocation.of(node.origin))
     })
 
   def module(value: PythonModule[Parsed]): PythonModule[Normalized] = PythonModule(value.origin, value.statements.map(statement))
@@ -98,6 +107,14 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
       val lefts = first +: comparisons.map(_._2)
       comparisons.zip(lefts).map { case ((operator, right), left) => PythonBinary(origin.replacedBy(comparisonChain.id), expression(left), operator, expression(right)) }
         .reduceLeft[PythonExpression[Normalized]]((left, right) => PythonBinary(origin.replacedBy(comparisonChain.id), left, PythonBinaryOperator.And, right))
+    case PythonFormattedText(origin, parts) =>
+      val replaced = origin.replacedBy(formattedText.id)
+      val pieces = parts.collect {
+        case Left(text) if text.nonEmpty => PythonLiteral[Normalized](replaced, PythonLiteralKind.Text, StringLiteral.quote(text))
+        case Right(field) => PythonCall[Normalized](replaced, PythonName(replaced, "str"), Vector(expression(field)))
+      }
+      pieces.reduceLeftOption[PythonExpression[Normalized]](PythonBinary(replaced, _, PythonBinaryOperator.Plus, _))
+        .getOrElse(PythonLiteral(replaced, PythonLiteralKind.Text, StringLiteral.quote("")))
     case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
     case PythonStarred(span, starred, double) => PythonStarred(span, expression(starred), double)
     case PythonConditional(span, condition, whenTrue, whenFalse) =>

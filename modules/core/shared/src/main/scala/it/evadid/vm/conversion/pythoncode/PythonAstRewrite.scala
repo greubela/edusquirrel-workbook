@@ -69,6 +69,7 @@ private[conversion] object PythonAstRewrite {
       case value: PythonNamedExpression[p] => value.copy(value = e(value.value))
       case value: PythonBinary[P] => value.copy(left = e(value.left), right = e(value.right))
       case value: PythonComparison => value.copy(first = e(value.first), comparisons = value.comparisons.map((operator, right) => (operator, e(right))))
+      case value: PythonFormattedText => value.copy(parts = value.parts.map(_.map(e)))
       case value: PythonUnary[P] => value.copy(operand = e(value.operand))
     }
   }

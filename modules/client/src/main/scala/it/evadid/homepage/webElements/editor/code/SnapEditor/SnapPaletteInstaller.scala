@@ -17,6 +17,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
   private val originalBlockTemplates = Var(Option.empty[js.Any])
   private val categories = SnapExerciseCategories(() => resources.now().mountedCanvas)
   private val menus = SnapCustomBlockMenus(() => resources.now().editor)
+  private val newBlockLabel = Var("new")
 
   private def configuredLibraries: Seq[LibraryTab] = resources.now().mountedConfig.toSeq.flatMap(_.libraryTabs)
 
@@ -24,6 +25,15 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     categories.clear()
     menus.restore()
     originalBlockTemplates.set(None)
+
+  /** The label beside blocks new to the exercise ([[LibraryBlock.isNew]]), in the reader's language. */
+  def labelNewBlocks(label: String): Unit =
+    if newBlockLabel.now() != label then
+      newBlockLabel.set(label)
+      resources.now().editor.filter(_ => configuredLibraries.exists(_.selectableElements.exists(_.isNew))).foreach { ide =>
+        ide.currentSprite.paletteCache = js.Dictionary.empty
+        ide.refreshPalette(true)
+      }
 
   def reinstallConfiguredLibraries(ide: IDEMorph): Unit =
     resources.now().mountedConfig.filter(_.libraryTabs.nonEmpty).foreach { config =>
@@ -67,10 +77,11 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     val blocksMatching = searchWithinPalette(offeredSelectors, customCategories, variablesAllowed)
 
     val customTemplates = SnapCustomBlocks.templatesForCategory(ide, customCategories)
-    overridePalette(sprite.asInstanceOf[js.Dynamic], blockTemplates, blocksMatching, customTemplates)
+    val labelsNew = libraries.exists(_.selectableElements.exists(_.isNew))
+    overridePalette(sprite.asInstanceOf[js.Dynamic], blockTemplates, blocksMatching, customTemplates, labelsNew)
     sprite.paletteCache = js.Dictionary.empty
     val stage = ide.asInstanceOf[js.Dynamic].selectDynamic("stage")
-    if !SnapJs.isAbsent(stage) then overridePalette(stage, blockTemplates, blocksMatching, customTemplates)
+    if !SnapJs.isAbsent(stage) then overridePalette(stage, blockTemplates, blocksMatching, customTemplates, labelsNew)
     SnapVariableButtons.flushWithExerciseTabs(ide, libraries.filter(needsVariablePaletteFlush).map(_.name))
     menus.wrap()
     categories.register(libraries)
@@ -102,13 +113,37 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       // Snap's palette appends the tab's custom blocks itself (SnapCustomBlocks.templatesForCategory).
       controls ++ blocks
 
-  /** Exercise palette lookups on a sprite or the stage; their cached primitives are rebuilt. */
+  /** Exercise palette lookups on a sprite or the stage; their cached primitives are rebuilt. With `labelsNew`, its
+    * palettes label the blocks new to the exercise ([[withNewBlockLabels]]).
+    */
   private def overridePalette(target: js.Dynamic, blockTemplates: js.Any, blocksMatching: js.Any,
-      customTemplates: js.Any): Unit =
+      customTemplates: js.Any, labelsNew: Boolean): Unit =
     target.updateDynamic("blockTemplates")(blockTemplates)
     target.updateDynamic("blocksMatching")(blocksMatching)
     target.updateDynamic("customBlockTemplatesForCategory")(customTemplates)
     target.updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
+    if labelsNew then target.updateDynamic("freshPalette")(withNewBlockLabels)
+    else js.special.delete(target, "freshPalette")
+
+  /** Snap's palette with a small, quiet label right of each block new to the exercise, in the palette's text colour
+    * and faded; the label is no block, so it can be neither dragged nor found.
+    */
+  private val withNewBlockLabels: js.ThisFunction1[js.Dynamic, js.Any, js.Dynamic] =
+    (self: js.Dynamic, category: js.Any) =>
+      val palette = spriteMorphPrototype.selectDynamic("freshPalette").call(self, category)
+      val unit = js.Dynamic.global.SyntaxElementMorph.prototype.fontSize.asInstanceOf[Double]
+      palette.selectDynamic("contents").selectDynamic("children").asInstanceOf[js.Array[js.Dynamic]]
+        .filter(child => (child.selectDynamic(SnapPaletteInstaller.newBlockMark): Any) == true)
+        .foreach { block =>
+          val label = js.Dynamic.newInstance(js.Dynamic.global.StringMorph)(newBlockLabel.now(), unit * 0.8, null, false, true)
+          label.applyDynamic("setColor")(self.selectDynamic("paletteTextColor"))
+          label.updateDynamic("alpha")(0.6)
+          val middle = block.applyDynamic("center")().selectDynamic("y").asInstanceOf[Double]
+          label.applyDynamic("setPosition")(js.Dynamic.newInstance(js.Dynamic.global.Point)(
+            block.applyDynamic("right")().asInstanceOf[Double] + unit / 2, middle - label.applyDynamic("height")().asInstanceOf[Double] / 2))
+          palette.applyDynamic("addContents")(label)
+        }
+      palette
 
   /**
     * Snap's block search lists every primitive it knows, including those the exercise palette leaves out
@@ -180,6 +215,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       val block = raw.asInstanceOf[BlockMorph]
       block.isDraggable = false
       block.isTemplate = true
+      if data.isNew then block.asInstanceOf[js.Dynamic].updateDynamic(SnapPaletteInstaller.newBlockMark)(true)
       // A function return stops this block, not all scripts (Snap's native default).
       if data.id == "doStopThis" then
         block.asInstanceOf[js.Dynamic].applyDynamic("inputs")().asInstanceOf[js.Array[js.Dynamic]]
@@ -206,6 +242,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       // Without exercise tabs the search covers Snap's own palette again.
       js.special.delete(sprite, "blocksMatching")
       js.special.delete(sprite, "customBlockTemplatesForCategory")
+      js.special.delete(sprite, "freshPalette")
       sprite.asInstanceOf[js.Dynamic].updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
       sprite.paletteCache = js.Dictionary.empty
       categories.clear()
@@ -229,3 +266,8 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       else result.append(character)
     }.result()
 
+private object SnapPaletteInstaller:
+  /** The property that marks a palette template as new to the exercise. A block dragged out copies it, but only
+    * palettes read it.
+    */
+  private val newBlockMark = "eduNewBlock"

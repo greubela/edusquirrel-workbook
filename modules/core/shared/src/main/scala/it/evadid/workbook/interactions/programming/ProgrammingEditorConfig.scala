@@ -28,7 +28,8 @@ enum ProgramStructure derives ReadWriter {
   * `groupedPalette` only presents them: the block palette shows its blocks in Snap's categories instead of one list.
   * `projectUpload` and `projectDownload` offer importing a project into the answer and downloading the answer, below
   * the exercise's preview and in Eva's console; a teacher can ban either. `allowedChanges` says which parts of the
-  * starting program students may change.
+  * starting program students may change. `newCommands` and `newStructures` mark what the exercise introduces: the block
+  * palette labels the blocks they offer as new (a small, quiet „neu“ beside the block); they allow nothing by themselves.
   */
 final case class ProgrammingEditorConfig(
     allowedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java),
@@ -40,7 +41,9 @@ final case class ProgrammingEditorConfig(
     groupedPalette: Boolean = false,
     projectUpload: Boolean = true,
     projectDownload: Boolean = true,
-    allowedChanges: AllowedChanges = AllowedChanges.Everything
+    allowedChanges: AllowedChanges = AllowedChanges.Everything,
+    newCommands: Set[BeCallableReference] = Set.empty,
+    newStructures: Set[ProgramStructure] = Set.empty
 ) derives ReadWriter {
   require(allowedLanguages.nonEmpty && allowedLanguages.distinct.size == allowedLanguages.size,
     "An exercise needs distinct editor languages.")
