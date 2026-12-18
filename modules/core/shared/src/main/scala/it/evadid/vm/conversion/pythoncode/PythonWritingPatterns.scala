@@ -141,8 +141,38 @@ private[conversion] object PythonWritingPatterns {
         })
   }
 
-  /** Python's patterns in the order the writer applies them. */
-  val all: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+  /** A Python program starts in `def main()`, which the module calls at its end ([[BeToPython.entryPoint]]): the
+    * writer moves the statements of startup there, keeping the definitions in the module, and declares the module
+    * variables they assign above it with their types. It reports that as it writes ([[messageFor]]).
+    */
+  object StatementsInMain extends WritingPattern {
+    override val id = "python-statements-in-main"
+    override val relevant = true
+    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+      "A Python program starts in def main(), which the module calls at its end: its statements are written there, its definitions stay in the module.",
+      "Ein Python-Programm startet in def main(), das das Modul am Ende aufruft: Seine Anweisungen werden dort geschrieben, seine Definitionen bleiben im Modul.",
+      "Un programme Python démarre dans def main(), que le module appelle à la fin : ses instructions y sont écrites, ses définitions restent dans le module.")
+
+    /** What writing `expression` moves into `def main()`, named in `humanLanguage`; none when it moves nothing. */
+    def messageFor(expression: BeExpression, humanLanguage: HumanLanguage): Option[LanguageMap[HumanLanguage]] = {
+      val (moved, declared) = BeToPython.movedIntoMain(expression)
+      val names = PythonNames(humanLanguage)
+      val declarations = Option.when(declared.nonEmpty)(declared.map(names.typed).mkString(", "))
+      Option.when(moved.nonEmpty)(PipelineMessage(
+        s"A Python program starts in def main(), which the module calls at its end: its ${moved.size} statement(s) outside definitions are written there." +
+          declarations.fold("")(list => s" The module variables they assign are declared above it: $list."),
+        s"Ein Python-Programm startet in def main(), das das Modul am Ende aufruft: Seine ${moved.size} Anweisung(en) außerhalb von Definitionen werden dort geschrieben." +
+          declarations.fold("")(list => s" Die Modulvariablen, die sie zuweisen, werden darüber deklariert: $list."),
+        s"Un programme Python démarre dans def main(), que le module appelle à la fin : ses ${moved.size} instruction(s) hors des définitions y sont écrites." +
+          declarations.fold("")(list => s" Les variables du module qu’elles affectent sont déclarées au-dessus : $list.")))
+    }
+  }
+
+  /** Python's rewrites in the order the writer applies them. */
+  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+
+  /** Python's patterns: its rewrites, then what the writer reports as it writes. */
+  val all: Vector[WritingPattern] = rewrites :+ StatementsInMain
 
   /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, wherever the
     * tree holds a definition: the definitions themselves, calls, member reads and assignments, and the classes a
