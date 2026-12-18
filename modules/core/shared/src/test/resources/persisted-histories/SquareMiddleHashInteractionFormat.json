@@ -9,6 +9,33 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:b26299c58dc6e25ace8a3f092d2044a278cf63cf993e80aad5d63ca5b110a1c3)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:b26299c58dc6e25ace8a3f092d2044a278cf63cf993e80aad5d63ca5b110a1c3)",
+            "state": "StateReference(sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
+                ]
+              ]
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
         }
       ]
     }
