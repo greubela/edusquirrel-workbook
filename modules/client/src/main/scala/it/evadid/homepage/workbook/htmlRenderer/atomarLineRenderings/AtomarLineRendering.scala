@@ -7,6 +7,8 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.*
@@ -60,10 +62,12 @@ object AtomarLineRendering {
     HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
       _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement()
 
-  /** A line holding only the [[editorCard]]. */
-  def editorCardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, headline: LanguageMapContentId, preview: DomElementCollection,
-      openEditor: () => HtmlAppElement): AtomarLineRendering =
-    cardLine(fullInfo, workbookElement, List(editorCard(fullInfo, headline, preview, openEditor)))
+  /** A line holding only the [[editorCard]] of `interaction`, whose editor opens beside the task's hints and checks
+    * ([[TaskEditorShell]]).
+    */
+  def editorCardLine[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], headline: LanguageMapContentId,
+      preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
+    cardLine(fullInfo, interaction, List(editorCard(fullInfo, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)

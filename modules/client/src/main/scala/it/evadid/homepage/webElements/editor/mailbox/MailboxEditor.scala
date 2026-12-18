@@ -1,10 +1,10 @@
 package it.evadid.homepage.webElements.editor.mailbox
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.elements.display.ResourceLocation
@@ -14,9 +14,9 @@ import java.util.UUID
 /** The simulated mailbox of a [[MailboxInteraction]], bound to its central answer state. Grading is not its concern:
   * the renderer places the shared feedback panel beside it and passes the messages a failed check found misplaced.
   */
-case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, state: Var[MailboxState],
-    misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends HtmlAppElement {
-  private val controller = new MailboxEditorController(state, interaction.allowCompose)
+case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, answer: Var[MailboxState],
+    misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends Editor[MailboxState] {
+  private val controller = new MailboxEditorController(answer, interaction.allowCompose)
 
   import controller.*
   import MailboxEditor.Label
@@ -57,18 +57,18 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
     moveAction(Label.Mark, MailFolder.MARKED),
     moveAction(Label.Archive, MailFolder.ARCHIVE),
     moveAction(Label.Delete, MailFolder.TRASH),
-    action(Label.Unread, selected.combineWith(state.signal).map((m, s) => m.exists(s.isRead)))(unread()),
+    action(Label.Unread, selected.combineWith(answer.signal).map((m, s) => m.exists(s.isRead)))(unread()),
     moveAction(Label.Restore, MailFolder.INBOX))
 
   private def folderList: Element = navTag(cls := "mail-folders", aria.label <-- labelText(Label.Folders),
     MailFolder.values.toSeq.map(f => button(typ := "button",
       cls("is-selected") <-- folder.signal.map(_ == f), aria.pressed <-- folder.signal.map(v => (v == f).toString),
       span(MailboxEditor.icons(f)), span(text <-- labelText(f.label)),
-      span(cls := "mail-count", text <-- state.signal.map(_.mailsIn(f).size.toString)),
+      span(cls := "mail-count", text <-- answer.signal.map(_.mailsIn(f).size.toString)),
       onClick --> (_ => selectFolder(f)))))
 
   private def mailList: Element = div(cls := "mail-list", role := "list",
-    children <-- mails.combineWith(selection.signal, state.signal, misplacedMails).map { (ms, chosen, current, misplaced) =>
+    children <-- mails.combineWith(selection.signal, answer.signal, misplacedMails).map { (ms, chosen, current, misplaced) =>
       if (ms.isEmpty) List(p(text <-- labelText(Label.EmptyFolder))) else ms.map(m => button(
         typ := "button", cls := "mail-list-item", cls("is-unread") := !current.isRead(m),
         cls("answer-part--wrong") := misplaced(m.id),

@@ -321,7 +321,6 @@
   "evacuationFlowActions": "Scenario",
   "evacuationFlowPreview": "Current scenario",
   "evacuationFlowSummary": {"template": "_ nodes · _ people · _ exits"},
-  "evacuationFlowOpenEditor": "Open scenario editor",
   "evacuationFlowOpenPlayer": "Open scenario player",
   "evacuationFlowEditorTitle": "Scenario editor (graph model)",
   "evacuationFlowEditorHelp": "Choose a tool and click on the drawing area. “Add nodes” adds a node. “Connect” connects the nodes you click one after another. With “Select” you edit or delete a node or a connection.",

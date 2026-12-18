@@ -333,6 +333,7 @@
   "EvaEditor-HistoryLatest": "Le plus récent",
   "ClassDiagram-Hint": "Choisis une classe ou une fonction pour la modifier.",
   "MailEditor-Title": "Simulateur de messagerie",
+  "SqlEditor-Title": "Éditeur SQL",
   "MailEditor-FolderInbox": "Boîte de réception",
   "MailEditor-FolderSent": "Envoyés",
   "MailEditor-FolderMarked": "Marqués",

@@ -340,6 +340,7 @@
   "EvaEditor-HistoryLatest": "Seneste",
   "ClassDiagram-Hint": "Vælg en klasse eller funktion for at redigere den.",
   "MailEditor-Title": "E-mailsimulator",
+  "SqlEditor-Title": "SQL-editor",
   "MailEditor-FolderInbox": "Indbakke",
   "MailEditor-FolderSent": "Sendt",
   "MailEditor-FolderMarked": "Markeret",

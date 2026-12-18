@@ -1,6 +1,6 @@
 # Editor architecture: one contract, side panel apart (design)
 
-Status: **design approved (E1 B, E2 S3, E3, E4, E5), not yet implemented.** Decisions are marked **(E?)** and listed at the
+Status: **design approved (E1 B, E2 S3, E3, E4, E5, E6); steps 1–4 implemented.** Decisions are marked **(E?)** and listed at the
 end. Finding R4 of the architecture review; it touches the shared editor building blocks (D12: answer reset through
 `AnswerNavigation`, `ParsedDraft`, playback, file choice, dialog, icons), which this design reuses rather than repeats.
 
@@ -187,8 +187,10 @@ Order of work (each step its own PR):
 1. Remove the never-set lock and every `locked` parameter (E6).
 2. `Editor[T]` / `ConfigurableEditor[T, C]` replacing `SimpleWebEditor`; Eva, text and chat move first.
 3. `EditorShell` with optional `TaskPanel` in `webElements`; programming and find-line move, then the mailbox.
-4. The remaining editors, and the inline ones where they fit (E4), adopt `Editor[T]` and open through `editorCard` + `EditorShell` (after D12's `ParsedDraft`
-   and reset, so they lose `initial` and their mount subscriptions in the same step).
+4. The remaining editors, and the inline ones where they fit (E4), adopt `Editor[T]` and open through `editorCard` +
+   `TaskEditorShell` (after D12's `ParsedDraft` and reset). Two fullscreen views stay outside it on purpose: the hint
+   chat of a text answer (its answer is the text field, the chat is its scaffolding) and the sorting game (a view of
+   its own); the evacuation flow player changes no answer and opens without the task.
 5. The shell offers back / forward / latest for every editor (E5).
 6. Update [workbook interaction architecture](workbook-interaction-architecture.md); remove this file's open parts.
 

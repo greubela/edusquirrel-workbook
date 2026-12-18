@@ -445,6 +445,11 @@ dialog {
     overflow: hidden;
 }
 
+/* Without any side tab the editor takes the whole width. */
+.editor-with-side-panel:not(:has(> .editor-side-panel)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 /* The side panel spaces its cards by one gap; it fills its shell like the editor beside it (editor-appearance.css). */
 .editor-side-panel {
     grid-column: 2;

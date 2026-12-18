@@ -321,7 +321,6 @@
   "evacuationFlowActions": "Scenarie",
   "evacuationFlowPreview": "Aktuelt scenarie",
   "evacuationFlowSummary": {"template": "_ knuder · _ personer · _ udgange"},
-  "evacuationFlowOpenEditor": "Åbn scenarieeditor",
   "evacuationFlowOpenPlayer": "Åbn scenarieafspiller",
   "evacuationFlowEditorTitle": "Scenarieeditor (grafmodel)",
   "evacuationFlowEditorHelp": "Vælg et værktøj, og klik på tegnefladen. „Tilføj knuder“ tilføjer en knude. „Forbind“ forbinder de knuder, du klikker på efter hinanden. Med „Vælg“ redigerer eller sletter du en knude eller en forbindelse.",
