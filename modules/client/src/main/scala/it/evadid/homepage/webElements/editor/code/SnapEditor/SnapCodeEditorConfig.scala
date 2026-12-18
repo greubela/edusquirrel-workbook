@@ -13,9 +13,10 @@ import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
   * persisted in the `s` attribute of the resulting `<block>` element. The
   * description may replace the visible native label. Underscores are expanded
   * to the corresponding native input type, so `go to x: _ y: _` keeps the two
-  * numeric input morphs belonging to `gotoXY`.
+  * numeric input morphs belonging to `gotoXY`. `isNew` labels the block in the palette as new to the exercise
+  * ([[it.evadid.workbook.interactions.programming.ProgrammingEditorConfig]]'s `newCommands` and `newStructures`).
   */
-case class LibraryBlock(id: String, snap_description_line: String, associatedExpression: BeExpression)
+case class LibraryBlock(id: String, snap_description_line: String, associatedExpression: BeExpression, isNew: Boolean = false)
 
 /** One named, ordered and allow-listed palette tab. An empty tab is valid.
   *
@@ -117,35 +118,45 @@ object SnapCodeEditorConfig:
     import it.evadid.vm.code.defining.BeIntrinsic
     import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
     import it.evadid.vm.conversion.dependencies.KnownDependencies
+    import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
     val functions = config.availableFunctions
-    val turtleNames = functions.filter(_.intrinsic.contains(BeIntrinsic.Turtle))
-      .map(_.functionTypeInfo.displayName).toSet
-    val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
-        TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
-      .map(_.snapSelector)
-    val system = functions.flatMap(_.intrinsic).toSet
-    val library = Seq(
-      Option.when(system(BeIntrinsic.Print))("bubble"),
-      Option.when(system(BeIntrinsic.PrintErr))("doThink"),
-      Option.when(config.allowedDependencies.contains(KnownDependencies.fetchText) && config.allowedCommands.isEmpty)("reportURL")
-    ).flatten
 
-    def enabled(kind: ProgramStructure, selectors: String*): Seq[String] =
+    def commandSelectors(offered: Seq[BeDefineFunction]): Seq[String] = {
+      val turtleNames = offered.filter(_.intrinsic.contains(BeIntrinsic.Turtle)).map(_.functionTypeInfo.displayName).toSet
+      val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
+          TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
+        .map(_.snapSelector)
+      val system = offered.flatMap(_.intrinsic).toSet
+      turtle ++ Seq(
+        Option.when(system(BeIntrinsic.Print))("bubble"),
+        Option.when(system(BeIntrinsic.PrintErr))("doThink")
+      ).flatten
+    }
+
+    val library = Option.when(config.allowedDependencies.contains(KnownDependencies.fetchText) && config.allowedCommands.isEmpty)("reportURL").toSeq
+
+    def structure(kind: ProgramStructure, selectors: Seq[String]): Seq[String] =
       if config.allowedStructures(kind) then selectors else Nil
 
-    val control = Seq("receiveGo") ++
-      enabled(ProgramStructure.Repeat, "doRepeat") ++
-      enabled(ProgramStructure.Conditional, "doIf", "doIfElse") ++
-      enabled(ProgramStructure.WhileLoop, "doUntil") ++
-      enabled(ProgramStructure.ForLoop, "doFor") ++
-      enabled(ProgramStructure.ForEachLoop, "doForEach") ++
-      enabled(ProgramStructure.Return, "doStopThis", "doReport")
-    val operators = if config.allowedStructures(ProgramStructure.Operators) then SnapPaletteCatalog.OperatorSelectors else Nil
-    val variables = if config.allowedStructures(ProgramStructure.Variables) then SnapPaletteCatalog.VariableSelectors else Nil
-    val collections = if config.allowedStructures(ProgramStructure.Collections) then SnapPaletteCatalog.ListSelectors.filterNot(_ == "doForEach") else Nil
-    val selectors = (control ++ turtle ++ library ++ operators ++ variables ++ collections).distinct
+    val structures = Seq(
+      ProgramStructure.Repeat -> Seq("doRepeat"),
+      ProgramStructure.Conditional -> Seq("doIf", "doIfElse"),
+      ProgramStructure.WhileLoop -> Seq("doUntil"),
+      ProgramStructure.ForLoop -> Seq("doFor"),
+      ProgramStructure.ForEachLoop -> Seq("doForEach"),
+      ProgramStructure.Return -> Seq("doStopThis", "doReport"),
+      ProgramStructure.Operators -> SnapPaletteCatalog.OperatorSelectors,
+      ProgramStructure.Variables -> SnapPaletteCatalog.VariableSelectors,
+      ProgramStructure.Collections -> SnapPaletteCatalog.ListSelectors.filterNot(_ == "doForEach"))
+    val (control, data) = structures.splitAt(6)
+
+    def offered(part: Seq[(ProgramStructure, Seq[String])]) = part.flatMap(structure(_, _))
+
+    val selectors = ((Seq("receiveGo") ++ offered(control)) ++ commandSelectors(functions) ++ library ++ offered(data)).distinct
+    val newSelectors = (commandSelectors(functions.filter(definition => config.newCommands(BeCallableReference.of(definition)))) ++
+      structures.filter((kind, _) => config.newStructures(kind)).flatMap(structure(_, _))).toSet
     Testing.copy(parts = Testing.parts.copy(libraryCategories = config.groupedPalette),
-      libraryTabs = Seq(mixedTab("blocks", "Blocks", selectors.map(block(_)),
+      libraryTabs = Seq(mixedTab("blocks", "Blocks", selectors.map(selector => block(selector).copy(isNew = newSelectors(selector))),
         includeVariableControls = config.allowedStructures(ProgramStructure.Variables),
         includeMakeBlockButton = config.allowedStructures(ProgramStructure.Functions))),
       groupByCategory = config.groupedPalette)

@@ -50,4 +50,12 @@ class ProgrammingPaletteSpec extends FunSuite {
     val grouped = SnapCodeEditorConfig.forProgramming(turtleExercise.copy(groupedPalette = true)).groupedBy(categories.get)
     assertEquals(grouped.libraryTabs.flatMap(_.selectableElements.map(_.id)).toSet, selectors(turtleExercise).toSet)
   }
+
+  test("the blocks of the commands and structures an exercise introduces are marked new, also when grouped") {
+    val config = turtleExercise.copy(groupedPalette = true, allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Conditional),
+      newCommands = Set(BeCallableReference.turtle("right"), BeCallableReference.turtle("goto")),
+      newStructures = Set(ProgramStructure.Conditional, ProgramStructure.WhileLoop))
+    val blocks = SnapCodeEditorConfig.forProgramming(config).groupedBy(_ => Some("other")).libraryTabs.flatMap(_.selectableElements)
+    assertEquals(blocks.filter(_.isNew).map(_.id).toSet, Set("turn", "gotoXY", "doIf", "doIfElse"))
+  }
 }

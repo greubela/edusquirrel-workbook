@@ -74,7 +74,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
-      Vector("python-augmented-assignment", "python-comparison-chain", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
+      Vector("python-augmented-assignment", "python-comparison-chain", "python-f-string-to-concatenation", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
         "python-method-without-self-is-static"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
@@ -92,7 +92,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
       "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
-      "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
+      "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-f-string-to-concatenation" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-method-without-self-is-static" -> true, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
       "intrinsics-read-python" -> true,
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,

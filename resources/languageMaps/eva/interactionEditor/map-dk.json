@@ -133,6 +133,7 @@
   "EvaEditor-SwitchFailed": "Sproget kunne ikke skiftes",
   "EvaEditor-DismissNotice": "Luk meddelelsen",
   "EvaEditor-Loading": "Indlæser editor…",
+  "EvaEditor-NewBlock": "ny",
   "EvaEditor-PseudoTitle": "Dette svar er endnu ikke i det aktuelle format",
   "EvaEditor-PseudoLegacy": "Det blev gemt af en tidligere version af arbejdsbogen. Konvertering gemmer det i det aktuelle format; indtil da vises det konverteret, og intet gemmes.",
   "EvaEditor-PseudoEditor": "Det indeholder ændringer fra dit sidste besøg, som endnu ikke er gemt; de vises som kladder. Konvertering gemmer dem.",

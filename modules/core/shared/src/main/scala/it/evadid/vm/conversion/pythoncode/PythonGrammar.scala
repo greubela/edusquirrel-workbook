@@ -645,7 +645,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def number[$: P]: P[PythonExpression[Parsed]] = P(literalOf(PythonLiteralKind.Float, exponentFloat | pointFloat) | integer)
 
   private def literal[$: P]: P[PythonExpression[Parsed]] = P(complexNumber | number |
-    literalOf(PythonLiteralKind.Boolean, P(("True" | "False") ~~ !ID_CONTINUE)) | literalOf(PythonLiteralKind.NoneValue, NONE) | strings)
+    literalOf(PythonLiteralKind.Boolean, P(("True" | "False") ~~ !ID_CONTINUE)) | literalOf(PythonLiteralKind.NoneValue, NONE) | formattedText | strings)
 
   private def complexNumber[$: P]: P[PythonExpression[Parsed]] =
     P(captured((number ~~ CharIn("jJ") ~~ !ID_CONTINUE).!)).map((range, raw) => PythonLiteral[Parsed](range, PythonLiteralKind.Imaginary, raw))
@@ -662,6 +662,28 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       case (range, (Some(_), _, whole, Seq())) => PythonLiteral[Parsed](range, PythonLiteralKind.PrefixedText, whole)
       case (range, (_, _, whole, rest)) => PythonAdjacentStrings[Parsed](range, (whole +: rest.map(_._3)).toVector)
     }
+
+  /** An f-string standing alone whose replacement fields are plain expressions ([[PythonFormattedText]]); any other
+    * f-string fails here and is read by [[strings]].
+    */
+  private def formattedText[$: P]: P[PythonExpression[Parsed]] =
+    P(captured(CharIn("fF") ~~ !CharIn("rRbBuUfF") ~~
+      (formattedBody("\"\"\"") | formattedBody("'''") | formattedBody("\"") | formattedBody("'"))) ~~ !(SPACES.? ~~ stringPiece))
+      .map((range, parts) => PythonFormattedText(range, parts))
+
+  private def formattedBody[$: P](quote: String): P[Vector[Either[String, PythonExpression[Parsed]]]] =
+    P(quote ~~ (formattedPiece(quote).map(Left(_)) | formattedField.map(Right(_))).rep ~~ quote).map(_.toVector)
+
+  /** Text between fields, its escapes and doubled braces read; a line break only in triple quotes. */
+  private def formattedPiece[$: P](quote: String): P[String] = {
+    def plain = P(!quote ~~ !CharPred(char => char == '{' || char == '}' || char == '\\') ~~ (if quote.length == 1 then !"\n" else Pass) ~~ AnyChar)
+
+    def escaped = P(("\\" ~~ ("u" ~~ CharIn("0-9a-fA-F").rep(exactly = 4) | AnyChar)).!.map(escape => StringLiteral.content("\"" + escape + "\"")))
+
+    P(("{{".!.map(_ => "{") | "}}".!.map(_ => "}") | escaped | plain.!).rep(1)).map(_.mkString)
+  }
+
+  private def formattedField[$: P]: P[PythonExpression[Parsed]] = P("{" ~~ SPACES.? ~~ expression ~~ SPACES.? ~~ "}")
 
   /** A string's prefix, its quoted text and the whole piece as written. */
   private def stringPiece[$: P]: P[(Option[String], String, String)] =
