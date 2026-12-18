@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
@@ -18,13 +20,13 @@ import upickle.implicits.key
   * both out.
   */
 final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, kind: PipelineDiagnosticKind,
-    message: LanguageMap[HumanLanguage], path: Option[StructurePath] = None, location: Option[PipelineLocation] = None)
+    message: MessageText, path: Option[StructurePath] = None, location: Option[PipelineLocation] = None)
   derives ReadWriter
 
 /** What converting a program to one language does. */
 enum TargetConversion derives ReadWriter {
   /** Converting fails: `error` says what fails and where, `message` why, in each language. */
-  @key("blocked") case Blocked(error: ProgrammingConversionError, message: LanguageMap[HumanLanguage])
+  @key("blocked") case Blocked(error: ProgrammingConversionError, message: MessageText)
   /** Converting changes nothing relevant: no relevant pattern applies and the target holds everything. */
   @key("lossless") case Lossless
   /** Converting succeeds with `changes`: the relevant patterns reading applies, then what writing the target loses. */

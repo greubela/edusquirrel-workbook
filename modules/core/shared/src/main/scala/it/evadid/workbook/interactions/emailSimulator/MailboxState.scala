@@ -77,6 +77,10 @@ case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) d
   def withEvent(event: MailboxEvent): MailboxState =
     if (accepts(event)) copy(mailEvents = mailEvents :+ event) else this
 
+  /** Opening a message records it as opened, unless it is already shown (`shown`) and read. */
+  def opened(id: String, shown: Boolean, at: Instant): MailboxState =
+    if (shown && mailById(id).exists(isRead)) this else withEvent(OpenMailEvent(id, at))
+
   /** What the graders report: the sorting result and the link clicks without a prior check. */
   lazy val gradingInfo: MailboxGradingInfo = MailboxGradingInfo(sortingResult, uncheckedLinkClicks.size)
 

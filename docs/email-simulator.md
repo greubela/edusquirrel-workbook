@@ -41,7 +41,7 @@ answer, and a practice mailbox without expected folders is not graded.
 `InteractionInfoSidebar`; the editor itself knows nothing of grading.
 `MailboxEditorController` turns UI actions into events on the bound answer Var.
 A link hover is recorded only once the pointer or keyboard focus has rested on it
-for `hoverDwellMillis` without a click, so pointing on the way to a click is no
+for `HoveredOverLinkInMailEvent.checkMillis` without a click, so pointing on the way to a click is no
 check; `uncheckedLinkClicks` lists clicks whose destination was not checked in
 that mail before. Selection and unsent drafts are transient; closing discards
 unsent work. Sending only records a plain-text message in the local Sent folder.

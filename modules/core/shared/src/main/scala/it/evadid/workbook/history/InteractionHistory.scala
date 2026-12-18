@@ -74,11 +74,16 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
     answerEvents.map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
-  /** The latest recorded answer ([[InteractionHistory.latest]]). Like everything a history derives, it is derived once:
-    * views ask for it again on every change of any answer.
+  /** The latest recorded answer ([[InteractionHistory.latest]]): the latest one the learner gave, else the default.
+    * Like everything a history derives, it is derived once: views ask for it again on every change of any answer.
     */
   lazy val latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] =
     InteractionHistory.latest(answerEvents).map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
+  /** The latest answer the learner gave ([[InteractionHistory.isGiven]]); what the page, reviews and submission summaries
+    * report ([[it.evadid.workbook.reports.InteractionReport]]).
+    */
+  def latestGiven: Option[InteractionState[InteractionFormat.State[F]]] =
+    latestAnswer.filter(answer => InteractionHistory.isGiven(answer.updateImportance))
   /** Where the answer stands among the written ones ([[AnswerNavigation.of]]). */
   private[history] lazy val answerPlaces: AnswerNavigation.Places[InteractionFormat.State[F]] = AnswerNavigation.placesOf(this)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
@@ -97,8 +102,8 @@ case class InteractionHistory[F <: InteractionFormat](
       (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(stateOf(event)))
   }
 
-  /** Whether the learner answered: the latest answer is not the interaction's default. */
-  def interacted: Boolean = latestAnswer.exists(_.updateImportance != UpdateImportance.DEFAULT)
+  /** Whether the learner answered ([[latestGiven]]). */
+  def interacted: Boolean = latestGiven.nonEmpty
 
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
 
@@ -301,8 +306,8 @@ object InteractionHistory {
     * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains.
     */
   private def retained[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
-    val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
-    val candidates = if nonDefault.nonEmpty then nonDefault else latest(answers).toSet
+    val givenAnswers = answers.filter(answer => isGiven(answer.updateImportance))
+    val candidates = if givenAnswers.nonEmpty then givenAnswers else latest(answers).toSet
     val last = latest(candidates)
     val kept = candidates.filter(answer => answer.updateImportance != UpdateImportance.TEMPORARY || last.contains(answer))
     val ordered = kept.toSeq.sortBy(order)
@@ -318,8 +323,19 @@ object InteractionHistory {
   /** Answers in time order ([[EventMetadata.order]]). */
   def order(answer: AnswerEvent[?]): (Instant, Int, String) = EventMetadata.order(EventMetadata.of(answer))
 
-  /** The latest of `answers` by [[order]]: the one place that decides which answer is the latest. */
-  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = answers.maxByOption(order)
+  /** Whether an answer of `importance` was given by the learner: DEFAULT answers are the exercise's. The one place that
+    * decides it.
+    */
+  def isGiven(importance: UpdateImportance): Boolean = importance != UpdateImportance.DEFAULT
+
+  /** The answers that count for the latest one: those the learner gave ([[isGiven]]); the default only while none is. */
+  def counted[E <: AnswerEvent[?]](answers: Set[E]): Set[E] = {
+    val givenAnswers = answers.filter(answer => isGiven(answer.updateImportance))
+    if givenAnswers.nonEmpty then givenAnswers else answers
+  }
+
+  /** The latest of the [[counted]] `answers` by [[order]]: the one place that decides which answer is the latest. */
+  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = counted(answers.toSet).maxByOption(order)
 
   /** The answer JSON of the latest answer, by [[order]], in a history's JSON that its format cannot read (such as data
     * of a withdrawn schema): answers are left as written, so reviewers still see what was answered

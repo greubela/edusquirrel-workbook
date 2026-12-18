@@ -103,7 +103,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         labels, trace, reveal = reveal).getDomElement()
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id))).copy(execution = labels)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {

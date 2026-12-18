@@ -4,7 +4,6 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.serialization.WorkbookElementReference
 import it.evadid.workbook.reports.SubmittedInteraction
 import it.evadid.workbook.session.SessionData
@@ -42,21 +41,21 @@ object SimpleSubmission {
   def from(session: SessionData, userIp: InetAddress, logger: Logger): SimpleSubmission = {
     val workbook = session.workbookInfo.loadedWorkbook
     val interactions = SubmittedInteraction.all(session, workbook)
-    val submitted = interactions.flatMap(interaction => interaction.history.map(latestAnswer(interaction, _)).fold(error => {
-      logger.logExceptionWarn(s"Left the unreadable history of ${interaction.interaction.elementId} out of the submission summary", error)
-      None
-    }, identity))
+    val submitted = interactions.flatMap(interaction => latestAnswer(interaction, logger))
     SimpleSubmission(session.timestampStorage, workbook.asRef,
       SubmittingUser(session.userInfo.name, session.userInfo.mail, userIp),
       interactions.size, interactions.count(_.interaction.gradingElements.nonEmpty), submitted)
   }
 
   /** The latest answer the learner gave, with the combined status of the interaction's authored graders for exactly
-    * that answer.
+    * that answer, as the page and the review report it ([[SubmittedInteraction.report]]).
     */
-  private def latestAnswer[F <: InteractionFormat](submitted: SubmittedInteraction[F], history: InteractionHistory[F]): Option[SubmittedInteractionState] =
-    submitted.latestGivenAnswer(history).map { answer =>
-      SubmittedInteractionState(submitted.interaction.asRef, submitted.interaction.interactionFormat, submitted.serialized(answer),
-        Option.when(submitted.interaction.gradingElements.nonEmpty)(submitted.recordedGrading(history, answer).status))
-    }
+  private def latestAnswer[F <: InteractionFormat](submitted: SubmittedInteraction[F], logger: Logger): Option[SubmittedInteractionState] = {
+    val report = submitted.report
+    report.unreadable.foreach(error =>
+      logger.logExceptionWarn(s"Left the unreadable history of ${submitted.interaction.elementId} out of the submission summary", error))
+    Option.when(report.interacted)(
+      SubmittedInteractionState(submitted.interaction.asRef, submitted.interaction.interactionFormat, submitted.serialized(report.answer),
+        Option.when(submitted.interaction.gradingElements.nonEmpty)(report.grading.status)))
+  }
 }

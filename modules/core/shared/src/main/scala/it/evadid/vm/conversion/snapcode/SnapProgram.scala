@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.vm.conversion.layer.{AppliedPattern, GenericAstElement, PipelineDiagnostic, PipelineMessage, StepResult}
+import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.conversion.layer.{AppliedPattern, GenericAstElement, PipelineDiagnostic, Messages, StepResult}
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.layer.Phase.{Parsed, Normalized, Adjusted}
 import it.evadid.vm.state.SnapStateMetaInformation
@@ -46,12 +47,11 @@ private[vm] object AdjustSnapUnsupported {
     val blocks = SnapUnsupported.selectors(input.project, input.document).toVector
     val reasons = if blocks.isEmpty then SnapUnsupported.reasons(input.project, input.meta) else Vector.empty
 
-    def notSupported(reason: String) = PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason", s"Non pris en charge : $reason")
+    def notSupported(reason: String) = Messages.notSupported(UnsupportedReason.text(reason))
 
     val (failure, reported) =
-      if blocks.nonEmpty then (PipelineMessage(s"Unsupported Snap blocks: ${blocks.mkString(", ")}",
-        s"Nicht unterstützte Snap-Blöcke: ${blocks.mkString(", ")}", s"Blocs Snap non pris en charge : ${blocks.mkString(", ")}"),
-        blocks.map(block => PipelineMessage(s"Unsupported Snap block: $block", s"Nicht unterstützter Snap-Block: $block", s"Bloc Snap non pris en charge : $block")))
+      if blocks.nonEmpty then (Messages("SnapUnsupportedBlocks", "blocks" -> Messages.code(blocks.mkString(", "))),
+        blocks.map(block => Messages("SnapUnsupportedBlock", "block" -> Messages.code(block))))
       else (notSupported(reasons.mkString(" ")), reasons.map(notSupported))
     if reported.isEmpty then StepResult.Succeeded(input.withProject(input.project))
     else StepResult.Failed(PipelineDiagnostic(failure, conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))),

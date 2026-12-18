@@ -27,8 +27,7 @@ private[conversion] object StateConversion {
       module.flatMap(id => state.modules.find(_.id == id)).getOrElse(state.modules.head).text)
   }
 
-  private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression,
-    "Check the program's classes against its libraries", "Die Klassen des Programms mit seinen Bibliotheken abgleichen", "Comparer les classes du programme avec ses bibliothèques")
+  private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression)
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
     * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree. The
@@ -36,8 +35,8 @@ private[conversion] object StateConversion {
     */
   private val libraryClasses: SyncPipeline[Read, Read] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: Read) =>
     read.program.libraryClassConflict.fold[StepResult[Read]](StepResult.Succeeded(read)) { (owner, library) =>
-      StepResult.Failed(PipelineDiagnostic(LanguageMap.universalMap[HumanLanguage](s"The class ${owner.name.spelling(English)} conflicts with the " +
-        s"library ${library.structureName.spelling(English)} this program uses; rename the program's own class."),
+      StepResult.Failed(PipelineDiagnostic(Messages("LibraryClassConflict", "class" -> Messages.code(owner.name.spelling(English)),
+        "library" -> Messages.code(library.structureName.spelling(English))),
         conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
     }
   }
@@ -59,7 +58,7 @@ private[conversion] object StateConversion {
   }
 
   /** The step of a conversion to a language without a writer: the shared tree itself, or a language that has none. */
-  private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen", "Prendre l’arbre commun")
+  private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression)
 
   /** A read state written in `language`, converter 3, whose writing patterns report what the language changes or leaves
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
@@ -91,8 +90,7 @@ private[conversion] object StateConversion {
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-      s"Programming language '$other' cannot be converted.", s"Die Programmiersprache '$other' kann nicht umgewandelt werden.", s"Le langage de programmation '$other' ne peut pas être converti."))))
+    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(Messages("NotConvertible", "language" -> Messages.code(other.toString)))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its
@@ -105,17 +103,20 @@ private[conversion] object StateConversion {
 
     read.program.expression.subtree.collectFirst {
       case value@BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
-        (value, ProgrammingConversionKind.Unparsable, reason, s"$reason: ${firstLine(fragment)}")
+        (value, ProgrammingConversionKind.Unparsable, reason, Messages("ReasonAt", "reason" -> Messages.text(UnsupportedReason.text(reason)),
+          "code" -> Messages.code(firstLine(fragment))))
       case value@BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
         (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
-          if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
+          if reason.nonEmpty then Messages("ReasonAt", "reason" -> Messages.text(UnsupportedReason.text(reason)), "code" -> Messages.code(firstLine(fragment)))
+          else Messages("NoFormIn", "code" -> Messages.code(firstLine(fragment)), "language" -> Messages.code(target.toString)))
     }.map { (value, kind, reason, message) =>
       val span = read.reading.flatMap(_.sourceOrigins.get(SourceIdentity[BeExpression](value)))
+      // The unsupported part's own report, at the part or at the member that made it unsupported.
       val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied => reason.nonEmpty &&
-        applied.description.getInLanguage(English).endsWith(reason) && applied.location.exists(found => span.exists(_.contains(found.span))))
+        Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found.span))))
       val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
       val lines = SourceLines(read.text(location.flatMap(_.module)))
-      PipelineDiagnostic(reported.fold(LanguageMap.universalMap[HumanLanguage](message))(_.description), location, conversion = Some(
+      PipelineDiagnostic(reported.fold(message)(_.description), location, conversion = Some(
         ProgrammingConversionError(kind, location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location.map(_.span))))
     }
   }

@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Py
 import it.evadid.vm.code.defining.{BeDefineClass, BeVisibility}
 import it.evadid.vm.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Classes and class members keep their visibility through every language that can show it: Java's modifiers, Python's
   * name prefixes, Snap's meta information. What Python cannot show (package-private members, a class's visibility) is

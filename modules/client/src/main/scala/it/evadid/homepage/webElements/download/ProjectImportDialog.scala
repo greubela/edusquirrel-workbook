@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.download
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaStateDialogTexts, EvaStateDialogs}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
@@ -70,7 +70,7 @@ object ProjectImportDialog {
       readBytes(file).flatMap(ProgramImport.readFile(file.name, _)).onComplete { outcome =>
         val read = outcome match {
           case Success(result) => result
-          case Failure(error) => Left(ProgramImport.Unreadable.Reason(LanguageMap.universalMap[HumanLanguage](s"${file.name}: ${error.getMessage}")))
+          case Failure(error) => Left(ProgramImport.Unreadable.Reason(MessageText.Untranslated(s"${file.name}: ${error.getMessage}")))
         }
         // Only the file still chosen: a later file or pasted code supersedes this reading.
         source.update(current => if current eq reading then Source.File(file.name, Some(read)) else current)
@@ -161,7 +161,7 @@ object ProjectImportDialog {
     case Status.Pending => Seq(p(texts.reading))
     case Status.Failed(reason) => Seq(p(cls := "project-import__problem", reason))
     case Status.Ready(None) => Seq(p(texts.empty))
-    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", reason.getInLanguage(human)))
+    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", conversion.message(reason)))
     case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.NoProgram)))) => Seq(p(cls := "project-import__problem", texts.noProgram))
     case Status.Ready(Some(Preview(name, _, Right(plan)))) =>
       val source = p(strong(texts.readFrom.replace("{name}", name.getOrElse("")).replace("{language}", plan.languages.map(_.name).mkString(", "))

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.{MessageArg, MessageText}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.project.ModuleId
@@ -36,7 +36,7 @@ object PipelineLayer {
 }
 
 /** An atomic step's identity, the layer it produces and its description for the UI. */
-final case class PipelineStepInfo(id: PipelineStepId, layer: PipelineLayer, description: LanguageMap[HumanLanguage])
+final case class PipelineStepInfo(id: PipelineStepId, layer: PipelineLayer, description: MessageText)
 
 /** Where a diagnostic applies: a span of a module, when the step knows the module (syntax trees do through their nodes'
   * origins; the neutral layer and the binder only keep spans).
@@ -73,25 +73,25 @@ enum PipelineDiagnosticKind derives ReadWriter {
 /** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
   * conversion error.
   */
-final case class PipelineDiagnostic(message: LanguageMap[HumanLanguage], location: Option[PipelineLocation] = None,
+final case class PipelineDiagnostic(message: MessageText, location: Option[PipelineLocation] = None,
     cause: Option[SerializedException] = None, conversion: Option[ProgrammingConversionError] = None,
     kind: PipelineDiagnosticKind = PipelineDiagnosticKind.Message) {
-  /** The message in English, for logs and technical details. */
-  def text: String = message.getInLanguage(AppLanguage.English)
+  /** The message without a language, for logs and technical details ([[MessageText.technical]]). */
+  def text: String = message.technical
 
   /** This diagnostic as the conversion error callers of converters expect. */
   def toConversionException: ProgrammingConversionException =
-    new ProgrammingConversionException(text,
+    new ProgrammingConversionException(message,
       conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,
         location.map(_.span.startLine), None, location.map(_.span))))
 }
 
 object PipelineDiagnostic {
   def fromException(error: Throwable): PipelineDiagnostic = {
-    val message = LanguageMap.universalMap[HumanLanguage](Option(error.getMessage).getOrElse(error.toString))
+    val message = MessageText.Untranslated(Option(error.getMessage).getOrElse(error.toString))
     error match {
       case failure: ProgrammingConversionException =>
-        PipelineDiagnostic(message, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
+        PipelineDiagnostic(failure.text, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
       case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
     }
   }
@@ -203,15 +203,45 @@ object PipelineResult {
 }
 
 object PipelineStepInfo {
-  /** A step of `layer` with its English, German and French description (other languages fall back to English). */
-  def apply(id: String, layer: PipelineLayer, english: String, german: String, french: String): PipelineStepInfo =
-    PipelineStepInfo(PipelineStepId(id), layer, PipelineMessage(english, german, french))
+  /** A step of `layer`, described by its entry `Message-Step-<id>` ([[Messages.step]]). */
+  def apply(id: String, layer: PipelineLayer): PipelineStepInfo = PipelineStepInfo(PipelineStepId(id), layer, Messages.step(id))
 }
 
-object PipelineMessage {
-  /** An English, German and French message (other languages fall back to English). */
-  def apply(english: String, german: String, french: String): LanguageMap[HumanLanguage] = {
-    import it.evadid.core.datastructures.language.AppLanguage.{English, French, German}
-    LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german, French -> french), english)
+/** The texts core names ([[MessageText]]): entries `Message-<key>` of the `interactionEditor` language maps, with their
+  * placeholders' arguments ([docs/messages.md](../../../../../../../../../../docs/messages.md#translations)).
+  */
+object Messages {
+  /** The entry `Message-<key>` with `args`. */
+  def apply(key: String, args: (String, MessageArg)*): MessageText =
+    MessageText.Entry(InteractionEditorLabel.Message(key), args.toMap)
+
+  /** A pipeline step's description, `Message-Step-<id>`. */
+  def step(id: String): MessageText = apply(s"Step-$id")
+
+  /** A pattern's description, `Message-Pattern-<id>`. */
+  def pattern(id: String): MessageText = apply(s"Pattern-$id")
+
+  /** A behavior difference's description, `Message-Difference-<id>`. */
+  def difference(id: String): MessageText = apply(s"Difference-$id")
+
+  /** Code (or a name) shown as written. */
+  def code(text: String): MessageArg = MessageArg.Code(text)
+
+  /** A number. */
+  def number(value: Int): MessageArg = MessageArg.Number(value)
+
+  /** Another text. */
+  def text(value: MessageText): MessageArg = MessageArg.Text(value)
+
+  /** A part reading keeps unsupported, with its `reason`: `Message-NotSupported`. */
+  def notSupported(reason: MessageText): MessageText = apply("NotSupported", "reason" -> text(reason))
+
+  /** Whether `message` is a [[notSupported]] report. */
+  def isNotSupported(message: MessageText): Boolean = message match {
+    case MessageText.Entry(id, _) => id == InteractionEditorLabel.Message("NotSupported")
+    case _ => false
   }
+
+  /** Other texts joined by `separator`. */
+  def texts(values: Seq[MessageText], separator: String): MessageArg = MessageArg.Texts(values.toVector, separator)
 }
