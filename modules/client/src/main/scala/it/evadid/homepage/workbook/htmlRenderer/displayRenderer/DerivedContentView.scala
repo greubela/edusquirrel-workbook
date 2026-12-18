@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnal
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
@@ -94,7 +94,7 @@ object DerivedContentView {
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
         case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name)
         case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
-        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, sources.analyzer).getDomElement()
+        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.texts, sources.analyzer).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
@@ -118,8 +118,8 @@ object DerivedContentView {
 
   /** A turtle graphic's board; one with `markedLine` highlights that line. A graphic that cannot be drawn leaves it empty. */
   private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String]): Element =
-    div(cls := "derived-content__board", Try(markedLine.fold(TurtleDrawingGrading.targetScene(graphic))(
-      TurtleDrawingGrading.highlightedLineScene(graphic, _))).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
+    div(cls := "derived-content__board", markedLine.fold(TurtleDrawingScenes.targetScene(graphic))(
+      TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
 
   private def framePoints(target: TurtleGraphic): Seq[Point[Double]] =
     Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)

@@ -132,7 +132,7 @@ object ProgrammingUnitTestGrader {
           case DrawnBy(_) =>
             if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
           case Matches(target, requireRecursion) =>
-            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.compare(graphic, target, TurtleDrawingPolicy.Coverage).gradingStatus
+            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.gradingStatus(graphic, target, TurtleDrawingPolicy.Coverage)
 
             val status = compare(TurtleGraphic(commands))
             if !status.isCorrect || !requireRecursion then status
