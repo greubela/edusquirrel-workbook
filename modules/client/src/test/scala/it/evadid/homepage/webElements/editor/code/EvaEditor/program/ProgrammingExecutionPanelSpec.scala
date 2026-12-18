@@ -65,7 +65,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
     private val execution = new ExecutionContextInformation {
-      def availableExecutionClients: Seq[ExecutionClient] = Nil
+      def executor: ExecutionClient = ExecutionClient(Nil)
 
       def languageMapIdResolver = None
 
