@@ -706,6 +706,27 @@ textarea.workbook-interaction {
 .deferred-rendering__status { margin: 0; min-height: 1.4em; color: var(--color-text-muted-light); font-size: 0.85rem; }
 .deferred-rendering__status--hidden { visibility: hidden; }
 
+/* A shape comparison whose current program cannot be drawn keeps its last drawing, faded as no longer current, with the
+   error laid over it; without an earlier drawing the error stands alone. */
+.turtle-preview { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
+/* Turtle boards and their legend are centred in their card, in the overview and in the editor. */
+.turtle-preview__drawing, .static-turtle-drawing { display: flex; flex-direction: column; align-items: center; }
+.turtle-preview__error { color: var(--color-accent-error); }
+.turtle-preview--stale .turtle-preview__drawing { opacity: 0.55; filter: blur(0.4px); pointer-events: none; user-select: none; }
+.turtle-preview--stale .turtle-preview__error {
+    position: absolute;
+    top: 40%;
+    left: var(--space-md);
+    right: var(--space-md);
+    transform: translateY(-50%);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--space-xs);
+    background: color-mix(in srgb, var(--color-surface-base) 70%, transparent);
+    box-shadow: var(--shadow-medium);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
 /* Turtle drawings follow the last run; the hint marks edits that have not been run yet. */
 
 /* BUTTONS */
