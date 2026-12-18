@@ -21,13 +21,12 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
 
   import CodeComponentControls.*
 
-  /** What committing changes, which the commit button's tooltip and description say: switching what the editor shows,
-    * or, when it normalizes, each change normalizing makes, one per line; committing stores the text as typed.
+  /** What committing changes, which the commit button's tooltip and description say: when it normalizes, each change
+    * normalizing makes, one per line; committing stores the text as typed.
     */
   private val commitWarning: Signal[Option[String]] = commits.status
-    .combineWith(labels(Key.CommitSwitchesViewHint), labels(Key.NormalizeHint), commits.normalizable, humanLanguage).map {
-      case (CodeComponentCommits.Status.SwitchesView, switching, _, _, _) => Some(switching)
-      case (CodeComponentCommits.Status.Normalize, _, hint, found, human) =>
+    .combineWith(labels(Key.NormalizeHint), commits.normalizable, humanLanguage).map {
+      case (CodeComponentCommits.Status.Normalize, hint, found, human) =>
         Some((hint +: found.toSeq.flatMap(_.changes).map(change => "• " + change.message.getInLanguage(human)).distinct).mkString("\n"))
       case _ => None
     }.distinct
@@ -78,13 +77,11 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
 
 object CodeComponentControls {
   private def modeIcon(mode: Mode): UiIcon = mode match {
-    case Mode.Function => UiIcon.Function
     case Mode.Class => UiIcon.Classes
     case Mode.Uml => UiIcon.ClassDiagram
   }
 
   private def modeLabel(mode: Mode): Key = mode match {
-    case Mode.Function => Key.ModeFunction
     case Mode.Class => Key.ModeClass
     case Mode.Uml => Key.ModeUml
   }

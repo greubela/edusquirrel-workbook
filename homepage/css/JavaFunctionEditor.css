@@ -74,6 +74,19 @@
 .java-function-based-editor :is(button, input, textarea):focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
 .java-function-editor__button:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* The class code focused on one function: the folding button, the other functions faint and folded. */
+.java-function-based-editor.editor-appearance .java-function-editor__folding { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+.java-function-based-editor .cm-edusquirrel-unfocused { opacity: 0.45; }
+.java-function-based-editor .cm-foldPlaceholder {
+    margin: 0 4px;
+    padding: 0 6px;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-sm);
+    background: var(--editor-chrome-surface);
+    color: var(--editor-muted);
+    cursor: pointer;
+}
+
 .java-function-editor__editor-panel,
 .java-function-editor__method,
 .java-function-editor__class,

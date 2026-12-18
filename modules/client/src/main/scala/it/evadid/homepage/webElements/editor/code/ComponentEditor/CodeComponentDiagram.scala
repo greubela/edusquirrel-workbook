@@ -76,7 +76,7 @@ final class CodeComponentDiagram(
     mainFlags = mainFlags,
     resets = Some(resets))
 
-  /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class or Function Mode. */
+  /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class Mode. */
   def element: Element =
     navTag(aria.label <-- labels.navigation, cls := "class-diagram",
       p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),

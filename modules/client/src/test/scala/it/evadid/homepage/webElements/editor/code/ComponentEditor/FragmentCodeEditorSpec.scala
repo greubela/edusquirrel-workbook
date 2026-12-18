@@ -3,11 +3,12 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaClassEditor, JavaFunctionEditor}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonClassEditor, PythonFunctionEditor}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaClassEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonClassEditor
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -18,8 +19,8 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.core.datastructures.language.AppLanguage
 
-/** Java's and Python's class and function editors share one update logic: local edits are spliced into the
-  * structure editor's state as drafts.
+/** Java's and Python's class editors share one update logic: local edits are spliced into the structure editor's
+  * state as drafts. Their code is focused on one function, the others folded ([[OwnerCodeEditor]]).
   */
 class FragmentCodeEditorSpec extends EditorDomSuite {
   /** The ranges of these tests are in Java answers. */
@@ -43,9 +44,6 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     Future.unit.flatMap(_ => body(editor)).andThen { case _ => close() }
   }
 
-  private def mainFunction(state: Var[CodeComponentEditorState]) =
-    JavaFunctionEditor.find(state.now(), main, "static void main(String[] args) { forward(10); }").get
-
   test("a class editor edits the whole class; renaming its declaration renames the entry in place") {
     val answer = state()
     withMounted(JavaClassEditor(logger, answer, Val("loading"))) { editor =>
@@ -65,33 +63,13 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("a function editor writes its method into the class; unfinished code keeps its place") {
-    val answer = state()
-    withMounted(JavaFunctionEditor(logger, answer, Val("loading"))) { editor =>
-      editor.select(mainFunction(answer))
-      assertEquals(editor.local.now(), "static void main(String[] args) { forward(10); }")
-      editor.local.set("static void main(String[] args) { forward(")
-      eventually(classes(answer)(main).contains("forward(\n}"), "unfinished method written").flatMap { _ =>
-        assert(classes(answer)(main).startsWith("class Main {\n  static void helper() {}\n"), classes(answer)(main))
-        editor.local.set("static void start(String[] args) { forward(25); }")
-        eventually(classes(answer)(main).contains("forward(25)"), "finished method written")
-      }.map { _ =>
-        assertEquals(classes(answer)(main), mainClass.replace("main(String[] args) { forward(10); }", "start(String[] args) { forward(25); }"))
-        assertEquals(classes(answer)(helper), helperClass)
-        val owner = ManualOwner()
-        assertEquals(editor.target.observe(using owner).now().map(_.method.name), Some("start"), "the renamed method stays selected")
-        owner.killSubscriptions()
-      }
-    }
-  }
-
   test("child cleanup commits the final fragment, but cannot overwrite a newer restored answer") {
     def closing(restored: Boolean): Future[Unit] = {
       val answer = state()
-      val editor = JavaFunctionEditor(logger, answer, Val("loading"))
-      val finalDraft = "static void main(String[] args) { forward(55); }"
+      val editor = JavaClassEditor(logger, answer, Val("loading"))
+      val finalDraft = mainClass.replace("forward(10)", "forward(55)")
       val close = mount(div(editor.getDomElement(), span(onUnmountCallback(_ => editor.local.set(finalDraft)))))
-      editor.select(mainFunction(answer))
+      editor.select(main)
       close()
       val replacement = shownOf("class NewAnswer {}", Java)
       if restored then answer.set(replacement)
@@ -104,86 +82,81 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     closing(false).flatMap(_ => closing(true))
   }
 
-  test("outside changes refresh the local text, follow a moved method and report a removed one") {
+  test("outside changes refresh the local text and report a removed class") {
     val answer = state()
-    withMounted(JavaFunctionEditor(logger, answer, Val("loading"))) { editor =>
+    withMounted(JavaClassEditor(logger, answer, Val("loading"))) { editor =>
       val owner = ManualOwner()
       val located = editor.located.observe(using owner)
-      editor.select(mainFunction(answer))
-      answer.set(shownOf(helperClass + "\n\n" +
-        "class Main {\n  static void main(String[] args) { forward(30); }\n  static void helper() {}\n}", Java))
-      assertEquals(editor.local.now(), "static void main(String[] args) { forward(30); }")
+      editor.select(main)
+      val moved = "class Main {\n  static void main(String[] args) { forward(30); }\n  static void helper() {}\n}"
+      answer.set(shownOf(helperClass + "\n\n" + moved, Java))
+      assertEquals(editor.local.now(), moved)
       assert(located.now())
       answer.set(shownOf(helperClass, Java))
-      assert(!located.now(), "the method is gone")
-      assertEquals(editor.local.now(), "static void main(String[] args) { forward(30); }", "the last text stays visible")
+      assert(!located.now(), "the class is gone")
+      assertEquals(editor.local.now(), moved, "the last text stays visible")
       owner.killSubscriptions()
       Future.unit
     }
   }
 
-  /** The scope `editor` reports once `draft` replaced its fragment `identity` in the answer. */
-  private def widenedBy[I](editor: FragmentCodeEditor[I], identity: I, draft: String => String): Future[Option[FragmentCodeEditor.Scope]] = {
+  /** Writes `draft` of the text `editor` shows of `identity` into its answer: the text then in the editor. */
+  private def drafted[I](editor: FragmentCodeEditor[I], identity: I, draft: String => String): Future[String] = {
     val close = mount(editor.getDomElement())
-    val owner = ManualOwner()
-    val widened = editor.widened.observe(using owner)
     editor.select(identity)
     val (before, written) = (editor.state.now(), draft(editor.local.now()))
-    assertEquals(widened.now(), None)
     editor.local.set(written)
     eventually(editor.state.now() != before, "draft written").map { _ =>
       assertEquals(editor.local.now(), written, "the whole draft stays in the editor")
-      widened.now()
-    }.andThen { case _ => owner.killSubscriptions(); close() }
+      editor.local.now()
+    }.andThen { case _ => close() }
   }
 
-  test("any code typed around a Java method widens the draft to its class; code outside a class to the whole program") {
-    import FragmentCodeEditor.Scope
-    def widened(draft: String => String) = {
-      val answer = state();
-      widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft)
+  test("code typed beside a class stays in its editor, unfinished or holding another class") {
+    val (unfinished, twoClasses) = (state(), state())
+    drafted(JavaClassEditor(logger, unfinished, Val("loading")), helper, _ + "\n\nclass Extra {").flatMap { _ =>
+      assert(unfinished.now().text.contains("class Extra {"), unfinished.now().text)
+      drafted(JavaClassEditor(logger, twoClasses, Val("loading")), helper, _ + "\n\nclass Extra {}")
+    }.flatMap { _ =>
+      assert(twoClasses.now().text.contains("class Extra {}"), twoClasses.now().text)
+      val module = python()
+      drafted(PythonClassEditor(logger, module, Val("loading")), box, _ + "\nc").map(_ => assert(module.now().text.contains("\nc"), module.now().text))
     }
-
-    val methods = state()
-    // The editor shows the method without its class indentation and stores what is typed with it.
-    widenedBy(JavaFunctionEditor(logger, methods, Val("loading")), mainFunction(methods), _ + "\nstatic void extra() { forward(42); }")
-      .flatMap { scope =>
-        assertEquals(scope, Some(Scope.Owner))
-        assert(classes(methods)(main).contains("forward(10); }\n  static void extra() { forward(42); }"), classes(methods)(main))
-        widened(_ + "\n  static int size = 3;")
-      }.flatMap { scope =>
-        assertEquals(scope, Some(Scope.Owner), "a method and an attribute are shown by their class")
-        widened(_ + "\n  int")
-      }.flatMap { scope =>
-        assertEquals(scope, Some(Scope.Owner), "unfinished code after the method switches at once")
-        widened(_ => "  \n")
-      }.flatMap { scope =>
-        assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
-        widened(_ => "// later")
-      }.flatMap { scope =>
-        assertEquals(scope, Some(Scope.Owner), "a method replaced by a comment is removed as well")
-        val twoClasses = state()
-        widenedBy(JavaClassEditor(logger, twoClasses, Val("loading")), helper, _ + "\n\nclass Extra {")
-      }.flatMap { scope =>
-        assertEquals(scope, None, "unclosed brackets are still being typed")
-        val twoClasses = state()
-        widenedBy(JavaClassEditor(logger, twoClasses, Val("loading")), helper, _ + "\n\nclass Extra {}")
-      }.map(scope => assertEquals(scope, Some(Scope.Program), "code outside the class needs the whole program"))
   }
 
-  test("a statement typed inside a method widens nothing and becomes a draft of that method, not of the program") {
+  test("a statement typed inside a method becomes a draft of that method, not of the program") {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     val answer = state()
     val committed = answer.now().fullProgram
-    widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), _.replace("forward(10);", "forward(10);\n    forward(20);"))
-      .map { scope =>
-        assertEquals(scope, None)
+    drafted(JavaClassEditor(logger, answer, Val("loading")), main, _.replace("forward(10);", "forward(10);\n    forward(20);"))
+      .map { _ =>
         assertEquals(answer.now().fullProgram, committed, "the committed program stays until a commit")
         assertEquals(answer.now().uncommittedChanges.keySet, Set(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
           StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
         assert(answer.now().text.contains("forward(20)"), answer.now().text)
       }
   }
+
+  test("a function's fold hides its body as CodeMirror folds it, and the focus is the function an offset lies in") {
+    import it.evadid.vm.editing.text.{JavaMethodEditing, PythonMethodEditing}
+    val methods = JavaMethodEditing.discover(mainClass).flatMap(_.functions)
+    val start = methods.find(_.name == "main").get
+    assertEquals(OwnerCodeEditor.fold(mainClass, start), None, "a body on one line is not folded")
+    val code = "class Main {\n  static void main(String[] args) {\n    forward(10);\n  }\n\n  static void helper() {}\n}"
+    val found = JavaMethodEditing.discover(code).flatMap(_.functions)
+    val folded = OwnerCodeEditor.fold(code, found.find(_.name == "main").get).map((from, to) => code.substring(from, to))
+    assertEquals(folded, Some("\n    forward(10);\n  "), "within the braces")
+    val keys = found.map(function => diagramKey(function.name) -> function)
+    assertEquals(OwnerCodeEditor.at(code, keys, code.indexOf("forward")), Some(diagramKey("main")))
+    assertEquals(OwnerCodeEditor.at(code, keys, code.indexOf("helper")), Some(diagramKey("helper")))
+    assertEquals(OwnerCodeEditor.at(code, keys, 0), None, "the class header is no function")
+
+    val functions = PythonMethodEditing.functions(boxClass, moduleScope = false)
+    val bodies = functions.flatMap(OwnerCodeEditor.fold(boxClass, _)).map((from, to) => boxClass.substring(from, to))
+    assertEquals(bodies, Vector("\n        return 1", "\n        return 2"), "after each header line")
+  }
+
+  private def diagramKey(function: String) = UmlEntityKey("Main", Some(UmlMemberKey(UmlEntityKind.Function, function, 0)))
 
   test("cursor offsets map from a fragment to the printed program") {
     val answer = state()
@@ -274,67 +247,27 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
 
   private def python() = Var(shownOf(boxClass + "\nb = Box()\n", Python))
 
-  test("a Python method is edited without its class indentation and stored indented") {
-    val answer = python()
-    withMounted(PythonFunctionEditor(logger, answer, Val("loading"))) { editor =>
-      editor.select(PythonFunctionEditor.Function(box, "f", 0))
-      assertEquals(editor.local.now(), "def f(self):\n    return 1")
-      editor.local.set("def f(self):\n    return 3")
-      eventually(answer.now().definedClasses(box).contains("    def f(self):\n        return 3\n"), "method edit written").map { _ =>
-        assert(answer.now().definedClasses(box).contains("    def g(self):\n        return 2"), "the next method is untouched")
-        assert(answer.now().mainScript.contains("b = Box()"))
-        assertEquals(editor.local.now(), "def f(self):\n    return 3", "the draft is not replaced by its stored form")
-      }
-    }
-  }
-
   test("a fragment offers the members at its cursor as its program reads them with the typed draft in place") {
     val answer = Var(shownOf("class Box:\n    def __init__(self, size: int):\n        self.size: int = size\n\n    def grow(self):\n        return 1\n", Python))
-    withMounted(PythonFunctionEditor(logger, answer, Val("loading"))) { editor =>
-      editor.select(PythonFunctionEditor.Function(box, "grow", 0))
-      val draft = "def grow(self):\n    self."
-      editor.completions(draft, draft.length).map(found => assert(Set("size", "grow").subsetOf(found.map(_.name).toSet), found))
+    withMounted(PythonClassEditor(logger, answer, Val("loading"))) { editor =>
+      editor.select(box)
+      val draft = editor.local.now().replace("return 1", "self.")
+      editor.completions(draft, draft.lastIndexOf("self.") + 5).map(found => assert(Set("size", "grow").subsetOf(found.map(_.name).toSet), found))
     }
   }
 
   test("an unfinished Python draft stays in place, and an unmounted editor writes nothing more") {
     val answer = python()
-    val editor = PythonFunctionEditor(logger, answer, Val("loading"))
+    val editor = PythonClassEditor(logger, answer, Val("loading"))
     withMounted(editor) { editor =>
-      editor.select(PythonFunctionEditor.Function(box, "g", 0))
-      editor.local.set("def g(self):\n    return (")
+      editor.select(box)
+      editor.local.set(editor.local.now().replace("return 2", "return ("))
       eventually(answer.now().definedClasses(box).contains("return ("), "unfinished draft written").map(_ => ())
     }.flatMap { _ =>
       val closed = answer.now()
-      editor.local.set("def g(self):\n    return 9")
+      editor.local.set(editor.local.now().replace("return (", "return 9"))
       Future(()).flatMap(_ => Future(())).map(_ => assertEquals(answer.now(), closed, "a released editor does not write"))
     }
-  }
-
-  test("any code typed around a Python method widens the draft to its class; code outside a class to the whole program") {
-    import FragmentCodeEditor.Scope
-    val f = PythonFunctionEditor.Function(box, "f", 0)
-
-    def widened(draft: String => String) = widenedBy(PythonFunctionEditor(logger, python(), Val("loading")), f, draft)
-
-    val methods = python()
-    widenedBy(PythonFunctionEditor(logger, methods, Val("loading")), f, _ + "\n\ndef h(self):\n    return 4").flatMap { scope =>
-      assertEquals(scope, Some(Scope.Owner))
-      assert(methods.now().definedClasses(box).contains("    def h(self):\n        return 4"), methods.now().definedClasses(box))
-      widened(_ + "\n\nsize = 3")
-    }.flatMap { scope =>
-      assertEquals(scope, Some(Scope.Owner), "a method and an attribute are shown by their class")
-      widened("p\n" + _)
-    }.flatMap { scope =>
-      assertEquals(scope, Some(Scope.Owner), "a single character before the method switches at once")
-      widened(_ + "\n    pass")
-    }.flatMap { scope =>
-      assertEquals(scope, None, "the method's own body stays")
-      widened(_ => "")
-    }.flatMap { scope =>
-      assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
-      widenedBy(PythonClassEditor(logger, python(), Val("loading")), box, _ + "\nc")
-    }.map(scope => assertEquals(scope, Some(Scope.Program), "code outside the class needs the whole program"))
   }
 
   test("the Python class editor edits the whole class or module and follows a renamed class") {

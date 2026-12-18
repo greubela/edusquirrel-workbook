@@ -2,11 +2,10 @@ package it.evadid.core.datastructures.user
 
 import upickle.default.*
 
-/** The view of a fractional (structure) code editor, from the smallest fragment to the class diagram of the whole
-  * program, as its mode tabs show them.
+/** The view of a fractional (structure) code editor, as its mode tabs show them: the code of one class (Python: its
+  * module), focused on a function, or the class diagram of the whole program.
   */
 enum FractionalEditorMode(val persistedName: String) {
-  case Function extends FractionalEditorMode("function")
   case Class extends FractionalEditorMode("class")
   case Uml extends FractionalEditorMode("uml")
 }
@@ -31,7 +30,7 @@ final case class UmlDisplayConfig(
   * view of the page's user (`HomepageControl.structureEditorConfig`), and a language switch keeps it.
   */
 final case class FractionalCodeEditorConfig(
-    mode: FractionalEditorMode = FractionalEditorMode.Function,
+    mode: FractionalEditorMode = FractionalEditorMode.Class,
     umlConfig: UmlDisplayConfig = UmlDisplayConfig(),
     showFlowchartGutter: Boolean = true
 ) derives ReadWriter

@@ -105,12 +105,6 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** Whether drafts change the committed text ([[ProgramCommits.pending]]): a commit leaving them is MINOR. */
   lazy val pending: Boolean = ProgramCommits.pending(focused, uncommittedChanges)
 
-  /** Whether `shown`, an earlier state, held nothing to commit, or the committed program or its focus changed since (a
-    * commit, whole or in parts): an editor follows its fragment's commit only then.
-    */
-  def committedSince(shown: CodeComponentEditorState): Boolean =
-    shown.fullProgram != fullProgram || shown.focus != focus || !shown.pending
-
   /** This state showing `shown` as its owners: the drafts with which the committed program shows them. */
   def withOwners(shown: ProgramOwners.Owners): CodeComponentEditorState =
     copy(uncommittedChanges = ProgramCommits.drafts(focused, shown))

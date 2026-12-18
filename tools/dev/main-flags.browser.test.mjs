@@ -28,7 +28,7 @@ test('a class diagram flag runs only its main', async () => {
   const {page, editor, panel, uml} = java;
   // The program gets a second class with a main method of its own, in a module of its own.
   await written(page, program, 1);
-  await editor.getByRole('tab', {name: 'UML', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Diagram', exact: true}).click();
   const flags = uml.locator('.uml-entry__run');
   // While what running executes is analysed, the flags are disabled.
   await page.waitForFunction(() => {
@@ -42,7 +42,7 @@ test('a class diagram flag runs only its main', async () => {
 
 test('a gutter flag beside the first line of a main runs only that main', async () => {
   const {page, editor, panel, uml, errors} = java;
-  await editor.getByRole('tab', {name: 'UML', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Diagram', exact: true}).click();
   await uml.locator('.uml-class[data-uml-class="Drawing"] .uml-class__header .uml-entry').click();
   await nativeEditor(page);
   await flagsEnabled(page, 1);

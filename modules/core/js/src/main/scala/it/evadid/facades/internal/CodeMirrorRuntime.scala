@@ -24,6 +24,7 @@ private[evadid] object CodeMirrorRuntime {
   private lazy val lineMarkers = new CodeMirrorLineMarkers
   private lazy val linkMark = new CodeMirrorLinkMark
   private lazy val statementMarks = new CodeMirrorStatementMarks
+  private lazy val focusing = new CodeMirrorFocus
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -101,6 +102,7 @@ private[evadid] object CodeMirrorRuntime {
     lockedRanges.extension,
     linkMark.field,
     statementMarks.field,
+    focusing.extension,
     lineMarkers.extension
   )
 
@@ -158,6 +160,7 @@ private[evadid] object CodeMirrorRuntime {
     private var javaSource = initial
     private var programmatic = false
     private var destroyed = false
+    private var folded = false
     private val undoHistory = new Compartment
     private val theme = new Compartment
     private val editorLanguage = new Compartment
@@ -215,6 +218,18 @@ private[evadid] object CodeMirrorRuntime {
             val changed = !isJava || value != javaSource
             if isJava then javaSource = value
             if changed then config.onDocChange(value)
+          }
+          if !programmatic then {
+            // The reader moves the focus: by unfolding a range, or by placing the cursor.
+            val unfolded = update.transactions.toSeq.flatMap(focusing.unfoldedBy)
+            val placed = Option.when(update.selectionSet && update.transactions.exists(transaction =>
+              transaction.isUserEvent("select")))(update.state.selection.main.head)
+            unfolded.lastOption.orElse(placed).foreach(config.onFocusAt)
+          }
+          val anyFolded = focusing.folded(update.state).nonEmpty
+          if anyFolded != folded then {
+            folded = anyFolded
+            config.onFolded(anyFolded)
           }
         }))))
     private val view = CodeMirror.view(
@@ -296,6 +311,23 @@ private[evadid] object CodeMirrorRuntime {
         .fold[js.UndefOr[Int]](js.undefined)(found => found)
 
     def setStatementMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(statementMarks.effect.of(entries(value)))
+
+    def setFocus(value: js.Any): Unit = dispatchOutsideHistory(focusing.effect.of(value))
+
+    def fold(ranges: js.Array[js.Object]): Unit = if !destroyed then {
+      val effects = focusing.fold(view.state, entries(ranges).toSeq.map { range =>
+        val found = range.asInstanceOf[js.Dynamic]
+        (found.from.asInstanceOf[Int], found.to.asInstanceOf[Int])
+      })
+      if effects.nonEmpty then view.dispatch(js.Dynamic.literal(effects = js.Array(effects *)))
+    }
+
+    def unfold(from: Int, to: Int): Unit = if !destroyed then {
+      val effects = focusing.unfold(view.state, from, to)
+      if effects.nonEmpty then view.dispatch(js.Dynamic.literal(effects = js.Array(effects *)))
+    }
+
+    def unfoldAll(): Unit = unfold(0, view.state.doc.length)
 
     def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
 

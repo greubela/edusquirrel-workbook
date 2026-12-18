@@ -102,14 +102,10 @@ drafts never change them.
 
 - Navigation reads the committed diagram (`CodeComponentEditorState.committedDiagram`); the diagram's boxes, notes and
   marks still show the drafts.
-- The fragment editor keeps its fragment between commits; a commit is seen against the fragment as shown
-  (`FragmentCodeEditor.committed`, `CodeComponentEditorState.committedSince`): the selection follows a rename
-  (`Position.renamed`: `main1` → `main2` stays in Function mode) and the mode widens to a fragment holding several
-  declarations (`int y = ;` typed after a method stays in Function mode until Ctrl+S opens the class).
-- A commit that would switch the view is never automatic: while a function's draft in Function mode holds another
-  declaration (or none), no automatic commit is written (`CodeComponentEditor.switchesView`, `Status.SwitchesView`);
-  the button's tooltip and description and a note in the workspace say why. Ctrl+S or the button commits and opens
-  the class, e.g. a new method typed beside `main`.
+- The class editor keeps its class between commits; a committed rename keeps the selection on the renamed entry
+  (`Position.renamed`: `main1` → `main2` stays the focus). Moving the focus within the shown class commits nothing.
+- A class's draft holding code besides its declaration (such as a second class) keeps its whole range until committed;
+  its commit places what it holds.
 - Ctrl/Cmd+click on a name commits, then navigates ([structure editors](eva-editor-programming-state.md#structure-editors)).
 
 ## Marks

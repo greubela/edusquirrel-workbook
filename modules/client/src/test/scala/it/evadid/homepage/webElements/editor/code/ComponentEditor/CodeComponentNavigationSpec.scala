@@ -5,11 +5,10 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels, JavaFunctionEditor}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentNavigation.Position
 import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 import com.raquo.laminar.api.L.Val
@@ -36,44 +35,37 @@ class CodeComponentNavigationSpec extends FunSuite {
     Position.initial(java.entryPoint(shown(state)), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
   test("transitions change the configured mode and the selection together") {
-    val configured = Var(Mode.Function)
+    val configured = Var(Mode.Class)
     val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateTextBased.empty(Java))), Val(diagram.editable))
     assertEquals(configured.now(), Mode.Uml, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)
-    navigation.switchTo(Mode.Function)
-    assertEquals(configured.now(), Mode.Function)
+    navigation.switchTo(Mode.Uml)
+    assertEquals(configured.now(), Mode.Uml)
   }
 
-  test("choosing an entry picks its mode; switching modes picks a matching entry") {
+  test("choosing an entry shows its class's code; a chosen function is its focus") {
     val start = Position(Mode.Uml, None)
     assertEquals(start.choose(helper), Position(Mode.Class, Some(helper)))
-    assertEquals(start.choose(main), Position(Mode.Function, Some(main)))
+    assertEquals(start.choose(main), Position(Mode.Class, Some(main)))
+    assertEquals(start.choose(main).shown(diagram), Some(key("Main")))
+    assertEquals(start.choose(main).focus, Some(main))
+    assertEquals(start.choose(helper).focus, None, "a class has no focus")
     assertEquals(start.switchTo(Mode.Class, diagram), Position(Mode.Class, Some(key("Main"))))
-    assertEquals(Position(Mode.Class, Some(key("Main"))).switchTo(Mode.Function, diagram).selection, Some(main),
-      "the selected class's first function")
-    assertEquals(Position(Mode.Class, Some(helper)).switchTo(Mode.Function, diagram).selection, Some(helper),
-      "a class without functions stays selected")
-    assertEquals(Position(Mode.Function, Some(main)).switchTo(Mode.Uml, diagram), Position(Mode.Uml, Some(main)))
+    assertEquals(Position(Mode.Class, Some(main)).switchTo(Mode.Uml, diagram), Position(Mode.Uml, Some(main)))
+    assertEquals(Position(Mode.Uml, Some(main)).focus, None, "the diagram shows no code")
   }
 
-  test("a function's draft holding several declarations widens to its class; a class's draft stays in Class Mode") {
-    val function = Position(Mode.Function, Some(main))
-    assertEquals(function.widen(Mode.Function, Scope.Owner, diagram), Position(Mode.Class, Some(key("Main"))))
-    assertEquals(Position(Mode.Class, Some(helper)).widen(Mode.Class, Scope.Program, diagram), Position(Mode.Class, Some(helper)),
-      "its commit places what it holds")
-    assertEquals(Position(Mode.Class, Some(helper)).widen(Mode.Function, Scope.Program, diagram), Position(Mode.Class, Some(helper)),
-      "an editor that is not shown does not widen")
+  test("the focus moves only to a function of the shown class") {
+    val draw = key("Main", Some("static void draw() {}"))
+    assertEquals(Position(Mode.Class, Some(main)).focusOn(draw), Position(Mode.Class, Some(draw)))
+    assertEquals(Position(Mode.Class, Some(key("Main"))).focusOn(draw), Position(Mode.Class, Some(draw)), "from the class itself")
+    assertEquals(Position(Mode.Class, Some(helper)).focusOn(draw), Position(Mode.Class, Some(helper)), "another class's function")
+    assertEquals(Position(Mode.Uml, Some(main)).focusOn(draw), Position(Mode.Uml, Some(main)), "not from the diagram")
   }
 
-  test("an edited function stays selected only in Function Mode") {
-    val edited = ProgrammingStateTextBased.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"), Java)
-    val function = JavaFunctionEditor.find(shown(edited), BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
-    val followed = Position(Mode.Function, Some(main)).follow(java.functionKey(shown(edited), function))
-    assertEquals(followed.selection.flatMap(_.member).map(_.name), Some("draw"))
-    assertEquals(Position(Mode.Class, Some(helper)).follow(java.functionKey(shown(edited), function)), Position(Mode.Class, Some(helper)))
-    assertEquals(Position(Mode.Function, Some(main)).follow(java.functionKey(shown(program), function)), Position(Mode.Function, Some(main)),
-      "a method not found in the answer never falls back to its class")
+  test("the entry point opens in Class Mode, focused on the main method") {
+    assertEquals(initial(program, Mode.Class), Position(Mode.Class, Some(main)))
+    assertEquals(initial(program, Mode.Uml), Position(Mode.Uml, Some(main)))
   }
-
 }

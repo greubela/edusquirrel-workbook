@@ -22,7 +22,7 @@ const text = async () => (await page.waitForFunction(() => {
   const node = document.querySelector('dialog[open] .eva-editor .cm-editor');
   return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node)?.state.doc.toString();
 })).jsonValue();
-const openUml = () => editor.getByRole('tab', {name: 'UML', exact: true}).click();
+const openUml = () => editor.getByRole('tab', {name: 'Diagram', exact: true}).click();
 const member = (box, label) => uml.locator(`.uml-class[data-uml-class="${box}"] .uml-entry`).filter({hasText: label}).first();
 const header = box => uml.locator(`.uml-class[data-uml-class="${box}"] .uml-class__header .uml-entry`);
 // After one click, without another: the editor's heading names what it shows.
