@@ -59,6 +59,19 @@ Snap's shared prototypes, so previews behave natively.
 The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them; Eva offers no
 switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
 
+## Function tiles
+
+Editors and previews show custom block definitions as tiles in the scripting area instead of block-editor dialogs:
+[`SnapDefinitionTable`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTable.scala)
+computes the layout (pure), [`SnapDefinitionTiles`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTiles.scala)
+owns the native tiles; the session only calls `show` and, before serializing, `settle`.
+
+- Row-wise table, three columns: green-flag scripts first, then definitions in definition order. The first six open,
+  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned.
+- Other loose scripts move freely in a storage area below the table and move with it.
+- A tile edit is written back through Snap's own `BlockEditorMorph.updateDefinition`, so serialization stays native;
+  tiles are filtered out of the saved scripts. Opening a block editor (`edit...`, new block) reveals the tile instead.
+
 ## Exercise permissions and palette
 
 See [programming exercises](programming-exercises.md) for the shared model and authoring examples.
@@ -122,4 +135,5 @@ others use `CommandUsageGrader`. Control structures are checked by permission an
 sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapInteractionsSpec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
 npm run test:workbooks -- snap-language
+npm run test:workbooks -- snap-function-tiles
 ```
