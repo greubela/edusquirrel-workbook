@@ -74,9 +74,8 @@ Codec tests follow the [serialization boundaries](serialization-boundaries.md#ma
   and debounces instead of waiting for real time.
 
 `WorkbookDefinitionsSpec` checks every catalogue factory for unique element IDs and serialization without fixing its
-lesson structure; no test freezes chapter counts, lesson wording or source-code spelling. Deleting fast assertions
-barely changes compile time (about half of a clean `core` compile is macro expansion, mostly uPickle derivations);
-removing duplicated scenarios, generated case matrices and whole-application browser boots does.
+lesson structure; no test freezes chapter counts, lesson wording or source-code spelling. Suite time comes from
+duplicated scenarios, generated case matrices and whole-application browser boots, not from fast assertions.
 
 The [browser runner](../tools/dev/run-workbook-browser-tests.mjs) runs three isolated suites at a time
 (`WORKBOOK_TEST_CONCURRENCY`), longest first by their CI durations, with Playwright's Chromium or `CHROMIUM_PATH`, and

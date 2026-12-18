@@ -2,9 +2,8 @@
 
 [deploy.sh](../deployment/deploy.sh) first fetches and fast-forwards the current branch (`--no-pull` skips
 this; a failed pull stops the run), then builds what the selected steps need and runs the three
-deployment scripts in order: database check, backend, website. The pull runs from a temporary copy
-of the script, because Git for Windows cannot replace a script a running shell holds open. Each
-script also runs on its own. The backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
+deployment scripts in order: database check, backend, website (the pull runs from a temporary copy of
+the script, which Git for Windows could not replace while running). Each script also runs on its own. The backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
 is not built for the deployment; its `dist/` is uploaded with `resources/` only if it was built separately.
 
 ```sh
@@ -132,8 +131,7 @@ also build PRIMM's example worksheets as an untracked `examples.htm` ([primm-exa
 since its `index.htm` loads only the Python course.
 
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with
-[basic-ftp](https://www.npmjs.com/package/basic-ftp) and Node's TLS (curl for Windows broke transfers and non-ASCII
-paths), with the connection from `CLIENT_FTP_*` in `local.env`, never from arguments. It uploads only files whose SHA-256
+[basic-ftp](https://www.npmjs.com/package/basic-ftp) and Node's TLS, with the connection from `CLIENT_FTP_*` in `local.env`, never from arguments. It uploads only files whose SHA-256
 differs from the webspace's `.deploy-manifest.sha256`, in batches whose progress a rerun resumes, and checks each upload
 by remote size (FTP servers confirm incomplete transfers). `4xx` replies and lost connections are retried with
 reconnects, `5xx` stop the step. It deletes only files earlier deployments uploaded.
