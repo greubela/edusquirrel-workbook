@@ -45,7 +45,7 @@
   "einstiegHelper2Text": {
     "markdown": "Denne kode **udskriver** det, der står mellem de runde parenteser."
   },
-  "einstiegT0Title": "Opgave 1: Beskriv koden",
+  "einstiegT0Title": "Beskriv koden",
   "einstiegT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -77,10 +77,10 @@
   "einstiegT0S2Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
   },
-  "einstiegT1Title": "Opgave 2: Kør koden",
+  "einstiegT1Title": "Kør koden",
   "einstiegT1S0Task": "Kør koden.",
   "einstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "einstiegT2Title": "Opgave 3: Analysér koden",
+  "einstiegT2Title": "Analysér koden",
   "einstiegT2S0Task": "Sammenlign Python-koden med assemblerkoden på billedet ovenfor. Nævn mindst to forskelle mellem de to koder.",
   "einstiegT2S0Hint0": "Se på antallet af linjer i begge koder.",
   "einstiegT2S0Hint1": "Se på, hvor læsbare de to koder er.",
@@ -100,7 +100,7 @@
   "einstiegT2S2Phrasing": {
     "markdown": "- Linjen `...` hører til delen ..."
   },
-  "einstiegT3Title": "Opgave 4: Ændr koden",
+  "einstiegT3Title": "Ændr koden",
   "einstiegT3S0Task": {
     "markdown": "Angiv og begrund, hvilken udskrift du forventer, når koden køres, hvis du udelader de to første linjer og i linje 3 kun lader `c = a + b` stå."
   },
@@ -119,7 +119,7 @@
   "einstiegT3S3Task": {
     "markdown": "Indsæt den oprindelige kode igen. Ændr koden, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`. Beskriv derefter, hvad du har ændret, og hvorfor koden stadig virker."
   },
-  "einstiegT4Title": "Opgave 5: Skriv ny kode",
+  "einstiegT4Title": "Skriv ny kode",
   "einstiegT4S0Task": {
     "markdown": "Skriv nu kode, der trækker tallene `x = 10` og `y = 5` fra hinanden."
   },
@@ -157,7 +157,7 @@
     "markdown": "`right()`"
   },
   "turtleEinstiegHelper3Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
-  "turtleEinstiegT0Title": "Opgave 1: Beskriv koden",
+  "turtleEinstiegT0Title": "Beskriv koden",
   "turtleEinstiegT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -167,10 +167,10 @@
   },
   "turtleEinstiegT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleEinstiegT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
-  "turtleEinstiegT1Title": "Opgave 2: Kør koden",
+  "turtleEinstiegT1Title": "Kør koden",
   "turtleEinstiegT1S0Task": "Kør koden.",
   "turtleEinstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "turtleEinstiegT2Title": "Opgave 3: Analysér koden",
+  "turtleEinstiegT2Title": "Analysér koden",
   "turtleEinstiegT2S0Task": {
     "markdown": "Hvilken værdi forventer koden i funktionen `pencolor()` (f.eks. i linje 3) mellem de to runde parenteser?"
   },
@@ -200,7 +200,7 @@
   },
   "turtleEinstiegT2S3Task": "Sammenlign Python-koden med koden fra det første arbejdsark, der lagde to tal sammen. Nævn mindst tre forskelle og tre ligheder mellem de to koder.",
   "turtleEinstiegT2S3Hint0": "Forskelle kan for eksempel være de anvendte biblioteker, typen af kommandoer eller udskriften.",
-  "turtleEinstiegT3Title": "Opgave 4: Ændr koden",
+  "turtleEinstiegT3Title": "Ændr koden",
   "turtleEinstiegT3S0Task": {
     "markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `right(90)` med `left(90)`."
   },
@@ -221,7 +221,7 @@
   "turtleEinstiegT3S3Task": {
     "markdown": "Indsæt den oprindelige kode igen. Ændr koden, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`. Beskriv derefter, hvad du har ændret, og hvorfor koden stadig virker."
   },
-  "turtleEinstiegT4Title": "Opgave 5: Skriv ny kode",
+  "turtleEinstiegT4Title": "Skriv ny kode",
   "turtleEinstiegT4S0Task": "Skriv nu kode, der tegner den samme grafik som den oprindelige kode, men bruger farverne i omvendt rækkefølge (altså først gul, så grøn, så blå, så rød).",
   "turtleEinstiegT4S1Task": "Skriv nu kode, der tegner de tre sider af en trekant i stedet for de fire sider af et kvadrat. Brug farverne rød, grøn og blå.",
   "turtleEinstiegT4S2Task": "Skriv nu kode, der tegner de seks sider af en sekskant i stedet for de fire sider af et kvadrat. Brug farverne rød, orange, gul, grøn, blå og violet. Sidelængden skal desuden være 50 pixels.",
@@ -272,7 +272,7 @@
     "markdown": "`right()`"
   },
   "turtleWhileHelper6Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
-  "turtleWhileT0Title": "Opgave 1: Beskriv koden",
+  "turtleWhileT0Title": "Beskriv koden",
   "turtleWhileT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -310,10 +310,10 @@
   "turtleWhileT0S1Hint2": {
     "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
   },
-  "turtleWhileT1Title": "Opgave 2: Kør koden",
+  "turtleWhileT1Title": "Kør koden",
   "turtleWhileT1S0Task": "Kør koden.",
   "turtleWhileT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "turtleWhileT2Title": "Opgave 3: Analysér koden",
+  "turtleWhileT2Title": "Analysér koden",
   "turtleWhileT2S0Task": {
     "markdown": "Angiv betegnelsen for kodeelementet med navnet `laenge` i linje 5, hvor en værdi kan gemmes."
   },
@@ -343,7 +343,7 @@
   "turtleWhileT2S3Hint2": {
     "markdown": "Hvordan ændrer værdien af variablen `laenge` sig gennem denne linje?"
   },
-  "turtleWhileT3Title": "Opgave 4: Ændr koden",
+  "turtleWhileT3Title": "Ændr koden",
   "turtleWhileT3S0Task": {
     "markdown": "Beskriv virkningen på grafikken, hvis værdien \"green\" angives i funktionen `pencolor` i linje 3."
   },
@@ -377,7 +377,7 @@
   "turtleWhileT3S5Task": {
     "markdown": "Ændr den oprindelige kode, så løkkens betingelse i linje 6 bruger sammenligningsoperatoren større end (`>`). Slutresultatet skal forblive uændret."
   },
-  "turtleWhileT4Title": "Opgave 5: Skriv ny kode",
+  "turtleWhileT4Title": "Skriv ny kode",
   "turtleWhileT4S0Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en trekant.",
   "turtleWhileT4S1Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en sekskant.",
   "turtleWhileT4S2Task": "Skriv kode, der lader turtlen gå rundt i en cirkel i en uendelig løkke.",
@@ -431,7 +431,7 @@
     "markdown": "`write()`"
   },
   "turtleForHelper6Text": "Denne funktion skriver en tekst ved turtlens aktuelle position. Teksten kan angives direkte som en tekststreng eller som værdien af en variabel i de runde parenteser.",
-  "turtleForT0Title": "Opgave 1: Beskriv koden",
+  "turtleForT0Title": "Beskriv koden",
   "turtleForT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -454,10 +454,10 @@
   "turtleForT0S1Hint2": {
     "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
   },
-  "turtleForT1Title": "Opgave 2: Kør koden",
+  "turtleForT1Title": "Kør koden",
   "turtleForT1S0Task": "Kør koden.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "turtleForT2Title": "Opgave 3: Analysér koden",
+  "turtleForT2Title": "Analysér koden",
   "turtleForT2S0Task": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen pencolor i linje 3.",
   "turtleForT2S0Hint0": "Overvej, hvilke andre værdier der blev brugt i denne funktion i de foregående arbejdsark.",
   "turtleForT2S0Hint1": "Hvad skal ordet 'red' stå for?",
@@ -498,7 +498,7 @@
     "markdown": "Overvej, hvordan værdien af `i` ændrer sig efter hvert gennemløb af løkken."
   },
   "turtleForT2S5Hint1": "Husk, at løkken begynder ved 0 og slutter ved 9.",
-  "turtleForT3Title": "Opgave 4: Ændr koden",
+  "turtleForT3Title": "Ændr koden",
   "turtleForT3S0Task": {
     "markdown": "Beskriv virkningen på grafikken, hvis værdien i funktionen `range` i linje 6 ændres fra `10` til `5`."
   },
@@ -519,7 +519,7 @@
   "turtleForT3S6Task": {
     "markdown": "(Ekstraopgave) Ændr den oprindelige kode, så trinene ikke kun tegnes nedadgående, men også nummereres i faldende rækkefølge. Til det skal du angive en tredje parameter i funktionen `range`, som bestemmer skridtlængden."
   },
-  "turtleForT4Title": "Opgave 5: Skriv ny kode",
+  "turtleForT4Title": "Skriv ny kode",
   "turtleForT4S0Task": {
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratet skal tegnes med blå farve og have en sidelængde på 100 og en penstørrelse på 2."
   },
@@ -559,7 +559,7 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "Dette er betingelsen, der kontrollerer, om `i` er et lige tal. Hvis det er tilfældet, udføres den følgende kodeblok. Procenttegnet `%` står for modulo-operatoren, som beregner resten ved en division. I dette tilfælde kontrolleres det, om resten ved divisionen af `i` med `2` er lig med `0`."
   },
-  "turtleVerzweigungenT0Title": "Opgave 1: Beskriv koden",
+  "turtleVerzweigungenT0Title": "Beskriv koden",
   "turtleVerzweigungenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -572,10 +572,10 @@
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
   },
-  "turtleVerzweigungenT1Title": "Opgave 2: Kør koden",
+  "turtleVerzweigungenT1Title": "Kør koden",
   "turtleVerzweigungenT1S0Task": "Kør koden.",
   "turtleVerzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "turtleVerzweigungenT2Title": "Opgave 3: Analysér koden",
+  "turtleVerzweigungenT2Title": "Analysér koden",
   "turtleVerzweigungenT2S0Task": "Angiv, hvor mange gange løkken i linje 7 gentages.",
   "turtleVerzweigungenT2S0Hint0": {
     "markdown": "Se på funktionen `range()` i løkken, og overvej, hvor mange tal den laver."
@@ -652,7 +652,7 @@
   "turtleVerzweigungenT2S6Hint0": "Overvej, hvornår koden i linje 9 udføres, og hvad der sker i de andre tilfælde.",
   "turtleVerzweigungenT2S6Hint1": "Ændres farven i linje 9 også for ulige tal?",
   "turtleVerzweigungenT2S6Hint2": "Ændres farven overhovedet stadig?",
-  "turtleVerzweigungenT3Title": "Opgave 4: Ændr koden",
+  "turtleVerzweigungenT3Title": "Ændr koden",
   "turtleVerzweigungenT3S0Task": {
     "markdown": "Tilpas koden, så turtlen kun tegner med rød, hvis værdien af `i` kan deles med 3. I alle andre tilfælde skal turtlen tegne med grøn."
   },
@@ -681,7 +681,7 @@
   "turtleVerzweigungenT3S6Task": {
     "markdown": "Udvid den oprindelige kode, så turtlen tegner med rød for værdier af `i`, der kan deles med to, med blå for værdier af `i`, der kan deles med tre, og med grøn i alle andre tilfælde."
   },
-  "turtleVerzweigungenT4Title": "Opgave 5: Skriv ny kode",
+  "turtleVerzweigungenT4Title": "Skriv ny kode",
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratets ulige sider skal være røde og de lige sider grønne. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
@@ -726,7 +726,7 @@
   "verzweigungenHelper4Text": {
     "markdown": "Dermed tilføjes endnu en betingelse til en `if`-sætning. Hvis den foregående betingelse ikke er opfyldt, kontrolleres denne betingelse."
   },
-  "verzweigungenT0Title": "Opgave 1: Beskriv koden",
+  "verzweigungenT0Title": "Beskriv koden",
   "verzweigungenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -749,10 +749,10 @@
   "verzweigungenT0S1Phrasing": {
     "markdown": "- Koden spørger brugeren om ...\n- Den indtastede værdi ...\n- Derefter kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- Passer det heller ikke, så ...\n- ... udskrives ..."
   },
-  "verzweigungenT1Title": "Opgave 2: Kør koden",
+  "verzweigungenT1Title": "Kør koden",
   "verzweigungenT1S0Task": "Kør koden.",
   "verzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "verzweigungenT2Title": "Opgave 3: Analysér koden",
+  "verzweigungenT2Title": "Analysér koden",
   "verzweigungenT2S0Task": {
     "markdown": "Angiv navnet på den funktion, der beder brugeren om input."
   },
@@ -807,7 +807,7 @@
     "markdown": "- Den oprindelige kode kontrollerer ved hjælp af en ...\n- Den alternative version kontrollerer ved hjælp af ..."
   },
   "verzweigungenT2S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
-  "verzweigungenT3Title": "Opgave 4: Ændr koden",
+  "verzweigungenT3Title": "Ændr koden",
   "verzweigungenT3S0Task": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift.",
   "verzweigungenT3S1Task": {
     "markdown": "Lige nu gemmes brugerens input i variablen `a`. Beskriv en fordel og en ulempe ved dette variabelnavn, og foreslå et bedre navn."
@@ -818,7 +818,7 @@
   "verzweigungenT3S1Hint0": "Overvej, om variablens navn er sigende.",
   "verzweigungenT3S1Hint1": "Overvej, om variablens navn er kort og let at skrive.",
   "verzweigungenT3S1Hint2": "Ville en anden person med det samme forstå, hvad der er gemt i variablen?",
-  "verzweigungenT4Title": "Opgave 5: Skriv ny kode",
+  "verzweigungenT4Title": "Skriv ny kode",
   "verzweigungenT4Helper0Title": "Karaktertabel",
   "verzweigungenT4Helper0Text": {
     "html": "<table><tr><th>Karakter</th><th>Point</th><th>fra procent</th></tr><tr><td>meget godt (1+)</td><td>15</td><td>95 %</td></tr><tr><td>meget godt (1)</td><td>14</td><td>90 %</td></tr><tr><td>meget godt (1-)</td><td>13</td><td>85 %</td></tr><tr><td>godt (2+)</td><td>12</td><td>80 %</td></tr><tr><td>godt (2)</td><td>11</td><td>75 %</td></tr><tr><td>godt (2-)</td><td>10</td><td>70 %</td></tr><tr><td>tilfredsstillende (3+)</td><td>9</td><td>65 %</td></tr><tr><td>tilfredsstillende (3)</td><td>8</td><td>60 %</td></tr><tr><td>tilfredsstillende (3-)</td><td>7</td><td>55 %</td></tr><tr><td>tilstrækkeligt (4+)</td><td>6</td><td>50 %</td></tr><tr><td>tilstrækkeligt (4)</td><td>5</td><td>45 %</td></tr><tr><td>tilstrækkeligt (4-)</td><td>4</td><td>40 %</td></tr><td>mangelfuldt (5+)</td><td>3</td><td>33 %</td><tr><td>mangelfuldt (5)</td><td>2</td><td>27 %</td></tr><tr><td>mangelfuldt (5-)</td><td>1</td><td>20 %</td></tr><tr><td>utilstrækkeligt (6)</td><td>0</td><td>&lt; 20 %</td></tr></table>"
@@ -850,7 +850,7 @@
   "funktionenHelper1Text": {
     "markdown": "Dette nøgleord fastlægger en funktions returværdi. Værdien efter `return` returneres til den, der kaldte funktionen."
   },
-  "funktionenT0Title": "Opgave 1: Beskriv koden",
+  "funktionenT0Title": "Beskriv koden",
   "funktionenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -872,10 +872,10 @@
     "markdown": "Koden kalder funktionen `berechne_preis` tre gange, hver gang med forskellige inputværdier."
   },
   "funktionenT0S2Hint1": "Beregn resultatet for hvert funktionskald for sig, og skriv det ned.",
-  "funktionenT1Title": "Opgave 2: Kør koden",
+  "funktionenT1Title": "Kør koden",
   "funktionenT1S0Task": "Kør koden.",
   "funktionenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "funktionenT2Title": "Opgave 3: Analysér koden",
+  "funktionenT2Title": "Analysér koden",
   "funktionenT2S0Task": "Angiv det nøgleord, som en funktion defineres med i Python.",
   "funktionenT2S0Hint0": "Se på den første linje i koden.",
   "funktionenT2S0Explanation": {
@@ -908,7 +908,7 @@
     "markdown": "Sammenlign de værdier i koden, der gemmes i variablerne `getraenk` (drik), `menge` (mængde) og `preis` (pris). Hvis du allerede kender fagbegreberne for disse typer værdier, så nævn dem. Hvis ikke, så beskriv typen af værdierne."
   },
   "funktionenT2S5Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
-  "funktionenT3Title": "Opgave 4: Ændr koden",
+  "funktionenT3Title": "Ændr koden",
   "funktionenT3S0Task": "Udvid koden med mindst tre flere drikkevarer eller snacks.",
   "funktionenT3S1Task": "Lige nu kan man stadig angive negative mængder. Udvid koden med en kontrol, så kun positive mængder accepteres. Returnér ellers en pris på 0 euro.",
   "funktionenT3S2Task": {
@@ -917,7 +917,7 @@
   "funktionenT3S3Task": {
     "markdown": "*Ekstraopgave*: Udvid koden, så brugeren hele tiden bliver spurgt om en drik og mængden, indtil brugeren afslutter programmet. Brug en uendelig løkke til det. Giv brugeren en oversigt over alle tilgængelige drikkevarer før inputtet. Den funktion, der skal kaldes, er `zeige_preis`, som du lavede i den foregående opgave."
   },
-  "funktionenT4Title": "Opgave 5: Skriv ny kode",
+  "funktionenT4Title": "Skriv ny kode",
   "funktionenT4S0Task": {
     "markdown": "Skriv et program, der gør det muligt at administrere en bankkonto på en enkel måde. Lav funktionerne `einzahlen(betrag)` (indbetal beløb), `abheben(betrag)` (hæv beløb) og `kontostand_anzeigen()` (vis saldo). Brug en variabel til at gemme saldoen. Vær opmærksom på særtilfælde som f.eks. at hæve, når der ikke er dækning på kontoen. Test dine funktioner med eksempelværdier."
   },
@@ -971,7 +971,7 @@
   "listenHelper6Text": {
     "markdown": "For at fjerne og returnere det sidste element i en liste bruges metoden `pop`. I dette eksempel bruges `liste.pop()` til at fjerne og returnere det sidste element i listen."
   },
-  "listenT0Title": "Opgave 1: Beskriv koden",
+  "listenT0Title": "Beskriv koden",
   "listenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -990,10 +990,10 @@
     "markdown": "Kom med et bud på de følgende udskrifter i linje 5, 8, 11, 14 og 17. Angiv udskriften fra hver `print`-funktion."
   },
   "listenT0S1Hint0": "Hvis du ikke ved, hvad de enkelte metoder gør, så se på forklaringerne til højre for koden.",
-  "listenT1Title": "Opgave 2: Kør koden",
+  "listenT1Title": "Kør koden",
   "listenT1S0Task": "Kør koden.",
   "listenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "listenT2Title": "Opgave 3: Analysér koden",
+  "listenT2Title": "Analysér koden",
   "listenT2S0Task": "Angiv den type parenteser, der bruges til at lave en liste i Python.",
   "listenT2S0Hint0": "Se på den første linje i koden.",
   "listenT2S0Explanation": {
@@ -1019,7 +1019,7 @@
   "listenT2S6Hint0": "Overvej, hvordan linje 7 og linje 13 indsætter nye værdier i listen.",
   "listenT2S7Task": "Angiv de to metoder i koden, der fjerner værdier fra en liste, og forklar forskellen mellem dem.",
   "listenT2S7Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
-  "listenT3Title": "Opgave 4: Ændr koden",
+  "listenT3Title": "Ændr koden",
   "listenT3S0Task": {
     "markdown": "Lav en liste med stationerne på [undergrundslinje U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) i den korrekte rækkefølge. Listen skal slutte med stationen Nollendorfplatz."
   },
@@ -1035,7 +1035,7 @@
   "listenT3S7Hint0": {
     "markdown": "Kopiér koden ind i din Python-fortolker, og kør den. Brug listen `reservierungen` fra den oprindelige kode."
   },
-  "listenT4Title": "Opgave 5: Skriv ny kode",
+  "listenT4Title": "Skriv ny kode",
   "listenT4S0Task": {
     "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **summen** af alle værdier i listen."
   },

@@ -154,6 +154,7 @@
     --color-background-colored-accented-strong: var(--color-blue-4);
 
     --color-background-colored-correct: var(--color-green-5);
+    --color-progress-open: var(--color-gray-3);
     --color-background-colored-incorrect: var(--color-red-2);
 
     /* Workbook aliases */

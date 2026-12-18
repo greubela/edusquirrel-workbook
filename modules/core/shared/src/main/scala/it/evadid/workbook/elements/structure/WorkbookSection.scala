@@ -5,7 +5,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.WorkbookStructuringType.SECTION
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
@@ -29,6 +29,11 @@ case class WorkbookSection
   /** The section's exercise containers in reading order, nested ones after their parent. */
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
 
+  /** The section's tasks in reading order, as the header's progress path shows them: each outermost exercise container
+    * holding interactions, and each interaction outside any container. A task's progress is that of its interactions.
+    */
+  lazy val tasks: Seq[WorkbookElement] = WorkbookSection.tasksIn(sectionContent)
+
   /** The innermost exercise container holding `element`, if any. */
   def containerOf(element: WorkbookElement): Option[ExerciseContainer] =
     exerciseContainers.findLast(_.allChildrenFullSubtree.exists(_ eq element))
@@ -36,6 +41,12 @@ case class WorkbookSection
 }
 
 object WorkbookSection {
+  private def tasksIn(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
+    case container: ExerciseContainer => Seq(container).filter(_.allInteractionsInThisInstance.nonEmpty)
+    case interaction: WorkbookInteractionElement[?] => Seq(interaction)
+    case other => tasksIn(other.childrenOfThisElement)
+  }
+
   private def containersIn(elements: Seq[WorkbookElement]): Seq[ExerciseContainer] = elements.flatMap {
     case container: ExerciseContainer => container +: containersIn(container.childrenOfThisElement)
     case other => containersIn(other.childrenOfThisElement)

@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.info.interaction
 
 /** How far a learner has got with an interaction, as its info strip shows it, ordered from least to most. Its CSS
-  * class carries the strip's colour; a section's number in the header shows the least progress of its interactions.
+  * class carries the strip's colour; a task's point in the header shows the least progress of its interactions.
   */
 enum InteractionProgress(val cssClass: Option[String]) {
   case NotInteracted extends InteractionProgress(None)
