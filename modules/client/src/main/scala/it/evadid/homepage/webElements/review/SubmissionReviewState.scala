@@ -6,25 +6,13 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.InfoUtil
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.review.*
-import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
-import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
-import scala.util.{Failure, Success, Try}
-
-/** The workbook under review and its grading scheme. */
-final case class ReviewedWorkbook(workbookId: String, scheme: ReviewScheme)
-
-/** A file that could not be reviewed: why (a label) and what it found. */
-final case class ReviewProblem(fileName: String, reason: LanguageMapContentId, detail: String)
-
-/** Where the reviewer is: the submission and the criterion, by index. */
-final case class ReviewPosition(submission: Int, criterion: Int)
+import scala.util.Success
 
 /** The review page's state: the submissions read so far, all of one workbook with a [[ReviewScheme]] (the first file
   * read decides which), the files they were read from, the reviewer's decisions and position, and what is being read or
@@ -56,27 +44,23 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   val criteria: Signal[Vector[ReviewCriterion]] = workbook.signal.map(_.fold(Vector.empty)(_.scheme.criteria.toVector))
 
   /** The positions no scheme and no reviewer decided, submission by submission. */
-  val open: Signal[Vector[ReviewPosition]] = Signal.combine(submissions.signal, decisions.signal).map(openPositions)
+  val open: Signal[Vector[ReviewPosition]] = Signal.combine(submissions.signal, decisions.signal).map(ReviewNavigation.openPositions)
   /** Whether marking a criterion met or not moves on to the next open position. */
   val toNextOpenAfterMarking: Var[Boolean] = Var(false)
 
   // ---- navigation
 
-  def moveSubmission(by: Int): Unit = position.update(current => current.copy(submission = wrap(current.submission + by, submissions.now().size)))
+  def moveSubmission(by: Int): Unit =
+    position.update(current => current.copy(submission = ReviewNavigation.moved(current.submission, by, submissions.now().size)))
 
   def moveCriterion(by: Int): Unit = position.update(current =>
-    current.copy(criterion = wrap(current.criterion + by, workbook.now().fold(0)(_.scheme.criteria.size))))
+    current.copy(criterion = ReviewNavigation.moved(current.criterion, by, workbook.now().fold(0)(_.scheme.criteria.size))))
 
   def select(to: ReviewPosition): Unit = position.set(to)
 
-  /** The next open position after the current one, submission by submission, starting over at the first. */
-  def toNextOpen(openPositions: Vector[ReviewPosition]): Unit = {
-    val current = position.now()
-
-    def order(at: ReviewPosition) = (at.submission, at.criterion)
-
-    openPositions.find(at => Ordering[(Int, Int)].gt(order(at), order(current))).orElse(openPositions.headOption).foreach(position.set)
-  }
+  /** Moves to the next of `openPositions` ([[ReviewNavigation.nextOpen]]). */
+  def toNextOpen(openPositions: Vector[ReviewPosition]): Unit =
+    ReviewNavigation.nextOpen(position.now(), openPositions).foreach(position.set)
 
   // ---- decisions
 
@@ -85,7 +69,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     */
   def mark(submission: String, criterion: String, met: Option[Boolean]): Unit = {
     decisions.update(_.marked(submission, criterion, met))
-    if met.isDefined && toNextOpenAfterMarking.now() then toNextOpen(openPositions(submissions.now(), decisions.now()))
+    if met.isDefined && toNextOpenAfterMarking.now() then toNextOpen(ReviewNavigation.openPositions(submissions.now(), decisions.now()))
   }
 
   def note(submission: String, text: String): Unit = decisions.update(_.noted(submission, text))
@@ -102,8 +86,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   /** The review so far as a [[ReviewArchive]], to continue it later by loading it again. */
   def save(): Unit = workbook.now().foreach { reviewed =>
-    val regraded = submissions.now().flatMap(current => current.facts.regraded.flatMap((id, summary) =>
-      current.submission.interaction(id).map(answer => (current.key, id) -> answer.regradedHistory(summary)))).toMap
+    val regraded = submissions.now().flatMap(current => current.regradedHistories.map((id, history) => (current.key, id) -> history)).toMap
     val name = InfoUtil.downloadName("review " + reviewed.workbookId) + ".zip"
     fullInfo.contentControl.downloadToDisc.downloadFile(name, ReviewArchive(files.now(), decisions.now(), regraded).write(Instant.now()))
   }
@@ -125,7 +108,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     * and kept for saving if it held a submission.
     */
   private def loadFile(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Unit] =
-    ReviewArchive.read(bytes, ArchiveLimits).flatMap {
+    ReviewArchive.read(bytes, ReviewReading.ArchiveLimits).flatMap {
       case Some(review) => sequentially(review.files)((name, content) => loadFile(name, content, review.regraded))
         .map(_ => decisions.update(current => ReviewDecisions(current.marks ++ review.decisions.marks, current.notes ++ review.decisions.notes)))
       case None => loadBytes(fileName, bytes, saved).map(read => if read > 0 then files.update(_ :+ (fileName -> bytes)))
@@ -133,10 +116,9 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   /** Reads the submissions `bytes` holds and returns how many. */
   private def loadBytes(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Int] = {
-    val name = fileName.toLowerCase
     val loaded =
-      if name.endsWith(".zip") then Future(ZipArchive.entries(bytes, ArchiveLimits)).flatMap(entries =>
-        entries.filter(entry => entry.path.toLowerCase.endsWith(".eva") || entry.path.toLowerCase.endsWith(".zip"))
+      if ReviewReading.isArchive(fileName) then Future(ZipArchive.entries(bytes, ReviewReading.ArchiveLimits)).flatMap(entries =>
+        entries.filter(entry => ReviewReading.holdsSubmissions(entry.path))
           .foldLeft(Future.successful(0))((before, entry) => before.flatMap(count =>
             ZipArchive.content(entry).flatMap(loadBytes(entry.path, _, saved)).recover(failed(entry.path, 0)).map(_ + count))))
       else Future(read(fileName, bytes).map(queueRegrade(_, saved)).size)
@@ -145,46 +127,32 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = {
     case NonFatal(error) =>
-      problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
+      problems.update(_ :+ ReviewProblem.unreadable(fileName, error))
       instead
   }
 
-  /** The submission `bytes` holds, added under `fileName` (replacing one read before); `None` if it is not reviewed. */
-  private def read(fileName: String, bytes: Array[Byte]): Option[ReviewedSubmission] = {
-    def problem(reason: LanguageMapContentId, detail: String): Option[ReviewedSubmission] = {
-      problems.update(_ :+ ReviewProblem(fileName, reason, detail))
-      None
+  /** The submission `bytes` holds ([[ReviewReading.read]]), added under `fileName` (replacing one read before); `None`
+    * if it is not reviewed.
+    */
+  private def read(fileName: String, bytes: Array[Byte]): Option[ReviewedSubmission] =
+    ReviewReading.read(fileName, bytes, workbook.now()) match {
+      case Left(problem) =>
+        problems.update(_ :+ problem)
+        None
+      case Right((reviewedWorkbook, reviewed)) =>
+        workbook.set(Some(reviewedWorkbook))
+        submissions.update(all => all.filterNot(_.key == fileName) :+ reviewed)
+        Some(reviewed)
     }
 
-    SessionData.readFile(new String(bytes, UTF_8), DigitalWorkbookCatalog.factory(_).map(_.createEverything)) match {
-      case Failure(error) => problem(Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString))
-      case Success(session) =>
-        val workbookId = session.workbookInfo.loadedWorkbook.workbookId
-        val factory = DigitalWorkbookCatalog.factory(workbookId)
-        (factory, factory.flatMap(_.reviewScheme), workbook.now()) match {
-          case (_, _, Some(reviewed)) if reviewed.workbookId != workbookId => problem(Labels.ProblemOtherWorkbook, workbookId)
-          case (Some(factory), Some(scheme), _) =>
-            workbook.set(Some(ReviewedWorkbook(workbookId, scheme)))
-            val current = session.copy(workbookInfo = session.workbookToContinue(Some(factory.createEverything)))
-            val reviewed = ReviewedSubmission(ReviewFacts(Submission(fileName, current), Map.empty), scheme)
-            submissions.update(all => all.filterNot(_.key == fileName) :+ reviewed)
-            Some(reviewed)
-          case _ => problem(Labels.ProblemNoScheme, workbookId)
-        }
-    }
-  }
-
-  /** Grades the answers the scheme names again ([[InteractionReview.regradable]]), one after the other once the
+  /** Grades the answers the scheme names again ([[ReviewedSubmission.toRegrade]]), one after the other once the
     * regrading queued before has ended, and adds the results to the submission's facts; an answer whose grading a
-    * saved review holds (`saved`) takes it from there instead. An answer that cannot be graded again keeps its criteria
-    * open.
+    * saved review holds (`saved`) takes it from there instead ([[ReviewedSubmission.withSavedGradings]]).
     */
   private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, String), InteractionHistoryJson]): Unit = {
     val key = reviewed.key
-    val all = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
-    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => Try(answer.regraded(regrade, history)).toOption).map(id -> _))
-    submissions.update(_.map(current => if current.key == key then restored.foldLeft(current) { case (before, (id, summary)) => before.regraded(id, summary) } else current))
-    val answers = all.filterNot((id, _, _) => restored.exists(_._1 == id))
+    val (restored, answers) = reviewed.withSavedGradings(saved.collect { case ((`key`, id), history) => id -> history })
+    submissions.update(_.map(current => if current.key == key then restored else current))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, regrade, answer)) =>
       before.flatMap(_ => answer.regrade(regrade, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>
@@ -196,16 +164,6 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 }
 
 object SubmissionReviewState {
-  /** Archives of session files are larger than projects: each file up to 256 MiB, 1 GiB in all. */
-  val ArchiveLimits: ZipArchive.Limits = ZipArchive.Limits(256 * 1024 * 1024, 1024 * 1024 * 1024, 4096)
-
-  private def openPositions(all: Vector[ReviewedSubmission], decided: ReviewDecisions): Vector[ReviewPosition] =
-    all.zipWithIndex.flatMap((reviewed, submission) => reviewed.scheme.criteria.zipWithIndex.collect {
-      case (criterion, index) if reviewed.met(criterion, decided).isEmpty => ReviewPosition(submission, index)
-    })
-
-  private def wrap(index: Int, size: Int): Int = if size == 0 then 0 else ((index % size) + size) % size
-
   /** The page's own labels (`resources/languageMaps/eva/submissionReview`). */
   object Labels {
     private def id(key: String) = LanguageMapContentId("submissionReview/" + key)
@@ -244,8 +202,5 @@ object SubmissionReviewState {
     val Note: LanguageMapContentId = id("note")
     val NoSubmissions: LanguageMapContentId = id("noSubmissions")
     val Problems: LanguageMapContentId = id("problems")
-    val ProblemUnreadable: LanguageMapContentId = id("problemUnreadable")
-    val ProblemNoScheme: LanguageMapContentId = id("problemNoScheme")
-    val ProblemOtherWorkbook: LanguageMapContentId = id("problemOtherWorkbook")
   }
 }
