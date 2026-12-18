@@ -91,7 +91,7 @@ class JavaMethodEditingSpec extends FunSuite {
       MethodRange(original.span.start, original.span.start + editedDraft.length)
     )
     assertEquals(selection.map(_.name), Some("sum"))
-    val withNewFunction = JavaMethodEditing.insertMethod(
+    val withNewFunction = JavaStructureWriter.insertMethod(
       edited,
       afterEdit,
       "public void reset() {\n    \n  }"
@@ -108,7 +108,7 @@ class JavaMethodEditingSpec extends FunSuite {
 
   test("function declarations include static only when selected and remain parseable") {
     List(true, false).foreach { isStatic =>
-      val declaration = methodDeclaration(returnType = "void", name = "draw",
+      val declaration = JavaStructureWriter.methodDeclaration(returnType = "void", name = "draw",
         parameters = "int distance", isStatic = isStatic)
       val modifiers = if isStatic then "public static" else "public"
       assertEquals(declaration, s"$modifiers void draw(int distance) {\n    \n  }")
@@ -130,9 +130,9 @@ class JavaMethodEditingSpec extends FunSuite {
     } {
       val source = original.replace("\n", separator)
       val clazz = discover(source).head
-      val declaration = methodDeclaration(returnType = "void", name = "draw",
+      val declaration = JavaStructureWriter.methodDeclaration(returnType = "void", name = "draw",
         parameters = "double distance", isStatic = isStatic)
-      val inserted = insertMethod(source, clazz, declaration)
+      val inserted = JavaStructureWriter.insertMethod(source, clazz, declaration)
       val normalized = declaration.replace("\n", separator)
       assertEquals(inserted, source.substring(0, clazz.body.end) + separator + "  " + normalized + separator + source.substring(clazz.body.end))
       assert(parses(inserted))

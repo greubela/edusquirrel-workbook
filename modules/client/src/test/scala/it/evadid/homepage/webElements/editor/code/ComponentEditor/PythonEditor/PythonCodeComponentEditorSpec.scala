@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
@@ -269,7 +271,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
       Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")
@@ -285,7 +287,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     def mode(name: String) = click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), name))
 
     val unavailable = InteractionEditorTexts.english("programexecution-unavailable")
-    val unread = InteractionEditorTexts.english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
+    val unread = InteractionEditorTexts.english("message-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
         tab("Output")
         assert(valueOf(field).startsWith("def main():"), "main's editor is open")

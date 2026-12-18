@@ -15,6 +15,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.vm.naming.BeEntityName
 import java.util.Base64
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.vm.diagnostics.DiagnosticKind
 
 class ProgramImportSpec extends FunSuite {
   private val javaClass = "public class Main {\n  public static void main(String[] args) {\n    int x = 3;\n    System.out.println(x * 2);\n  }\n}"
@@ -36,7 +37,7 @@ class ProgramImportSpec extends FunSuite {
 
   test("only the parse counts: parts that parse but have no shared form do not count against a language") {
     val whileElse = "x = 3\nwhile x > 0:\n    x -= 1\nelse:\n    print(x)\n"
-    assert(ProgramImport.plan(ProgramImport.text(whileElse, Python), Set.empty, Python).unsupported.exists(!_.unreadable),
+    assert(ProgramImport.plan(ProgramImport.text(whileElse, Python), Set.empty, Python).unsupported.exists(_.kind != DiagnosticKind.Unreadable),
       "while-else parses, but has no shared form")
     assertEquals(ProgramImport.detect(whileElse, Java), Python)
   }
@@ -61,7 +62,7 @@ class ProgramImportSpec extends FunSuite {
   test("an overridden language reads the text as that language, its unreadable parts reported") {
     val plan = ProgramImport.plan(ProgramImport.text(python, Java), Set.empty, Java)
     assertEquals(plan.languages, Vector(Java))
-    assert(plan.unsupported.nonEmpty && plan.unsupported.forall(_.unreadable), plan.unsupported)
+    assert(plan.unsupported.nonEmpty && plan.unsupported.forall(_.kind == DiagnosticKind.Unreadable), plan.unsupported)
   }
 
   test("libraries the program uses but the answer does not depend on are reported and left out") {

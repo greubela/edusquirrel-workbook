@@ -5,7 +5,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.state.ProgrammingState
 import java.util.UUID
@@ -81,15 +83,15 @@ object ProgramRunState {
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], warning: Signal[Option[String]],
       analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
     analyzer.statusOf(answer).combineWith(left, warning, labels.execution.unavailable, labels.execution.draftsLeft,
-      labels.sourceWarnings.all, labels.conversion).map {
+      labels.messages, labels.conversion).map {
       case (_, None, _, _, _, _, _) => Pending
       case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
       case (Status.Pending, _, _, _, _, _, _) => Pending
       case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
       case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
-        reason => Blocked(located(analysis, Set(SourceWarning.Kind.Unreadable, SourceWarning.Kind.Unsupported), texts, conversion.line)
+        reason => Blocked(located(analysis, Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported), texts, conversion.line)
           .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
-        _ => located(analysis, Set(SourceWarning.Kind.Unreadable), texts, conversion.line)
+        _ => located(analysis, Set(DiagnosticKind.Unreadable), texts, conversion.line)
           .fold(Runnable(found))(unread => Blocked(listed(unavailable, unread))))
     }.distinct
 
@@ -103,10 +105,10 @@ object ProgramRunState {
   /** The located source of `kinds` an analysis found, which keeps a program from running: one line per warning, at its
     * line; `None` without such warnings.
     */
-  private def located(analysis: ProgramAnalysis, kinds: Set[SourceWarning.Kind], texts: SourceWarningLabels.Texts,
+  private def located(analysis: ProgramAnalysis, kinds: Set[DiagnosticKind], message: MessageText => String,
       line: String): Option[Seq[String]] = {
-    val found = analysis.warnings.filter(warning => kinds(warning.kind))
-    Option.when(found.nonEmpty)(found.map(warning =>
-      s"${line.filledIn(Seq(warning.startLine.toString))}: ${texts.message(warning)}"))
+    val found = analysis.diagnostics.filter(diagnostic => kinds(diagnostic.kind))
+    Option.when(found.nonEmpty)(found.map(diagnostic =>
+      s"${line.filledIn(Seq(diagnostic.location.startLine.toString))}: ${message(diagnostic.message)}"))
   }
 }

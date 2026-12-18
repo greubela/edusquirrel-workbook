@@ -409,7 +409,7 @@ private[conversion] object Pipelines {
   val parse: SyncPipeline[RawProgram, ParsedProgram] = byTextReading(_.parsed)
 
   /** A program of one text language at the neutral layer ([[TextReading.toNeutral]]), without the shared patterns: the
-    * parts reading keeps unsupported ([[UnsupportedPart.of]]).
+    * parts reading keeps unsupported ([[UnsupportedCode.of]]).
     */
   val textToNeutral: SyncPipeline[RawProgram, NeutralProgram] = byTextReading(_.toNeutral)
 

@@ -1,6 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
@@ -53,6 +55,14 @@ trait CodeComponentLanguage {
 }
 
 object CodeComponentLanguage {
+  /** The entry a structure edit of `module` shows: the added function, or else the class of the definition at `path` (an
+    * attribute stays unselected, as choosing it opens its dialog again).
+    */
+  def shownAfterEdit(module: ProgrammingStateTextBased.SingleModule, path: StructurePath): Option[UmlEntityKey] = {
+    val shown = if path.definitions.lastOption.exists(_.typeToDefine == StructureType.Variable) then StructurePath(path.definitions.init) else path
+    ProgrammingStateConverter.umlDiagram(module.state).entityOf(shown)
+  }
+
   /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
   def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased.SingleModule] =
     state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))

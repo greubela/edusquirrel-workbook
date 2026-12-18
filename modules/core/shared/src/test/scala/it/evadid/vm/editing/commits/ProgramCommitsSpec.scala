@@ -3,7 +3,7 @@ package it.evadid.vm.editing.commits
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing, PythonStructureWriter}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 import munit.FunSuite
@@ -18,7 +18,7 @@ class ProgramCommitsSpec extends FunSuite {
   private def drafts(program: SingleModule, source: String) =
     ProgramCommits.drafts(program, Vector(main -> source))
 
-  private val mainClass = ProgramCommits.ownerPath(main)
+  private val mainClass = ProgramOwners.path(main)
 
   private def method(name: String) = mainClass / StructureDefinition(StructureType.Function, name, Some(Vector.empty))
 
@@ -148,7 +148,7 @@ class ProgramCommitsSpec extends FunSuite {
 
   /** Asserts that `owner`'s text in `program` edited to `edited` is a draft of the owner that commits after the pause. */
   private def addsToOwner(program: SingleModule, owner: BeEntityName, edited: String, clue: String): Unit =
-    commitsAfterPause(program, program.owners.map((key, text) => key -> (if key == owner then edited else text)), ProgramCommits.ownerPath(owner), clue)
+    commitsAfterPause(program, program.owners.map((key, text) => key -> (if key == owner then edited else text)), ProgramOwners.path(owner), clue)
 
   test("a Java member inserted between members, also right before a method or its annotation, is an addition to its class") {
     val annotated = java("class Main {\n  int count = 0;\n\n  void a() {\n    int x = 1;\n  }\n\n  /** Doc. */\n  @Deprecated\n  void b() {\n    int y = 2;\n  }\n}")
@@ -230,7 +230,7 @@ class ProgramCommitsSpec extends FunSuite {
     typedAs(javaProgram, inserted(javaProgram.text, "class Main", "class Box {\n}\n\n"), StructurePath.program, "a class before a class")
     val source = "def f():\n    pass\n\n\nclass Box:\n    def a(self):\n        pass\n\n\nf()"
     val pythonProgram = python(source)
-    val box = ProgramCommits.ownerPath(BeEntityName.fromCodeString("Box"))
+    val box = ProgramOwners.path(BeEntityName.fromCodeString("Box"))
     typedAs(pythonProgram, inserted(source, "    def a", "    def b(self):\n        pass\n\n"), box, "a method before the only method")
     typedAs(pythonProgram, inserted(source, "def f", "def g():\n    pass\n\n\n"), StructurePath.moduleCode, "a function before the first one")
     typedAs(pythonProgram, inserted(source, "class Box", "def g():\n    pass\n\n\n"), StructurePath.moduleCode,
@@ -278,9 +278,9 @@ class ProgramCommitsSpec extends FunSuite {
     val key = BeEntityName.fromCodeString("Box")
     val code = "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n"
     val before = python(code)
-    val after = PythonMethodEditing.insert(code, "count: int = 5", false)
+    val after = PythonStructureWriter.insert(code, "count: int = 5", false)
     val found = ProgramCommits.drafts(before, Vector(key -> after, PythonMethodEditing.module -> ""))
-    assertEquals(found.keySet, Set(ProgramCommits.ownerPath(key)))
+    assertEquals(found.keySet, Set(ProgramOwners.path(key)))
     val committed = ProgramCommits.automatic(before, found)
     assertEquals(committed.program.definedClasses(key), after.trim)
     assert(!ProgramCommits.pending(committed.program, committed.drafts), "only the whitespace around the owner stays as written")

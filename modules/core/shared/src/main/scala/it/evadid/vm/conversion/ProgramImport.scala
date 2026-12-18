@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.layer.{Pipeline, Messages, PipelineResult}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, ProjectError, RawProgram, SourceKind}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
@@ -25,7 +26,7 @@ object ProgramImport {
     * never added).
     */
   final case class Plan(languages: Vector[ProgrammingLanguage], conversion: PipelineResult[ConvertedState],
-      unsupported: Vector[UnsupportedPart], notAllowed: Set[BeDependency]) {
+      unsupported: Vector[Diagnostic], notAllowed: Set[BeDependency]) {
     /** The answer an import writes; none when the program does not read or does not convert. */
     def answer: Option[ProgrammingState] = conversion.toOption.map(_.state)
   }
@@ -102,7 +103,7 @@ object ProgramImport {
     val conversion = Pipeline.continue(read)(found => ProgrammingStateConverter.convertToLanguage(found.state.updateDependencies(_ => allowed), target)
       .map(ConvertibleReading.yielded(_, allowed)))
     val unsupported = read.toOption.map(_.state).collect {
-      case state: ProgrammingStateTextBased if state.modules.size == 1 => ProgrammingStateConverter.unsupportedParts(state)
+      case state: ProgrammingStateTextBased if state.modules.size == 1 => ProgrammingStateConverter.unsupported(state)
     }.getOrElse(Vector.empty)
     Plan(raw.modules.map(_.format.kind.language).distinct, conversion, unsupported,
       read.toOption.fold(Set.empty)(found => found.added ++ found.missing) -- allowed)
