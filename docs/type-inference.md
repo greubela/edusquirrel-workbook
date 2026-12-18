@@ -1,6 +1,6 @@
 # Type inference on the neutral layer (design)
 
-Status: **design approved** (T1 to T3 agreed); implemented up to step 3 of the [plan](#plan). Decisions are marked **(T?)** and listed at the end.
+Status: **design approved** (T1 to T3 agreed); steps 1, 2, 3 and 5 of the [plan](#plan) implemented, step 4 open. Decisions are marked **(T?)** and listed at the end.
 
 Untyped sources (Python without annotations, Snap's variables) must get types before a typed target (Java, Snap's meta
 information) can be written, and before binding can tell a conversion of a value to its own type, a whole division or a
@@ -162,7 +162,8 @@ results.
 4. **Snap lowers without types (C).** The lowering's type-dependent spots become type-free; `SnapVariableTypes`,
    `SnapTypeConstraints` and `TypingPasses` go; Snap programs pass through step 3's inference. Snap specs adjusted
    only where T2 changes a result.
-5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`.
+5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`. *Implemented:* the writing
+   pattern `java-untyped-as-object` (`JavaWritingPatterns.UntypedAsObject`).
 
 ## Decisions
 
