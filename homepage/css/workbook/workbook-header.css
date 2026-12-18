@@ -178,7 +178,7 @@
 /* The progress path (SectionSelectionLine): each section an oval with one point per task, coloured by the task's least
    progress (--progress-color, workbook-structure.css); below it the section's number, for the current section followed
    by as much of its title as fits under the oval, which is at least wide enough for "5 · …". The current section's oval
-   is framed in the text colour, like the chosen language. The whole title appears below on hover or keyboard focus
+   (rounded like the language choices above) is framed in the text colour, like the chosen language. The whole title appears below on hover or keyboard focus
    without moving anything. Sections stand in the SectionLayout's columns, each column centred vertically. */
 .section-overview {
     position: relative;
@@ -214,7 +214,7 @@
     padding: 0 var(--space-sm);
     background: var(--color-background-workarea-display);
     border: 2px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
