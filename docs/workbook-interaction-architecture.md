@@ -94,11 +94,12 @@ answer tables save entered strings, and the programming structure editors save o
 [committed drafts](code-component-editor-commits.md).
 
 Shown content is one type, `WorkbookContent` (core `datastructures/language`): language-map text, code or images
-(by id, as a map or hard-coded, or several combined), or a named `ProgramContent` (a `ProgrammingState`) or
-`DrawingContent` (a `TurtleGraphic`). `ContentDisplay`, choices, matching and sorting all hold it. The client shows it
-through `WorkbookContentView` (on its own: programs through the shared read-only `CodeView`, drawings through
-`TurtleJsxGraphRenderer`) and, inside items that own selection and dragging, through `WorkbookContentPreview`
-(inline text; programs and drawings as a bounded preview whose enlarge button lies beside the item). Everything shown
+(by id, as a map or hard-coded, or several combined), or named [derived content](derived-content.md) (a program, a
+drawing, a comparison, a step replay, a console or a program's data, from sources such as another exercise's answer).
+`ContentDisplay`, choices, matching, sorting and programming exercises' previews all hold it. The client shows it
+through `WorkbookContentView` (derived content through `DerivedContentView`) and, inside items that own selection and
+dragging, through `WorkbookContentPreview` (inline text; derived content as a bounded preview whose enlarge button lies
+beside the item). Everything shown
 but running text lies in a [content frame](content-frame.md), the one way to show content large. In matching,
 several programs can match the same drawing and unused right-hand items act as distractors. Matching and sorting
 histories store only indices, so the content they show changes no answer format.

@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -96,11 +98,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
     // Each matching numbers its programs 1, 2, 3 and letters its drawings A, B, C in display order.
     def matchingPrograms(indices: Seq[Int]) = indices.zipWithIndex.map { (index, position) =>
-      WorkbookContent.ProgramContent(WorkbookContent(label(s"towerProgram${position + 1}")), programs(index))
+      WorkbookContent.DerivedContent(WorkbookContent(label(s"towerProgram${position + 1}")), ContentView.Program(ProgramSource.Fixed(programs(index))))
     }
 
     def drawings(states: Seq[ProgrammingState]) = states.zip(Seq("A", "B", "C")).map { (state, letter) =>
-      WorkbookContent.DrawingContent(WorkbookContent(label("towerDrawing" + letter)), drawing(state))
+      WorkbookContent.DerivedContent(WorkbookContent(label("towerDrawing" + letter)), ContentView.Drawing(DrawingSource.Fixed(drawing(state))))
     }
 
     Seq(

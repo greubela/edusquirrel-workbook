@@ -1,5 +1,13 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import com.raquo.airstream.ownership.ManualOwner
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.workbook.sync.UpdateImportance
+
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
@@ -57,9 +65,25 @@ class WorkbookContentViewSpec extends EditorDomSuite {
 
   test("a program is shown under its name in a code view") {
     val program = ProgrammingState.fromRaw("print(1)\n", Python)
-    shownContent(WorkbookContent.ProgramContent(WorkbookContent(LanguageMap.universal[HumanLanguage](Text("Program 1", TextFormat.Plain))), program)) { view =>
+    shownContent(WorkbookContent.DerivedContent(WorkbookContent(LanguageMap.universal[HumanLanguage](Text("Program 1", TextFormat.Plain))), ContentView.Program(ProgramSource.Fixed(program)))) { view =>
       assertEquals(view.querySelector(".workbook-content__label").textContent, "Program 1")
       assert(view.querySelector(".code-view") != null, view.innerHTML)
+    }
+  }
+
+  test("derived content follows the answer of the exercise it refers to and shows the target of its grader") {
+    val square = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(20.0), TurtleCommand.Left(90.0))).flatten)
+    val exercise = ProgrammingExercise.recreateTurtleShape("source", ProgrammingState.fromRaw("print(1)\n", Python), square)
+    inOpenWorkbook(exercise) {
+      val sources = DerivedContentView.Sources(pageInfo)
+      val owner = new ManualOwner
+      val shown = sources.program(ProgramSource.AnswerOf("source")).map(_.state.observe(using owner))
+      val answer = ProgrammingState.fromRaw("print(2)\n", Python)
+      pageInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR).set(answer)
+      assertEquals(shown.map(_.now()), Some(answer))
+      assertEquals(sources.drawing(DrawingSource.TargetOf("source")),
+        Some(DerivedContentView.ResolvedDrawing.Graphic(square, exercise.shapeGrader.get.comparisonPolicy)))
+      owner.killSubscriptions()
     }
   }
 }

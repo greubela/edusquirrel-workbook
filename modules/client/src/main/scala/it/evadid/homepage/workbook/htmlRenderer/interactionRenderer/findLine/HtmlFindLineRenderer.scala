@@ -1,5 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, WorkbookContent}
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -10,7 +13,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapCodeEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -20,7 +23,6 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.util.Try
 
 /** The drawing with its highlighted line beside the read-only program ([[CodeView]]) whose
   * statements are chosen by clicking their lines, or in Snap their blocks: the statement under the pointer is marked, a
@@ -61,8 +63,6 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
 
-    val scene = Signal.fromFuture(Future(Try(TurtleDrawingGrading.highlightedLineScene(e.drawing, e.lineIndex)).toOption)).map(_.flatten)
-
     // Built anew for the overview line and for the fullscreen editor, which show it at the same time.
     def program(inEditor: Boolean): Element = div(cls := "find-line-program",
       CodeView(shown, fullInfo.signals.currentLanguage, SnapCodeEditorConfig(), picking, Some(blockPicking)),
@@ -75,10 +75,10 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
         }),
       Option.unless(inEditor)(div(cls := "editor-card__actions", AtomarLineRendering.openEditorButton(fullInfo, () => editor()))))
 
-    def drawing(): Element = div(cls := "find-line-drawing",
-      child.maybe <-- scene.map(_.map(TurtleJsxGraphRenderer.render(_, label(InteractionEditorLabel.FindLineEditor("Drawing"))))))
-
-    def drawingCard(): ElementCard = ElementCard.preview(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing())
+    // The drawing is a view; choosing the statement in the program is the interaction.
+    def drawingCard(): ElementCard = ElementCard.derived(DerivedContentView.Sources(fullInfo),
+      DerivedContent(WorkbookContent(InteractionEditorLabel.FindLineEditor("Drawing")),
+        ContentView.Drawing(DrawingSource.Fixed(e.drawing), Some(e.lineIndex))))
 
     /** The program over the whole screen beside the side panel: the drawing, hints and checks. */
     def editor(): EditorWithSidePanel = EditorWithSidePanel(HtmlAppElement(div(cls := "find-line-editor", program(inEditor = true))),
@@ -86,6 +86,6 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
         fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard())))
 
     AtomarLineRendering.cardLine(fullInfo, e, Seq(drawingCard(),
-      ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Program"), program(inEditor = false))))
+      ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.FindLineEditor("Program")), program(inEditor = false))))
   }
 }

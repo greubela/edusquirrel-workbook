@@ -7,9 +7,11 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.NoRefsElementFact
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
 /** Any [[WorkbookContent]] on its own line: a language-map entry as it declares (text in its format, code in the selected
-  * programming language, an image), or a program or turtle drawing with its name.
+  * programming language, an image), or content derived from programs and drawings with its name.
   */
 case class ContentDisplay(override val elementId: String, content: WorkbookContent) extends WorkbookDisplayElement {
+  override def shownContents: Seq[WorkbookContent] = Seq(content)
+
   override val associatedFactory: WorkbookElementFactory[ContentDisplay] = ContentDisplay.factory
 }
 

@@ -1,101 +1,57 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.workbook.interactions.programming.{ExercisePreview, ProgrammingExercise}
-
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.Point
-import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import scala.concurrent.Future
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EvaEditorConfig}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, HtmlTurtleStitchRendererHelper}
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRendererHelper, StaticTurtleDrawing}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, ProgrammingExerciseLine}
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
-
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.sync.UpdateImportance
-import scala.util.Try
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.control.NonFatal
 
-/** All programming exercises share the same answer-bound editor, feedback and preview cards. */
+/** All programming exercises share the same answer-bound editor and feedback; their previews are derived content
+  * ([[ProgrammingExercise.overviewPreviews]], [[ProgrammingExercise.sidePreviews]]) of the answer.
+  */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
-  /** Editor side module replaying the drawing of the bound answer step by step. */
-  private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState],
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil): ElementCard =
-    ElementCard.preview(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
-      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), analyzer = analyzer, frame = frame).getDomElement(),
-      icon = Some(UiIcon.Steps))
-
-  private def framePoints(target: TurtleGraphic) =
-    Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
-
   private def config(element: ProgrammingExercise): EvaEditorConfig =
     EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
       snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
       projectDownload = element.editorConfig.projectDownload)
 
-  private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
-    element.gradingElements.collect { case grader: RecreateShapeGrader =>
-      ElementCard.preview(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-        CompareShapePreview(fullInfo, answer, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
-        icon = Some(UiIcon.Compare))
-    }
-
-  /** The console of the exercise's run, which Eva's program output tab shares: the line holds no drafts, so what Run
-    * executes is the answer itself.
-    */
-  private def consoleCard(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): ElementCard = {
-    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
-    val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
-    ElementCard.preview(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
-      // Eva's colours, without its shell.
-      div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
-        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger,
-          fullInfo.homepage.structureEditorConfig.runnerVar)).getDomElement()),
-      icon = Some(UiIcon.Console))
-  }
-
-  /** The cards of the line's [[ProgrammingExercise.previews]], in their order. */
-  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
-    element.previews.flatMap {
-      case ExercisePreview.Turtle => Some(shapeCards(fullInfo, element, answer)).filter(_.nonEmpty).getOrElse(Seq(
-        ElementCard.preview(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer).getDomElement())))
-      case ExercisePreview.Console => Seq(consoleCard(fullInfo, element, answer))
-    }
-
-  private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
-    element.dataView.toSeq.map(view => ElementCard.preview(fullInfo, InteractionEditorLabel.ProgramData("Title"),
-      new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
-      shapeCards(fullInfo, element, answer.signal) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
-      turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))
-    }
+  /** The cards of `contents`, previews of `answer` to `element`. */
+  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState],
+      contents: Seq[DerivedContent]): Seq[ElementCard] =
+    contents.map(ElementCard.derived(DerivedContentView.Sources(fullInfo, Some(element -> answer)), _))
 
   private def task(element: ProgrammingExercise) = element.instructionText.orElse(
-    Option.when(element.gradingElements.exists(_.isInstanceOf[RecreateShapeGrader]))(
+    Option.when(element.shapeGrader.nonEmpty)(
       InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
 
   /** What the overview line shows of `answer`, without the button opening the editor: the program in the exercise's
     * languages and its previews; the grading page shows submitted answers with it.
     */
   private[homepage] def answerPreview(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[Element] =
-    ProgrammingExerciseLine.programView(fullInfo, answer, config(element)) +: previewCards(fullInfo, element, answer).map(_.getDomElement())
+    ProgrammingExerciseLine.programView(fullInfo, answer, config(element)) +:
+      previewCards(fullInfo, element, answer, element.overviewPreviews).map(_.getDomElement())
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorWithSidePanel =
-    ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element), sideCards(fullInfo, element, answer))
+    ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element),
+      previewCards(fullInfo, element, answer.signal, element.sidePreviews))
 
   /** Resource loading and parsing run asynchronously. Read-only projects never write into the answer history. */
   private def readOnlyRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering = {
@@ -130,7 +86,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val projectCard = AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
       program(fullProject = false), () => viewer)
     val download = element.providedProject.toSeq.map(path => ElementCard(fullInfo,
-      InteractionEditorLabel.TurtleStitch("DownloadButton"),
+      WorkbookContent(InteractionEditorLabel.TurtleStitch("DownloadButton")),
       HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, InteractionEditorLabel.TurtleStitch("DownloadButton"), path)))
     AtomarLineRendering.cardLine(fullInfo, element, projectCard +: download)
   }
@@ -140,6 +96,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     else {
       val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
       ProgrammingExerciseLine(fullInfo, element, answer, config(element), task(element),
-        overviewCards = previewCards(fullInfo, element, answer.signal), sideCards = () => sideCards(fullInfo, element, answer))
+        overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
+        sideCards = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews))
     }
 }

@@ -7,12 +7,15 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{ContentView, LanguageMapContentId, ProgramSource, WorkbookContent}
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
@@ -59,7 +62,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the data preview shows the list after the exercise's call") {
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, swapView, text).getDomElement()
     val close = mount(preview)
     eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
       .andThen(_ => close())
@@ -69,7 +72,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
     val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramArgument.NumberList(
       SudokuGrid.default.cells)))
-    val preview = new ProgramDataPreview(state, sudoku, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, sudoku, text).getDomElement()
     val close = mount(preview)
     eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
@@ -81,7 +84,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the data preview explains failed runs and programs that cannot run") {
     val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
-    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, swapView, text).getDomElement()
     val close = mount(preview)
     (for {
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
@@ -133,9 +136,9 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
-    val turtleCard = HtmlProgrammingExerciseRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
-      ProgrammingExercise.defaultDependencies)).signal,
-      EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = EvaEditor.worker.LocalWorker.analyzer()),
+      DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(ProgramSource.Fixed(
+        ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
       _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)

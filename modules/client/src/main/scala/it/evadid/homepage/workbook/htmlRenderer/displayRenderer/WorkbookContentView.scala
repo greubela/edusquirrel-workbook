@@ -3,20 +3,18 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.util.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlImageElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
-import it.evadid.vm.state.ProgrammingState
 
 /** The one rendering of [[WorkbookContent]] for the current languages, wherever a block of content is shown (content
   * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]],
-  * code in a [[CodeView]], programs in the selected programming language and turtle drawings on a board, each under its
-  * name. Everything but text lies in a [[ContentFrame]], so it can be shown large. Renderers call this instead of
+  * code in a [[CodeView]], derived content in its view ([[DerivedContentView]]) under its name. Everything but text lies
+  * in a [[ContentFrame]], so it can be shown large. Renderers call this instead of
   * converting content themselves; items show it as a [[WorkbookContentPreview]].
   */
 object WorkbookContentView {
@@ -25,29 +23,23 @@ object WorkbookContentView {
 
   /** `content` as a block; with `inline`, text is one line ([[inlineText]]) in a span, so it fits inside an item or control. */
   def apply(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean = false): Element = content match {
-    case WorkbookContent.ProgramContent(label, state) =>
-      val shownName = name(fullInfo, label)
-      div(cls := "workbook-content workbook-content--program",
-        div(cls := "workbook-content__label", child.text <-- shownName), ContentFrame(fullInfo, shownName, program(fullInfo, state)))
-    case drawingContent@WorkbookContent.DrawingContent(label, _) =>
-      val shownName = name(fullInfo, label)
-      div(cls := "workbook-content workbook-content--drawing",
+    case derived: WorkbookContent.DerivedContent =>
+      val shownName = name(fullInfo, derived.label)
+      div(cls := "workbook-content workbook-content--derived",
         div(cls := "workbook-content__label", child.text <-- shownName),
-        ContentFrame(fullInfo, shownName, drawing(drawingContent, shownName, "workbook-content__drawing")))
+        ContentFrame(fullInfo, shownName, div(cls := s"workbook-content__${boxOf(derived.view)}",
+          DerivedContentView(DerivedContentView.Sources(fullInfo), derived.view, shownName))))
     case other => languageMapContent(fullInfo, other, inline)
   }
 
-  /** The text of a program's or drawing's name. */
+  /** The text of a derived content's name. */
   def name(fullInfo: FullInfo, label: WorkbookContent): Signal[String] = fullInfo.signals.textSignal(label).distinct
 
-  /** A read-only program in the selected programming language. */
-  def program(fullInfo: FullInfo, state: ProgrammingState): Element =
-    CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
-      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage)
-
-  /** A drawing's board in a container of class `css`, labelled with its `name`; a new name keeps the board. */
-  def drawing(content: WorkbookContent.DrawingContent, name: Signal[String], css: String): Element =
-    div(cls := css, TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(content.graphic), name))
+  /** How a view takes room: a board fills a box of fixed height, other views take what they need. */
+  private[displayRenderer] def boxOf(view: ContentView): String = view match {
+    case ContentView.Drawing(DrawingSource.Fixed(_) | DrawingSource.TargetOf(_), _) => "drawing"
+    case _ => "view"
+  }
 
   /** Language-map content: text, code or an image. */
   private def languageMapContent(fullInfo: FullInfo, content: WorkbookContent, inline: Boolean): Element = {

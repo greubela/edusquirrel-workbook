@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.compression
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -25,6 +27,6 @@ case object CompressionExperimentRenderer extends LineBasedRenderingFactory[Comp
     val open = HtmlButtonElement.withTextLabel(fullInfo, LanguageMapContentId("compressionWorkbook/openExperiment"), _ =>
       fullInfo.displayControl.setFullscreen(CompressionEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal)))
     val preview = div(cls := "compression-preview", p(role := "status", text <-- CompressionExperimentView.summary(fullInfo, state.signal)), open.getDomElement())
-    AtomarLineRendering.cardLine(fullInfo, e, List(ElementCard(fullInfo, e.title, preview)))
+    AtomarLineRendering.cardLine(fullInfo, e, List(ElementCard(fullInfo, WorkbookContent(e.title), preview)))
   }
 }

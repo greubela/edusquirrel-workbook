@@ -23,6 +23,9 @@ case class WorkbookContentChoiceInteraction(elementId: String, config: ChoiceCon
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = ChoiceState(Seq.empty)
   override val associatedFactory = WorkbookContentChoiceInteraction.factory
+
+  override def shownContents: Seq[WorkbookContent] = options.map(_.content)
+
   override val gradingElements = Option.when(options.forall(_.gradingForChoice.nonEmpty))(
     ChoiceGrader(options, config.allowMultipleSelected.contains(true), config.gradingBehavior, explanations)).toSeq
 

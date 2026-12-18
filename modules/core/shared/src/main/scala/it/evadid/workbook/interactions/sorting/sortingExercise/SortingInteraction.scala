@@ -15,6 +15,9 @@ case class SortingInteraction(
 ) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
 
   override val associatedFactory = SortingInteraction.factory
+
+  override def shownContents: Seq[WorkbookContent] = fields ++ items.map(_.content)
+
   override val defaultValue = SortingInteractionState.initial(items.size);
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 

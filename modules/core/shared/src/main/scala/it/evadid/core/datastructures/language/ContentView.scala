@@ -1,0 +1,100 @@
+package it.evadid.core.datastructures.language
+
+import it.evadid.workbook.interactions.programming.ExerciseDataView
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.state.ProgrammingState
+import upickle.default.*
+import upickle.implicits.key
+
+/** Where the program of a [[ContentView]] comes from. */
+enum ProgramSource derives ReadWriter {
+  /** A program written into the workbook. */
+  @key("Fixed") case Fixed(state: ProgrammingState)
+  /** Code from the language map, in the current human language. */
+  @key("Localized") case Localized(id: LanguageMapContentId)
+  /** The answer of the programming exercise in whose line or editor the content stands. */
+  @key("OwnAnswer") case OwnAnswer
+  /** The answer of another programming exercise of the same workbook. */
+  @key("AnswerOf") case AnswerOf(elementId: String)
+
+  /** The programming exercise whose answer this is, by ID; `None` for the own answer and for programs without one. */
+  def answeredBy: Option[String] = this match {
+    case AnswerOf(elementId) => Some(elementId)
+    case _ => None
+  }
+}
+
+/** Where the drawing of a [[ContentView]] comes from. */
+enum DrawingSource derives ReadWriter {
+  /** A drawing written into the workbook. */
+  @key("Fixed") case Fixed(graphic: TurtleGraphic)
+  /** An image or SVG from the language map, in the current human language: it can be shown, not compared. */
+  @key("Localized") case Localized(id: LanguageMapContentId)
+  /** The target of the recreate-shape grader of the programming exercise `elementId` of the same workbook, with the
+    * grader's comparison policy.
+    */
+  @key("TargetOf") case TargetOf(elementId: String)
+  /** What `program` draws. */
+  @key("DrawnBy") case DrawnBy(program: ProgramSource)
+
+  /** Whether this is a turtle graphic known without running anything, so it can be compared, marked or frame steps. */
+  def isGraphic: Boolean = this match {
+    case Fixed(_) | TargetOf(_) => true
+    case Localized(_) | DrawnBy(_) => false
+  }
+}
+
+/** How [[WorkbookContent.DerivedContent]] shows its sources. A view only reads: it never changes an answer, so it can
+  * stand anywhere content does (a content display, an item, an option, an exercise's line or editor). An editor writes an
+  * answer and is no view, though it may show views.
+  */
+enum ContentView derives ReadWriter {
+  /** The program in the selected programming language. */
+  @key("Program") case Program(source: ProgramSource)
+  /** The drawing; `markedLine` highlights one line of a turtle graphic, such as the line a find-line task asks for. */
+  @key("Drawing") case Drawing(source: DrawingSource, markedLine: Option[Int] = None)
+  /** What `actual` draws against `target`, judged as the target's grader judges (else stroke by stroke). */
+  @key("Comparison") case Comparison(actual: ProgramSource, target: DrawingSource)
+  /** How `program` draws, one command per step, framed to also show all of `frame`. */
+  @key("Steps") case Steps(program: ProgramSource, frame: Option[DrawingSource] = None)
+  /** The console of `program`'s run, with Run and Stop; its program is an exercise's answer, whose runs it shows. */
+  @key("Console") case Console(program: ProgramSource)
+  /** The list or sudoku `program` leaves behind after `view`'s call. */
+  @key("Data") case Data(program: ProgramSource, view: ExerciseDataView)
+
+  /** The programs the view shows or runs, directly or through what they draw. */
+  def programs: Seq[ProgramSource] = this match {
+    case Program(source) => Seq(source)
+    case Drawing(source, _) => ContentView.programsOf(source)
+    case Comparison(actual, target) => actual +: ContentView.programsOf(target)
+    case Steps(program, frame) => program +: frame.toSeq.flatMap(ContentView.programsOf)
+    case Console(program) => Seq(program)
+    case Data(program, _) => Seq(program)
+  }
+
+  /** The drawings the view shows. */
+  def drawings: Seq[DrawingSource] = this match {
+    case Drawing(source, _) => Seq(source)
+    case Comparison(_, target) => Seq(target)
+    case Steps(_, frame) => frame.toSeq
+    case Program(_) | Console(_) | Data(_, _) => Nil
+  }
+
+  /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marked lines and step
+    * frames need a turtle graphic known without running a program, and a console runs an exercise's answer.
+    */
+  def problems: Seq[String] = this match {
+    case Drawing(source, Some(_)) if !source.isGraphic => Seq("only a turtle graphic can mark a line")
+    case Comparison(_, target) if !target.isGraphic => Seq("only a turtle graphic can be compared with")
+    case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
+    case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
+    case _ => Nil
+  }
+}
+
+object ContentView {
+  private def programsOf(drawing: DrawingSource): Seq[ProgramSource] = drawing match {
+    case DrawingSource.DrawnBy(program) => Seq(program)
+    case _ => Nil
+  }
+}

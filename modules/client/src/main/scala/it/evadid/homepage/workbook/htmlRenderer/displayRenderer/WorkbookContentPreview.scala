@@ -3,14 +3,14 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.core.datastructures.language.{ContentView, WorkbookContent}
 import org.scalajs.dom
 
 /** [[WorkbookContent]] as a preview inside an item that owns selection and dragging, such as a matching or sorting item.
   *
-  * Language-map content is [[WorkbookContentView]]'s inline form. Drawings and programs lie in a [[ContentFrame]] of at
-  * most the preview height; its enlarge button lies beside the item. A program offers it only when its preview cuts it
-  * off.
+  * Language-map content is [[WorkbookContentView]]'s inline form. Derived content ([[DerivedContentView]]) lies in a
+  * [[ContentFrame]] of at most the preview height; its enlarge button lies beside the item. A program offers it only when
+  * its preview cuts it off.
   */
 object WorkbookContentPreview {
 
@@ -23,18 +23,16 @@ object WorkbookContentPreview {
   }
 
   def apply(fullInfo: FullInfo, content: WorkbookContent): View = content match {
-    case WorkbookContent.ProgramContent(label, state) =>
-      val name = WorkbookContentView.name(fullInfo, label)
-      val clipped = Var(false)
-      val parts = ContentFrame.detached(fullInfo, name, programFrame(() => WorkbookContentView.program(fullInfo, state), clipped),
-        clipped.signal)
-      View(div(cls := "content-preview content-preview--program", span(cls := "content-preview__label", child.text <-- name), parts.frame),
-        Some(parts.button))
-    case drawing@WorkbookContent.DrawingContent(label, _) =>
-      val name = WorkbookContentView.name(fullInfo, label)
-      val parts = ContentFrame.detached(fullInfo, name, WorkbookContentView.drawing(drawing, name, "content-preview__drawing"))
-      View(div(cls := "content-preview content-preview--drawing", span(cls := "content-preview__label", child.text <-- name), parts.frame),
-        Some(parts.button))
+    case derived: WorkbookContent.DerivedContent =>
+      val name = WorkbookContentView.name(fullInfo, derived.label)
+      val view = DerivedContentView(DerivedContentView.Sources(fullInfo), derived.view, name)
+      val parts = derived.view match {
+        case _: ContentView.Program =>
+          val clipped = Var(false)
+          ContentFrame.detached(fullInfo, name, programFrame(() => view, clipped), clipped.signal)
+        case other => ContentFrame.detached(fullInfo, name, div(cls := s"content-preview__${WorkbookContentView.boxOf(other)}", view))
+      }
+      View(div(cls := "content-preview", span(cls := "content-preview__label", child.text <-- name), parts.frame), Some(parts.button))
     case other => View(WorkbookContentView(fullInfo, other, inline = true), None)
   }
 
