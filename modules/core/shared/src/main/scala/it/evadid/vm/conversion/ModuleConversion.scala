@@ -96,7 +96,10 @@ private[conversion] object ModuleConversion {
               written(converted, kind => target.fold(state.modules.head.id.withKind(kind))(_.id)).fold(failed(noTextModule(language))) { into =>
                 val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ converted.availableDependencies)
                 val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
-                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic(Messages(if target.isEmpty then "ModulesWrittenAs" else "ModulesMergedInto", "modules" -> Messages.code(merged), "into" -> Messages.code(into.id.name), "language" -> Messages.code(language.toString))))))
+                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic({
+                  val args = Seq("modules" -> Messages.code(merged), "into" -> Messages.code(into.id.name), "language" -> Messages.code(language.toString))
+                  if target.isEmpty then Messages("ModulesWrittenAs", args *) else Messages("ModulesMergedInto", args *)
+                }))))
               }
             }
           }

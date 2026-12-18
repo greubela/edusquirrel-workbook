@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.MessageText
+import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
@@ -64,9 +64,10 @@ object Normalization {
       val changed = before.zip(after).collect { case (old, now) if old != now => s"$old → $now" }
       val (added, left) = (after.drop(before.size), before.drop(after.size))
 
-      val clauses = Vector("NormalizedChanged" -> changed, "NormalizedAdded" -> added, "NormalizedLeftOut" -> left).collect {
-        case (key, found) if found.nonEmpty => Messages(key, "lines" -> Messages.code(found.mkString("; ")))
-      }
+      def clause(found: Seq[String], text: MessageArg => MessageText) = Option.when(found.nonEmpty)(text(Messages.code(found.mkString("; "))))
+
+      val clauses = Vector(clause(changed, lines => Messages("NormalizedChanged", "lines" -> lines)),
+        clause(added, lines => Messages("NormalizedAdded", "lines" -> lines)), clause(left, lines => Messages("NormalizedLeftOut", "lines" -> lines))).flatten
       val message =
         if clauses.isEmpty then Messages("NormalizedSpacing")
         else Messages("NormalizedPassage", "clauses" -> Messages.texts(clauses, ". "))
