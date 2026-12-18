@@ -195,7 +195,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
-  `Object`). Annotate list parameters of functions only a test calls.
+  `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
 - **Overloads** are told apart by parameter count (`CallBinding`); same-arity and constructor overloads are unsupported
   (`JavaUnsupported.overloads`). Snap keys them `draw/1` (`SnapMetaHeader.functionKey`); Python's writing pattern
