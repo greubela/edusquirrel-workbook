@@ -2,6 +2,8 @@ name: Tests
 
 on:
   pull_request:
+    # closed: the short run a closing pull request starts cancels the one still testing it (see concurrency).
+    types: [opened, synchronize, reopened, closed]
   # Pull requests restore build caches from their own ref, then their base branch, then main; a run on the integration
   # branch keeps its caches current. Without it the base branch's stale entry (any build hash) wins over main's.
   push:
@@ -32,13 +34,14 @@ env:
     -Dsbt.override.build.repos=true
     -Dsbt.repository.config=${{ github.workspace }}/project/repositories
 
+# Keyed by pull request number, so a merged or closed pull request's run is cancelled: main's deploy tests the merge.
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Decides what the run needs before any runner builds anything. Pull requests that change only Markdown skip every
-  # suite (the "tests" gate below still reports success). Pushes wait briefly first: merges often land in bursts, and
+  # Decides what the run needs before any runner builds anything. Closed pull requests and pull requests that change
+  # only documentation skip every suite (the "tests" gate below still reports success). Pushes wait briefly first: merges often land in bursts, and
   # each new push cancels the previous run, so a run cancelled while it waits here costs one short job instead of
   # nine runners' worth of minutes.
   plan:
@@ -48,25 +51,32 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      docs_only: ${{ steps.files.outputs.docs_only }}
+      docs_only: ${{ steps.closed.outputs.docs_only || steps.files.outputs.docs_only }}
     steps:
       - name: Let a burst of pushes settle
         if: ${{ github.event_name == 'push' }}
         run: sleep 100
-      - name: Check whether the pull request changes only Markdown
+      - name: Skip the suites of a closed pull request
+        id: closed
+        if: ${{ github.event_name == 'pull_request' && github.event.action == 'closed' }}
+        run: |
+          echo "The pull request was closed or merged: skipping the test suites."
+          echo "docs_only=true" >> "$GITHUB_OUTPUT"
+      - name: Check whether the pull request changes only documentation
         id: files
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          # Old names of renamed files count too, so renaming code to .md is not taken for a docs change.
+          # Old names of renamed files count too, so renaming code to .md is not taken for a docs change. Nothing
+          # reads docs/agentproject (agent notes, screenshots, scratch scripts); other files in docs/ may be read by tests.
           files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
             --jq '.[] | .filename, (.previous_filename // empty)')"
           printf '%s\n' "$files"
-          if [[ -n "$files" ]] && ! grep -qv '\.md$' <<<"$files"; then
-            echo "Only Markdown changed: skipping the test suites."
+          if [[ -n "$files" ]] && ! grep -qvE '\.md$|^docs/agentproject/' <<<"$files"; then
+            echo "Only documentation changed: skipping the test suites."
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           else
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
@@ -408,9 +418,9 @@ jobs:
     needs: [plan, static-tests, scala-jvm, scala-js, browser-bundles, browser-tests, core-coverage]
     runs-on: ubuntu-latest
     steps:
-      - name: Accept a pull request that changes only Markdown
+      - name: Accept a closed pull request or one that changes only documentation
         if: ${{ needs.plan.outputs.docs_only == 'true' }}
-        run: echo "Only Markdown changed; the test suites were skipped."
+        run: echo "The test suites were skipped (pull request closed, or only documentation changed)."
       - name: Require every test job to pass
         if: ${{ needs.plan.outputs.docs_only != 'true' }}
         env:

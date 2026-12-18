@@ -1,0 +1,137 @@
+From 93ff614168a12787ccbaf9fe54dada5b08fc760c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 18:47:36 +0000
+Subject: [PATCH] Show Snap previews and the editor in the requested display
+ language
+
+Snap lists every language in its dictionary before loading one, so a
+language's availability cannot be read from it: the shared load decides.
+Readiness is handed over outside Airstream transactions, where the native
+session's language Var reads back at once before drawing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RE9DnaXekGFwyKm39XPK62
+---
+ docs/native-dependency-loading.md             | 10 +++++---
+ .../code/SnapEditor/SnapCodeEditor.scala      | 25 +++++++++++--------
+ .../code/SnapEditor/SnapCodeEditorImpl.scala  | 15 +++++++----
+ .../main/scala/it/evadid/facades/Snap.scala   |  3 ++-
+ 4 files changed, 32 insertions(+), 21 deletions(-)
+
+diff --git a/docs/native-dependency-loading.md b/docs/native-dependency-loading.md
+index ba504f818..422591e5b 100644
+--- a/docs/native-dependency-loading.md
++++ b/docs/native-dependency-loading.md
+@@ -25,13 +25,15 @@ companion. `DownloadTo` is unchanged: it hands files out.
+ [`NativeRuntime`](../modules/core/js/src/main/scala/it/evadid/facades/EvaExternalDependency.scala) is a facade's
+ resources, its `available` check and an idempotent `install` of the results (Snap's serializer patch and asset folder,
+ CodeMirror's library publication); `runtime.dependency(create)` is the `ExternalDependency` of its handles. A Snap
+-language is a runtime of its own: Snap's scripts plus `lang-xx.js`. Pyodide imports its module through
++language is a runtime of its own: Snap's scripts plus `lang-xx.js`, with no availability shortcut (Snap lists every
++language in its dictionary before loading one). Pyodide imports its module through
+ `getAsResource` and creates each interpreter from the namespace.
+ 
+ **The Snap client awaits Futures like CodeMirror.** `SnapCodeEditorImpl.ready(language)` and
+-`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. The editor follows the language with
+-`flatMapSwitch` over `EventStream.fromFuture`, previews with `SnapCodeEditorImpl.whileMounted`, so switching or
+-unmounting drops a late result.
++`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. Editor and previews await them with
++`SnapCodeEditorImpl.whileMounted`, outside any Airstream transaction (a Var set inside one reads back only after it,
++and the native session's language must be set before it draws); unmounting drops a late result, and the editor shows
++only the language still requested.
+ 
+ ## Decisions
+ 
+diff --git a/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala b/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala
+index 09cf94902..c01c2feef 100644
+--- a/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala
++++ b/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditor.scala
+@@ -10,7 +10,6 @@ import it.evadid.util.logging.Logger
+ import it.evadid.vm.state.*
+ import org.scalajs.dom
+ import org.scalajs.dom.html.Canvas
+-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+ import scala.util.{Failure, Success}
+ 
+ case class SnapCodeEditor(
+@@ -46,16 +45,20 @@ case class SnapCodeEditor(
+       // installs its listeners only after this exact canvas is connected.
+       onMountCallback { ctx =>
+         val canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
+-        // Switching drops the readiness of a language no longer requested; unmounting drops all.
+-        humanLanguage.distinct.flatMapSwitch(language =>
+-          EventStream.fromFuture(impl.ready(language).transform(outcome => Success(language -> outcome)))).foreach {
+-          case (language, Success(_)) =>
+-            renderingError.set(None)
+-            impl.changeLanguage(language)
+-            if !editorReady.now() then
+-              mountEditorInto(canvas, ctx.owner)
+-              editorReady.set(true)
+-          case (_, Failure(error)) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
++        // Only the language still requested is shown; unmounting drops all.
++        val requested = humanLanguage.observe(using ctx.owner)
++        humanLanguage.distinct.foreach { language =>
++          SnapCodeEditorImpl.whileMounted(impl.ready(language), ctx.owner) { outcome =>
++            if requested.now() == language then outcome match {
++              case Success(_) =>
++                renderingError.set(None)
++                impl.changeLanguage(language)
++                if !editorReady.now() then
++                  mountEditorInto(canvas, ctx.owner)
++                  editorReady.set(true)
++              case Failure(error) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
++            }
++          }
+         }(using ctx.owner)
+       }
+     )
+diff --git a/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala b/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala
+index 811fbcced..ffe957cc6 100644
+--- a/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala
++++ b/modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCodeEditorImpl.scala
+@@ -5,10 +5,10 @@ import com.raquo.airstream.state.Var
+ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+ import it.evadid.vm.state.*
+ import org.scalajs.dom.html.Canvas
+-import com.raquo.laminar.api.L.EventStream
++import com.raquo.airstream.ownership.Subscription
+ import scala.concurrent.Future
+ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+-import scala.util.{Success, Try}
++import scala.util.Try
+ 
+ trait SnapCodeEditorImpl {
+ 
+@@ -53,7 +53,12 @@ trait SnapCodeEditorImpl {
+ 
+ object SnapCodeEditorImpl {
+ 
+-  /** Hands `ready`'s outcome to `use` unless `owner` (a mounted element's) has ended before it completed. */
+-  def whileMounted(ready: Future[Unit], owner: Owner)(use: Try[Unit] => Unit): Unit =
+-    EventStream.fromFuture(ready.transform(Success(_))).foreach(use)(using owner)
++  /** Hands `ready`'s outcome to `use` unless `owner` (a mounted element's) has ended before it completed. `use` runs
++    * outside any Airstream transaction, so the Vars it sets read back at once (as the native session's language must
++    * before it draws).
++    */
++  def whileMounted(ready: Future[Unit], owner: Owner)(use: Try[Unit] => Unit): Unit = {
++    val lifetime = new Subscription(owner, () => ())
++    ready.onComplete(outcome => if !lifetime.isKilled then use(outcome))
++  }
+ }
+diff --git a/modules/core/js/src/main/scala/it/evadid/facades/Snap.scala b/modules/core/js/src/main/scala/it/evadid/facades/Snap.scala
+index 34b14ef85..2ed866437 100644
+--- a/modules/core/js/src/main/scala/it/evadid/facades/Snap.scala
++++ b/modules/core/js/src/main/scala/it/evadid/facades/Snap.scala
+@@ -189,7 +189,8 @@ object Snap {
+     val code = language.localeCode
+     if code == "en" then preload()
+     else NativeRuntime(scripts.map(resource) :+ resource(s"adjusted/lang-$code.js"),
+-      () => available && Translator.dict.contains(code), _ => install()).preload()
++      // Snap lists every language in its dictionary before loading one, so only the shared load knows it has run.
++      () => false, _ => install()).preload()
+   }
+ 
+   /** Called synchronously at the drawing boundary after preloadLanguage. */
+-- 
+2.43.0
+
