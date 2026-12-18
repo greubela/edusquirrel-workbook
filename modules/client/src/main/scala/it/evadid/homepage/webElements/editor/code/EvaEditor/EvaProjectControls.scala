@@ -12,10 +12,11 @@ import it.evadid.vm.state.ProgrammingState
   * all as icons named by their titles.
   */
 object EvaProjectControls {
-  /** The history and the transfers `config` offers, in one quiet group of icons. */
-  def apply(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Element =
+  /** The history and the transfers `config` offers, in one quiet group of icons; the download in `downloadLanguage`. */
+  def apply(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment,
+      config: Signal[EvaEditorConfig]): Element =
     div(cls := "eva-editor__project", environment.history.map(historyButtons(_, environment.labels)),
-      transfers(answer, answer.signal.map(_.associatedLanguage), environment, config))
+      transfers(answer, downloadLanguage, environment, config))
 
   /** Reset, back, forward and latest in one group; each restores an earlier answer with the feedback it had
     * ([[AnswerNavigation]]) and is disabled where it has nowhere to go.
@@ -33,8 +34,8 @@ object EvaProjectControls {
   }
 
   /** The project upload (import) and download of `answer`, each where `config` offers it, here and beside a programming
-    * exercise's preview. The download is in `downloadLanguage`: here the answer's own, beside the preview the language
-    * the preview shows. An import may depend on the libraries of the starting answer (the exercise's), else on those
+    * exercise's preview. The download is in `downloadLanguage`, the language shown there, which follows the workbook's
+    * programming language (`HomepageControl.programmingLanguage`). An import may depend on the libraries of the starting answer (the exercise's), else on those
     * of `answer`.
     */
   def transfers(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] = {

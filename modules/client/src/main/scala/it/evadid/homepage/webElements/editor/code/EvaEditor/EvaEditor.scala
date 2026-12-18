@@ -202,7 +202,9 @@ final case class EvaEditor(
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
-      EvaProjectControls(underlyingVar, environment, config.signal),
+      // Downloads in the language Eva shows, which follows the workbook's language.
+      EvaProjectControls(underlyingVar, selected.combineWith(underlyingVar.signal).map((tab, answer) =>
+        tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal),
       child.maybe <-- conversionNotice,
       child.maybe <-- pseudoDialog.element),
     panelModifiers = Seq(cls := "eva-editor__content"),
