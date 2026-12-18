@@ -97,6 +97,7 @@ private[SnapEditor] object SnapProjectRuntime:
     SnapHyperZipDefinition.install()
     SnapExtraPrimitives.install()
     SnapHeadingConvention.install()
+    SnapDefinitionTiles.install()
 
   def restorePrimitiveBlockDictionary(): Unit =
     try
