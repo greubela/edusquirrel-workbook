@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
-import org.scalajs.dom.{HTMLInputElement, MouseEvent, html}
+import org.scalajs.dom.{HTMLInputElement, html}
 
 import it.evadid.homepage.webElements.basic.FileChoice
 
@@ -33,15 +33,6 @@ final case class LaminarRenderHelper(fullInfo: FullInfo) {
       cls := "custom-tooltip-target",
       dataAttr("tooltip") <-- text
     )
-  }
-
-  def onClickedOutside(onClickedOutside: MouseEvent => Unit): Modifier[HtmlElement] = {
-    onClick --> { (event: MouseEvent) =>
-      val dialog = event.currentTarget.asInstanceOf[dom.html.Element]
-      val rect = dialog.getBoundingClientRect()
-      val clickedOutside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
-      if (clickedOutside) onClickedOutside(event)
-    }
   }
 
   /* Create Fileupload Helper */

@@ -5,10 +5,9 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo
-import it.evadid.homepage.webElements.basic.PageScrollLock
+import it.evadid.homepage.webElements.basic.ModalDialog
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.Collapsible
-import com.raquo.laminar.keys.EventProp
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.AllUserInfo
@@ -154,43 +153,14 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private lazy val fullscreenActiveElementSignal: Signal[Option[HtmlAppElement]] = fullInfo.signals.display.map(_.fullscreenElement).distinct
 
-  private val onCloseDialog = new EventProp[dom.Event]("close")
-  private val onCancelDialog = new EventProp[dom.Event]("cancel")
-
-  private def currentAllowsOutsideDismiss: Boolean =
-    fullInfo.signals.display.now().fullscreenElement match
-      case Some(element) => element.dismissOnOutsideClick
-      case _ => true
-
-  private lazy val dialogElement: Element = {
+  /** The fullscreen element in a modal dialog, mounted only while one is shown. Escape and the close button close it;
+    * a click beside it only where the element allows ([[HtmlAppElement.dismissOnOutsideClick]]).
+    */
+  private lazy val dialogElement: Modifier[HtmlElement] = child.maybe <-- fullscreenActiveElementSignal.map(_.map { element =>
     dialogTag(
       cls := "fullscreen-overlay-dialog",
-      onCloseDialog --> { ev =>
-        if !ev.currentTarget.asInstanceOf[dom.html.Dialog].open then fullInfo.displayControl.closeFullscreen()
-      },
-      // Light-dismiss (backdrop) of <dialog> — skip for editors that opt out.
-      onCancelDialog --> { ev =>
-        if !currentAllowsOutsideDismiss then ev.preventDefault()
-      },
-      laminarHelper(fullInfo).onClickedOutside { _ =>
-        if currentAllowsOutsideDismiss then fullInfo.displayControl.closeFullscreen()
-      },
-      onMountCallback { ctx =>
-        val nativeDialog = ctx.thisNode.ref.asInstanceOf[dom.html.Dialog]
-
-        fullscreenActiveElementSignal.map(_.nonEmpty).foreach { isOpen =>
-          if (isOpen && !nativeDialog.open) {
-            nativeDialog.showModal()
-          } else if (!isOpen && nativeDialog.open) {
-            nativeDialog.close()
-          }
-          if isOpen then PageScrollLock.hold(nativeDialog) else PageScrollLock.release(nativeDialog)
-        }(using ctx.owner)
-      },
-      div(
-        cls("fullscreen-content-container"),
-        child <-- fullscreenActiveElementSignal.map(_.map(_.getDomElement()).getOrElse(span("nothing to see here :)")))
-      ),
+      ModalDialog.whileMounted(() => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick),
+      div(cls("fullscreen-content-container"), element.getDomElement()),
       button(
         typ := "button",
         cls := "fullscreen-close-button",
@@ -200,6 +170,6 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => fullInfo.displayControl.closeFullscreen())
       )
     )
-  }
+  })
 
 }
