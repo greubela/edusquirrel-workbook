@@ -1,6 +1,6 @@
 # Editor architecture: one contract, side panel apart (design)
 
-Status: **design approved (E1 B, E2 S3, E4, E5), not yet implemented; E3 open.** Decisions are marked **(E?)** and listed at the
+Status: **design approved (E1 B, E2 S3, E3, E4, E5), not yet implemented.** Decisions are marked **(E?)** and listed at the
 end. Finding R4 of the architecture review; it touches the shared editor building blocks (D12: answer reset through
 `AnswerNavigation`, `ParsedDraft`, playback, file choice, dialog, icons), which this design reuses rather than repeats.
 
@@ -200,6 +200,6 @@ Order of work (each step its own PR):
 | --- | --- | --- | --- | --- |
 | **E1** | Editor contract | A one trait · B simple + configurable · C factory with context | B | **B** |
 | **E2** | Side panel | S1 generalise tabs · S2 editor keeps its panels · S3 one shell, two tab sources | S3 | **S3**; tabs: all of the task's first, then all of the editor's |
-| **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | open |
+| **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | **changed while open** |
 | **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | **yes, without shell, where it fits technically** |
 | **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | **yes, in the shell, unless an editor's answer speaks against it** |
