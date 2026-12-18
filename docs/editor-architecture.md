@@ -56,8 +56,10 @@ Independent of the decisions below:
 - **Locked is a `Signal[Boolean]`**, derived once from `isDisabledState` (one adapter, e.g.
   `fullInfo.interactions.lockedSignal(element)`), never copied into a `Var`; handlers read it with
   `withCurrentValueOf`/`sample`.
-- **No `initial`, no whole interaction.** Reset comes from `AnswerNavigation` (D12); editors receive the parts of the
-  task they need (requirements, examples) as plain values, so they stay standalone.
+- **No `initial`, no whole interaction.** Reset comes from `AnswerNavigation` (D12,
+  [editor building blocks](https://github.com/greubela/edusquirrel-workbook/pull/1016)): an editor that receives only a
+  `Var` gets the reset as `() => Unit` from its renderer. Editors receive the parts of the task they need
+  (requirements, examples) as plain values, so they stay standalone.
 - **Feedback stays outside the editor.** Marks such as the mailbox's `misplacedMails` arrive as a signal from the
   renderer (as today), not by the editor reading grading.
 - **One way to open.** Every fullscreen editor opens through one function (`editorCard` / `openEditorButton`) with one
@@ -198,4 +200,5 @@ Order of work (each step its own PR, after approval):
 | **E1** | Editor contract | A one trait · B simple + configurable · C factory with context | B | open |
 | **E2** | Side panel | S1 generalise tabs · S2 editor keeps its panels · S3 one shell, two tab sources | S3 | open |
 | **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | open |
+| **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | open |
 | **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | open |
