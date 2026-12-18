@@ -195,4 +195,4 @@ variables take their declared types.
   read first converts with a type conflict, reported). Alternative: a neutral "default of its type" value, resolved at
   binding (today's results, one more neutral node). *Open; `0` recommended.*
 - **T5** Snap's `join` always converts its items with `str`, and binding leaves out the conversion of a text, as for
-  Python's `str(s)`. Alternative: a neutral text-join node that binding converts by type. *Open; `str` recommended.*
+  Python's `str(s)`. Alternative: a neutral text-join node that binding converts by type. *Agreed: `str`.*
