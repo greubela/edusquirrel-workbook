@@ -176,7 +176,7 @@ object GdpDeployedData {
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */
   def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = Try {
-    val saved = ujson.read(json)
+    val saved = JsonText.parse(json)
     val info = saved("workbookInfo")
     workbook(info("loadedWorkbook")("rootId").str).map { current =>
       val section = info("config")("activeSection").objOpt.map(_("rootId").str)

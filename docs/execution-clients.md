@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `LocalExecutionClient` | Calling process/event loop | Small shared calculations; handlers already running on the JVM server |
 | `RemoteExecutionClient` via `fullInfo.defaults.backendExecutor` | HTTP/JVM backend | Database, accounts and other server-only services |
-| `WebWorkerExecutionClient` via `fullInfo.defaults.workerExecuter` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
+| `WebWorkerExecutionClient` via `fullInfo.workers.execution` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
 | `ExecutionClientPool` | Delegates to its member clients | Combining supported command handlers or executors |
 
 A Scala.js `Future` on the main context is scheduling, not another thread: heavy local work still blocks the GUI. A

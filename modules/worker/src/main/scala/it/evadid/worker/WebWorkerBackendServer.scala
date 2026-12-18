@@ -33,7 +33,7 @@ object WebWorkerBackendServer {
     val received = Instant.now()
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
     val request = Try(JsonText.read[Request](raw))
-    val requestId = request.map(_.requestId).orElse(Try(ujson.read(raw)("requestId").str)).getOrElse("unknown")
+    val requestId = request.map(_.requestId).orElse(Try(JsonText.parse(raw)("requestId").str)).getOrElse("unknown")
 
     def reply(response: ExecutionClientResponse): String = JsonText.write[Reply](Response(requestId, response))
 

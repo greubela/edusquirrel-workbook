@@ -1,11 +1,17 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.vectorShapes.svg.{SegmentArrangement, TurtleDrawingComparison}
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.core.datastructures.vectorShapes.svg.SegmentArrangement.Piece
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
 import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.{Angle, Movement}
+
+import scala.util.Try
 
 /** Direction-independent grading of the drawings' canonical pieces; traversal order and how strokes are split at
   * crossings and collinear joins are irrelevant (see `compareLines`).
@@ -72,10 +78,129 @@ object TurtleGradingLogic {
     }
   }
 
-  /** One policy-aware comparison is shared by stored grading and visual feedback. */
-  def compare(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGraphicComparison =
-    TurtleGraphicComparison(actual, expected, tolerance = if policy == TurtleDrawingPolicy.Coverage then 0.25 else 1e-7,
+  /** Why a drawing cannot be compared or shown, in words for the student. */
+  enum TurtleDrawingProblem(val text: MessageText) {
+    case TooLarge extends TurtleDrawingProblem(Messages("TurtleDrawingTooLarge"))
+    case NotComparable extends TurtleDrawingProblem(Messages("TurtleDrawingNotComparable"))
+    case OutsideDisplayRange extends TurtleDrawingProblem(Messages("TurtleDrawingOutsideDisplayRange"))
+  }
+
+  /** A drawing within the limits ([[checked]]): its drawn lines without pen-up travel and zero-length moves, and for
+    * each kept movement of [[TurtleGraphic.renderMovements]] its index among `lines`.
+    */
+  final case class CheckedDrawing(graphic: TurtleGraphic, lines: Seq[Segment], lineIndexes: Map[Int, Int])
+
+  /** The absolute distance within which [[TurtleDrawingPolicy.Coverage]] counts a target line as covered. */
+  val coverageTolerance = 0.25
+  private val maxCommands = 10000
+  private val maxSamples = 20000L
+  private val maxComparisons = 4000000L
+
+  /** The one comparison of a drawing with its target, shared by every grader, hint and preview: both drawings are
+    * [[checked]] and the comparison's work is bounded before it runs.
+    */
+  def assess(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): Either[TurtleDrawingProblem, TurtleGraphicComparison] =
+    for {
+      drawn <- checked(actual)
+      target <- checked(expected)
+      _ <- withinComparisonWork(drawn, target, policy)
+    } yield compare(actual, expected, policy)
+
+  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. */
+  def gradingStatus(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): GradingStatus =
+    assess(actual, expected, policy).fold(_ => GradingStatus.Incorrect, _.gradingStatus)
+
+  private def compare(actual: TurtleGraphic, expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGraphicComparison =
+    TurtleGraphicComparison(actual, expected, tolerance = if policy == TurtleDrawingPolicy.Coverage then coverageTolerance else 1e-7,
       gradeJumps = policy == TurtleDrawingPolicy.Segments, coverage = policy == TurtleDrawingPolicy.Coverage)
+
+  private def withinComparisonWork(actual: CheckedDrawing, expected: CheckedDrawing, policy: TurtleDrawingPolicy)
+  : Either[TurtleDrawingProblem, Unit] = {
+    def samples(lines: Seq[Segment]): Long = lines.foldLeft(0L) { (total, line) =>
+      val count = math.ceil(line.length / (coverageTolerance / 2.0)) + 1.0
+      if !count.isFinite || count > maxSamples then maxSamples + 1
+      else (total + count.toLong).min(maxSamples + 1)
+    }
+
+    lazy val actualSamples = samples(actual.lines)
+    lazy val expectedSamples = samples(expected.lines)
+    val coverageTooLarge = policy == TurtleDrawingPolicy.Coverage && (actualSamples > maxSamples ||
+      expectedSamples > maxSamples || actualSamples * expected.lines.size + expectedSamples * actual.lines.size > maxComparisons)
+    val movementsTooMany = actual.graphic.renderMovements.size.toLong * expected.graphic.renderMovements.size > maxComparisons
+    Either.cond(!coverageTooLarge && !movementsTooMany, (), TurtleDrawingProblem.TooLarge)
+  }
+
+  /** `graphic` if it can be compared and shown: only comparable commands with finite arguments, bounded tracing work
+    * and a padded bounding box that can be displayed. Reuses the graphic's cached trace.
+    */
+  def checked(graphic: TurtleGraphic): Either[TurtleDrawingProblem, CheckedDrawing] = {
+    val commands = graphic.toTurtleProgram
+    val traceWork = if commands.size > maxCommands then Left(TurtleDrawingProblem.TooLarge)
+    else commands.foldLeft[Either[TurtleDrawingProblem, Long]](Right(0L)) { (total, command) =>
+      for {
+        sum <- total
+        work <- checkedTraceWork(command)
+        next = sum + work
+        _ <- Either.cond(next <= maxSamples, (), TurtleDrawingProblem.TooLarge)
+      } yield next
+    }
+    // Tracing rejects positions that leave the finite numbers.
+    traceWork.flatMap(_ => Try(graphic.renderMovements.toList).toOption.toRight(TurtleDrawingProblem.OutsideDisplayRange)).flatMap { movements =>
+      if movements.size > maxSamples then Left(TurtleDrawingProblem.TooLarge)
+      else {
+        val selected = movements.zipWithIndex.filter { (movement, _) =>
+          !movement.jump && math.hypot(movement.end.x - movement.start.x, movement.end.y - movement.start.y) > 1e-9
+        }
+        val lines = selected.map((movement, _) => Segment(movement.start, movement.end))
+        val lineIndexes = selected.zipWithIndex.map { case ((_, original), rendered) => original -> rendered }.toMap
+        Either.cond(displayable(movements.flatMap(movement => List(movement.start, movement.end)) :+ Point(0.0, 0.0)),
+          CheckedDrawing(graphic, lines, lineIndexes), TurtleDrawingProblem.OutsideDisplayRange)
+      }
+    }
+  }
+
+  /** The tracing work of one comparable command: the drawing commands as [[TurtleGraphic]] traces them, decoration at
+    * no cost. Commands that cannot be compared (unsupported or malformed calls, whose arguments no operation takes,
+    * `towards`, circles with steps, which the trace draws round, stitches) or are too large are problems.
+    */
+  private def checkedTraceWork(command: TurtleCommand[Double]): Either[TurtleDrawingProblem, Long] = {
+    import TurtleCommand.{Left as TurnLeft, Right as TurnRight, *}
+    def arc(extent: Double): Either[TurtleDrawingProblem, Long] = {
+      val steps = math.max(8L, math.round(math.abs(extent) / 10.0))
+      Either.cond(steps <= 10000, steps, TurtleDrawingProblem.TooLarge)
+    }
+
+    if command.args.exists(!_.isFinite) then Left(TurtleDrawingProblem.NotComparable)
+    else command match {
+      case Circle(_, extent, None) => arc(extent.getOrElse(360.0))
+      case ArcLeft(_, extent) => arc(extent)
+      case ArcRight(_, extent) => arc(extent)
+      case Dot(_) => Right(256L)
+      case Forward(_) | Backward(_) | TurnLeft(_) | TurnRight(_) | SetHeading(_) | SetX(_) | SetY(_) | Goto(_, _) | PenUp | PenDown |
+           Home | Clear | Reset => Right(1L)
+      case PenSize(_) | Speed(_) | ShowTurtle | HideTurtle | Color(_) | Write(_) => Right(0L)
+      case Unsupported(name, numeric, text) if snapDecoration(name.universalInterpretation(), numeric.size + text.size) => Right(0L)
+      case _ => Left(TurtleDrawingProblem.NotComparable)
+    }
+  }
+
+  /** Snap's pen and control blocks that no turtle command describes (`receive_go`, `do_wait`) do not change the
+    * compared geometry.
+    */
+  private def snapDecoration(name: String, arity: Int): Boolean =
+    SnapBlockCatalog.primitiveByPythonName.get(name).exists { primitive =>
+      Set(SnapBlockCatalog.PaletteTab.Pen, SnapBlockCatalog.PaletteTab.Control).contains(primitive.tab) && arity == primitive.arity
+    }
+
+  /** Whether the points' bounding box, padded as the board pads it, can be displayed. */
+  private def displayable(points: List[Point[Double]]): Boolean = {
+    val xs = points.map(_.x)
+    val ys = points.map(_.y)
+    val span = math.max(math.max(xs.max - xs.min, ys.max - ys.min), 1.0)
+    val padding = span * 0.12
+    points.forall(point => point.x.isFinite && point.y.isFinite) &&
+      List(xs.min - padding, xs.max + padding, ys.min - padding, ys.max + padding).forall(_.isFinite)
+  }
 
   /** Compares the drawings' canonical pieces ([[SegmentArrangement]]), so lines may be split differently at crossings,
     * shared endpoints and collinear joins. Each target piece is drawn once: a further copy is a duplicate. Drawn lines

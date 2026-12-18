@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapJs
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
@@ -42,7 +43,7 @@ object SnapExtraPrimitives {
         val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,
           only = js.Dynamic.global.SpriteMorph)
         if spec.defaults.nonEmpty then
-          info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(ujson.write(value))).toJSArray)
+          info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)
         blocks.updateDynamic(primitive.snapSelector)(info)
       }
     }

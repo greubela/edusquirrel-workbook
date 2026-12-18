@@ -20,7 +20,7 @@ object ConstructorLikeParserWithJsonElements {
       }
 
     private def fieldsInGroup(payload: String, position: Int, layout: Seq[VariableDisplayConfig]): Seq[(String, ujson.Value)] = {
-      val arguments = ujson.read("[" + payload + "]").arr.toList
+      val arguments = JsonText.parse("[" + payload + "]").arr.toList
       val positional = layout.filter(_.suppressKey)
       require(arguments.size >= positional.size, s"Missing positional arguments in constructor group $position")
       val positionalFields = positional.zip(arguments).map((config, value) => config.varId -> value)
@@ -63,7 +63,7 @@ object ConstructorLikeParserWithJsonElements {
         require(input(start) == '(', s"Expected constructor argument group at $start")
         val end = endOfGroup(start + 1)
         val payload = input.substring(start + 1, end)
-        ujson.read("[" + payload + "]")
+        JsonText.parse("[" + payload + "]")
         groups(end + 1, collected :+ payload)
       }
     }

@@ -60,7 +60,7 @@ numbers differ.
 ## Renderer and read-only editor
 
 [`HtmlFindLineRenderer`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/findLine/HtmlFindLineRenderer.scala)
-shows two cards: the drawing (`TurtleDrawingGrading.highlightedLineScene`, the line as `LineResult.Current`) and the
+shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
 program in [`CodeView`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/CodeView.scala),
 Eva's read-only view with its language tabs, which set the workbook's language. `CodeView` passes a `StatementPicking`
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line

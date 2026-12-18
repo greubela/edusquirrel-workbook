@@ -124,8 +124,62 @@ class TurtleGradingLogicSpec extends FunSuite {
     val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
     val drawn = TurtleGraphic.drawnBy(state.toBeExpression)
-    val strokes = TurtleGradingLogic.compare(drawn, target, TurtleDrawingPolicy.Strokes)
+    val strokes = TurtleGradingLogic.gradingStatus(drawn, target, TurtleDrawingPolicy.Strokes)
     RecreateShapeGrader(target, REQUIRED_TEST).gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default)
-      .map(result => assertEquals(result.gradingStatus, strokes.gradingStatus))
+      .map(result => assertEquals(result.gradingStatus, strokes))
+  }
+
+  test("drawings are compared only within the limits; beyond them the problem is the verdict's reason") {
+    import TurtleGradingLogic.TurtleDrawingProblem.*
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+    val target = graphic(cmd("forward", 10))
+
+    def problem(commands: Seq[TurtleCommand[Double]], expected: TurtleGraphic = target) =
+      TurtleDrawingPolicy.values.toList.map(policy =>
+        TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(commands.toList), expected, policy).left.toOption).distinct
+
+    val decorated = List(cmd("receive_go"), cmd("pensize", 2), TurtleCommand.fromText[Double]("color", Nil, List("blue")),
+      cmd("do_wait", 0), cmd("forward", 10))
+    assertEquals(problem(decorated), List(None))
+    val uncomparable = List(cmd("forward"), cmd("forward", 1, 2), cmd("penup", 1), cmd("goto", 1), cmd("circle"),
+      cmd("unknown"), cmd("running_stitch", 10), TurtleCommand.fromText("forward", List(1.0), List("extra"))) ++
+      List(Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity).map(cmd("forward", _))
+    uncomparable.foreach(command => assertEquals(problem(List(command)), List(Some(NotComparable)), command))
+    assertEquals(problem(Nil, graphic(cmd("unknown"))), List(Some(NotComparable)))
+
+    val overflow = List(cmd("forward", Double.MaxValue), cmd("forward", Double.MaxValue), cmd("reset"))
+    assertEquals(problem(overflow), List(Some(OutsideDisplayRange)))
+    assertEquals(problem(List(cmd("goto", Double.MaxValue, 0))), List(Some(OutsideDisplayRange)))
+    assertEquals(problem(List(cmd("arc", 2, 1e9))), List(Some(TooLarge)))
+    assertEquals(problem(List.fill(10001)(cmd("forward", 0))), List(Some(TooLarge)))
+    val dense = List.fill(2001)(cmd("forward", 1))
+    assertEquals(TurtleDrawingPolicy.values.toList.map(policy =>
+      TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), policy)
+        .left.toOption), List(Some(TooLarge), Some(TooLarge), Some(TooLarge)))
+
+    // Coverage samples each line at half its tolerance.
+    def coverage(drawn: Seq[TurtleCommand[Double]], expected: Seq[TurtleCommand[Double]]) =
+      TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(drawn.toList), TurtleGraphic.TurtleGraphicProgram(expected.toList),
+        TurtleDrawingPolicy.Coverage).map(_.gradingStatus)
+
+    val withinBudget = List(cmd("forward", 2499.875))
+    assertEquals(coverage(withinBudget, withinBudget), Right(GradingStatus.Correct))
+    assertEquals(coverage(List(cmd("forward", 2500)), withinBudget), Left(TooLarge))
+    assertEquals(coverage(withinBudget, List(cmd("forward", 2500))), Left(TooLarge))
+    val manySegments = List.fill(1001)(cmd("forward", 0.001))
+    assertEquals(coverage(manySegments, manySegments), Left(TooLarge))
+    assertEquals(TurtleGradingLogic.gradingStatus(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), target,
+      TurtleDrawingPolicy.Strokes), GradingStatus.Incorrect)
+  }
+
+  test("coverage counts a target line as covered within its absolute tolerance") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+    def shifted(offset: Double) = TurtleGradingLogic.gradingStatus(
+      graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), graphic(cmd("forward", 10)),
+      TurtleDrawingPolicy.Coverage)
+
+    assertEquals(TurtleGradingLogic.coverageTolerance, 0.25)
+    assertEquals(shifted(0.25), GradingStatus.Correct)
+    assertNotEquals(shifted(0.251), GradingStatus.Correct)
   }
 }

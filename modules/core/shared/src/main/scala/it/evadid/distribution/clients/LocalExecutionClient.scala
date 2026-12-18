@@ -33,7 +33,7 @@ trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient
       val hidden = (strings(command.json) -- strings(safe)).filter(_.nonEmpty).toList.sortBy(-_.length)
 
       def clean(text: String): String = hidden.foldLeft(text)((message, secret) =>
-        message.replace(ujson.write(secret), "[redacted]").replace(secret, "[redacted]"))
+        message.replace(JsonText.render(ujson.Str(secret)), "[redacted]").replace(secret, "[redacted]"))
 
       def sanitize(error: SerializedException): SerializedException =
         error.copy(msg = clean(error.msg), cause = error.cause.map(sanitize))

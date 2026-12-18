@@ -57,7 +57,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       .flatMap {
         case None => Success(None)
         case Some(raw) => Try {
-          val json = ujson.read(raw)
+          val json = JsonText.parse(raw)
           require(json.obj.keySet.toSet == Set("user", "config"), "Saved credentials are not supported")
           val saved = JsonText.read[SavedUserPreferences](json)
           requireComplete(saved.user, saved.config)

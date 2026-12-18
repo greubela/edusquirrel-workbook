@@ -1,6 +1,7 @@
 package it.evadid.vm.simulation
 
 import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
@@ -718,7 +719,7 @@ object BeProgramInterpreter {
   private def stringArg(expression: BeExpression): Option[String] =
     expression match
       case BeUseValue(BeDataValueLiteral(value), _) if numericLiteral(value).isEmpty =>
-        Some(if value.trim.startsWith("\"") then Try(ujson.read(value).str)
+        Some(if value.trim.startsWith("\"") then Try(JsonText.parse(value).str)
           .getOrElse(stringLiterals.deserialize(value))
         else StringLiteral.content(value))
       case _ => None

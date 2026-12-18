@@ -1,5 +1,6 @@
 package it.evadid.worker
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.distribution.commandTypes.WorkerCommands.*
@@ -54,7 +55,7 @@ object PyodideCommandRuntime {
         }
       }): js.Function2[String, js.Any, js.Any])
       require(!js.isUndefined(encoded), "Python result is not JSON serializable")
-      ujson.read(encoded)
+      JsonText.parse(encoded)
     }
   }
 
