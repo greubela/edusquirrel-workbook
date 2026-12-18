@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.state.ProgramFixtures.converted
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionKind}
@@ -122,7 +123,7 @@ class OverloadedMethodsSpec extends FunSuite {
 
   test("converting to Python notes each overload it names apart, in each language") {
     ProgrammingStateConverter.conversionAnalysis(state(drawing).toJavaState, Seq(Python)).targets(Python) match {
-      case TargetConversion.WithChanges(changes) =>
+      case Consequence.Changes(changes) =>
         val renamed = changes.filter(change => change.layer == PipelineLayer.Writing && change.message.getInLanguage(English).startsWith("Python defines"))
         assertEquals(renamed.map(_.message.getInLanguage(English)), Vector(
           "Python defines one function per name: the overload draw(size) is written as draw_1 and stays so.",
@@ -202,10 +203,11 @@ class OverloadedMethodsSpec extends FunSuite {
 
   test("a conversion blocked by an overload with as many parameters names it where it is declared, in each language") {
     ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(sameArity, Java), Seq(Python)).targets(Python) match {
-      case TargetConversion.Blocked(error, message) =>
-        assertEquals(error.kind, ProgrammingConversionKind.UnsupportedConstruct)
-        assertEquals((error.line, error.column), (Some(2), Some(3)))
-        assertEquals(error.span.map(_.text(sameArity)), Some("static double area(int side) {\n    return side * side;\n  }"))
+      case Consequence.Blocked(Vector(error)) =>
+        assertEquals(error.kind, DiagnosticKind.Unsupported)
+        assertEquals((error.location.startLine, error.location.startColumn), (2, 3))
+        assertEquals(error.subject, "static double area(int side) {")
+        val message = error.message
         assertEquals(message.getInLanguage(English),
           "Not supported: The method area(int) has an overload with as many parameters; the shared form tells overloads apart by their number of parameters alone.")
         assertEquals(message.getInLanguage(German),

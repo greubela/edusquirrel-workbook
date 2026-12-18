@@ -287,6 +287,8 @@
   "EvaEditor-ConversionPending": "Kontrollerer, hvordan programmet overføres til dette sprog …",
   "EvaEditor-ConversionChanges": "Skift til dette sprog ændrer:",
   "EvaEditor-RunChanges": "Før kørsel omdannes din kode med disse ændringer:",
+  "EvaEditor-ConversionBlocked": "Kan ikke overføres til dette sprog:",
+  "EvaEditor-Switched": {"template": "Skiftet til _ – ændringer: _"},
   "Message-UnknownName": {"template": "„_“ bruges, men er ikke defineret nogen steder."},
   "Message-Unreadable": {"template": "„_“ kan ikke læses: tjek syntaksen. En kørsel stopper her, og sætningen kan ikke overføres."},
   "Message-Unsupported": {"template": "„_“ er gyldig kode, men understøttes ikke her: _"},

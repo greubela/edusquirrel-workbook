@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
@@ -115,10 +116,10 @@ class ConversionAnalysisSpec extends FunSuite {
       Vector("java-move-main-methods-to-global-code" -> false), "the reading's step diagnostics keep the applications")
     val analysis = ProgrammingStateConverter.conversionAnalysis(mains, Seq(Java, Python))
     assertEquals(analysis.reading, Vector.empty)
-    assertEquals(analysis.targets(Java), TargetConversion.Lossless)
+    assertEquals(analysis.targets(Java), Consequence.Unchanged)
     analysis.targets(Python) match {
-      case TargetConversion.WithChanges(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
-      case other => assertEquals(other, TargetConversion.Lossless)
+      case Consequence.Changes(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
+      case other => assertEquals(other, Consequence.Unchanged)
     }
     val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.moduleTexts.head.replace("count = count + 1;", "count++;"), Java), Nil).reading
     assertEquals(relevant.map(_.kind), Vector(PipelineDiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
@@ -127,33 +128,42 @@ class ConversionAnalysisSpec extends FunSuite {
 
   test("each target is blocked, lossless or converted with its located changes; the own language converts losslessly") {
     val analysis = ProgrammingStateConverter.conversionAnalysis(convertible, Seq(Java, Python, EvaLanguage))
-    assertEquals(analysis.targets(Java), TargetConversion.Lossless)
+    assertEquals(analysis.targets(Java), Consequence.Unchanged)
     val changes = analysis.targets(Python) match {
-      case TargetConversion.WithChanges(found) => found
+      case Consequence.Changes(found) => found
       case other => fail(s"Python converts with changes: $other")
     }
     assert(changes.exists(_.path.contains(path(cls("Main"), function("draw", "int")))), changes)
     assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
-    assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
+    assert(analysis.targets(EvaLanguage).isInstanceOf[Consequence.Changes], analysis.targets(EvaLanguage))
     val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)
-    assert(ProgrammingStateConverter.conversionAnalysis(sameArity, Seq(Python)).targets(Python).isInstanceOf[TargetConversion.Blocked],
+    assert(ProgrammingStateConverter.conversionAnalysis(sameArity, Seq(Python)).targets(Python).isInstanceOf[Consequence.Blocked],
       "overloads with as many parameters have no shared form")
     val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
-      case TargetConversion.Blocked(error, message) =>
-        assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(message.getInLanguage(AppLanguage.English).nonEmpty)
+      case Consequence.Blocked(errors) =>
+        // The program's own error blocks it, where it is.
+        assertEquals(errors.map(error => (error.kind, error.location.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
     val plain = state("forward(10)\n", Python)
     assertEquals(ProgrammingStateConverter.conversionAnalysis(plain, Seq(Python, EvaLanguage)).targets,
-      Map[ProgrammingLanguage, TargetConversion](Python -> TargetConversion.Lossless, EvaLanguage -> TargetConversion.Lossless))
+      Map[ProgrammingLanguage, Consequence](Python -> Consequence.Unchanged, EvaLanguage -> Consequence.Unchanged))
+  }
+
+  test("a switch's consequence, for the notices row, is the consequence its tab showed before") {
+    val java = state("class Main {\n  static void draw(int n) {\n    n++;\n    forward(n);\n  }\n}", Java)
+    val result = ProgrammingStateConverter.convertToLanguage(java, Python)
+    assertEquals(ProgrammingStateConverter.consequence(java, result),
+      ProgrammingStateConverter.conversionAnalysis(java, Seq(Python)).targets(Python))
+    assert(ProgrammingStateConverter.consequence(java, result).isInstanceOf[Consequence.Changes])
   }
 
   test("a state without text has no located reading, but its targets are analysed") {
     val expression = convertible.toBeExpression
     val analysis = ProgrammingStateConverter.conversionAnalysis(expression, Seq(EvaLanguage, SnapLanguage))
     assertEquals(analysis.reading, Vector.empty)
-    assertEquals(analysis.targets(EvaLanguage), TargetConversion.Lossless)
+    assertEquals(analysis.targets(EvaLanguage), Consequence.Unchanged)
     assert(analysis.targets.contains(SnapLanguage))
   }
 
@@ -163,7 +173,7 @@ class ConversionAnalysisSpec extends FunSuite {
     assertEquals(read[ConversionAnalysis](write(analysis)), analysis)
     val blocked = ProgrammingStateConverter.conversionAnalysis(state("class Main {\n void f() {\n forward(;\n }\n}", Java), Seq(Python))
     assertEquals(read[ConversionAnalysis](write(blocked)), blocked)
-    assert(write(analysis).contains("\"with-changes\""), write(analysis))
+    assert(write(analysis).contains("\"changes\""), write(analysis))
   }
 
   test("class diagram entries are found by the paths of changes") {

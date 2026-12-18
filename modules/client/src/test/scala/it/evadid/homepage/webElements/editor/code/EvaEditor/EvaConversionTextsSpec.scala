@@ -8,7 +8,8 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionFailure, EvaConversionTexts, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, TargetConversion}
+import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, Consequence}
+import it.evadid.vm.diagnostics.{Diagnostic, TextRange}
 import it.evadid.vm.conversion.layer.{
   Messages, PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructureDefinition, StructurePath,
   StructureType
@@ -21,7 +22,8 @@ import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile _", "Mit Änderungen:", "Wird geprüft …",
-    "Der Wechsel ändert:", "Beim Ausführen wird umgewandelt:", InteractionEditorTexts.messagesIn(German))
+    "Der Wechsel ändert:", "Beim Ausführen wird umgewandelt:", InteractionEditorTexts.messagesIn(German),
+    "Nicht übertragbar:", "Nach _ gewechselt – Änderungen: _")
 
   private val whileElse = Messages.notSupported(MessageText.Untranslated("while-else"))
 
@@ -40,11 +42,16 @@ class EvaConversionTextsSpec extends FunSuite {
 
     val draw = StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "draw", Some(Vector("int")))))
     assertEquals(german.availability(Status.Pending), Availability.Pending("Wird geprüft …"))
-    assertEquals(german.availability(Status.Ready(TargetConversion.Lossless)), Availability.Available)
+    assertEquals(german.availability(Status.Ready(Consequence.Unchanged)), Availability.Available)
     assertEquals(german.availability(Status.Failed("no worker")), Availability.Available, "a switch then reports its own failure")
-    assertEquals(german.availability(Status.Ready(TargetConversion.Blocked(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,
-      Some(2)), whileElse))), Availability.Disabled("Nicht übertragbar (Zeile 2): Nicht unterstützt: while-else"))
-    assertEquals(german.availability(Status.Ready(TargetConversion.WithChanges(Vector(change("A loop counts", Some(draw)),
+    // Blocked: the errors, each at its line where it has one, in the one list format (docs/messages.md#wording).
+    val unreadable = Diagnostic.unreadable("x +;", TextRange(4, 5, 4, 9))
+    val unplaced = Diagnostic.unsupported("", TextRange.unplaced, MessageText.Untranslated("hide"))
+    assertEquals(german.availability(Status.Ready(Consequence.Blocked(Vector(unreadable, unplaced)))), Availability.Disabled(
+      "Nicht übertragbar:\n• Zeile 4: " + InteractionEditorTexts.messagesIn(German)(unreadable.message) +
+        "\n• " + InteractionEditorTexts.messagesIn(German)(unplaced.message)))
+    assertEquals(german.switchedTo("Python", 3), "Nach Python gewechselt – Änderungen: 3")
+    assertEquals(german.availability(Status.Ready(Consequence.Changes(Vector(change("A loop counts", Some(draw)),
       change("A loop counts", Some(draw)), change("Main moves", Some(StructurePath.moduleCode)), change("Lost", None))))),
       Availability.Warned("Der Wechsel ändert:\n• Main.draw(int): A loop counts\n• Main moves\n• Lost"))
     assertEquals(german.running(Seq(change("x += 2 becomes x = x + 2", Some(draw)))),

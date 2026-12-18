@@ -6,16 +6,20 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.conversion.{ConversionChange, TargetConversion}
+import it.evadid.vm.conversion.{ConversionChange, Consequence}
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** The localized conversion texts of one display language, resolved together ([[EvaConversionTexts.fromContent]]):
   * the failures, the heading of a switch's changes (`warnings`), what a language tab says while its conversion is
-  * analysed (`pending`), the heading of the changes it lists (`changes`) and of what running changes (`runChanges`),
-  * and how the converter's messages read in that language (`message`).
+  * analysed (`pending`), the heading of the changes it lists (`changes`), of what running changes (`runChanges`) and of
+  * the errors blocking a switch (`blocked`), the summary of a switch done with changes (`switched`: the language, then
+  * how many), and how the converter's messages read in that language (`message`). Every list of
+  * [messages](../../../../../../../../../../docs/messages.md#wording) is formatted here: [[lines]] for changes,
+  * [[errors]] for errors.
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
-    changes: String, runChanges: String, message: MessageText => String) {
+    changes: String, runChanges: String, message: MessageText => String, blocked: String = "", switched: String = "") {
   /** E.g. "This construct cannot be converted (line 3): while-else", with the converter's message. */
   def describe(failure: EvaConversionFailure): String = {
     val summary = failure.error.kind match {
@@ -31,13 +35,27 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     * disabled while pending and when blocked, warned with its changes, each quoting the `code` it changes. Without an
     * analysis (no worker), the tab is available and a switch reports its own failure.
     */
-  def availability(target: Status[TargetConversion],
+  def availability(target: Status[Consequence],
       code: ConversionChange => Option[String] = _ => None): Availability = target match {
     case Status.Pending => Availability.Pending(pending)
-    case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
-    case Status.Ready(TargetConversion.Blocked(error, reason)) => Availability.Disabled(describe(EvaConversionFailure(error, reason)))
-    case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, code))
+    case Status.Failed(_) | Status.Ready(Consequence.Unchanged) => Availability.Available
+    case Status.Ready(Consequence.Blocked(found)) => Availability.Disabled(blockedBy(found))
+    case Status.Ready(Consequence.Changes(found)) => Availability.Warned(listed(found, code))
   }
+
+  /** The errors `found` that block a switch, under the `blocked` heading, one line each as [[errors]] lists them. */
+  def blockedBy(found: Seq[Diagnostic]): String = (blocked +: errors(found).map("• " + _)).mkString("\n")
+
+  /** One line per error of `found`: its line where it has a place, then what it says:
+    * `line 4: “int y = = ;” cannot be read: …`.
+    */
+  def errors(found: Seq[Diagnostic]): Seq[String] = found.map { error =>
+    val at = Option.when(error.location.placed)(line.filledIn(Seq(error.location.startLine.toString)))
+    at.fold("")(_ + ": ") + message(error.message)
+  }.distinct
+
+  /** The summary of a switch to `language` that made `count` changes. */
+  def switchedTo(language: String, count: Int): String = switched.filledIn(Seq(language, count.toString))
 
   /** `found` under the `changes` heading, one line each: where located, its definition and line, then the `code` it
     * changes, then what changes: `Main.draw(int), line 4: n++ – An increment i++ becomes i = i + 1.`
@@ -68,6 +86,9 @@ object EvaConversionTexts {
     Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
         text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
         text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
-        text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")), messages)
-      .map(EvaConversionTexts.apply)
+        text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")), messages,
+        text(InteractionEditorLabel.EvaEditor("ConversionBlocked")).combineWith(text(InteractionEditorLabel.EvaEditor("Switched"))))
+      .map { case (unparsable, unsupported, line, warnings, pending, changes, runChanges, message, (blocked, switched)) =>
+        EvaConversionTexts(unparsable, unsupported, line, warnings, pending, changes, runChanges, message, blocked, switched)
+      }
 }

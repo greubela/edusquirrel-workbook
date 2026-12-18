@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design approved; steps 1 and 2 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s; 2: the editors show severities, Run runs up to an error, D7). Decisions are marked **(D?)** and listed at the end.
+Status: **design approved; steps 1 to 3 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s; 2: the editors show severities, Run runs up to an error, D7; 3: actions read `Consequence`). Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -237,7 +237,15 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
    at their lines; the console words the raised `EvaNotSupported` with `ProgramExecution-StoppedAt`. The static run (`ProgramRun`) no
    longer refuses a program with unreadable source; its interpreter stops where it reaches it, worded the same. A separate
    `EditorDiagnostics` type was not needed: the editors read `ProgramAnalysis.diagnostics` directly.
-3. Tabs, dialogs, notices row and normalize button read `Consequence`.
+3. Tabs, dialogs, notices row and normalize button read `Consequence`. As implemented: `Consequence` replaces
+   `TargetConversion` (`ConversionAnalysis.targets`); `Blocked(errors)` holds the conversion's failure as an error
+   (`TextRange.unplaced` where it names no place, e.g. Snap) and the parts reading keeps without a shared form,
+   minus one that holds the failure's place, in source order. `ProgrammingStateConverter.consequence(source, result)`
+   tells a done switch the same way, so the notices row lists what the tab listed: one closed `<details>` line
+   ("Nach Python gewechselt – Änderungen: 3"), the changes in the one list format. `EvaConversionTexts.errors` is the
+   one format of error lists (blocked tab, language dialog, Run). Left for later: the notices row after normalizing
+   (the button already carries the warning sign and list, D6), `ProgramRunState` holding a `Consequence` instead of
+   text, and the import dialog (step 4).
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
 
 ## Decisions
