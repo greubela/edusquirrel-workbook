@@ -306,6 +306,7 @@
   "EvaEditor-SnapStage": "Scène",
   "EvaEditor-SnapSpriteControls": "Contrôles du lutin (scripts, costumes, sons)",
   "CodeComponentEditor-FlowchartGutter": "Organigramme à côté du code",
+  "CodeComponentEditor-SilentWarnings": "Avertissements discrets (rares différences avec le comportement du langage)",
   "EvaEditor-NoSettings": "Cet éditeur n’a pas de paramètres.",
   "EvaEditor-OutputTab": "Sortie",
   "EvaEditor-History": "Historique",

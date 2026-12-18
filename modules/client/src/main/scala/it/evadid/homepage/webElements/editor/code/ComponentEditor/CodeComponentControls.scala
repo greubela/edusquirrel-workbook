@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaToolbarControls}
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, structureButtonsShownVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, silentWarningsShownVar, structureButtonsShownVar}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
@@ -61,7 +61,8 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
       span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
-    * diagram's private members and adding buttons, and the fragment editors' flowchart.
+    * diagram's private members and adding buttons, the fragment editors' flowchart and whether their gutter warns of
+    * silent behavior differences too.
     */
   def settings: Element = {
     def shownOrHidden(name: String, key: Key, value: Var[Boolean]) =
@@ -72,7 +73,8 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
         selection.switchTo, reachable),
       shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
       shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
-      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar))
+      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar),
+      shownOrHidden("silent-warnings", Key.SilentWarnings, config.silentWarningsShownVar))
   }
 }
 

@@ -43,12 +43,11 @@ class JavaCallArithmeticSpec extends FunSuite {
     }
   }
 
-  test("unverified long and ambiguous overloaded results never become ordinary floating division") {
+  test("ambiguous overloaded and unknown results never become ordinary floating division") {
     val cases = Seq(
-      program("System.out.println(amount() / 2);", "static long amount() { return 7; }"),
       program("System.out.println(amount(2) / 2);",
         "static int amount(int n) { return 7; } static double amount(double n) { return 7; }"),
-      program("System.out.println(Math.round(7.1) / 2);"),
+      program("System.out.println(Integer.valueOf(7) / 2);"),
       program("System.out.println(new Box().amount() / 2);", classes =
         "class Box { double amount() { return 7; } }"))
     cases.foreach { source =>
@@ -97,12 +96,11 @@ class JavaCallArithmeticSpec extends FunSuite {
     }
   }
 
-  test("compound division keeps diagnostics when the target's integer range cannot be verified") {
-    val source = program("long amount = 7; amount /= 2;")
+  test("compound division of a long truncates by Python's number model") {
+    val source = program("long amount = -7; amount /= 2; System.out.println(amount);")
     val parsed = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
-    val unsupported = parsed.expression.subtree.collect { case node: BeExpressionUnsupported => node }
-    assert(unsupported.nonEmpty, source)
-    assert(!parsed.programExecution.completed)
+    assert(!parsed.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]), source)
+    assertEquals(parsed.programExecution.stdout, "-3\n")
   }
 
   test("a Java Python Java round trip reparses located expressions and preserves execution") {

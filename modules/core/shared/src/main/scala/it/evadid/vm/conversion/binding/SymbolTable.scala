@@ -8,7 +8,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.conversion.layer.{PatternInfo, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
@@ -366,11 +366,12 @@ private[conversion] object SymbolTable {
     * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
     * (their calls are part of its unknown dependency), the functions it calls that neither it nor a library defines, and
     * the patterns binding applied, at the statements they changed (`pending` until that statement is built; those never
-    * located stay there).
+    * located stay there), and the behavior differences it found, likewise at their statements (`pendingDifferences`).
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
-      applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty) {
+      applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty,
+      differences: Vector[(BehaviorDifference, SourceSpan)] = Vector.empty, pendingDifferences: Vector[BehaviorDifference] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
 
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
@@ -379,7 +380,8 @@ private[conversion] object SymbolTable {
       * locates it where reading knows one (a placeholder the statement is need not be another warning).
       */
     def statement(value: BeExpression, origin: SourceSpan): ParsedSources = {
-      val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty)
+      val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty,
+        differences = differences ++ pendingDifferences.map(_ -> origin), pendingDifferences = Vector.empty)
       value match {
         case _: BeExpressionUnsupported | _: BeExpressionUnparsable => located
         case _ if origins.contains(SourceIdentity(value)) => located
@@ -389,6 +391,9 @@ private[conversion] object SymbolTable {
 
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
     def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
+
+    /** `difference` found, located at its statement once that has been built ([[statement]]). */
+    def differing(difference: BehaviorDifference): ParsedSources = copy(pendingDifferences = pendingDifferences :+ difference)
 
     /** `pattern` applied to the definition at `origin`, which records no statement to wait for (a class). */
     def appliedAt(pattern: PatternInfo, origin: SourceSpan): ParsedSources = copy(applied = applied :+ (pattern -> origin))

@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}
-import it.evadid.vm.conversion.layer.{PipelineLocation, StructurePath}
+import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLocation, StructurePath}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 
@@ -18,7 +18,9 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 /** What the structure editors mark on their state ([[CodeComponentEditorState]]): its drafts (backgrounds), the
   * unreadable code among them (underlined), and what reading the program into the shared tree changes, from the latest
   * `conversion` analysis of what a forced commit writes (gutter notes and diagram entries), drafts included, and, as
-  * information, the shared built-ins its lines mean (from the same analysis). The drafts'
+  * information, the shared built-ins its lines mean (from the same analysis), and where the shared tree computes the
+  * program otherwise than its language (behavior differences, warnings; silent ones only while `showSilentWarnings`).
+  * The drafts'
   * changes are computed locally in a Future at most once per second while the state changes ([[intervalMillis]]), the
   * last one after the changes stop.
   *
@@ -29,7 +31,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
     humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
-    intrinsicsText: Signal[String])
+    intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
   (using sources: FragmentSource) {
 
   import UncommittedMarks.*
@@ -52,11 +54,12 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
       Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
 
   /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: the
-    * located reading changes, each on the shown line of its first line in the analysed text. With them, as information
-    * (severity [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
+    * located reading changes, each on the shown line of its first line in the analysed text. With them, as warnings, the
+    * located behavior differences (silent ones while `showSilentWarnings`), and as information (severity
+    * [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText).map { (found, value, human, text, information) =>
+    conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText, showSilentWarnings).map { (found, value, human, text, information, silentShown) =>
       found.flatMap(analysed => analysed.analysedModule(value.focus).map(_ -> analysed.analysis)).toSeq.flatMap { (module, analysis) =>
         val line = shownLine(module.text, value.shown)
 
@@ -65,7 +68,9 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
 
         val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
-        changes ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
+        val differences = analysis.differences.filter(change => silentShown || !silent(change)).flatMap(change =>
+          change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = change.message.getInLanguage(human))))
+        changes ++ differences.distinct ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
           message = meaningsText(information, found.uses.map(_.meaning.getInLanguage(human))),
           severity = CodeMirrorEditor.Diagnostic.info))
       }
@@ -105,6 +110,12 @@ object UncommittedMarks {
 
   /** The uncommitted changes and the shown text they are in. */
   private final case class Settled(changes: UncommittedChanges, shown: String, focus: ModuleId)
+
+  /** Whether `change` is a silent behavior difference ([[it.evadid.vm.conversion.layer.BehaviorDifference.silent]]). */
+  private def silent(change: ConversionChange): Boolean = change.kind match {
+    case PipelineDiagnosticKind.Differs(_, silent) => silent
+    case _ => false
+  }
 
   private def described(change: ConversionChange, human: HumanLanguage, text: String): String =
     text.replace("{description}", change.message.getInLanguage(human))

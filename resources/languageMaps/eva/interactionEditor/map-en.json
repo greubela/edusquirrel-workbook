@@ -309,6 +309,7 @@
   "EvaEditor-Shown": "Shown",
   "EvaEditor-Hidden": "Hidden",
   "CodeComponentEditor-FlowchartGutter": "Flowchart beside the code",
+  "CodeComponentEditor-SilentWarnings": "Silent warnings (rare differences from the language's behavior)",
   "EvaEditor-NoSettings": "This editor has no settings.",
   "EvaEditor-OutputTab": "Output",
   "EvaEditor-History": "History",

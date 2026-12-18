@@ -102,7 +102,12 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
-- **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
+- **Division:** Java's whole division is the truncated true quotient, by Python's number model, which never overflows
+  (`JavaNumberModel`, see [behavior differences](#behavior-differences)): two `int`s with a constant divisor other than
+  `0`/`-1` or a constant dividend other than `Integer.MIN_VALUE` exactly as Java; other `int`s, `int` arithmetic that
+  may overflow and `long`s with a reported difference. Calls with a fixed result type count as written (`Math.round`
+  gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
+  number type the source does not show stays unsupported (it may be a decimal); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
@@ -277,6 +282,22 @@ applications: gutter notes show what could change later; buttons warn only of wh
 commits, conversions and runs report the rewrites they apply, while automatic commits commit `Easy` drafts as typed and
 never warn ([commits](code-component-editor-commits.md#commits)). Student messages are `PipelineMessage`s (English and
 German). `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
+
+### Behavior differences
+
+What computes otherwise than the language as written, but needs no rewriting, is supported and reported as a
+[`BehaviorDifference`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
+rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
+value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
+`PipelineDiagnosticKind.Differs` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
+them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
+only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`):
+
+| Id | Silent | Where |
+| --- | --- | --- |
+| `java-int-division-overflow` | yes | `n / d` of `int`s without a constant ruling out `Integer.MIN_VALUE / -1` |
+| `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
+| `java-long-as-python-number` | no | whole division or remainder of `long`s |
 
 ## Writing patterns
 
