@@ -12,11 +12,12 @@ import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.evacuation.{EvacuationFlowCanvas, EvacuationFlowEditor, EvacuationFlowPlayer}
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
-/** A flow evacuation scenario: the buttons opening the scenario editor and the scenario player, beside a preview of the scenario.
+/** A flow evacuation scenario: its preview with the button opening the scenario editor beside the task, then the button opening the scenario player.
   * Both open in fullscreen and are created on opening, so they start from the current answer. */
 case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationFlowInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationFlowInteraction): AtomarLineRendering = {
@@ -24,15 +25,16 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
 
     def key(name: String) = LanguageMapContentId(s"digitalWorkbooks/$name")
 
-    val actions = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
-      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
-        EvacuationFlowEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e)))).getDomElement(),
-      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
-        _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
-    val preview = ElementCard.preview(fullInfo, WorkbookContent(DigitalWorkbooks("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",
+    val preview = div(cls := "evacuation-flow-preview",
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
       p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowSummary"))).map((graph, template) =>
-        template.filledIn(Seq(graph.nodesList.size.toString, graph.peopleCount.toString, graph.exitCount.toString))))))
-    AtomarLineRendering.cardLine(fullInfo, e, List(actions, preview))
+        template.filledIn(Seq(graph.nodesList.size.toString, graph.peopleCount.toString, graph.exitCount.toString)))))
+    val editor = AtomarLineRendering.editorCard(fullInfo, DigitalWorkbooks("evacuationFlowPreview"), preview,
+      () => TaskEditorShell.of(fullInfo, e, EvacuationFlowEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e))))
+    // The player replays the scenario; it changes no answer, so it opens without the task beside it.
+    val player = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
+      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
+        _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
+    AtomarLineRendering.cardLine(fullInfo, e, List(editor, player))
   }
 }
