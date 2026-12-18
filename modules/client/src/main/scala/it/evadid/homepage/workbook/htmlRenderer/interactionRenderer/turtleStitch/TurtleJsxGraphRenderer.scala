@@ -238,7 +238,8 @@ object TurtleJsxGraphRenderer:
       title = boardTitle(title),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions("x", js.Array(-14, 12)), y = axisOptions("y", js.Array(-16, 0))),
-      keepaspectratio = true, showCopyright = false,
+      // No navigation bar: a drawing has gestures only, and its frame's enlarge button is the one control (ContentFrame).
+      keepaspectratio = true, showCopyright = false, showNavigation = false,
       // The mouse wheel zooms and dragging the board pans, both without a modifier key (JSXGraph pans only with
       // Shift by default). Drawn objects are fixed, so a drag on them pans as well.
       zoom = js.Dynamic.literal(wheel = true, needShift = false),

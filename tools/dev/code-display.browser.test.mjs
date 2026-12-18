@@ -5,8 +5,8 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 
-// What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging a
-// card (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
+// What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging
+// framed content (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
 // human and programming language) and WorkbookContentViewSpec.
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -75,24 +75,29 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
   assert.deepEqual(errors, []);
 });
 
-test('enlarging an overview card shows the same content above the page until Escape returns it', async () => {
-  // An overview line lays its cards out as a row of headlines above a row of contents; the button sits by the headline.
-  const line = page.locator('.workbook-body .element-cards').filter({has:page.locator('.content-line .code-view')}).first();
-  const index = await line.locator('.content-line > .element-card-content')
-    .evaluateAll(cards => cards.findIndex(card => card.querySelector('.code-view')));
-  const card = line.locator('.content-line > .element-card-content').nth(index);
-  const enlarge = line.locator('.label-line > .element-card-label').nth(index)
-    .getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true});
-  await card.scrollIntoViewIfNeeded();
-  const view = await card.locator('.code-view').first().elementHandle();
-  const enlarged = () => card.evaluate(node => node.matches(':popover-open'));
+test('enlarging framed content shows the same node above the page, without a further enlarge, until Escape returns it', async () => {
+  // Shown content lies in a frame (ContentFrame) whose enlarge button sits in its corner; take the first one offering it.
+  const enlargeName = editorLabels['Editor-Enlarge'];
+  const frames = page.locator('.workbook-body .element-card-content .content-frame');
+  const index = await frames.evaluateAll((nodes, name) => nodes.findIndex(node => [...node.querySelectorAll('button')]
+    .some(button => button.getAttribute('aria-label') === name && getComputedStyle(button).display !== 'none')), enlargeName);
+  assert.ok(index >= 0, 'some shown content can be enlarged');
+  const frame = frames.nth(index);
+  const enlarge = frame.getByRole('button', {name:enlargeName, exact:true}).first();
+  await frame.scrollIntoViewIfNeeded();
+  const content = await frame.locator(':scope > *').last().elementHandle();
+  const enlarged = () => frame.evaluate(node => node.matches(':popover-open'));
+  await frame.hover();
   await enlarge.click();
-  assert.ok(await enlarged(), 'the card content is shown enlarged');
-  assert.ok(await view.evaluate(node => node.isConnected), 'enlarging keeps the content, nothing is created anew');
+  assert.ok(await enlarged(), 'the content is shown enlarged');
+  assert.ok(await content.evaluate(node => node.isConnected), 'enlarging keeps the content, nothing is created anew');
+  assert.equal(await frame.getByRole('button', {name:enlargeName, exact:true}).count(), 0,
+    'an enlarged frame offers no further enlarging');
   await page.keyboard.press('Escape');
   assert.ok(!(await enlarged()), 'Escape returns the content to its place');
+  await frame.hover();
   await enlarge.click();
-  await card.getByRole('button', {name:editorLabels['Editor-CloseEnlarged'], exact:true}).click();
+  await frame.getByRole('button', {name:editorLabels['Editor-CloseEnlarged'], exact:true}).click();
   assert.ok(!(await enlarged()), 'the close button returns it as well');
   assert.deepEqual(errors, []);
 });

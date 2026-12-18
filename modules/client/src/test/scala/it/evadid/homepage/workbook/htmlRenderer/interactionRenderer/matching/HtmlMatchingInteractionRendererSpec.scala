@@ -112,13 +112,16 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
       assertEquals(all(root, ".matching-line").size, 2)
 
-      // Enlarging a drawing shows it in a dialog of its own and changes no selection or connection.
-      click(one(root, ".content-enlarge button"))
-      val dialog = one(root, "dialog")
-      assertEquals(all(dialog, ".turtle-gradig-panel").size, 1)
+      // Enlarging a drawing lifts its own frame, with the same board, and changes no selection or connection; a click
+      // in the enlarged drawing stays there.
+      click(one(root, ".content-preview-cell > button:last-child"))
+      val frame = one(root, "[popover]")
+      assertEquals(all(frame, ".turtle-gradig-panel").size, 1)
+      assertEquals(all(root, ".turtle-gradig-panel").size, 1, "nothing is drawn a second time")
+      click(one(frame, ".turtle-gradig-panel"))
       assertEquals(all(root, ".matching-item--selected").size, 0)
-      dispatch(dialog, "cancel")
-      assertEquals(all(root, "dialog").size, 0, "Escape closes the enlarged drawing")
+      click(one(frame, "button"))
+      assertEquals(all(root, "[popover]").size, 0, "closing returns the drawing")
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
     })
   }

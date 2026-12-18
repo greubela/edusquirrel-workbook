@@ -6,6 +6,7 @@ import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.*
 
 trait AtomarLineRendering extends HtmlAppElement {
@@ -44,7 +45,7 @@ object AtomarLineRendering {
 
   /** A card with `preview` on top and, below it, the button opening the fullscreen editor ([[openEditorButton]]). */
   def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
-    ElementCard(fullInfo, headline, div(cls := "editor-card", children <-- preview.allElementsSignal,
+    ElementCard(fullInfo, headline, div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview),
       div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor))))
 
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the
