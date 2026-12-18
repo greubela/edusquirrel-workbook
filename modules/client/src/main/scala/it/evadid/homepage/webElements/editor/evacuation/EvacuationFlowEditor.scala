@@ -9,9 +9,13 @@ import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGr
 import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.FileChoice
+import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowInteraction, EvacuationFlowScenario}
 import org.scalajs.dom
+
+import scala.concurrent.ExecutionContext
 
 /** The flow scenario editor on the answer, with the original application's scenario editor and manager: a tool decides
   * what a click on the drawing area does, the side panel edits or deletes the selected router or connection, and below
@@ -162,25 +166,16 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   private def backgroundPanel: HtmlElement = {
     val background = answer.signal.map(_.background)
 
-    def upload(file: dom.File): Unit = {
-      val reader = new dom.FileReader()
-      reader.onload = _ => {
-        val dataUrl = reader.result.toString
-        if (!changeScenario(scenario => scenario.copy(background = Some(EvacuationFlowBackground(dataUrl,
-          scenario.background.fold(EvacuationFlowBackground.defaultAlpha)(_.alpha))))))
-          problem.set(Some("evacuationFlowBackgroundTooLarge"))
-        else problem.set(None)
-      }
-      reader.readAsDataURL(file)
-    }
+    def upload(file: dom.File): Unit = BrowserFiles.dataUrl(file)(using ExecutionContext.global).foreach { dataUrl =>
+      if (!changeScenario(scenario => scenario.copy(background = Some(EvacuationFlowBackground(dataUrl,
+        scenario.background.fold(EvacuationFlowBackground.defaultAlpha)(_.alpha))))))
+        problem.set(Some("evacuationFlowBackgroundTooLarge"))
+      else problem.set(None)
+    }(using ExecutionContext.global)
 
     div(cls := "evacuation-flow-selection",
       p(text <-- textFor("evacuationFlowBackground")),
-      label(span(text <-- textFor("evacuationFlowBackgroundUpload")), input(typ := "file", accept := "image/*",
-        inContext(field => onChange --> (_ => {
-          Option(field.ref.files).flatMap(files => Option(files.item(0))).foreach(upload);
-          field.ref.value = ""
-        })))),
+      label(span(text <-- textFor("evacuationFlowBackgroundUpload")), FileChoice("image/*", multiple = false, files => upload(files.head)).input),
       label(span(text <-- textFor("evacuationFlowBackgroundAlpha")), input(typ := "range", minAttr := "0", maxAttr := "255",
         disabled <-- background.map(_.isEmpty),
         value <-- background.map(_.fold(EvacuationFlowBackground.defaultAlpha)(_.alpha).toString),

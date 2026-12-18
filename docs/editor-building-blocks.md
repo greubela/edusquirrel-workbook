@@ -72,10 +72,13 @@ this one.
 
 ### FileChoice
 
-`FileChoice(accept: String, multiple: Boolean, chosen: Seq[dom.File] => Unit)` in `webElements/basic`: a hidden
-`input type=file` cleared after each choice, a button that opens it, and an optional drop zone (the import dialog's
-area). Reading goes through one `BrowserFiles` (`bytes`, `text`, `dataUrl` as `Future`s); `LoadedFile` is made from
-those bytes by the content control as today. The four copies use it.
+`FileChoice(accept, multiple, chosen: Seq[dom.File] => Unit, hidden)` in `webElements/basic`: a file `input`
+(labelled, or hidden and opened by the owner's button through `open`) cleared after each choice, and an optional drop
+zone (`dropZone`, `dragging`; the import dialog's area). Reading goes through one `BrowserFiles` in core's browser
+utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those bytes by the content control as today.
+`LaminarRenderHelper.fileUploadInput` (sessions, submission review), `ProjectImportDialog`,
+`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditor` use it. The evacuation grid's DOM-only
+`ObservableFileInputElement` in core cannot use a client block but reads through `BrowserFiles`.
 
 ### ModalDialog
 

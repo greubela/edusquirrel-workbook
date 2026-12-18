@@ -101,7 +101,7 @@ class FetchFromRemoteSpec extends JsDomSuite {
   test("unreadable uploads fail with the file name") {
     val file = js.Dynamic.newInstance(window.File)(js.Array("x"), "locked.bin").asInstanceOf[dom.File]
     withGlobal("FileReader", js.constructorOf[UnreadableFileReader]) {
-      FetchFromRemote.singleton.readFile(file).failed.map(error =>
+      BrowserFiles.bytes(file).failed.map(error =>
         assertEquals(error.getMessage, "Could not read 'locked.bin': NotReadableError"))
     }
   }
