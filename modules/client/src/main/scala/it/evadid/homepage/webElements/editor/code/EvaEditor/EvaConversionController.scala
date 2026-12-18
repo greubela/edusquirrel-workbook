@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, 
 import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
@@ -28,7 +28,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   import EvaConversionController.*
 
   private val request = Var(Option.empty[Request])
-  private val lastSwitch = Var(Option.empty[Switched])
+  private val lastSwitch = Var(Option.empty[Outcome])
   private val mounted = Var(false)
   private val commits = new EventBus[Unit]
 
@@ -71,13 +71,22 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   /** Whether a requested switch is still converting. */
   val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
 
-  /** The outcome of the last requested switch until the answer changes. */
-  val lastOutcome: Signal[Option[Switched]] = lastSwitch.signal
+  /** The outcome of the last requested switch or normalization until the answer changes. */
+  val lastOutcome: Signal[Option[Outcome]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
-  val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(found => EvaConversionFailure.of(found.result)))
+  val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(failure))
 
-  def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(found => EvaConversionFailure.of(found.result))
+  def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(failure)
+
+  private def failure(outcome: Outcome): Option[EvaConversionFailure] = outcome match {
+    case switched: Switched => EvaConversionFailure.of(switched.result)
+    case _: Normalized => None
+  }
+
+  /** Records that an editor normalized `source` as `done`, after writing it, for the notices row (decision D4). */
+  def normalized(source: ProgrammingState, done: Normalization): Unit =
+    if mounted.now() then lastSwitch.set(Some(Normalized(source, done)))
 
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
@@ -127,12 +136,21 @@ object EvaConversionController {
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request
 
-  /** A requested switch of the answer `source` to `language` and its `result`. */
-  final case class Switched(source: ProgrammingState, language: ProgrammingLanguage, result: PipelineResult[ProgrammingState]) {
-    /** What the switch did ([[ProgrammingStateConverter.consequence]]), with the code each change changed in `source`. */
-    lazy val consequence: Consequence = ProgrammingStateConverter.consequence(source, result)
+  /** What an action that rewrites the answer did, which the notices row shows until the answer changes. */
+  sealed trait Outcome {
+    /** The answer before the action, which the changes' places and quoted code refer to. */
+    def source: ProgrammingState
 
     def code(change: ConversionChange): Option[String] = Analysed(source, ConversionAnalysis(Vector.empty, Map.empty)).code(change)
+  }
+
+  /** The commit button's normalization of `source`, `done` ([[Normalization]]). */
+  final case class Normalized(source: ProgrammingState, done: Normalization) extends Outcome
+
+  /** A requested switch of the answer `source` to `language` and its `result`. */
+  final case class Switched(source: ProgrammingState, language: ProgrammingLanguage, result: PipelineResult[ProgrammingState]) extends Outcome {
+    /** What the switch did ([[ProgrammingStateConverter.consequence]]), with the code each change changed in `source`. */
+    lazy val consequence: Consequence = ProgrammingStateConverter.consequence(source, result)
   }
 
   /** An analysed answer (as a switch converts it, after the forced commit) and its [[ConversionAnalysis]]. */

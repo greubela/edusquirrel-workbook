@@ -14,6 +14,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnal
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
 import it.evadid.core.util.logging.Logger
+import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}
@@ -70,7 +71,10 @@ final class CodeComponentEditor(
     runMain: Option[StructurePath => Unit] = None,
 
     /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
-    runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
+    runState: Signal[ProgramRunState.Shown] = Val(ProgramRunState.Shown.ready),
+
+    /** Told the answer the commit button normalized and how ([[CodeComponentCommits.normalize]]), e.g. Eva's notices row. */
+    normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
 
     /** The pause in typing after which readable drafts commit; tests shorten it. */
     commitDelay: Int = DraftCommits.commitDelayMillis,
@@ -147,7 +151,7 @@ final class CodeComponentEditor(
   private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
-    central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct)
+    central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct, normalized)
 
   override def commitPreview: Signal[CommitPreview] = commits.commitPreview
 

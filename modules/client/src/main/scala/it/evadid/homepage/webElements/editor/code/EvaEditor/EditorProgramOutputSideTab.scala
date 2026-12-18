@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.StructurePath
   * how to run (`openSettings`). The answer's history and the project transfers sit in Eva's toolbar
   * ([[EvaProjectControls]]).
   */
-final class EditorProgramOutputSideTab(environment: EvaEditorEnvironment, trace: ProgramTraceSource, run: Signal[ProgramRunState],
+final class EditorProgramOutputSideTab(environment: EvaEditorEnvironment, trace: ProgramTraceSource, run: Signal[ProgramRunState.Shown],
     reveal: Observer[StructurePath], openSettings: Observer[Unit], debug: Option[ProgrammingExecutionPanel.Debug] = None)
   extends EvaSideTab {
   override val tabKey: String = EditorProgramOutputSideTab.key

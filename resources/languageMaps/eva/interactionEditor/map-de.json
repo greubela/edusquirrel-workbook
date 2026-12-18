@@ -286,6 +286,7 @@
   "EvaEditor-RunChanges": "Zum Ausführen wird dein Code so umgewandelt:",
   "EvaEditor-ConversionBlocked": "Kann nicht in diese Sprache übertragen werden:",
   "EvaEditor-Switched": {"template": "Nach _ gewechselt – Änderungen: _"},
+  "EvaEditor-Normalized": {"template": "Normalisiert – Änderungen: _"},
   "Message-UnknownName": {"template": "„_“ wird verwendet, aber nirgends definiert."},
   "Message-Unreadable": {"template": "„_“ kann nicht gelesen werden: Bitte die Syntax prüfen. Ein Lauf hält hier an, und die Anweisung lässt sich nicht übertragen."},
   "Message-Unsupported": {"template": "„_“ ist gültiger Code, wird hier aber nicht unterstützt: _"},

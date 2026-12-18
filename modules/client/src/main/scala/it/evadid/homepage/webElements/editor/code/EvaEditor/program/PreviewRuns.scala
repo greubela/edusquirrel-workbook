@@ -1,10 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
@@ -46,4 +48,12 @@ object PreviewRuns {
   def outcome(prepared: Try[ProgramRun]): Either[String, ProgramRun] =
     prepared.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
       .flatMap(run => run.unrunnable.toLeft(run))
+
+  /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words
+    * it (`ProgramExecution-StoppedAt`, decision D7 of docs/messages.md), any other `message` after the `heading`
+    * label (e.g. `ProgramData-Failed`).
+    */
+  def problem(heading: LanguageMapContentId, message: String, text: LanguageMapContentId => Signal[String]): Signal[String] =
+    ProgrammingExecutionPanel.stoppedPart(message).fold(text(heading).map(prefix => s"$prefix $message"))(part =>
+      text(InteractionEditorLabel.ProgramExecution("StoppedAt")).map(_.filledIn(Seq(part))))
 }

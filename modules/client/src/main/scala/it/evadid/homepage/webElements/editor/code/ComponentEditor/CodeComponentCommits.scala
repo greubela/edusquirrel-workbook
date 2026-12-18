@@ -46,7 +46,8 @@ final class CodeComponentCommits(
     commitRequests: EventStream[Unit],
     commitDelay: Int,
     central: Option[CodeComponentEditor.Central] = None,
-    normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None)
+    normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None),
+    normalized: (ProgrammingState, Normalization) => Unit = (_, _) => ()
 ) extends EvaCommitControls {
 
   import CodeComponentCommits.*
@@ -177,12 +178,18 @@ final class CodeComponentCommits(
   /** What the commit button says committing does ([[Status.of]]). */
   val status: Signal[Status] = commitPreview.combineWith(normalizable).map((preview, found) => Status.of(preview, found.nonEmpty)).distinct
 
-  /** Writes `normalized`, the committed answer's normalization ([[normalizable]]), while the answer is still the one it
-    * was taken for and nothing is drafted: a change of the answer, MAJOR as no drafts are left.
+  /** Writes `done`, the committed answer's normalization ([[normalizable]]), while the answer is still the one it
+    * was taken for and nothing is drafted: a change of the answer, MAJOR as no drafts are left; then tells `normalized`
+    * the answer it normalized and how, for the notices row.
     */
-  def normalize(normalized: Normalization): Future[Unit] = {
+  def normalize(done: Normalization): Future[Unit] = {
     val from = answer.now()
-    forceCommitSoon().map(_ => if answer.now() == from && state.now().uncommittedChanges.isEmpty then answer.set(normalized.state))
+    forceCommitSoon().map { _ =>
+      if answer.now() == from && state.now().uncommittedChanges.isEmpty then {
+        answer.set(done.state)
+        normalized(from, done)
+      }
+    }
   }
 
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */

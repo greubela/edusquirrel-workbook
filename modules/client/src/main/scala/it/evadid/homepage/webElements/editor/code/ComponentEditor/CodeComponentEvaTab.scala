@@ -78,7 +78,7 @@ object CodeComponentEvaTab {
         humanLanguage = environment.humanLanguage,
         partialAnswer = environment.partialAnswer.map(view), temporaryAnswer = environment.temporaryAnswer.map(view),
         commitRequests = context.commitRequests,
-        runMain = context.runMain, runState = context.run,
+        runMain = context.runMain, runState = context.run, normalized = context.normalized,
         mode = context.mode,
         central = Some(CodeComponentEditor.Central(binding.answer, environment.partialAnswer, environment.temporaryAnswer,
           context.labels.stateDialogs)),

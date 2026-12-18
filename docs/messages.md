@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design approved; steps 1 to 3 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s; 2: the editors show severities, Run runs up to an error, D7; 3: actions read `Consequence`). Decisions are marked **(D?)** and listed at the end.
+Status: **design approved; steps 1 to 4 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s; 2: the editors show severities, Run runs up to an error, D7; 3: actions read `Consequence`; 4: import dialog, previews, normalize notice, run state as facts). Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -245,10 +245,18 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
    minus one that holds the failure's place, in source order. `ProgrammingStateConverter.consequence(source, result)`
    tells a done switch the same way, so the notices row lists what the tab listed: one closed `<details>` line
    ("Nach Python gewechselt – Änderungen: 3"), the changes in the one list format. `EvaConversionTexts.errors` is the
-   one format of error lists (blocked tab, language dialog, Run). Left for later: the notices row after normalizing
-   (the button already carries the warning sign and list, D6), `ProgramRunState` holding a `Consequence` instead of
-   text, and the import dialog (step 4).
-4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
+   one format of error lists (blocked tab, language dialog, Run). The rest of this step came with step 4.
+4. Preview and import dialog. As implemented: the import dialog lists the parts reading keeps unsupported in the one
+   error format (`EvaConversionTexts.errors`: line and reason, the code quoted in the message) instead of
+   `line: code`. Previews (sort and turtle steps, the list and sudoku preview) word a run stopped at a part that cannot
+   run as the console does (`ProgramExecution-StoppedAt`, `PreviewRuns.problem`), not as the interpreter's English
+   text. Normalizing gets the notices row of a switch (D4): one closed line "Normalisiert – Änderungen: n"
+   (`EvaEditor-Normalized`) expanding to the changes in the one list format, quoting the code before normalizing;
+   the commit button tells Eva through `EvaEditorContext.normalized`. `ProgramRunState` holds facts:
+   `Runnable(stops: Vector[Diagnostic], running: Consequence)` and `Blocked(why)` (drafts left, errors, or an
+   unavailable analysis); `ProgramRunState.shown` words them once, in the page's language, as the
+   `ProgramRunState.Shown` that Run and the green flags bind. Step 4 of [latest results](latest-results.md#plan)
+   (one diagnostics list, `LatestResult` in result views) is not part of it: that plan's steps 1 to 3 come first.
 
 ## Decisions
 

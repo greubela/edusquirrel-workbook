@@ -79,9 +79,9 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig
         template.filledIn(Seq(value.count(_.isInstanceOf[ListCommand.Swap]).toString, value.count(_.isInstanceOf[ListCommand.Set]).toString, value.count(command => command.isInstanceOf[ListCommand.Get]).toString))
       })),
     child.maybe <-- executions.map {
-      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))
+      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, text)))
       case Some(Right(execution)) => execution.status match {
-        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Failed")).map(prefix => s"$prefix $message")))
+        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
         case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }

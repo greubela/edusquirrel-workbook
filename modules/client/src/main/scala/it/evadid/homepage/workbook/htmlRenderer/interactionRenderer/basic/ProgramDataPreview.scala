@@ -46,7 +46,7 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
   override def getDomElement(): Element = div(cls := "program-data-preview",
     child <-- executions.map {
       case None => p(cls := "program-data-preview__pending", child.text <-- label(InteractionEditorLabel.ProgramData("Running")))
-      case Some(Left(message)) => problem(label(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message"))
+      case Some(Left(message)) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, label))
       case Some(Right(execution)) => div(
         {
           val after = execution.argumentLists.headOption.getOrElse(Vector.empty)
@@ -61,7 +61,7 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
         },
         execution.status match {
           case TurtleExecutionStatus.Completed => emptyNode
-          case TurtleExecutionStatus.Failed(message) => problem(label(InteractionEditorLabel.ProgramData("Failed")).map(prefix => s"$prefix $message"))
+          case TurtleExecutionStatus.Failed(message) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, label))
           case TurtleExecutionStatus.LimitExceeded => problem(label(InteractionEditorLabel.ProgramData("Limit")))
           case TurtleExecutionStatus.Cancelled => emptyNode
         })
