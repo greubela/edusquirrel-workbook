@@ -53,14 +53,11 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
             result.square.toString.take(result.start), mark(result.hash), result.square.toString.drop(result.start + 2))), td(code(result.hash)))
           case None => tr(td(colSpan := 3, text <-- textFor("invalid")))
         })))),
+      // A search task's verdict is its grader's, shown in the shared feedback panel below.
       p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("invalid", "explorationSaved", "correct", "tryAgain"), textFor)(a =>
-          Some(if e.results(a).exists(_.isEmpty) then "invalid"
-          else e.isCorrect(a) match {
-            case None => "explorationSaved"
-            case Some(true) => "correct"
-            case Some(false) => "tryAgain"
-          })))
+        text <-- LabelSelection(state.signal, Seq("invalid", "explorationSaved"), textFor)(a =>
+          if e.results(a).exists(_.isEmpty) then Some("invalid")
+          else Option.when(e.task == ExploreSquareMiddleHash())("explorationSaved")))
     )
     AtomarLineRendering.basicLine(fullInfo, e, dom)
   }
