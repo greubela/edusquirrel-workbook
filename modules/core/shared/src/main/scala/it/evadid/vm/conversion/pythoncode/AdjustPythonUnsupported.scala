@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
@@ -102,7 +103,7 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other@(_: PythonWith[?] | _: PythonMatch[?] | _: PythonAssert[?] | _: PythonNonlocal[?] | _: PythonTypeAlias[?] |
                   _: PythonChainedAssignment[?] | _: PythonBreak[?] | _: PythonContinue[?] | _: PythonRaise[?] | _: PythonTry[?]) =>
-        PythonUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), "This statement has no shared form.", other)
+        PythonUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement.english, other)
     }
   }
 
@@ -127,7 +128,7 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other@(_: PythonStarred[?] | _: PythonConditional[?] | _: PythonComprehension[?] | _: PythonLambda[?] | _: PythonAwait[?] |
                   _: PythonYield[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
-        unsupported(other, "This expression has no shared form.")
+        unsupported(other, UnsupportedReason.NoSharedExpression.english)
     }
   }
 }
