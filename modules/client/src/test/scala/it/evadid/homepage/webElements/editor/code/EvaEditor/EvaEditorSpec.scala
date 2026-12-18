@@ -99,7 +99,7 @@ class EvaEditorSpec extends EditorDomSuite {
       }
     }
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels, human), Some(choices),
-      language = workbookLanguage, analyzer = analyzer)
+      language = workbookLanguage.map(WorkbookLanguage(_, Val(languages))), analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }
 

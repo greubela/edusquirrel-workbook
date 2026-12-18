@@ -49,11 +49,11 @@ final case class EvaEditor(
     environment: EvaEditorEnvironment,
     choices: Option[Seq[EvaEditorTab]] = None,
 
-    /** The workbook's programming language, which its tabs set. While the answer is in another language that Eva
-      * offers, Eva converts it at once where that changes nothing, and otherwise asks ([[languageDialog]]). Without
-      * one, a tab converts the answer directly.
+    /** The workbook's programming language, which its tabs of the workbook's languages set. While the answer is in
+      * another of the workbook's languages, Eva converts it at once where that changes nothing, and otherwise asks
+      * ([[languageDialog]]). Without one, a tab converts the answer directly.
       */
-    language: Option[Var[ProgrammingLanguage]] = None,
+    language: Option[WorkbookLanguage] = None,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
@@ -162,7 +162,7 @@ final case class EvaEditor(
     else {
       // The click asks for the conversion, whose changes the tab lists: no question follows.
       conversion.switchTo(tab)
-      language.foreach(_.set(tab.language))
+      language.foreach(_.choose(tab.language))
     }
 
   /** The workbook's language `chosen`, shown where the answer has modules of it besides others. */
@@ -177,9 +177,11 @@ final case class EvaEditor(
     */
   private val differing: Signal[Option[(EvaEditorTab, Status[TargetConversion])]] = language.fold(Val(None))(workbook =>
     // One combination, so the workbook's language and the answer are always seen together.
-    workbook.signal.combineWith(underlyingVar.signal, tabsSignal, conversion.switching, conversion.analysis).map {
-      case (_, _: PseudoProgrammingState, _, _, _) | (_, _, _, true, _) => None
-      case (chosen, answer, current, _, analysis) => current.find(_.language == chosen).filterNot(tab => answer.associatedLanguages(tab.language))
+    workbook.chosen.signal.combineWith(workbook.offered, underlyingVar.signal, tabsSignal, conversion.switching, conversion.analysis).map {
+      case (_, _, _: PseudoProgrammingState, _, _, _) | (_, _, _, _, true, _) => None
+      // An answer in a language the workbook does not offer (Eva's blocks) is a view the workbook does not choose.
+      case (_, offered, answer, _, _, _) if !answer.associatedLanguages.forall(offered.contains) => None
+      case (chosen, _, answer, current, _, analysis) => current.find(_.language == chosen).filterNot(tab => answer.associatedLanguages(tab.language))
         .map(tab => tab -> conversion.targetOf(tab.language, analysis, answer.associatedLanguages))
     }).distinct
 
@@ -190,7 +192,7 @@ final case class EvaEditor(
     environment.labels.stateDialogs, environment.labels.conversion, environment.humanLanguage, conversion.analysed).map {
     case (Some((tab, target)), answerLanguage, texts, conversionTexts, human, analysed) if target != Status.Ready(TargetConversion.Lossless) =>
       Some(EvaStateDialogs.languageDialog(answerLanguage, tab.language, target, texts, conversionTexts, human,
-        change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.set(answerLanguage))))
+        change => analysed.flatMap(_.code(change)), () => conversion.switchTo(tab), () => language.foreach(_.choose(answerLanguage))))
     case _ => None
   }
 
@@ -242,14 +244,14 @@ final case class EvaEditor(
           trace.run(AnnotationRequest.RunMain(main))
           mainRuns.emit(main)
       }),
-      language.map(_.signal.distinct --> (follow(_))),
+      language.map(_.chosen.signal.distinct --> (follow(_))),
       // Converting changes nothing: no question.
       differing --> {
         case Some((tab, Status.Ready(TargetConversion.Lossless))) => conversion.switchTo(tab)
         case _ => ()
       },
       selected.changes --> (_ => debugging.set(false)),
-      language.map(workbook => deployedConversions --> (converted => workbook.set(converted))),
+      language.map(workbook => deployedConversions --> (converted => workbook.choose(converted))),
       onMountCallback(context => appearance.watch(context.owner))),
     // Two fixed rows: the language tabs and the shown editor's view tabs; then the answer's history and transfers,
     // the notices between them and the editor's commit button.
