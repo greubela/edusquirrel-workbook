@@ -267,8 +267,8 @@ class SnapReadingSpec extends FunSuite {
     val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
     assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.asDouble),
       List(TurtleCommand.Goto(3.0, 4.0), TurtleCommand.SetX(13.0), TurtleCommand.SetY(-16.0), TurtleCommand.SetX(-32.0)))
-    assertEquals(state.toJavaCode.linesIterator.map(_.trim).filter(line => line.startsWith("Turtle.setx") || line.startsWith("Turtle.sety")).toList,
-      List("Turtle.setx(Turtle.xcor() + 10);", "Turtle.sety(Turtle.ycor() + -20);", "Turtle.setx(Turtle.ycor() * 2);"))
+    assertEquals(state.toJavaCode.linesIterator.map(_.trim).filter(line => line.startsWith("Turtle.setX") || line.startsWith("Turtle.setY")).toList,
+      List("Turtle.setX(Turtle.getX() + 10);", "Turtle.setY(Turtle.getY() + -20);", "Turtle.setX(Turtle.getY() * 2);"))
     val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """<block s="changeXPosition"><l>10</l></block>""", """s="changeYPosition"""", """<block s="yPosition"></block>""")
   }

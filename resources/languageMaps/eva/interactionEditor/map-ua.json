@@ -37,6 +37,7 @@
   "EvaEditor-SwitchFailed": "Не вдалося змінити мову",
   "EvaEditor-DismissNotice": "Закрити повідомлення",
   "EvaEditor-Loading": "Редактор завантажується…",
+  "EvaEditor-NewBlock": "новий",
   "BlockEditor-Library": "Блоки",
   "BlockEditor-LibraryHint": "Перетягни блок у програму. Перетягни блок програми сюди, щоб вилучити його.",
   "BlockEditor-Program": "Програма",

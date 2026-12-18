@@ -56,7 +56,11 @@ final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], 
 }
 
 object DeferredRendering {
-  val defaultDelay: FiniteDuration = 1.second
+  /** Short: answers already change only after a pause in typing ([[it.evadid.homepage.webElements.editor.commits.DraftCommits.commitDelayMillis]]),
+    * so waiting longer only delays the drawing (measured: about a second of the 2.5 s from the last keystroke to an
+    * updated turtle comparison). The delay still merges changes that follow each other closely into one drawing.
+    */
+  val defaultDelay: FiniteDuration = 200.millis
   val waitingText: LanguageMapContentId = WorkbookLabel.ContentDisplay("RenderingWaiting")
   val renderingText: LanguageMapContentId = WorkbookLabel.ContentDisplay("RenderingInProgress")
 

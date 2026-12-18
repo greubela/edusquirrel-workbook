@@ -64,10 +64,10 @@ class JavaTurtleLibrarySpec extends FunSuite {
     """class Main {
       |  public static void main(String[] args) {
       |    Turtle.color("#123456");
-      |    Turtle.pensize(4);
+      |    Turtle.penSize(4);
       |    Turtle.forward(10);
       |    Turtle.dot(6);
-      |    Turtle.hideturtle();
+      |    Turtle.hideTurtle();
       |    Turtle.speed(7);
       |  }
       |}

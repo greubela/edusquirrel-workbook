@@ -123,7 +123,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
 copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
-definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
+definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`).
+Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+`TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
   is unsupported, Snap has no inline output.
@@ -255,13 +258,13 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
-| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
 the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The

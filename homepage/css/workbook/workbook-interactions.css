@@ -395,6 +395,15 @@ textarea.workbook-interaction {
     min-width: 0;
 }
 
+/* The fullscreen editor: the program on the editor's surface, scrolling as a whole. */
+.find-line-editor {
+    height: 100%;
+    box-sizing: border-box;
+    padding: var(--space-md);
+    overflow: auto;
+    background: var(--color-surface-base);
+}
+
 .find-line-choice {
     margin: 0;
     color: var(--color-text-secondary);
@@ -1309,6 +1318,28 @@ textarea.workbook-interaction {
 
 @media (hover: hover) {
     .matching-item:hover .content-preview__zoom {
+        visibility: visible;
+    }
+}
+
+/* The answer's program in its overview card (WorkbookContentPreview.program): cut off at the card's height like an
+   item's program and shown whole above the neighbouring cards while hovered; enlarged, the whole program. */
+.element-card-line.content-line > .element-card-content:not(:popover-open):has(> .content-preview--program) {
+    --content-preview-height: var(--overview-max-height);
+    overflow: visible;
+}
+
+.element-card-content > .content-preview--program {
+    max-width: 100%;
+}
+
+.element-card-content:popover-open .content-preview__program {
+    max-height: none;
+    mask-image: none;
+}
+
+@media (hover: hover) {
+    .element-card-content:not(:popover-open) > .content-preview:hover .content-preview__zoom {
         visibility: visible;
     }
 }

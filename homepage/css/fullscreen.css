@@ -39,6 +39,42 @@
   outline-offset: var(--space-xs);
 }
 
+/* A solved exercise: once all checks pass, the close button turns green and the drawing glows once, so the way out of
+   the editor is the obvious next step. Pure styling of the check bar's overall result; nothing pops up. */
+.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) > .fullscreen-close-button {
+  border-color: var(--color-green-6);
+  background: var(--color-green-0);
+  color: var(--color-green-7);
+  animation: solved-close 1.6s ease-out 1;
+}
+
+.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) .turtle-preview__drawing > .turtle-gradig-panel:not(.turtle-legend) {
+  animation: solved-glow 1.4s ease-out 1;
+}
+
+.fullscreen-overlay-dialog:has(.side-panel-check-bar .feedback-score-chip.feedback-status--correct) > .fullscreen-close-button:hover {
+  background: var(--color-green-1);
+}
+
+@keyframes solved-close {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-green-5) 55%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; }
+}
+
+@keyframes solved-glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-green-4) 0%, transparent); background-color: transparent; }
+  30% { box-shadow: 0 0 18px 4px color-mix(in srgb, var(--color-green-4) 45%, transparent);
+        background-color: color-mix(in srgb, var(--color-green-0) 45%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullscreen-overlay-dialog .fullscreen-close-button,
+  .fullscreen-overlay-dialog .turtle-gradig-panel {
+    animation: none;
+  }
+}
+
 /* On phones the side panel moves below the editor, and the close button into the dialog's corner, where Eva's
    toolbar leaves room for it. */
 @media (max-width: 600px) {
