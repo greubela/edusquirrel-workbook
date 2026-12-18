@@ -174,7 +174,7 @@ Snap's lowering reads types in seven places today. Each becomes type-free, so th
 | Project variables (`SnapVariableTypes`, `TypingPasses` in `SnapToNeutral`) | typed from assigned values, the whole project lowered up to five times | gone: lowered untyped, typed by the inference |
 | Script variables (`SnapDefinitionLowering.body`) | a third inference (numbers widen, else the first reported value), the body lowered twice | gone: declared untyped where Snap binds them first |
 | Declarations (`S.Declare` of `script variables`, program variables without a value) | declared with the type found, `AnyValue` when none | `S.Declare` takes an optional type; none means "typed by the inference" |
-| Starting value of a variable read before it is set | the found type's default (`0`, `""`, `False`, `[]`) | Snap's own starting value `0`, as Snap runs it **(T4)** |
+| Starting value of a variable read before it is set | the found type's default (`0`, `""`, `False`, `[]`) | a neutral `E.DefaultOf(name)`, which binding resolves to the default of the variable's inferred type (today's results) **(T4)** |
 | `join` (`SnapBlockLowering.joined`) | `str(item)` unless the item's found type is text | always `str(item)`; binding leaves out `str` of a text (one rule, `conversion-to-own-type-left-out`), not reported for Snap, whose `join` writes back alike **(T5)** |
 | A reporter's result without a declared type | the type all reported values share (Snap's rule) | the inference's result type |
 | `SnapTypeConstraints` | checks declared `int`s and inferred script-variable types | keeps only the declared-`int` check, which needs Snap's whole-number knowledge; a variable whose values disagree is reported by binding (step 2) |
@@ -193,6 +193,6 @@ variables take their declared types.
   source. Alternative: an Info diagnostic in the text as well. *Agreed: switch only.*
 - **T4** A Snap variable read before it is set starts at `0`, as in Snap, whatever it is given later (a text variable
   read first converts with a type conflict, reported). Alternative: a neutral "default of its type" value, resolved at
-  binding (today's results, one more neutral node). *Open; `0` recommended.*
+  binding (today's results, one more neutral node). *Agreed: default of its type.*
 - **T5** Snap's `join` always converts its items with `str`, and binding leaves out the conversion of a text, as for
   Python's `str(s)`. Alternative: a neutral text-join node that binding converts by type. *Agreed: `str`.*
