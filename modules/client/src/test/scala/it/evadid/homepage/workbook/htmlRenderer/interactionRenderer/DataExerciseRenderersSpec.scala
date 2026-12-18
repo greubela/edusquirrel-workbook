@@ -88,7 +88,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("the data preview explains failed runs and programs that cannot run") {
+  test("the data preview explains failed runs, also of programs that cannot be read (they stop where reached, D7)") {
     val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
     val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
     val close = mount(preview)
@@ -96,7 +96,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
       _ = assertEquals(all(preview.ref, ".program-data-list__value").size, 5, "the data stays visible")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
-      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Unavailable:")), preview.ref.textContent)
+      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(problem => problem.startsWith("Failed:") &&
+        problem.contains("does not define tausche")), preview.ref.textContent)
     } yield ()).andThen(_ => close())
   }
 
