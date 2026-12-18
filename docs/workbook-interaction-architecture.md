@@ -116,7 +116,8 @@ feedback only where the task has a defensible grading contract.
 grading was requested (the check button) or when its `runningBehavior` (`RUN_ALWAYS`,
 `RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
-automatically.
+automatically, and hash and pixel tasks on every change ([immediate verdicts](immediate-verdict-graders.md)):
+a renderer shows no verdict of its own.
 
 Answers hold the raw data; what happened over time is read from the history. A grader that reads it
 (`readsHistory`, e.g. `AnswersInHistoryGrader`: "was there an answer that …" per condition) receives the learner's

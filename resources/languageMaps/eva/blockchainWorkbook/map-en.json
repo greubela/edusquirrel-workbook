@@ -42,8 +42,6 @@
   "hash": "Hashq",
   "invalid": "Enter a positive integer greater than 3, using at most 100 decimal digits.",
   "explorationSaved": "Inputs saved. Exploration has no automatic grade.",
-  "correct": "Correct.",
-  "tryAgain": "The valid inputs do not yet meet this task’s criterion.",
   "trustTitle": "Whom do I have to trust?",
   "photoStorage": "1.1: Where are your smartphone photos stored? Distinguish local storage, cloud storage and backups. You need not share personal photos or account details.",
   "cloudFailure": "1.2a: Imagine your photo-cloud provider went bankrupt and switched off its servers tomorrow. What could happen to your photos? How would local copies change the outcome?",
@@ -122,7 +120,6 @@
   "shaPrefixOneTitle": "Final task: Find a hash beginning with zero",
   "shaPrefixTwoTitle": "Optional extension: Find two leading zeros",
   "shaPrefixTask": "Try input texts until the hash starts with at least {zeros} hexadecimal zero(s). Every matching input is accepted. Change the text yourself; no automatic search runs.",
-  "shaTryAgain": "The hash does not yet have the required zero prefix. Try another input.",
   "shaDifficultyReflection": "Final task: How much longer would you expect to need for two leading hexadecimal zeros instead of one, and why? Explain why searching a short prefix does not mean you can efficiently invert an entire 256-bit hash.",
   "shaDifficultyHintTitle": "Hint: Expected number of attempts",
   "shaDifficultyHint": "Each hexadecimal digit has 16 possibilities. For independent uniformly distributed trials, expect about 16 attempts for one leading zero and 256 for two (16 times as many). This is an average, not a guaranteed waiting time. A full 256-bit preimage search has a vastly larger target space.",
@@ -219,5 +216,8 @@
   "finalAssessment": "Final assessment",
   "finalEvidence": "Evidence / reasoning / changed view",
   "energyFinalJudgment": "Final task: How justified do you consider Bitcoin’s resource costs after studying the workbook? Refer to the advantages and disadvantages in your claim table, distinguish facts from value judgments, and acknowledge uncertainty and counterarguments.",
-  "outlook": "You have investigated trust, bookkeeping, pseudonymity, hashing, proof of work and resource costs. Bitcoin is one example of blockchain technology; other systems may use different consensus mechanisms, data models and applications (including NFTs). Do not assume that every blockchain inherits Bitcoin’s mining or energy characteristics. The digital adaptation remains in progress pending content-equivalence review; the classic workbook and supplementary materials remain available."
+  "outlook": "You have investigated trust, bookkeeping, pseudonymity, hashing, proof of work and resource costs. Bitcoin is one example of blockchain technology; other systems may use different consensus mechanisms, data models and applications (including NFTs). Do not assume that every blockchain inherits Bitcoin’s mining or energy characteristics. The digital adaptation remains in progress pending content-equivalence review; the classic workbook and supplementary materials remain available.",
+  "shaPrefixGrader": "The hash starts with {zeros} zero(s)",
+  "collisionGrader": "Two different numbers with the same hash",
+  "preimageGrader": "A number with the hash {target}"
 }

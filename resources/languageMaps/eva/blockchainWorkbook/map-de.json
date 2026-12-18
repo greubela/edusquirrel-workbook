@@ -42,8 +42,6 @@
   "hash": "Hashq",
   "invalid": "Gib eine positive ganze Zahl größer als 3 mit höchstens 100 Dezimalziffern ein.",
   "explorationSaved": "Eingaben gespeichert. Die Erkundung wird nicht automatisch bewertet.",
-  "correct": "Richtig.",
-  "tryAgain": "Die gültigen Eingaben erfüllen das Aufgabenkriterium noch nicht.",
   "trustTitle": "Wem muss ich vertrauen?",
   "photoStorage": "1.1: Wo sind deine Smartphone-Fotos gespeichert? Unterscheide lokalen Speicher, Cloud-Speicher und Sicherungskopien. Teile keine persönlichen Fotos oder Zugangsdaten.",
   "cloudFailure": "1.2a: Stelle dir vor, dein Foto-Cloud-Anbieter wäre morgen pleite und würde seine Server abschalten. Was könnte mit deinen Fotos passieren? Was würden lokale Kopien ändern?",
@@ -122,7 +120,6 @@
   "shaPrefixOneTitle": "Abschlussaufgabe: Hash mit führender Null finden",
   "shaPrefixTwoTitle": "Optionale Vertiefung: Zwei führende Nullen finden",
   "shaPrefixTask": "Probiere Eingabetexte, bis der Hash mit mindestens {zeros} hexadezimalen Null(en) beginnt. Jede passende Eingabe wird akzeptiert. Ändere den Text selbst; es läuft keine automatische Suche.",
-  "shaTryAgain": "Der Hash hat noch nicht das geforderte Nullpräfix. Probiere eine andere Eingabe.",
   "shaDifficultyReflection": "Abschlussaufgabe: Wie viel länger würdest du für zwei führende Hexadezimalnullen statt einer erwarten, und warum? Erkläre, warum eine kurze Präfixsuche nicht bedeutet, dass man einen vollständigen 256-Bit-Hash effizient umkehren kann.",
   "shaDifficultyHintTitle": "Hinweis: Erwartete Anzahl der Versuche",
   "shaDifficultyHint": "Jede Hexadezimalziffer hat 16 Möglichkeiten. Bei unabhängigen, gleichverteilten Versuchen erwartet man etwa 16 Versuche für eine führende Null und 256 für zwei (16-mal so viele). Das ist ein Mittelwert, keine garantierte Wartezeit. Bei einer Urbildsuche für vollständige 256-Bit-Hashwerte ist der Suchraum erheblich größer.",
@@ -219,5 +216,8 @@
   "finalAssessment": "Abschließende Einschätzung",
   "finalEvidence": "Belege / Begründung / geänderte Sicht",
   "energyFinalJudgment": "Abschlussaufgabe: Wie gerechtfertigt findest du Bitcoins Ressourcenverbrauch nach der Bearbeitung des Arbeitshefts? Beziehe dich auf Vor- und Nachteile deiner Behauptungstabelle, unterscheide Fakten und Werturteile und berücksichtige Unsicherheit sowie Gegenargumente.",
-  "outlook": "Du hast Vertrauen, Buchhaltung, Pseudonymität, Hashing, Proof of Work und Ressourcenverbrauch untersucht. Bitcoin ist ein Beispiel für Blockchain-Technologie; andere Systeme können andere Konsensverfahren, Datenmodelle und Anwendungen verwenden (einschließlich NFTs). Nicht jede Blockchain übernimmt Bitcoins Mining- oder Energieeigenschaften. Die digitale Übertragung bleibt bis zur Prüfung der Inhaltsgleichheit in Arbeit; das klassische Arbeitsheft und ergänzende Materialien bleiben verfügbar."
+  "outlook": "Du hast Vertrauen, Buchhaltung, Pseudonymität, Hashing, Proof of Work und Ressourcenverbrauch untersucht. Bitcoin ist ein Beispiel für Blockchain-Technologie; andere Systeme können andere Konsensverfahren, Datenmodelle und Anwendungen verwenden (einschließlich NFTs). Nicht jede Blockchain übernimmt Bitcoins Mining- oder Energieeigenschaften. Die digitale Übertragung bleibt bis zur Prüfung der Inhaltsgleichheit in Arbeit; das klassische Arbeitsheft und ergänzende Materialien bleiben verfügbar.",
+  "shaPrefixGrader": "Der Hash beginnt mit {zeros} Null(en)",
+  "collisionGrader": "Zwei verschiedene Zahlen mit demselben Hash",
+  "preimageGrader": "Eine Zahl mit dem Hash {target}"
 }

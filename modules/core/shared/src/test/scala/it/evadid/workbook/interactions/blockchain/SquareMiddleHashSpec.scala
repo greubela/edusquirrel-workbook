@@ -5,6 +5,9 @@ import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
 
 class SquareMiddleHashSpec extends FunSuite {
+  /** The interaction's own grader's verdict; `None` for an ungraded task. */
+  private def verdict(e: SquareMiddleHashInteraction, answer: SquareMiddleHashAnswer): Option[Boolean] = e.gradingElements.headOption.map(_.isCorrect(answer))
+
   private val title = LanguageMapContentId("test/hash")
   private val collision = SquareMiddleHashInteraction("collision", title, FindHashCollision())
   test("even and odd square lengths follow the source's left-biased rule") {
@@ -33,18 +36,18 @@ class SquareMiddleHashSpec extends FunSuite {
     intercept[IllegalArgumentException](SquareMiddleHash.calculate(3))
   }
   test("collision grading accepts different valid inputs with equal hashes, not equal numeric values") {
-    assertEquals(collision.isCorrect(SquareMiddleHashAnswer("35", "65")), Some(true))
-    assertEquals(collision.isCorrect(SquareMiddleHashAnswer("35", "035")), Some(false))
-    assertEquals(collision.isCorrect(SquareMiddleHashAnswer("35", "45")), Some(false))
-    assertEquals(collision.isCorrect(SquareMiddleHashAnswer("35", "")), Some(false))
+    assertEquals(verdict(collision, SquareMiddleHashAnswer("35", "65")), Some(true))
+    assertEquals(verdict(collision, SquareMiddleHashAnswer("35", "035")), Some(false))
+    assertEquals(verdict(collision, SquareMiddleHashAnswer("35", "45")), Some(false))
+    assertEquals(verdict(collision, SquareMiddleHashAnswer("35", "")), Some(false))
   }
   test("preimages accept alternative solutions and preserve a leading zero target") {
     val preimage = collision.copy(task = FindHashPreimage("22"))
-    assertEquals(preimage.isCorrect(SquareMiddleHashAnswer("35")), Some(true))
-    assertEquals(preimage.isCorrect(SquareMiddleHashAnswer("65")), Some(true))
-    assertEquals(preimage.isCorrect(SquareMiddleHashAnswer("45")), Some(false))
-    assertEquals(preimage.copy(task = FindHashPreimage("02")).isCorrect(SquareMiddleHashAnswer("45")), Some(true))
-    assertEquals(preimage.copy(task = FindHashPreimage("77")).isCorrect(SquareMiddleHashAnswer("76")), Some(true))
+    assertEquals(verdict(preimage, SquareMiddleHashAnswer("35")), Some(true))
+    assertEquals(verdict(preimage, SquareMiddleHashAnswer("65")), Some(true))
+    assertEquals(verdict(preimage, SquareMiddleHashAnswer("45")), Some(false))
+    assertEquals(verdict(preimage.copy(task = FindHashPreimage("02")), SquareMiddleHashAnswer("45")), Some(true))
+    assertEquals(verdict(preimage.copy(task = FindHashPreimage("77")), SquareMiddleHashAnswer("76")), Some(true))
     assertEquals(preimage.results(SquareMiddleHashAnswer("65")).size, 1)
     intercept[IllegalArgumentException](FindHashPreimage("2"))
     intercept[IllegalArgumentException](FindHashPreimage("ab"))
@@ -52,7 +55,7 @@ class SquareMiddleHashSpec extends FunSuite {
   test("exploration remains ungraded and invalid drafts round-trip as drafts") {
     val e = collision.copy(task = ExploreSquareMiddleHash())
     val draft = SquareMiddleHashAnswer("", "4.5")
-    assertEquals(e.isCorrect(draft), None)
+    assertEquals(verdict(e, draft), None)
     assertEquals(e.results(draft), List(None, None))
     assertEquals(e.interactionFormat.stateSerializer.deserialize(e.interactionFormat.stateSerializer.serialize(draft)), draft)
     intercept[IllegalArgumentException](SquareMiddleHashAnswer("1" * 101))

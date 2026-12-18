@@ -1,6 +1,6 @@
-# Immediate verdicts as graders (design)
+# Immediate verdicts as graders
 
-Status: **design, awaiting approval.** Decisions are marked **(D?)** and listed at the end.
+Status: **approved and implemented.** Decisions are marked **(D?)** and listed at the end.
 
 Finding R2 of the architecture review: three interactions judge answers outside the grading infrastructure. Their
 renderers call the model's `isCorrect` and show the verdict as text, so the verdict reaches no `GradingResult`. The tasks
@@ -26,7 +26,9 @@ All three formats are `Typed[…, Unit, Unit]` without graders; `gradingElements
 
    Ungraded tasks keep no grader and stay outside score and jump bar, as today.
 2. **The rule lives in the grader.** The models' `isCorrect` is removed; the grader holds the check (as
-   `FindLineGrader.isCorrect`). What renderers still show besides the verdict (computed hashes, invalid input,
+   `FindLineGrader.isCorrect`). The shared trait
+   [`ImmediateVerdictGrader`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/grading/ImmediateVerdictGrader.scala)
+   turns it into a result; the graders are in `blockchain/HashGraders.scala` and `pixel/PixelTargetGrader.scala`. What renderers still show besides the verdict (computed hashes, invalid input,
    differing bits, matching pixel count, probe outputs) stays model logic.
 3. **Running (D1):** graders run on every change (`RUN_ON_AT_LEAST_MINOR`; the editors write `MAJOR` updates), so the
    learner keeps the immediate verdict. No check button appears, because every changed answer gets a result at once.
@@ -35,7 +37,7 @@ All three formats are `Typed[…, Unit, Unit]` without graders; `gradingElements
    a verdict: "invalid input" and "exploration saved" for the hash tasks, the pixel progress line.
 5. Graders are `REQUIRED_TEST`, `TestEntity`, with persisted names equal to the class names, registered in
    `WorkbookInteractionGrader.knownCodecs` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`
-   use new `interactionEditor` texts in all language maps, e.g. "Hash starts with {zeros} zeros", "Two different
+   use new texts in the interactions' own language maps (`blockchainWorkbook`, `digitalWorkbooks`), e.g. "Hash starts with {zeros} zeros", "Two different
    inputs with the same hash", "An input with the hash {target}", "Image matches the target".
 6. Grading results are persisted with the answer history. There is no legacy data, so no migration is needed.
 
@@ -44,6 +46,5 @@ reports. This design only adds graders, which every report already reads, so it 
 
 ## Decisions
 
-- **D1** Run graders on every change (keep the immediate verdict) or only on request (check button, like choices,
-  tables and text answers)? Proposed: on every change.
-- **D2** Show the verdict only in the shared feedback panel and remove the renderers' own verdict text. Proposed: yes.
+- **D1** Graders run on every change, keeping the immediate verdict, not only on request (agreed).
+- **D2** The verdict is shown only in the shared feedback panel; the renderers' own verdict texts are removed.

@@ -13,6 +13,8 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{P
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleCommandUsageGrader, ProgramStructureGrader}
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.interactions.basic.TextAnswerGrader
+import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
+import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.choice.ChoiceGrader
 import it.evadid.workbook.interactions.reorderExercise.{ReorderCodeGrader, ReorderMapIdGrader}
 import it.evadid.workbook.interactions.table.TableCellGrader
@@ -141,7 +143,8 @@ object WorkbookInteractionGrader {
   lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec, ProtectedFunctionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec,
     ReorderMapIdGrader.codec, TableCellGrader.codec, SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec,
     ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
-    MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec)
+    MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec,
+    Sha256PrefixGrader.codec, HashCollisionGrader.codec, HashPreimageGrader.codec, PixelTargetGrader.codec)
 
   given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] =
     readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]]) *)
