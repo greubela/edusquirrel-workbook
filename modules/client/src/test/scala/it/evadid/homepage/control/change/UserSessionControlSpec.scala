@@ -91,7 +91,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val control = page().userSessionControl
     val updates = Var(Vector.empty[UpdateAccountRequest])
     backend.answer(UserCommands.updateAccountCommand) { request =>
-      updates.update(_ :+ request)
+      // The fake backend is global: a delayed account save from an earlier suite's page can arrive here too.
+      if (request.allUserInfo.user == student.user) updates.update(_ :+ request)
       Future.successful(UpdateAccountResponse(true, signed(request.allUserInfo.user)))
     }
     val online = student.copy(credentials = UserCredentials(signedBackendToken = Some(signed(student.user))))
