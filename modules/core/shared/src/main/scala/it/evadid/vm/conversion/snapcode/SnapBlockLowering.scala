@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec, SnapMetaHeader}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
@@ -331,9 +332,6 @@ object SnapBlockLowering {
 
   private def boolean(truth: Boolean): String = if truth then "True" else "False"
 
-  private def colorLiteral(color: Rgba): String = {
-    val raw = s"${color.r},${color.g},${color.b},${color.a}"
-    SnapInputCodec.pythonQuotedColorFromRaw(raw).getOrElse(StringLiteral.quote(raw))
-  }
+  private def colorLiteral(color: RGBColor): String = SnapInputCodec.pythonQuotedColor(color)
 
 }

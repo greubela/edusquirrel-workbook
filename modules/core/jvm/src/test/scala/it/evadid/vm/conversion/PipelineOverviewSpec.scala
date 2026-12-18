@@ -2,6 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.core.datastructures.language.MapTexts
 import it.evadid.vm.conversion.javacode.{JavaFrontend, JavaWriter}
 import it.evadid.vm.conversion.layer.{PipelineStepInfo, SyncPipeline}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ProgrammingProjectFormat}
@@ -113,6 +114,14 @@ class PipelineOverviewSpec extends munit.FunSuite {
     val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
       .flatMap(language => Pipelines.readingPatterns(language) ++ ProgrammingStateConverter.writingPatterns(language)).flatMap(_.patterns).map(pattern => pattern.id.value -> pattern.relevant).toSet
     assertEquals(shown, patterns)
+  }
+
+  test("every step and every pattern the pipelines report has an English text") {
+    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
+      .flatMap(language => Pipelines.readingPatterns(language) ++ ProgrammingStateConverter.writingPatterns(language)).flatMap(_.patterns)
+    val missing = (reported.map(step => step.id.value -> step.description) ++ patterns.map(pattern => pattern.id.value -> pattern.description))
+      .flatMap((id, description) => MapTexts.missing(description).map(entry => s"$id: ${entry.fullId}"))
+    assertEquals(missing.distinct, Vector.empty[String])
   }
 
   test("each step is defined by exactly one pipeline, and each included pipeline is listed") {

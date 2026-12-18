@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.state.snap.{SnapNodes, SnapScalaModel}
+import it.evadid.vm.state.snap.{SnapColor, SnapNodes, SnapScalaModel}
 
 import it.evadid.core.datastructures.color.{RGBColor, WebColor}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -27,26 +27,7 @@ object SnapInputCodec {
   def parseColor(raw: String): Option[RGBColor] = {
     val value = stripQuotes(raw).trim
     if value.isEmpty then None
-    else parseSnapRgba(value).orElse(parseWebColor(value))
-  }
-
-  def parseSnapRgba(value: String): Option[RGBColor] = {
-    val parts = value.split(",").map(_.trim).filter(_.nonEmpty)
-    if parts.length < 3 then None
-    else
-      val nums = parts.take(4).flatMap(part => Try(part.toDouble).toOption)
-      if nums.length < 3 then None
-      else
-        val red = nums(0).round.toInt
-        val green = nums(1).round.toInt
-        val blue = nums(2).round.toInt
-        val alpha =
-          if nums.length > 3 then
-            val rawAlpha = nums(3)
-            if rawAlpha <= 1.0 then math.round(rawAlpha * 255.0).toInt else rawAlpha.round.toInt
-          else 255
-        if inByte(red) && inByte(green) && inByte(blue) && inByte(alpha) then Some(RGBColor(red, green, blue, alpha))
-        else None
+    else SnapColor.parse(value).orElse(parseWebColor(value))
   }
 
   def parseWebColor(value: String): Option[RGBColor] =
@@ -61,16 +42,8 @@ object SnapInputCodec {
   def pythonQuotedColorFromRaw(raw: String): Option[String] =
     parseColor(raw).map(pythonQuotedColor)
 
-  def snapRgbaString(color: RGBColor): String = {
-    val alpha =
-      if color.alpha >= 255 then "1"
-      else if color.alpha <= 0 then "0"
-      else BigDecimal(color.alpha / 255.0).bigDecimal.stripTrailingZeros.toPlainString
-    s"${color.red},${color.green},${color.blue},$alpha"
-  }
-
   /** A color slot's value: `<color>r,g,b,a</color>`. */
-  def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(snapRgbaString(color)) *)
+  def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(SnapColor.format(color)) *)
 
   /** A literal in a slot of `kind`: a color in color slots, Snap's `true`/`false` in truth value slots, else text. */
   def literal(kind: SnapInputKind, value: String): SnapScalaModel.SnapElement = {

@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.homepage.control.info.interaction.InteractionProgress
+import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.workbook.reports.InteractionProgress
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo

@@ -18,6 +18,7 @@ import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js.Dynamic
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 /** Eva's questions before it converts what is no state of the shown language yet ([[EvaStateDialogs]]): a pseudo answer
   * converts only on «Convert»; a module of another language is converted («Convert and display», a MINOR change), shown
@@ -25,7 +26,7 @@ import scala.scalajs.js.Dynamic
   * or, without a tab of its language, left unshown («Cancel»).
   */
 class EvaStateDialogsSpec extends EditorDomSuite {
-  private val labels = EvaEditorLabels.fromContent(id => Val(id.fullId))
+  private val labels = EvaEditorLabels.fromContent(id => Val(id.fullId), InteractionEditorTexts.texts)
   private val turtle = Set(KnownDependencies.turtle)
   private val javaMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
   private val tabs = List(JavaComponentLanguage.forEvaTab, PythonComponentLanguage.forEvaTab)

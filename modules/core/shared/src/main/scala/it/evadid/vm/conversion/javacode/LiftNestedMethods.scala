@@ -23,8 +23,6 @@ import it.evadid.vm.naming.NamingStyle
 private[conversion] final case class LiftNestedMethods[P]() extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = LiftNestedMethods.info.id.value
 
-  override val patternDescription: LanguageMap[HumanLanguage] = LiftNestedMethods.info.description
-
   override val relevant: Boolean = LiftNestedMethods.info.relevant
 
   override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = replacedLocations(ast).nonEmpty
@@ -40,9 +38,7 @@ private[conversion] final case class LiftNestedMethods[P]() extends SameTypePatt
 
 private[conversion] object LiftNestedMethods {
   /** Relevant: written back, the nested method stands as a method of its own under its new name. */
-  val info: PatternInfo = PatternInfo("java-lift-nested-methods", relevant = true,
-    "A method declared inside a method becomes a method of its own, named after both (outer_inner), before the outer method.",
-    "Eine Methode, die in einer Methode deklariert ist, wird eine eigene Methode mit beiden Namen (außen_innen) vor der äußeren Methode.", "Une méthode déclarée dans une méthode devient une méthode à part entière, nommée d’après les deux (outer_inner), placée avant la méthode extérieure.")
+  val info: PatternInfo = PatternInfo("java-lift-nested-methods", relevant = true)
 
   private def origin(of: Origin): Origin = of.replacedBy(info.id)
 

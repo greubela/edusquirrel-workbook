@@ -118,9 +118,12 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val (vertex, first, _) = sector(curve)
       math.hypot(first.x - vertex.x, first.y - vertex.y)
 
-    /** The hover label of an angle, if it was created; it shows the degrees while visible. */
+    /** The label of an angle, if it was created: its degrees and whether it is emphasized. */
     def angleLabel: Option[(String, Boolean)] = ofKind("text").headOption.map(text =>
-      (text.parents(2).asInstanceOf[String], js.isUndefined(text.attrs.visible) || text.attrs.visible.asInstanceOf[Boolean]))
+      (text.parents(2).asInstanceOf[String], text.attrs.cssClass.asInstanceOf[String].split(" ").contains("is-emphasized")))
+
+    /** The drawn lines, without the template band lying under them. */
+    def lines: List[Obj] = ofKind("segment").filterNot(_.attrs.cssClass.asInstanceOf[String].split(" ").contains("turtle-line--template"))
 
   /** Runs `test` with `graph`'s JSXGraph stand-in and a host element in the document. */
   private def withHost[A](graph: Graph)(test: dom.Element => A): A =
@@ -146,7 +149,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
     graph.renderScene(scene, "square(25): your drawing")
     assertEquals(graph.title, "square(25): your drawing")
-    assertEquals(graph.ofKind("segment").head.attrs.cssClass.asInstanceOf[String], "turtle-line turtle-line--neutral")
+    assertEquals(graph.lines.head.attrs.cssClass.asInstanceOf[String], "turtle-line turtle-line--neutral")
     graph.renderScene(Scene(Nil, Nil), "  ")
     assert(graph.title.trim.nonEmpty, "a blank caption falls back to a default title")
 
@@ -314,7 +317,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       graph.render(program, expected)
       assertEquals(graph.renderer, "svg")
       assertEquals(graph.containerClass, "turtle-gradig-panel")
-      val segments = graph.ofKind("segment")
+      val segments = graph.lines
       val arc = graph.ofKind("curve").head
       val radius = graph.radius(arc)
       assert(radius > 0 && radius <= 20)
@@ -345,7 +348,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         }
 
       verifyCoordinates()
-      assertEquals(graph.angleLabel, None, "angle labels are created on first hover")
+      assertEquals(graph.angleLabel, Some((s"${cornerDegrees.toString.stripSuffix(".0")}°", false)), "a few angles have their label from the start")
       (segments :+ arc).foreach { obj =>
         obj.fire("over")
         assertEquals(arc.attrs.cssClass.asInstanceOf[String], "turtle-angle is-emphasized")
@@ -364,8 +367,9 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val actual = List(cmd("forward", 10), cmd("right", 30), cmd("forward", 10))
     val expected = TurtleGraphic.TurtleGraphicProgram(List(cmd("forward", 10), cmd("left", 90), cmd("forward", 10)))
     graph.render(actual, graphic = Some(expected))
-    val segments = graph.ofKind("segment")
-    assertEquals(segments.map(_.attrs.cssClass.asInstanceOf[String]), List(
+    val segments = graph.lines
+    // Lines are created in drawing layers, so only which results occur is checked here.
+    assertEquals(segments.map(_.attrs.cssClass.asInstanceOf[String]).toSet, Set(
       "turtle-line turtle-line--correct", "turtle-line turtle-line--unexpected", "turtle-line turtle-line--missing"
     ))
     val endpoint = graph.parent(segments.head, 0)
@@ -409,7 +413,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     point(scene.lines.last.end, 4, 5)
     val graph = new Graph
     graph.render(Nil, expected)
-    graph.ofKind("segment").zip(expected).foreach { (segment, line) =>
+    graph.lines.zip(expected).foreach { (segment, line) =>
       point(graph.coords(graph.parent(segment, 0)), line.start.x, -line.start.y)
       point(graph.coords(graph.parent(segment, 1)), line.end.x, -line.end.y)
     }
@@ -448,14 +452,14 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         point(firstPoint, first.x, first.y)
         point(center, 50, 0)
         point(lastPoint, last.x, last.y)
-        graph.ofKind("segment").zip(scene.lines).foreach { (segment, line) =>
+        graph.lines.zip(scene.lines).foreach { (segment, line) =>
           point(graph.coords(graph.parent(segment, 0)), line.start.x, -line.start.y)
           point(graph.coords(graph.parent(segment, 1)), line.end.x, -line.end.y)
           assertEquals(segment.attrs.cssClass.asInstanceOf[String].split(" ").contains("turtle-line--jump"), line.jump)
         }
 
       verifyCoordinates()
-      (graph.ofKind("segment") :+ arc).foreach { obj =>
+      (graph.lines :+ arc).foreach { obj =>
         obj.fire("over")
         assertEquals(graph.angleLabel, Some((s"${math.abs(180.0 - degrees % 360.0).toInt}°", true)))
         verifyCoordinates()
@@ -478,6 +482,6 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val graph = new Graph(batchUpdates = true)
     val polygon = List.fill(180)(List(cmd("forward", 3), cmd("right", 2))).flatten
     graph.render(polygon)
-    assertEquals(graph.ofKind("segment").size, 180)
+    assertEquals(graph.lines.size, 180)
     assertEquals(graph.ofKind("curve").size, 1)
   }

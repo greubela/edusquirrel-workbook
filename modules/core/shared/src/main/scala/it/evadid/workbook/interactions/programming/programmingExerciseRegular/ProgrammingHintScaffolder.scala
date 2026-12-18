@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
@@ -80,13 +80,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
       .filter(text => text != null && text.trim.nonEmpty && text.length <= 8000)
       .getOrElse(throw IllegalArgumentException("Public task instructions are missing or too long."))
 
-  private def sendRequest(request: LLMCommands.FeedbackLlmRequest, contextInformation: ExecutionContextInformation): Future[ExecutionSuccess[String]] = {
-    val factory = LLMCommands.feedbackLlmCommandFactory
-    val command = ExecutionCommand(factory.name, upickle.default.writeJs(request))
-    val client = contextInformation.availableExecutionClients.find(_.canExecuteCommand(command))
-      .getOrElse(throw IllegalStateException("No execution client supports programming hints."))
-    factory.sendCommandTo(client, request, Some(BasicLogger()))
-  }
+  private def sendRequest(request: LLMCommands.FeedbackLlmRequest, contextInformation: ExecutionContextInformation): Future[ExecutionSuccess[String]] =
+    LLMCommands.feedbackLlmCommandFactory.sendCommandTo(contextInformation.executor, request, Some(BasicLogger()))
 
   private def hintResult(state: ProgrammingState, locale: HumanLanguage, text: String, entity: FeedbackEntity,
       info: Option[AdditionalInfoLlmScaffolding]): ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding] =

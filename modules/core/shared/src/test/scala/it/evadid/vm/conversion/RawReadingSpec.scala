@@ -8,6 +8,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Reading Layer 0 to the shared tree through the public API (raw text converted to Eva's tree,
   * [[ProgrammingStateConverter.convert]]): each language's modules by its frontend, merged at the language-independent

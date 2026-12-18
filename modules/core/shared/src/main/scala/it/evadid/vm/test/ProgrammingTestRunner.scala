@@ -1,7 +1,6 @@
 package it.evadid.vm.test
 
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
@@ -34,7 +33,7 @@ private[evadid] object ProgrammingTestRunner {
   })
 
   def execute(program: ProgramForUnitTestExecution, tests: String,
-      clients: Seq[ExecutionClient], observeProgram: Boolean = false, observeInvocation: Boolean = false,
+      executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
       checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
     val source = program.pythonSource
@@ -52,18 +51,15 @@ private[evadid] object ProgrammingTestRunner {
         "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
-      val command = ExecutionCommand(factory.name, writeJs(request))
-      Try(clients.find(_.canExecuteCommand(command))).toOption.flatten match {
-        case None => Future.successful(unavailable)
-        case Some(client) => Try(factory.sendCommandTo(client, request)).fold(
-          error => Future.successful(failedRun(error)),
-          _.map { reply =>
-            val report = reply.result
-            if report.stdout == "" && report.stderr == "" then
-              decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
-            else invalidResult
-          }.recover { case NonFatal(error) => failedRun(error) })
-      }
+      if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then Future.successful(unavailable)
+      else Try(factory.sendCommandTo(executor, request)).fold(
+        error => Future.successful(failedRun(error)),
+        _.map { reply =>
+          val report = reply.result
+          if report.stdout == "" && report.stderr == "" then
+            decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
+          else invalidResult
+        }.recover { case NonFatal(error) => failedRun(error) })
     }
   }
 

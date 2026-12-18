@@ -62,15 +62,14 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     SyncSuccess.removed(removed)
   }
 
-  /** Inserts the context's row unless present, then locks it until the transaction ends and reads it. `read` also
-    * receives whether the stored format is `format`. The server does not check formats: the client knows each
-    * exercise's current one, so a context takes the format sent last, and events of an earlier one stop being read.
+  /** Inserts the context's row under `format` unless present, then locks it until the transaction ends and reads
+    * it. What a store keeps follows [[InteractionHistoryJson.storing]].
     */
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
-    (read: (ResultSet, Boolean) => A): A = {
+    (read: ResultSet => A): A = {
     val key = identity(context)
     statements.update(contextTable.insertIfAbsent, (key ++ (format.name +: initial)) *)
-    statements.query(contextTable.lockRow, key *)(row => read(row, row.getString("format") == format.name)).head
+    statements.query(contextTable.lockRow, key *)(read).head
   }
 
   /** The rows of `keys`, as (sync context, stored value). */
