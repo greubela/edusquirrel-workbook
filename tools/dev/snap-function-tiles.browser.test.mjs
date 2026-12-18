@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -53,10 +54,10 @@ before(async () => {
   });
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbookDesign/index.html');
-  await page.locator('.select-language-line > [aria-label="English"]').click();
+  await chooseHumanLanguage(page, 'English');
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
+  await chooseSection(page, sections => sections.first());
 });
 after(async () => {
   await browser?.close();
