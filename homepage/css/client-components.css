@@ -14,6 +14,13 @@
     --turtle-upcoming: var(--color-gray-3);
     --turtle-jump: var(--color-gray-3);
 }
+/* On a dark surface the own drawing is light (the ink), so the template band and the pale layers must sink towards
+   the surface instead: a light grey band would be as bright as the drawing over it. */
+.editor-appearance[data-editor-theme="dark"] {
+    --turtle-template: color-mix(in srgb, var(--editor-ink) 22%, var(--editor-code-surface));
+    --turtle-upcoming: color-mix(in srgb, var(--editor-ink) 45%, var(--editor-code-surface));
+    --turtle-jump: color-mix(in srgb, var(--editor-ink) 45%, var(--editor-code-surface));
+}
 
 .turtle-gradig-panel .turtle-line {
     fill: none;

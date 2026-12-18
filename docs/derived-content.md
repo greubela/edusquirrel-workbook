@@ -48,7 +48,8 @@ Decided with Andre on 18 December 2026 (B1, scheme B, "dark is yours"):
 - **Colours**, as CSS variables in one place (`--turtle-*`, `client-components.css`): the template is a broad light grey
   band; the own drawing is dark everywhere; too much is red, drawn twice orange; a missing line is the empty band; the
   current step has the accent colour, later steps are very pale; pen-up travel is very light grey and dotted. Green
-  marks only the overall result, never a line.
+  marks only the overall result, never a line. On a dark editor surface the drawing is the light ink, so the template
+  band, later steps and pen-up travel are mixed from the ink into the surface instead of light grey.
 - **Legend** (`TurtleLegend`): centred below the drawing, only for layers the scene shows; two columns for a comparison,
   one for the steps.
 - **Angles** come only from turn commands (`TurtleGraphic.renderAngles`): an arc's own turns and a graphic given as lines
