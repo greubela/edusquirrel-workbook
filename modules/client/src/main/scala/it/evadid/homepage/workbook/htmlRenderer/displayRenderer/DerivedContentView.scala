@@ -1,7 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, ProgramSource}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
@@ -102,7 +101,7 @@ object DerivedContentView {
       } yield CompareShapePreview(fullInfo, program.state, target.graphic, target.policy, analyzer = sources.analyzer).getDomElement()
       case ContentView.Steps(program, frame) => sources.program(program).map(resolved =>
         new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), analyzer = sources.analyzer,
-          frame = frame.flatMap(sources.graphic).fold(Nil)(target => framePoints(target.graphic))).getDomElement())
+          target = frame.flatMap(sources.graphic).map(_.graphic)).getDomElement())
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
@@ -120,9 +119,6 @@ object DerivedContentView {
   private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String]): Element =
     div(cls := "derived-content__board", Try(markedLine.fold(TurtleDrawingGrading.targetScene(graphic))(
       TurtleDrawingGrading.highlightedLineScene(graphic, _))).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
-
-  private def framePoints(target: TurtleGraphic): Seq[Point[Double]] =
-    Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
