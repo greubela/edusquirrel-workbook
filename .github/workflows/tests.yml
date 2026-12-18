@@ -37,9 +37,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides what the run needs before any runner builds anything. Pull requests that change only Markdown skip every
-  # suite (the "tests" gate below still reports success). Pushes wait briefly first: merges often land in bursts, and
-  # each new push cancels the previous run, so a run cancelled while it waits here costs one short job instead of
+  # Decides what the run needs before any runner builds anything. Pull requests that change only non-code files
+  # (documents, archives, images, media: the list in the step below) skip every suite (the "tests" gate below still
+  # reports success). Pushes wait briefly first: merges often land in bursts, and each new push cancels the previous run, so a run cancelled while it waits here costs one short job instead of
   # nine runners' worth of minutes.
   plan:
     runs-on: ubuntu-latest
@@ -53,7 +53,7 @@ jobs:
       - name: Let a burst of pushes settle
         if: ${{ github.event_name == 'push' }}
         run: sleep 100
-      - name: Check whether the pull request changes only Markdown
+      - name: Check whether the pull request changes only non-code files
         id: files
         if: ${{ github.event_name == 'pull_request' }}
         env:
@@ -65,8 +65,11 @@ jobs:
           files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
             --jq '.[] | .filename, (.previous_filename // empty)')"
           printf '%s\n' "$files"
-          if [[ -n "$files" ]] && ! grep -qv '\.md$' <<<"$files"; then
-            echo "Only Markdown changed: skipping the test suites."
+          # Extensions no build, test or check reads (case ignored). Data the code loads (.json, .csv, .svg, …) is not
+          # among them.
+          non_code='md|markdown|txt|rtf|pdf|doc|docx|odt|ppt|pptx|odp|xls|xlsx|ods|zip|7z|rar|tar|gz|tgz|bz2|xz|png|jpg|jpeg|gif|webp|bmp|ico|tif|tiff|heic|mp3|wav|ogg|m4a|mp4|mov|webm|avi|mkv'
+          if [[ -n "$files" ]] && ! grep -qviE "\.($non_code)\$" <<<"$files"; then
+            echo "Only non-code files changed: skipping the test suites."
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           else
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
