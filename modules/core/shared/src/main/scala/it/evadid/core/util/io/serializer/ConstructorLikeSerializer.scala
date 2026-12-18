@@ -25,9 +25,9 @@ object ConstructorLikeSerializer {
     val groups = if (extra.isEmpty) order else order + ((last + 1) -> extra.map(VariableDisplayConfig(_, false)))
     val payloads = (0 to groups.keys.maxOption.getOrElse(0)).map { position =>
       val entries = groups.getOrElse(position, Nil).filter(config => fields.contains(config.varId))
-      val positional = entries.filter(_.suppressKey).map(config => ujson.write(fields(config.varId)))
+      val positional = entries.filter(_.suppressKey).map(config => JsonText.render(fields(config.varId)))
       val named = entries.filterNot(_.suppressKey).map(config => config.varId -> fields(config.varId))
-      val arguments = positional ++ (if (named.isEmpty) Nil else List(ujson.write(ujson.Obj.from(named))))
+      val arguments = positional ++ (if (named.isEmpty) Nil else List(JsonText.render(ujson.Obj.from(named))))
       arguments.mkString("(", ", ", ")")
     }
     constructorName + payloads.mkString
@@ -48,12 +48,12 @@ object ConstructorLikeSerializer {
 
 trait ConstructorLikeSerializer[T] extends Serializer[T] {
   override def serialize(obj: T): String =
-    ConstructorLikeSerializer.serializeFields(elementMapAndOrder, ujson.read(regularSerializer.serialize(obj)).obj.toMap, constructorName)
+    ConstructorLikeSerializer.serializeFields(elementMapAndOrder, JsonText.parse(regularSerializer.serialize(obj)).obj.toMap, constructorName)
 
   override def deserialize(str: String): T = {
     val raw = ConstructorLikeSerializer.deserialize(str)
     require(raw.elementType == constructorName, s"Expected $constructorName, found ${raw.elementType}")
-    regularSerializer.deserialize(ujson.write(ujson.Obj.from(raw.valuesWithOrder(elementMapAndOrder))))
+    regularSerializer.deserialize(JsonText.render(ujson.Obj.from(raw.valuesWithOrder(elementMapAndOrder))))
   }
 
   implicit val regularSerializer: Serializer[T]

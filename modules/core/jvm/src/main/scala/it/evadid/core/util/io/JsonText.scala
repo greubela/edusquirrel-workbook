@@ -19,6 +19,6 @@ object JsonText {
   /** The JSON tree `ujson.read` reads from `text`; malformed text fails as there. */
   def parse(text: String): ujson.Value = ujson.read(text)
 
-  /** The text `ujson.write` writes for `json`. */
-  def render(json: ujson.Value): String = ujson.write(json)
+  /** The text `ujson.write` writes for `json` (compact unless an indent is given). */
+  def render(json: ujson.Value, indent: Int = -1): String = ujson.write(json, indent)
 }

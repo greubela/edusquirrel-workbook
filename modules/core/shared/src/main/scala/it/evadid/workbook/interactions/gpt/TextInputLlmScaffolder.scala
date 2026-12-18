@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
@@ -31,7 +32,7 @@ case class TextInputLlmScaffolder(
     val ids = exerciseText :: scaffData.instructionForLlm ::
       (solution.toList ++ scaffData.goodExampleInteractions.keys ++ scaffData.goodExampleInteractions.values).toList
     TextInputLlmSupport.resolve(ids, resolver).flatMap { (language, content) =>
-      val prompt = ujson.write(ujson.Obj("feedbackLanguage" -> language.name, "task" -> content(exerciseText),
+      val prompt = JsonText.render(ujson.Obj("feedbackLanguage" -> language.name, "task" -> content(exerciseText),
         "hints" -> ujson.Arr(content(scaffData.instructionForLlm)), "answer" -> state,
         "solution" -> solution.map(content).map(ujson.Str(_)).getOrElse(ujson.Null),
         "examples" -> ujson.Arr.from(scaffData.goodExampleInteractions.toList.sortBy(_._1.fullId).map { (answer, response) =>

@@ -1,5 +1,6 @@
 package it.evadid.server.database.history
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.commandTypes.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.util.logging.Logger
@@ -106,5 +107,5 @@ object HistorySql {
     Seq(context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
 
   /** Bound to `JSON_CONTAINS(?, JSON_QUOTE(variable_id))`, which matches with the column's binary collation. */
-  private def jsonArray(keys: Seq[String]): String = ujson.write(ujson.Arr.from(keys.map(ujson.Str(_))))
+  private def jsonArray(keys: Seq[String]): String = JsonText.render(ujson.Arr.from(keys.map(ujson.Str(_))))
 }

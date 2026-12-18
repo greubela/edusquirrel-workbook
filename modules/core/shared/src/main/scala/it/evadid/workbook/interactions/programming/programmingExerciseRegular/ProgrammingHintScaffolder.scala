@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
@@ -62,7 +63,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
               sendRequest(request, contextInformation).flatMap { response =>
                 verifyChecks(currentState, evidence, context, locale)
                 val hints = parse(response.result, context.evidenceIds(locale))
-                val accepted = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
+                val accepted = JsonText.render(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
                 val info = Some(AdditionalInfoLlmScaffolding(MessengerModel(List(Message(accepted, MessengerModel.pAgent)))))
                 hints.headOption match {
                   case Some(hint) => Future.successful(hintResult(currentState, locale, hint.text, scaffoldingEntity, info))
@@ -330,7 +331,7 @@ object ProgrammingHintScaffolder {
           "lines" -> ujson.Arr.from(sourceLines.map { (id, text) => ujson.Obj("id" -> id, "text" -> text) })),
         "checks" -> ujson.Arr.from(localizedChecks(language).map(_.toJson)))
       solution.foreach((solutionLanguage, code) => fields("referenceSolution") = ujson.Obj("language" -> solutionLanguage, "code" -> code))
-      val prompt = ujson.write(fields)
+      val prompt = JsonText.render(fields)
       LLMCommands.FeedbackLlmRequest(prompt, systemPrompt)
     }
   }
@@ -408,7 +409,7 @@ object ProgrammingHintScaffolder {
         case _ => (depth, false, false)
       }
     }
-    val root = ujson.read(raw)
+    val root = JsonText.parse(raw)
     require(root.objOpt.exists(_.keySet == Set("hints")))
     val values = root("hints").arr
     require(values.size <= 3)
