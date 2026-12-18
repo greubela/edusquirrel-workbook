@@ -710,7 +710,7 @@ textarea.workbook-interaction {
    error laid over it; without an earlier drawing the error stands alone. */
 .turtle-preview { position: relative; width: fit-content; max-width: 100%; }
 .turtle-preview__error { color: var(--color-accent-error); }
-.turtle-preview--stale .turtle-preview__drawing { opacity: 0.5; filter: blur(1px); pointer-events: none; user-select: none; }
+.turtle-preview--stale .turtle-preview__drawing { opacity: 0.55; filter: blur(0.4px); pointer-events: none; user-select: none; }
 .turtle-preview--stale .turtle-preview__error {
     position: absolute;
     top: 40%;
@@ -720,7 +720,7 @@ textarea.workbook-interaction {
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--color-accent-error);
     border-radius: var(--space-xs);
-    background: var(--color-surface-base);
+    background: color-mix(in srgb, var(--color-surface-base) 70%, transparent);
     box-shadow: var(--shadow-medium);
     font-size: 0.85rem;
     line-height: 1.4;
