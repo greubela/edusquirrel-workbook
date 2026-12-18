@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectIm
 import it.evadid.workbook.history.AnswerNavigation
 import it.evadid.vm.state.ProgrammingState
 
-/** What Eva does with the answer as a whole, at the right end of its toolbar beside the language and mode tabs: its
+/** What Eva does with the answer as a whole, at the start of its toolbar's second row, below the language tabs: its
   * history (reset, back, forward, latest; [[historyButtons]]) and the project upload and download ([[transfers]]),
   * all as icons named by their titles.
   */
