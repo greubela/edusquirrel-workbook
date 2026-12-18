@@ -60,13 +60,16 @@ object InteractionInfoPanel {
 
   /** A clickable status icon as one stable element: only its SVG, tooltip and label follow the report. Pressing it
     * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
-    * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
+    * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes. The icon looks clickable
+    * (pointer, hover background) only while `actionable` holds, that is while a click would start something; it still
+    * reacts to every click, since the press itself can make the report actionable.
     */
   def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[SVGSVGElement]),
-      tooltip: R => Signal[String], label: LanguageMapContentId, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
+      tooltip: R => Signal[String], label: LanguageMapContentId, actionable: R => Boolean,
+      onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
     val helper = LaminarRenderHelper(fullInfo)
     val tooltipText = report.flatMapSwitch(tooltip)
-    div(cls := s"info-svg-container $cssClass clickable", role := "button", tabIndex := 0,
+    div(cls := s"info-svg-container $cssClass", cls("clickable") <-- report.map(actionable), role := "button", tabIndex := 0,
       helper.createTooltip(tooltipText), aria.label <-- tooltipText,
       child <-- report.map(icon).distinctBy(_._1).map(_._2()),
       span(aria.hidden := true, child.text <-- fullInfo.signals.textSignal(label)),

@@ -97,12 +97,15 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val element = InteractionInfoPanel.statusIcon(fullInfo, "test-info", report.signal,
       (done: Boolean) => if done then ("done", () => InteractionInfoPanelIcons.createGradingAllPassed())
       else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
-      done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), () => activations.update(_ + 1))
+      done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), done => !done,
+      () => activations.update(_ + 1))
     val close = mount(element)
     try {
       // The report changes between press and release, as when an editor writes its text on blur.
       report.set(true)
       assertEquals(element.ref.getAttribute("data-tooltip"), "done")
+      // A finished report no longer looks clickable, but the icon still takes the click.
+      assert(!element.ref.classList.contains("clickable"))
       element.ref.click()
       element.ref.dispatchEvent(Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
         Dynamic.literal(key = "Enter", bubbles = true)).asInstanceOf[Event])
