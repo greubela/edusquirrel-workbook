@@ -403,7 +403,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
-        InteractionEditorTexts.english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+        InteractionEditorTexts.english("message-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

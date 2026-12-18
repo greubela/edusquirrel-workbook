@@ -16,6 +16,7 @@ import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.{
@@ -307,9 +308,10 @@ object ProgrammingStateConverter {
   }
 
   /** The parts of the text of `state` (one Java or Python module) that reading keeps without a shared form, before
-    * binding ([[UnsupportedPart]]); a reading that fails there is one part where it fails, if it names a place.
+    * binding, as unreadable or unsupported diagnostics ([[UnsupportedCode]]); a reading that fails there is one
+    * unsupported part where it fails, if it names a place.
     */
-  def unsupportedParts(state: ProgrammingStateTextBased): Vector[UnsupportedPart] = UnsupportedPart.of(state.raw)
+  def unsupported(state: ProgrammingStateTextBased): Vector[Diagnostic] = UnsupportedCode.of(state.raw)
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.
