@@ -68,18 +68,23 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
 });
 
 test('enlarging an overview card shows the same content above the page until Escape returns it', async () => {
-  const card = page.locator('.workbook-body .element-card-content').filter({has:page.locator('.code-view')}).first();
+  // An overview line lays its cards out as a row of headlines above a row of contents; the button sits by the headline.
+  const line = page.locator('.workbook-body .element-cards').filter({has:page.locator('.content-line .code-view')}).first();
+  const index = await line.locator('.content-line > .element-card-content')
+    .evaluateAll(cards => cards.findIndex(card => card.querySelector('.code-view')));
+  const card = line.locator('.content-line > .element-card-content').nth(index);
+  const enlarge = line.locator('.label-line > .element-card-label').nth(index)
+    .getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true});
   await card.scrollIntoViewIfNeeded();
   const view = await card.locator('.code-view').first().elementHandle();
-  await card.hover();
-  await card.getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true}).click();
-  assert.ok(await card.evaluate(node => node.matches(':popover-open')), 'the card content is shown enlarged');
+  const enlarged = () => card.evaluate(node => node.matches(':popover-open'));
+  await enlarge.click();
+  assert.ok(await enlarged(), 'the card content is shown enlarged');
   assert.ok(await view.evaluate(node => node.isConnected), 'enlarging keeps the content, nothing is created anew');
   await page.keyboard.press('Escape');
-  assert.ok(!(await card.evaluate(node => node.matches(':popover-open'))), 'Escape returns the content to its place');
-  await card.hover();
-  await card.getByRole('button', {name:editorLabels['Editor-Enlarge'], exact:true}).click();
+  assert.ok(!(await enlarged()), 'Escape returns the content to its place');
+  await enlarge.click();
   await card.getByRole('button', {name:editorLabels['Editor-CloseEnlarged'], exact:true}).click();
-  assert.ok(!(await card.evaluate(node => node.matches(':popover-open'))), 'the close button returns it as well');
+  assert.ok(!(await enlarged()), 'the close button returns it as well');
   assert.deepEqual(errors, []);
 });
