@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **proposal, not implemented.** Open decisions are marked **(D?)** and listed at the end.
+Status: **proposal, not implemented.** Decisions are marked **(D?)** and listed at the end; D2 and D4 are still open.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -76,14 +76,14 @@ enum Consequence {                     // generalizes TargetConversion
 - **One source per fact.** Reading (`ProgrammingStateConverter`) yields the diagnostics of a state once;
   `UnsupportedPart`, `SourceWarning` and the unsupported case of `TargetConversion.Blocked` are derived from or replaced
   by it. `Consequence.Blocked` *references* the state's error diagnostics instead of re-wording them.
-- **One translation mechanism.** Messages are `LanguageMap`s made where they arise (`PipelineMessage`, as patterns and
-  behavior differences already are) **(D2)**. `UnsupportedReason` carries its translations; lookup by English text goes.
+- **One translation mechanism** **(D2)**: a message's text is a `LanguageMap` made where it arises (see
+  [Translations](#translations)); views only pick the page's language.
 
 ## Where each appears
 
 | Place | Shows | Never shows |
 | --- | --- | --- |
-| **Text** (underline + gutter sign) | Diagnostics of the shown state: Error red, Warning yellow, Info neutral; silent warnings only with the setting **(D3)**. After a short pause while typing ([latest results](latest-results.md#ux)). | Consequences of actions not taken |
+| **Text** (underline + gutter sign) | Diagnostics of the shown state: Error red, Warning yellow, Info neutral; silent warnings only while the setting enables them, else invisible **(D3)**. After a short pause while typing ([latest results](latest-results.md#ux)). | Consequences of actions not taken |
 | **Action** (tab, Run, green flag, commit/normalize button) | Its `Consequence`: disabled with the errors when blocked, warning icon with the changes, nothing when unchanged. Tooltip and accessible description carry the same list. | Diagnostics unrelated to the action |
 | **Dialog** | Questions before an action that rewrites the answer (language dialog, pseudo answer, import): the same `Consequence` as the action shows. | Ongoing state of the code |
 | **Notices row** (toolbar) | Only the outcome of an action the student just took: a failed switch, or a switch/normalize that changed code **(D4)**. Dismissible; gone when the answer changes. | Diagnostics, questions already shown as dialog |
@@ -96,8 +96,11 @@ Consequences per action:
 - **Switch to L**: errors → blocked; else what reading *and writing L* change. Writing changes appear only here, not
   in the gutter **(D5)**. The notices row after the switch uses the same function on the switch's result
   (`ConversionAnalysis.target`), not `PipelineResult.notices`.
-- **Normalize**: the `Normalization` changes; the button keeps its own icon instead of the warning sign, as
-  normalizing is an offer, not a problem **(D6)**.
+- **Normalize**: the `Normalization` changes. Like every action that changes code, the button carries the warning sign
+  with its change list **(D6)**.
+
+Rule for actions: an action whose `Consequence` is `Changes` shows the warning sign and the list (tab, Run, green flag,
+Normalize); `Blocked` disables it with the errors; `Unchanged` shows neither.
 
 ## Wording
 
@@ -114,6 +117,70 @@ Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
   No class names, no "intrinsic", no English fallbacks in views.
 - Errors say what to do where it is clear ("Bitte die Syntax prüfen."); unsupported ones state the reason from
   `UnsupportedReason`.
+
+## Translations
+
+Today two mechanisms exist: core messages as `LanguageMap`s (`PipelineMessage(english, german, french)`, about 76 in
+29 files: patterns, behavior differences, steps), and `SourceWarning`, which carries an English reason that the client
+matches back to an `UnsupportedReason` (`UnsupportedReason.of(english)`) to look up `SourceWarning-Reason…` in the
+language maps. Proposal: only the first.
+
+```scala
+// core: the reason carries its text
+enum UnsupportedReason(val message: LanguageMap[HumanLanguage]) {
+  case Inheritance extends UnsupportedReason(PipelineMessage(
+    "Inheritance (a class extending another) has no shared form.",
+    "Vererbung (eine Klasse, die von einer anderen erbt) hat keine gemeinsame Form.",
+    "L'héritage (une classe qui en étend une autre) n'a pas de forme commune."))
+  …
+}
+
+// core: where reading finds an unsupported statement
+Diagnostic.unsupported(subject = "class Dog extends Animal", reason = UnsupportedReason.Inheritance, location)
+// = Diagnostic(Unsupported(Inheritance), Severity.Error, silent = false, location, path, subject,
+//     PipelineMessage.filled(DiagnosticTexts.unsupported, "name" -> subject, "reason" -> reason.message))
+//   DiagnosticTexts.unsupported = PipelineMessage("“{name}” is valid code, but not supported here: {reason}",
+//     "„{name}“ ist gültiger Code, wird hier aber nicht unterstützt: {reason}", …)
+
+// client: no lookup, no matching
+CodeMirrorEditor.mark(diagnostic, diagnostic.message.getInLanguage(human))
+```
+
+- `PipelineMessage.filled` (new, core) fills placeholders per language, a `LanguageMap` argument in its own language.
+- The worker sends diagnostics with their `LanguageMap`s, as it already sends `ConversionChange`s.
+- The language maps keep only the texts of the UI around messages: headings ("Der Wechsel nach Python ändert:"),
+  "Zeile {line}", buttons. `SourceWarningLabels` and the `SourceWarning-*` entries go.
+- Trade-off: message texts live in Scala, not in the JSON maps, so they cover English, German and French (others fall
+  back to English, as patterns do today); core specs can check them, and a message's arguments (the code it quotes)
+  are filled where they are known. The alternative, ids plus arguments resolved by the language maps, would move the
+  76 existing messages into the maps and still need a fill step per language.
+
+## Notices row after an action (D4)
+
+Today a successful switch that changes something shows a yellow box: a bold heading and every message as a line,
+without place or code; a failed switch a red box. Both stay until the answer changes or the student closes them.
+
+Proposal: one line, expandable with a native `<details>` (keyboard and screen reader for free), same list format as
+the tab tooltip before the switch:
+
+```
+⚠ Nach Python gewechselt – 3 Änderungen  ▸                                    ×
+```
+expanded:
+```
+⚠ Nach Python gewechselt – 3 Änderungen  ▾                                    ×
+  • Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
+  • Main.draw(int), Zeile 9: x += 1 – wird zu x = x + 1.
+  • Main, Zeile 2: private – geht verloren: Python kennt keine Sichtbarkeit.
+```
+failed (always expanded, nothing to hide; the place is also underlined in the code):
+```
+⛔ Wechsel nach Python nicht möglich – Zeile 7: while-else wird nicht unterstützt.         ×
+```
+- Normalizing gets the same row ("Normalisiert – 2 Änderungen").
+- Line numbers refer to the text *before* the action, which the row says by quoting the code.
+- With D5, this row is the only place where writing changes are visible after the switch, so it stays until the
+  student closes it or changes the answer, as today.
 
 ## Architecture
 
@@ -137,13 +204,13 @@ Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
 
-## Open decisions
+## Decisions
 
-- **D1** Unknown names and Java redeclarations: error (do not run) or warning (run as today)? Proposal: error, since
-  Java rejects a redeclaration and an unknown name fails at run time anyway.
-- **D2** Translations in core (`LanguageMap`, as patterns already are) or keys into the language maps? Proposal: core.
-- **D3** Silent warnings: keep the setting, or show them in the gutter on hover only? Proposal: keep the setting.
-- **D4** Notices row after a successful switch with changes: keep (dismissible) or drop, since the tab tooltip and
-  dialog already listed them? Proposal: keep, one line with a count, list on expand.
-- **D5** Writing changes of a switch only at the action, not in the gutter. Proposal: yes.
-- **D6** Normalize button without the warning sign. Proposal: yes.
+- **D1** Unknown names and Java redeclarations are errors. *Agreed.*
+- **D2** Translations as `LanguageMap`s in core ([Translations](#translations)). *Open: proposal detailed.*
+- **D3** Silent warnings are invisible unless the setting enables them. *Agreed.*
+- **D4** Notices row after an action as one expandable line ([Notices row](#notices-row-after-an-action-d4)).
+  *Open: proposal detailed.*
+- **D5** Writing changes of a switch only at the action, not in the gutter. *Agreed.*
+- **D6** Normalize is an action that changes code, so it keeps the warning sign with its change list, like every such
+  action. *Agreed.*
