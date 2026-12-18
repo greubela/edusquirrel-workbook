@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.{DefinitionOrder, ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath, StructureType}
 
 /** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
   * a Java compilation unit's top-level classes, each with the text before it (imports, comments, loose code) and the
@@ -194,6 +194,13 @@ object ProgramOwners {
     else ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
       .map(declared => BeEntityName.fromCodeString(declared.name))
       .filterNot(name => (owner +: others).exists(sameName(_, name))).getOrElse(owner)
+
+  /** The definition path of the owner stored as `owner`: its class, or the module code. Drafts and structure edits
+    * ([[StructureEdits]]) name owners by it.
+    */
+  def path(owner: BeEntityName): StructurePath =
+    if owner == PythonMethodEditing.module then StructurePath.moduleCode
+    else StructurePath(Vector(StructureDefinition(StructureType.Class, owner.spelling())))
 
   /** Whether two owner names name the same class (by their parts). */
   def sameName(left: BeEntityName, right: BeEntityName): Boolean = left.universalInterpretation() == right.universalInterpretation()
