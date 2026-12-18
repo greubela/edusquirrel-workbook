@@ -1,0 +1,100 @@
+package it.evadid.homepage.workbook.htmlRenderer.controlElements
+
+import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.workbook.reports.InteractionProgress
+import it.evadid.homepage.control.model.FullInfo
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookLabel}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
+
+
+/** The rail's section menu ([[RailMenu]]): its button shows the current section's number and task points, its flyout
+  * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the least
+  * progress of the task's interactions ([[InteractionProgress.least]]). A row selects its section, a point jumps to its
+  * task ([[WorkbookJumpRail.show]]). A workbook with one section has no menu.
+  */
+private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Workbook) {
+
+  private def sections: Seq[WorkbookSection] = workbook.sections
+
+  private def selectSection(section: WorkbookSection): Unit =
+    fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = Some(section)))
+
+  private def isActive(section: WorkbookSection): Signal[Boolean] =
+    fullInfo.signals.activeSection.map(_.exists(_.sectionId == section.sectionId)).distinct
+
+  private val current: Signal[Option[WorkbookSection]] =
+    fullInfo.signals.activeSection.map(_.flatMap(active => sections.find(_.sectionId == active.sectionId))).distinct
+
+  /** A task's progress: the least of its interactions'. */
+  private def progressSignal(task: WorkbookElement): Signal[InteractionProgress] =
+    SectionMenu.progress(fullInfo, task)
+
+  /** A task's point, named by its container's number and title, or by its section's title and place without one. */
+  private def taskPoint(section: WorkbookSection, sectionTitle: Signal[String], task: WorkbookElement, index: Int): Element = {
+    val name = task match {
+      case container: ExerciseContainer =>
+        val number = workbook.taskNumbers.get(container.elementId)
+        fullInfo.signals.textSignal(container.containerTitle).map(text => (number.toSeq :+ text).mkString(" "))
+      case _ => sectionTitle.map(text => s"$text ${index + 1}")
+    }
+    button(
+      typ := "button",
+      cls := "section-task",
+      cls <-- progressSignal(task).map(_.cssClass.toSeq),
+      aria.label <-- name,
+      title <-- name,
+      onClick --> (_ => WorkbookJumpRail.show(fullInfo, Target(section, task))())
+    )
+  }
+
+  private def row(nr: Int, section: WorkbookSection, close: () => Unit): Element = {
+    val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
+    val active = isActive(section)
+    div(
+      cls := "section-row",
+      cls("section-row--current") <-- active,
+      button(
+        typ := "button",
+        cls := "section-block",
+        aria.current <-- active.map(isActive => if isActive then "step" else "false"),
+        aria.label <-- sectionTitle.map(text => s"$nr $text"),
+        span(cls := "section-block-number", nr.toString),
+        span(cls := "section-block-title", text <-- sectionTitle),
+        onClick --> { _ =>
+          selectSection(section)
+          close()
+        }
+      ),
+      div(cls := "section-tasks", section.tasks.zipWithIndex.map((task, index) => taskPoint(section, sectionTitle, task, index)))
+    )
+  }
+
+  /** The current section's number and its task points, as the menu's button shows them. */
+  private val face: Modifier[Button] = child <-- current.map {
+    case Some(section) => span(cls := "section-menu__face",
+      span(cls := "section-menu__number", workbook.sectionNumbers(section.sectionId).toString),
+      span(cls := "rail-points", section.tasks.map(task => span(cls := "rail-point", cls <-- progressSignal(task).map(_.cssClass.toSeq)))))
+    case None => span(cls := "section-menu__face", span(cls := "section-menu__number", "–"))
+  }
+
+  /** The menu, none with a single section. */
+  val element: Option[Element] =
+    Option.when(sections.length > 1)(RailMenu(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")), "sections", face) { close =>
+      navTag(
+        cls := "section-overview",
+        aria.label <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")),
+        sections.map(section => row(workbook.sectionNumbers(section.sectionId), section, close))
+      )
+    })
+}
+
+private[controlElements] object SectionMenu {
+  /** A task's progress: the least of its interactions'. The menu's points and the section graph read it. */
+  def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
+    Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
+        fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
+      .map(InteractionProgress.least).distinct
+}

@@ -1,6 +1,5 @@
 /* Keep the long story title and scene panels readable in this workbook's mobile view. */
 .monks-workbook .section-navigation,
-.monks-workbook .workbook-header-toggle,
 .monks-workbook .slide-deck-image {
     box-sizing: border-box;
 }

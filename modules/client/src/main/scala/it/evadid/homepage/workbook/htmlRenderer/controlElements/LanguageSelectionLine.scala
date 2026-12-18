@@ -12,16 +12,29 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 
 /** One flag per offered human language. A partly translated language stays selectable but is greyed out and names its
-  * coverage; one without any translation is not offered (see [[TranslationCoverage]]).
+  * coverage; one without any translation is not offered (see [[TranslationCoverage]]). `onChosen` runs after a choice
+  * (the rail's language menu closes then).
   */
-private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
+private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo, onChosen: () => Unit = () => ()) extends HtmlAppElement {
 
   private def createDomForLanguageSelectionFlag(language: HumanLanguage, coverage: TranslationCoverage): Element = {
     val partlyTranslated = coverage.status == TranslationStatus.Partial
+
+    def choose(): Unit = {
+      fullInfo.displayControl.changeHumanLanguage(language)
+      onChosen()
+    }
+
     div(
       role := "button",
+      tabIndex := 0,
       aria.label := language.name,
-      onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(language) },
+      aria.pressed <-- fullInfo.signals.currentLanguage.map(current => (current == language).toString),
+      onClick --> (_ => choose()),
+      onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
+        event.preventDefault()
+        choose()
+      },
       cls("select-language-line__partly-translated") := partlyTranslated,
       Option.when(partlyTranslated)(title <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("PartlyTranslated"), Seq(coverage.percent.toString))),
       LanguageSelectionLine.flag(language).element

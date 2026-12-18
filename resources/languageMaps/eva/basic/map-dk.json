@@ -3,8 +3,9 @@
   "WorkbookNavigation-PreviousSection": "← Forrige afsnit",
   "WorkbookNavigation-NextSection": "Næste afsnit →",
   "WorkbookNavigation-Sections": "Afsnit",
-  "WorkbookNavigation-ShowHeader": "Vis navigation",
-  "WorkbookNavigation-HideHeader": "Skjul navigation",
+  "WorkbookNavigation-SectionGraph": "Afsnit",
+  "WorkbookNavigation-ShowGraph": "Vis afsnitsgraf",
+  "WorkbookNavigation-HideGraph": "Skjul afsnitsgraf",
   "JumpRail-Navigation": "Opgavenavigation",
   "JumpRail-ToPreviousTask": "Gå til den forrige opgave",
   "JumpRail-ToNextTask": "Gå til den næste opgave",
@@ -63,5 +64,6 @@
   "InteractionInfo-Attempts": "forsøg",
   "InteractionInfo-AttemptsTooltip": {"template": "Løst. Kontrollerede svar indtil den korrekte løsning: _"},
   "LanguageFlags-PartlyTranslated": {"template": "Delvist oversat (_ %)"},
-  "LanguageFlags-ProgrammingLanguage": "Programmeringssprog"
+  "LanguageFlags-ProgrammingLanguage": "Programmeringssprog",
+  "LanguageFlags-Language": "Sprog"
 }

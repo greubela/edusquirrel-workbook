@@ -7,10 +7,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    position: sticky;
-    top: 0;
-    padding: 0;
-    z-index: 1000;
+    position: relative;
+    padding: 0 0 var(--space-lg);
     margin-bottom: var(--space-xl);
 
     gap: var(--space-lg);
@@ -132,21 +130,81 @@
     opacity: 0.55;
 }
 
-/* HEADER --> PROGRAMMING LANGUAGE: the workbook's one programming language, below the flags. Each choice is a button
-   with logo and name, framed like every framed choice (generic/controls.css): the chosen one in black, also while
-   focused, never in the page's blue focus frame.
-   The group's role lets these rules outrank the page's general button rules (generic/colors.css). */
-.select-programming-language-line {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-sm);
+/* RAIL MENUS (RailMenu, docs/workbook-navigation-rail.md): the rail's section, language and programming language
+   buttons look like its jump buttons; beside an open one its flyout continues it in the hovered button's dark colour.
+   The flyout touches its button, so the pointer never leaves the menu on its way there. */
+
+.workbook-rail-menu {
+    position: relative;
 }
 
-.select-programming-language-line[hidden] {
+/* Between the language settings and the navigation. */
+.workbook-jump-rail__gap {
+    height: var(--space-md);
+}
+
+.workbook-rail-menu[hidden],
+.workbook-rail-menu__flyout[hidden] {
     display: none;
 }
 
+.workbook-jump-rail .workbook-rail-menu--open > .workbook-rail-menu__face[type]:is(button, :hover, :focus) {
+    background: var(--color-text-primary);
+    border-radius: 0;
+}
+
+.workbook-rail-menu--flags .workbook-rail-menu__face .ui-icon--logo {
+    width: 28px;
+    height: 18px;
+}
+
+.workbook-rail-menu__flyout {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: var(--space-xs) var(--space-sm);
+    color: var(--color-text-inverse);
+    background: var(--color-text-primary);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    box-shadow: var(--shadow-button);
+    white-space: nowrap;
+}
+
+/* Flags and programming languages: a horizontal strip. The chosen one is framed in the flyout's text colour, a hovered
+   one gets a lighter background. */
+.workbook-rail-menu__flyout .select-language-line,
+.workbook-rail-menu__flyout .select-programming-language-line {
+    gap: var(--space-xs);
+}
+
+.workbook-rail-menu__flyout .select-language-line > div {
+    display: flex;
+    padding: var(--space-xs) var(--space-sm);
+    border: var(--space-borders) solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.workbook-rail-menu__flyout .select-language-line > div:is(:hover, :focus-visible),
+.workbook-rail-menu__flyout .select-programming-language-line[role] .select-programming-language-line__choice:is(:hover, :focus-visible) {
+    background: var(--color-text-secondary);
+    outline: none;
+}
+
+.workbook-rail-menu__flyout .select-language-line > div[aria-pressed="true"],
+.workbook-rail-menu__flyout .select-programming-language-line[role] .select-programming-language-line__choice.framed-choice--chosen {
+    border-color: var(--color-text-inverse);
+}
+
+.workbook-rail-menu__flyout .select-language-line > div > .ui-icon {
+    width: 28px;
+    height: 18px;
+}
+
+/* A choice: logo and name. Logos keep their colours on a light plate (below). */
 .select-programming-language-line[role] .select-programming-language-line__choice {
     display: inline-flex;
     align-items: center;
@@ -154,74 +212,119 @@
     padding: var(--space-xs) var(--space-md);
     color: inherit;
     font: inherit;
+    background: transparent;
+    border-color: transparent;
     cursor: pointer;
-}
-
-.select-programming-language-line[role] .select-programming-language-line__choice:focus {
-    border-color: var(--color-background-colored);
-}
-
-.select-programming-language-line[role] .select-programming-language-line__choice:hover {
-    border-color: var(--color-background-colored-accented);
 }
 
 .select-programming-language-line[role] .select-programming-language-line__choice[aria-pressed="true"] {
     font-weight: 600;
 }
 
-/* HEADER --> SECTION */
+.workbook-rail-menu--programming-languages .ui-icon--logo {
+    box-sizing: content-box;
+    width: 22px;
+    height: 16px;
+    padding: 2px 4px;
+    background: var(--icon) center / contain no-repeat content-box, var(--color-surface-base);
+    border-radius: 4px;
+}
 
-/* The progress path (SectionSelectionLine): each section an oval with one point per task, coloured by the task's least
-   progress (--progress-color, workbook-structure.css); below it the section's number, for the current section followed
-   by as much of its title as fits under the oval, which is at least wide enough for "5 · …". Each oval is a framed choice
-   (generic/controls.css) like the language choices above: the current section's is framed in the text colour. The whole
-   title appears below on hover or keyboard focus without moving anything. Sections stand in the SectionLayout's columns, each column centred vertically. */
-.section-overview {
-    position: relative;
+/* SECTION MENU (SectionMenu): its button shows the current section's number above its task points; the flyout lists
+   every section with number, title and task points, the current row framed. Points are coloured by their task's least
+   progress (--progress-color, workbook-structure.css). */
+
+.workbook-jump-rail .workbook-rail-menu--sections > .workbook-rail-menu__face[type]:is(button, :hover, :focus) {
+    height: 52px;
+}
+
+.section-menu__face {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.section-menu__number {
+    font-weight: 800;
+    line-height: 1;
+}
+
+.rail-points {
+    display: flex;
+    gap: 2px;
+}
+
+.rail-point {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--progress-color, var(--color-progress-open));
+}
+
+.workbook-rail-menu--sections .workbook-rail-menu__flyout {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-sm);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+}
+
+.section-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 18rem;
+}
+
+.section-row {
+    display: flex;
     align-items: center;
     gap: var(--space-md);
+    padding-right: var(--space-md);
+    border: var(--space-borders) solid transparent;
+    border-radius: var(--radius-sm);
 }
 
-.section-overview-column {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-sm);
+.section-row:hover {
+    background: var(--color-text-secondary);
 }
 
-.section-slot {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-xs);
+.section-row--current {
+    border-color: var(--color-text-inverse);
+    font-weight: 600;
 }
 
-.section-tasks {
-    box-sizing: border-box;
+.section-overview .section-block[type]:is(button, :hover, :focus) {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    min-width: 3.5rem;
-    height: 1.5rem;
-    padding: 0 var(--space-sm);
-    background: var(--color-background-workarea-display);
-    border-color: transparent;
+    flex: 1;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    transform: none;
     cursor: pointer;
 }
 
-.section-tasks:hover {
-    background: var(--color-surface-base);
+.section-overview .section-block-number {
+    min-width: 1.2em;
+    color: var(--color-background-neutral);
+    font-weight: 700;
+}
+
+.section-tasks {
+    display: flex;
+    gap: var(--space-xs);
 }
 
 .section-overview .section-task[type]:is(button, :hover, :focus) {
     box-sizing: border-box;
-    width: 10px;
+    width: 9px;
     min-width: 0;
-    height: 10px;
+    height: 9px;
     padding: 0;
     background: var(--progress-color, var(--color-progress-open));
     border: none;
@@ -233,18 +336,43 @@
 
 /* A ring drawn outside the point takes no space. */
 .section-overview .section-task[type]:is(:hover, :focus-visible) {
-    box-shadow: 0 0 0 2px var(--textcolor-regular);
+    box-shadow: 0 0 0 2px var(--color-text-inverse);
 }
 
-/* The label is exactly as wide as the oval above it: it takes no width of its own and fills its slot. */
-.section-overview .section-block[type]:is(button, :hover, :focus) {
-    position: relative;
-    display: block;
-    width: 0;
-    min-width: 100%;
-    padding: 0;
-    color: var(--textcolor-regular);
-    font-size: 0.8rem;
+/* SECTION GRAPH (SectionGraph): the sections' dependencies at the right edge, a mirror of the rail. Nodes look like the
+   former progress path's ovals; arrows and finished nodes take the progress colours. */
+
+.section-graph-edge {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900;
+}
+
+.section-graph {
+    padding: var(--space-sm) 0 var(--space-lg);
+    color: var(--color-text-inverse);
+    background: var(--color-text-secondary);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    box-shadow: var(--shadow-button);
+}
+
+.section-graph__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-sm) var(--space-sm) var(--space-md);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.section-graph .section-graph__close[type]:is(button, :hover, :focus) {
+    display: flex;
+    padding: 2px;
+    color: inherit;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -252,68 +380,84 @@
     cursor: pointer;
 }
 
-.section-overview .section-block.active {
-    font-weight: 600;
+.section-graph .section-graph__close[type]:hover {
+    background: var(--color-text-primary);
 }
 
-.section-overview .section-block-label {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+.section-graph__canvas {
+    position: relative;
 }
 
-.section-overview .section-block:not(.active) .section-block-title {
-    display: none;
-}
-
-.section-overview .section-block-description {
+.section-graph__edges {
     position: absolute;
-    top: calc(100% + var(--space-sm));
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: min(30rem, 90vw);
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-sm);
-    background: var(--color-background-inverted);
-    color: var(--textcolor-background-inverted);
-    font-size: 0.9rem;
-    font-weight: normal;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 1;
+    left: 0;
+    top: 0;
+    overflow: visible;
 }
 
-/* A hovered section's title wins over a focused one's, so only one shows. */
-.section-overview .section-slot:hover .section-block-description,
-.section-overview:not(:hover) .section-block:focus-visible > .section-block-description {
-    opacity: 1;
+.section-graph__edge {
+    fill: none;
+    stroke: var(--color-background-neutral);
+    stroke-width: 2.5;
 }
 
-/* HEADER -> NAVIGATION */
+.section-graph__edge--recommended {
+    stroke-dasharray: 5 4;
+}
 
-/* A button: the attribute keeps the page's general button rules from restyling it. */
-.workbook-header-toggle[aria-expanded]:is(button, :hover, :focus) {
+.section-graph__edge--done {
+    stroke: var(--color-background-colored-correct);
+}
+
+.section-graph-arrow path { fill: var(--color-background-neutral); }
+.section-graph-arrow-done path { fill: var(--color-background-colored-correct); }
+
+.section-graph .section-graph__node[type]:is(button, :hover, :focus) {
+    position: absolute;
+    box-sizing: border-box;
     display: flex;
-    gap: var(--space-sm);
-    color: inherit;
-    font-family: inherit;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 100%;
+    gap: var(--space-xs);
+    width: 62px;
+    height: 40px;
+    padding: 0;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: var(--color-background-workarea-display);
+    border: none;
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    transform: none;
     cursor: pointer;
-
-    background: var(--color-background-colored-accented);
-
-    padding: var(--space-md);
-    font-size: 0.75rem;
-    border: var(--space-borders) solid var(--color-background-colored-accented);
 }
 
-.workbook-header-toggle[aria-expanded]:hover {
-    background: var(--color-background-colored);
-    border: var(--space-borders) solid var(--color-background-colored-accented);
+.section-graph .section-graph__node[type]:hover {
+    background: var(--color-surface-base);
+}
+
+.section-graph .section-graph__node.section-graph__node--done[type] {
+    background: color-mix(in srgb, var(--color-background-colored-correct) 22%, var(--color-surface-base));
+}
+
+.section-graph .section-graph__node.section-graph__node--current[type] {
+    box-shadow: 0 0 0 3px var(--color-text-primary), 0 0 0 5px var(--color-surface-base);
+}
+
+.section-graph .section-graph__node[type]:focus-visible {
+    box-shadow: var(--shadow-focus);
+}
+
+.section-graph__node .rail-point {
+    width: 6px;
+    height: 6px;
+}
+
+.section-graph-edge .section-graph__show[type]:is(button, :hover, :focus) {
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
 
 /* NAVIGATION --> JUMP RAIL (WorkbookJumpRail): icon buttons fixed at the left edge, like a tool rail. The class and
@@ -364,15 +508,26 @@
     to { box-shadow: 0 0 0 4px transparent; }
 }
 
-/* On narrow screens the rail sits at the bottom left. */
+/* On narrow screens the rail sits at the bottom left, the section graph at the bottom right; flyouts open upwards. */
 @media (max-width: 1100px) {
-    .workbook-jump-rail {
+    .workbook-jump-rail,
+    .section-graph-edge {
         top: auto;
         bottom: var(--space-lg);
         transform: none;
+    }
+
+    .workbook-rail-menu__flyout {
+        top: auto;
+        bottom: 0;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .workbook-jump-target { animation: none; }
+}
+
+/* A section without tasks shows only its number. */
+.rail-points:empty {
+    display: none;
 }

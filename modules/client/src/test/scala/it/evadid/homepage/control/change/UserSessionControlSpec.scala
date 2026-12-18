@@ -242,8 +242,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val info = page()
     val control = info.userSessionControl
     val user = AllUserInfo.createNewUser("Cred", "cred@school.example", localConfig)
-    info.displayControl.updateDisplay(_.copy(collapsedNavigation = true))
-    assert(info.homepageInfoNow().displayInfo.collapsedNavigation)
+    info.displayControl.updateDisplay(_.copy(sectionGraphHidden = true))
+    assert(info.homepageInfoNow().displayInfo.sectionGraphHidden)
     info.displayControl.changeHumanLanguage(AppLanguage.English)
     assertEquals(info.homepageInfoNow().languageSelection.human, AppLanguage.English)
     info.workbookNavigationControl.updateWorkbookConfig(identity)

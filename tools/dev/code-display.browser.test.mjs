@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseProgrammingLanguage, chooseSection, humanLanguageFlag} from './workbook-navigation.mjs';
 
 // What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging
 // framed content (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
@@ -15,13 +16,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 let browser, page;
 const errors = [];
-const human = language => page.locator(`.select-language-line > [aria-label="${language}"]`);
 // The program previews: an exercise's program, not the program of a find-line exercise, whose statements are chosen by
 // clicking, nor code written into a text.
 const editorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-en.json'), 'utf8'));
 const previews = () => page.locator('.workbook-body .code-view:not(.find-line-program .code-view):not(.language-map-content .code-view)');
-// The workbook's one programming language, chosen in its navigation; previews follow it.
-const programming = name => page.locator('.select-programming-language-line').getByRole('button', {name, exact:true});
 
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
@@ -51,22 +49,22 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
     for (let previous = -1, height; (height = await page.evaluate(() => document.documentElement.scrollHeight)) !== previous;
       previous = height) await page.waitForTimeout(400);
   };
-  await human('English').evaluate(flag => flag.click());
-  await page.locator('.section-block').first().click();
+  await (await humanLanguageFlag(page, 'English')).evaluate(flag => flag.click());
+  await chooseSection(page, sections => sections.first());
   // The last preview of the first block that offers blocks, further down the page.
-  await programming('Snap!').click();
+  await chooseProgrammingLanguage(page, 'Snap!');
   await previews().first().locator('.be-program-snap-renderer__canvas').waitFor();
   await settled();
   const last = await previews().evaluateAll(views => views.map(view => !!view.querySelector('.be-program-snap-renderer__canvas'))
     .lastIndexOf(true));
   const later = () => previews().nth(last);
-  await programming('Python').click();
+  await chooseProgrammingLanguage(page, 'Python');
   await later().locator('.code-mirror-display').waitFor();
   await settled();
   await later().evaluate(view => view.scrollIntoView({block:'end'}));
   const scrolled = await page.evaluate(() => window.scrollY);
   assert.ok(scrolled > 200, 'the last preview lies further down the page');
-  await programming('Snap!').click();
+  await chooseProgrammingLanguage(page, 'Snap!');
   await later().locator('.be-program-snap-renderer__canvas').waitFor();
   await settled();
   assert.equal(await page.evaluate(() => window.scrollY), scrolled, 'switching to blocks keeps the page in place');

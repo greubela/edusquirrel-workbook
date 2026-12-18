@@ -9,31 +9,35 @@ import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, Workb
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 
-class SectionSelectionLineSpec extends UiDomSuite {
+class SectionMenuSpec extends UiDomSuite {
   private val task = ExerciseContainer("ui-tower-task", LanguageMapContentId("ui/tower-task"), Seq(TextInteraction("ui-tower-answer")))
   private val sections = Seq("intro" -> Seq.empty, "tower" -> Seq(task)).map((id, content) =>
     WorkbookSection(id, WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), content))
   private val workbook = AllWorkbookInfo(Workbook("ui/sections", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
     LanguageConfig(Seq(AppLanguage.English))), sections), WorkbookConfig(sections.headOption), Map.empty)
 
-  test("each section is a button named by its number and title, each task a button named by its title; both make their section current") {
+  test("the menu shows the current section's number; each section is a button named by its number and title, each task a button named by its title; both make their section current") {
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(workbook))
-    try mounted(SectionSelectionLine(fullInfo, workbook).getDomElement()) { root =>
+    try mounted(SectionMenu(fullInfo, workbook.loadedWorkbook).element.get) { root =>
+      def face = one(root, ".section-menu__number").textContent
+
       val buttons = all(root, "button[aria-current]")
       buttons.zip(Seq("ui/intro", "ui/tower")).zipWithIndex.foreach { case ((button, title), nr) =>
         val name = button.getAttribute("aria-label")
         assert(name.startsWith(s"$nr ") && name.contains(loadingText(title)), name)
       }
-      val points = all(root, "button:not([aria-current])")
+      val points = all(root, "button.section-task")
       assertEquals(points.map(_.getAttribute("aria-label").endsWith(loadingText("ui/tower-task"))), List(true))
 
       def current = buttons.map(_.getAttribute("aria-current"))
 
       assertEquals(current, List("step", "false"))
+      assertEquals(face, "0")
       click(points.head)
       assertEquals(fullInfo.homepageInfoNow().workbookInfo.flatMap(_.config.activeSection).map(_.sectionId), Some("tower"))
       assertEquals(current, List("false", "step"))
+      assertEquals(face, "1")
       click(buttons.head)
       assertEquals(current, List("step", "false"))
     }

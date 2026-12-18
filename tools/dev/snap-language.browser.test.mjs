@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -14,9 +15,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 let browser, page, editor;
 const errors = [], localeRequests = [];
-const englishFlag = () => page.locator('.select-language-line > [aria-label="English"]');
-const germanFlag = () => page.locator('.select-language-line > [aria-label="German"]');
-// The modal makes header controls inert to pointer input: the real language control's click is dispatched instead,
+// The rail's flags, also while their menu is closed.
+const englishFlag = () => page.locator('.workbook-rail-menu--flags [aria-label="English"]');
+const germanFlag = () => page.locator('.workbook-rail-menu--flags [aria-label="German"]');
+// The modal makes the rail inert to pointer input: the real language control's click is dispatched instead,
 // to exercise its signal while the editor stays open.
 const switchWhileOpen = flag => flag.evaluate(element => element.click());
 const editorShows = (spec, value) => page.waitForFunction(([spec, value]) => snapLanguageEditor?.currentSprite?.scripts.allChildren()
@@ -114,10 +116,10 @@ before(async () => {
   });
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbookDesign/index.html');
-  await page.locator('.select-language-line > [aria-label="English"]').click();
+  await chooseHumanLanguage(page, 'English');
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
+  await chooseSection(page, sections => sections.first());
   editor = page.locator('dialog[open] .eva-editor');
 });
 after(async () => {
@@ -125,9 +127,9 @@ after(async () => {
 });
 
 test('Snap! previews follow the shared programming language and show their blocks in the display language', async () => {
-  await page.locator('.select-programming-language-line').getByRole('button', {name:'Snap!',exact:true}).click();
+  await chooseProgrammingLanguage(page, 'Snap!');
   await page.waitForFunction(() => window.snapLanguagePreviews?.some(p => p.language === 'en' && p.specs.includes('move %n steps')));
-  await germanFlag().click();
+  await chooseHumanLanguage(page, 'German');
   await page.waitForFunction(() => snapLanguagePreviews.some(p => p.language === 'de' && p.specs.includes('gehe %n Schritte')));
 });
 
@@ -225,7 +227,7 @@ test('a language switch keeps a numeric input still being edited, also after clo
   await page.waitForFunction(() => snapLanguageEditor === germanIde);
   await editorShows('move %n steps', 91);
   await page.locator('.fullscreen-close-button').click();
-  await germanFlag().click();
+  await chooseHumanLanguage(page, 'German');
   await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
   await editorShows('gehe %n Schritte', 91);
 });

@@ -1,13 +1,10 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import it.evadid.workbook.abstractions.WorkbookLabel
-
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.AllUserInfo
@@ -55,9 +52,6 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   // HEADER AND FOOTER
 
-  private def collapsedSignal: Signal[Boolean] = fullInfo.signals.display.map(_.collapsedNavigation)
-
-
   lazy val privacyFooterStringSignal: Signal[String] = {
 
     fullInfo.signals.user.flatMapSwitch(allUserInfoOp => {
@@ -81,7 +75,6 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   private def createDomElement(bodyDom: Element): Seq[Element] = List(
     div(
       cls := "workbook-header",
-      idAttr := navigation.bodyId,
       children <-- headerChildren
     ),
     bodyDom,
@@ -104,29 +97,16 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   )
 
 
+  /** The title and the user menu; outside a workbook also the flags, which a workbook shows in its rail
+    * ([[WorkbookJumpRail]]).
+    */
   lazy val headerChildren: Signal[Seq[Element]] = {
-    fullInfo.signals.workbook.combineWith(fullInfo.signals.user, collapsedSignal).map(
-      (workbook, user, collapsed) => {
-        // Collapsed, only the toggle remains, so the workbook gets the whole screen.
-        if (collapsed) List(createDomToggleButton())
-        else {
-          val section: Seq[Element] = if (workbook.isEmpty || user.isEmpty) List() else List(SectionSelectionLine(fullInfo, workbook.get).getDomElement())
-          List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement(), LanguageSelectionLine(fullInfo).getDomElement(),
-            ProgrammingLanguageSelectionLine(fullInfo).getDomElement()) ++
-            section ++ List(createDomToggleButton())
-        }
+    fullInfo.signals.workbook.combineWith(fullInfo.signals.user).map(
+      (workbook, user) => {
+        val flags = Option.when(workbook.isEmpty || user.isEmpty)(LanguageSelectionLine(fullInfo).getDomElement())
+        List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement()) ++ flags
       })
-
   }
-
-
-  /** The navigation collapses to its toggle; the page's display settings keep the state. */
-  private lazy val navigation = new Collapsible(collapsedSignal.map(!_),
-    open => fullInfo.displayControl.updateDisplay(_.copy(collapsedNavigation = !open)))
-
-  private def createDomToggleButton(): Element = navigation.toggle(cls := "workbook-header-toggle",
-    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("ShowHeader")),
-      fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("HideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
 
   private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
     if (workbook.isEmpty) {

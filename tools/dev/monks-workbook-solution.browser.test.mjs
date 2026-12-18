@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -36,8 +37,8 @@ before(async () => {
   labels = await readMap('monksWorkbook/map-de.json');
   await page.goto(origin + '/homepage/monksWorkbook/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > [aria-label="German"]').click();
-  await page.locator('.section-block').first().click();
+  await chooseHumanLanguage(page, 'German');
+  await chooseSection(page, sections => sections.first());
 });
 after(() => browser?.close());
 
@@ -121,7 +122,7 @@ for (const [index, {title, tasks, partial}] of sections.entries()) {
     partial ? 'its interaction types are solved in other sections' : 'it has no gradable interaction';
   test(`section ${title}: ${what}`, async () => {
     if (index === 0) assert.equal(await page.locator('.section-block').count(), sections.length, 'every section is listed here');
-    await page.locator('.section-block.active .section-block-description').getByText(labels[title], {exact: true}).waitFor();
+    await page.locator('.section-row--current .section-block-title').getByText(labels[title], {exact: true}).waitFor({state: 'attached'});
     const ids = await body().locator('.interaction-element').evaluateAll(nodes => nodes.map(node => node.dataset.elementId));
     // Every gradable interaction of the section has a solution, and every solution has its interaction.
     const gradable = [];

@@ -29,7 +29,7 @@ case class WorkbookSection
   /** The section's exercise containers in reading order, nested ones after their parent. */
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
 
-  /** The section's tasks in reading order, as the header's progress path shows them: each outermost exercise container
+  /** The section's tasks in reading order, as the section menu shows them: each outermost exercise container
     * holding interactions, and each interaction outside any container. A task's progress is that of its interactions.
     */
   lazy val tasks: Seq[WorkbookElement] = WorkbookSection.tasksIn(sectionContent)

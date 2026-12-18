@@ -757,7 +757,7 @@ class HomepageStateSpec extends EditorDomSuite {
         assertEquals(summary.now().confirmed, 2)
         fixture.requests.set(Vector.empty)
         fixture.info.displayControl.changeHumanLanguage(AppLanguage.German)
-        fixture.info.homepage.updateDisplay(_.copy(collapsedNavigation = true))
+        fixture.info.homepage.updateDisplay(_.copy(sectionGraphHidden = true))
         assertEquals(report.now().destinationsWithSufficientWrites.size, 2)
         assertEquals(summary.now().confirmed, 2)
         fixture.info.interactions.sync.ensureSynced().map { _ =>

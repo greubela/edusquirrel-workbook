@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -59,9 +60,9 @@ before(async () => {
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > [aria-label="German"]').click();
+  await chooseHumanLanguage(page, 'German');
   const feedbackTitle = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/testWorkbook/map-de.json'), 'utf8')).sec7;
-  await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
+  await chooseSection(page, sections => sections.filter({hasText:feedbackTitle}));
   exercise = page.locator('.interaction-element').filter({has:page.locator('.text-input-feedback')});
   input = exercise.locator('.text-input-feedback textarea');
   // The shared feedback panel below the exercise holds results and hints.

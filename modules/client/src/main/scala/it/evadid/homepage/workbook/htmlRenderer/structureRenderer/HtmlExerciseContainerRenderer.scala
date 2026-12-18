@@ -34,7 +34,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     //L.cls := "container-exercise style-vbox",
     // L.cls := s"container-level-$normalizedLevel",
     cls := clsStringContainer,
-    // A container without interactions is reading matter: no number, no point in the progress path, a quieter title.
+    // A container without interactions is reading matter: no number, no point in the section menu, a quieter title.
     cls("container-exercise--reading") := workbookElement.allInteractionsInThisInstance.isEmpty,
     dataAttr("element-id") := workbookElement.elementId,
     children <-- Var(renderAllChildren(fullInfo, workbookElement)).signal

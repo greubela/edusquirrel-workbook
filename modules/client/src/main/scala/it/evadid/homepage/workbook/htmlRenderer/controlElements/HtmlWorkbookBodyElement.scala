@@ -20,6 +20,7 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
   val domElement: ReactiveHtmlElement[HTMLDivElement] = div(
     cls := "workbook-body",
     WorkbookJumpRail(fullInfo, workbook.loadedWorkbook).getDomElement(),
+    SectionGraph(fullInfo, workbook.loadedWorkbook).element,
     children <-- fullInfo.signals.activeSection.distinct.map(sectionContainer(workbook.loadedWorkbook, _))
   )
 

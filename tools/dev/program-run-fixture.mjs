@@ -2,6 +2,7 @@ import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
 // runtime, the console shows its output and native CodeMirror's gutter its green flags. Used by main-flags and
@@ -33,8 +34,8 @@ export async function openEditor(browser, {which = 'last', language} = {}) {
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
-  await page.locator('.select-language-line > [aria-label="English"]').click();
+  await chooseSection(page, sections => sections.first());
+  await chooseHumanLanguage(page, 'English');
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i})[which]().click();
   const editor = page.locator('dialog[open] .eva-editor');
   if (language) {

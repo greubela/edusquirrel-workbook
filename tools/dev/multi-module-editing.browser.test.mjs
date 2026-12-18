@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -46,8 +47,8 @@ before(async () => {
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
-  await page.locator('.select-language-line > [aria-label="English"]').click();
+  await chooseSection(page, sections => sections.first());
+  await chooseHumanLanguage(page, 'English');
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
   editor = page.locator('dialog[open] .eva-editor');
   uml = editor.locator('.java-function-editor__uml');
