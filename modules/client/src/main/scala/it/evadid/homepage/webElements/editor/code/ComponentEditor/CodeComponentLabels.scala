@@ -53,6 +53,8 @@ object CodeComponentLabels {
     case ViewClass extends Key(InteractionEditorLabel.CodeComponentEditor("ViewClass"))
     case ViewUml extends Key(InteractionEditorLabel.CodeComponentEditor("ViewUml"))
     case ViewEmpty extends Key(InteractionEditorLabel.CodeComponentEditor("ViewEmpty"))
+    /** Why Class Mode shows a class where Function Mode was chosen: drafts or unreadable code outside the function. */
+    case FunctionViewRefused extends Key(InteractionEditorLabel.CodeComponentEditor("FunctionViewRefused"))
     case SelectionHeading extends Key(InteractionEditorLabel.CodeComponentEditor("SelectionHeading"))
     case ChooseEntry extends Key(InteractionEditorLabel.CodeComponentEditor("ChooseEntry"))
     case ChooseEntryHint extends Key(InteractionEditorLabel.CodeComponentEditor("ChooseEntryHint"))

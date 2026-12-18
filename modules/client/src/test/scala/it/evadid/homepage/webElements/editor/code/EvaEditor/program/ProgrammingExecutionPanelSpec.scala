@@ -25,6 +25,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.history.events.AnnotationRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
+import it.evadid.core.datastructures.user.ProgramRunner
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.vm.simulation.ProgramRun
 import it.evadid.vm.state.*
@@ -44,7 +45,7 @@ import scala.concurrent.duration.FiniteDuration
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run statically"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("no main found"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
 
@@ -85,6 +86,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val interactions: InteractionController = InteractionController(State(InteractionInfo.empty(usage)))
     interactions.bind(InteractionScope(usage, Seq(interaction), SyncConnection.offline.copy(execution = execution)))
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
+    /** The user's setting of how to run; an exercise without its kind runs its first one. */
+    val runner: Var[ProgramRunner] = Var(ProgramRunner.Static)
+    lazy val trace: ProgramTraceSource = ProgramTraceSource.of(interactions, interaction, BasicLogger(), runner)
 
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
 
@@ -96,7 +100,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(runWarning: Signal[Option[String]] = Val(None), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
-        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger()), reveal = reveal).getDomElement()
+        labels, trace, reveal = reveal).getDomElement()
   }
 
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id))).copy(execution = labels)
@@ -119,6 +123,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
 
   private def log(root: dom.Element) = text(root, "[role=log]")
+
+  /** The tab of the result captioned `caption`, if the results have tabs. */
+  private def resultTab(root: dom.Element, caption: String): Option[dom.html.Element] =
+    root.querySelectorAll("[role=tab]").toSeq.collectFirst { case tab: dom.html.Element if tab.getAttribute("aria-label") == caption => tab }
 
   /** The status without the executed main method. */
   private def state(root: dom.Element) = text(root, ".programming-execution__state")
@@ -156,24 +164,34 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
-  test("each kind of run has its own Run and records its own trace; the console shows the kind run last") {
+  test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows the chosen kind's, each kind's result in a tab once several have one") {
     val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
     val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     val panel = fixture.panel()
     val close = mount(panel)
-    val static = button(panel.ref, "run statically")
-    eventually(!static.disabled && !run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
-      static.click()
+    eventually(!run(panel.ref).disabled, "the worker analysed the program").flatMap { _ =>
+      run(panel.ref).click()
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assert(fixture.requests.now().isEmpty, "a static run does not run Pyodide")
       assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed))
       assertEquals(fixture.history.completedAnnotation(PyodideTraceFormat, program), None)
+      assertEquals(resultTab(panel.ref, "statically"), None, "a single result has no tabs")
+      fixture.runner.set(ProgramRunner.Pyodide)
       run(panel.ref).click()
       eventually(fixture.history.completedAnnotation(PyodideTraceFormat, program).nonEmpty && log(panel.ref) == "hello\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(fixture.requests.now().size, 1)
-      static.click()
+      resultTab(panel.ref, "statically").get.click()
+      eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static result's tab shows it: " + panel.ref.textContent)
+    }.flatMap { _ =>
+      assertEquals(resultTab(panel.ref, "statically").map(_.getAttribute("aria-selected")), Some("true"))
+      run(panel.ref).click()
+      eventually(log(panel.ref) == "hello\n" && resultTab(panel.ref, "in Pyodide").exists(_.getAttribute("aria-selected") == "true"),
+        "Run shows the kind it runs again: " + panel.ref.textContent)
+    }.flatMap { _ =>
+      assertEquals(fixture.requests.now().size, 1, "the unchanged program's Pyodide run is shown again, not run again")
+      fixture.runner.set(ProgramRunner.Static)
       eventually(log(panel.ref) == "hello\nTurtle -> forward(10)\n", "the static run's trace is shown again: " + panel.ref.textContent)
     }.map { _ =>
       assertEquals(fixture.history.completedAnnotation(ProgramRunFormat, program).map(_.status), Some(AnnotationStatus.Completed),
@@ -298,7 +316,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val revealed = Var(Vector.empty[StructurePath])
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
-    ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).runShown(AnnotationRequest.RunMain(second))
+    fixture.trace.run(AnnotationRequest.RunMain(second))
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)

@@ -66,6 +66,7 @@ object CodeMirrorFlowchartGutter {
           case "endelseif" => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
           case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
           case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
+          case "output" => FlowLine.Plain(FlowShape.Output)
           case _ => FlowLine.Plain(FlowShape.Directed(true, true))
         }
       })
@@ -73,7 +74,7 @@ object CodeMirrorFlowchartGutter {
       // (`FlowOverlay.directed` draws one from three quarters of its four-segment step).
       val shared = rows.groupBy(_.line).collect { case (line, together) if together.size > 1 => line }.toSet
       (plan, rows, layout, rows.zip(layout.flowHeights(1.0)).map { (row, weight) =>
-        row -> (if row.kind == "process" && shared(row.line) then math.max(weight, 3.0) else weight)
+        row -> (if Set("process", "output")(row.kind) && shared(row.line) then math.max(weight, 3.0) else weight)
       })
     }
 

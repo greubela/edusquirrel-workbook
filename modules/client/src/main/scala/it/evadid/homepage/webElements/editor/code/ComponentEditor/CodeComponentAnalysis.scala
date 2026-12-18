@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, SourceWarningLabels}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
@@ -37,6 +38,9 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
       CodeMirrorEditor.mark(warning, texts.message(warning)))
     case _ => Nil
   }
+
+  /** Whether the last analysis found statements it cannot read: it stays while the next is analysed. */
+  val unreadable: Signal[Boolean] = ProgramAnalyzer.latest(analysis, false)(_.warnings.exists(_.kind == SourceWarning.Kind.Unreadable)).distinct
 
   /** The shown module's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
     * the last ones stay while the next is analysed and while the source has unfinished brackets, strings or comments

@@ -72,6 +72,30 @@
 .eva-editor__toolbar > .eva-editor__segments,
 .eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
 .eva-editor__segments:has(> .eva-editor__commit) { margin-inline-start: auto; }
+/* The answer's history and the project transfers (EvaProjectControls) close the line: quiet icons, named by their
+   titles, that pushes itself to the right end where no commit button does. */
+.eva-editor__project {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-xs);
+    margin-inline-start: auto;
+}
+.eva-editor__toolbar:has(.eva-editor__commit) > .eva-editor__project { margin-inline-start: 0; }
+.eva-editor__project :is(.eva-editor__history, .eva-editor__import, .eva-editor__download) { display: contents; }
+.eva-editor__project button:is(*, :hover, :focus) {
+    min-width: 0;
+    min-height: 0;
+    border-color: transparent;
+    background: transparent;
+    padding: var(--space-xs);
+    color: var(--color-text-secondary);
+}
+.eva-editor__project button:disabled { opacity: 0.4; }
+.eva-editor__project button:hover:not(:disabled) { background: var(--color-background-colored); }
+.eva-editor__project button > span:not(.ui-icon) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
 /* Captions hidden for lack of room stay the controls' accessible names (their tooltips show them too). */
 @container eva-toolbar (max-width: 900px) {
     :is(.eva-editor__commit, .eva-editor__controls [role="tab"]) > span:not(.ui-icon) {
@@ -90,14 +114,21 @@
 .programming-execution__warning {
     color: var(--editor-warning-ink, currentColor);
 }
-/* The console's actions, two per row: download and import, then Run (or Stop, which takes its place) and Debug.
-   Where a caption does not fit its half, the buttons show only their icons (their titles name them). */
+/* The console's actions: Run (or Stop, which takes its place) and Debug, side by side. */
 .programming-execution { container: eva-console / inline-size; }
 .programming-execution > .eva-editor__segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .programming-execution > .eva-editor__segments[role] > [hidden] { display: none; }
-/* The answer's history (reset, back, forward, latest) fills a row of its own, as icons. */
-.programming-execution .eva-editor__history { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: inherit; }
 .programming-execution > .eva-editor__segments[role] :is(button, button:hover, button:focus) { padding-inline: var(--space-sm); }
+/* A failed run's link to the setting of how to run, as quiet as the executed method's links. */
+.programming-execution__settings { display: block; }
+.programming-execution__settings button:is(*, :hover, :focus) {
+    all: unset;
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.programming-execution__settings button:hover { background: var(--color-background-colored); }
+.programming-execution__settings button:focus-visible { outline: 2px solid var(--color-focus); }
 @container eva-console (max-width: 270px) {
     .programming-execution button > span:not(.ui-icon) {
         position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
@@ -536,7 +567,12 @@
 /* The program output tab gives its console the side panel's remaining height. */
 .html-tabs__panel:has(> .eva-side-tab > .programming-execution) { grid-template-rows: minmax(0, 1fr); }
 .eva-side-tab:has(> .programming-execution) { grid-template-rows: minmax(0, 1fr); }
-.eva-side-tab > .programming-execution { min-height: 0; grid-template-rows: auto auto minmax(12rem, 1fr); }
+.eva-side-tab > .programming-execution { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+/* A result: its status, then its console filling the rest. With several kinds' results, their tabs come first. */
+.programming-execution__results { gap: var(--space-xs); }
+.programming-execution__results > .html-tabs__header:empty { display: none; }
+.programming-execution__results > .html-tabs__panel { display: grid; grid-template-rows: minmax(0, 1fr); }
+.programming-execution__result { display: grid; gap: var(--space-sm); min-height: 0; grid-template-rows: auto minmax(12rem, 1fr); }
 
 /* In a workbook line the console fills its column: as a size container, it has no width of its own. */
 .element-card-content:has(.programming-execution) { justify-self: stretch; text-align: start; }

@@ -10,6 +10,8 @@ class PythonFlowchartGutterSpec extends FunSuite {
   test("physical rows survive blank lines, inline comments, pass and normalized assignments") {
     val result = chart("# heading\nx = 1 # value\n\npass\nx += 2\nprint(x)\n")
     assertEquals(result.nodes.map(_.line), List(2, 5, 6))
+    // A print is output, unlike other statements.
+    assertEquals(result.nodes.map(_.kind), List("process", "process", "output"))
     assertEquals(result.edges.map(e => e.from -> e.to).toSet, Set(2 -> 5, 5 -> 6))
     assertEquals(result.entries, List(2))
   }
@@ -102,13 +104,13 @@ class PythonFlowchartGutterSpec extends FunSuite {
   test("nested overlay rows retain else locations and close blocks on existing source lines") {
     val result = chart("while True:\n    if True:\n        print(1)\n    else:\n        print(2)\nprint(3)")
     assertEquals(result.flow.head.map(row => row.line -> row.kind), List(
-      1 -> "start", 1 -> "loop", 2 -> "if", 3 -> "process", 4 -> "else",
-      5 -> "process", 5 -> "endif", 5 -> "endloop", 6 -> "process", 6 -> "stop"
+      1 -> "start", 1 -> "loop", 2 -> "if", 3 -> "output", 4 -> "else",
+      5 -> "output", 5 -> "endif", 5 -> "endloop", 6 -> "output", 6 -> "stop"
     ))
     // Blocks close on their last statement, even a pass without a row, not on the blank line after it.
     val passing = chart("def main():\n    if a < 3:\n        print(1)\n    else:\n        pass\n\nmain()")
     assertEquals(passing.flow.head.map(row => row.line -> row.kind), List(
-      1 -> "start", 2 -> "if", 3 -> "process", 4 -> "else", 5 -> "endif", 5 -> "stop"
+      1 -> "start", 2 -> "if", 3 -> "output", 4 -> "else", 5 -> "endif", 5 -> "stop"
     ))
   }
 

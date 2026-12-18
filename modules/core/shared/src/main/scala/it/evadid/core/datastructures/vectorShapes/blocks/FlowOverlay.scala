@@ -139,6 +139,10 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
 /** The control-flow column of one program row: its background and how it continues the flow paths. */
 enum FlowShape {
   case ProgramStarter, ProgramStopper, Empty, FunctionCall
+  /** A statement printing to the console: the flow passes as through any statement, with a small arrow beside it
+    * pointing out of the flow, towards the code that prints.
+    */
+  case Output
   /** A `return` within a method: drawn as the method's end, its path goes on hidden ([[FlowStroke.Hidden]]), so the
     * rows after it (closing rows) keep their shapes without drawing a flow no run takes.
     */
@@ -169,7 +173,7 @@ enum FlowShape {
     case Gap => 0
     case ProgramStarter | ProgramStopper | Return => 3
     case Empty => 1
-    case FunctionCall | Directed(_, _) | DownUp(_) => 2
+    case FunctionCall | Output | Directed(_, _) | DownUp(_) => 2
     case IfElseSplit => 6
     case RepetitionSplit => 8
     case IfElseCross => 4
@@ -227,6 +231,9 @@ enum FlowShape {
       case Empty => flow.changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(0.0, lineHeight))))
       case Gap => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case FunctionCall => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
+      case Output if flow.firstOpenPath.hidden => Directed(true, false).continueFlow(flow, segment, center, lineHeight)
+      case Output => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
+        .addDecoration(FlowDecorationKind.LeftRightArrow(false, true), center.moveWithDimension(Dimension(segment * 1.25, 0.0)))
       case Directed(_, true) if flow.firstOpenPath.hidden => Directed(true, false).continueFlow(flow, segment, center, lineHeight)
       case Directed(down, true) =>
         val (path, arrows) = FlowShape.directed(flow.firstOpenPath, segment, center, lineHeight)

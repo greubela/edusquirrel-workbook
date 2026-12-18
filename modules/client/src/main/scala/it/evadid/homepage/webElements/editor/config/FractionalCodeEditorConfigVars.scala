@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.config
 
 import com.raquo.laminar.api.L.Var
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode}
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, ProgramRunner}
 
 /** Views of one part of a [[FractionalCodeEditorConfig]] Var; writing them updates the configuration. */
 object FractionalCodeEditorConfigVars {
@@ -11,6 +11,7 @@ object FractionalCodeEditorConfigVars {
       current.copy(umlConfig = current.umlConfig.copy(shouldShowPrivateMembers = shown)))
     def structureButtonsShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.showStructureButtons)((current, shown) =>
       current.copy(umlConfig = current.umlConfig.copy(showStructureButtons = shown)))
+    def runnerVar: Var[ProgramRunner] = config.zoomLazy(_.runner)((current, runner) => current.copy(runner = runner))
     def flowchartShownVar: Var[Boolean] =
       config.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))
     /** The CodeMirror configuration of the fragment editors: the default one with the configured flowchart gutter. */

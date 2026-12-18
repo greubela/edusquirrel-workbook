@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
@@ -63,7 +64,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     ElementCard(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
       // Eva's colours, without its shell.
       div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
-        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger)).getDomElement()),
+        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger,
+          fullInfo.homepage.structureEditorConfig.runnerVar)).getDomElement()),
       icon = Some(UiIcon.Console))
   }
 
