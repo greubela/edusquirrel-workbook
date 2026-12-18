@@ -4,6 +4,9 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.reports.GradingSummary
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+
+import scala.util.Try
 
 /** How submissions of a workbook are graded (its factory names its scheme): sections of criteria worth points, further answers reported as columns
   * (such as a survey), and the interactions whose answers are graded again before deciding ([[regrade]]).
@@ -105,4 +108,23 @@ final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
 
   /** The criteria neither the scheme nor the reviewer decided. */
   def open(decisions: ReviewDecisions): Seq[ReviewCriterion] = scheme.criteria.filter(met(_, decisions).isEmpty)
+
+  /** The answers the scheme grades again ([[ReviewScheme.regrade]]) and that can be ([[InteractionReview.regradable]]),
+    * by interaction id; an answer that cannot keeps its criteria open.
+    */
+  lazy val toRegrade: Seq[(String, ReviewRegrade[?], InteractionReview[?])] =
+    scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
+
+  /** With the gradings a saved review holds for it (`saved`, by interaction id; unreadable ones are left out), and the
+    * answers still to grade again.
+    */
+  def withSavedGradings(saved: Map[String, InteractionHistoryJson]): (ReviewedSubmission, Seq[(String, ReviewRegrade[?], InteractionReview[?])]) = {
+    val restored = toRegrade.flatMap((id, regrade, answer) => saved.get(id).flatMap(history => Try(answer.regraded(regrade, history)).toOption).map(id -> _))
+    (restored.foldLeft(this) { case (before, (id, summary)) => before.regraded(id, summary) },
+      toRegrade.filterNot((id, _, _) => restored.exists(_._1 == id)))
+  }
+
+  /** The answers graded again, each as the history of its gradings, to save the review ([[ReviewArchive]]). */
+  def regradedHistories: Map[String, InteractionHistoryJson] =
+    facts.regraded.flatMap((id, summary) => submission.interaction(id).map(answer => id -> answer.regradedHistory(summary)))
 }
