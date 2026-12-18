@@ -356,7 +356,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.span))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText)
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.span))
     }
   }
 
