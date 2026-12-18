@@ -32,8 +32,9 @@ All three formats are `Typed[…, Unit, Unit]` without graders; `gradingElements
    differing bits, matching pixel count, probe outputs) stays model logic.
 3. **Running (D1):** graders run on every change (`RUN_ON_AT_LEAST_MINOR`; the editors write `MAJOR` updates), so the
    learner keeps the immediate verdict. No check button appears, because every changed answer gets a result at once.
-4. **Display (D2):** the verdict is shown only by the shared feedback panel below the interaction, which appears as soon
-   as an interaction has graders. The renderers drop their own "correct" / "try again" branch and keep only what is not
+4. **Display (D2, D3):** the verdict is shown only by the shared feedback panel below the interaction, which appears as
+   soon as an interaction has graders. Its details open when a new verdict arrives, so the learner sees it without a
+   click (`FeedbackPanels.collapsedOverview`); verdicts recorded before the page showed the panel leave them closed. The renderers drop their own "correct" / "try again" branch and keep only what is not
    a verdict: "invalid input" and "exploration saved" for the hash tasks, the pixel progress line.
 5. Graders are `REQUIRED_TEST`, `TestEntity`, with persisted names equal to the class names, registered in
    `WorkbookInteractionGrader.knownCodecs` and `PersistedNamesSpec`. Their descriptions in `InteractionFeedbackView`
@@ -48,3 +49,4 @@ reports. This design only adds graders, which every report already reads, so it 
 
 - **D1** Graders run on every change, keeping the immediate verdict, not only on request (agreed).
 - **D2** The verdict is shown only in the shared feedback panel; the renderers' own verdict texts are removed.
+- **D3** The panel's details open on their own when a new verdict arrives, for every graded interaction (agreed).
