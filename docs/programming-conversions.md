@@ -255,7 +255,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
-| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-redundant-parentheses-left-out`, `python-remove-main-guard` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |

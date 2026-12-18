@@ -271,7 +271,7 @@ object PythonCorpus {
     unsupported("property", py("class A:", "    @property", "    def x(self) -> int:", "        return 1"), "@property"),
     unsupported("classmethod", py("class A:", "    @classmethod", "    def make(cls):", "        return cls()"), "@classmethod"),
     unsupported("str method", py("class P:", "    def __str__(self) -> str:", "        return \"P\"", "print(P())"), "__str__"),
-    unsupported("method without self", py("class Box:", "    def grow(size):", "        pass"), "def grow(size)")
+    unsupported("constructor without self", py("class Box:", "    def __init__(size):", "        pass"), "def __init__(size)")
   )
 
   val turtle: Seq[RoundTripCase] = Seq(
