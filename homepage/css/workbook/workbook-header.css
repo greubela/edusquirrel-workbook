@@ -133,9 +133,7 @@
 }
 
 /* HEADER --> PROGRAMMING LANGUAGE: the workbook's one programming language, below the flags. Each choice is a button
-   with logo and name, framed like every framed choice (generic/controls.css): the chosen one in black, also while
-   focused, never in the page's blue focus frame.
-   The group's role lets these rules outrank the page's general button rules (generic/colors.css). */
+   with logo and name; its colours, frame, hover and focus are those of every framed choice (generic/controls.css). */
 .select-programming-language-line {
     display: flex;
     flex-direction: row;
@@ -147,25 +145,15 @@
     display: none;
 }
 
-.select-programming-language-line[role] .select-programming-language-line__choice {
+.select-programming-language-line__choice.framed-choice:is(*, :hover, :focus) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
     padding: var(--space-xs) var(--space-md);
-    color: inherit;
     font: inherit;
-    cursor: pointer;
 }
 
-.select-programming-language-line[role] .select-programming-language-line__choice:focus {
-    border-color: var(--color-background-colored);
-}
-
-.select-programming-language-line[role] .select-programming-language-line__choice:hover {
-    border-color: var(--color-background-colored-accented);
-}
-
-.select-programming-language-line[role] .select-programming-language-line__choice[aria-pressed="true"] {
+.select-programming-language-line__choice.framed-choice[aria-pressed="true"] {
     font-weight: 600;
 }
 
@@ -208,13 +196,14 @@
     min-width: 3.5rem;
     height: 1.5rem;
     padding: 0 var(--space-sm);
-    background: var(--color-background-workarea-display);
-    border-color: transparent;
-    cursor: pointer;
 }
 
-.section-tasks:hover {
-    background: var(--color-surface-base);
+/* The label below an oval selects the same section, so hovering either one highlights both; a hovered task point
+   highlights neither, because it jumps to its task instead. */
+.section-slot:has(> .section-block:hover) > .section-tasks.framed-choice,
+.section-overview .section-slot > .section-block[type]:hover,
+.section-slot:has(> .section-tasks:hover):not(:has(.section-task:hover)) > .section-block[type] {
+    background: var(--color-choice-hover);
 }
 
 .section-overview .section-task[type]:is(button, :hover, :focus) {
@@ -247,6 +236,7 @@
     font-size: 0.8rem;
     background: transparent;
     border: none;
+    border-radius: var(--radius-sm);
     box-shadow: none;
     transform: none;
     cursor: pointer;

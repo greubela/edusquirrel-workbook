@@ -188,6 +188,8 @@
     --color-interaction-background: var(--color-surface-base);
     --color-button-background: var(--color-surface-muted);
     --color-button-hover: var(--color-surface-base);
+    /* A hovered framed choice (generic/controls.css): clearly darker than the header's background. */
+    --color-choice-hover: var(--color-blue-1);
     --color-button-border: var(--color-border-soft);
     --color-container-border-passive: var(--color-border-soft);
     --color-container-border-inactive: var(--color-blue-6);
