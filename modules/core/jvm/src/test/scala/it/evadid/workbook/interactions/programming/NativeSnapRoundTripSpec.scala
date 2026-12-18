@@ -46,8 +46,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(drawing.nonEmpty)
     assert(!startup.contains("Hallo!"), "free scripts never run")
     assertEquals(unused.trim, "Hallo!")
-    // Snap's direction 90 (right, clockwise from up) is the turtle's heading 0 (counterclockwise from right).
-    assertEquals(turned, List(TurtleCommand.SetHeading(0.0)))
+    assertEquals(turned, List(TurtleCommand.SetHeading(90.0)))
   }
 
   for (language <- Seq(Python, Java)) test(s"Snap -> $language -> Snap -> $language keeps the program") {

@@ -124,20 +124,6 @@ object SnapTurtleCatalog {
     "changeXPosition" -> ("setXPosition", "xPosition"),
     "changeYPosition" -> ("setYPosition", "yPosition"))
 
-  /** Snap's `point in direction` counts degrees clockwise from up, the turtle's heading counterclockwise from right
-    * (as Python's turtle). Both name the same direction `RightDirection`, so each is `RightDirection` minus the other:
-    * the reader and writer convert with [[directionOf]] and Snap's block keeps what it shows.
-    */
-  val HeadingSelector: String = "setHeading"
-
-  val RightDirection: Double = 90.0
-
-  /** The other count of a number `degrees` ([[HeadingSelector]]), as a plain number text; `None` for no number. */
-  def directionOf(degrees: String): Option[String] =
-    degrees.trim.toDoubleOption.filter(_.isFinite).map { value =>
-      (BigDecimal(RightDirection) - BigDecimal(degrees.trim)).bigDecimal.stripTrailingZeros.toPlainString
-    }
-
   val AllowedSnapSelectors: Set[String] =
     SnapBlocks.map(_.snapSelector).toSet ++ RelativeMoves.keySet
 

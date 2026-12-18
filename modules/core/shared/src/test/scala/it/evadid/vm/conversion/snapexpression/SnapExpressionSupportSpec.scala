@@ -178,8 +178,6 @@ class SnapExpressionSupportSpec extends FunSuite {
       "goto(10, 20)", "setheading(90)", "while not False:", "up()", "clear()")
     assertBlocks(xml, "receiveGo", "forward", "turn", "gotoXY", "setHeading", "reportVariadicProduct",
       "doWait", "doRepeat", "doIfElse", "doUntil")
-    // The turtle's heading 90 (up) is Snap's direction 0.
-    assert(xml.contains("""<block s="setHeading"><l>0</l></block>"""), clue = xml)
   }
 
   test("unsupportedSnapSelectors names the wait block and the undefined custom block") {

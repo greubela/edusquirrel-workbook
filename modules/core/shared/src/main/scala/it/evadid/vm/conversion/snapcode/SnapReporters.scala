@@ -167,8 +167,6 @@ private[snapcode] object SnapReporters {
     if SnapControlFlow.relativeMove(call).nonEmpty then
       val (selector, amount) = SnapControlFlow.relativeMove(call).get
       block(selector)(renderArgument(amount, SnapInputKind.Numeric))
-    else if SnapControlFlow.headingSetting(call).nonEmpty then
-      block(SnapTurtleCatalog.HeadingSelector)(renderArgument(SnapControlFlow.snapDirection(SnapControlFlow.headingSetting(call).get), SnapInputKind.Numeric))
     else if SnapControlFlow.isNumberWidening(call) then renderArgument(call.arguments.head)
     else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
     else if SnapControlFlow.isMathReporter(call) then renderMath(call)
