@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, ProgramTrace, PythonConsoleProgram, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{PyodideStepsFormat, PyodideTraceFormat}
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.{ProgramStepsFormat, PyodideTraceFormat}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -40,7 +40,7 @@ final case class PyodideTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
     ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, stepped = false)(ProgramTrace.of, partial)
 }
 
-/** Runs a Python program line by line and annotates it with its steps ([[PyodideStepsFormat]]): each line it ran with the
+/** Runs a Python program line by line and annotates it with its steps ([[ProgramStepsFormat]]): each line it ran with the
   * program's calls and their variables before it ran, and what running it logged (output, errors, turtle calls). It runs
   * as [[PyodideTraceAnnotator]] runs a program, with [[RunPythonRequest.stepped]], but only on request and only Python
   * as written, whose lines are the student's ([[ProgramTraceAnnotator.runsAsWritten]]). A run stops after
@@ -50,7 +50,7 @@ final case class PyodideStepsAnnotator(timeout: FiniteDuration = ProgramTraceAnn
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
   extends WorkbookInteractionAnnotator[ProgrammingState, ProgramSteps] {
   require(timeout > Duration.Zero, "A program needs time to run")
-  val format: AnnotationFormat[ProgrammingState, ProgramSteps] = PyodideStepsFormat
+  val format: AnnotationFormat[ProgrammingState, ProgramSteps] = ProgramStepsFormat
 
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramSteps => Unit): AnnotationRun[ProgramSteps] =

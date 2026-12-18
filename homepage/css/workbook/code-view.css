@@ -38,6 +38,11 @@
     background-color: var(--color-code-statement-chosen);
 }
 
+/* The line a debugger is about to execute (CodeMirrorEditor.executedLine). */
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--executed {
+    background-color: var(--color-code-statement-executed);
+}
+
 /* Snap blocks chosen by clicking them (SnapBlockPicker): a background over the block image, which moves nothing. */
 .snap-block-picker__surface {
     position: relative;

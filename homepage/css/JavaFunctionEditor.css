@@ -21,10 +21,10 @@
 .java-function-based-editor *::before,
 .java-function-based-editor *::after { box-sizing: border-box; }
 .java-function-based-editor :is(h2, h3, p, figure) { margin: 0; }
-.eva-editor__content:has(> .java-function-based-editor) { overflow: hidden; }
+.eva-editor__content:has(> .java-function-based-editor, > .eva-editor__views > .java-function-based-editor) { overflow: hidden; }
 
 /* In Eva the editor begins right below the tabs: its heading line, then the source, with no card or gap around them. */
-.eva-editor__content > .java-function-based-editor.editor-appearance {
+:is(.eva-editor__content, .eva-editor__content > .eva-editor__views) > .java-function-based-editor.editor-appearance {
     min-height: 0;
     padding: 0;
     border: 0;

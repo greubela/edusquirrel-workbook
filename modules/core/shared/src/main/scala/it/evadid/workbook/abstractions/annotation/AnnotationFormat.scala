@@ -78,7 +78,7 @@ object AnnotationFormat {
     * previous part, read as steps ([[ProgramSteps.followedBy]]). Requests answer as for [[PyodideTraceFormat]], by the
     * main method a run starts at.
     */
-  case object PyodideStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
+  case object ProgramStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramSteps =
       ProgramSteps.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
 
@@ -161,7 +161,7 @@ object AnnotationFormat {
     }).map(_.normalized(state))
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, PyodideStepsFormat, ProgramTestRunFormat,
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramStepsFormat, ProgramTestRunFormat,
     EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =

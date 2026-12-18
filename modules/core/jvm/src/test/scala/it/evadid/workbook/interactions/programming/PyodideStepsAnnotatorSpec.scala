@@ -2,6 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -9,7 +10,7 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramS
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.test.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideStepsFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -32,8 +33,8 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
 
   /** The steps of `program`, joined from its parts as an answer's annotation joins them, and the reason it failed. */
   private def steps(program: ProgrammingState): Future[(ProgramSteps, Option[String])] = {
-    val parts = State(PyodideStepsFormat.empty(program, AnnotationRequest.OfAnswer))
-    PyodideStepsAnnotator().annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(PyodideStepsFormat.append(_, part)))
+    val parts = State(ProgramStepsFormat.empty(program, AnnotationRequest.OfAnswer))
+    PyodideStepsAnnotator().annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome.fold(failure => (parts.now(), Some(failure.getMessage)), steps => (steps, None))))
   }
 
@@ -64,9 +65,9 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
         StepFrame(Some("square"), 5, Vector(variable("size", "10"), variable("side", "0")))),
         "the module's data without its definitions, then the call running the line")
       assertEquals(ProgramLogEvent.text(run.steps(4).log, ProgramLogKind.Output), "length 10\n", "what running line 11 printed")
-      assertEquals(run.turtleCallsBefore(run.steps.size), Vector("forward(10)", "left(90)", "forward(10)", "left(90)",
-        "forward(20)", "left(90)", "forward(20)", "left(90)"))
-      assertEquals(run.turtleCallsBefore(10), Vector("forward(10)", "left(90)"))
+      val drawn = Vector(10.0, 20.0).flatMap(size => Vector.fill(2)(Vector(TurtleCommand.Forward(size), TurtleCommand.Left(90.0))).flatten)
+      assertEquals(run.turtleCommandsBefore(run.steps.size), drawn, "the commands of the traced turtle calls")
+      assertEquals(run.turtleCommandsBefore(10).size, 2, "forward(10) and left(90) ran before step 10")
       assertEquals(ProgramLogEvent.text(run.logBefore(run.steps.size), ProgramLogKind.Output), "length 10\nlength 20\n60\n")
       assert(failure.exists(message => message.contains("line 14") && message.contains("NameError")), failure.toString)
     }

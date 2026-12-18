@@ -8,7 +8,8 @@ import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.history.AnswerNavigation
 import it.evadid.vm.state.ProgrammingState
 
-/** The console beside Eva, with project download and import, Run (Stop while running), Debug and the answer's
+/** The console beside Eva, with project download and import, Run (Stop while running), Debug (opening the `debug`ger)
+  * and the answer's
   * history (reset, back, forward, latest). It runs what was committed, never
   * the keystrokes of an unfinished token; running commits the editor's drafts first, and Run follows `run`, whether what
   * that commit writes can run ([[ProgramRunState]]). The run belongs to the answer, so leaving the tab keeps it. An
@@ -16,7 +17,8 @@ import it.evadid.vm.state.ProgrammingState
   * definition in the editor (`reveal`).
   */
 final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig],
-    trace: ProgramTraceSource, run: Signal[ProgramRunState], reveal: Observer[StructurePath]) extends EvaSideTab {
+    trace: ProgramTraceSource, run: Signal[ProgramRunState], reveal: Observer[StructurePath],
+    debug: Option[ProgrammingExecutionPanel.Debug] = None) extends EvaSideTab {
   override val tabKey: String = EditorProgramOutputSideTab.key
 
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
@@ -43,7 +45,7 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
     ProgrammingExecutionPanel(run, environment.labels.execution, trace,
       transfers = EditorProgramOutputSideTab.transfers(answer, environment, config),
       actions = environment.history.toSeq.map(historyButtons),
-      reveal = Some(reveal)).getDomElement()
+      reveal = Some(reveal), debug = debug).getDomElement()
 }
 
 object EditorProgramOutputSideTab {

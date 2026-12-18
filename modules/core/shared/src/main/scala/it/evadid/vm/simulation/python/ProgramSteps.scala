@@ -1,6 +1,9 @@
 package it.evadid.vm.simulation.python
 
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.JsonText
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.ReadWriter
 
@@ -22,16 +25,19 @@ final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[P
 /** A program run line by line as an annotation: its first [[ProgramSteps.maxSteps]] steps, after `start`, what was logged
   * before the first line ran (e.g. which of several main methods ran). `main` is the main method it started at, as for a
   * [[ProgramTrace]]. Everything a run logged belongs to exactly one place, so the state before a step derives from the
-  * steps before it ([[logBefore]], [[turtleCallsBefore]]).
+  * steps before it ([[logBefore]], [[turtleCommandsBefore]]).
   */
 final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[ProgramStep], main: Option[StructurePath]) derives ReadWriter {
   /** What the run logged before step `index` ran. */
   def logBefore(index: Int): Vector[ProgramLogEvent] = start ++ steps.take(index).flatMap(_.log)
 
-  /** The turtle commands issued before step `index` ran, e.g. `forward(100)`, as the run traced them. */
-  def turtleCallsBefore(index: Int): Vector[String] = {
+  /** The turtle commands issued before step `index` ran, decoded from the calls the run traced, e.g.
+    * `forward(100)` ([[ProgramSteps.turtleCommand]]).
+    */
+  def turtleCommandsBefore(index: Int): Vector[TurtleCommand[Double]] = {
     val prefix = ProgramLogEvent.callMessage(PythonConsoleProgram.turtleReceiver, "")
     logBefore(index).collect { case ProgramLogEvent(_, ProgramLogKind.Call, message) if message.startsWith(prefix) => message.drop(prefix.length) }
+      .flatMap(ProgramSteps.turtleCommand)
   }
 
   /** These steps followed by `part`, a later part of the same run: what the part logged before its first step belongs to
@@ -49,6 +55,46 @@ object ProgramSteps {
   val maxSteps = 1000
   val maxValueLength = 200
   val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, None)
+
+  private val tracedCall = """(?s)(\w+)\((.*)\)""".r
+  private val keyword = """(?s)\w+=.*""".r
+
+  /** The command of a traced turtle call such as `forward(100)` or `write('Hi')`, whose arguments are Python `repr`s,
+    * decoded as the interpreter decodes such a call in a program: its turtle command by Python name, then its numbers
+    * and its texts. Keyword arguments are left out, as the interpreter leaves them out.
+    */
+  def turtleCommand(call: String): Option[TurtleCommand[Double]] = call match {
+    case tracedCall(python, arguments) =>
+      val values = reprs(arguments).filterNot(keyword.matches)
+      val texts = values.collect { case text if text.startsWith("'") || text.startsWith("\"") => unquoted(text) }
+      val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
+      Some(TurtleCommand.fromCall(BeEntityName.fromCodeString(name), values.flatMap(_.toDoubleOption), texts))
+    case _ => None
+  }
+
+  /** The comma-separated `repr`s of `arguments`, split outside quotes and brackets. */
+  private def reprs(arguments: String): Vector[String] = {
+    val (parts, last, _, _, _) = arguments.foldLeft((Vector.empty[String], "", Option.empty[Char], false, 0)) {
+      case ((parts, current, Some(quote), escaped, depth), char) =>
+        (parts, current + char, Option.when(escaped || char != quote)(quote), !escaped && char == '\\', depth)
+      case ((parts, current, None, _, depth), char) => char match {
+        case '\'' | '"' => (parts, current + char, Some(char), false, depth)
+        case '(' | '[' | '{' => (parts, current + char, None, false, depth + 1)
+        case ')' | ']' | '}' => (parts, current + char, None, false, depth - 1)
+        case ',' if depth == 0 => (parts :+ current.trim, "", None, false, depth)
+        case _ => (parts, current + char, None, false, depth)
+      }
+    }
+    (parts :+ last.trim).filter(_.nonEmpty)
+  }
+
+  /** The text a Python string `repr` shows. */
+  private def unquoted(repr: String): String =
+    """\\(.)""".r.replaceAllIn(repr.drop(1).dropRight(1), found => java.util.regex.Matcher.quoteReplacement(found.group(1) match {
+      case "n" => "\n"
+      case "t" => "\t"
+      case other => other
+    }))
 
   /** The steps of a stepped run's log, started at `main`: each [[ProgramLogKind.Step]] entry starts a step, which the
     * entries after it belong to.

@@ -208,7 +208,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       case other => fail(s"a recorded run shows as recorded: $other")
     }
 
-    assertEquals(ProgramTraceAnnotator.all.map(_.format), AnnotationFormat.programRuns :+ AnnotationFormat.PyodideStepsFormat,
+    assertEquals(ProgramTraceAnnotator.all.map(_.format), AnnotationFormat.programRuns :+ AnnotationFormat.ProgramStepsFormat,
       "exercises offer each kind of run")
     assertEquals(AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.RunMain(mainOf("First"))),
       AnnotationRequest.RunProgram(ProgramRunConfig()), "Run, the first main method's green flag and the startup run graders read are one run")

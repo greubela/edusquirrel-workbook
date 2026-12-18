@@ -16,7 +16,7 @@ final case class ProgrammingExecutionLabels(
     runPyodide: Signal[String],
     stop: Signal[String],
 
-    /** The debugging button, which has no function yet, and its tooltip saying so. */
+    /** The debugging button, and its tooltip while the shown editor has no debugger. */
     debug: Signal[String],
     debugUnavailable: Signal[String],
     running: Signal[String],

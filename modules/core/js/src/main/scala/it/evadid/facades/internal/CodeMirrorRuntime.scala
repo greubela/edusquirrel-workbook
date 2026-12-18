@@ -354,6 +354,11 @@ private[evadid] object CodeMirrorRuntime {
       view.focus()
     }
 
+    def revealLine(number: Int): Unit = if !destroyed then {
+      val line = view.state.doc.line(number.max(1).min(view.state.doc.lines))
+      view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = line.from), scrollIntoView = true))
+    }
+
     def destroy(): Unit = if !destroyed then {
       destroyed = true
       themeObserver.foreach(_.disconnect())

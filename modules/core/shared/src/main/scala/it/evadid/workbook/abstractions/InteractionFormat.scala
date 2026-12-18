@@ -199,7 +199,7 @@ object InteractionFormat {
     * run line by line, and tested, each test run an annotation that unit-test graders read.
     */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
-    AnnotationFormat.programRuns ++ Seq(AnnotationFormat.PyodideStepsFormat, AnnotationFormat.ProgramTestRunFormat)
+    AnnotationFormat.programRuns ++ Seq(AnnotationFormat.ProgramStepsFormat, AnnotationFormat.ProgramTestRunFormat)
 
   /** The reference feedback uses for a program answer that names it itself: a pseudo state's hash; `None` for states
     * whose fingerprint is the content key of their JSON.

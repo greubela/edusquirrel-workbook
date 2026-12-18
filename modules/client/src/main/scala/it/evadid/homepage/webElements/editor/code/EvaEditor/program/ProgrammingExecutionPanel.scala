@@ -21,8 +21,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
   * links that select them in the editor. A run of a Java or Python program without one says that no main method was
   * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar starts with further `actions` (such as the answer history's reset),
-  * then holds two per row: the `transfers` (project download and import), then each kind's Run (or Stop) and Debug, which has no
-  * function yet.
+  * then holds two per row: the `transfers` (project download and import), then each kind's Run (or Stop) and Debug,
+  * which opens the `debug`ger while it is available (otherwise its tooltip says it is not).
   */
 final class ProgrammingExecutionPanel(
     run: Signal[ProgramRunState],
@@ -30,10 +30,18 @@ final class ProgrammingExecutionPanel(
     trace: ProgramTraceSource,
     transfers: Seq[Modifier[HtmlElement]] = Nil,
     actions: Seq[Element] = Nil,
-    reveal: Option[Observer[StructurePath]] = None
+    reveal: Option[Observer[StructurePath]] = None,
+    debug: Option[ProgrammingExecutionPanel.Debug] = None
 ) extends HtmlAppElement {
 
-  import ProgrammingExecutionPanel.{executedMethod, lineClass, lines}
+  import ProgrammingExecutionPanel.{console, executedMethod, lines}
+
+  private def debugButton: Element = {
+    val available = debug.fold(Val(false))(_.available)
+    button(typ := "button", disabled <-- available.map(!_), UiIcon.Debug.element, span(child.text <-- labels.debug),
+      title <-- available.flatMapSwitch(if _ then labels.debug else labels.debugUnavailable),
+      onClick --> (_ => debug.foreach(_.open())))
+  }
 
   override def getDomElement(): Element = {
     val shown = trace.shownRun
@@ -84,8 +92,7 @@ final class ProgrammingExecutionPanel(
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         actions, transfers, trace.runs.flatMap(controls),
-        button(typ := "button", disabled := true, UiIcon.Debug.element, span(child.text <-- labels.debug),
-          title <-- labels.debugUnavailable)),
+        debugButton),
       p(cls := "programming-execution__status", role := "status",
         // Each request shows the status anew, so Run visibly answers even when it shows the recorded run again.
         child <-- requested.map(time => span(cls := "programming-execution__state",
@@ -96,15 +103,23 @@ final class ProgrammingExecutionPanel(
             case (Some(None), true, _, none) => Some(span(cls := "programming-execution__main", none))
             case _ => None
           }),
-      // Read-only log: output as printed, errors and traced calls in their own colours.
-      pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
-        // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-        children <-- annotation.map(lines).split(_.index)((_, _, line) =>
-          span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text)))))
+      console(annotation, labels.console))
   }
 }
 
 object ProgrammingExecutionPanel {
+  /** The debugger Debug opens while it is `available` (the shown editor has one, [[it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebugger]]). */
+  final case class Debug(available: Signal[Boolean], open: () => Unit)
+
+  /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
+    * named `label`; also the debugger's output so far.
+    */
+  def console(annotation: Signal[Option[AnnotationState[ProgramTrace]]], label: Signal[String]): Element =
+    pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
+      // Each entry keeps its element while the run appends more; the recorded result may still correct it.
+      children <-- annotation.map(lines).split(_.index)((_, _, line) =>
+        span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
+
   /** `label Main.main()`: each class and function of `main` (Python's module code left out), a link to it with `reveal`;
     * functions end in `()`, their parameter types left out.
     */

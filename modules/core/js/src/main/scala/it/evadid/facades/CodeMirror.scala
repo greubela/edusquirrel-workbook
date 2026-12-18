@@ -391,8 +391,8 @@ object CodeMirror {
     /** The 1-based line at the screen point (`clientX`, `clientY`), if the point lies on the document's text. */
     def lineAt(x: Double, y: Double): js.UndefOr[Int] = js.native
 
-    /** Marks statements on their whole lines, each `{startLine, endLine, kind}` with `kind` `hovered` or `chosen`
-      * (class `cm-edusquirrel-statement--<kind>`); the set replaces the previous marks.
+    /** Marks statements on their whole lines, each `{startLine, endLine, kind}` with `kind` `hovered`, `chosen` or
+      * `executed` (class `cm-edusquirrel-statement--<kind>`); the set replaces the previous marks.
       */
     def setStatementMarks(marks: js.Array[js.Object]): Unit = js.native
 
@@ -410,6 +410,9 @@ object CodeMirror {
 
     /** Moves the cursor to `offset` (within the document), scrolls it into view and focuses the editor. */
     def placeCursor(offset: Int): Unit = js.native
+
+    /** Scrolls line `number` (within the document) into view without moving the focus. */
+    def revealLine(number: Int): Unit = js.native
 
     def destroy(): Unit = js.native
   }

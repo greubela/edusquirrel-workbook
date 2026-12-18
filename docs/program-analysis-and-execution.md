@@ -68,7 +68,7 @@ A Python program also runs line by line, on request only: [`PyodideStepsAnnotato
 runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
 `RunPythonRequest.stepped`, and annotates the answer with its
 [`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
-(`PyodideStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
+(`ProgramStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
 as printed Python, whose lines are not the student's.
 
 - `PythonConsoleProgram.wrap` adds `sys.settrace` to the traced run: before each line of the program it logs a
@@ -76,14 +76,30 @@ as printed Python, whose lines are not the student's.
   without definitions and modules) into the same ordered log as output, errors and turtle calls. After
   `ProgramSteps.maxSteps` steps the program stops with an error.
 - `ProgramSteps.of` reads the log: each step holds what running its line logged, so nothing is recorded twice; the
-  state before a step derives from the steps before it (`logBefore`, `turtleCallsBefore`). A failed run keeps its
+  state before a step derives from the steps before it (`logBefore`; `turtleCommandsBefore` decodes the traced turtle calls with `TurtleCommand.fromCall`, as the
+  interpreter decodes a program's calls). A failed run keeps its
   steps up to the error (the annotation's parts) and records the program's error as for the console.
 
 ```scala
-feedback.getOrCalculateAnnotation(PyodideStepsFormat, force = true) // run line by line
+feedback.getOrCalculateAnnotation(ProgramStepsFormat, force = true) // run line by line
 steps.steps(i).frames.last.variables                               // the variables of the call running step i
-steps.turtleCallsBefore(i)                                          // e.g. Vector("forward(100)", "left(90)")
+steps.turtleCommandsBefore(i)                                       // e.g. Vector(Forward(100.0), Left(90.0))
 ```
+
+### Debugger
+
+Python's Eva tab shows Debug after its mode tabs (Function, Class, UML; the console's Debug opens it too). It switches
+the tab's [`DebuggableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/DebuggableEditor.scala)
+from the language editor to the
+[`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/ProgramDebugger.scala),
+a unit of its own: only the shown one exists, Eva's toolbar and settings follow it, and leaving the editor commits its
+drafts as unmounting does. The debugger requests the answer's `ProgramStepsFormat` annotation
+(`RequestedAnnotation`, reused for an unchanged answer) and never runs anything itself: the recorded run is the only
+reference. A `StepNavigator` moves through it; step k shows the code that ran (`ProgramAnalysis.python`, the line that
+runs next marked in CodeMirror), the calls with their variables, the console so far
+(`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page
+supplies `EvaEditorEnvironment.steps` (exercises whose annotators record steps); a tab opts in with
+`CodeComponentEvaTab(…, debuggable = true)`, so Java and Snap can follow with their own views.
 
 ## Run state
 

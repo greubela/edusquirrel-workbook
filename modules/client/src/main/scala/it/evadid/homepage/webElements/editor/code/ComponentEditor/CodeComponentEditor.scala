@@ -92,7 +92,10 @@ final class CodeComponentEditor(
     /** The exercise's starting program in this language ([[it.evadid.vm.editing.commits.TemplateFunctions.of]]), to
       * which the diagram resets each function that differs from it, as a MINOR change; without one, nothing is reset.
       */
-    template: Signal[Option[ProgrammingStateTextBased]] = Val(None)
+    template: Signal[Option[ProgrammingStateTextBased]] = Val(None),
+
+    /** Tabs of its owner's other views after the mode tabs, such as Debug ([[CodeComponentControls]]). */
+    viewTabs: Seq[Element] = Nil
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaCommitControls {
 
   import CodeComponentEditor.*
@@ -175,7 +178,7 @@ final class CodeComponentEditor(
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
 
   private val controls = CodeComponentControls(labels, navigation.mode, selection,
-    selection.reachable(structureReady), commits, config, humanLanguage)
+    selection.reachable(structureReady), commits, config, humanLanguage, viewTabs)
 
   /** The question about a module of another language; «Show in original language» commits, then asks the owner. */
   private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>

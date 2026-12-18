@@ -74,7 +74,10 @@ case class CodeMirrorEditor(
     completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None,
 
     /** Statements chosen by clicking their lines. */
-    picking: Option[StatementPicking] = None
+    picking: Option[StatementPicking] = None,
+
+    /** The line a debugger is about to execute, if any: marked and scrolled into view. */
+    executedLine: Option[Signal[Option[Int]]] = None
 ) extends HtmlAppElement with CodeEditorClicks {
 
   import CodeMirrorEditor.*
@@ -126,18 +129,24 @@ case class CodeMirrorEditor(
       if !locked then lineAt(event).flatMap(statementOn).foreach(span => picking.choose(span.startLine))
     })
 
-  /** The hovered and chosen statements on their whole lines, as [[CodeMirrorHandle.setStatementMarks]] takes them; none
-    * without picking.
-    */
-  private val statementMarks: Signal[Option[js.Array[js.Object]]] = picking.fold(Val(None)) { picking =>
-    picking.statementOn.combineWith(picking.chosen, hoveredLine.signal, picking.locked).map { (statementOn, chosen, hovered, locked) =>
-      def mark(span: SourceSpan, kind: String): js.Object = js.Dynamic.literal(startLine = span.startLine, endLine = span.endLine, kind = kind)
+  private def mark(startLine: Int, endLine: Int, kind: String): js.Object = js.Dynamic.literal(startLine = startLine, endLine = endLine, kind = kind)
 
-      val chosenMark = chosen.flatMap(statementOn).filter(span => chosen.contains(span.startLine)).map(mark(_, "chosen"))
-      val hoveredMark = hovered.filterNot(_ => locked).flatMap(statementOn).map(mark(_, "hovered"))
-      Some(js.Array((hoveredMark.toSeq ++ chosenMark.toSeq) *))
+  /** The hovered and chosen statements on their whole lines. */
+  private val pickedMarks: Signal[Seq[js.Object]] = picking.fold(Val(Nil)) { picking =>
+    picking.statementOn.combineWith(picking.chosen, hoveredLine.signal, picking.locked).map { (statementOn, chosen, hovered, locked) =>
+      val chosenMark = chosen.flatMap(statementOn).filter(span => chosen.contains(span.startLine)).map(span => mark(span.startLine, span.endLine, "chosen"))
+      val hoveredMark = hovered.filterNot(_ => locked).flatMap(statementOn).map(span => mark(span.startLine, span.endLine, "hovered"))
+      hoveredMark.toSeq ++ chosenMark.toSeq
     }
   }
+
+  private val executed: Signal[Option[Int]] = executedLine.getOrElse(Val(None))
+
+  /** The picked statements and the executed line on their whole lines, as [[CodeMirrorHandle.setStatementMarks]] takes
+    * them; none without picking or an executed line.
+    */
+  private val statementMarks: Signal[Option[js.Array[js.Object]]] = pickedMarks.combineWith(executed).map((picked, line) =>
+    Option.when(picking.nonEmpty || executedLine.nonEmpty)(js.Array((picked ++ line.map(number => mark(number, number, "executed"))) *)))
 
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
@@ -227,12 +236,13 @@ case class CodeMirrorEditor(
                 handle.update(_.filterNot(_ == native))
               })
               // Marks after the text they belong to: a new text removes the marks of the previous one.
-              text.combineWith(statementMarks).foreach { (value, marks) =>
+              text.combineWith(statementMarks, executed).foreach { (value, marks, line) =>
                 if !sameSource(native.getDoc(), value) then {
                   unwrittenText.set(None)
                   native.setDoc(value)
                 }
                 marks.foreach(native.setStatementMarks)
+                line.foreach(native.revealLine)
               }(using ctx.owner)
               // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
               // editable.
