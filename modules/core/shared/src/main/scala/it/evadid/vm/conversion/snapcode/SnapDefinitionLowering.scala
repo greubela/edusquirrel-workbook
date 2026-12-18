@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockLike, CustomBlockDefinition, Script}
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement}
@@ -78,8 +79,8 @@ private[vm] object SnapDefinitionLowering {
       case SnapVocabulary.BlockType.Predicate => BeDataType.Boolean
       case _ => BeDataType.Unit
     }
-    val function = S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(SnapValueTypes.neutral(dataType)))),
-      Some(SnapValueTypes.neutral(returnType)), body, NeutralFunctionKind.Function)
+    val function = S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(TypeEvidence.neutral(dataType)))),
+      Some(TypeEvidence.neutral(returnType)), body, NeutralFunctionKind.Function)
     SnapTypeConstraints.Definition(function, locals, types.variables, scope.withVariables(locals))
   }
 
@@ -124,7 +125,7 @@ private[vm] object SnapDefinitionLowering {
     val locals = bindings.map((name, dataType, _) => name -> dataType)
     val typedBody = if locals == declaredTypes then first else read(locals)
     val initialized = bindings.collect { case (name, dataType, true) =>
-      S.Declare(name, SnapValueTypes.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType))))
+      S.Declare(name, TypeEvidence.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType))))
     }
     // A local without a starting value is declared by its first binding; loops over other names count with project
     // variables or with counters of their own.

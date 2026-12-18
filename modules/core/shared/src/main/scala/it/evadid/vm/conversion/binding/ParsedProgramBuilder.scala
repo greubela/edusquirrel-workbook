@@ -23,7 +23,7 @@ import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, Pa
 import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, Messages, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
+import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 
@@ -37,7 +37,7 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
   */
 private[conversion] final class ParsedProgramBuilder(language: ProgrammingLanguage) {
 
-  import ParsedProgramBuilder.dataType
+  import TypeEvidence.dataType
 
   import ParsedProgramBuilder.Result
 
@@ -691,22 +691,6 @@ private object ParseStep {
 }
 
 private[conversion] object ParsedProgramBuilder {
-  /** A declared type of the neutral layer as the shared tree's type, as binding reads it. */
-  def dataType(parsed: NeutralType): BeDataType = parsed match {
-    case NeutralType.AnyValue => BeDataType.AnyType
-    case NeutralType.Integer => BeDataType.Int
-    case NeutralType.Numeric => BeDataType.Numeric
-    case NeutralType.Boolean => BeDataType.Boolean
-    case NeutralType.Text => BeDataType.String
-    case NeutralType.Date => BeDataType.Date
-    case NeutralType.Unit => BeDataType.Unit
-    case NeutralType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
-    case NeutralType.Union(options) => BeUnionAllowedTypes(options.map(dataType).toSet)
-    case NeutralType.ListOf(element) => ListType(dataType(element))
-    case NeutralType.SetOf(element) => SetType(dataType(element))
-    case NeutralType.DictOf(key, value) => DictType(dataType(key), dataType(value))
-  }
-
   /** The names `statements` define functions of with different numbers of parameters: overloads, which the shared tree
     * tells apart by their number of parameters.
     */

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.views
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.binding.ParsedProgramBuilder
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.neutral.NeutralType
@@ -101,7 +101,7 @@ private[conversion] object MemberCompletion {
     /** The innermost function the place is in. */
     private val function: Option[FunctionDeclaration] = here.declarations.allFunctions.filter(found => holds(found.span)).maxByOption(_.span.start)
 
-    private def typed(declared: Option[NeutralType]): Option[BeDataType] = declared.map(ParsedProgramBuilder.dataType)
+    private def typed(declared: Option[NeutralType]): Option[BeDataType] = declared.map(TypeEvidence.dataType)
 
     private def instance(owner: Owner): Receiver = Receiver.Value(BeDataType.ClassType(BeEntityName.fromCodeString(owner.declaration.name)))
 
@@ -169,7 +169,7 @@ private[conversion] object MemberCompletion {
     def start(step: Step): Option[Receiver] = step match {
       case Step.Name(name) =>
         val self: Found = function.filter(found => here.scopes.receiver(found).contains(name)).flatMap(_.owner).flatMap(named).map(owner => Some(instance(owner)))
-        self.orElse(place.locals.findLast(_._1 == name).map(_._2.map(declared => Receiver.Value(ParsedProgramBuilder.dataType(declared)))))
+        self.orElse(place.locals.findLast(_._1 == name).map(_._2.map(declared => Receiver.Value(TypeEvidence.dataType(declared)))))
           .orElse(field(ofEnclosing(fields(_, static = false)), name))
           .orElse(field(global(_.attributes), name))
           .orElse(named(name).map(owner => Some(Receiver.OfClass(owner))))

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.printing.EntryFunction
@@ -121,7 +122,7 @@ private[vm] object SnapProgramLayout {
     val valued = (savedShared ++ moduleVariables).collect { case S.Assign(target, _, _, _) => key(target) }.toSet
     val declarations = startup.flatMap(_.subtree.collect { case S.Assign(target, _, _, _) => target })
       .filter(target => shared(key(target)) && !valued(key(target))).distinctBy(key)
-      .map(target => S.Declare(target, SnapValueTypes.neutral(typeOf(target)), None))
+      .map(target => S.Declare(target, TypeEvidence.neutral(typeOf(target)), None))
     val programVariables = SnapScopes.typed(savedShared ++ moduleVariables ++ declarations, _ => true, keyedType)
     val entryBody = localValues ++ commented(startup.zipWithIndex.drop(initialCount).filterNot((_, index) => hoisted(index))) ++
       commentsBefore.getOrElse(startup.size, Nil)
