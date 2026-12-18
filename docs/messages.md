@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design, not implemented.** Decisions are marked **(D?)** and listed at the end.
+Status: **design approved, not yet implemented.** Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
