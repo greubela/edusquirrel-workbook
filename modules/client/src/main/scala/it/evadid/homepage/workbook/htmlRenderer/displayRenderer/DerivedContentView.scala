@@ -7,7 +7,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{PreviewRuns, ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
@@ -61,6 +61,10 @@ object DerivedContentView {
         exercise(elementId).map(exercise => ResolvedProgram(fullInfo.interactions.answerSignal(exercise), Some(exercise)))
     }
 
+    /** How previews run `resolved`: as runs of its exercise's answers, else unrecorded. */
+    def runs(resolved: ResolvedProgram): PreviewRuns = resolved.exercise
+      .fold(PreviewRuns.unrecorded(fullInfo.workbookContextInformation))(PreviewRuns.of(fullInfo.interactions, _))
+
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
       case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(graphic, TurtleDrawingPolicy.Strokes))
       case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map {
@@ -106,7 +110,7 @@ object DerivedContentView {
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
-        new ProgramDataPreview(resolved.state, dataView, id => fullInfo.signals.textSignal(id)).getDomElement())
+        new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }

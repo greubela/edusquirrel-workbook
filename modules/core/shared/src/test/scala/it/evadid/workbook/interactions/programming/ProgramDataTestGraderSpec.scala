@@ -5,6 +5,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
+import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.TurtleExecutionLimits
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -139,7 +140,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     assertEquals(exercise.methodExpectations(Seq(2, 1)), Seq(OnlyAdjacentSwaps, SwapCount(1)))
     assertEquals(exercise.copy(method = SortingMethod.SwapsOnly).methodExpectations(Seq(2, 1)), Seq(OnlySwapChanges))
     assertEquals(exercise.copy(method = SortingMethod.AnyMethod).methodExpectations(Seq(2, 1)), Nil)
-    assertEquals(exercise.exampleCall.arguments, Seq(ProgramArgument.NumberList(SortListExercise.defaultExample)))
+    assertEquals(exercise.exampleRun.entry, ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(SortListExercise.defaultExample))))
     assertEquals(exercise.interactionFormat, InteractionFormat.SortListExerciseFormat)
     assertEquals(InteractionFormat.fromName(InteractionFormat.SortListExerciseFormat.name), InteractionFormat.SortListExerciseFormat)
   }

@@ -5,7 +5,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
+import it.evadid.vm.simulation.data.ProgramArgument
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.abstractions.ExecutionContextInformation
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
@@ -19,6 +23,10 @@ class StepPanelsDomSpec extends EditorDomSuite {
     "turtlesteps-command" -> "Step {step}: {command}", "sortsteps-swap" -> "Swap {first} and {second}",
     "sortsteps-get" -> "Read {index}: {value}", "sortsteps-stats" -> "{swaps} swaps, {sets} sets, {reads} reads",
     "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
+
+  private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
+
+  private def sortRun(example: Seq[Int]) = ProgramRunConfig(ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(example))))
 
   private def text(id: LanguageMapContentId): Signal[String] = Val(templates.getOrElse(id.entryKey, id.entryKey))
 
@@ -63,7 +71,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the sort panel replays changes as bars, can include reads and marks the sorted result") {
     val state: Var[ProgrammingState] = Var(bubble)
-    val panel = new SortStepPanel(state, "sortiere", Seq(3, 1, 2), text).getDomElement()
+    val panel = new SortStepPanel(state.signal, sortRun(Seq(3, 1, 2)), Seq(3, 1, 2), runs, text).getDomElement()
     val close = mount(panel)
     val root = panel.ref
 
@@ -94,7 +102,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the sort panel explains a missing sort function") {
     val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("def andere():\n    pass\n", Python))
-    val panel = new SortStepPanel(state, "sortiere", Seq(2, 1), text).getDomElement()
+    val panel = new SortStepPanel(state.signal, sortRun(Seq(2, 1)), Seq(2, 1), runs, text).getDomElement()
     val close = mount(panel)
     eventually(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))
       .map(_ => assertEquals(find(panel.ref, ".step-navigator__position"), "0 / 0"))
