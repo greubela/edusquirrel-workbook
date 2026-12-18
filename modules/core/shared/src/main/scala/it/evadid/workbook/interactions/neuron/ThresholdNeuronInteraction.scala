@@ -18,6 +18,12 @@ case class NeuronParameters(weights: Seq[Double], threshold: Double) derives Rea
   }
 
   def activates(inputs: Seq[Double]): Boolean = weightedSum(inputs) >= threshold
+
+  /** Whether every example's weighted sum can be computed: as many weights as inputs, and no overflow. Only such
+    * parameters enter the answer; an editor keeps others as an invalid draft.
+    */
+  def safeFor(examples: Seq[NeuronExample]): Boolean =
+    examples.forall(e => e.inputs.size == weights.size && e.inputs.zip(weights).map((x, w) => x * w).sum.isFinite)
 }
 
 case class NeuronExample(label: LanguageMapContentId, inputs: Seq[Double], expected: Boolean) derives ReadWriter {

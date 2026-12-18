@@ -6,14 +6,16 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.blockchain.*
 import org.scalajs.dom
 
 case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], reset: AnswerReset, zeros: Int)
   extends HtmlAppElement {
-  private val invalidNonceDrafts = Var(Map.empty[Int, String])
+  /** Each block's nonce as typed; mining writes the answer, which the drafts follow. */
+  private val nonces = state.now().blocks.indices.map(index => ParsedDraft[Int](state.signal.map(_.blocks(index).nonce),
+    nonce => state.update(chain => chain.update(index, chain.blocks(index).copy(nonce = nonce))), _.toString, TeachingChain.parseNonce))
   private val mining = new BlockchainMiningController(state, zeros, callback => {
     val timer = dom.window.setTimeout(() => callback(), 0)
     () => dom.window.clearTimeout(timer)
@@ -32,28 +34,16 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], reset
           state.update(chain => chain.update(index, chain.blocks(index).copy(data = value)))
         })))),
     label(span(text <-- textFor("blockNonce")), input(typ := "text", maxLength := 10,
-      aria.invalid <-- invalidNonceDrafts.signal.map(_.contains(index).toString),
-      value <-- state.signal.combineWith(invalidNonceDrafts.signal).map((chain, drafts) => drafts.getOrElse(index, chain.blocks(index).nonce.toString)),
-      onInput.mapToValue --> (value => {
-        mining.cancel()
-        TeachingChain.parseNonce(value) match {
-          case Some(nonce) =>
-            invalidNonceDrafts.update(_ - index)
-            state.update(chain => chain.update(index, chain.blocks(index).copy(nonce = nonce)))
-          case None => invalidNonceDrafts.update(_.updated(index, value))
-        }
-      }))),
+      onInput --> (_ => mining.cancel()), nonces(index).binders)),
     p(cls := "blockchain-error", role := "alert",
-      text <-- LabelSelection(invalidNonceDrafts.signal, Seq("blockNonceInvalid"), textFor)(drafts =>
-        Option.when(drafts.contains(index))("blockNonceInvalid"))),
+      text <-- LabelSelection(nonces(index).invalid, Seq("blockNonceInvalid"), textFor)(Option.when(_)("blockNonceInvalid"))),
     dl(dt(text <-- textFor("blockPrevious")), dd(code(cls := "blockchain-previous", text <-- state.signal.map(_.previousHash(index)))),
       dt(text <-- textFor("blockHash")), dd(code(cls := "blockchain-hash", text <-- state.signal.map(_.hashes(index))))),
     p(cls := "blockchain-block-status", role := "status", text <-- LabelSelection(state.signal, Seq("blockValid", "blockBlocked", "blockInvalid"),
       textFor)(chain => Some(if chain.validPrefixLength(zeros) > index then "blockValid"
     else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
     button(typ := "button", text <-- textFor("blockMine"),
-      disabled <-- mining.running.signal.combineWith(invalidNonceDrafts.signal)
-        .map((busy, drafts) => busy || drafts.contains(index)),
+      disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
       onClick --> (_ => mining.start(index))))
 
   override def getDomElement(): Element = div(cls := "blockchain-editor",
@@ -61,10 +51,7 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], reset
     h2(text <-- textFor("blockEditorTitle")),
     p(text <-- textFor("blockEditorExplanation").map(_.replace("{zeros}", zeros.toString))),
     div(cls := "blockchain-actions",
-      reset.button(textFor("blockReset"), before = () => {
-        mining.cancel()
-        invalidNonceDrafts.set(Map.empty)
-      }),
+      reset.button(textFor("blockReset"), before = () => mining.cancel()),
       button(typ := "button", text <-- textFor("blockStop"), disabled <-- mining.running.signal.map(!_),
         onClick --> (_ => mining.cancel()))),
     p(cls := "blockchain-mining-status", role := "status", aria.live := "polite",

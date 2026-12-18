@@ -23,7 +23,7 @@ here takes plain signals and Vars, so it fits whatever that contract becomes.
 
 ### ParsedDraft
 
-`ParsedDraft[V](value: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
+`ParsedDraft[V](answer: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
 `webElements/basic`: the text a field shows (`text: Var[String]`), whether it is `invalid`, and the binders for an
 `input`/`textArea`. A valid draft is written at once (all copies but `TextDraftEditor` commit live); an invalid one
 stays local and never reaches the answer.
@@ -31,15 +31,16 @@ stays local and never reaches the answer.
 **One rule for outside changes (E1):** when the answer changes, the draft is kept if it already reads as the new
 value (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), otherwise replaced by `show(new)`. An invalid draft is
 thus replaced by a reset, a history step or another device's change. The editor's own writes never reformat what is
-being typed. The `resetDrafts` bus and `NeuronEditorState.restore` disappear.
+being typed. The rule is `DraftText.following` in core; the `resetDrafts` bus and `NeuronEditorState` disappear.
 
-`TextDraftEditor` keeps its delayed commits (`DraftCommits`) but takes its outside-change rule from the same function
-(`ParsedDraft.follow(draft, previous, next)`), with `parse` the identity, so plain text and parsed values cannot drift
-apart again. Its extra clause, that a draft typed but not yet committed survives another device's change, stays:
-only text has uncommitted valid drafts.
+`TextDraftEditor` keeps its delayed commits (`DraftCommits`) and the QR editor its own state (whether a text fits
+depends on the other options), but both follow the answer through `DraftText.following`, so plain text and parsed
+values cannot drift apart again. The text editor's extra clause, that a draft typed but not yet committed survives
+another device's change, stays: only text has uncommitted valid drafts. The evacuation floor's scenario text is a
+load/store buffer, not a draft of the answer, and stays as it is.
 
 Fields holding several values (Neuron's weights and threshold, Blockchain's nonce per block) use one `ParsedDraft`
-per field, `write` updating their part of the answer; Neuron's "safe for every example" check becomes its `parse`.
+per field, `write` updating their part of the answer; Neuron's "safe for every example" check (`NeuronParameters.safeFor`) becomes its `parse`.
 
 ### Playback
 
@@ -93,17 +94,12 @@ SVG that draws content (plots, diagrams, turtle drawings, block shapes) is no ic
 
 ## Pull requests
 
-Each block is one pull request, in this order (each independent of the later ones):
+The reset went in with the structural pull request. The other blocks come in one pull request, one commit per block, in
+this order: `ParsedDraft` (replacing the six draft copies), `Playback`, `FileChoice`, `ModalDialog` for the fullscreen
+overlay, icons.
 
-1. Reset through `AnswerNavigation` (and `AnswerResetButton`).
-2. `ParsedDraft`, replacing the six draft copies (needs 1 for the reset case to vanish from the editors).
-3. `Playback`.
-4. `FileChoice` and `BrowserFiles`.
-5. `ModalDialog` for the fullscreen overlay.
-6. Icons.
-
-Tests: ParsedDraft's outside-change rule and Playback's end and pause behaviour are plain functions and get unit
-tests in the client project; the reset is covered by `AnswerNavigation`'s existing core specs and one client case
+Tests: ParsedDraft's outside-change rule (`DraftText.following`) gets a core unit test and Playback's end and pause
+behaviour a client test; the reset is covered by `AnswerNavigation`'s existing core specs and one client case
 that a reset button records an `AnswerRestoredEvent`. Icons, dialogs and file choice change no behaviour that a
 test should pin (screenshots in the PRs).
 

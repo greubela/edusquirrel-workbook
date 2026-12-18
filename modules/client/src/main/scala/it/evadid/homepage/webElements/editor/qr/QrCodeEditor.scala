@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.workbook.control.DraftText
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.qr.QrCodeRequirements
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
@@ -35,8 +36,11 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
     onMountCallback { ctx =>
       // Restored/synchronized state also updates an already constructed editor.
       state.signal.changes.foreach { code =>
-        if code.text != draft.now() then {
-          draft.set(code.text);
+        // The text follows the answer as every draft does; whether it fits also depends on the options, so the
+        // editor keeps its own state (QrCodeEditorState) rather than a ParsedDraft.
+        val shown = DraftText.following[String](draft.now(), code.text, identity, Some(_))
+        if shown != draft.now() then {
+          draft.set(shown)
           error.set(false)
         }
         errorCorrection.set(code.config.errorCorrection)
