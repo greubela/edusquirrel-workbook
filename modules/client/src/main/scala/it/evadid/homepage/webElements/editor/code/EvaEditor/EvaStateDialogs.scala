@@ -95,9 +95,12 @@ object EvaStateDialogs {
         .toSignal(Some(Asked(item, None)))
     }
 
-  /** What converting reports to the student: messages, losses and the relevant patterns of any step. */
+  /** What converting reports to the student: messages, losses and the relevant patterns of any step (behavior differences
+    * are warnings of the editor's gutter, not changes).
+    */
   def changes(result: PipelineResult[?], human: HumanLanguage): Seq[String] = result.diagnostics.filter(_.kind match {
     case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
+    case _: PipelineDiagnosticKind.Differs => false
     case _ => true
   }).map(_.message.getInLanguage(human)).distinct
 

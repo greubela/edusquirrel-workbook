@@ -44,27 +44,36 @@ final case class IntrinsicLine(location: PipelineLocation, path: Option[Structur
   * ([[PatternInfo.relevant]], e.g. Java's main methods moved to global code) are no changes: what editors note, warn of
   * and hold back from automatic commits comes from here. `intrinsics` are what reading maps to shared built-ins, per
   * line: information, no change. `normalization` is what reading and writing the program again in its own language
-  * changes, where it was asked for and changes something ([[Normalization]]). The worker computes it for the page.
+  * changes, where it was asked for and changes something ([[Normalization]]). `differences` are where the shared tree
+  * computes the program otherwise than its language ([[BehaviorDifference]], silent ones included: their kind says which),
+  * no change either; editors warn of them. The worker computes it for the page.
   */
 final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, TargetConversion],
-    intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None) derives ReadWriter
+    intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None,
+    differences: Vector[ConversionChange] = Vector.empty) derives ReadWriter
 
 object ConversionAnalysis {
   /** The definitions of each text module of a program with its kind, by module. */
   private[conversion] type Definitions = Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]
 
   /** `diagnostics` as changes, located in `definitions`: a location without a module (the neutral layer and the binder
-    * keep only spans) lies in the program's only text module. Applied patterns whose change is not relevant are left out.
+    * keep only spans) lies in the program's only text module. Applied patterns whose change is not relevant and behavior
+    * differences, which change nothing ([[differences]]), are left out.
     */
-  private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] = {
-    val only = Option.when(definitions.size == 1)(definitions.head._1)
-
-    def relevant(diagnostic: PipelineDiagnostic) = diagnostic.kind match {
+  private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
+    located(diagnostics, definitions)(_.kind match {
       case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
+      case _: PipelineDiagnosticKind.Differs => false
       case _ => true
-    }
+    })
 
-    diagnostics.flatMap(step => step.diagnostics.filter(relevant).map { diagnostic =>
+  /** The behavior differences among `diagnostics`, silent ones included, located as [[changes]] are. */
+  private[conversion] def differences(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
+    located(diagnostics, definitions)(_.kind.isInstanceOf[PipelineDiagnosticKind.Differs])
+
+  private def located(diagnostics: Vector[StepDiagnostics], definitions: Definitions)(kept: PipelineDiagnostic => Boolean): Vector[ConversionChange] = {
+    val only = Option.when(definitions.size == 1)(definitions.head._1)
+    diagnostics.flatMap(step => step.diagnostics.filter(kept).map { diagnostic =>
       val location = diagnostic.location.map(found => found.copy(module = found.module.orElse(only)))
       val path = location.flatMap(found => found.module.flatMap(definitions.get).map((kind, defined) =>
         StructurePath.at(defined, kind, found.span.start)))

@@ -7,13 +7,11 @@ import it.evadid.vm.conversion.neutral.NeutralCountingHead
 import it.evadid.vm.types.BeDataType
 
 /** The forms Java's writer writes by types: counting loops' bounds ([[JavaCountingLoops]]), widenings without a cast
-  * ([[JavaImplicitWidening]]) and true division of whole numbers ([[JavaWholeDivision]]). Binding also reports the whole
-  * divisions Java's lowering reads as Python's ([[JavaWholeDivision.computedAsPython]]), so their pattern is listed here.
+  * ([[JavaImplicitWidening]]) and true division of whole numbers ([[JavaWholeDivision]]).
   */
 private[conversion] object JavaWrittenForms extends WrittenForms {
   override val patterns: Vector[PatternInfo] =
-    Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped, JavaWholeDivision.spelledOtherwise,
-      JavaWholeDivision.computedAsPython)
+    Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped, JavaWholeDivision.spelledOtherwise)
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] =
     Option.when(JavaImplicitWidening.castLeftOut(value, wanted))(JavaImplicitWidening.castDropped)

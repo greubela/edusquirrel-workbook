@@ -36,8 +36,10 @@ final case class UmlDisplayConfig(
     showStructureButtons: Boolean = false
 ) derives ReadWriter
 
-/** Everything configurable in Eva's Java and Python structure editors: the selected view, the class diagram and
-  * whether the editors of fragments show the flowchart gutter; and how Eva runs programs (`runner`), a setting of Eva
+/** Everything configurable in Eva's Java and Python structure editors: the selected view, the class diagram,
+  * whether the editors of fragments show the flowchart gutter and whether their gutter warns of silent behavior
+  * differences too (`showSilentWarnings`, [[it.evadid.vm.conversion.layer.BehaviorDifference.silent]]; by default only
+  * of the others); and how Eva runs programs (`runner`), a setting of Eva
   * itself that stays across exercises alike. It is part of the user's [[UserConfig]], so it stays
   * the same across exercises and is saved with the profile; Eva's structure editors observe and change it through a
   * view of the page's user (`HomepageControl.structureEditorConfig`), and a language switch keeps it.
@@ -46,7 +48,8 @@ final case class FractionalCodeEditorConfig(
     mode: FractionalEditorMode = FractionalEditorMode.Function,
     umlConfig: UmlDisplayConfig = UmlDisplayConfig(),
     showFlowchartGutter: Boolean = true,
-    runner: ProgramRunner = ProgramRunner.Static
+    runner: ProgramRunner = ProgramRunner.Static,
+    showSilentWarnings: Boolean = false
 ) derives ReadWriter
 
 object FractionalCodeEditorConfig {

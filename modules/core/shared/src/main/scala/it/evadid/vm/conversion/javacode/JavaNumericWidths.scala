@@ -1,10 +1,17 @@
 package it.evadid.vm.conversion.javacode
 
 /** How wide a Java number may be, as far as the source shows: what decides whether `/` and `%` keep Java's meaning in
-  * the shared tree (whole-number division truncates, `long` may overflow `int`'s range).
+  * the shared tree (whole-number division truncates) and which difference of Python's number model, which never
+  * overflows, applies ([[JavaNumberModel]]).
   */
 private[javacode] enum NumericWidth {
-  case Int32, PossiblyWidened, Floating, Unknown
+  /** An `int` (`short`, `byte`) as declared or written, in its range. */
+  case Int32
+  /** `int` arithmetic that Java may overflow (`a + b`, `-n`, a cast to a whole number other than `long`). */
+  case Int32Overflowing
+  /** A `long`, as declared, cast or written. */
+  case Int64
+  case Floating, Unknown
 }
 
 /** The widths of Java operands in `facts`' program. `locals` are the variables visible at the operand, `owner` the
@@ -15,14 +22,15 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
   import NumericWidth.*
 
   def of(value: JavaExpression[?], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth = value match {
-    case JavaLiteral(_, JavaLiteralKind.Integer, raw) => if raw.toIntOption.isDefined then Int32 else PossiblyWidened
+    case JavaLiteral(_, JavaLiteralKind.Integer, raw) => if raw.toIntOption.isDefined then Int32 else Int64
     case JavaLiteral(_, JavaLiteralKind.Decimal, _) => Floating
     case JavaCast(_, javaType, _) if JavaNumericWidths.isFractional(javaType) => Floating
-    case JavaCast(_, javaType, _) if JavaNumericWidths.isIntegral(javaType) => PossiblyWidened
+    case JavaCast(_, JavaType.Primitive.Long, _) => Int64
+    case JavaCast(_, javaType, _) if JavaNumericWidths.isIntegral(javaType) => Int32Overflowing
     case JavaParenthesized(_, inner) => of(inner, locals, owner)
     case JavaUnary(_, operator@(JavaUnaryOperator.Plus | JavaUnaryOperator.Negate), inner) =>
       val kind = of(inner, locals, owner)
-      if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral[?]] then PossiblyWidened else kind
+      if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral[?]] then Int32Overflowing else kind
     case _: JavaName[?] | _: JavaFieldAccess[?] | _: JavaThis[?] => JavaNumericWidths.path(value).fold(Unknown) { path =>
       val receiver = path.dropRight(1) match {
         case Seq() | Seq("this") => owner
@@ -45,11 +53,12 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
   def promoted(kinds: Seq[NumericWidth]): NumericWidth =
     if kinds.contains(Floating) then Floating
     else if kinds.isEmpty || kinds.contains(Unknown) then Unknown
-    else PossiblyWidened
+    else if kinds.contains(Int64) then Int64
+    else Int32Overflowing
 
   private def width(javaType: JavaType): NumericWidth = javaType match {
     case JavaType.Primitive.Byte | JavaType.Primitive.Short | JavaType.Primitive.Int => Int32
-    case JavaType.Primitive.Long => PossiblyWidened
+    case JavaType.Primitive.Long => Int64
     case JavaType.Primitive.Double | JavaType.Primitive.Float => Floating
     case _ => Unknown
   }

@@ -295,7 +295,7 @@ private[conversion] object Pipelines {
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
-        program.patternReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
+        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
           s"The program calls $name, which neither it nor its libraries define: the call is kept as written.",
           s"Das Programm ruft $name auf, das weder es selbst noch seine Bibliotheken definieren: Der Aufruf bleibt, wie er geschrieben ist.", s"Le programme appelle $name, que ni lui ni ses bibliothèques ne définissent : l’appel reste tel qu’il est écrit."))))
   })

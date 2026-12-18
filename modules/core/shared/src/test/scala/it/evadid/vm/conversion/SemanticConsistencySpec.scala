@@ -6,7 +6,10 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.state.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
+import it.evadid.vm.conversion.javacode.JavaNumberModel
+import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind}
 
 /** Programs keep their meaning in every language, including where the languages' rules differ:
   * module variables assigned in functions, string equality, truth values, chained comparisons,
@@ -189,15 +192,24 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
-  test("Java integer division of two unknown whole numbers computes as Python's and is reported at its line") {
+  /** The behavior differences reading `source` reports, by id, with the lines they are reported at. */
+  private def differences(source: ProgrammingStateTextBased): Vector[(String, Option[Int])] =
+    ProgrammingStateConverter.read(source).warnings.flatMap(_.diagnostics).collect {
+      case PipelineDiagnostic(_, location, _, _, PipelineDiagnosticKind.Differs(id, _)) => id.value -> location.map(_.span.startLine)
+    }
+
+  test("Java integer division of two unknown ints computes as Python's, a silent difference at its line") {
     for member <- Seq(
       "static void draw(int n, int d) {\nTurtle.forward(n / d); }",
       "static void draw(int n, int d) {\nTurtle.forward(n / -1); }") do {
       val source = java(member, "draw(-7, 2); draw(7, 2);")
-      val result = ProgrammingStateConverter.convertToLanguage(source, Python)
-      val reported = result.appliedPatterns.filter(_.patternId.value == "java-whole-division-computed-as-python")
-      assertEquals(reported.flatMap(_.span.map(_.startLine)), Vector(3), member)
-      assert(reported.head.description.getInLanguage(German).contains("analog zu Python"), reported.toString)
+      assertEquals(differences(source), Vector("java-int-division-overflow" -> Some(3)), member)
+      assert(JavaNumberModel.intQuotientOverflow.silent)
+      assert(JavaNumberModel.intQuotientOverflow.description.getInLanguage(German).contains("analog zu Python"))
+      val analysis = ProgrammingStateConverter.conversionAnalysis(source, Seq(Python))
+      assertEquals(analysis.reading, Vector.empty, member)
+      assertEquals(analysis.differences.map(_.kind), Vector(PipelineDiagnosticKind.Differs(JavaNumberModel.intQuotientOverflow.id, silent = true)))
+      assertEquals(analysis.targets(Python), TargetConversion.Lossless, member)
       Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
         assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
       }
@@ -207,10 +219,24 @@ class SemanticConsistencySpec extends FunSuite {
     assertEquals(distances(overflow), List(2147483648.0))
   }
 
+  test("Java longs and int arithmetic divide without overflow: a shown difference for longs, a silent one for ints") {
+    for (member, difference) <- Seq(
+      "static void draw(long n) {\nTurtle.forward(n / 2); }" -> JavaNumberModel.longWithoutOverflow,
+      "static void draw(int n) {\nTurtle.forward((n * n) / 2); }" -> JavaNumberModel.intWithoutOverflow,
+      "static void draw(long n) {\nTurtle.forward(n % 4); }" -> JavaNumberModel.longWithoutOverflow) do {
+      val source = java(member, "draw(-7);")
+      assertEquals(differences(source), Vector(difference.id.value -> Some(3)), member)
+      val expected = if member.contains("%") then List(-3.0) else if member.contains("n * n") then List(24.0) else List(-3.0)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach(form => assertEquals(distances(form), expected, member))
+    }
+    assert(!JavaNumberModel.longWithoutOverflow.silent)
+    assert(JavaNumberModel.intWithoutOverflow.silent)
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
-      "static void draw(long n) { Turtle.forward(n / 2); }",
-      "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
+      "static void draw(double x) { Turtle.forward(Math.round(x) / 2); }",
+      "static void draw(double x) { Turtle.forward(Math.round(x) % 2); }") do {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)

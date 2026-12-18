@@ -43,15 +43,6 @@ private[conversion] object JavaWholeDivision {
       if leftSpelling != Spelling.Plain || rightSpelling != Spelling.Plain
     } yield (left, right, written(wholeLiteral(left), wholeLiteral(right)) != (leftSpelling, rightSpelling))
 
-  /** Relevant, as it changes what the program computes: Java's whole division of two numbers neither of which is known
-    * (`n / d`) reads as the truncated true quotient, Python's, which differs from Java's only where Java overflows
-    * (`Integer.MIN_VALUE / -1`). Read by [[JavaToNeutral]], reported by binding at its statement.
-    */
-  val computedAsPython: PatternInfo = PatternInfo("java-whole-division-computed-as-python", relevant = true,
-    "Division of two unknown whole numbers: the program behaves as in Python (Integer.MIN_VALUE / -1 gives 2147483648 instead of -2147483648).",
-    "Division zweier unbekannter Variablen: Programm verhält sich analog zu Python (Integer.MIN_VALUE / -1 ergibt 2147483648 statt -2147483648).",
-    "Division de deux nombres entiers inconnus : le programme se comporte comme en Python (Integer.MIN_VALUE / -1 donne 2147483648 au lieu de -2147483648).")
-
   /** Relevant: written back, `(double) n / 2` reads `n / 2.0`. */
   val spelledOtherwise: PatternInfo = PatternInfo("java-whole-division-written-otherwise", relevant = true,
     "Java writes the true division of two whole numbers as 7.0 / n, n / 2.0 or (double) n / m: (double) n / 2 is written back as n / 2.0.",
