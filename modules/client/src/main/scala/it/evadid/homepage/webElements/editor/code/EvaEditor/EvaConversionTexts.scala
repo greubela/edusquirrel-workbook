@@ -48,13 +48,17 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
   def running(found: Seq[ConversionChange], human: HumanLanguage, code: ConversionChange => Option[String] = _ => None): Option[String] =
     Option.when(found.nonEmpty)(listedUnder(runChanges, found, human, code))
 
-  private def listedUnder(heading: String, found: Seq[ConversionChange], human: HumanLanguage,
-      code: ConversionChange => Option[String]): String =
-    (heading +: found.map { change =>
+  /** One line per change of `found`, as [[listed]] lists them, without heading and bullets. */
+  def lines(found: Seq[ConversionChange], human: HumanLanguage, code: ConversionChange => Option[String] = _ => None): Seq[String] =
+    found.map { change =>
       val where = (change.path.map(_.label).toSeq ++ change.location.map(at => line.replace("{line}", at.span.startLine.toString)))
         .filter(_.nonEmpty).mkString(", ")
       (if where.isEmpty then "" else s"$where: ") + code(change).fold("")(_ + " – ") + change.message.getInLanguage(human)
-    }.distinct.map("• " + _)).mkString("\n")
+    }.distinct
+
+  private def listedUnder(heading: String, found: Seq[ConversionChange], human: HumanLanguage,
+      code: ConversionChange => Option[String]): String =
+    (heading +: lines(found, human, code).map("• " + _)).mkString("\n")
 }
 
 object EvaConversionTexts {

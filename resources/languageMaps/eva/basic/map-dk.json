@@ -64,5 +64,6 @@
   "InteractionInfo-Attempt": "forsøg",
   "InteractionInfo-Attempts": "forsøg",
   "InteractionInfo-AttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}",
-  "LanguageFlags-PartlyTranslated": {"template": "Delvist oversat (_ %)"}
+  "LanguageFlags-PartlyTranslated": {"template": "Delvist oversat (_ %)"},
+  "LanguageFlags-ProgrammingLanguage": "Programmeringssprog"
 }

@@ -1,12 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
-
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
+import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorEditor, StatementPicking}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -33,9 +30,6 @@ object CodeView {
       case Source(language, _) => language
     }
   }
-
-  /** The accessible name of a code view's language tabs, as in the editor. */
-  val tabsLabel: LanguageMapContentId = InteractionEditorLabel.EvaEditor("Languages")
 
   /** The languages a program preview shows: blocks or converted source. */
   val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
@@ -75,62 +69,66 @@ object CodeView {
     sourceIn(state, state.associatedLanguage).getOrElse(Shown.Blocks(greenFlag(state)))
 
   /** `state` in the chosen language when `offered` includes it, otherwise in the first offered language. The
+    * language is chosen elsewhere, such as in the workbook's navigation; the view offers no choice itself. The
     * conversion runs asynchronously; the previous view stays until the next one is ready.
     */
-  def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
-      label: Signal[String], humanLanguage: Signal[HumanLanguage],
-      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(), fullProject: Boolean = false): Element = {
-    val languages = offered.map(_.filter(previewLanguages.contains)).distinct
-    val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
-      val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
+  def selectedProgram(state: Signal[ProgrammingState], choice: Signal[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
+      humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(),
+      fullProject: Boolean = false): Element = {
+    val shown = state.combineWith(shownLanguage(choice, offered)).distinct.flatMapSwitch { (current, target) =>
       EventStream.fromFuture(Future(if fullProject then project(current, target) else program(current, target)))
     }.map(Option(_)).toSignal(None)
-    apply(shown, languages, choice, label, humanLanguage, snapConfig)
+    apply(shown, humanLanguage, snapConfig)
   }
 
-  /** The view of `shown` (nothing until it is known) with tabs for `languages`, named `label`, that set `choice`;
-    * a single language has no tabs.
-    * The tab of the shown language is selected; its view is created once per language, so edits update it in place.
+  /** The language [[selectedProgram]] shows for `choice` among `offered`: the chosen one when it is offered and
+    * previewable, otherwise the first offered one that is.
+    */
+  def shownLanguage(choice: Signal[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]]): Signal[ProgrammingLanguage] =
+    choice.combineWith(previewed(offered)).map { (language, available) =>
+      if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
+    }.distinct
+
+  private def previewed(offered: Signal[Seq[ProgrammingLanguage]]): Signal[Seq[ProgrammingLanguage]] =
+    offered.map(_.filter(previewLanguages.contains)).distinct
+
+  /** The view of `shown` (nothing until it is known), without a choice of language.
+    * Its view is created once per language, so edits update it in place.
     * Code follows the workbook's light style. Where `picking` gives a [[StatementPicking]] for a language, the reader
     * chooses statements of its source by clicking them; with `blockPicking`, Snap's blocks and the custom blocks'
     * definitions are shown and chosen by clicking them ([[SnapBlockPicker]]).
     */
-  def apply(shown: Signal[Option[Shown]], languages: Signal[Seq[ProgrammingLanguage]], choice: Var[ProgrammingLanguage],
-      label: Signal[String], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
+  def apply(shown: Signal[Option[Shown]], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
       picking: ProgrammingLanguage => Option[StatementPicking] = _ => None, blockPicking: Option[BlockPicking] = None): Element = {
-    // The mounted panel, whose height a Snap view keeps while it draws (`Panel.height`).
-    val mountedPanel = Var(Option.empty[org.scalajs.dom.Element])
-    val tabs = HtmlTabbedElement[Panel, LanguageTab](languages.map(_.map(LanguageTab(_))),
-      Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig, picking, blockPicking,
-        () => mountedPanel.now().map(_.getBoundingClientRect().height).filter(_ > 0)),
-      shown.map(_.map(value => LanguageTab(value.language))), tab => choice.set(tab.language), label)
+    // The mounted view, whose height a Snap view keeps while it draws (`Panel.height`).
+    val mounted = Var(Option.empty[org.scalajs.dom.Element])
+    val panel = Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig, picking, blockPicking,
+      () => mounted.now().map(_.getBoundingClientRect().height).filter(_ > 0))
     div(cls := "code-view editor-appearance", dataAttr("editor-theme") := "light",
-      tabs.tabListIfChoice,
-      tabs.panel(onMountUnmountCallback(ctx => mountedPanel.set(Some(ctx.thisNode.ref)), _ => mountedPanel.set(None))))
+      div(onMountUnmountCallback(ctx => mounted.set(Some(ctx.thisNode.ref)), _ => mounted.set(None)),
+        child <-- shown.map(_.map(_.language)).distinct.map(_.fold(div())(view(_, panel).getDomElement()))))
   }
 
-  /** What every tab of a code view shows: the current program, in the tab's language once it is converted. `height` is
-    * the panel's height as the previous tab left it: a Snap view keeps it until its image is drawn, so switching a view
-    * to blocks does not shrink the page for a moment and scroll it.
+  /** What a code view shows in every language: the current program, in that language once it is converted. `height`
+    * is the view's height as the previous language left it: a Snap view keeps it until its image is drawn, so switching
+    * a view to blocks does not shrink the page for a moment and scroll it.
     */
   private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
       picking: ProgrammingLanguage => Option[StatementPicking], blockPicking: Option[BlockPicking], height: () => Option[Double])
 
-  private final case class LanguageTab(language: ProgrammingLanguage) extends ProgrammingLanguageTab[Panel] {
-    override def content(panel: Panel): HtmlAppElement =
-      if language == SnapLanguage then {
-        val state = panel.shown.map {
-          case Shown.Blocks(state) => state
-          case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
-        }
-        val reserved = panel.height()
-        panel.blockPicking.fold[HtmlAppElement](SnapPreviewEditor(state, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage, reserved))(
-          picking => SnapBlockPicker(state.map(current => Try(current.toSnapXml).getOrElse("")), picking, panel.snapConfig,
-            panel.humanLanguage, reserved))
+  private def view(language: ProgrammingLanguage, panel: Panel): HtmlAppElement =
+    if language == SnapLanguage then {
+      val state = panel.shown.map {
+        case Shown.Blocks(state) => state
+        case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
       }
-      else CodeMirrorEditor(CodeMirrorEditor.Content.Shown(panel.shown.map {
-        case Shown.Source(_, code) => code
-        case Shown.Blocks(_) => ""
-      }), language, picking = panel.picking(language))
-  }
+      val reserved = panel.height()
+      panel.blockPicking.fold[HtmlAppElement](SnapPreviewEditor(state, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage, reserved))(
+        picking => SnapBlockPicker(state.map(current => Try(current.toSnapXml).getOrElse("")), picking, panel.snapConfig,
+          panel.humanLanguage, reserved))
+    }
+    else CodeMirrorEditor(CodeMirrorEditor.Content.Shown(panel.shown.map {
+      case Shown.Source(_, code) => code
+      case Shown.Blocks(_) => ""
+    }), language, picking = panel.picking(language))
 }

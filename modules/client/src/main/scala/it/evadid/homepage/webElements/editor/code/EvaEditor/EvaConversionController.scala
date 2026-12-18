@@ -56,13 +56,20 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     * answer's own language is lossless.
     */
   def target(language: ProgrammingLanguage): Signal[Status[TargetConversion]] =
-    analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map[Status[TargetConversion]] {
+    analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
+
+  /** [[target]] for one `analysis` of an answer with modules of the languages `current`. */
+  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[TargetConversion] =
+    (analysis, current) match {
       // A language the answer has modules of is shown without converting.
       case (_, current) if current(language) => Status.Ready(TargetConversion.Lossless)
       case (Status.Ready(found), _) => found.targets.get(language).fold[Status[TargetConversion]](Status.Pending)(Status.Ready(_))
       case (Status.Failed(reason), _) => Status.Failed(reason)
       case (Status.Pending, _) => Status.Pending
-    }.distinct
+    }
+
+  /** Whether a requested switch is still converting. */
+  val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
 
   /** The outcome of the last requested switch until the answer changes. */
   val lastOutcome: Signal[Option[PipelineResult[ProgrammingState]]] = lastSwitch.signal
@@ -92,11 +99,8 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
           val source = answer.now()
           Future(tab.convert(source)).map { outcome =>
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
-              outcome.toOption.foreach { converted =>
-                lastSwitch.set(None)
-                request.set(None)
-                answer.set(converted)
-              }
+              // One transaction: no observer sees the switch finished while the answer is still the old one.
+              outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, answer -> converted))
               lastSwitch.set(Some(outcome))
             }
           }

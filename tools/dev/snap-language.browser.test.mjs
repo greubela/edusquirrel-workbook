@@ -125,7 +125,7 @@ after(async () => {
 });
 
 test('Snap! previews follow the shared programming language and show their blocks in the display language', async () => {
-  await page.locator('.workbook-body .code-view').first().getByRole('tab', {name:'Snap!',exact:true}).click();
+  await page.locator('.select-programming-language-line').getByRole('button', {name:'Snap!',exact:true}).click();
   await page.waitForFunction(() => window.snapLanguagePreviews?.some(p => p.language === 'en' && p.specs.includes('move %n steps')));
   await germanFlag().click();
   await page.waitForFunction(() => snapLanguagePreviews.some(p => p.language === 'de' && p.specs.includes('gehe %n Schritte')));

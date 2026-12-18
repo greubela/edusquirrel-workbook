@@ -22,11 +22,11 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
-/** The drawing with its highlighted line beside the read-only program ([[CodeView]], with Eva's language tabs) whose
+/** The drawing with its highlighted line beside the read-only program ([[CodeView]]) whose
   * statements are chosen by clicking their lines, or in Snap their blocks: the statement under the pointer is marked, a
   * click saves it as the answer, and the check button grades it
   * ([[it.evadid.workbook.interactions.programming.findLine.FindLineGrader]]).
-  * The program shows in the workbook's language where the exercise offers it; written statements come from
+  * The program shows in the workbook's programming language, chosen in its navigation, where the exercise offers it; written statements come from
   * [[WrittenStatements]], the same that grading reads. The program card also opens the program in a fullscreen editor
   * ([[EditorWithSidePanel]]), whose side panel holds the drawing and the feedback.
   */
@@ -65,8 +65,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
 
     // Built anew for the overview line and for the fullscreen editor, which show it at the same time.
     def program(inEditor: Boolean): Element = div(cls := "find-line-program",
-      CodeView(shown, Val(e.languages), choice, fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage,
-        SnapCodeEditorConfig(), picking, Some(blockPicking)),
+      CodeView(shown, fullInfo.signals.currentLanguage, SnapCodeEditorConfig(), picking, Some(blockPicking)),
       p(cls := "find-line-choice", aria.live := "polite",
         text <-- answer.signal.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
           label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {

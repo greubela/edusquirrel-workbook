@@ -30,11 +30,12 @@ test('provided embroidery projects open read-only, calculate their output and re
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-block').nth(1).click();
+    // The viewer shows the project in the workbook's programming language, chosen in its navigation.
+    await page.locator('.select-programming-language-line').getByRole('button', {name:'Python',exact:true}).click();
     const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
     await project.getByRole('button', {name:/Open editor/i}).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');
     await viewer.waitFor();
-    await viewer.getByRole('tab', {name:'Python',exact:true}).click();
     const code = viewer.locator('.cm-content');
     await code.getByText('forward', {exact:false}).first().waitFor();
     assert.equal(await code.getAttribute('contenteditable'), 'false');

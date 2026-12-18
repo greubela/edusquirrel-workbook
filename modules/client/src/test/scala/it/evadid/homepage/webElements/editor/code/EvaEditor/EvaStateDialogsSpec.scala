@@ -68,7 +68,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     val workbookLanguage = Var[ProgrammingLanguage](Python)
 
     def opened() = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(labels),
-      Some(tabs), language = Some(workbookLanguage))
+      Some(tabs), language = Some(WorkbookLanguage(workbookLanguage, Val(List(Java, Python)))))
 
     val first = opened()
     val close = mount(first.getDomElement())

@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.download
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python, Rust, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
@@ -121,16 +121,21 @@ class ProjectDownloadSpec extends EditorDomSuite {
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
     Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"))
 
-  test("the download button saves the program in its current language") {
+  test("the download button saves the program in the language it is given, such as the one a preview shows") {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
-    val close = mount(ProjectDownloadButton(state.signal, labels, Val(English), "brick-task", recorder,
+    val language = Var[ProgrammingLanguage](Python)
+    val close = mount(ProjectDownloadButton(state.signal, language.signal, labels, Val(English), "brick-task", recorder,
       () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
       button.click()
       assertEquals(recorder.saved.map(_._1), Vector("2026-11-27_13-05-09_brick-task.py"), "named after the time and the exercise id")
-      state.set(ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
+      language.set(SnapLanguage)
+      button.click()
+      assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.xml", "the Python program is saved as a Snap project")
+      assertEquals(recorder.saved.last._2, "application/xml")
+      language.set(EvaLanguage)
       button.click()
       assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.evacode", "the Eva expression is saved as an evacode file")
       assertEquals(recorder.saved.last._2, "application/json")
@@ -141,7 +146,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
-    val close = mount(ProjectDownloadButton(state.signal, labels, human.signal, "x", recorder))
+    val close = mount(ProjectDownloadButton(state.signal, state.signal.map(_.associatedLanguage), labels, human.signal, "x", recorder))
     try {
       val alert = dom.document.querySelector(".eva-editor__download [role=alert]").asInstanceOf[dom.html.Element]
       assert(alert.hasAttribute("hidden"))

@@ -112,7 +112,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
         if (collapsed) List(createDomToggleButton())
         else {
           val section: Seq[Element] = if (workbook.isEmpty || user.isEmpty) List() else List(SectionSelectionLine(fullInfo, workbook.get).getDomElement())
-          List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement(), LanguageSelectionLine(fullInfo).getDomElement()) ++
+          List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement(), LanguageSelectionLine(fullInfo).getDomElement(),
+            ProgrammingLanguageSelectionLine(fullInfo).getDomElement()) ++
             section ++ List(createDomToggleButton())
         }
       })

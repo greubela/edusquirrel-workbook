@@ -114,9 +114,9 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
         case None => p(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoading")))
         case Some(Left(error)) => p(role := "alert", title := Option(error.getMessage).getOrElse(""),
           child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoadError")))
-        case Some(Right(state)) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage,
-          Val(element.editorConfig.allowedLanguages), fullInfo.signals.textSignal(CodeView.tabsLabel),
-          fullInfo.signals.currentLanguage, config(element).snapConfig, fullProject = fullProject)
+        case Some(Right(state)) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
+          Val(element.editorConfig.allowedLanguages), fullInfo.signals.currentLanguage, config(element).snapConfig,
+          fullProject = fullProject)
       })
 
     def viewer: HtmlAppElement = new HtmlAppElement {

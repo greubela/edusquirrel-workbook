@@ -85,7 +85,7 @@ describe('startup loading', {concurrency:true}, () => {
       await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
       await page.locator('.section-block').first().click();
       // Previews follow the shared programming language; Snap! shows them as blocks once the runtime has loaded.
-      await page.locator('.workbook-body .code-view').first().getByRole('tab',{name:'Snap!',exact:true}).click();
+      await page.locator('.select-programming-language-line').getByRole('button',{name:'Snap!',exact:true}).click();
       await preview().waitFor();
       await open().click();
       await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();

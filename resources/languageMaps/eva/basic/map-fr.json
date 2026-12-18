@@ -64,5 +64,6 @@
   "InteractionInfo-Attempt": "essai",
   "InteractionInfo-Attempts": "essais",
   "InteractionInfo-AttemptsTooltip": "Résolu. Réponses vérifiées jusqu’à la bonne solution : {count}",
-  "LanguageFlags-PartlyTranslated": {"template": "Partiellement traduit (_ %)"}
+  "LanguageFlags-PartlyTranslated": {"template": "Partiellement traduit (_ %)"},
+  "LanguageFlags-ProgrammingLanguage": "Langage de programmation"
 }

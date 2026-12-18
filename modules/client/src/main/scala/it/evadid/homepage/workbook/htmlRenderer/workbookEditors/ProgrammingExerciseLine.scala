@@ -14,7 +14,7 @@ import it.evadid.vm.state.ProgrammingState
   * and Snap palette), the task text and their extra cards.
   *
   * The overview line starts with the actions card: the button that opens the fullscreen editor and the project upload and
-  * download of Eva's console ([[EvaProjectControls.transfers]]). The program card follows with the whole answer in
+  * download of Eva's console ([[EvaProjectControls.transfers]]), downloading in the language the program card shows. The program card follows with the whole answer in
   * the configured languages ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
   * ([[WorkbookContentPreview.program]]), then the `overviewCards` (such as the turtle preview). Eva shows
   * the answer beside the [[GradingSidePanel]]: the task, the `sideCards` and the feedback. The editor and its side
@@ -43,7 +43,8 @@ object ProgrammingExerciseLine {
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
       AtomarLineRendering.openEditorButton(fullInfo, editor),
-      EvaProjectControls.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
+      EvaProjectControls.transfers(answer, CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(config.enabledLanguages)),
+        WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))),
       enlargeable = false)
 
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
@@ -52,6 +53,6 @@ object ProgrammingExerciseLine {
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */
   def programView(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig): Element =
-    CodeView.selectedProgram(answer, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
-      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig, fullProject = true)
+    CodeView.selectedProgram(answer, fullInfo.homepage.programmingLanguage.signal, Val(config.enabledLanguages),
+      fullInfo.signals.currentLanguage, config.snapConfig, fullProject = true)
 }
