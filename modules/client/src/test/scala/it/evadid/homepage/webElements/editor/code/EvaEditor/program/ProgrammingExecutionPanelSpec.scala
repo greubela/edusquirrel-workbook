@@ -46,7 +46,7 @@ import scala.concurrent.duration.FiniteDuration
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
-    Val("executed:"), Val("no main found"), Val("drafts left:"))
+    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: {code}"))
   private val usage = UsageContext("program", "workbook", "student")
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -350,15 +350,32 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("a program without a Python form cannot run and says why: what cannot be read, at its line") {
-    val fixture = Fixture(ProgrammingState.fromRaw("class {", Java))
+  test("a program nothing of which can run cannot run and says why: Python that cannot be read, at its line") {
+    val fixture = Fixture(ProgrammingState.fromRaw("forward(1)\nx +\n", Python, KnownDependencies.libraries))
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
     eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
-      assert(message.textContent.startsWith("unavailable"), message.textContent)
+      assert(message.textContent.startsWith("unavailable\n• line 2: "), message.textContent)
       assert(fixture.requests.now().isEmpty)
+    }.andThen(_ => close())
+  }
+
+  test("a program runs as far as it goes: Run warns of the errors it stops at, before what running changes (D7)") {
+    val fixture = Fixture(ProgrammingStateTextBased.fromRaw(
+      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}", Java,
+      KnownDependencies.libraries))
+    val panel = fixture.panel(Val(Some("Running converts:\n• something")))
+    val close = mount(panel)
+    val runButton = run(panel.ref)
+
+    def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+
+    eventually(!runButton.disabled, "the program runs up to what cannot be read").map { _ =>
+      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of where it stops")
+      assertEquals(description, "stops at:\n• line 4: " +
+        InteractionEditorTexts.english("message-unreadable").replace("{name}", "int y = = ;") + "\n\nRunning converts:\n• something")
     }.andThen(_ => close())
   }
 
@@ -387,13 +404,12 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("Run follows what the forced commit writes: a broken answer whose drafts fix it runs, a runnable one whose drafts break it does not") {
-    val broken = ProgrammingStateTextBased.fromRaw(
-      "public class Main {\n  public static void main(String[] args) {\n    int y = = ;\n  }\n}", Java, KnownDependencies.libraries)
-    val fixed = ProgrammingStateTextBased.fromRaw(
-      "public class Main {\n  public static void main(String[] args) {\n    int y = 2;\n    y += 1;\n  }\n}", Java, KnownDependencies.libraries)
+    // Python that cannot be read does not start at all.
+    val broken = ProgrammingStateTextBased.fromRaw("y = 2\ny = = 3\n", Python, KnownDependencies.libraries)
+    val fixed = ProgrammingStateTextBased.fromRaw("y = 2\ny += 1\n", Python, KnownDependencies.libraries)
     val fixture = Fixture(broken)
     val forced = Var[ProgrammingState](fixed)
-    val panel = fixture.panel(Val(Some("Running converts:\n• Main.main(String[]): y op= x")), forced = forced.signal)
+    val panel = fixture.panel(Val(Some("Running converts:\n• y op= x")), forced = forced.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
     eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
@@ -402,8 +418,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
-      assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
-        InteractionEditorTexts.english("message-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+      assert(text(panel.ref, "[role=status]").startsWith("unavailable\n• line 2: "), "the reason names what cannot be read, at its line")
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }
@@ -420,5 +435,16 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       Vector(Line(0, ProgramLogKind.Output, "x\n")))
     assertEquals(lines(Some(AnnotationState.Requested(Instant.EPOCH))), Vector.empty)
     assertEquals(lines(None), Vector.empty)
+  }
+
+  test("a run stopped at code that cannot run says so in the page's words, without the written Python's frames (D7)") {
+    import ProgrammingExecutionPanel.{Line, lines}
+    val failed = AnnotationStatus.Failed("  File \"<workbook>\", line 9, in main\n  File \"<workbook>\", line 5, in _eva_not_supported\n" +
+      "EvaNotSupported: int y = = ;")
+    assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramTrace.of(Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
+      "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+    // Other errors stay as written.
+    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramTrace.empty, Instant.EPOCH)),
+      "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))
   }
 }

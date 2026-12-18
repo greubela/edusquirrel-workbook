@@ -30,7 +30,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
-    messages: Signal[MessageText => String], unreadableText: Signal[String], transformationText: Signal[String],
+    messages: Signal[MessageText => String], unreadableText: Signal[String],
     intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
   (using sources: FragmentSource) {
 
@@ -59,14 +59,14 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     * [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversion.combineWith(settled, messages, transformationText, intrinsicsText, showSilentWarnings).map { (found, value, message, text, information, silentShown) =>
+    conversion.combineWith(settled, messages, intrinsicsText, showSilentWarnings).map { (found, value, message, information, silentShown) =>
       found.flatMap(analysed => analysed.analysedModule(value.focus).map(_ -> analysed.analysis)).toSeq.flatMap { (module, analysis) =>
         val line = shownLine(module.text, value.shown)
 
         // Only locations in the shown (focused) module.
         def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
 
-        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, message, text))).distinct
+        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> message(change.message))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         val differences = analysis.differences.filter(change => silentShown || !silent(change)).flatMap(change =>
           change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = message(change.message))))
@@ -94,8 +94,8 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     }.distinct
 
   /** The reading changes on the shown class diagram's entries, found by the definition holding each. */
-  val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] = onEntries(_.reading, _.path, transformationText)(
-    (changes, message, text) => changes.map(described(_, message, text)).distinct)
+  val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] = onEntries(_.reading, _.path, Val(""))(
+    (changes, message, _) => changes.map(change => message(change.message)).distinct)
 
   /** The shared built-ins the code of the shown class diagram's entries means, found by the definition holding each line:
     * the accessible counterpart of the gutter's information.
@@ -116,9 +116,6 @@ object UncommittedMarks {
     case PipelineDiagnosticKind.Differs(_, silent) => silent
     case _ => false
   }
-
-  private def described(change: ConversionChange, message: MessageText => String, text: String): String =
-    text.replace("{description}", message(change.message))
 
   /** `text` naming the distinct `meanings` of shared built-ins, the first capitalized: `Intrinsic: New list with 3 elements`. */
   private def meaningsText(text: String, meanings: Seq[String]): String =

@@ -1,11 +1,11 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design approved; step 1 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s). Decisions are marked **(D?)** and listed at the end.
+Status: **design approved; steps 1 and 2 implemented** (1a: texts as `MessageText` in the language maps; 1b: reading yields `Diagnostic`s; 2: the editors show severities, Run runs up to an error, D7). Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
 for where each appears and how it is worded. It extends [latest results and diagnostics](latest-results.md), whose
-severity rule it keeps: **an error stops running, a warning does not.**
+severity rule it keeps: **an error stops running where it is reached, a warning does not** **(D7)**.
 
 ## Today
 
@@ -40,7 +40,7 @@ Two kinds of messages, kept apart because they answer different questions:
 
 ```scala
 // core: it.evadid.vm.diagnostics
-enum Severity { case Error, Warning, Info }   // Error: does not run; Warning: runs, matters; Info: neither
+enum Severity { case Error, Warning, Info }   // Error: stops a run where reached, does not convert; Warning: runs, matters; Info: neither
 
 final case class Diagnostic(kind: DiagnosticKind, severity: Severity, silent: Boolean,
     location: Option[PipelineLocation], path: Option[StructurePath], subject: String,
@@ -71,8 +71,9 @@ enum Consequence {                     // generalizes TargetConversion
   | Intrinsic | Info |
 
 - **"Not supported rather than strange"** becomes a closed rule: every construct is supported with the language's
-  behavior, supported with a `BehaviorDifference` (warning), or `Unsupported` (error: it neither runs nor converts).
-  There is no fourth "partly supported" state, and no unsupported construct runs.
+  behavior, supported with a `BehaviorDifference` (warning), or `Unsupported` (error: it does not convert, and a run
+  stops when it reaches it). There is no fourth "partly supported" state: nothing unsupported runs, but everything
+  before it does **(D7)**.
 - **One source per fact.** Reading (`ProgrammingStateConverter`) yields the diagnostics of a state once;
   `UnsupportedPart`, `SourceWarning` and the unsupported case of `TargetConversion.Blocked` are derived from or replaced
   by it. `Consequence.Blocked` *references* the state's error diagnostics instead of re-wording them.
@@ -91,8 +92,11 @@ enum Consequence {                     // generalizes TargetConversion
 
 Consequences per action:
 
-- **Run**: errors → blocked; else the reading changes running relies on. These are the same `ReadingChange`
-  warnings the text shows, so "Sprachwechsel: …" gutter notes become plain warnings without the prefix.
+- **Run** **(D7)**: runs optimistically, as far as the code goes. Blocked only when nothing can run. The written
+  Python of a run puts a call that raises at each unsupported or unreadable part, so the run stops there and the
+  console shows it like any runtime error ("Angehalten bei Code, der nicht ausgeführt werden kann: args"). Run shows the warning sign with the
+  errors ("Hält an, wenn erreicht: Zeile 4: …") and the reading changes running relies on; these are the same
+  `ReadingChange` warnings the text shows, so "Sprachwechsel: …" gutter notes become plain warnings without the prefix.
 - **Switch to L**: errors → blocked; else what reading *and writing L* change. Writing changes appear only here, not
   in the gutter **(D5)**. The notices row after the switch uses the same function on the switch's result
   (`ConversionAnalysis.target`), not `PipelineResult.notices`.
@@ -223,7 +227,14 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
    lines and columns of the module's text (the editors mark columns), not a `PipelineLocation`. The editors still
    show every diagnostic as a warning until step 2; `Consequence` comes with its readers in step 3; the kinds of
    later steps (`RunFailed`, `ReadingChange`, `BehaviorDifference`, `Intrinsic`) and `silent` come with them.
-2. `EditorDiagnostics` in the client; gutter, underline and Run read them.
+2. The editors underline each diagnostic in its severity (errors red); reading-change gutter notes lose the
+   "Sprachwechsel:" prefix; Run follows D7. As implemented: `ProgrammingStateConverter.runnableModule` writes the
+   Python a run executes, each part kept as another language's source replaced by a call of `_eva_not_supported`
+   (a class by a class whose construction calls it, `RunnableSource`); `ProgramAnalysis.python` is that module, and
+   `Left` only when there is no Python form or Python as written cannot be read (it would not start). `ProgramRunState`
+   is runnable then, its warning led by "Hält an, wenn erreicht:" with the unreadable, unsupported and unknown names
+   at their lines; the console words the raised `EvaNotSupported` with `ProgramExecution-StoppedAt`. A separate
+   `EditorDiagnostics` type was not needed: the editors read `ProgramAnalysis.diagnostics` directly.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
 
@@ -238,3 +249,6 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
 - **D5** Writing changes of a switch only at the action, not in the gutter. *Agreed.*
 - **D6** Normalize is an action that changes code, so it keeps the warning sign with its change list, like every such
   action. *Agreed.*
+- **D7** Errors stop a run only where it reaches them: Run converts and runs as far as possible (an unsupported or
+  unreadable part raises when reached), is blocked only when nothing can run, and warns with the errors it will stop
+  at. Errors stay red in the text; a language switch stays blocked by them, as it rewrites the code. *Agreed.*

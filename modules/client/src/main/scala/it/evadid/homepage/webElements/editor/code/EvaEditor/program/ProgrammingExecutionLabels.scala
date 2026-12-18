@@ -43,7 +43,13 @@ final case class ProgrammingExecutionLabels(
     noMainMethod: Signal[String],
 
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
-    draftsLeft: Signal[String]
+    draftsLeft: Signal[String],
+
+    /** Before the errors a run stops at when it reaches them, beside Run (decision D7 of docs/messages.md). */
+    stopsAt: Signal[String],
+
+    /** The console's line for a run stopped at code that cannot run (unsupported or unreadable), `{code}` its first line. */
+    stoppedAt: Signal[String]
 ) {
   /** The name of the setting's option `runner`, which also captions the tab of its result. */
   def runnerOf(runner: ProgramRunner): Signal[String] = runner match {
@@ -72,5 +78,7 @@ object ProgrammingExecutionLabels {
     download = text(InteractionEditorLabel.ProgramExecution("DownloadProject")),
     executedMethod = text(InteractionEditorLabel.ProgramExecution("ExecutedMethod")),
     noMainMethod = text(InteractionEditorLabel.ProgramExecution("NoMainMethod")),
-    draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")))
+    draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")),
+    stopsAt = text(InteractionEditorLabel.ProgramExecution("StopsAt")),
+    stoppedAt = text(InteractionEditorLabel.ProgramExecution("StoppedAt")))
 }

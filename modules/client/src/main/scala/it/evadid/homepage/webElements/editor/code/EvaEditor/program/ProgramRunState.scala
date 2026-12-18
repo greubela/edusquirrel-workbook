@@ -19,7 +19,9 @@ import java.util.UUID
 enum ProgramRunState {
   /** What a run executes is still computed or analysed: disabled, without a reason. */
   case Pending
-  /** It runs; `changes` lists what running changes (converting to Python). */
+  /** It runs; `changes` lists the errors it stops at when it reaches them and what running changes (converting to
+    * Python).
+    */
   case Runnable(changes: Option[String])
   /** It cannot run (disabled, greyed out): `why`. */
   case Blocked(why: String)
@@ -75,24 +77,30 @@ object ProgramRunState {
 
   /** The run state of `answer`, what a run executes, given the definitions whose drafts the forced commit writing it
     * leaves (`None` while that commit is computed) and what running it changes (`warning`): pending until both are known and
-    * `answer` is analysed; blocked while drafts are left, as the run would not execute them, while `answer` has no
-    * Python form or while it holds text that cannot be read (Python, which runs as written, has a form even then);
-    * else runnable.
+    * `answer` is analysed; blocked while drafts are left, as the run would not execute them, and while `answer` has no
+    * Python form, so that nothing of it can run (Python that cannot be read has none); else runnable, warning with the
+    * errors the run stops at when it reaches them ([[stopping]], decision D7 of docs/messages.md) before what running
+    * changes.
     */
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], warning: Signal[Option[String]],
       analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
     analyzer.statusOf(answer).combineWith(left, warning, labels.execution.unavailable, labels.execution.draftsLeft,
-      labels.messages, labels.conversion).map {
-      case (_, None, _, _, _, _, _) => Pending
-      case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
-      case (Status.Pending, _, _, _, _, _, _) => Pending
-      case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
-      case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
+      labels.messages, labels.conversion, labels.execution.stopsAt).map {
+      case (_, None, _, _, _, _, _, _) => Pending
+      case (_, Some(paths), _, _, draftsLeft, _, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
+      case (Status.Pending, _, _, _, _, _, _, _) => Pending
+      case (Status.Failed(reason), _, _, unavailable, _, _, _, _) => Blocked(s"$unavailable ($reason)")
+      case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion, stopsAt) => analysis.python.fold(
         reason => Blocked(located(analysis, Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported), texts, conversion.line)
           .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
-        _ => located(analysis, Set(DiagnosticKind.Unreadable), texts, conversion.line)
-          .fold(Runnable(found))(unread => Blocked(listed(unavailable, unread))))
+        _ => {
+          val stops = located(analysis, stopping, texts, conversion.line).map(listed(stopsAt, _))
+          Runnable(Option.when(stops.nonEmpty || found.nonEmpty)((stops.toSeq ++ found).mkString("\n\n")))
+        })
     }.distinct
+
+  /** The errors a run stops at where it reaches them: source it cannot read or run, and names nothing defines. */
+  private val stopping: Set[DiagnosticKind] = Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported, DiagnosticKind.UnknownName)
 
   /** `heading` with one line per item. */
   private def listed(heading: String, items: Seq[String]): String = (heading +: items.map("• " + _)).mkString("\n")

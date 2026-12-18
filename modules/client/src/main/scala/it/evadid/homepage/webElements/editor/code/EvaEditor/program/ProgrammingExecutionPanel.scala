@@ -109,7 +109,7 @@ final class ProgrammingExecutionPanel(
             case _ => false
           }).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
             button(typ := "button", child.text <-- labels.chooseRunner, onClick.mapToUnit --> open)))))),
-        console(annotation, labels.console))
+        console(annotation, labels.console, labels.stoppedAt))
     }
 
     // One tab per kind of run, created once: the kinds with a result and the one viewed are offered.
@@ -134,12 +134,13 @@ object ProgrammingExecutionPanel {
   final case class Debug(available: Signal[Boolean], open: () => Unit)
 
   /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
-    * named `label`; also the debugger's output so far.
+    * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`; also the debugger's output so far.
     */
-  def console(annotation: Signal[Option[AnnotationState[ProgramTrace]]], label: Signal[String]): Element =
+  def console(annotation: Signal[Option[AnnotationState[ProgramTrace]]], label: Signal[String],
+      stoppedAt: Signal[String] = Val(raisedAt)): Element =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-      children <-- annotation.map(lines).split(_.index)((_, _, line) =>
+      children <-- annotation.combineWith(stoppedAt).map(lines).split(_.index)((_, _, line) =>
         span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
 
   /** The tab of the result of one kind of run, captioned with the setting's name of the kind. */
@@ -192,13 +193,23 @@ object ProgrammingExecutionPanel {
     case AnnotationState.Requested(_) => None
   }
 
+  /** How a run's error reads when it reached a part that cannot run ([[it.evadid.vm.conversion.RunnableSource]]),
+    * `{code}` that part's first line.
+    */
+  private val raisedAt = "EvaNotSupported: {code}"
+
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
-    * printed before it. A line depends only on its entry and the one before.
+    * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
+    * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/messages.md).
     */
-  private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]]): Vector[Line] = {
+  private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]], stoppedAt: String = raisedAt): Vector[Line] = {
     val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
-    val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) => message }
+    val raised = raisedAt.replace("{code}", "")
+    val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
+      message.linesIterator.toSeq.lastOption.filter(_.startsWith(raised))
+        .fold(message)(last => stoppedAt.replace("{code}", last.drop(raised.length)))
+    }
     val entries = trace.entries
 
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")

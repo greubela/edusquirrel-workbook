@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.vm.diagnostics.{Diagnostic as Found}
+import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
@@ -288,12 +288,17 @@ object CodeMirrorEditor {
     case Shown(code: Signal[String])
   }
 
-  /** A located diagnostic of the program analysis, with `message` as its explanation; shown as a warning whatever its
-    * severity until the editors show severities (step 2 of [messages](../../../../../../../../../../../docs/messages.md#plan)).
+  /** A located diagnostic of the program analysis, with `message` as its explanation, shown in its severity: an error
+    * red, a warning yellow ([messages](../../../../../../../../../../../docs/messages.md)).
     */
   def mark(found: Found, message: String): Diagnostic = {
     val at = found.location
-    Diagnostic(at.startLine, Some(at.endLine), Some(at.startColumn - 1), Some(at.endColumn - 1), message, "warning")
+    val severity = found.severity match {
+      case Severity.Error => "error"
+      case Severity.Warning => "warning"
+      case Severity.Info => "info"
+    }
+    Diagnostic(at.startLine, Some(at.endLine), Some(at.startColumn - 1), Some(at.endColumn - 1), message, severity)
   }
 
   /** The error's line and column (if known), with `message` as its explanation. */

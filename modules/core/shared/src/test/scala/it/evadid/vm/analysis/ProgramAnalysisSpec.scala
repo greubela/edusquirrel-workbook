@@ -15,7 +15,30 @@ class ProgramAnalysisSpec extends FunSuite {
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)).python, Right(python.trim))
     val java = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, KnownDependencies.libraries))
     assert(java.python.exists(_.contains("print(1)")), java.python)
-    assert(ProgramAnalysis.of(ProgrammingState.fromRaw("class {", Java, KnownDependencies.libraries)).python.isLeft)
+  }
+
+  test("a run goes as far as the program does: Java's unsupported and unreadable parts raise where it reaches them (D7)") {
+    val source = "class Base {}\nclass Bad extends Base {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
+      "    System.out.println(args);\n    x +;\n    forward(20);\n  }\n}"
+    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python
+    assert(python.isRight, python)
+    val written = python.toOption.get
+    assert(written.startsWith("class EvaNotSupported(Exception):"), written)
+    // Each part raises with its first line, in order between what runs before and after it.
+    val order = Seq("turtle.forward(10)", "_eva_not_supported(\"args\")", "_eva_not_supported(\"x +;\")", "turtle.forward(20)")
+      .map(written.indexOf)
+    assert(order.forall(_ >= 0) && order == order.sorted, written)
+    // An unsupported class raises once it is constructed.
+    assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad extends Base {}\")"), written)
+    // A program without such parts is written as before.
+    val plain = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { forward(1); } }", Java,
+      KnownDependencies.libraries)).python
+    assert(plain.exists(!_.contains("EvaNotSupported")), plain)
+  }
+
+  test("Python that cannot be read has no run, as it would not start; Python with unsupported parts runs as written") {
+    assert(ProgramAnalysis.of(ProgrammingState.fromRaw("forward(1)\nx +\n", Python, KnownDependencies.libraries)).python.isLeft)
+    assert(ProgramAnalysis.of(ProgrammingState.fromRaw("forward(1)\n", Python, KnownDependencies.libraries)).python.isRight)
   }
 
   test("comment-only Java blocks remain runnable Python suites") {
