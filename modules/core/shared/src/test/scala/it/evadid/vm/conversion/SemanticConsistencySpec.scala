@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -211,7 +212,7 @@ class SemanticConsistencySpec extends FunSuite {
       val analysis = ProgrammingStateConverter.conversionAnalysis(source, Seq(Python))
       assertEquals(analysis.reading, Vector.empty, member)
       assertEquals(analysis.differences.map(_.kind), Vector(PipelineDiagnosticKind.Differs(JavaNumberModel.intQuotientOverflow.id, silent = true)))
-      assertEquals(analysis.targets(Python), TargetConversion.Lossless, member)
+      assertEquals(analysis.targets(Python), Consequence.Unchanged, member)
       Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
         assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
       }

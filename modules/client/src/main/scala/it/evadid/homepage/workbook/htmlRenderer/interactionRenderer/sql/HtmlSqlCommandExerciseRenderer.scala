@@ -15,11 +15,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[SqlCommandExercise] {
   override protected def createRendering(fullInfo: FullInfo, exercise: SqlCommandExercise): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)
-    AtomarLineRendering.basicLine(fullInfo, exercise, div(
-      button(typ := "button", "Open SQL editor", onClick --> (_ =>
-        fullInfo.displayControl.setFullscreen(SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor,
-          fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")))))),
-      pre(child.text <-- state.signal)
-    ))
+    AtomarLineRendering.editorCardLine(fullInfo, exercise, InteractionEditorLabel.SqlEditor("Title"), pre(child.text <-- state.signal),
+      () => SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading"))))
   }
 }

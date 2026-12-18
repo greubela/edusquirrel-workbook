@@ -39,7 +39,6 @@
   "storageName": "File or group",
   "storageSize": "Size (MB)",
   "storageInformation": "Properties",
-  "openExperiment": "Open experiment",
   "sourceCommonAnswerPlaceholder": "Your answer ...",
   "sourceCommonShowHint": "Show hint",
   "sourceCommonChallengeTitle": {"html": "Challenges"},

@@ -19,6 +19,11 @@ private[conversion] object UnsupportedCode {
       in(_, text))
   }
 
+  /** The parts the lowering of `raw`'s module keeps unsupported, as [[of]] finds them; none where the lowering fails. */
+  def kept(raw: RawProgram): Vector[Diagnostic] = Pipelines.parse(raw).toOption.fold(Vector.empty) { parsed =>
+    Pipelines.textToNeutral(raw).toOption.fold(Vector.empty)(in(_, parsed.source.texts.values.head))
+  }
+
   private def firstLine(source: String): String = source.trim.linesIterator.nextOption().getOrElse("")
 
   private def in(program: NeutralProgram, text: String): Vector[Diagnostic] = program.subtree.toVector.flatMap {

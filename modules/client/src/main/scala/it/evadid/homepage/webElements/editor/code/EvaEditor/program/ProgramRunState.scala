@@ -1,11 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
-import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionTexts, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.layer.StructurePath
@@ -86,16 +84,16 @@ object ProgramRunState {
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], warning: Signal[Option[String]],
       analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
     analyzer.statusOf(answer).combineWith(left, warning, labels.execution.unavailable, labels.execution.draftsLeft,
-      labels.messages, labels.conversion, labels.execution.stopsAt).map {
-      case (_, None, _, _, _, _, _, _) => Pending
-      case (_, Some(paths), _, _, draftsLeft, _, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
-      case (Status.Pending, _, _, _, _, _, _, _) => Pending
-      case (Status.Failed(reason), _, _, unavailable, _, _, _, _) => Blocked(s"$unavailable ($reason)")
-      case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion, stopsAt) => analysis.python.fold(
-        reason => Blocked(located(analysis, Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported), texts, conversion.line)
+      labels.conversion, labels.execution.stopsAt).map {
+      case (_, None, _, _, _, _, _) => Pending
+      case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
+      case (Status.Pending, _, _, _, _, _, _) => Pending
+      case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
+      case (Status.Ready(analysis), _, found, unavailable, _, conversion, stopsAt) => analysis.python.fold(
+        reason => Blocked(located(analysis, Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported), conversion)
           .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
         _ => {
-          val stops = located(analysis, stopping, texts, conversion.line).map(listed(stopsAt, _))
+          val stops = located(analysis, stopping, conversion).map(listed(stopsAt, _))
           Runnable(Option.when(stops.nonEmpty || found.nonEmpty)((stops.toSeq ++ found).mkString("\n\n")))
         })
     }.distinct
@@ -110,13 +108,12 @@ object ProgramRunState {
   private def where(path: StructurePath): String =
     if path.label.nonEmpty then path.label else path.definitions.lastOption.fold("")(_.label)
 
-  /** The located source of `kinds` an analysis found, which keeps a program from running: one line per warning, at its
-    * line; `None` without such warnings.
+  /** The located source of `kinds` an analysis found, which keeps a program from running or stops it: one line per
+    * error ([[it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts.errors]]); `None` without such
+    * errors.
     */
-  private def located(analysis: ProgramAnalysis, kinds: Set[DiagnosticKind], message: MessageText => String,
-      line: String): Option[Seq[String]] = {
+  private def located(analysis: ProgramAnalysis, kinds: Set[DiagnosticKind], conversion: EvaConversionTexts): Option[Seq[String]] = {
     val found = analysis.diagnostics.filter(diagnostic => kinds(diagnostic.kind))
-    Option.when(found.nonEmpty)(found.map(diagnostic =>
-      s"${line.filledIn(Seq(diagnostic.location.startLine.toString))}: ${message(diagnostic.message)}"))
+    Option.when(found.nonEmpty)(conversion.errors(found))
   }
 }

@@ -203,10 +203,32 @@ object ProgrammingStateConverter {
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
+      targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
       reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
+  }
+
+  /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
+    * before: blocked by `state`'s errors, or the changes the conversion reported, located in `state`. The notices row
+    * shows a switch's outcome so ([messages](../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)).
+    */
+  def consequence(state: ProgrammingState, result: PipelineResult[?]): Consequence = {
+    val text = ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased => Some(value)
+      case _ => None
+    }
+    consequence(state, result, ConversionAnalysis.definitionsOf(text))
+  }
+
+  private def consequence(state: ProgrammingState, result: PipelineResult[?], definitions: ConversionAnalysis.Definitions): Consequence = {
+    // A program of one text, whose errors and failures are located in it.
+    val single = ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased if value.modules.size == 1 => Some(value)
+      case _ => None
+    }
+    ConversionAnalysis.target(result, definitions, single.fold(Vector.empty)(found => UnsupportedCode.kept(found.raw)),
+      single.map(_.modules.head.text))
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as

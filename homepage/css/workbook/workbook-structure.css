@@ -445,6 +445,44 @@ dialog {
     overflow: hidden;
 }
 
+/* Without any side tab the editor takes the whole width. */
+.editor-with-side-panel:not(:has(> .editor-side-panel)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* The answer's history (AnswerHistory) ends the side tabs' row; without side tabs it stands above the editor. */
+.editor-with-side-panel:has(> .editor-shell__history) {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+.editor-with-side-panel > .editor-shell__history {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    justify-content: flex-end;
+}
+.editor-with-side-panel:has(> .editor-shell__history) > .fullscreen-editor {
+    grid-row: 2;
+}
+.editor-side-panel > .html-tabs__header > .answer-history {
+    margin-inline-start: auto;
+}
+:is(.editor-shell__history, .editor-side-panel) .answer-history {
+    display: flex;
+    gap: var(--space-xs);
+}
+:is(.editor-shell__history, .editor-side-panel) .answer-history button:is(*, :hover, :focus) {
+    min-width: 0;
+    min-height: 0;
+    border-color: transparent;
+    background: transparent;
+    padding: var(--space-xs);
+    color: var(--editor-muted, var(--color-text-secondary));
+}
+:is(.editor-shell__history, .editor-side-panel) .answer-history button:disabled { opacity: 0.4; }
+:is(.editor-shell__history, .editor-side-panel) .answer-history button:hover:not(:disabled) {
+    background: var(--editor-hover, var(--color-background-colored));
+}
+
 /* The side panel spaces its cards by one gap; it fills its shell like the editor beside it (editor-appearance.css). */
 .editor-side-panel {
     grid-column: 2;

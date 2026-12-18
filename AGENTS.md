@@ -107,6 +107,10 @@ of one segment (`ujson.Obj`) stay as they are.
 
 ## Pull requests
 
+Work that builds on an unmerged pull request goes on top of it, not beside it: branch from that pull request's
+branch, target the base branch, and close the earlier pull request with a link to the new one, so that one merge brings
+everything in. Do not leave several open pull requests that must be merged in a particular order.
+
 Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
 
 Before starting or continuing work on a branch, check that your local copy is up to date: fetch the branch and its base

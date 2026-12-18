@@ -21,12 +21,14 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.Instant
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.homepage.webElements.InteractionEditorTexts
+import it.evadid.homepage.webElements.editor.AnswerHistory
 
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.messages)
 
-  test("the toolbar's history buttons reset to the default and step back and forward through the written answers") {
-    import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
+  test("the history buttons reset to the default and step back and forward through the written answers") {
+    import it.evadid.homepage.webElements.editor.abstractions.Editor
+    import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{TaskEditorShell, WorkbookEvaEditor}
     import it.evadid.workbook.control.InteractionSignals.*
     import it.evadid.workbook.history.events.AnswerRestoredEvent
     import it.evadid.workbook.interactions.programming.ProgrammingExercise
@@ -38,8 +40,8 @@ class EvaEditorSpec extends EditorDomSuite {
       val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))
       written.zipWithIndex.foreach((answer, second) =>
         pageInfo.interactions.setStateFromUserInteraction(exercise, answer, UpdateImportance.MINOR, start.plusSeconds(second)))
-      val labels = specLabels.copy(reset = Val("reset"), historyBack = Val("back"), historyForward = Val("forward"),
-        historyLatest = Val("latest"))
+      val labels = specLabels.copy(history = AnswerHistory.Labels(Val("history"), Val("reset"), Val("back"), Val("forward"),
+        Val("latest")))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
@@ -47,7 +49,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val side = editor.getDomElement()
       val close = mount(side)
 
-      def history(name: String) = side.ref.querySelector(s".eva-editor__history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]
+      def history(name: String) = side.ref.querySelector(s".answer-history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]
 
       def enabled = Seq("reset", "back", "forward", "latest").filterNot(history(_).disabled)
 
@@ -66,6 +68,22 @@ class EvaEditorSpec extends EditorDomSuite {
         assertEquals(enabled, Seq("forward", "latest"))
         history("latest").click()
         assertEquals(pageInfo.interactions.currentValue(exercise), written.last)
+
+        // In a task's shell every other editor gets the same buttons from the shell; Eva keeps only its own.
+        def historyGroups(opened: Editor[ProgrammingState]): Int = {
+          val shell = TaskEditorShell.of(pageInfo, exercise, opened).getDomElement()
+          val closeShell = mount(shell)
+          try shell.ref.querySelectorAll(".answer-history").length finally closeShell()
+        }
+
+        val plain = new Editor[ProgrammingState] {
+          override val answer: Var[ProgrammingState] = pageInfo.interactions.boundVar(exercise, UpdateImportance.MINOR)
+
+          override def getDomElement(): Element = div()
+        }
+        assertEquals(historyGroups(plain), 1)
+        assertEquals(historyGroups(EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
+          Var(EvaEditorConfig()), environment)), 1)
       } finally close()
     }
   }
@@ -370,7 +388,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
-  test("a switch's warnings can be closed") {
+  test("a switch's changes are one expandable line that can be closed") {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(
       """class Main {
@@ -386,6 +404,12 @@ class EvaEditorSpec extends EditorDomSuite {
       eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
     }.map { _ =>
       assert(notice.get.textContent.contains("Python defines one function per name"), notice.get.textContent)
+      // One closed line naming the switch and its changes, expanding to them as the tab listed them (D4).
+      val line = notice.get.querySelector("details.eva-editor__notice")
+      assert(line != null && !line.hasAttribute("open"), notice.get.outerHTML)
+      val items = notice.get.querySelectorAll("li")
+      assert(line.querySelector("summary").textContent.contains("Python"), line.querySelector("summary").textContent)
+      assert(items.length > 0 && items(0).textContent.contains("draw_2"), items(0).textContent)
       click(notice.get.querySelector(".eva-editor__dismiss"))
       assertEquals(notice, None)
       assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")

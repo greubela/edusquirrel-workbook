@@ -28,6 +28,15 @@ object JSXGraph {
     def update(): Unit = js.native
 
     def setBoundingBox(box: js.Array[Double], keepaspectratio: Boolean): Board = js.native
+
+    /** The board coordinates (x, y) of a pointer event. */
+    def getUsrCoordsOfMouse(event: dom.Event): js.Array[Double] = js.native
+
+    /** The element the board draws into. */
+    val containerObj: dom.html.Element = js.native
+
+    /** Pixels per board unit along x. */
+    val unitX: Double = js.native
   }
 
   def available: Boolean = {

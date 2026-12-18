@@ -76,6 +76,10 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
           renderer = attrs.renderer.asInstanceOf[String]
           title = attrs.title.asInstanceOf[String]
           val created = board()
+          // The pointer's board coordinates are the event's x and y, one pixel per unit.
+          created.updateDynamic("containerObj")(container)
+          created.updateDynamic("unitX")(1.0)
+          created.updateDynamic("getUsrCoordsOfMouse")(((event: js.Dynamic) => js.Array(event.x, event.y)): js.Function1[js.Dynamic, js.Array[js.Dynamic]])
           initialized += ((container, created))
           created
         }): js.Function2[dom.html.Div, js.Dynamic, js.Dynamic],
@@ -348,7 +352,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         }
 
       verifyCoordinates()
-      assertEquals(graph.angleLabel, Some((s"${cornerDegrees.toString.stripSuffix(".0")}°", false)), "a few angles have their label from the start")
+      assertEquals(graph.angleLabel, None, "an angle's label appears when first needed")
       (segments :+ arc).foreach { obj =>
         obj.fire("over")
         assertEquals(arc.attrs.cssClass.asInstanceOf[String], "turtle-angle is-emphasized")
@@ -362,21 +366,39 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       assertEquals(graph.ofKind("text").size, 1, "one label per angle is reused")
     }
 
-  test("each line is classified by its result against the expected drawing; hovering a line names its endpoint") {
+  test("each line is classified by its result against the expected drawing") {
     val graph = new Graph
     val actual = List(cmd("forward", 10), cmd("right", 30), cmd("forward", 10))
     val expected = TurtleGraphic.TurtleGraphicProgram(List(cmd("forward", 10), cmd("left", 90), cmd("forward", 10)))
     graph.render(actual, graphic = Some(expected))
-    val segments = graph.lines
     // Lines are created in drawing layers, so only which results occur is checked here.
-    assertEquals(segments.map(_.attrs.cssClass.asInstanceOf[String]).toSet, Set(
+    assertEquals(graph.lines.map(_.attrs.cssClass.asInstanceOf[String]).toSet, Set(
       "turtle-line turtle-line--correct", "turtle-line turtle-line--unexpected", "turtle-line turtle-line--missing"
     ))
-    val endpoint = graph.parent(segments.head, 0)
-    segments.head.fire("over")
-    assert(endpoint.attrs.name.asInstanceOf[String].nonEmpty)
-    segments.head.fire("out")
-    assertEquals(endpoint.attrs.name.asInstanceOf[String], "")
+  }
+
+  test("the point and the angles near the pointer are labelled, a point with its coordinates as the axes show them") {
+    val graph = new Graph
+    graph.render(List(cmd("setheading", 0), cmd("forward", 100), cmd("right", 90), cmd("forward", 100)))
+
+    def listener(kind: String) = graph.containerListeners.collect { case (`kind`, callback) => callback }.last
+
+    def pointName(x: Double, y: Double): String =
+      graph.ofKind("point").find(p => math.hypot(graph.coords(p).x - x, graph.coords(p).y - y) < 1e-7).get.attrs.name.asInstanceOf[String]
+
+    def nearLabels: List[String] = graph.ofKind("text").filter(_.attrs.cssClass.asInstanceOf[String].split(" ").contains("is-near"))
+      .map(_.parents(2).asInstanceOf[String])
+
+    // The turn's corner lies at (100, 0); the line after it ends below, at (100, -100) on the board.
+    listener("pointermove")(js.Dynamic.literal(x = 98.0, y = -96.0))
+    assertEquals(pointName(100, -100), "(100, -100)")
+    assertEquals(pointName(100, 0), "")
+    assertEquals(nearLabels, Nil)
+    listener("pointermove")(js.Dynamic.literal(x = 90.0, y = -10.0))
+    assertEquals((pointName(100, 0), pointName(100, -100)), ("(100, 0)", ""))
+    assertEquals(nearLabels, List("90°"))
+    listener("pointerleave")(js.Dynamic.literal())
+    assertEquals((pointName(100, 0), nearLabels), ("", Nil))
   }
 
   test("absolute movement uses the pen state and breaks pending angles") {

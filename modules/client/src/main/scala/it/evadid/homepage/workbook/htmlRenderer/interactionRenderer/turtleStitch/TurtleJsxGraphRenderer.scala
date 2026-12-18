@@ -391,37 +391,75 @@ object TurtleJsxGraphRenderer:
         fixed = true, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
     }
 
-    def angleLabel(index: Int, sector: AngleSector, radius: Double, emphasized: Boolean): js.Dynamic = {
+    def angleLabel(index: Int, sector: AngleSector, radius: Double, classes: String): js.Dynamic = {
       val position = sectorLabelPosition(toBoard(scene.angles(index).vertex), sector, radius)
-      val classes = if emphasized then "turtle-angle-label is-emphasized" else "turtle-angle-label"
       board.create("text", js.Array(position.x, position.y, s"${format(sector.degrees)}°"),
         js.Dynamic.literal(fixed = true, display = "internal", anchorX = "middle", anchorY = "middle",
           cssClass = classes, highlightCssClass = classes))
     }
 
-    // Angles show while the board is hovered and always when enlarged (CSS), so a few have their degrees from the start;
-    // measuring many text labels while drawing is costly, so with many they appear on first hover.
-    val labels = Var(if sectors.size > 64 then Map.empty[Int, js.Dynamic]
-    else sectors.map { case (index, (_, sector, radius)) => index -> angleLabel(index, sector, radius, emphasized = false) })
+    // An angle is emphasized while it or one of its lines is hovered and near while the pointer is close to its
+    // degrees; either labels it. Measuring many text labels while drawing is costly, so labels appear when first needed.
+    val labels = Var(Map.empty[Int, js.Dynamic])
+    val emphasizedAngles = Var(Set.empty[Int])
+    val nearAngles = Var(Set.empty[Int])
+    val nearPoint = Var(Option.empty[Point[Double]])
 
-    def hoverAngle(index: Int, active: Boolean): Unit = sectors.get(index).foreach { (curve, sector, radius) =>
-      curve.setAttribute(js.Dynamic.literal(cssClass = if active then "turtle-angle is-emphasized" else "turtle-angle"))
+    def angleClasses(base: String, index: Int): String =
+      base + (if emphasizedAngles.now()(index) then " is-emphasized" else "") + (if nearAngles.now()(index) then " is-near" else "")
+
+    def showAngle(index: Int): Unit = sectors.get(index).foreach { (curve, sector, radius) =>
+      val sectorClasses = angleClasses("turtle-angle", index)
+      curve.setAttribute(js.Dynamic.literal(cssClass = sectorClasses, highlightCssClass = sectorClasses))
+      val labelClasses = angleClasses("turtle-angle-label", index)
       labels.now().get(index) match {
-        case Some(label) => label.setAttribute(js.Dynamic.literal(
-          cssClass = if active then "turtle-angle-label is-emphasized" else "turtle-angle-label"))
-        case None if active => labels.update(_.updated(index, angleLabel(index, sector, radius, emphasized = true)))
+        case Some(label) => label.setAttribute(js.Dynamic.literal(cssClass = labelClasses, highlightCssClass = labelClasses))
+        case None if emphasizedAngles.now()(index) || nearAngles.now()(index) =>
+          labels.update(_.updated(index, angleLabel(index, sector, radius, labelClasses)))
         case None => ()
       }
     }
 
-    def hoverLine(index: Int, active: Boolean): Unit = {
-      val line = scene.lines(index)
-      List(line.start, line.end).foreach(point => pointObjects.get(point).foreach(_.setAttribute(js.Dynamic.literal(
-        name = if active then s"(${format(point.x)}, ${format(point.y)})" else "",
-        cssClass = if active then "turtle-point is-emphasized" else "turtle-point"))))
+    def hoverAngle(index: Int, active: Boolean): Unit = {
+      emphasizedAngles.update(angles => if active then angles + index else angles - index)
+      showAngle(index)
+    }
+
+    def hoverLine(index: Int, active: Boolean): Unit =
       scene.angles.zipWithIndex.filter((angle, _) => angle.lineBefore == index || angle.lineAfter == index)
         .foreach((_, angleIndex) => hoverAngle(angleIndex, active))
+
+    def showPoint(point: Point[Double], near: Boolean): Unit = pointObjects.get(point).foreach(_.setAttribute(js.Dynamic.literal(
+      name = if near then coordinateLabel(point) else "", cssClass = if near then "turtle-point is-near" else "turtle-point")))
+
+    val labelPositions: Map[Int, Point[Double]] = sectors.map { case (index, (_, sector, radius)) =>
+      index -> sectorLabelPosition(toBoard(scene.angles(index).vertex), sector, radius)
     }
+    val boardPoints: Map[Point[Double], Point[Double]] = pointObjects.keys.map(point => point -> toBoard(point)).toMap
+
+    /** Labels the angles and the one point within reach of `pointer` (board coordinates), none without a pointer. */
+    def pointerAt(pointer: Option[Point[Double]], reach: Double): Unit = {
+      val angles = pointer.fold(Set.empty[Int])(at => nearby(labelPositions, at, reach).toSet)
+      val point = pointer.flatMap(at => nearby(boardPoints, at, reach).headOption)
+      val changedAngles = (angles diff nearAngles.now()) ++ (nearAngles.now() diff angles)
+      val previousPoint = nearPoint.now()
+      if changedAngles.nonEmpty || point != previousPoint then {
+        nearAngles.set(angles)
+        nearPoint.set(point)
+        changedAngles.foreach(showAngle)
+        if point != previousPoint then {
+          previousPoint.foreach(showPoint(_, near = false))
+          point.foreach(showPoint(_, near = true))
+        }
+        board.update()
+      }
+    }
+
+    board.containerObj.addEventListener("pointermove", (event: dom.PointerEvent) => {
+      val at = board.getUsrCoordsOfMouse(event)
+      pointerAt(Some(Point(at(0), at(1))), NearPointerPixels / board.unitX)
+    })
+    board.containerObj.addEventListener("pointerleave", (_: dom.PointerEvent) => pointerAt(None, 0))
 
     segments.foreach { (index, segment) =>
       segment.on("over", (_: js.Any) => {
@@ -473,6 +511,19 @@ object TurtleJsxGraphRenderer:
       case LineResult.Current => "turtle-line--current"
       case LineResult.Upcoming => "turtle-line--upcoming"
     s"turtle-line $resultClass" + (if line.jump then " turtle-line--jump" else "")
+
+  /** How close to the pointer, in pixels, an angle's degrees or a point are labelled. */
+  private val NearPointerPixels = 30.0
+
+  /** The keys of `positions` within `reach` of `pointer`, nearest first. */
+  private[turtleStitch] def nearby[K](positions: Map[K, Point[Double]], pointer: Point[Double], reach: Double): Seq[K] =
+    positions.toSeq.map((key, position) => key -> math.hypot(position.x - pointer.x, position.y - pointer.y))
+      .filter(_._2 <= reach).sortBy(_._2).map(_._1)
+
+  /** A scene point's coordinates as the board's axes show them (positive y upwards). */
+  private[turtleStitch] def coordinateLabel(point: Point[Double]): String =
+    val shown = toBoard(point)
+    s"(${format(shown.x)}, ${format(shown.y)})"
 
   private def format(value: Double): String =
     val rounded = math.rint(value * 1000.0) / 1000.0

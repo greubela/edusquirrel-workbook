@@ -102,7 +102,7 @@
 @media (pointer: coarse) {
     .eva-editor__project { min-height: 44px; }
 }
-.eva-editor__project :is(.eva-editor__history, .eva-editor__import, .eva-editor__download) { display: contents; }
+.eva-editor__project :is(.answer-history, .eva-editor__import, .eva-editor__download) { display: contents; }
 .eva-editor__project button:is(*, :hover, :focus) {
     min-width: 0;
     min-height: 0;
@@ -615,3 +615,15 @@
 .program-console__error { color: var(--editor-console-error); }
 .program-console__warning { color: var(--editor-console-warning); }
 .program-console__call { color: var(--editor-console-trace); }
+
+/* The outcome of a switch that changed code: one line, expanding to the changes (docs/messages.md, D4). */
+.eva-editor__notice > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    cursor: pointer;
+}
+.eva-editor__notice > ul {
+    margin: var(--space-xs) 0 0;
+    padding-left: var(--space-lg);
+}

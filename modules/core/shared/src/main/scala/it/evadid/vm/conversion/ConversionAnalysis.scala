@@ -11,6 +11,7 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicUse}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity, TextRange}
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -23,14 +24,18 @@ final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, ki
     message: MessageText, path: Option[StructurePath] = None, location: Option[PipelineLocation] = None)
   derives ReadWriter
 
-/** What converting a program to one language does. */
-enum TargetConversion derives ReadWriter {
-  /** Converting fails: `error` says what fails and where, `message` why, in each language. */
-  @key("blocked") case Blocked(error: ProgrammingConversionError, message: MessageText)
-  /** Converting changes nothing relevant: no relevant pattern applies and the target holds everything. */
-  @key("lossless") case Lossless
-  /** Converting succeeds with `changes`: the relevant patterns reading applies, then what writing the target loses. */
-  @key("with-changes") case WithChanges(changes: Vector[ConversionChange])
+/** What an action on a program would do ([messages](../../../../../../../../docs/messages.md#model)), e.g. converting it
+  * to one language: views show it at the action, in its dialog and, once done, in the notices row.
+  */
+enum Consequence derives ReadWriter {
+  /** The action is not possible: `errors` are the program's errors that keep it from it, located in its text where
+    * known ([[TextRange.placed]]).
+    */
+  @key("blocked") case Blocked(errors: Vector[Diagnostic])
+  /** The action changes nothing relevant: no relevant pattern applies and the target holds everything. */
+  @key("unchanged") case Unchanged
+  /** The action succeeds with `changes`: the relevant patterns reading applies, then what writing the target loses. */
+  @key("changes") case Changes(changes: Vector[ConversionChange])
 }
 
 /** The shared built-ins reading binds the code of one line to ([[it.evadid.vm.conversion.intrinsics.IntrinsicUse]]),
@@ -50,7 +55,7 @@ final case class IntrinsicLine(location: PipelineLocation, path: Option[Structur
   * computes the program otherwise than its language ([[BehaviorDifference]], silent ones included: their kind says which),
   * no change either; editors warn of them. The worker computes it for the page.
   */
-final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, TargetConversion],
+final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, Consequence],
     intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None,
     differences: Vector[ConversionChange] = Vector.empty) derives ReadWriter
 
@@ -83,14 +88,48 @@ object ConversionAnalysis {
     })
   }
 
-  /** A conversion's result as what converting does: its failure, or its diagnostics as changes. */
-  private[conversion] def target(result: PipelineResult[?], definitions: Definitions): TargetConversion = result.failure match {
-    case Some(failure) => TargetConversion.Blocked(failure.conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)),
-      failure.message)
+  /** A conversion's result as what converting does: blocked by its failure as an error and the program's other errors
+    * (`errors`, the parts reading keeps without a shared form, which no conversion writes; the editor shows the same),
+    * in source order; or its diagnostics as changes.
+    */
+  private[conversion] def target(result: PipelineResult[?], definitions: Definitions, errors: => Vector[Diagnostic],
+      text: Option[String]): Consequence = result.failure match {
+    case Some(failure) =>
+      val failed = error(failure, text)
+      // The failure, where it names a place, says best why; the program's other errors also block. An error holding
+      // the failure's place (e.g. its class) says the same less precisely.
+      if errors.isEmpty then Consequence.Blocked(Vector(failed))
+      else if !failed.location.placed then Consequence.Blocked(errors)
+      else Consequence.Blocked((failed +: errors.filterNot(found => holds(found.location, failed.location)))
+        .sortBy(found => (found.location.startLine, found.location.startColumn)))
     case None => changes(result.stepDiagnostics, definitions) match {
-      case Vector() => TargetConversion.Lossless
-      case found => TargetConversion.WithChanges(found)
+      case Vector() => Consequence.Unchanged
+      case found => Consequence.Changes(found)
     }
+  }
+
+  /** Whether `outer` holds the start of `inner`. */
+  private def holds(outer: TextRange, inner: TextRange): Boolean =
+    import scala.math.Ordering.Implicits.infixOrderingOps
+    (outer.startLine, outer.startColumn) <= (inner.startLine, inner.startColumn) &&
+      (inner.startLine, inner.startColumn) <= (outer.endLine, outer.endColumn)
+
+  /** `failure` as the error it reports: unreadable or unsupported, at its span of `text` or its line and column where
+    * it names them, the code there as its subject.
+    */
+  private def error(failure: PipelineDiagnostic, text: Option[String]): Diagnostic = {
+    val error = failure.conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))
+    val spanned = for {
+      span <- error.span.orElse(failure.location.map(_.span))
+      source <- text if span.end <= source.length
+    } yield (span.text(source).trim.linesIterator.nextOption().getOrElse(""), TextRange.of(source, span))
+    val (subject, location) = spanned.getOrElse(("", error.line.fold(TextRange.unplaced)(line =>
+      TextRange(line, error.column.getOrElse(1), line, error.column.getOrElse(1)))))
+    val kind = error.kind match {
+      case ProgrammingConversionKind.Unparsable => DiagnosticKind.Unreadable
+      case ProgrammingConversionKind.UnsupportedConstruct => DiagnosticKind.Unsupported
+    }
+    Diagnostic(kind, Severity.Error, subject, location, failure.message)
   }
 
   /** The calls of shared built-ins in `read`, a program of one text module (binding records spans without their module),

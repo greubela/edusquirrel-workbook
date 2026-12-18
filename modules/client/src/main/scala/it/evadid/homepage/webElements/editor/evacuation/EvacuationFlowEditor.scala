@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
@@ -10,7 +11,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import it.evadid.evacuation.shared.traits.graphic.EvaCanvas
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.FileChoice
 import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
@@ -25,7 +25,7 @@ import scala.concurrent.ExecutionContext
   * valid scenario ([[EvacuationFlowInteraction.isValid]]).
   */
 case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], reset: AnswerReset)
-  extends HtmlAppElement {
+  extends Editor[EvacuationFlowScenario] {
 
   import EvacuationFlowEditor.*
 
