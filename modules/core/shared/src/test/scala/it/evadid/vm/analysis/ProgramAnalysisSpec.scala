@@ -36,6 +36,14 @@ class ProgramAnalysisSpec extends FunSuite {
     assert(plain.exists(!_.contains("EvaNotSupported")), plain)
   }
 
+  test("the static run also goes up to source it cannot read, and stops there (D7)") {
+    val source = "public class Main {\n  public static void main(String[] args) {\n    forward(50);\n    int y = = ;\n    forward(20);\n  }\n}"
+    val run = it.evadid.vm.simulation.ProgramRun.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries),
+      it.evadid.vm.simulation.ProgramRunConfig())
+    assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))
+    assertEquals(run.failure, Some(it.evadid.vm.simulation.BeProgramInterpreter.stoppedAt + "int y = = ;"))
+  }
+
   test("Python that cannot be read has no run, as it would not start; Python with unsupported parts runs as written") {
     assert(ProgramAnalysis.of(ProgrammingState.fromRaw("forward(1)\nx +\n", Python, KnownDependencies.libraries)).python.isLeft)
     assert(ProgramAnalysis.of(ProgrammingState.fromRaw("forward(1)\n", Python, KnownDependencies.libraries)).python.isRight)

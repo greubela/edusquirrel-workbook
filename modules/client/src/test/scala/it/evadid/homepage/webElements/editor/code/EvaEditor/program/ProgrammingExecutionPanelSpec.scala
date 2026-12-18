@@ -443,6 +443,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       "EvaNotSupported: int y = = ;")
     assertEquals(lines(Some(AnnotationState.Generated(failed, ProgramTrace.of(Seq(entry(ProgramLogKind.Output, "a\n"))), Instant.EPOCH)),
       "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Output, "a\n"), Line(1, ProgramLogKind.Error, "Stopped at: int y = = ;")))
+    // The static run's stop reads the same.
+    assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("This part of the program cannot run: int y = = ;"),
+      ProgramTrace.empty, Instant.EPOCH)), "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Error, "Stopped at: int y = = ;")))
     // Other errors stay as written.
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("NameError: x"), ProgramTrace.empty, Instant.EPOCH)),
       "Stopped at: {code}"), Vector(Line(0, ProgramLogKind.Error, "NameError: x")))

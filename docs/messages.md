@@ -233,7 +233,8 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
    (a class by a class whose construction calls it, `RunnableSource`); `ProgramAnalysis.python` is that module, and
    `Left` only when there is no Python form or Python as written cannot be read (it would not start). `ProgramRunState`
    is runnable then, its warning led by "Hält an, wenn erreicht:" with the unreadable, unsupported and unknown names
-   at their lines; the console words the raised `EvaNotSupported` with `ProgramExecution-StoppedAt`. A separate
+   at their lines; the console words the raised `EvaNotSupported` with `ProgramExecution-StoppedAt`. The static run (`ProgramRun`) no
+   longer refuses a program with unreadable source; its interpreter stops where it reaches it, worded the same. A separate
    `EditorDiagnostics` type was not needed: the editors read `ProgramAnalysis.diagnostics` directly.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).

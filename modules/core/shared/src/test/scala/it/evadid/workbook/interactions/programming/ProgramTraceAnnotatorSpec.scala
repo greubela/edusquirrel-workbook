@@ -101,9 +101,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     }
   }
 
-  test("a program without a Python form fails with the reason and never runs") {
+  test("a program without a Python form (Python that cannot be read) fails with the reason and never runs") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
-    annotator.annotate(ProgrammingState.fromRaw("class {", Java), AnnotationRequest.OfAnswer, isolated.execution, _ => ()).result.failed.map { error =>
+    annotator.annotate(ProgrammingState.fromRaw("forward(1)\nx +\n", Python), AnnotationRequest.OfAnswer, isolated.execution, _ => ()).result.failed.map { error =>
       assert(error.getMessage.nonEmpty)
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)

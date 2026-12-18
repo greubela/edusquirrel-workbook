@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.user.ProgramRunner
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
+import it.evadid.vm.simulation.BeProgramInterpreter
 import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
@@ -193,10 +194,11 @@ object ProgrammingExecutionPanel {
     case AnnotationState.Requested(_) => None
   }
 
-  /** How a run's error reads when it reached a part that cannot run ([[it.evadid.vm.conversion.RunnableSource]]),
-    * `{code}` that part's first line.
+  /** How a run's error reads when it reached a part that cannot run, `{code}` that part's first line: the written
+    * Python's ([[it.evadid.vm.conversion.RunnableSource]]) or the static run's.
     */
   private val raisedAt = "EvaNotSupported: {code}"
+  private val stoppedPrefixes = Seq("EvaNotSupported: ", BeProgramInterpreter.stoppedAt)
 
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
@@ -205,10 +207,9 @@ object ProgrammingExecutionPanel {
     */
   private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]], stoppedAt: String = raisedAt): Vector[Line] = {
     val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
-    val raised = raisedAt.replace("{code}", "")
     val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
-      message.linesIterator.toSeq.lastOption.filter(_.startsWith(raised))
-        .fold(message)(last => stoppedAt.replace("{code}", last.drop(raised.length)))
+      val last = message.linesIterator.toSeq.lastOption.getOrElse("")
+      stoppedPrefixes.find(last.startsWith).fold(message)(prefix => stoppedAt.replace("{code}", last.drop(prefix.length)))
     }
     val entries = trace.entries
 

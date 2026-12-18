@@ -277,7 +277,7 @@
   "EvaEditor-ConversionChanges": "Passer à ce langage modifie :",
   "EvaEditor-RunChanges": "L’exécution convertit ton code avec ces modifications :",
   "Message-UnknownName": "« {name} » est utilisé, mais rien ne le définit.",
-  "Message-Unreadable": "« {name} » ne peut pas être lu : vérifie sa syntaxe. Cette instruction ne peut être ni exécutée ni convertie.",
+  "Message-Unreadable": "« {name} » ne peut pas être lu : vérifie sa syntaxe. Une exécution s'arrête ici, et l'instruction ne peut pas être convertie.",
   "Message-Unsupported": "« {name} » est du code valide, mais n’est pas pris en charge ici : {reason}",
   "Message-Redeclared": "« {name} » est déjà défini ici : Java ne permet pas de le déclarer à nouveau. Ce programme réutilise le « {name} » précédent.",
   "Message-ReasonUnknown": "Son comportement ne peut pas être représenté par le modèle de programme commun.",

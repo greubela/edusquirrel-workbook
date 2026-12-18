@@ -286,7 +286,7 @@
   "EvaEditor-ConversionChanges": "Der Wechsel in diese Sprache ändert:",
   "EvaEditor-RunChanges": "Zum Ausführen wird dein Code so umgewandelt:",
   "Message-UnknownName": "„{name}“ wird verwendet, aber nirgends definiert.",
-  "Message-Unreadable": "„{name}“ kann nicht gelesen werden: Bitte die Syntax prüfen. Diese Anweisung lässt sich weder ausführen noch übertragen.",
+  "Message-Unreadable": "„{name}“ kann nicht gelesen werden: Bitte die Syntax prüfen. Ein Lauf hält hier an, und die Anweisung lässt sich nicht übertragen.",
   "Message-Unsupported": "„{name}“ ist gültiger Code, wird hier aber nicht unterstützt: {reason}",
   "Message-Redeclared": "„{name}“ ist hier bereits definiert: Java erlaubt keine erneute Deklaration. Dieses Programm verwendet das frühere „{name}“ weiter.",
   "Message-ReasonUnknown": "Sein Verhalten kann das gemeinsame Programmmodell nicht darstellen.",

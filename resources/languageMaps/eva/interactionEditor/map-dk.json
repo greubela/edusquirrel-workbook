@@ -287,7 +287,7 @@
   "EvaEditor-ConversionChanges": "Skift til dette sprog ændrer:",
   "EvaEditor-RunChanges": "Før kørsel omdannes din kode med disse ændringer:",
   "Message-UnknownName": "„{name}“ bruges, men er ikke defineret nogen steder.",
-  "Message-Unreadable": "„{name}“ kan ikke læses: tjek syntaksen. Sætningen kan hverken køres eller overføres.",
+  "Message-Unreadable": "„{name}“ kan ikke læses: tjek syntaksen. En kørsel stopper her, og sætningen kan ikke overføres.",
   "Message-Unsupported": "„{name}“ er gyldig kode, men understøttes ikke her: {reason}",
   "Message-Redeclared": "„{name}“ er allerede defineret her: Java tillader ikke at erklære den igen. Programmet genbruger den tidligere „{name}“.",
   "Message-ReasonUnknown": "Dens opførsel kan den fælles programmodel ikke repræsentere.",
