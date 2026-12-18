@@ -20,10 +20,13 @@ class NormalizationSpec extends FunSuite {
     // The pattern reading applied, at the method.
     val pattern = normalized.changes.find(_.kind == PipelineDiagnosticKind.AppliedPattern(layer.PatternId("python-method-without-self-is-static"), true))
     assertEquals(pattern.flatMap(_.location).map(_.span.startLine), Some(3), normalized.changes)
-    // Every passage that changes is named where it stands in the text read.
     val passages = normalized.changes.filter(_.step == Normalization.textStep)
     assert(passages.nonEmpty && passages.forall(_.location.nonEmpty), normalized.changes)
-    assert(passages.exists(_.message.getInLanguage(English).contains("@staticmethod")), passages.map(_.message.getInLanguage(English)))
+    // Every other change is named line by line where it stands in the text read; the class line, which a pattern
+    // reports, is not named again.
+    assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)), Vector(
+      2 -> "Blank lines left out: 1", 3 -> "Added: @staticmethod", 6 -> "Blank lines left out: 1",
+      7 -> "Changed: math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
     // Normalizing what it wrote changes nothing more.
     assertEquals(ProgrammingStateConverter.normalization(normalized.state), None)
   }
