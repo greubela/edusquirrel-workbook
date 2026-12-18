@@ -118,10 +118,12 @@ answer breaks the exercise's rules. Libraries available to a program and permiss
 
 One renderer, `ProgrammingExerciseLine`, serves every kind; drawings, replays and data views observe the one central
 answer Var, and analysis runs on the shared [analysis and execution](program-analysis-and-execution.md) infrastructure.
-Beside the program card, the workbook line shows the exercise's `previews` in order
-([`ExercisePreview`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreview.scala)):
-the turtle drawing (the default; against each recreate-shape grader's target, else alone) or the console of the
-exercise's run (`ProgrammingExecutionPanel`, as in Eva's output tab).
+Beside the program card, the workbook line shows the exercise's overview previews, and Eva's side panel its side
+previews, both [derived content](derived-content.md) of the answer
+([`ExercisePreviews`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreviews.scala)).
+By default they derive from the graders: the line shows the answer against the recreate-shape target, else its drawing;
+the side panel the data view, the comparison and the step replay. An exercise can list its own, such as the console of
+its run (`ProgrammingExecutionPanel`, as in Eva's output tab).
 Resource exploration loads the XML asynchronously and opens the complete project in a
 read-only in-page view, with a turtle-output panel and the original XML download.
 Language switches show complete source, including helper functions and detached scripts.

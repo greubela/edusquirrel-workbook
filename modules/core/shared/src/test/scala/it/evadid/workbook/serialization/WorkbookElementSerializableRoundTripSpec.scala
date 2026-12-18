@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource}
+
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
@@ -142,7 +144,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
-      SortingInteraction("sorting-1", List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DrawingContent(WorkbookContent(content("item/one")), lineGraphic), 0, content("feedback/wrong"))), content("button/open")),
+      SortingInteraction("sorting-1", List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
       SortingReasonInteraction("sorting-reason-1", List(WorkbookContent(content("field/one"))), List(SortingReasonItem(WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )
   }

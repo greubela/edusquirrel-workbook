@@ -3,15 +3,13 @@ package it.evadid.core.datastructures.language
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.WorkbookContent.*
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.implicits.key
 
 /** Anything a workbook shows as content: language-map text, code or images (by id, as a map or hard-coded), several
-  * of those one after another, or a read-only program or turtle drawing with a name. Content displays, choices,
+  * of those one after another, or content derived from programs and drawings under a name ([[WorkbookContent.DerivedContent]]). Content displays, choices,
   * matching and sorting all hold it, and the client shows it in one way (`WorkbookContentView`, framed as a preview
   * by `WorkbookContentPreview`).
   */
@@ -66,13 +64,18 @@ object WorkbookContent {
       label.getInLanguage(resolver)
   }
 
-  /** A read-only program. */
-  @key("ProgramContent")
-  case class ProgramContent(label: WorkbookContent, state: ProgrammingState) extends NamedContent derives ReadWriter
+  /** Content derived from a source and shown in a view ([[ContentView]]): a program, a drawing, a comparison, the steps
+    * of a drawing, a console or a program's data. Its sources may refer to other exercises of the same workbook, which
+    * the workbook checks on loading ([[it.evadid.workbook.elements.structure.ContentReferences]]).
+    */
+  @key("DerivedContent")
+  case class DerivedContent(label: WorkbookContent, view: ContentView) extends NamedContent derives ReadWriter
 
-  /** A turtle drawing. */
-  @key("DrawingContent")
-  case class DrawingContent(label: WorkbookContent, graphic: TurtleGraphic) extends NamedContent derives ReadWriter
+  /** `content` and the parts it shows one after another. */
+  def flattened(content: WorkbookContent): Seq[WorkbookContent] = content match {
+    case CombinedContent(parts) => content +: parts.flatMap(flattened)
+    case other => Seq(other)
+  }
 
   @key("IdBasedContent")
   case class IdBasedContent(id: LanguageMapContentId) extends WorkbookContent derives ReadWriter {

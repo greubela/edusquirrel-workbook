@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 
 import com.raquo.laminar.api.L.*
@@ -29,12 +31,12 @@ final case class GradingSidePanel[F <: InteractionFormat](
 
   private def instructionCard: Option[Element] = associatedInstruction.map { displayElement =>
     val rendered = HtmlRenderFactory.renderWorkbookElement(fullInfo, displayElement).rendering.elementsWithoutContainer
-    ElementCard(fullInfo, InteractionEditorLabel.Editor("SidePanelInstructionTitle"), rendered, collapsible = true).getDomElement()
+    ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.Editor("SidePanelInstructionTitle")), rendered, collapsible = true).getDomElement()
   }
 
-  /** One module as a tab: its headline is the caption, its content the panel. */
-  private def moduleTab(card: ElementCard): HtmlTabElement[Unit] = new HtmlTabElement[Unit] {
-    override def tabKey: String = card.headline.fullId
+  /** One module as a tab, keyed by its place: its headline is the caption, its content the panel. */
+  private def moduleTab(card: ElementCard, index: Int): HtmlTabElement[Unit] = new HtmlTabElement[Unit] {
+    override def tabKey: String = s"module-$index"
 
     override def caption(context: Unit): Signal[String] = fullInfo.signals.textSignal(card.headline)
 
@@ -48,7 +50,7 @@ final case class GradingSidePanel[F <: InteractionFormat](
     case Seq() => None
     case Seq(single) => Some(single.getDomElement())
     case several =>
-      val tabs = several.map(moduleTab)
+      val tabs = several.zipWithIndex.map(moduleTab)
       val chosen = Var(tabs.headOption)
       Some(div(cls := "element-card side-panel-previews", modulesReset.mapTo(tabs.headOption) --> chosen.writer,
         HtmlTabbedElement(Val(tabs), (), chosen.signal, tab => chosen.set(Some(tab)),
@@ -63,7 +65,7 @@ final case class GradingSidePanel[F <: InteractionFormat](
       instructionCard,
       modules,
       // Hints first; the checks below them. Both collapse like the task.
-      feedback.hints.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("ScaffoldingTitle"), part, collapsible = true).getDomElement()),
-      feedback.checks.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("GradingTitle"), part, collapsible = true).getDomElement()),
+      feedback.hints.map(part => ElementCard(fullInfo, WorkbookContent(WorkbookLabel.FeedbackPanel("ScaffoldingTitle")), part, collapsible = true).getDomElement()),
+      feedback.checks.map(part => ElementCard(fullInfo, WorkbookContent(WorkbookLabel.FeedbackPanel("GradingTitle")), part, collapsible = true).getDomElement()),
       feedback.checkBar)
 }

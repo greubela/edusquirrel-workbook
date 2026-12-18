@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
@@ -48,7 +50,7 @@ object AtomarLineRendering {
 
   /** A card with `preview` on top and, below it, the button opening the fullscreen editor ([[openEditorButton]]). */
   def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
-    ElementCard(fullInfo, headline, div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview),
+    ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview),
       div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor))))
 
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the

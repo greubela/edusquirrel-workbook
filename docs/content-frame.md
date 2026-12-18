@@ -21,4 +21,4 @@ Contract:
 - **Height.** In the overview, framed content is at most `--preview-max-height` (`max(160px, 30vh)`, `dimensions.css`).
 
 The button shows while the frame is hovered or focused, and faintly always where there is no hover. There is no hover
-zoom and no enlarged copy. Cards that show a preview are built with `ElementCard.preview`.
+zoom and no enlarged copy. Cards that show a preview are built with `ElementCard.preview`, those of [derived content](derived-content.md) with `ElementCard.derived`.

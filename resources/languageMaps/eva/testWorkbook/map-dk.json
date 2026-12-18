@@ -54,5 +54,6 @@
   "sortingItemText": "Tre gange: 60 skridt frem, 120° til venstre",
   "sortingWrongSquare": "Tæl hjørnerne: der er fire.",
   "sortingWrongTriangle": "Tæl hjørnerne: der er tre.",
-  "sortingExampleDrawing": "Eksempel: en sekskant"
+  "sortingExampleDrawing": "Eksempel: en sekskant",
+  "derivedComparison": "Dit svar på den første turtle-opgave mod dens mål"
 }

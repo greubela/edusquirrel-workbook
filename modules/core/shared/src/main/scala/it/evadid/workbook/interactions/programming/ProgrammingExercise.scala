@@ -1,10 +1,13 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{ContentView, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.DrawingSource.{DrawnBy, TargetOf}
+import it.evadid.core.datastructures.language.ProgramSource.OwnAnswer
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
@@ -16,7 +19,7 @@ import upickle.default.*
   * Configuration controls what the palette offers, what the permissions grader accepts and which parts of the starting
   * program may change or must be kept ([[ProtectedFunctionsGrader]]); it never rewrites an answer.
   * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
-  * `previews` are what the workbook line shows beside the program ([[ExercisePreview]]).
+  * `previews` are what the workbook line and Eva's side panel show of the answer ([[ExercisePreviews]]).
   */
 final case class ProgrammingExercise(
     override val elementId: String,
@@ -26,7 +29,7 @@ final case class ProgrammingExercise(
     instructionText: Option[LanguageMapContentId] = None,
     dataView: Option[ExerciseDataView] = None,
     providedProject: Option[String] = None,
-    previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)
+    previews: ExercisePreviews = ExercisePreviews.FromGraders
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
@@ -49,6 +52,36 @@ final case class ProgrammingExercise(
   }).scaffolderFor(defaultValue)
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
+
+  /** The grader whose target the exercise's answer recreates, if any: [[DrawingSource.TargetOf]] refers to it. */
+  lazy val shapeGrader: Option[RecreateShapeGrader] = gradingElements.collectFirst { case grader: RecreateShapeGrader => grader }
+
+  /** The previews derived from the exercise: in the line its answer against the target (else its drawing); beside Eva its
+    * data, and with a target the comparison and how the answer draws, step by step, framed to also show the target.
+    */
+  lazy val previewsFromGraders: ExercisePreviews.Listed = {
+    def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
+
+    val comparison = shapeGrader.map(_ => preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+      ContentView.Comparison(OwnAnswer, TargetOf(elementId))))
+    ExercisePreviews.Listed(
+      Seq(comparison.getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
+      dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))) ++ comparison ++
+        shapeGrader.map(_ => preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId))))))
+  }
+
+  private lazy val listedPreviews: ExercisePreviews.Listed = previews match {
+    case ExercisePreviews.FromGraders => previewsFromGraders
+    case listed: ExercisePreviews.Listed => listed
+  }
+
+  /** What the workbook line shows beside the program card, in order. */
+  def overviewPreviews: Seq[DerivedContent] = listedPreviews.overview
+
+  /** What Eva's side panel shows besides the task and the feedback, in order. */
+  def sidePreviews: Seq[DerivedContent] = listedPreviews.side
+
+  override def shownContents: Seq[WorkbookContent] = listedPreviews.overview ++ listedPreviews.side
 }
 
 object ProgrammingExercise {
@@ -79,7 +112,7 @@ object ProgrammingExercise {
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java,
-      previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)): ProgrammingExercise =
+      previews: ExercisePreviews = ExercisePreviews.FromGraders): ProgrammingExercise =
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders, instructionText, dataView, previews = previews)
 
@@ -109,6 +142,6 @@ object ProgrammingExercise {
         element.getElementAs[Option[LanguageMapContentId]]("instructionText"),
         element.getElementAs[Option[ExerciseDataView]]("dataView"),
         element.getElementAs[Option[String]]("providedProject"),
-        element.getElementAs[Seq[ExercisePreview]]("previews"))
+        element.getElementAs[ExercisePreviews]("previews"))
   }
 }

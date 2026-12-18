@@ -1,0 +1,136 @@
+package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, ProgramSource}
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
+
+import scala.util.Try
+
+/** The one rendering of a [[ContentView]], wherever derived content stands: in a content display, an item or an option
+  * ([[WorkbookContentView]], [[WorkbookContentPreview]]), in a programming exercise's line or in Eva's side panel. Only
+  * [[Sources]] turns sources into signals; the views see signals only. Framing is the caller's: the view is the content.
+  */
+object DerivedContentView {
+  /** A program source as signals: the program and, for an exercise's answer, the exercise (whose runs a console shows). */
+  final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise])
+
+  /** A drawing source: a turtle graphic known without running anything (compared as `policy` says), an image, or what
+    * a program draws.
+    */
+  enum ResolvedDrawing {
+    case Graphic(graphic: TurtleGraphic, policy: TurtleDrawingPolicy)
+    case Image(image: Signal[LanguageMapContent.Image])
+    case Drawn(program: Signal[ProgrammingState])
+  }
+
+  /** Resolves sources for content shown in the line or editor of `own`, a programming exercise showing `ownAnswer`
+    * (the bound answer, or a submitted one on the grading page), or outside any exercise. References name exercises of
+    * the open workbook ([[it.evadid.workbook.elements.structure.ContentReferences]]), which checked them on loading; a
+    * source that cannot be resolved (no workbook open) shows nothing. Programs are analysed by `analyzer`.
+    */
+  final case class Sources(fullInfo: FullInfo, own: Option[(ProgrammingExercise, Signal[ProgrammingState])] = None,
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+    private def exercise(elementId: String): Option[ProgrammingExercise] =
+      fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.exercise(elementId))
+
+    def program(source: ProgramSource): Option[ResolvedProgram] = source match {
+      case ProgramSource.Fixed(state) => Some(ResolvedProgram(Val(state), None))
+      case ProgramSource.Localized(id) => Some(ResolvedProgram(fullInfo.signals.contentSignal(id).map {
+        case LanguageMapContent.Code(language, code) => ProgrammingState.fromRaw(code, language, KnownDependencies.libraries)
+        // Only code is a program; other content shows an empty one.
+        case _ => ProgrammingStateSnapStructured.empty
+      }, None))
+      case ProgramSource.OwnAnswer => own.map((exercise, answer) => ResolvedProgram(answer, Some(exercise)))
+      case ProgramSource.AnswerOf(elementId) =>
+        exercise(elementId).map(exercise => ResolvedProgram(fullInfo.interactions.answerSignal(exercise), Some(exercise)))
+    }
+
+    def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
+      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(graphic, TurtleDrawingPolicy.Strokes))
+      case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map {
+        case image: LanguageMapContent.Image => image
+        case other => LanguageMapContent.Image(other.asString)
+      }))
+      case DrawingSource.TargetOf(elementId) => exercise(elementId).flatMap(_.shapeGrader)
+        .map(grader => ResolvedDrawing.Graphic(grader.desiredResult, grader.comparisonPolicy))
+      case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
+    }
+
+    private[DerivedContentView] def graphic(source: DrawingSource): Option[ResolvedDrawing.Graphic] = drawing(source).collect {
+      case graphic: ResolvedDrawing.Graphic => graphic
+    }
+  }
+
+  /** The icon marking `view` where it becomes a tab, as in Eva's side panel. */
+  def icon(view: ContentView): Option[UiIcon] = view match {
+    case _: ContentView.Comparison => Some(UiIcon.Compare)
+    case _: ContentView.Steps => Some(UiIcon.Steps)
+    case _: ContentView.Console => Some(UiIcon.Console)
+    case _: ContentView.Data => Some(UiIcon.Data)
+    case _: ContentView.Program | _: ContentView.Drawing => None
+  }
+
+  /** `view` named `name`, from `sources`; nothing where a source cannot be resolved. */
+  def apply(sources: Sources, view: ContentView, name: Signal[String]): Element = {
+    val fullInfo = sources.fullInfo
+    val shown: Option[Element] = view match {
+      case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
+      case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
+        case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name)
+        case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
+        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, sources.analyzer).getDomElement()
+      }
+      case ContentView.Comparison(actual, target) => for {
+        program <- sources.program(actual)
+        target <- sources.graphic(target)
+      } yield CompareShapePreview(fullInfo, program.state, target.graphic, target.policy, analyzer = sources.analyzer).getDomElement()
+      case ContentView.Steps(program, frame) => sources.program(program).map(resolved =>
+        new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), analyzer = sources.analyzer,
+          frame = frame.flatMap(sources.graphic).fold(Nil)(target => framePoints(target.graphic))).getDomElement())
+      case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
+        resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
+      case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
+        new ProgramDataPreview(resolved.state, dataView, id => fullInfo.signals.textSignal(id)).getDomElement())
+    }
+    shown.getOrElse(div(cls := "derived-content--unresolved"))
+  }
+
+  /** A read-only program in the selected programming language. */
+  def program(fullInfo: FullInfo, state: Signal[ProgrammingState]): Element =
+    CodeView.selectedProgram(state, fullInfo.homepage.programmingLanguage.signal,
+      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage)
+
+  /** A turtle graphic's board; one with `markedLine` highlights that line. A graphic that cannot be drawn leaves it empty. */
+  private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String]): Element =
+    div(cls := "derived-content__board", Try(markedLine.fold(TurtleDrawingGrading.targetScene(graphic))(
+      TurtleDrawingGrading.highlightedLineScene(graphic, _))).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
+
+  private def framePoints(target: TurtleGraphic): Seq[Point[Double]] =
+    Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
+
+  /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
+  private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
+    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
+    val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), analyzer, labels)
+    // Eva's colours, without its shell.
+    div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
+      ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
+        fullInfo.homepage.structureEditorConfig.runnerVar)).getDomElement())
+  }
+}

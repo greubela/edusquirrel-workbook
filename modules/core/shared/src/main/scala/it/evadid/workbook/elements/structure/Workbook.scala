@@ -49,6 +49,10 @@ case class Workbook(
 
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
 
+  /** What the workbook's derived content refers to; every reference holds. */
+  lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)
+  require(contentReferences.problems.isEmpty, s"Workbook $elementId shows content it cannot resolve: ${contentReferences.problems.mkString("; ")}")
+
 
 }
 

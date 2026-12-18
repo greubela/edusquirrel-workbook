@@ -18,6 +18,8 @@ case class SortingReasonInteraction(
 
   override val associatedFactory = SortingReasonInteraction.factory
 
+  override def shownContents: Seq[WorkbookContent] = fields ++ items.map(_.content)
+
   override val defaultValue: SortingReasonInteractionState =
     SortingReasonInteractionState.initial(items.size)
 

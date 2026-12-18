@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.matching
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.sync.UpdateImportance
@@ -72,8 +74,8 @@ class MatchingInteractionSpec extends FunSuite {
     val program = ProgrammingState.fromRaw("forward(25)\n", Python, Set(KnownDependencies.turtle))
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0)))
     val rich = MatchingInteraction("rich", None,
-      Seq(WorkbookContent.ProgramContent(id("program"), program), id("text")),
-      Seq(WorkbookContent.DrawingContent(id("drawing"), graphic)), Some(Seq(0, 0)))
+      Seq(WorkbookContent.DerivedContent(id("program"), ContentView.Program(ProgramSource.Fixed(program))), id("text")),
+      Seq(WorkbookContent.DerivedContent(id("drawing"), ContentView.Drawing(DrawingSource.Fixed(graphic)))), Some(Seq(0, 0)))
     val json = WorkbookElementFactory.serializerRefBasedJson
     assertEquals(json.deserialize(json.serialize(rich)), rich)
     Seq(rich.left.head, rich.right.head).foreach { content =>

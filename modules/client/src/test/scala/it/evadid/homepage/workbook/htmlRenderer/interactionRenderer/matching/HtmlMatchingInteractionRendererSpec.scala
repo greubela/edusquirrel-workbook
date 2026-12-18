@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource}
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -100,7 +102,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
-    val drawing = WorkbookContent.DrawingContent(WorkbookContent(LanguageMapContentId("ui/drawing")), graphic)
+    val drawing = WorkbookContent.DerivedContent(WorkbookContent(LanguageMapContentId("ui/drawing")), ContentView.Drawing(DrawingSource.Fixed(graphic)))
     val interaction = MatchingInteraction("drawing-match", None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
     inOpenWorkbook(interaction)(mounted(HtmlRenderFactory.render(pageInfo, interaction).getDomElement()) { root =>
       val preview = one(root, ".content-preview__drawing")

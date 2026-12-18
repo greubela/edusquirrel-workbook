@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -45,7 +47,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
 
-  /** A drawing shown on its own, then a sorting exercise whose items are a program, drawings and text. */
+  /** A drawing shown on its own, the answer of another section's exercise against its target, then a sorting exercise
+    * whose items are a program, drawings and text.
+    */
   lazy val section10: WorkbookSection = {
     def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
 
@@ -53,12 +57,14 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
     section("sorting-content-demo", "testWorkbook/sortingContentSection", List(
-      ContentDisplay("sorting-content-example", WorkbookContent.DrawingContent(WorkbookContent(key("sortingExampleDrawing")), polygon(6))),
+      ContentDisplay("sorting-content-example", WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
+      ContentDisplay("derived-comparison-example", WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
+        ContentView.Comparison(ProgramSource.AnswerOf("turtle-recreate-1"), DrawingSource.TargetOf("turtle-recreate-1")))),
       SortingInteraction("sorting-content", Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
-        SortingItem(WorkbookContent.ProgramContent(WorkbookContent(key("sortingItemProgram")), squareProgram), 0, key("sortingWrongSquare")),
-        SortingItem(WorkbookContent.DrawingContent(WorkbookContent(key("sortingItemDrawingA")), polygon(3)), 1, key("sortingWrongTriangle")),
+        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
+        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
         SortingItem(WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
-        SortingItem(WorkbookContent.DrawingContent(WorkbookContent(key("sortingItemDrawingB")), polygon(4)), 0, key("sortingWrongSquare"))))))
+        SortingItem(WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))
   }
 
   /** Language-map code in the selected programming language. */

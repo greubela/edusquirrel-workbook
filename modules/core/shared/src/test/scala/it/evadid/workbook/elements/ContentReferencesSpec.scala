@@ -1,0 +1,61 @@
+package it.evadid.workbook.elements
+
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageConfig, LanguageMapContentId, ProgramSource, WorkbookContent}
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.state.ProgrammingStateSnapStructured
+import munit.FunSuite
+
+class ContentReferencesSpec extends FunSuite {
+  private def label(name: String) = WorkbookContent(LanguageMapContentId(s"test/$name"))
+
+  private val square = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(90.0))).flatten)
+  private val shape = ProgrammingExercise.recreateTurtleShape("shape", ProgrammingStateSnapStructured.mini, square)
+  private val free = ProgrammingExercise.free("free")
+
+  private def display(id: String, view: ContentView) = ContentDisplay(id, DerivedContent(label(id), view))
+
+  private def workbook(elements: WorkbookElement*) = Workbook("references", WorkbookMetadata(Set.empty, Set.empty,
+    LanguageMapContentId("test/title"), LanguageConfig(List(English))),
+    Seq(WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("test/first")), Seq(shape, free)),
+      WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("test/second")), elements)))
+
+  test("derived content refers to the answers and targets of programming exercises of its own workbook") {
+    val loaded = workbook(display("comparison", ContentView.Comparison(ProgramSource.AnswerOf("free"), DrawingSource.TargetOf("shape"))),
+      display("steps", ContentView.Steps(ProgramSource.AnswerOf("shape"), Some(DrawingSource.Fixed(square)))))
+    assertEquals(loaded.contentReferences.exercise("free"), Some(free))
+    assertEquals(loaded.contentReferences.target("shape"), shape.shapeGrader)
+    assertEquals(loaded.contentReferences.target("free"), None)
+  }
+
+  test("a workbook whose content refers to what it lacks, or shows what its view cannot, fails to load") {
+    val failure = intercept[IllegalArgumentException](workbook(
+      display("missing", ContentView.Program(ProgramSource.AnswerOf("elsewhere"))),
+      display("no-target", ContentView.Drawing(DrawingSource.TargetOf("free"))),
+      display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
+      display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf("free"), DrawingSource.Localized(LanguageMapContentId("test/image")))),
+      display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)))))
+    Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with a target shape",
+      "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
+      "console: a console runs an exercise's answer").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
+  }
+
+  test("an exercise's previews derive from its graders unless listed, and show its own answer") {
+    assertEquals(shape.overviewPreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf("shape"))))
+    assertEquals(shape.sidePreviews.map(_.view), Seq(ContentView.Comparison(ProgramSource.OwnAnswer, DrawingSource.TargetOf("shape")),
+      ContentView.Steps(ProgramSource.OwnAnswer, Some(DrawingSource.TargetOf("shape")))))
+    assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
+    val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
+    val listed = free.copy(elementId = "listed", previews = ExercisePreviews.Listed(Seq(console), Nil))
+    assertEquals((listed.overviewPreviews, listed.sidePreviews), (Seq(console), Nil))
+    assertEquals(workbook(listed).contentReferences.problems, Nil)
+  }
+}

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
@@ -21,7 +23,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortListExercise] {
 
   private[homepage] def sortStepsCard(fullInfo: FullInfo, element: SortListExercise, answer: Var[ProgrammingState]): ElementCard =
-    ElementCard.preview(fullInfo, InteractionEditorLabel.SortSteps("Title"), new SortStepPanel(answer, element.sortFunction, element.exampleList,
+    ElementCard.preview(fullInfo, WorkbookContent(InteractionEditorLabel.SortSteps("Title")), new SortStepPanel(answer, element.sortFunction, element.exampleList,
       id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Steps))
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {

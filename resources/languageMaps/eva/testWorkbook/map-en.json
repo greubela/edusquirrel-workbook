@@ -53,5 +53,6 @@
   "sortingItemText": "Three times: 60 steps forward, 120° left",
   "sortingWrongSquare": "Count the corners: there are four.",
   "sortingWrongTriangle": "Count the corners: there are three.",
-  "sortingExampleDrawing": "Example: a hexagon"
+  "sortingExampleDrawing": "Example: a hexagon",
+  "derivedComparison": "Your answer to the first turtle exercise against its target"
 }

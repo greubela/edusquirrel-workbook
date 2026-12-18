@@ -23,7 +23,7 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
   * The list or sudoku the exercise's call ([[ExerciseDataView.call]]) passes, as it is afterwards, derived from the
   * central answer state. Runs are debounced and computed in a Future, so typing stays responsive.
   */
-final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataView, label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
+final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDataView, label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   private def run(value: ProgrammingState): Either[String, ProgramExecution] =
@@ -39,7 +39,7 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
     }
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =
-    state.signal.changes.debounce(300).toSignal(state.now())
+    state.composeChanges(_.debounce(300))
       .flatMapSwitch(value => Signal.fromFuture(Future(run(value))))
 
   private def listView(values: Vector[Double]): Element =

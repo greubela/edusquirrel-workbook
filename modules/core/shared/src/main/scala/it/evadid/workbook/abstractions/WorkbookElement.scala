@@ -8,6 +8,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import it.evadid.workbook.serialization.SerializedWorkbook
 import it.evadid.core.datastructures.state.State
 import upickle.default.ReadWriter
+import it.evadid.core.datastructures.language.WorkbookContent
 import scala.reflect.ClassTag
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
@@ -32,6 +33,11 @@ sealed trait WorkbookElement {
   lazy val allChildrenFullSubtree: Seq[WorkbookElement] = childrenOfThisElement ++ childrenOfThisElement.flatMap(_.allChildrenFullSubtree)
 
   val associatedFactory: WorkbookElementFactory[? <: WorkbookElement]
+
+  /** The content this element itself shows (not that of its children), whose references the workbook checks
+    * ([[it.evadid.workbook.elements.structure.ContentReferences]]).
+    */
+  def shownContents: Seq[WorkbookContent] = Nil
 
   lazy val toSerialized: WorkbookElementSerializable = associatedFactory.toSerializableElementUnsafe(this)
 

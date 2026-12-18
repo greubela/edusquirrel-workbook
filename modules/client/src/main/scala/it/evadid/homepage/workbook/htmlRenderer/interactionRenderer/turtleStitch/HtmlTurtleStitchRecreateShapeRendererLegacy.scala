@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.model.FullInfo
@@ -17,15 +19,15 @@ object HtmlTurtleStitchRecreateShapeRendererLegacy extends LineBasedRenderingFac
 
     AtomarLineRendering.cardLine(fullInfo, workbookElement, List(
       ElementCard.preview(
-        fullInfo, InteractionEditorLabel.TurtleStitch("Expected"),
+        fullInfo, WorkbookContent(InteractionEditorLabel.TurtleStitch("Expected")),
         HtmlImageElement(fullInfo, imageToRecreate).getDomElement()
       ),
       ElementCard(
-        fullInfo, InteractionEditorLabel.TurtleStitch("UploadTitle"),
+        fullInfo, WorkbookContent(InteractionEditorLabel.TurtleStitch("UploadTitle")),
         HtmlTurtleStitchRendererHelper.renderUploadButton(fullInfo, workbookElement)
       ),
       ElementCard.preview(
-        fullInfo, InteractionEditorLabel.TurtleStitch("UploadedProject"),
+        fullInfo, WorkbookContent(InteractionEditorLabel.TurtleStitch("UploadedProject")),
         List(
           HtmlTurtleStitchRendererHelper.renderProjectPreviewImage(fullInfo, workbookElement),
           HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, InteractionEditorLabel.TurtleStitch("RedownloadProgram"), workbookElement)

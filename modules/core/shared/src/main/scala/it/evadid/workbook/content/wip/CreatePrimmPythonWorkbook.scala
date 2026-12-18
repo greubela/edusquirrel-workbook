@@ -1,17 +1,18 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
-import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{ContentView, LanguageConfig, LanguageMapContentId, ProgramSource, WorkbookContent}
+import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
 import it.evadid.core.datastructures.user.User
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
-import it.evadid.workbook.interactions.programming.{ExercisePreview, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
 
 /** The PRIMM Python course by Maximilian Droste (Git submodule `resources/programs/20260223MaxDrostePrimm`), one section
@@ -85,7 +86,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
     ProgrammingExercise(id, ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
-      EditorConfig, ProgrammingGraders(hintTask = task), task, previews = Seq(sheet.preview))
+      EditorConfig, ProgrammingGraders(hintTask = task), task, previews = sheet.preview)
 }
 
 object CreatePrimmPythonWorkbook {
@@ -97,7 +98,9 @@ object CreatePrimmPythonWorkbook {
   /** `notes` are keys of texts shown below the program (where it differs from the original). */
   case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask]) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
-    def preview: ExercisePreview = if program.contains("from turtle import") then ExercisePreview.Turtle else ExercisePreview.Console
+    def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
+    else ExercisePreviews.Listed(Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")),
+      ContentView.Console(ProgramSource.OwnAnswer))), Nil)
   }
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])

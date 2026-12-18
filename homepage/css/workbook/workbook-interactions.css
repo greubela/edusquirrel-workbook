@@ -1206,7 +1206,7 @@ textarea.workbook-interaction {
 .sort-steps--sorted .sort-bar__fill { background: var(--feedback-correct); }
 @media (prefers-reduced-motion: reduce) { .sort-bar__fill { transition: none; } }
 
-/* Programs and drawings shown on their own (WorkbookContentView), under their name. */
+/* Derived content shown on its own (WorkbookContentView), under its name. */
 .workbook-content__label {
     font-weight: 600;
     margin-bottom: var(--space-sm);
@@ -1293,6 +1293,8 @@ textarea.workbook-interaction {
     mask-image: none;
 }
 
+.workbook-content__drawing .derived-content__board,
+.content-preview__drawing .derived-content__board,
 .workbook-content__drawing .turtle-gradig-panel,
 .content-preview__drawing .turtle-gradig-panel {
     width: 100%;

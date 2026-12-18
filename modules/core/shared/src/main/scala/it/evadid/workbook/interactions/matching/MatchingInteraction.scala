@@ -21,6 +21,9 @@ case class MatchingInteraction(override val elementId: String, instruction: Opti
     "Every left item needs exactly one existing expected category")
 
   override val associatedFactory = MatchingInteraction.factory
+
+  override def shownContents: Seq[WorkbookContent] = left ++ right
+
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val defaultValue: MatchingInteractionState = MatchingInteractionState(Seq.fill(left.size)(None))
   override val gradingElements = expected.map(answers => MatchingGrader(answers, right.size)).toSeq

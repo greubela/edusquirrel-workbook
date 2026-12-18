@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -41,13 +43,13 @@ object ProgrammingExerciseLine {
   /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */
   private def actionsCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard =
-    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
+    ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Actions")), div(cls := "editor-actions",
       AtomarLineRendering.openEditorButton(fullInfo, editor),
       EvaProjectControls.transfers(answer, CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(config.enabledLanguages)),
         WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))))
 
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
-    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
+    ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")),
       WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
         () => programView(fullInfo, answer.signal, config)))
 
