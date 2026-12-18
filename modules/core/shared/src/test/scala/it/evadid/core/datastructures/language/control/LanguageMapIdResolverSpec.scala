@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.language.control
 
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.state.State

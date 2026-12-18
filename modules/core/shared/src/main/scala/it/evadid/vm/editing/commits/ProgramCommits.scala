@@ -36,11 +36,6 @@ object ProgramCommits {
   final case class Commit(program: SingleModule, drafts: Drafts,
       rewritten: Map[StructurePath, Vector[ConversionChange]])
 
-  /** The path drafts of the owner stored as `owner` are keyed by: its class, or the module code. */
-  def ownerPath(owner: BeEntityName): StructurePath =
-    if owner == PythonMethodEditing.module then StructurePath.moduleCode
-    else StructurePath(Vector(StructureDefinition(StructureType.Class, owner.spelling())))
-
   /** The owners `program` shows with `drafts`, as the editor wrote them: each owner's draft (stored under the class it
     * declares, [[ProgramOwners.keyAfter]]) or its committed text with its methods' drafts; a program draft's owners are
     * read from its text.
@@ -51,7 +46,7 @@ object ProgramCommits {
       val committed = program.owners
       committed.indices.foldLeft(Vector.empty[(BeEntityName, String)]) { (done, index) =>
         val (owner, text) = committed(index)
-        val path = ownerPath(owner)
+        val path = ProgramOwners.path(owner)
         done :+ drafts.get(path).fold(owner -> withMethods(language, path, text, methodDrafts(path, drafts))) { draft =>
           ProgramOwners.keyAfter(language, owner, draft, done.map(_._1) ++ committed.drop(index + 1).map(_._1)) -> draft
         }
@@ -70,7 +65,7 @@ object ProgramCommits {
     else Option.when(committed.size == owners.size)(committed.zip(owners).flatMap { case ((owner, before), (key, after)) =>
       if owner == key && before == after then Map.empty
       else {
-        val path = ownerPath(owner)
+        val path = ProgramOwners.path(owner)
         Option.when(owner == key)(changedMethods(language, path, before, after)).flatten
           .fold(Map(path -> after))(_.map((definition, text) => (path / definition) -> text))
       }
@@ -120,10 +115,10 @@ object ProgramCommits {
     drafts.map { (path, draft) =>
       path -> (if path.isProgram then
         if program.withModuleText(draft).owners.exists((_, text) => !readable(language, text)) then CommitSize.Unreadable else CommitSize.Easy
-      else program.owners.find((owner, _) => path.startsWith(ownerPath(owner))) match {
-        case Some((owner, _)) if path == ownerPath(owner) => if readable(language, draft) then CommitSize.Easy else CommitSize.Unreadable
-        case Some((owner, before)) => outline(language, ownerPath(owner), before).flatMap(old => old.methods.find(_._1 == path.definitions.last)
-          .map((_, span) => methodSize(language, ownerPath(owner), before, old, span, draft))).getOrElse(CommitSize.Impossible)
+      else program.owners.find((owner, _) => path.startsWith(ProgramOwners.path(owner))) match {
+        case Some((owner, _)) if path == ProgramOwners.path(owner) => if readable(language, draft) then CommitSize.Easy else CommitSize.Unreadable
+        case Some((owner, before)) => outline(language, ProgramOwners.path(owner), before).flatMap(old => old.methods.find(_._1 == path.definitions.last)
+          .map((_, span) => methodSize(language, ProgramOwners.path(owner), before, old, span, draft))).getOrElse(CommitSize.Impossible)
         case None => CommitSize.Impossible
       })
     }
@@ -193,7 +188,7 @@ object ProgramCommits {
     */
   def methods(program: SingleModule): Vector[(StructurePath, String)] =
     program.owners.flatMap { (owner, text) =>
-      val at = ownerPath(owner)
+      val at = ProgramOwners.path(owner)
       outline(program.associatedLanguage, at, text).toVector.flatMap { found =>
         val definitions = found.methods.map(_._1)
         found.methods.collect { case (definition, span) if definitions.count(_ == definition) == 1 => (at / definition) -> span.text(text) }
@@ -205,7 +200,7 @@ object ProgramCommits {
     */
   def unreadableOutside(program: SingleModule, function: StructurePath): Boolean =
     program.owners.exists { (owner, text) =>
-      val at = ownerPath(owner)
+      val at = ProgramOwners.path(owner)
       val within = Option.when(function.startsWith(at) && function.definitions.size == at.definitions.size + 1)(())
         .flatMap(_ => outline(program.associatedLanguage, at, text)).flatMap(_.methods.find(_._1 == function.definitions.last)).map(_._2)
       ProgrammingStateConverter.source(text, program.associatedLanguage).unreadable.exists(found => !within.exists(_.contains(found)))
@@ -213,9 +208,9 @@ object ProgramCommits {
 
   /** The committed text of the owner or method at `path`. */
   private def definitionText(program: SingleModule, path: StructurePath): Option[String] =
-    program.owners.find((owner, _) => path.startsWith(ownerPath(owner))).flatMap { (owner, text) =>
-      if path == ownerPath(owner) then Some(text)
-      else outline(program.associatedLanguage, ownerPath(owner), text).flatMap(_.methods.find(_._1 == path.definitions.last)).map(_._2.text(text))
+    program.owners.find((owner, _) => path.startsWith(ProgramOwners.path(owner))).flatMap { (owner, text) =>
+      if path == ProgramOwners.path(owner) then Some(text)
+      else outline(program.associatedLanguage, ProgramOwners.path(owner), text).flatMap(_.methods.find(_._1 == path.definitions.last)).map(_._2.text(text))
     }
 
   /** The drafts of the methods of the owner at `owner`, by their definitions. */

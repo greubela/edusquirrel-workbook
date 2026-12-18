@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
-import it.evadid.util.DownloadTo
+import it.evadid.core.util.io.DownloadTo
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -16,7 +16,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import java.time.{LocalDateTime, ZoneOffset}
 import java.nio.charset.StandardCharsets
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.core.util.{InfoUtil, LocalZone}
+import it.evadid.core.util.time.{InfoUtil, LocalZone}
 import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class ProjectDownloadSpec extends EditorDomSuite {

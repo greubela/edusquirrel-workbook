@@ -1,7 +1,7 @@
 package it.evadid.server.database.schema
 
 import it.evadid.server.database.SqlStatements
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.sql.Connection
 import scala.util.{Try, Using}
 

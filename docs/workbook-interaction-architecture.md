@@ -68,7 +68,7 @@ Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen programming editors open as an `EditorWithSidePanel`: the editor beside
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
-`SimpleWebEditor.sideTabs`. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
+`Editor.tabsOf` (a [`ConfigurableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)'s settings, then its `sideTabs`). The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
 semantic tokens to the editor's, so task, previews and feedback follow it.
 
 Shared components keep look, keyboard behavior and lifetime alike:
@@ -116,7 +116,8 @@ feedback only where the task has a defensible grading contract.
 grading was requested (the check button) or when its `runningBehavior` (`RUN_ALWAYS`,
 `RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
-automatically.
+automatically, and hash and pixel tasks on every change ([immediate verdicts](immediate-verdict-graders.md)):
+a renderer shows no verdict of its own.
 
 Answers hold the raw data; what happened over time is read from the history. A grader that reads it
 (`readsHistory`, e.g. `AnswersInHistoryGrader`: "was there an answer that …" per condition) receives the learner's

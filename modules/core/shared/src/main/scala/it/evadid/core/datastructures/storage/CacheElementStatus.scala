@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.storage
 
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 sealed trait CacheElementStatus
 

@@ -10,6 +10,7 @@ import upickle.default.*
 import java.time.Instant
 import java.time.format.DateTimeFormatterBuilder
 import java.util.Locale
+import it.evadid.core.util.error.SerializedException
 
 object DefaultSerializer {
 

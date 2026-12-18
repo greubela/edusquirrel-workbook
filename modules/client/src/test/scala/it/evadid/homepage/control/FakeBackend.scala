@@ -2,7 +2,8 @@ package it.evadid.homepage.control
 
 
 import com.raquo.laminar.api.L.Var
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import java.time.Instant

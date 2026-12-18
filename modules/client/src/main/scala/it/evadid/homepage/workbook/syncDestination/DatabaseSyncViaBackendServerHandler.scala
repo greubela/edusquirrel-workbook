@@ -4,7 +4,7 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.commandTypes.SQLCommands
 import it.evadid.core.datastructures.storage.remote.HistoryRequest
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase

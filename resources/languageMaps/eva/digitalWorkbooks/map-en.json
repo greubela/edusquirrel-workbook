@@ -368,5 +368,6 @@
   "evacuationFlowStrategyMultipleGoal30": "Multiple goals (30 %)",
   "evacuationFlowStrategyMultipleGoal50": "Multiple goals (50 %)",
   "evacuationFlowLoop": "Restart animation",
-  "evacuationFlowFailed": "The simulation failed: {reason}"
+  "evacuationFlowFailed": "The simulation failed: {reason}",
+  "pixelTargetGrader": "The image matches the target"
 }

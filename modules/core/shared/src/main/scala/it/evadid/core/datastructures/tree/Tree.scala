@@ -1,7 +1,8 @@
 package it.evadid.core.datastructures.tree
 
 import it.evadid.core.datastructures.tree.nodeImpl.NodeBasedTreePosition
-import it.evadid.core.util.{CodeStringBuilderMutable, FunctionalUtility}
+import it.evadid.core.util.text.CodeStringBuilderMutable
+import it.evadid.core.util.collection.FunctionalUtility
 
 import scala.collection.mutable
 

@@ -3,12 +3,13 @@ package it.evadid.homepage.webElements.download
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{Messages, PipelineResult}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.util.{DownloadTo, DownloadToDisc}
+import it.evadid.core.util.io.DownloadTo
+import it.evadid.core.util.browser.DownloadToDisc
 
 import java.time.Instant
 

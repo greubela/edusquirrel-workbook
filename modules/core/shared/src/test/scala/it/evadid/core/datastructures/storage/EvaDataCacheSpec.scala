@@ -2,8 +2,8 @@ package it.evadid.core.datastructures.storage
 
 
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import munit.FunSuite
 
 import java.time.{Duration, Instant}

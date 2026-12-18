@@ -7,7 +7,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
-import it.evadid.core.util.Markup
+import it.evadid.core.util.text.Markup
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}

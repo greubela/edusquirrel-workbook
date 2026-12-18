@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, RequestedAnnotation}
 import it.evadid.vm.simulation.python.ProgramSteps
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,

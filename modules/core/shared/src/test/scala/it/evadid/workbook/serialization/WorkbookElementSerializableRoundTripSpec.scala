@@ -38,7 +38,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise

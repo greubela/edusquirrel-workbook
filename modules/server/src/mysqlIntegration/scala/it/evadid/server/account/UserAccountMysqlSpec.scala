@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
 import it.evadid.core.datastructures.user.User.{SingleAccessToken, UserInDatabase}
 import it.evadid.distribution.commandTypes.UserCommands.*
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 
 import java.sql.Connection

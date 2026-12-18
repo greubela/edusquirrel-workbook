@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.{AppElementRendered, AppShapeAtomar, AppShapeComposition}
 import it.evadid.core.datastructures.vectorShapes.atomar.{AppShapeDrawingRoutineElement, AppShapeTextElement, TextPlacement}
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom.SVGSVGElement
 
 object SvgLaminarRenderer extends SvgRenderer[Double, ReactiveSvgElement[SVGSVGElement]] {

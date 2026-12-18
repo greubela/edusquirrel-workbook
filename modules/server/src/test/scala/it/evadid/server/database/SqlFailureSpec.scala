@@ -1,6 +1,6 @@
 package it.evadid.server.database
 
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import java.sql.SQLException
 import munit.FunSuite
 

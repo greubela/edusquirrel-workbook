@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import com.raquo.laminar.api.L.*
@@ -37,7 +38,7 @@ object ProgrammingExerciseLine {
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
     EditorWithSidePanel(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
       fullInfo.reporters.reportersFor(exercise).grading, sideCards,
-      modulesReset = answer.signal.changes.mapToUnit), eva.sideTabs, eva.sideTabRequests)
+      modulesReset = answer.signal.changes.mapToUnit), Editor.tabsOf(eva), eva.sideTabRequests)
   }
 
   /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */

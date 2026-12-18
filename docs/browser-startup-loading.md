@@ -24,9 +24,10 @@ handle access (`createInstance`). Editors and interpreters belong to individual
 consumers; library APIs such as Algebrite are shared. Synchronous renderers may use
 `createLoadedInstance` after awaiting readiness.
 
-Page startup owns scheduling and configuration. Facades own imports, compatibility
-patches and native handle creation. Snap fetches dependencies in parallel and
-executes them in order; failed loads can retry. CodeMirror imports one vendored
+Page startup owns scheduling and configuration. Facades declare their native code as a
+`NativeRuntime` (compatibility patches included) and create native handles; all of it is
+loaded through `FetchFromRemote.getAsResource`, which fetches in parallel, runs in order and
+retries failed loads ([native dependency loading](native-dependency-loading.md)). CodeMirror imports one vendored
 module, `resources/programs/20261211CodeMirror/codemirror.js`: a third-party file
 like Snap's and JSXGraph's, which nothing in this repository builds. It ends in `.js`, not
 `.mjs`: some static servers (such as Python's `http.server` on Windows) send `.mjs` as

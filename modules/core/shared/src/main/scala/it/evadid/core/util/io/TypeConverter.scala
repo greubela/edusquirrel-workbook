@@ -1,7 +1,7 @@
 package it.evadid.core.util.io
 
 import it.evadid.core.util.io.TypeConverter.ConverterResult
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 import scala.util.Try
 import scala.util.control.NonFatal

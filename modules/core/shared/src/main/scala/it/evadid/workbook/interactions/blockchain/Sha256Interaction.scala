@@ -39,9 +39,10 @@ case class Sha256Interaction(elementId: String, title: LanguageMapContentId,
     case _: FindSha256Prefix => List(Sha256.text(answer.first))
   }
 
-  def isCorrect(answer: Sha256Answer): Option[Boolean] = task match {
-    case CompareSha256() => None
-    case FindSha256Prefix(zeros) => Some(Sha256.text(answer.first).startsWith("0" * zeros))
+  /** Comparing is ungraded; a prefix search is checked on every change. */
+  override val gradingElements: Seq[Sha256PrefixGrader] = task match {
+    case CompareSha256() => Nil
+    case FindSha256Prefix(zeros) => List(Sha256PrefixGrader(zeros))
   }
 }
 

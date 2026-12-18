@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 

@@ -1,21 +1,21 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.layer.*
-
-import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramOwners, PythonMethodEditing}
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.editing.text.{JavaStructureWriter, ProgramOwners, PythonMethodEditing, StructureEdits}
+import it.evadid.vm.editing.text.StructureEdits.{Attribute, Refusal, Request as Edit}
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The modal dialogs that add a class or a member to a structured Java answer or edit an attribute, and the deletion
-  * of a selected method.
+  * of a selected method: only their UI; the edits are [[StructureEdits]]'.
   *
   * A successful request writes the extended answer to `state` (a class: a module of its own, `addModule`) and passes the
   * new entry to `show`.
@@ -30,106 +30,37 @@ final class JavaStructureDialog(
     addModule: (String, String) => Boolean
 ) extends Structure {
 
-  import JavaMethodEditing.*
   import JavaStructureDialog.*
 
-  /** Shows the class stored under `className` or, when `functionCode` names one, its function. */
-  private def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
-    ProgrammingStateConverter.umlDiagram(state.now().state).editable.key(className, functionCode).foreach(show.onNext)
+  private def reveal(path: StructurePath): Unit = CodeComponentLanguage.shownAfterEdit(state.now(), path).foreach(show.onNext)
 
-  override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
+  override def addClass: Action = Action(labels(Key.AddClass), () => open(Request.AddClass(Var(""))))
 
   /** A class's adding actions; a `.jsh` module's module code box has none (its members are written in Class Mode). */
   override def addMembers(umlClass: UmlClass): Seq[Action] =
     if umlClass.sourceKey == PythonMethodEditing.module then Nil
-    else Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
-      Option.when(!umlClass.isInterface)(Action(labels(Key.AddConstructor), () => addConstructor(umlClass.sourceKey))) :+
-      Action(labels(Key.AddFunction), () => addFunction(umlClass.sourceKey))
+    else {
+      val owner = ProgramOwners.path(umlClass.sourceKey)
+      Seq(Action(labels(Key.AddAttribute), () => open(Request.Field(owner, None, Var(FieldFields()))))) ++
+        Option.when(!umlClass.isInterface)(Action(labels(Key.AddConstructor), () => open(Request.Constructor(owner, Var(""), Var(true))))) :+
+        Action(labels(Key.AddFunction), () => open(Request.AddFunction(owner, Var(MethodFields()))))
+    }
 
   override def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] =
-    Seq(Action(labels(Key.Delete), () => deleteFunction(umlClass.sourceKey, key)))
+    Seq(Action(labels(Key.Delete), () => ProgrammingStateConverter.umlDiagram(state.now().state).pathOf(key)
+      .foreach(path => edit(Edit.Remove(path), _ => Key.FunctionNotAdded))))
 
   /** An attribute opens its dialog when its declaration is unique in its class. */
-  override def chooseAttribute(className: BeEntityName, name: String): Unit =
-    state.now().definedClasses.get(className).foreach { code =>
-      val owner = ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.classes.headOption
-      owner.flatMap(_.attributes.find(_.name == name)).filter(field => owner.get.attributes.count(_.span == field.span) == 1)
-        .foreach(editField(className, _))
-    }
-
-  private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
-    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now().state).entity(key);
-        owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
-        method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
-      state.update(current => current.withClasses(current.definedClasses.updated(className,
-        code.substring(0, method.span.start) + code.substring(method.span.end))))
-      reveal(className, None)
-    }
+  override def chooseAttribute(className: BeEntityName, name: String): Unit = {
+    val owner = ProgramOwners.path(className)
+    val path = owner / StructureDefinition(StructureType.Variable, name)
+    StructureEdits.attribute(state.now(), path).foreach(field => open(Request.Field(owner, Some(path),
+      Var(FieldFields(field.name, field.typeText.getOrElse(""), field.initializer.getOrElse(""), field.modifiers.visibility,
+        field.modifiers.isStatic)))))
+  }
 
   private val request = Var(Option.empty[Request])
   private val error = Var(Option.empty[Key])
-
-  private def addClassDialog(): Unit = open(Request.AddClass(Var("")))
-
-  private def addFunction(className: BeEntityName): Unit = open(Request.AddFunction(className, Var(MethodFields())))
-
-  private def addField(className: BeEntityName): Unit = open(Request.Field(className, None, Var(FieldFields())))
-
-  private def editField(className: BeEntityName, field: AttributeDeclaration): Unit =
-    open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.typeText.getOrElse(""), field.initializer.getOrElse(""),
-      field.modifiers.visibility match {
-        case BeVisibility.Public => "public"
-        case BeVisibility.Private => "private"
-        case BeVisibility.Protected => "protected"
-        case BeVisibility.Package => ""
-      }, field.modifiers.isStatic))))
-
-  private def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
-
-  private def sourceOf(className: BeEntityName) = state.now().definedClasses.get(className)
-
-  private def ownerOf(text: String) = discover(text).headOption
-
-  private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
-    val parsed = ProgrammingStateConverter.source(edited, AppLanguage.Java)
-    if parsed.unreadable.isEmpty && ownerOf(edited).nonEmpty then {
-      state.update(current => current.withClasses(current.definedClasses.updated(className, edited)))
-      close()
-      val added = if function then ownerOf(edited).toSeq.flatMap(_.functions).find(method => !before.contains(method.code)).map(_.code) else None
-      reveal(className, added)
-    } else error.set(Some(Key.FunctionNotAdded))
-  }
-
-  private def saveField(className: BeEntityName, previous: Option[AttributeDeclaration], fields: FieldFields): Unit =
-    for text <- sourceOf(className); owner <- ownerOf(text) do {
-      val currentField = previous.flatMap(old => owner.attributes.find(field => field.name == old.name && field.code == old.code))
-      if previous.nonEmpty && (currentField.isEmpty || owner.attributes.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.FunctionNotAdded))
-      else if !validName(fields.name.trim) || fields.javaType.trim.isEmpty then error.set(Some(Key.InvalidFunctionName))
-      else if owner.attributes.exists(field => field.name == fields.name.trim && !previous.exists(_.name == field.name)) then
-        error.set(Some(Key.FieldExists))
-      else {
-        val declaration = s"${fields.visibility} ${if fields.isStatic then "static " else ""}${fields.javaType.trim} ${fields.name.trim}" +
-          Option.when(fields.initializer.trim.nonEmpty)(s" = ${fields.initializer.trim}").getOrElse("") + ";"
-        val edited = currentField.fold(insertMethod(text, owner, declaration))(field =>
-          text.substring(0, field.span.start) + declaration + text.substring(field.span.end))
-        commitMember(className, edited, false, text)
-      }
-    }
-
-  private def submitConstructor(className: BeEntityName, parameters: String, assign: Boolean): Unit =
-    for text <- sourceOf(className); owner <- ownerOf(text) do {
-      val declaration = s"public ${owner.name}($parameters) {\n  }"
-      val candidate = insertMethod(text, owner, declaration)
-      val constructor = ownerOf(candidate).toSeq.flatMap(_.functions).find(method => method.isConstructor && method.span.start >= owner.body.end)
-      constructor match {
-        case Some(method) if !owner.functions.exists(existing => existing.isConstructor && existing.parameters.map(_.typeText) == method.parameters.map(_.typeText)) =>
-          val assignments = if assign then method.parameters.filter(parameter => owner.attributes.exists(field => field.name == parameter.name && !field.modifiers.isStatic))
-            .map(parameter => s"    this.${parameter.name} = ${parameter.name};").mkString("\n") else ""
-          val complete = s"public ${owner.name}($parameters) {\n$assignments\n  }"
-          commitMember(className, insertMethod(text, owner, complete), true, text)
-        case _ => error.set(Some(Key.FunctionNotAdded))
-      }
-    }
 
   override val dialog: Modifier[HtmlElement] = child <-- request.signal.map(_.fold(emptyNode)(render))
 
@@ -140,36 +71,22 @@ final class JavaStructureDialog(
 
   private def close(): Unit = request.set(None)
 
-  private def submitClass(name: String): Unit = {
-    val current = state.now()
-    val key = BeEntityName.fromCodeString(name)
-    if !validName(name) then error.set(Some(Key.InvalidClassName))
-    else if current.definedClasses.keys.exists(ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
-    else if addModule(name, s"class $name {\n}\n") then {
+  /** Applies `change`: writes the answer, closes the dialog and shows the result, or shows the refusal's message. */
+  private def edit(change: Edit, message: Refusal => Key): Unit = StructureEdits.applied(state.now(), change) match {
+    case Right((next, path)) =>
+      state.set(next)
       close()
-      reveal(key, None)
-    } else error.set(Some(Key.ClassExists))
+      reveal(path)
+    case Left(refusal) => error.set(Some(message(refusal)))
   }
 
-  private def submitFunction(className: BeEntityName, fields: MethodFields): Unit = {
-    val current = state.now()
-    val name = fields.name.trim
-    if !validName(name) then error.set(Some(Key.InvalidFunctionName))
-    else if fields.returnType.trim.isEmpty then error.set(Some(Key.MissingReturnType))
-    else for {
-      text <- current.definedClasses.get(className)
-      target <- discover(text).headOption
-    } {
-      val edited = insertMethod(text, target, methodDeclaration(fields.returnType.trim, name, fields.parameters.trim, fields.isStatic))
-      val next = current.withClasses(current.definedClasses.updated(className, edited))
-      if parses(next.text) then {
-        state.set(next)
-        close()
-        reveal(className, discover(edited).flatMap(_.functions)
-          .find(method => method.span.start >= target.body.end && method.name == name)
-          .map(_.code))
-      } else error.set(Some(Key.FunctionNotAdded))
-    }
+  private def submitClass(name: String): Unit = StructureEdits.newClass(state.now(), name) match {
+    case Right((source, path)) if addModule(name.trim, source) =>
+      close()
+      reveal(path)
+    case Right(_) | Left(Refusal.Exists) => error.set(Some(Key.ClassExists))
+    case Left(Refusal.InvalidName) => error.set(Some(Key.InvalidClassName))
+    case Left(_) => error.set(Some(Key.ClassNotAdded))
   }
 
   private def render(current: Request): Element = {
@@ -182,15 +99,20 @@ final class JavaStructureDialog(
           field(Key.AttributeType, draft.zoomLazy(_.javaType)((v, n) => v.copy(javaType = n))),
           field(Key.Initializer, draft.zoomLazy(_.initializer)((v, n) => v.copy(initializer = n))),
           labelTag(cls := "java-function-editor__field", span(child.text <-- labels(Key.Visibility)),
-            select(value <-- draft.signal.map(_.visibility), onChange.mapToValue --> (next => draft.update(_.copy(visibility = next))),
-              Seq("public", "protected", "private", "").map(v => option(value := v, if v.isEmpty then "~" else v)))),
+            select(value <-- draft.signal.map(fields => JavaStructureWriter.keyword(fields.visibility)),
+              onChange.mapToValue --> (next => draft.update(_.copy(visibility = visibilities.find(JavaStructureWriter.keyword(_) == next).getOrElse(BeVisibility.Package)))),
+              visibilities.map(v => option(value := JavaStructureWriter.keyword(v), if v == BeVisibility.Package then "~" else JavaStructureWriter.keyword(v))))),
           labelTag(input(typ := "checkbox", checked <-- draft.signal.map(_.isStatic),
             onChange.mapToChecked --> (next => draft.update(_.copy(isStatic = next)))), span(child.text <-- labels(Key.StaticMethod)))),
-        () => saveField(className, previous, draft.now()))
+        () => {
+          val fields = draft.now()
+          edit(Edit.SetAttribute(className, previous, Attribute(fields.name, fields.javaType, fields.initializer, fields.visibility,
+            fields.isStatic)), fieldMessage)
+        })
       case Request.Constructor(className, parameters, assign) => (Key.AddConstructor,
         div(cls := "java-function-editor__dialog-fields", field(Key.Parameters, parameters),
           labelTag(input(typ := "checkbox", checked <-- assign.signal, onChange.mapToChecked --> assign.writer),
-            span(child.text <-- labels(Key.AssignFields)))), () => submitConstructor(className, parameters.now(), assign.now()))
+            span(child.text <-- labels(Key.AssignFields)))), () => edit(Edit.AddConstructor(className, parameters.now(), assign.now()), _ => Key.FunctionNotAdded))
       case Request.AddFunction(className, method) => (Key.AddFunction, div(cls := "java-function-editor__dialog-fields",
         field(Key.FunctionName, method.zoomLazy(_.name)((value, next) => value.copy(name = next))),
         field(Key.ReturnType, method.zoomLazy(_.returnType)((value, next) => value.copy(returnType = next))),
@@ -198,15 +120,14 @@ final class JavaStructureDialog(
         labelTag(cls := "java-function-editor__method-option",
           input(typ := "checkbox", checked <-- method.signal.map(_.isStatic),
             onChange.mapToChecked --> (checked => method.update(_.copy(isStatic = checked)))),
-          span(child.text <-- labels(Key.StaticMethod)))), () => submitFunction(className, method.now()))
+          span(child.text <-- labels(Key.StaticMethod)))), () => {
+        val fields = method.now()
+        edit(Edit.AddFunction(className, fields.name, fields.parameters, fields.returnType, fields.isStatic), functionMessage)
+      })
     }
     val deleteButton: Option[Element] = current match {
       case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
-        child.text <-- labels(Key.Delete), onClick --> { _ =>
-          for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.attributes.find(field => field.name == old.name && field.code == old.code)
-              if owner.attributes.count(_.span == field.span) == 1 do
-            commitMember(className, text.substring(0, field.span.start) + text.substring(field.span.end), false, text)
-        }))
+        child.text <-- labels(Key.Delete), onClick --> (_ => edit(Edit.Remove(old), fieldMessage))))
       case _ => None
     }
     dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "java-function-editor__dialog",
@@ -233,14 +154,28 @@ object JavaStructureDialog {
   private final case class MethodFields(name: String = "newFunction", returnType: String = "void",
       parameters: String = "", isStatic: Boolean = true)
 
-  private final case class FieldFields(name: String = "value", javaType: String = "int", initializer: String = "", visibility: String = "private", isStatic: Boolean = false)
+  private final case class FieldFields(name: String = "value", javaType: String = "int", initializer: String = "",
+      visibility: BeVisibility = BeVisibility.Private, isStatic: Boolean = false)
 
+  /** An open dialog; owners and attributes are named by their definition paths. */
   private enum Request {
-    case Field(className: BeEntityName, previous: Option[AttributeDeclaration], fields: Var[FieldFields])
-    case Constructor(className: BeEntityName, parameters: Var[String], assign: Var[Boolean])
+    case Field(owner: StructurePath, previous: Option[StructurePath], fields: Var[FieldFields])
+    case Constructor(owner: StructurePath, parameters: Var[String], assign: Var[Boolean])
     case AddClass(name: Var[String])
-    case AddFunction(className: BeEntityName, fields: Var[MethodFields])
+    case AddFunction(owner: StructurePath, fields: Var[MethodFields])
   }
 
-  private def validName(name: String): Boolean = name.matches("[A-Za-z_$][A-Za-z0-9_$]*")
+  private val visibilities = Seq(BeVisibility.Public, BeVisibility.Protected, BeVisibility.Private, BeVisibility.Package)
+
+  private def functionMessage(refusal: Refusal): Key = refusal match {
+    case Refusal.InvalidName => Key.InvalidFunctionName
+    case Refusal.MissingType => Key.MissingReturnType
+    case _ => Key.FunctionNotAdded
+  }
+
+  private def fieldMessage(refusal: Refusal): Key = refusal match {
+    case Refusal.InvalidName | Refusal.MissingType => Key.InvalidFunctionName
+    case Refusal.Exists => Key.FieldExists
+    case _ => Key.FunctionNotAdded
+  }
 }

@@ -11,7 +11,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, Run
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -403,7 +403,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
-        InteractionEditorTexts.english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+        InteractionEditorTexts.english("message-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

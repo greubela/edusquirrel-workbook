@@ -8,7 +8,7 @@ import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEven
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance

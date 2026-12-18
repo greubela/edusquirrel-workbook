@@ -5,7 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.codeTaskToggle.SketchDownloadInteraction

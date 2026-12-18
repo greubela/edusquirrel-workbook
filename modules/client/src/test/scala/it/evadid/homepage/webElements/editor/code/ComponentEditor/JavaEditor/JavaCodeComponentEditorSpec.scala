@@ -1,8 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.vm.editing.text.ProgramOwners
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
@@ -18,8 +21,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionControl
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.vm.state.*
@@ -291,7 +294,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "warning", InteractionEditorTexts.english("message-unknownname").replace("{name}", "Score.board.show"))))
           owner.killSubscriptions()
         }
       }
@@ -570,7 +573,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field(root), edited)
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
         val current = component.state.now()
-        assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
+        assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramOwners.path(main) -> CommitSize.Easy),
           "an addition to the class, not an impossible draft of the next method")
         val marked = UncommittedChanges.of(Java, current.focused.text, current.definedClasses.toSeq, current.written).spans
         assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
@@ -711,9 +714,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
-    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 1,
+    assertEquals(Editor.tabsOf(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))).size, 1,
       "without a way to run the answer, Eva has no program output tab")
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
@@ -778,7 +781,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
@@ -802,7 +805,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
@@ -872,7 +875,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val owner = ManualOwner()
     val sideTabs = Var(Vector.empty[String])
     eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def shown = one(dom.document.body, ".java-function-editor__workspace-heading h3").textContent

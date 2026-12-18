@@ -5,7 +5,6 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.evacuation.EvacuationSimulationEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
@@ -21,6 +20,6 @@ case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[Evacu
         .map((value, template) => template.replace("{runs}", value.measurements.size.toString)
           .replace("{people}", value.floor.peopleCount.toString).replace("{exits}", value.floor.exitCount.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
-      () => EvacuationSimulationEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))
+      () => EvacuationSimulationEditor(fullInfo, state, e.initial))
   }
 }

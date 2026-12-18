@@ -1,11 +1,3 @@
-# Active interaction refactor
-
-The full user requirements are retained in [tmp/interaction-refactor/USER_PROMPT.txt](tmp/interaction-refactor/USER_PROMPT.txt). Follow them throughout this branch. Additional requirements are retained in [tmp/interaction-refactor/ADDITIONAL_REQUIREMENTS.txt](tmp/interaction-refactor/ADDITIONAL_REQUIREMENTS.txt).
-
-# Active parsing pipeline refactor
-
-The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch. The user's goals for finishing it are retained in [tmp/pipeline-refactor/USER_PROMPT.txt](tmp/pipeline-refactor/USER_PROMPT.txt); their status, plan and open decisions are in [tmp/pipeline-refactor/GOALS.md](tmp/pipeline-refactor/GOALS.md).
-
 # Repository rules
 
 Place new files by the layout guide in [README.md](README.md#repository-layout): reuse existing root, module, package
@@ -21,16 +13,18 @@ directories.
 
 - Use canonical definitions and API names. Update callers when moving or renaming code; do not add compatibility aliases, re-exports or forwarding methods merely to retain old source names.
 
+- Place logic in core unless it needs the DOM: everything that does not touch the DOM, Laminar or browser-only APIs (grading, evaluation, answer and history rules, simulations, editing transitions, format handling) belongs in the core modules, so the client only renders, binds signals and adapts browser APIs. Package dependencies point downwards only (client → workbook → vm → core utilities); do not add imports against that direction; existing ones are being removed.
+
 - Keep documentation concise: focus on architectural decisions, contracts, key code locations and a few useful examples. Link to source or focused guides for implementation details; avoid method-by-method explanations, extensive prose and repetition.
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
 language state (the language's writer: the Java/Python `ProgrammingStateTextBased` is written as text and
-read by its parse step, see [GOALS.md](tmp/pipeline-refactor/GOALS.md) D2; `ProgrammingStateSnapStructured.of` writes Snap's document
+read by its parse step; `ProgrammingStateSnapStructured.of` writes Snap's document
 and meta information) — with exactly one implementation of each per language; never add direct language-to-language
 converters.
 `BeExpression` is the single source of truth: behavior is consistent across languages and what it cannot represent is not
-supported. A language state's text is its central source of truth (D9): internal forms (parsed trees, caches,
+supported. A language state's text is its central source of truth: internal forms (parsed trees, caches,
 serialization helpers) may exist for speed or convenience, but they derive from the text, stay as close as possible to the
 language as written and add nothing the text does not hold, so there is no side channel of meta information for Java or
 Python. The one sanctioned exception is Snap's `SnapStateMetaInformation` (types, variable places, visibilities, kept in
@@ -39,7 +33,7 @@ the project's scene header), because Snap lacks too many concepts to lose them a
 is lost or changed; the change then stays (it is not restored on the way back). States carry their dependencies
 (`availableDependencies`). See [programming conversions](docs/programming-conversions.md).
 
-Programming states (D10, [state model](tmp/pipeline-refactor/STATE_MODEL.md)): a `ProgrammingState` is
+Programming states ([states](docs/programming-conversions.md#states-and-what-converts-to-them)): a `ProgrammingState` is
 `ProgrammingStateTextBased` (ordered Java/Python source modules, languages may mix), `ProgrammingStateSnapStructured`,
 `ProgrammingStateBeExpression` or `PseudoProgrammingState`. What is not yet a state is a `ConvertibleToProgrammingState`
 (raw text modules, a deployed GdP answer, a `CodeComponentEditorState`); it becomes one only through the core convert

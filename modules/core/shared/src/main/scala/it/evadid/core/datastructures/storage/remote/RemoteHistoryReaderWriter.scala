@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.storage.remote
 
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncSuccess}

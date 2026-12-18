@@ -1,7 +1,7 @@
 package it.evadid.server.events.submission
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.serialization.WorkbookElementReference

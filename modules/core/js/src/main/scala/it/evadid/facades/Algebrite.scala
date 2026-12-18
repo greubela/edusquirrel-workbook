@@ -1,5 +1,7 @@
 package it.evadid.facades
 
+import it.evadid.core.util.browser.NativeResource
+
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
@@ -19,8 +21,10 @@ object Algebrite extends EvaExternalDependency[Algebrite.Api] {
     !js.isUndefined(value) && value != null
   }
 
-  override def preload(): Future[Unit] = if available then Future.unit
-  else BrowserLoading.load("https://unpkg.com/algebrite@1.4.0/dist/algebrite.bundle-for-browser.js")
+  private lazy val runtime =
+    NativeRuntime(Seq(NativeResource.Script("https://unpkg.com/algebrite@1.4.0/dist/algebrite.bundle-for-browser.js")), () => available)
+
+  override def preload(): Future[Unit] = runtime.preload()
 
   /** For synchronous calculations after preload/createInstance has completed. */
   def loaded: Api = {

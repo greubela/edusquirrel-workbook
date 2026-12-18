@@ -3,8 +3,8 @@ package it.evadid.core.datastructures.storage
 
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
-import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.{Logger, LoggingLevel}
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.{Logger, LoggingLevel}
 
 import java.time.Instant
 import scala.collection.mutable

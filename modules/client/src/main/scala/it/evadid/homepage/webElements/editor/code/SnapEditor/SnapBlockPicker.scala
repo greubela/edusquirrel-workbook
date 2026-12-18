@@ -1,10 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
-import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
+import scala.util.{Failure, Success}
 
 /** Where block `number` lies in a block image, as fractions (0 to 1) of the image's width and height. */
 final case class SnapBlockRegion(number: Int, left: Double, top: Double, width: Double, height: Double) {
@@ -21,10 +21,10 @@ object SnapBlockRegion {
 
 /** Choosing a block of a Snap project by pointer: the blocks whose comments' last line `numberIn` names
   * ([[SnapPreviewRenderer.renderBlocks]]); the block under the pointer is marked, a click chooses its number. `chosen`
-  * is the chosen block's number. Nothing is chosen while `locked`.
+  * is the chosen block's number.
   */
 final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: String => String, chosen: Signal[Option[Int]],
-    choose: Int => Unit, locked: Signal[Boolean])
+    choose: Int => Unit)
 
 /** The project `xml` as an image of its scripts and custom block definitions whose blocks are chosen by clicking them
   * (`picking`); the hovered block is marked by a background over it, the chosen one by a band across the image and an arrow at
@@ -60,15 +60,15 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
   private def image(project: String, language: HumanLanguage): Element = canvasTag(
     cls := "be-program-snap-renderer__canvas", aria.label := "Block program preview", widthAttr := 1, heightAttr := 1,
     onMountCallback { ctx =>
-      val active = Var(true)
-      new Subscription(ctx.owner, () => active.set(false))
       regions.set(Vector.empty)
-      session.whenReadyToPreview(language, () => if active.now() then {
-        renderingError.set(None)
-        session.changeLanguage(language)
-        Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
-          drawn -> true)
-      }, error => if active.now() then Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true))
+      SnapCodeEditorImpl.whileMounted(session.readyToPreview(language), ctx.owner) {
+        case Success(_) =>
+          renderingError.set(None)
+          session.changeLanguage(language)
+          Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
+            drawn -> true)
+        case Failure(error) => Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
+      }
     })
 
   override def getDomElement(): Element = div(
@@ -76,15 +76,13 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
     SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
     child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
     div(cls := "snap-block-picker__surface",
-      cls("snap-block-picker__surface--picking") <-- picking.locked.map(!_),
+      cls := "snap-block-picker__surface--picking",
       onMouseMove --> (event => hovered.set(regionAt(event))),
       onMouseLeave --> (_ => hovered.set(None)),
-      onClick.compose(_.withCurrentValueOf(picking.locked)) --> { (event, locked) =>
-        if !locked then regionAt(event).foreach(region => picking.choose(region.number))
-      },
+      onClick --> (event => regionAt(event).foreach(region => picking.choose(region.number))),
       child <-- xml.combineWith(humanLanguage).distinct.map(image),
-      children <-- regions.signal.combineWith(picking.chosen, hovered.signal, picking.locked).map { (all, chosen, pointed, locked) =>
-        pointed.filterNot(_ => locked).map(mark(_, "hovered")).toSeq ++
+      children <-- regions.signal.combineWith(picking.chosen, hovered.signal).map { (all, chosen, pointed) =>
+        pointed.map(mark(_, "hovered")).toSeq ++
           chosen.flatMap(number => all.find(_.number == number)).toSeq.flatMap(region => Seq(mark(region, "chosen", fullWidth = true), pointer(region)))
       })
   )

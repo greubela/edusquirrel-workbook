@@ -7,6 +7,9 @@ import munit.FunSuite
 import upickle.default.*
 
 class BinaryPixelInteractionSpec extends FunSuite {
+  /** The interaction's own grader's verdict; `None` for an ungraded task. */
+  private def verdict(e: BinaryPixelInteraction, answer: BinaryPixelImage): Option[Boolean] = e.gradingElements.headOption.map(_.isCorrect(answer))
+
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
   private val seven = BinaryPixelImage.fromRows(List("111", "001", "001", "001", "001"))
@@ -64,13 +67,13 @@ class BinaryPixelInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](exercise.copy(probes = List(top.copy(cells = List(PixelPosition(5, 0)), threshold = 1))))
   }
   test("target grading accepts exactly the target and reports partial progress") {
-    assertEquals(exercise.isCorrect(exercise.defaultValue), Some(false))
+    assertEquals(verdict(exercise, exercise.defaultValue), Some(false))
     assertEquals(exercise.matchingPixels(exercise.defaultValue), Some(8))
-    assertEquals(exercise.isCorrect(seven), Some(true))
+    assertEquals(verdict(exercise, seven), Some(true))
     assertEquals(exercise.matchingPixels(seven.toggle(PixelPosition(1, 0))), Some(14))
     assertEquals(exercise.outputs(seven), List(true))
     val ungraded = exercise.copy(expected = None, probes = Nil)
-    assertEquals(ungraded.isCorrect(seven), None)
+    assertEquals(verdict(ungraded, seven), None)
     assertEquals(ungraded.matchingPixels(seven), None)
     assertEquals(ungraded.outputs(seven), Nil)
   }
@@ -84,7 +87,6 @@ class BinaryPixelInteractionSpec extends FunSuite {
     val ungraded = exercise.copy(expected = None, probes = Nil)
     for (e <- List(exercise, ungraded)) {
       intercept[IllegalArgumentException](e.toggle(wrong, PixelPosition(0, 0)))
-      intercept[IllegalArgumentException](e.isCorrect(wrong))
       intercept[IllegalArgumentException](e.matchingPixels(wrong))
       intercept[IllegalArgumentException](e.outputs(wrong))
       intercept[IllegalArgumentException](e.validateState(wrong))

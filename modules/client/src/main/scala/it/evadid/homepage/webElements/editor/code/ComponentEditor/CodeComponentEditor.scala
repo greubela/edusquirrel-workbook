@@ -13,7 +13,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}
@@ -110,7 +110,7 @@ final class CodeComponentEditor(
     */
   val state: Var[CodeComponentEditorState] = Var(CodeComponentCommits.opened(answer, central))
 
-  private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.warnings.all)
+  private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
     labels(Key.Unreadable), labels(Key.Transformation), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)

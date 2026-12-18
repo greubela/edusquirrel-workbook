@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.interactions.plot.*
 
 /** Inline editor: numeric controls also make the graph usable without a mouse. */
-case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer], locked: Var[Boolean]) extends HtmlAppElement {
+case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer]) extends HtmlAppElement {
   private def textFor(key: String) = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private val xDraft = Var("")
@@ -50,17 +50,17 @@ case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotIntera
     p(text <-- textFor("plotInstructions")),
     div(cls := "coordinate-plot__axis-label", text <-- fullInfo.signals.textSignal(config.yLabel)), graph,
     div(cls := "coordinate-plot__controls",
-      label(span(text <-- fullInfo.signals.textSignal(config.xLabel)), input(typ := "text", disabled <-- locked.signal,
+      label(span(text <-- fullInfo.signals.textSignal(config.xLabel)), input(typ := "text",
         controlled(value <-- xDraft.signal, onInput.mapToValue --> xDraft.writer))),
-      label(span(text <-- fullInfo.signals.textSignal(config.yLabel)), input(typ := "text", disabled <-- locked.signal,
+      label(span(text <-- fullInfo.signals.textSignal(config.yLabel)), input(typ := "text",
         controlled(value <-- yDraft.signal, onInput.mapToValue --> yDraft.writer))),
       button(typ := "button", text <-- textFor("plotAdd"),
-        disabled <-- draft.combineWith(answer.signal, locked.signal).map((p, a, l) => l || p.isEmpty ||
+        disabled <-- draft.combineWith(answer.signal).map((p, a) => p.isEmpty ||
           (a.points.size >= PlotAnswer.maxPoints && !p.exists(point => a.points.exists(_.x == point.x)))),
-        onClick --> (_ => if (!locked.now()) parsePoint(xDraft.now(), yDraft.now()).foreach(p => answer.update(config.put(_, p))))),
-      label(cls := "coordinate-plot__connect", input(typ := "checkbox", disabled <-- locked.signal,
+        onClick --> (_ => parsePoint(xDraft.now(), yDraft.now()).foreach(p => answer.update(config.put(_, p))))),
+      label(cls := "coordinate-plot__connect", input(typ := "checkbox",
         controlled(checked <-- answer.signal.map(_.connected), onInput.mapToChecked --> (value =>
-          if (!locked.now()) answer.update(_.copy(connected = value))))), span(text <-- textFor("plotConnect")))),
+          answer.update(_.copy(connected = value))))), span(text <-- textFor("plotConnect")))),
     p(role := "status", text <-- textFor("plotRange").map(_.replace("{xmin}", number(config.xAxis.min)).replace("{xmax}", number(config.xAxis.max))
       .replace("{ymin}", number(config.yAxis.min)).replace("{ymax}", number(config.yAxis.max)))),
     div(cls := "coordinate-plot__table", table(
@@ -68,6 +68,6 @@ case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotIntera
       thead(tr(th(text <-- fullInfo.signals.textSignal(config.xLabel)), th(text <-- fullInfo.signals.textSignal(config.yLabel)),
         th(text <-- textFor("plotAction")))),
       tbody(children <-- answer.signal.map(_.points.sortBy(_.x).map(p => tr(td(number(p.x)), td(number(p.y)),
-        td(button(typ := "button", disabled <-- locked.signal, text <-- textFor("plotRemove"),
-          onClick --> (_ => if (!locked.now()) answer.update(_.remove(p.x))))))))))))
+        td(button(typ := "button", text <-- textFor("plotRemove"),
+          onClick --> (_ => answer.update(_.remove(p.x))))))))))))
 }

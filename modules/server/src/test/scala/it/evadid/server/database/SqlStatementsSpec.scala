@@ -1,7 +1,7 @@
 package it.evadid.server.database
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.server.database.JdbcFakes.{fake, rows}
 import java.sql.{Connection, PreparedStatement, SQLException, SQLIntegrityConstraintViolationException}
 import java.time.Instant

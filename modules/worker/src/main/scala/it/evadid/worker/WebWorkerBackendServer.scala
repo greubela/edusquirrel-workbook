@@ -3,12 +3,13 @@ package it.evadid.worker
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}

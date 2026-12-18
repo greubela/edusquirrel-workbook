@@ -2,7 +2,7 @@ package it.evadid.vm.state.snap
 
 import upickle.default.ReadWriter
 import it.evadid.core.datastructures.color.RGBColor
-import it.evadid.core.util.Markup.escape
+import it.evadid.core.util.text.Markup.escape
 import it.evadid.vm.conversion.snapxml.SnapXmlText.*
 import it.evadid.vm.state.snap.SnapVocabulary.*
 import upickle.implicits.key

@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.ProgramDebuggerLabels
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
 import it.evadid.homepage.webElements.download.ProjectImportLabels
 
@@ -36,7 +36,6 @@ final case class EvaEditorLabels(
     execution: ProgrammingExecutionLabels,
     debugger: ProgramDebuggerLabels,
     projectImport: ProjectImportLabels,
-    sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
     python: PythonEditorLabels,
     java: JavaEditorLabels,
@@ -71,7 +70,6 @@ object EvaEditorLabels {
       execution = ProgrammingExecutionLabels.fromContent(text),
       debugger = ProgramDebuggerLabels(text),
       projectImport = ProjectImportLabels.fromContent(text),
-      sourceWarnings = SourceWarningLabels(text, messages),
       blocks = BlockEditorLabels.fromContent(text),
       python = PythonEditorLabels(text, messages),
       java = JavaEditorLabels(text, messages),

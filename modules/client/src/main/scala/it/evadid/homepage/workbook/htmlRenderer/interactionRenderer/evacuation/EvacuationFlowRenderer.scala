@@ -3,8 +3,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.evacuation.{EvacuationFlowCanvas, EvacuationFlowEditor, EvacuationFlowPlayer}
@@ -24,7 +24,7 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
 
     val actions = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
-        EvacuationFlowEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),
+        EvacuationFlowEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e)))).getDomElement(),
       HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
         _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
     val preview = ElementCard.preview(fullInfo, WorkbookContent(key("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",

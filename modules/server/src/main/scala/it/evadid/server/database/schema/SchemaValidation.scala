@@ -2,7 +2,7 @@ package it.evadid.server.database.schema
 
 import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.server.BlockingExecution
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.server.database.Database
 import it.evadid.sql.DatabaseConfigWithCredentials
 import scala.concurrent.duration.*

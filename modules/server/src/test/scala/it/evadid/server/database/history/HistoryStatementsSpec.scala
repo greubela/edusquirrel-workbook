@@ -10,7 +10,7 @@ import it.evadid.server.database.JdbcFakes.{Row, Rows, fake}
 import it.evadid.sql.BackendDatabase
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRecord, AnnotationStatus}

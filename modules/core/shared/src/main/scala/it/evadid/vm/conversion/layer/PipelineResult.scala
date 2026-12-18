@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.project.ModuleId
 import upickle.default.{ReadWriter, readwriter}
@@ -15,8 +15,8 @@ object PipelineStepId {
   given ReadWriter[PipelineStepId] = readwriter[String].bimap(_.value, PipelineStepId(_))
 }
 
-/** The layer a step's output belongs to, in pipeline order ([LAYERED_PIPELINE.md](../../../../../../../../../../tmp/pipeline-refactor/LAYERED_PIPELINE.md)
-  * B.1); results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
+/** The layer a step's output belongs to, in pipeline order ([programming conversions](../../../../../../../../../../docs/programming-conversions.md));
+  * results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
   * the layout-free comparison) belongs to the layer it reads; writing a BeExpression in a language is [[Writing]].
   */
 enum PipelineLayer(val id: String) {

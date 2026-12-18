@@ -4,17 +4,18 @@ import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
-case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, locked: Signal[Boolean])
+case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, reset: AnswerReset)
   extends HtmlAppElement {
 
   import CompressionExperimentView.{localized, summary, format}
 
-  private lazy val activities = CompressionActivitiesEditor(fullInfo, answer, initial, locked)
+  private lazy val activities = CompressionActivitiesEditor(fullInfo, answer, initial)
   private val resetDrafts = new EventBus[Unit]
 
   private def numberControl(key: String, get: CompressionExperiment => Double, set: (CompressionExperiment, Double) => CompressionExperiment,
@@ -29,7 +30,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
 
     label(cls := "compression-control", span(text <-- localized(fullInfo, key)),
       input(typ := "number", minAttr := min.toString, maxAttr := max.toString, stepAttr := (if integer then "1" else "any"),
-        disabled <-- locked, aria.invalid <-- invalid.signal.map(_.toString),
+        aria.invalid <-- invalid.signal.map(_.toString),
         // A draft that already reads as the saved value is kept (e.g. "0.50"); other values replace it.
         onMountCallback(ctx => answer.signal.changes.foreach(value => {
           val next = get(value)
@@ -53,11 +54,11 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
 
   private def textControl(get: CompressionExperiment => String, set: (CompressionExperiment, String) => CompressionExperiment): Element =
     label(cls := "compression-control", span(text <-- localized(fullInfo, "experimentText")),
-      textArea(maxLength := 2000, disabled <-- locked,
+      textArea(maxLength := 2000,
         controlled(value <-- answer.signal.map(get), onInput.mapToValue --> (value => answer.update(a => set(a, value))))))
 
   private def blockControl(key: String, get: CompressionExperiment => Int, set: (CompressionExperiment, Int) => CompressionExperiment): Element =
-    label(cls := "compression-control", span(text <-- localized(fullInfo, key)), select(disabled <-- locked,
+    label(cls := "compression-control", span(text <-- localized(fullInfo, key)), select(
       value <-- answer.signal.map(a => get(a).toString),
       CompressionAlgorithms.blockSizes.map(size => option(value := size.toString, s"$size × $size")),
       onChange.mapToValue --> (v => answer.update(a => set(a, v.toInt)))))
@@ -92,20 +93,20 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       },
       textControl(_.asInstanceOf[DictionaryText].text, (a, text) => DictionaryText(text)),
       div(cls := "compression-controls",
-        button(typ := "button", text <-- localized(fullInfo, "previousStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => l || a.asInstanceOf[DictionaryText].step == 0),
+        button(typ := "button", text <-- localized(fullInfo, "previousStep"), disabled <-- answer.signal.map(a => a.asInstanceOf[DictionaryText].step == 0),
           onClick --> (_ => answer.update(a => {
             val v = a.asInstanceOf[DictionaryText];
             v.copy(step = v.step - 1)
           }))),
-        button(typ := "button", text <-- localized(fullInfo, "nextStep"), disabled <-- locked.combineWith(answer.signal).map((l, a) => {
+        button(typ := "button", text <-- localized(fullInfo, "nextStep"), disabled <-- answer.signal.map(a => {
           val v = a.asInstanceOf[DictionaryText];
-          l || v.step == CompressionAlgorithms.wordCount(v.text)
+          v.step == CompressionAlgorithms.wordCount(v.text)
         }),
           onClick --> (_ => answer.update(a => {
             val v = a.asInstanceOf[DictionaryText];
             v.copy(step = v.step + 1)
           }))),
-        button(typ := "button", text <-- localized(fullInfo, "allSteps"), disabled <-- locked,
+        button(typ := "button", text <-- localized(fullInfo, "allSteps"),
           onClick --> (_ => answer.update(a => {
             val v = a.asInstanceOf[DictionaryText];
             v.copy(step = CompressionAlgorithms.wordCount(v.text))
@@ -128,7 +129,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
           div(cls := "compression-byte",
             code(character.toString), (0 until 8).map { bit =>
               val position = index * 8 + bit
-              button(typ := "button", cls("compression-bit-selected") <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position)), disabled <-- locked,
+              button(typ := "button", cls("compression-bit-selected") <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position)),
                 aria.label := s"${index + 1}: ${bit + 1}", aria.pressed <-- answer.signal.map(_.asInstanceOf[TextBits].flippedBit.contains(position).toString),
                 text <-- answer.signal.map(a => ((a.asInstanceOf[TextBits].bytes(index) >> (7 - bit)) & 1).toString),
                 onClick --> (_ => answer.update(a => {
@@ -167,7 +168,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       numberControl("transferRate", _.asInstanceOf[ArchiveBudget].bytesPerSecond, (a, v) => a.asInstanceOf[ArchiveBudget].copy(bytesPerSecond = v.toInt), 1, 1000000000),
       p(text <-- localized(fullInfo, "archiveCostNote")))
     case v: StorageStudy => div(
-      label(span(text <-- localized(fullInfo, "storageScenario")), select(disabled <-- locked,
+      label(span(text <-- localized(fullInfo, "storageScenario")), select(
         value <-- answer.signal.map(_.asInstanceOf[StorageStudy].selected.toString),
         v.packages.zipWithIndex.map((p, i) => option(value := i.toString, text <-- fullInfo.signals.textSignal(p.label))),
         onChange.mapToValue --> (value => answer.update(a => a.asInstanceOf[StorageStudy].copy(selected = value.toInt))))),
@@ -191,12 +192,12 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   private val speed = Var(700)
 
   private def dictionaryPlayback: Element = div(
-    button(typ := "button", disabled <-- locked, text <-- LabelSelection(playing.signal, Seq("pause", "play"), localized(fullInfo, _))(p => Some(if p then "pause" else "play")), onClick --> (_ => playing.update(!_))),
-    label(span(text <-- localized(fullInfo, "speed")), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), disabled <-- locked, onInput.mapToValue --> (v => speed.set(v.toInt)))),
+    button(typ := "button", text <-- LabelSelection(playing.signal, Seq("pause", "play"), localized(fullInfo, _))(p => Some(if p then "pause" else "play")), onClick --> (_ => playing.update(!_))),
+    label(span(text <-- localized(fullInfo, "speed")), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), onInput.mapToValue --> (v => speed.set(v.toInt)))),
     onMountCallback(ctx => {
       val elapsed = Var(0)
-      EventStream.periodic(100).withCurrentValueOf(locked).foreach { (_, isLocked) =>
-        if playing.now() && !isLocked then {
+      EventStream.periodic(100).foreach { _ =>
+        if playing.now() then {
           elapsed.update(_ + 100)
           if elapsed.now() >= speed.now() then {
             elapsed.set(0);
@@ -216,12 +217,10 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
-    button(typ := "button", disabled <-- locked, text <-- localized(fullInfo, "resetExperiment"), onClick --> (_ => {
-      playing.set(false);
-      activities.stop();
-      answer.set(initial);
-      resetDrafts.writer.onNext(())
-    })))
+    reset.button(localized(fullInfo, "resetExperiment"), before = () => {
+      playing.set(false)
+      activities.stop()
+    }, after = () => resetDrafts.writer.onNext(())))
 
   private def unmount(): Unit = {
     playing.set(false);

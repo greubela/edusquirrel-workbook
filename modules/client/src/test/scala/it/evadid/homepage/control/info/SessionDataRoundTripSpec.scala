@@ -21,7 +21,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.homepage.control.RecordingLoggers
 import it.evadid.homepage.control.RecordingLoggers.recovered
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 
 /** A downloaded session file brings the learner back to the same workbook with the same answers. */
 class SessionDataRoundTripSpec extends EditorDomSuite {
