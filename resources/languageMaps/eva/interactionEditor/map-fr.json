@@ -24,6 +24,8 @@
   "SortingReasonEditor-Start": "Commencer l’exercice de tri avec justification",
   "SortingReasonEditor-Confirm": "Confirmer la justification",
   "Editor-OpenEditor": "Ouvrir l'éditeur",
+  "Editor-Enlarge": "Agrandir",
+  "Editor-CloseEnlarged": "Fermer",
   "ProgrammingEditor-Canvas": "Ton programme",
   "ProgrammingEditor-Actions": "Actions",
   "ProgrammingEditor-TurtleOutput": "Sortie tortue",

@@ -39,7 +39,7 @@ final case class GradingSidePanel[F <: InteractionFormat](
     override def icon: UiIcon = card.icon.getOrElse(UiIcon.Outline)
 
     override def content(context: Unit): HtmlAppElement =
-      HtmlAppElement(div(cls := "element-card-content", children <-- card.content.allElementsSignal))
+      HtmlAppElement(card.contentWithoutLabel)
   }
 
   private def modules: Option[Element] = additionalModules match {
