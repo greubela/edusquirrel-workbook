@@ -28,8 +28,7 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
   /** Asks for the assistant's reply to `chat` and adds it; a failure only shows `failed` ([[ScaffoldingChat]]). */
   private def requestReply(fullInfo: FullInfo, chat: Var[MessengerModel], failed: Var[Option[LanguageMapContentId]]): Unit = {
     failed.set(None)
-    val context = fullInfo.workbookContextInformation
-    ScaffoldingChat.reply(chat.now(), context.languageMapIdResolver.get, context.llmConfiguration, fullInfo.backendExecutor).onComplete {
+    ScaffoldingChat.reply(chat.now(), fullInfo.workbookContextInformation).onComplete {
       case Success(reply) => chat.update(_.addMessage(reply))
       case Failure(err) =>
         laminarHelper(fullInfo).uiAndDomLogger.logExceptionWarn("error while asking the LLM for a reply, the chat shows a notice", err)
