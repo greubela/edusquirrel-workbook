@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -28,10 +29,10 @@ test('provided embroidery projects open read-only, calculate their output and re
     await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/embroideryPreviewWorkbook/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
-    await page.locator('.select-language-line > [aria-label="English"]').click();
-    await page.locator('.section-block').nth(1).click();
+    await chooseHumanLanguage(page, 'English');
+    await chooseSection(page, sections => sections.nth(1));
     // The viewer shows the project in the workbook's programming language, chosen in its navigation.
-    await page.locator('.select-programming-language-line').getByRole('button', {name:'Python',exact:true}).click();
+    await chooseProgrammingLanguage(page, 'Python');
     const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
     await project.getByRole('button', {name:/Open editor/i}).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -57,7 +58,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   await routeCodeMirrorBundle(page, {gate, onRequest: () => { requests++; markStarted(); }});
   await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
+  await chooseSection(page, sections => sections.first());
   await started;
   assert.equal(requests, 1, 'startup preheats without opening an editor');
   assert.equal(await page.locator('dialog[open]').count(), 0);

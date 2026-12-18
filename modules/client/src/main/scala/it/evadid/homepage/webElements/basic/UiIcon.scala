@@ -72,6 +72,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Uncommitted extends UiIcon("uncommitted")
   /** Closes what is shown, such as the fullscreen overlay. */
   case Close extends UiIcon("close")
+  /** Shows the workbook's section graph. */
+  case SectionGraph extends UiIcon("section-graph")
   // A step navigator: the first, previous, next and last step
   case StepFirst extends UiIcon("step-first")
   case StepPrevious extends UiIcon("step-previous")

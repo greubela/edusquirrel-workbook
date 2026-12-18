@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 // A Monks session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states):
 // Eva asks before converting one, and only «Convert» converts it. What the browser adds to EvaStateDialogsSpec (the
@@ -50,9 +51,9 @@ test('an uploaded deployed session opens its editor answer with the conversion d
   await page.locator('.container-login input[type=file]').setInputFiles({name:'SessionData-MonksWorkbook.json', mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify(session))});
   await page.locator('.container-login').waitFor({state:'detached'});
-  await page.locator('.select-language-line > [aria-label="German"]').click();
+  await chooseHumanLanguage(page, 'German');
   // The editor section, whose first task holds a deployed answer.
-  await page.locator('.section-block').nth(3).click();
+  await chooseSection(page, sections => sections.nth(3));
   await openEditor();
   await convertOffered();
 });

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
-import it.evadid.workbook.elements.structure.{ExerciseContainer, SectionLayout, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, SectionDependencies, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import munit.FunSuite
 
@@ -50,12 +50,21 @@ class WorkbookReadingOrderSpec extends FunSuite {
     assertEquals(workbook.taskNumbers, Map("first" -> "0.1", "later-container" -> "1.1"))
   }
 
-  test("the layout shows sections column by column; a grid orders a column by row and gives unplaced sections their own") {
-    def ids(layout: SectionLayout) = layout.columns(workbook.sections).map(_.map(_.elementId))
+  test("sections depending on more than their predecessor form a graph in rows by depth; a plain chain or none is linear") {
+    def section(id: String, required: WorkbookSection*) = WorkbookSection(id, WorkbookSectionMetadata(title(id), required), Seq.empty)
 
-    assertEquals(ids(SectionLayout.Line), Seq(Seq("main"), Seq("later")))
-    assertEquals(ids(SectionLayout.Grid(Map("main" -> SectionLayout.Cell(1, 2), "later" -> SectionLayout.Cell(1, 1)))),
-      Seq(Seq("later", "main")))
-    assertEquals(ids(SectionLayout.Grid(Map("later" -> SectionLayout.Cell(3, 1)))), Seq(Seq("later"), Seq("main")))
+    val a = section("a")
+    val b = section("b", a)
+    val c = WorkbookSection("c", WorkbookSectionMetadata(title("c"), Seq.empty, Seq(a)), Seq.empty)
+    val d = section("d", b, c)
+    val e = section("e", d)
+    val graph = SectionDependencies(Seq(a, b, c, d, e))
+    assert(!graph.isLinear)
+    assertEquals(graph.rows.map(_.map(_.sectionId)), Seq(Seq("a"), Seq("b", "c"), Seq("d"), Seq("e")))
+    assertEquals(graph.edges.filterNot(_.required), Seq(SectionDependencies.Edge("a", "c", required = false)))
+
+    val chain = Seq(section("x"), section("y", section("x")), section("z", section("y")))
+    assert(SectionDependencies(chain).isLinear)
+    assert(SectionDependencies(workbook.sections).isLinear)
   }
 }

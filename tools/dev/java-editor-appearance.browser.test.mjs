@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const germanEditorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
@@ -76,8 +77,8 @@ before(async () => {
   await routeCodeMirrorBundle(page);
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.section-block').first().click();
-  await page.locator('.select-language-line > [aria-label="German"]').click();
+  await chooseSection(page, sections => sections.first());
+  await chooseHumanLanguage(page, 'German');
   await page.getByRole('heading', {name: 'Ein Quadrat in Java', exact: true}).waitFor();
   inlineHint = page.locator('.scaffolding-info').first();
 });

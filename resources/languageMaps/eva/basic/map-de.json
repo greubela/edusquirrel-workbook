@@ -3,8 +3,9 @@
   "WorkbookNavigation-PreviousSection": "← Vorheriger Abschnitt",
   "WorkbookNavigation-NextSection": "Nächster Abschnitt →",
   "WorkbookNavigation-Sections": "Abschnitte",
-  "WorkbookNavigation-ShowHeader": "Navigation einblenden",
-  "WorkbookNavigation-HideHeader": "Navigation ausblenden",
+  "WorkbookNavigation-SectionGraph": "Abschnitte",
+  "WorkbookNavigation-ShowGraph": "Abschnittsgraph einblenden",
+  "WorkbookNavigation-HideGraph": "Abschnittsgraph ausblenden",
   "JumpRail-Navigation": "Aufgabennavigation",
   "JumpRail-ToPreviousTask": "Zur vorherigen Aufgabe",
   "JumpRail-ToNextTask": "Zur nächsten Aufgabe",
@@ -63,5 +64,6 @@
   "InteractionInfo-Attempts": "Versuche",
   "InteractionInfo-AttemptsTooltip": {"template": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: _"},
   "LanguageFlags-PartlyTranslated": {"template": "Teilweise übersetzt (_ %)"},
-  "LanguageFlags-ProgrammingLanguage": "Programmiersprache"
+  "LanguageFlags-ProgrammingLanguage": "Programmiersprache",
+  "LanguageFlags-Language": "Sprache"
 }

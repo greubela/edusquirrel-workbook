@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection, currentSectionTitle, openRailMenu} from './workbook-navigation.mjs';
 
 // monks-workbook-solution.browser.test.mjs solves every task; these tests cover what solving does not and needs a real
 // browser for: navigation and scrolling, mouse connections, image decoding, native editors and Snap!. Session files are tested in sbt
@@ -20,7 +21,7 @@ const [labels, basic, editorLabels] = await Promise.all(
 // The tests share one local session in the German monk workbook and run in order.
 let browser, page;
 const errors = [];
-const section = key => page.locator('.section-block').filter({hasText: labels[key]});
+const showSection = key => chooseSection(page, sections => sections.filter({hasText: labels[key]}));
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   page = await browser.newPage({viewport:{width:1440,height:1000}});
@@ -37,14 +38,14 @@ before(async () => {
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/monksWorkbook/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > [aria-label="German"]').click();
+  await chooseHumanLanguage(page, 'German');
 });
 after(async () => {
   await browser?.close();
 });
 
 const rail = () => page.getByRole('navigation', {name: basic['JumpRail-Navigation']});
-/** Waits until the element lies in the viewport, below the sticky header. */
+/** Waits until the element lies in the viewport, below the header. */
 const revealed = async elementId => {
   await page.locator(`[data-element-id="${elementId}"]`).first().waitFor();
   await page.waitForFunction(id => {
@@ -55,26 +56,27 @@ const revealed = async elementId => {
 };
 
 test('from the last section, the jump rail reveals the workbook\'s first unfinished interaction', async () => {
-  await section('finishTitle').click();
+  await showSection('finishTitle');
   await rail().getByRole('button', {name: basic['JumpRail-ToNextOpen']}).click();
-  assert.notEqual(await page.locator('.section-block.active .section-block-description').textContent(), labels.finishTitle);
+  assert.notEqual(await currentSectionTitle(page), labels.finishTitle);
   const firstOpen = await page.locator('.workbook-jump-target').getAttribute('data-element-id');
   assert.ok(firstOpen, 'the revealed interaction is marked');
   await revealed(firstOpen);
 });
 
-test('a task\'s point in the header\'s progress path reveals that task', async () => {
+test('a task\'s point in the section menu reveals that task', async () => {
   const tasks = page.locator('.workbook-body .container-exercise:has(.interaction-element)');
   assert.ok(await tasks.count() > 1, 'the section has several tasks');
   const last = tasks.last();
   const title = (await last.getByRole('heading').first().textContent()).trim();
-  await page.getByRole('navigation', {name: basic['WorkbookNavigation-Sections']}).getByRole('button', {name: title}).last().click();
+  await (await openRailMenu(page, 'sections')).getByRole('navigation', {name: basic['WorkbookNavigation-Sections']})
+    .getByRole('button', {name: title}).last().click();
   await revealed(await last.getAttribute('data-element-id'));
   assert.deepEqual(errors, []);
 });
 
 test('matching items connect by clicks in either order and by dragging; a connection can be removed', async () => {
-  await section('sec1Title').click();
+  await showSection('sec1Title');
   const matching = page.locator('.interaction-element:has(.matching-interaction)').first();
   const left = matching.locator('.matching-item--left');
   const right = matching.locator('.matching-item--right');
@@ -90,14 +92,14 @@ test('matching items connect by clicks in either order and by dragging; a connec
 });
 
 test('the call stack figure, an SVG data URL, is decoded by the browser', async () => {
-  await section('sec1Title').click();
+  await showSection('sec1Title');
   const figure = page.locator('[data-element-id="monks-image-callstack"] img');
   await figure.waitFor();
   await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await figure.elementHandle());
 });
 
 test('clicking the code of a Java variant selects its option', async () => {
-  await section('sec2Title').click();
+  await showSection('sec2Title');
   const program = page.locator('.choice-interaction .code-view').first();
   await program.locator('.cm-line').nth(3).waitFor();
   await program.click();
@@ -110,7 +112,7 @@ const code = () => dialog().locator('.cm-content:visible');
 const codeText = () => code().evaluate(node => EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString());
 
 test('an edit of the selected Java main method survives a Snap! round trip and reopening the editor', async () => {
-  await section('sec3Title').click();
+  await showSection('sec3Title');
   await openEditor();
   await dialog().getByRole('tab', {name:'Java',exact:true}).click();
   await code().waitFor();
@@ -130,7 +132,7 @@ test('an edit of the selected Java main method survives a Snap! round trip and r
 });
 
 test('a Python block being typed stays as typed, without pass, and reaches the overview and the Java answer', async () => {
-  await section('sec3Title').click();
+  await showSection('sec3Title');
   await openEditor();
   // Switching from Java generates the Python tab from the Java answer, which shows valid Python with pass.
   await dialog().getByRole('tab', {name:'Python',exact:true}).click();

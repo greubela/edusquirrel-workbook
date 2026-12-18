@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before, describe} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
 const origin='http://localhost:9000';
@@ -81,11 +82,11 @@ describe('startup loading', {concurrency:true}, () => {
 
     test('while the Snap! runtime is pending, a block preview and the block editor mount without errors',async()=>{
       releaseLanguages();
-      await page.locator('.select-language-line > [aria-label="English"]').click();
+      await chooseHumanLanguage(page, 'English');
       await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
-      await page.locator('.section-block').first().click();
+      await chooseSection(page, sections => sections.first());
       // Previews follow the shared programming language; Snap! shows them as blocks once the runtime has loaded.
-      await page.locator('.select-programming-language-line').getByRole('button',{name:'Snap!',exact:true}).click();
+      await chooseProgrammingLanguage(page, 'Snap!');
       await preview().waitFor();
       await open().click();
       await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();

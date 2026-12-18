@@ -31,5 +31,6 @@
   "GradingStatus-NotRequested": "No solicitado",
   "ScaffoldingStatus-Ready": "Listo",
   "LanguageFlags-PartlyTranslated": {"template": "Traducido parcialmente (_ %)"},
-  "LanguageFlags-ProgrammingLanguage": "Lenguaje de programación"
+  "LanguageFlags-ProgrammingLanguage": "Lenguaje de programación",
+  "LanguageFlags-Language": "Idioma"
 }

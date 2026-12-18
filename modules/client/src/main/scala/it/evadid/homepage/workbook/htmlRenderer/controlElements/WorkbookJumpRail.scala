@@ -9,13 +9,16 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** The rail beside the workbook. Its first two buttons step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
+/** The rail beside the workbook (docs/workbook-navigation-rail.md). It starts with the menus for the human language
+  * and the programming language ([[RailMenu]]); after a gap follow the section menu ([[SectionMenu]]) and two buttons
+  * that step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
   * ([[WorkbookJumpRail.Direction.shortcutOf]]); the last jumps to the first interaction that is not
   * [[it.evadid.homepage.control.info.interaction.GradingReporter.Report.finished finished]]. Each switches section
   * where needed.
@@ -47,7 +50,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   private def goTo(target: Target): Unit = show(fullInfo, target)((from, to) => lastJump.set(Some(Jump(target, from, to))))
 
   /** Where the reader is in the active section: on the last jump's target while the page is on its way there or has
-    * stayed there, otherwise on the last task whose top has passed the reading line below the header (where [[reveal]]
+    * stayed there, otherwise on the last task whose top has passed the reading line at the window's top (where [[reveal]]
     * puts a target), or before the section's first task when none has.
     */
   private def currentPlace(): Place = {
@@ -88,9 +91,22 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     )
   }
 
+  private def languageMenu: Element = RailMenu(label(WorkbookLabel.LanguageFlags("Language")), "flags",
+    child.maybe <-- fullInfo.signals.currentLanguage.map(language => LanguageSelectionLine.flag.get(language).map(_.element))
+  )(close => LanguageSelectionLine(fullInfo, close).getDomElement())
+
+  private def programmingLanguageMenu: Element = RailMenu(label(WorkbookLabel.LanguageFlags("ProgrammingLanguage")), "programming-languages",
+    child <-- fullInfo.homepage.programmingLanguage.signal.map(language => ProgrammingLanguageTab.icon(language).element)
+  )(close => ProgrammingLanguageSelectionLine(fullInfo, close).getDomElement())
+    .amend(hidden <-- fullInfo.signals.availableProgrammingLanguages.map(_.isEmpty))
+
   private val domElement: Element = navTag(
     cls := "workbook-jump-rail",
     aria.label <-- label(WorkbookLabel.JumpRail("Navigation")),
+    languageMenu,
+    programmingLanguageMenu,
+    div(cls := "workbook-jump-rail__gap"),
+    SectionMenu(fullInfo, workbook).element,
     stepButton(Direction.Previous),
     stepButton(Direction.Next),
     nextOpenButton,
@@ -108,7 +124,7 @@ object WorkbookJumpRail {
   final case class Target(section: WorkbookSection, element: WorkbookElement)
 
   /** Shows `target.element` in its section: the section is selected first, the page scrolls once it is drawn, then
-    * `shown` receives the scroll's start and end. The rail and the header's progress path ([[SectionSelectionLine]])
+    * `shown` receives the scroll's start and end. The rail and its section menu ([[SectionMenu]])
     * jump through here.
     */
   def show(fullInfo: FullInfo, target: Target)(shown: (Double, Double) => Unit = (_, _) => ()): Unit = {
@@ -162,9 +178,8 @@ object WorkbookJumpRail {
   private val highlightClass = "workbook-jump-target"
   private val margin = 16.0
 
-  /** How far from the window's top [[reveal]] puts a target: just below the sticky header. */
-  private def readingLine: Double =
-    Option(dom.document.querySelector(".workbook-header")).map(_.getBoundingClientRect().height).getOrElse(0.0) + margin
+  /** How far from the window's top [[reveal]] puts a target; the header scrolls away with the page. */
+  private val readingLine: Double = margin
 
   /** The visible rendering of `target`: its element's, or else that of its exercise container. */
   private def rendering(target: Target): Option[dom.html.Element] =

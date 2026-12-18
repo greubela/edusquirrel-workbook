@@ -5,6 +5,9 @@ package it.evadid.workbook.reports
   */
 enum InteractionProgress {
   case NotInteracted, Interacted, CorrectByAi, Correct
+
+  /** Whether the answer counts as correct, by the tests or by an AI's assessment. */
+  def correct: Boolean = this == CorrectByAi || this == Correct
 }
 
 object InteractionProgress {

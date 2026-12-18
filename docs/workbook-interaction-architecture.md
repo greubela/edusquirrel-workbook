@@ -180,18 +180,15 @@ Feedback views derive everything from the history; nothing is stored separately:
   is not `finished` (answered, and all authored tests passed), switching section if needed. Its arrow buttons, and
   Alt+↑/Alt+↓ outside fields, editors and dialogs, step to the previous or following interaction in that order; the
   current one is the last jump's target while the page stays on that jump's way, else the last whose top has passed
-  the line below the header. Every jump goes through `WorkbookJumpRail.show`; renderers mark jump targets with
+  a line near the window's top. Every jump goes through `WorkbookJumpRail.show`; renderers mark jump targets with
   `data-element-id`.
-- [`SectionSelectionLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SectionSelectionLine.scala),
-  the header's progress path, shows each section as an oval with one point per task (`WorkbookSection.tasks`: outermost
-  exercise containers with interactions, and interactions outside containers). A point is coloured like the info
-  strips by the least [`InteractionProgress`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
-  of its task's interactions and jumps to the task. Below the oval stands the section's number, for the current section
-  followed by as much of its title as fits; the whole title is the accessible name and the hover popup. Positions come
-  only from `WorkbookMetadata.sectionLayout`
-  ([`SectionLayout.columns`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionLayout.scala)):
-  `Line` (default) or `Grid` cells per section id; sections sharing a column stand centred above each other, read as
-  parallel, with room for drawing section dependencies later.
+- [`SectionMenu`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SectionMenu.scala),
+  the rail's section menu, lists every section with one point per task (`WorkbookSection.tasks`: outermost exercise
+  containers with interactions, and interactions outside containers). A point is coloured like the info strips by the
+  least [`InteractionProgress`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
+  of its task's interactions and jumps to the task. Where the sections' dependencies are not linear
+  ([`SectionDependencies`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
+  `SectionGraph` draws them at the right edge. See [the navigation rail](workbook-navigation-rail.md).
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)

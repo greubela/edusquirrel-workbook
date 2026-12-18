@@ -3,8 +3,9 @@
   "WorkbookNavigation-PreviousSection": "← Previous section",
   "WorkbookNavigation-NextSection": "Next section →",
   "WorkbookNavigation-Sections": "Sections",
-  "WorkbookNavigation-ShowHeader": "Show Navigation",
-  "WorkbookNavigation-HideHeader": "Hide Navigation",
+  "WorkbookNavigation-SectionGraph": "Sections",
+  "WorkbookNavigation-ShowGraph": "Show section graph",
+  "WorkbookNavigation-HideGraph": "Hide section graph",
   "JumpRail-Navigation": "Exercise navigation",
   "JumpRail-ToPreviousTask": "Go to the previous exercise",
   "JumpRail-ToNextTask": "Go to the next exercise",
@@ -63,5 +64,6 @@
   "InteractionInfo-Attempts": "attempts",
   "InteractionInfo-AttemptsTooltip": {"template": "Solved. Checked answers until the correct solution: _"},
   "LanguageFlags-PartlyTranslated": {"template": "Partly translated (_ %)"},
-  "LanguageFlags-ProgrammingLanguage": "Programming language"
+  "LanguageFlags-ProgrammingLanguage": "Programming language",
+  "LanguageFlags-Language": "Language"
 }

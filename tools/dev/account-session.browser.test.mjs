@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
+import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 // What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
 // session download on logout. Login states, saved and malformed cached logins, the credentials form and the commands
@@ -250,8 +251,8 @@ describe('account session', {concurrency:true}, () => {
     const storedValues = async () => (await readStore(page, 'EvaDidInteractionDB', 'events', undefined, 'event')).map(String);
     const input = () => page.locator('.text-input-feedback textarea');
     const openFeedbackSection = async () => {
-      await page.locator('.select-language-line > [aria-label="English"]').click();
-      await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
+      await chooseHumanLanguage(page, 'English');
+      await chooseSection(page, sections => sections.filter({hasText:testWorkbook.sec7}));
     };
     before(async () => {
       ({page, errors, close} = await openPage({execute: command => {
@@ -300,8 +301,8 @@ describe('account session', {concurrency:true}, () => {
     let page, errors, close;
     const input = () => page.locator('.text-input-feedback textarea');
     const openFeedbackSection = async () => {
-      await page.locator('.select-language-line > [aria-label="English"]').click();
-      await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
+      await chooseHumanLanguage(page, 'English');
+      await chooseSection(page, sections => sections.filter({hasText:testWorkbook.sec7}));
     };
     before(async () => {
       ({page, errors, close} = await openPage());
@@ -330,7 +331,7 @@ describe('account session', {concurrency:true}, () => {
 
     test('keeps the line typed last in the code editor when the page is reloaded at once', async () => {
       const openCodeEditor = async () => {
-        await page.locator('.section-block').first().click();
+        await chooseSection(page, sections => sections.first());
         await page.getByRole('button', {name:/Open editor/i}).last().click();
         const code = page.locator('dialog[open] .eva-editor .cm-content');
         await code.waitFor();
@@ -344,7 +345,7 @@ describe('account session', {concurrency:true}, () => {
       await page.keyboard.press('End');
       await page.keyboard.type('\nsquare(47);');
       await page.reload();
-      await page.locator('.select-language-line > [aria-label="English"]').click();
+      await chooseHumanLanguage(page, 'English');
       const reopened = await openCodeEditor();
       await page.waitForFunction(element => element.textContent.includes('square(47);'), await reopened.elementHandle());
       assert.deepEqual(errors, []);
