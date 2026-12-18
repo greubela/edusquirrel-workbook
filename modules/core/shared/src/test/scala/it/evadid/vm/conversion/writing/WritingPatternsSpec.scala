@@ -109,8 +109,8 @@ class WritingPatternsSpec extends FunSuite {
       "public class Main {\n    static int new_ = 2;\n\n    public static void main(String[] unusableArgs) {\n" +
       "        System.out.println((int) Math.pow(2, 3));\n        System.out.println(Math_.triple(new_));\n    }\n}")
     assertEquals(applied(python, Java), Vector(
-      "The name Math belongs to Java's own library: the program's Math is written as Math_, also where it is used.",
-      "new is a keyword in Java: the program's new is written as new_, also where it is used."))
+      "Math is renamed to Math_, also where it is used, because it could otherwise hide Java's own Math.",
+      "new is renamed to new_, also where it is used, because new is a keyword in Java."))
     assertEquals(java.toBeExpression.programExecution.stdout, "8\n6\n")
     // Java's static methods print and len become Python functions, which would hide Python's own print and len.
     val javaSource = ProgrammingState.fromRaw("class Main {\n    static int len(String text) {\n        return 42;\n    }\n\n" +
@@ -120,8 +120,8 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(written.moduleTexts.mkString("\n"), "def len_(text: str) -> int:\n    return 42\ndef print_(x: int):\n    print(x * 2)\n" +
       "def main():\n    s: str = \"abc\"\n    print_(len(s))\n    print(len_(s))\nmain()")
     assertEquals(applied(javaSource, Python), Vector(
-      "The name len belongs to Python's own library: the program's len is written as len_, also where it is used.",
-      "The name print belongs to Python's own library: the program's print is written as print_, also where it is used."))
+      "len is renamed to len_, also where it is used, because it could otherwise hide Python's own len.",
+      "print is renamed to print_, also where it is used, because it could otherwise hide Python's own print."))
     assertEquals(written.toBeExpression.programExecution.stdout, "6\n42\n")
     // Read back, the underscore is dropped: only the language that needs it keeps the name apart.
     val back = converted(written, Java).orThrow.asInstanceOf[ProgrammingStateTextBased].moduleTexts.mkString("\n")

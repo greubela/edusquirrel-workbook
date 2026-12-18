@@ -18,9 +18,9 @@ private[conversion] final class NamesKeptApart(override val id: String, language
     keyword: String, libraryName: String) extends WritingPattern {
   override val relevant = true
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-    s"Names $languageName uses itself, its keywords ($keyword) and the names of its own library ($libraryName), are written with a trailing underscore (${keyword}_, ${libraryName}_).",
-    s"Namen, die $languageName selbst verwendet, also Schlüsselwörter ($keyword) und Namen der eigenen Bibliothek ($libraryName), werden mit einem Unterstrich am Ende geschrieben (${keyword}_, ${libraryName}_).",
-    s"Les noms que $languageName utilise lui-même, ses mots-clés ($keyword) et les noms de sa propre bibliothèque ($libraryName), s’écrivent avec un tiret bas final (${keyword}_, ${libraryName}_).")
+    s"Names that are keywords in $languageName ($keyword) or that could otherwise hide a name of its own library ($libraryName) are renamed with a trailing underscore (${keyword}_, ${libraryName}_).",
+    s"Namen, die in $languageName Schlüsselwörter sind ($keyword) oder sonst einen Namen der eigenen Bibliothek verdecken könnten ($libraryName), werden mit einem Unterstrich am Ende umbenannt (${keyword}_, ${libraryName}_).",
+    s"Les noms qui sont des mots-clés en $languageName ($keyword) ou qui pourraient sinon masquer un nom de sa propre bibliothèque ($libraryName) sont renommés avec un tiret bas final (${keyword}_, ${libraryName}_).")
 
   /** One message per name of `expression`'s classes, functions and variables that is kept apart, in the order they
     * appear; `spelled` gives a function's or variable's name as the writer spells it before keeping it apart.
@@ -42,13 +42,13 @@ private[conversion] final class NamesKeptApart(override val id: String, language
       val written = SourceNames.identifier(name, language)
       applied(reason match {
         case SourceNames.KeptApart.Keyword => PipelineMessage(
-          s"$name is a keyword in $languageName: the program's $name is written as $written, also where it is used.",
-          s"$name ist in $languageName ein Schlüsselwort: Im Programm wird es als $written geschrieben, auch wo es verwendet wird.",
-          s"$name est un mot-clé en $languageName : celui du programme s’écrit $written, aussi là où il est utilisé.")
+          s"$name is renamed to $written, also where it is used, because $name is a keyword in $languageName.",
+          s"$name wird in $written umbenannt, auch wo es verwendet wird, weil $name in $languageName ein Schlüsselwort ist.",
+          s"$name est renommé en $written, aussi là où il est utilisé, car $name est un mot-clé en $languageName.")
         case SourceNames.KeptApart.LibraryName => PipelineMessage(
-          s"The name $name belongs to $languageName's own library: the program's $name is written as $written, also where it is used.",
-          s"Der Name $name gehört in $languageName zur eigenen Bibliothek: Im Programm wird er als $written geschrieben, auch wo er verwendet wird.",
-          s"Le nom $name appartient à la bibliothèque propre de $languageName : celui du programme s’écrit $written, aussi là où il est utilisé.")
+          s"$name is renamed to $written, also where it is used, because it could otherwise hide $languageName's own $name.",
+          s"$name wird in $written umbenannt, auch wo es verwendet wird, weil es sonst ${languageName}s eigenes $name verdecken könnte.",
+          s"$name est renommé en $written, aussi là où il est utilisé, car il pourrait sinon masquer le $name propre à $languageName.")
       })
     })
   }
