@@ -35,7 +35,7 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
   private val commitLabel: Signal[String] = labels.select(commits.status)(_.label)
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
-  /** The mode tabs (folder tabs like the language tabs, a second row beside them) and the commit button, which says what committing does and is enabled while drafts change the
+  /** The mode tabs (folder tabs like the language tabs, beside them) and the commit button, which says what committing does and is enabled while drafts change the
     * program; a click while the drafts are analysed commits them as Ctrl+S does.
     */
   def toolbar: Element = div(cls := "eva-editor__controls",

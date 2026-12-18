@@ -28,7 +28,6 @@
 }
 
 .eva-editor__error {
-    flex: 1 0 100%;
     padding: var(--space-sm) var(--space-md);
     color: var(--color-text-primary);
     overflow-wrap: anywhere;
@@ -57,32 +56,49 @@
     outline-offset: -2px;
 }
 
-/* Eva's tab header: one line of the language tabs, the selected editor's mode tabs and, at its right end, the commit
-   button. Where the line is too narrow, the commit button and the mode tabs show only their icons (below);
-   the language tabs compact themselves (HtmlTabbedElement). */
+/* Eva's tab header, in two fixed rows (EvaEditor): the language tabs at the left and the shown editor's view tabs
+   (modes, Debug) at the right; below them the answer's history and transfers at the left, the commit button at the
+   right and, between them, the notices: the only place they take, so nothing else moves when they come and go.
+   Where the rows are too narrow, the commit button and the mode tabs show only their icons (below); the language tabs
+   compact themselves (HtmlTabbedElement). */
 .eva-editor__toolbar {
     grid-column: 1 / -1;
     container: eva-toolbar / inline-size;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-sm);
+    align-items: center;
+    column-gap: var(--space-sm);
 }
-
+/* The rows are independent: each one's widths follow only its own controls. This empty line breaks them. */
+.eva-editor__toolbar::after { content: ""; order: 1; flex: 0 0 100%; }
+.eva-editor__toolbar > .html-tabs__list { order: 0; flex: 1 1 0; align-self: flex-end; }
+.eva-editor__view-controls,
 .eva-editor__controls { display: contents; }
-.eva-editor__toolbar > .eva-editor__segments,
-.eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
-.eva-editor__segments:has(> .eva-editor__commit) { margin-inline-start: auto; }
-/* The answer's history and the project transfers (EvaProjectControls) close the line: quiet icons, named by their
-   titles, that pushes itself to the right end where no commit button does. */
+.eva-editor__view-controls .html-tabs__list { order: 0; flex: 0 1 auto; align-self: flex-end; margin-inline-start: auto; }
+.eva-editor__project,
+.eva-editor__notices,
+.eva-editor__view-controls .eva-editor__segments { order: 2; margin-top: var(--space-xs); }
+.eva-editor__view-controls .eva-editor__segments { order: 3; flex: 0 0 auto; }
+.eva-editor__notices {
+    flex: 1 1 0;
+    display: grid;
+    gap: var(--space-xs);
+    min-width: 0;
+    max-height: 10rem;
+    overflow-y: auto;
+}
+/* The answer's history and the project transfers (EvaProjectControls): quiet icons, named by their titles. */
 .eva-editor__project {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    margin-bottom: var(--space-xs);
-    margin-inline-start: auto;
+    /* As high as the commit button (controls.css), so the row keeps its height in editors without one. */
+    min-height: 36px;
 }
-.eva-editor__toolbar:has(.eva-editor__commit) > .eva-editor__project { margin-inline-start: 0; }
+@media (pointer: coarse) {
+    .eva-editor__project { min-height: 44px; }
+}
 .eva-editor__project :is(.eva-editor__history, .eva-editor__import, .eva-editor__download) { display: contents; }
 .eva-editor__project button:is(*, :hover, :focus) {
     min-width: 0;
@@ -155,13 +171,9 @@
 }
 .programming-execution__main button:hover { background: var(--color-background-colored); }
 .programming-execution__main button:focus-visible { outline: 2px solid var(--color-focus); }
-/* Conversion notices go above the tabs, which stay joined to the editor. */
-.eva-editor__toolbar > .eva-editor__error { order: -1; }
 
 /* Questions before converting what is not yet a state of the shown language (EvaStateDialogs). */
 .eva-state-dialog {
-    flex: 1 0 100%;
-    order: -1;
     display: grid;
     gap: var(--space-xs);
     padding: var(--space-sm) var(--space-md);

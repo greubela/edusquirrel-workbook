@@ -95,10 +95,12 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     * its caption, until the list's room fits them again.
     */
   private def fitCaptions(list: dom.html.Element): Unit = {
-    // The header's content box: its padding keeps room for controls beside it, such as a dialog's close button.
+    // The header's content box: its padding keeps room for controls beside it, such as a dialog's close button. A
+    // list that grows to fill the room the header leaves beside other controls (Eva's toolbar) has it as its width.
     val room = Option(list.parentElement).fold(list.clientWidth.toDouble) { header =>
       val style = dom.window.getComputedStyle(header)
-      header.clientWidth - style.paddingLeft.stripSuffix("px").toDoubleOption.getOrElse(0.0) -
+      if dom.window.getComputedStyle(list).getPropertyValue("flex-grow") != "0" then list.clientWidth.toDouble
+      else header.clientWidth - style.paddingLeft.stripSuffix("px").toDoubleOption.getOrElse(0.0) -
         style.paddingRight.stripSuffix("px").toDoubleOption.getOrElse(0.0)
     }
     compactBelow.now() match {
