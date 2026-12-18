@@ -69,18 +69,21 @@
     align-items: center;
     column-gap: var(--space-sm);
 }
-/* The rows are independent: each one's widths follow only its own controls. This empty line breaks them. */
+/* The rows have fixed shares, independent of each other: the first one halves, the second one 1 : 2 : 1, each control
+   keeping at least its own width (the history's icons, the commit button). This empty line breaks them. */
 .eva-editor__toolbar::after { content: ""; order: 1; flex: 0 0 100%; }
 .eva-editor__toolbar > .html-tabs__list { order: 0; flex: 1 1 0; align-self: flex-end; }
+/* Compacted, the language tabs shorten the selected caption rather than wrap, so the first row keeps its height. */
+.eva-editor__toolbar > .html-tabs__list--compact[role] { flex-wrap: nowrap; }
 .eva-editor__view-controls,
 .eva-editor__controls { display: contents; }
-.eva-editor__view-controls .html-tabs__list { order: 0; flex: 0 1 auto; align-self: flex-end; margin-inline-start: auto; }
+.eva-editor__view-controls .html-tabs__list { order: 0; flex: 1 1 0; align-self: flex-end; justify-content: flex-end; }
 .eva-editor__project,
 .eva-editor__notices,
 .eva-editor__view-controls .eva-editor__segments { order: 2; margin-top: var(--space-xs); }
-.eva-editor__view-controls .eva-editor__segments { order: 3; flex: 0 0 auto; }
+.eva-editor__view-controls .eva-editor__segments { order: 3; flex: 1 0 0; justify-content: flex-end; }
 .eva-editor__notices {
-    flex: 1 1 0;
+    flex: 2 1 0;
     display: grid;
     gap: var(--space-xs);
     min-width: 0;
@@ -89,7 +92,7 @@
 }
 /* The answer's history and the project transfers (EvaProjectControls): quiet icons, named by their titles. */
 .eva-editor__project {
-    flex: 0 0 auto;
+    flex: 1 0 0;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
