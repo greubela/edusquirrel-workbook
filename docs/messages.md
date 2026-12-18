@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **proposal, not implemented.** Decisions are marked **(D?)** and listed at the end; D2 and D4 are still open.
+Status: **design, not implemented.** Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -44,7 +44,7 @@ enum Severity { case Error, Warning, Info }   // Error: does not run; Warning: r
 
 final case class Diagnostic(kind: DiagnosticKind, severity: Severity, silent: Boolean,
     location: Option[PipelineLocation], path: Option[StructurePath], subject: String,
-    message: LanguageMap[HumanLanguage])
+    message: MessageText)
 
 enum DiagnosticKind {                  // literal persisted names, as elsewhere
   case Unreadable, Unsupported(reason: UnsupportedReason), UnknownName, Redeclared,
@@ -76,8 +76,8 @@ enum Consequence {                     // generalizes TargetConversion
 - **One source per fact.** Reading (`ProgrammingStateConverter`) yields the diagnostics of a state once;
   `UnsupportedPart`, `SourceWarning` and the unsupported case of `TargetConversion.Blocked` are derived from or replaced
   by it. `Consequence.Blocked` *references* the state's error diagnostics instead of re-wording them.
-- **One translation mechanism** **(D2)**: a message's text is a `LanguageMap` made where it arises (see
-  [Translations](#translations)); views only pick the page's language.
+- **One translation mechanism** **(D2)**: a message is a language-map entry with arguments (`MessageText`, see
+  [Translations](#translations)), made where it arises and put into words only by the client.
 
 ## Where each appears
 
@@ -120,40 +120,56 @@ Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
 
 ## Translations
 
-Today two mechanisms exist: core messages as `LanguageMap`s (`PipelineMessage(english, german, french)`, about 76 in
-29 files: patterns, behavior differences, steps), and `SourceWarning`, which carries an English reason that the client
-matches back to an `UnsupportedReason` (`UnsupportedReason.of(english)`) to look up `SourceWarning-Reason…` in the
-language maps. Proposal: only the first.
+Today two mechanisms exist: core messages as `LanguageMap`s written in Scala (`PipelineMessage(english, german,
+french)`, about 76 in 29 files: patterns, behavior differences, steps), and `SourceWarning`, which carries an English
+reason that the client matches back to an `UnsupportedReason` (`UnsupportedReason.of(english)`) to look up
+`SourceWarning-Reason…` in the language maps. Decision **(D2)**: one mechanism, the language maps. Core names a text
+by its entry and arguments; only the client turns it into words.
 
 ```scala
-// core: the reason carries its text
-enum UnsupportedReason(val message: LanguageMap[HumanLanguage]) {
-  case Inheritance extends UnsupportedReason(PipelineMessage(
-    "Inheritance (a class extending another) has no shared form.",
-    "Vererbung (eine Klasse, die von einer anderen erbt) hat keine gemeinsame Form.",
-    "L'héritage (une classe qui en étend une autre) n'a pas de forme commune."))
-  …
+// core: a text to show, not yet in words; persisted names are literals
+final case class MessageText(id: LanguageMapContentId, args: Map[String, MessageArg] = Map.empty) derives ReadWriter
+
+enum MessageArg derives ReadWriter {
+  case Code(text: String)        // quoted as written: "class Dog extends Animal", "n++"
+  case Number(value: Int)        // a line, a count
+  case Text(text: MessageText)   // another entry, e.g. the reason of an unsupported statement
 }
-
-// core: where reading finds an unsupported statement
-Diagnostic.unsupported(subject = "class Dog extends Animal", reason = UnsupportedReason.Inheritance, location)
-// = Diagnostic(Unsupported(Inheritance), Severity.Error, silent = false, location, path, subject,
-//     PipelineMessage.filled(DiagnosticTexts.unsupported, "name" -> subject, "reason" -> reason.message))
-//   DiagnosticTexts.unsupported = PipelineMessage("“{name}” is valid code, but not supported here: {reason}",
-//     "„{name}“ ist gültiger Code, wird hier aber nicht unterstützt: {reason}", …)
-
-// client: no lookup, no matching
-CodeMirrorEditor.mark(diagnostic, diagnostic.message.getInLanguage(human))
 ```
 
-- `PipelineMessage.filled` (new, core) fills placeholders per language, a `LanguageMap` argument in its own language.
-- The worker sends diagnostics with their `LanguageMap`s, as it already sends `ConversionChange`s.
-- The language maps keep only the texts of the UI around messages: headings ("Der Wechsel nach Python ändert:"),
-  "Zeile {line}", buttons. `SourceWarningLabels` and the `SourceWarning-*` entries go.
-- Trade-off: message texts live in Scala, not in the JSON maps, so they cover English, German and French (others fall
-  back to English, as patterns do today); core specs can check them, and a message's arguments (the code it quotes)
-  are filled where they are known. The alternative, ids plus arguments resolved by the language maps, would move the
-  76 existing messages into the maps and still need a fill step per language.
+Entries live in the `interactionEditor` maps under one editor key, `InteractionEditorLabel.Message`, named after the
+literal ids that already exist, so no second naming scheme:
+
+| What | Entry | Example (`map-de.json`) |
+| --- | --- | --- |
+| Diagnostic kind | `Message-<kind>` | `Message-Unsupported`: „{name}“ ist gültiger Code, wird hier aber nicht unterstützt: {reason} |
+| Unsupported reason | `Message-Reason<UnsupportedReason.id>` | `Message-ReasonInheritance`: Vererbung (eine Klasse, die von einer anderen erbt) hat keine gemeinsame Form. |
+| Pattern | `Message-Pattern-<PatternId>` | `Message-Pattern-java-increment`: {code} wird zu {written}. |
+| Behavior difference | `Message-Difference-<BehaviorDifferenceId>` | `Message-Difference-java-int-division-overflow`: Division zweier unbekannter Variablen: … |
+| Normalized passage | `Message-NormalizedChanged`, `…Added`, `…LeftOut`, `…Spacing` | Geändert: {lines} |
+| Pipeline step | `Message-Step-<PipelineStepId>` | |
+
+```scala
+// core, where reading finds an unsupported statement
+Diagnostic.unsupported(subject = "class Dog extends Animal", UnsupportedReason.Inheritance, location)
+// message = MessageText(InteractionEditorLabel.Message("Unsupported"),
+//   Map("name" -> MessageArg.Code(subject), "reason" -> MessageArg.Text(UnsupportedReason.Inheritance.text)))
+// UnsupportedReason.text = MessageText(InteractionEditorLabel.Message(s"Reason$id")), entries named literally
+
+// client: the one resolver, used by every view
+MessageTexts.resolve(diagnostic.message): Signal[String]   // fills {name}, {reason}, … per argument, recursively
+```
+
+- `MessageTexts` (client) is the only place that resolves a `MessageText`; it uses the same language-map lookup and
+  fallback as every other label, so missing translations fall back as they do today, and texts can be changed in the
+  JSON maps without touching Scala.
+- `PipelineMessage` and `LanguageMap` fields of `PipelineDiagnostic`, `PipelineStepInfo`, `BehaviorDifference`,
+  `ConversionChange` and `TargetConversion.Blocked` become `MessageText`; the 76 texts move to the maps (English,
+  German, French, Danish as the maps have them). `PipelineDiagnostic.text` (English, for logs) resolves through the
+  English map in core.
+- `SourceWarningLabels` and its English-text matching go; the `SourceWarning-*` entries become `Message-*` entries.
+- A client spec checks that every `MessageText` id core can produce has an English entry, extending the existing label
+  check (ids are named literally so that it finds them).
 
 ## Notices row after an action (D4)
 
@@ -198,8 +214,8 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
 
 ## Plan
 
-1. Core `Diagnostic`, `Severity`, `Consequence`; reading yields diagnostics; `SourceWarning` and `UnsupportedPart`
-   replaced; `UnsupportedReason` translated in core.
+1. Core `MessageText`, `Diagnostic`, `Severity`, `Consequence`; reading yields diagnostics; `SourceWarning` and
+   `UnsupportedPart` replaced; the core's texts move to the language maps.
 2. `EditorDiagnostics` and `MessageTexts` in the client; gutter, underline and Run read them.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
@@ -207,10 +223,11 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
 ## Decisions
 
 - **D1** Unknown names and Java redeclarations are errors. *Agreed.*
-- **D2** Translations as `LanguageMap`s in core ([Translations](#translations)). *Open: proposal detailed.*
+- **D2** Messages are language-map entries with arguments (`MessageText`), resolved only by the client
+  ([Translations](#translations)). *Agreed.*
 - **D3** Silent warnings are invisible unless the setting enables them. *Agreed.*
-- **D4** Notices row after an action as one expandable line ([Notices row](#notices-row-after-an-action-d4)).
-  *Open: proposal detailed.*
+- **D4** Notices row after an action as one expandable line, kept until closed or the answer changes
+  ([Notices row](#notices-row-after-an-action-d4)). *Agreed.*
 - **D5** Writing changes of a switch only at the action, not in the gutter. *Agreed.*
 - **D6** Normalize is an action that changes code, so it keeps the warning sign with its change list, like every such
   action. *Agreed.*
