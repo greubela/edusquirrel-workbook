@@ -68,7 +68,7 @@ Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen programming editors open as an `EditorWithSidePanel`: the editor beside
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
-`SimpleWebEditor.sideTabs`. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
+`Editor.tabsOf` (a [`ConfigurableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)'s settings, then its `sideTabs`). The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
 semantic tokens to the editor's, so task, previews and feedback follow it.
 
 Shared components keep look, keyboard behavior and lifetime alike:

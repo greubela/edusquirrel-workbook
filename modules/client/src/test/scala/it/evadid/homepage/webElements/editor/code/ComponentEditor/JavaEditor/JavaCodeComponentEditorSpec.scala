@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.editor.abstractions.Editor
+
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
@@ -712,9 +714,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
-    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 1,
+    assertEquals(Editor.tabsOf(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))).size, 1,
       "without a way to run the answer, Eva has no program output tab")
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
@@ -779,7 +781,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
@@ -803,7 +805,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
@@ -873,7 +875,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val owner = ManualOwner()
     val sideTabs = Var(Vector.empty[String])
     eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def shown = one(dom.document.body, ".java-function-editor__workspace-heading h3").textContent

@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.chat.*
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.homepage.webElements.editor.SimpleChatEditor.ChatEditorConfig
-import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 
@@ -35,7 +35,7 @@ object SimpleChatEditor {
   * attach such observers to this editor's mount, so they end when the editor closes.
   */
 case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], editorConfig: ChatEditorConfig = defaultConfig,
-    bindings: Seq[Binder[Element]] = Seq.empty) extends SimpleWebEditor[MessengerModel, ChatEditorConfig] {
+    bindings: Seq[Binder[Element]] = Seq.empty) extends Editor[MessengerModel] {
 
   private val messageInput = Var("")
 
@@ -47,7 +47,7 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
   private lazy val sendButton: Element = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.ChatEditor("SendButton"), _ => sendCurrentMessage(),
     Val(ButtonState()), cls := "messenger-send-button").getDomElement()
   private lazy val textEditorConfig: TextEditorConfig = TextEditorConfig(false, 2, 80, InteractionEditorLabel.ChatEditor("InputPlaceholder"), List("messenger-input"))
-  private lazy val inputEditor: SimpleTextEditor = SimpleTextEditor(fullInfo, messageInput, Var(textEditorConfig))
+  private lazy val inputEditor: SimpleTextEditor = SimpleTextEditor(fullInfo, messageInput, textEditorConfig)
 
   private lazy val inputArea: Element = {
     div(
@@ -79,10 +79,6 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
   private val domElement: Element = div(cls := "messenger-editor", historyArea, inputArea, bindings)
 
   override def getDomElement(): Element = domElement
-
-  override val underlyingVar: Var[MessengerModel] = answer
-
-  override val config: Var[ChatEditorConfig] = Var(editorConfig)
 
   private def sendCurrentMessage(): Unit = {
     val trimmed = messageInput.now().trim

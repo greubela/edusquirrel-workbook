@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
 
 /** A fullscreen editor with a tabbed side panel: the task's grading tab first, then the editor's own `sideTabs`
-  * (Eva's settings, class diagram and program output; [[it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor.sideTabs]]). The grading tab is selected
+  * (Eva's settings, class diagram and program output; [[it.evadid.homepage.webElements.editor.abstractions.Editor.tabsOf]]). The grading tab is selected
   * initially, the editor's `sideTabRequests` select others; only the selected tab's content exists. The panel is an editor shell in the editor's light or dark theme, so the task,
   * feedback and the editor's tabs look like part of the editor.
   */
