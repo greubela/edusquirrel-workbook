@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor
 
 import com.raquo.laminar.api.L.*
+import it.evadid.workbook.control.DraftText
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
@@ -57,8 +58,10 @@ final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interact
     cls <-- config.map(_.inputCssClassStr(List("simple-text-editor-textarea"))),
     controlled(value <-- draft.signal, onInput.mapToValue --> draft.writer),
     onBlur --> (_ => commit(Commit.Explicit)),
+    // The draft follows the answer as every draft does (DraftText); one typed but not yet committed on the
+    // previous answer stays, since only text has valid uncommitted drafts.
     answer --> { next =>
-      if draft.now() == base.now() then draft.set(next)
+      if draft.now() == base.now() then draft.update(DraftText.following[String](_, next, identity, Some(_)))
       base.set(next)
     },
     commits.binders)

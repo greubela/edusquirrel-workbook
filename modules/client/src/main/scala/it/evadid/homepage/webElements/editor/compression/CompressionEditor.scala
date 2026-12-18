@@ -5,7 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
 
@@ -16,40 +16,20 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   import CompressionExperimentView.{localized, summary, format}
 
   private lazy val activities = CompressionActivitiesEditor(fullInfo, answer, initial)
-  private val resetDrafts = new EventBus[Unit]
 
   private def numberControl(key: String, get: CompressionExperiment => Double, set: (CompressionExperiment, Double) => CompressionExperiment,
       min: Double, max: Double, integer: Boolean = true): Element = {
     def show(value: Double): String = if integer then value.toLong.toString else value.toString
 
-    val draft = Var(show(get(answer.now())))
-    val invalid = Var(false)
-
     def parsed(text: String): Option[Double] =
       text.toDoubleOption.filter(v => v.isFinite && v >= min && v <= max && (!integer || v == math.floor(v)))
 
+    val draft = ParsedDraft[Double](answer.signal.map(get), v => answer.update(set(_, v)), show, parsed)
+
     label(cls := "compression-control", span(text <-- localized(fullInfo, key)),
       input(typ := "number", minAttr := min.toString, maxAttr := max.toString, stepAttr := (if integer then "1" else "any"),
-        aria.invalid <-- invalid.signal.map(_.toString),
-        // A draft that already reads as the saved value is kept (e.g. "0.50"); other values replace it.
-        onMountCallback(ctx => answer.signal.changes.foreach(value => {
-          val next = get(value)
-          if !parsed(draft.now()).contains(next) then {
-            draft.set(show(next));
-            invalid.set(false)
-          }
-        })(using ctx.owner)),
-        onMountCallback(ctx => resetDrafts.events.foreach(_ => {
-          draft.set(show(get(answer.now())));
-          invalid.set(false)
-        })(using ctx.owner)),
-        value <-- draft.signal, onInput.mapToValue --> (value => {
-          draft.set(value)
-          val valid = parsed(value)
-          invalid.set(valid.isEmpty)
-          valid.foreach(v => answer.update(a => set(a, v)))
-        })),
-      child <-- invalid.signal.map(bad => if bad then span(cls := "compression-error", text <-- localized(fullInfo, "invalidNumber")) else span()))
+        draft.binders),
+      child <-- draft.invalid.map(bad => if bad then span(cls := "compression-error", text <-- localized(fullInfo, "invalidNumber")) else span()))
   }
 
   private def textControl(get: CompressionExperiment => String, set: (CompressionExperiment, String) => CompressionExperiment): Element =
@@ -220,7 +200,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     reset.button(localized(fullInfo, "resetExperiment"), before = () => {
       playing.set(false)
       activities.stop()
-    }, after = () => resetDrafts.writer.onNext(())))
+    }))
 
   private def unmount(): Unit = {
     playing.set(false);

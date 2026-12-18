@@ -4,34 +4,38 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], reset: AnswerReset)
   extends HtmlAppElement {
-  private val draft = new NeuronEditorState(state, examples)
+  /** A draft per weight and the threshold; a number enters the answer only where it is safe for every example. */
+  private def field(get: NeuronParameters => Double, set: (NeuronParameters, Double) => NeuronParameters): ParsedDraft[Double] =
+    ParsedDraft[Double](state.signal.map(get), v => state.update(set(_, v)), _.toString,
+      _.toDoubleOption.filter(v => v.isFinite && set(state.now(), v).safeFor(examples)))
+
+  private val weights = labels.indices.map(i => field(_.weights(i), (p, v) => p.copy(weights = p.weights.updated(i, v))))
+  private val threshold = field(_.threshold, (p, v) => p.copy(threshold = v))
+  private val invalid = Signal.combineSeq((weights :+ threshold).map(_.invalid)).map(_.exists(identity))
 
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private def binary(value: Boolean): String = if value then "1" else "0"
 
   override def getDomElement(): Element = div(cls := "neuron-editor",
-    onMountCallback(ctx => state.signal.changes.foreach(draft.restore)(using ctx.owner)),
     h2(text <-- textFor("neuronTitle")), p(text <-- textFor("neuronExplanation")),
     div(cls := "neuron-controls",
       labels.zipWithIndex.map { (labelId, i) =>
         label(
           span(text <-- fullInfo.signals.textSignal(labelId)),
-          input(typ := "number", stepAttr := "any", value <-- draft.weights.signal.map(_.lift(i).getOrElse("")),
-            onInput.mapToValue --> { value => draft.weights.update(_.updated(i, value)); draft.commit() }))
+          input(typ := "number", stepAttr := "any", weights(i).binders))
       },
-      label(span(text <-- textFor("threshold")), input(typ := "number", stepAttr := "any", value <-- draft.threshold.signal,
-        onInput.mapToValue --> { value => draft.threshold.set(value); draft.commit() })),
+      label(span(text <-- textFor("threshold")), input(typ := "number", stepAttr := "any", threshold.binders)),
       reset.button(textFor("reset"))
     ),
-    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(draft.invalid.signal, Seq("invalidNumbers"), textFor)(Option.when(_)("invalidNumbers"))),
+    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq("invalidNumbers"), textFor)(Option.when(_)("invalidNumbers"))),
     div(cls := "neuron-results", table(
       caption(text <-- textFor("examples")),
       thead(tr(th(text <-- textFor("example")), labels.map(id => th(text <-- fullInfo.signals.textSignal(id))),
