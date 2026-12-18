@@ -27,7 +27,8 @@ final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: St
     choose: Int => Unit, locked: Signal[Boolean])
 
 /** The project `xml` as an image of its scripts and custom block definitions whose blocks are chosen by clicking them
-  * (`picking`); the hovered and the chosen block are marked by a background over the image, which moves nothing. Until
+  * (`picking`); the hovered block is marked by a background over it, the chosen one by a band across the image and an arrow at
+  * its right edge; neither moves anything. Until
   * the first image is drawn it keeps `reservedHeight`, as [[SnapPreviewEditor]] does.
   */
 final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, config: SnapCodeEditorConfig,
@@ -46,9 +47,15 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
       (event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height)).flatten
   }
 
-  private def mark(region: SnapBlockRegion, kind: String): Element = div(
+  /** The hovered block's own box; the chosen block's rows across the whole image (`fullWidth`). */
+  private def mark(region: SnapBlockRegion, kind: String, fullWidth: Boolean = false): Element = div(
     cls := s"snap-block-picker__mark snap-block-picker__mark--$kind", aria.hidden := true,
-    styleAttr := f"left: ${region.left * 100}%.3f%%; top: ${region.top * 100}%.3f%%; width: ${region.width * 100}%.3f%%; height: ${region.height * 100}%.3f%%")
+    styleAttr := (if fullWidth then "left: 0; width: 100%; " else f"left: ${region.left * 100}%.3f%%; width: ${region.width * 100}%.3f%%; ") +
+      f"top: ${region.top * 100}%.3f%%; height: ${region.height * 100}%.3f%%")
+
+  /** The arrow at the right edge, level with the middle of `region`'s first row (its middle for a one-row block). */
+  private def pointer(region: SnapBlockRegion): Element = div(cls := "snap-block-picker__pointer", aria.hidden := true,
+    styleAttr := f"top: calc(${region.top * 100}%.3f%% + min(${region.height * 50}%.3f%%, 1.4rem))")
 
   private def image(project: String, language: HumanLanguage): Element = canvasTag(
     cls := "be-program-snap-renderer__canvas", aria.label := "Block program preview", widthAttr := 1, heightAttr := 1,
@@ -78,7 +85,7 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
       child <-- xml.combineWith(humanLanguage).distinct.map(image),
       children <-- regions.signal.combineWith(picking.chosen, hovered.signal, picking.locked).map { (all, chosen, pointed, locked) =>
         pointed.filterNot(_ => locked).map(mark(_, "hovered")).toSeq ++
-          chosen.flatMap(number => all.find(_.number == number)).map(mark(_, "chosen")).toSeq
+          chosen.flatMap(number => all.find(_.number == number)).toSeq.flatMap(region => Seq(mark(region, "chosen", fullWidth = true), pointer(region)))
       })
   )
 }

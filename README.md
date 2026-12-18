@@ -24,10 +24,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `_site/`, `dist/` | Generated site/export output; ignored by Git |
 | `tmp/` | Workbook migration references (`bitcoin/`, `evacuation/`, `image-recognition/`, `phishing/`), the active refactors' requirements and plans (`interaction-refactor/`, `pipeline-refactor/`, linked from AGENTS.md) and ignored local scratch files (`work/`) |
 
-Keep migration references in subject directories under `tmp/`. Put disposable
-extracts, logs and captures in ignored `tmp/work/<subject>/`; use `integration/`
-for cross-workbook checks and `tooling/` for temporary dependencies. Published
-teaching assets remain in `resources/`. Site assembly excludes `tmp/`.
+Site assembly excludes `tmp/`.
 
 ### Choosing a location for new content
 
@@ -47,10 +44,10 @@ teaching assets remain in `resources/`. Site assembly excludes `tmp/`.
 | Browser/asset checks, importers and repeatable development utilities | `tools/dev/` |
 | Architecture, migration decisions and maintained task inventories | `docs/`; link relevant guides from this README |
 | Deliberately retained extracts used as migration references | An appropriate subject directory inside `tmp/` |
-| Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | `tmp/work/<subject>/`; use `integration/` for cross-workbook checks; do not commit these files |
+| Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | Ignored `tmp/work/<subject>/`; `integration/` for cross-workbook checks, `tooling/` for temporary dependencies |
 | Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](AGENTS.md#screenshots-for-ui-changes)) |
 
-Reuse these locations and existing subject/package directories. Do not create a new directory at the repository root unless no existing directory can serve the purpose and there is a strong architectural or tooling necessity. Explain that necessity and update this directory guide when such an exception is required. Agent instructions are in [AGENTS.md](AGENTS.md).
+Reuse these locations and existing subject/package directories. A new root directory needs a strong architectural or tooling necessity, stated in this guide. Agent instructions are in [AGENTS.md](AGENTS.md).
 
 The root sbt project aggregates client, server and worker. Client and worker depend on core JS; server depends on core JVM. Run the core test projects explicitly to verify both platforms.
 
@@ -170,7 +167,7 @@ node tools/dev/assemble-pages.mjs
 
 Both assembly scripts replace `_site/`. Generated outputs should not be edited as source.
 
-The feedback demo configures the LLM proxy through its `eva-llm-proxy` HTML meta tag. The deployed configuration points to the existing PyTutorAI Cloudflare worker. For a separate deployment or local development, see the [Cloudflare proxy guide](tools/cloudflare-proxy/README.md) and [FastAPI proxy guide](tools/openai-proxy/README.md). Real email transport is not used by the mailbox simulator.
+The feedback demo asks the backend for LLM completions (`feedback-llm-request`, `CommandLlmClient`); its ML router logs examples to and loads its model from the local [FastAPI proxy](tools/openai-proxy/README.md) (`BlockFeedbackConfig.mlLogUrl`/`mlModelUrl`). No client code calls the [Cloudflare proxy](tools/cloudflare-proxy/README.md) or reads the demo page's `eva-llm-proxy` meta tag. The mailbox simulator sends no real mail.
 
 ## Documentation
 
@@ -194,7 +191,8 @@ source for implementation details rather than listing classes and methods.
 - [SQL editor](docs/sql-editor.md): SQL exercises, their database references and execution.
 - [QR interaction](docs/qr-code-interaction.md): encoding model, requirements, region colors and reference tests.
 - [Plant workshop](docs/plant-workshop-workbook.md): sections, code tasks and the retired standalone page.
-- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md).
+- [Programming exercises](docs/programming-exercises.md): the shared exercise model, permissions, usage limits and previews; [find the statement that draws a line](docs/find-line-exercise.md) and the [embroidery preview edition](docs/embroidery-preview-workbook.md).
+- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) with its [project model](docs/snap-scala-model.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md); open [editor follow-ups](docs/editor-todos.md).
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
 - [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
@@ -202,5 +200,3 @@ source for implementation details rather than listing classes and methods.
 - [Serialization boundaries](docs/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.
 
 Markdown under bundled third-party libraries documents those distributions. Imported teaching projects retain their conceptual and historical documents; their upstream setup/team instructions do not describe the EduSquirrel repository workflow. MathWorld's README and deployment guide explain its integration here.
-
-Classic PDF/ZIP downloads coexist with digital editions. The public catalogue currently marks native editions as in development for content-review purposes; this is separate from the implementation status of their editors or the working worker backend. See the [migration policy](docs/digital-workbook-migration.md) for edition-specific scope.

@@ -40,6 +40,8 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val initialized = ListBuffer.empty[(dom.html.Div, js.Dynamic)]
     val freed = ListBuffer.empty[js.Dynamic]
     val updateCalls = ListBuffer.empty[(String, Int)]
+    val containerListeners = ListBuffer.empty[(String, js.Function1[js.Any, Any])]
+    val boundingBoxes = ListBuffer.empty[(js.Array[Double], Boolean)]
 
     private def board(): js.Dynamic =
       val created = js.Dynamic.literal(
@@ -52,7 +54,8 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         update = (() => {
           updateCalls += (("update", objects.size));
           ()
-        }): js.Function0[Unit]
+        }): js.Function0[Unit],
+        setBoundingBox = ((box: js.Array[Double], keep: Boolean) => boundingBoxes += ((box, keep))): js.Function2[js.Array[Double], Boolean, Any]
       )
       if batchUpdates then
         created.updateDynamic("suspendUpdate")((() => {
@@ -83,7 +86,8 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
     private def container(): dom.html.Div = js.Dynamic.literal(id = "test-board", classList = js.Dynamic.literal(
       add = ((value: String) => containerClass = value): js.Function1[String, Unit]
-    )).asInstanceOf[dom.html.Div]
+    ), addEventListener = ((kind: String, listener: js.Function1[js.Any, Any]) => containerListeners += ((kind, listener))): js.Function2[String, js.Function1[js.Any, Any], Any]
+    ).asInstanceOf[dom.html.Div]
 
     def render(program: List[TurtleCommand[Double]], expected: List[LineToRender[Double]] = Nil, graphic: Option[TurtleGraphic] = None): Unit =
       withLibrary {
@@ -126,6 +130,16 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       try test(host)
       finally host.remove()
     }
+
+  test("a double click on the board returns to its initial view") {
+    val graph = new Graph
+    graph.renderScene(Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil), "Turtle")
+    val initial = graph.bounds.toList
+    val doubleClicks = graph.containerListeners.collect { case ("dblclick", listener) => listener }
+    assertEquals(doubleClicks.size, 1)
+    doubleClicks.head(js.undefined)
+    assertEquals(graph.boundingBoxes.map((box, keep) => (box.toList, keep)).toList, List((initial, true)))
+  }
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title; a new title keeps the board") {
     val graph = new Graph

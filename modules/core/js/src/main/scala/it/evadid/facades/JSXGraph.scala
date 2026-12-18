@@ -24,6 +24,8 @@ object JSXGraph {
     def unsuspendUpdate(): Unit = js.native
 
     def update(): Unit = js.native
+
+    def setBoundingBox(box: js.Array[Double], keepaspectratio: Boolean): Board = js.native
   }
 
   def available: Boolean = {
