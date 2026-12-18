@@ -33,6 +33,8 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
   override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = palette.removeAllLibraries(includeDefaultLibraries)
 
+  override def labelNewBlocks(label: String): Unit = palette.labelNewBlocks(label)
+
 
   override def whenReady(render: () => Unit, onError: Throwable => Unit): Unit =
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

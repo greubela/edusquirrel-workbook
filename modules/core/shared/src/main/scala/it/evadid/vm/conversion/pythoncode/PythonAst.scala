@@ -304,6 +304,16 @@ private[conversion] final case class PythonLiteral[P](origin: Origin, kind: Pyth
   override def children: Seq[GenericAstElement] = Nil
 }
 
+/** Parsed only: an f-string whose replacement fields are plain expressions, `f"Hi {name}!"`, as its text pieces
+  * (escapes and doubled braces read) and fields in order; it means the pieces joined with each field as `str(field)`
+  * ([[NormalizePython]]). An f-string with a conversion, a format specification or `=` (`{x!r}`, `{x:.2f}`, `{x=}`)
+  * stays a [[PythonLiteralKind.PrefixedText]] literal.
+  */
+private[conversion] final case class PythonFormattedText(origin: Origin, parts: Vector[Either[String, PythonExpression[Phase.Parsed]]])
+  extends PythonExpression[Phase.Parsed] {
+  override def children: Seq[GenericAstElement] = parts.flatMap(_.toOption)
+}
+
 private[conversion] final case class PythonName[P](origin: Origin, name: String) extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = Nil
 }

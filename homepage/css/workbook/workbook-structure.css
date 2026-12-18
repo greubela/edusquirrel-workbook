@@ -266,6 +266,121 @@ dialog {
     overflow-wrap: anywhere;
 }
 
+/* Enlargeable cards (ElementCard.enlargeable): a quiet button beside the headline; where the content is shown without its
+   headline (a tab), in the content's top right corner, shown only while the content is hovered or focused. Enlarged, the
+   content itself is a popover above the page, with its headline and a close button; previews and boards inside take
+   the room (their size variables grow). */
+.element-card-content--enlargeable {
+    position: relative;
+}
+
+.element-card-enlarge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-inline-start: var(--space-xs);
+    padding: 0;
+    vertical-align: middle;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    opacity: 0.6;
+}
+
+.element-card-enlarge:hover,
+.element-card-enlarge:focus-visible {
+    opacity: 1;
+}
+
+.element-card-enlarge--corner {
+    position: absolute;
+    z-index: 5;
+    top: var(--space-xs);
+    right: var(--space-xs);
+    margin: 0;
+    border-color: var(--color-border-soft);
+    background: var(--color-surface-base);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.element-card-content--enlargeable:hover > .element-card-enlarge--corner,
+.element-card-content--enlargeable:focus-within > .element-card-enlarge--corner {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .element-card-enlarge--corner { opacity: 0.8; }
+}
+
+.element-card-enlarge:hover,
+.element-card-enlarged__close:hover {
+    background: var(--color-surface-muted);
+}
+
+.element-card-enlarged__header {
+    display: none;
+}
+
+.element-card-content--enlargeable:popover-open {
+    --overview-max-height: calc(100dvh - 32px);
+    --turtle-preview-size: calc(min(1100px - 2rem, 100vw - 64px, 100dvh - 32px - 11rem));
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    width: min(1100px, calc(100vw - 32px));
+    max-width: none;
+    height: min(900px, calc(100dvh - 32px));
+    max-height: none;
+    margin: auto;
+    padding: var(--space-md);
+    overflow: auto;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-medium);
+}
+
+.element-card-content--enlargeable:popover-open::backdrop {
+    background: var(--color-backdrop);
+}
+
+.element-card-content--enlargeable:popover-open > .element-card-enlarge {
+    display: none;
+}
+
+.element-card-content--enlargeable:popover-open > .element-card-enlarged__header {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    font-weight: 600;
+}
+
+.element-card-enlarged__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
 /* AtomarLineRendering.editorCard: the preview, then the button opening the editor. */
 .editor-card {
     display: flex;

@@ -23,6 +23,9 @@ trait SnapCodeEditorImpl {
 
   def changeLanguage(humanLanguage: HumanLanguage): Unit
 
+  /** The label beside palette blocks new to the exercise ([[LibraryBlock.isNew]]), in the reader's language. */
+  def labelNewBlocks(label: String): Unit = ()
+
   /** Mount the complete interactive Snap editor bound to `project` ([[SnapProjectBinding]]) until `owner` ends, and
     * keep its Morphic world ticking. A `None` project is not shown as Snap: Snap keeps its project and writes nothing.
     */

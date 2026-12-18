@@ -93,7 +93,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "x = ..." -> "The ellipsis ... is not supported",
       "x = ()" -> "()",
       "def pair():\n    return 1, 2" -> "(1, 2)",
-      "name = f'x{1}'" -> "String prefixes",
+      "name = f'x{1:>3}'" -> "f-strings are supported with plain values",
       "name = r'\\d'" -> "String prefixes",
       "z = 2j" -> "Complex numbers are not supported")
   }

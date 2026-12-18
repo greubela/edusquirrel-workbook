@@ -58,7 +58,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty,
-      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput))
+      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      newStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty)
     val start = ProgrammingState.fromRaw(
       "public class Main { public static void main(String[] args) { Turtle.forward(100); Turtle.turnLeft(90); Turtle.forward(100); } }",
       Java, Set(KnownDependencies.turtle)).toSnapStructured
@@ -115,7 +116,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = Set(ProgramStructure.Repeat),
       allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown").map(BeCallableReference.turtle) ++
-        ProgrammingEditorConfig.consoleOutput))
+        ProgrammingEditorConfig.consoleOutput),
+      newCommands = Set("right", "penup", "pendown").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
@@ -133,7 +135,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
-        .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput))
+        .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      newCommands = Set("setheading", "goto", "clear").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
@@ -176,13 +179,18 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def pythonTurtle(code: String): ProgrammingState =
     ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
-  /** A recreation task whose target is the drawing of `solution`; both programs are typed Python. */
+  /** A recreation task whose target is the drawing of `solution`; both programs are typed Python. The palette marks
+    * `newCommands` and `newStructures` as new to the task.
+    */
   private def recreateFromSolution(id: String, task: String, start: String, solution: String,
-      structures: Set[ProgramStructure], commands: Set[String]): ProgrammingExercise = {
+      structures: Set[ProgramStructure], commands: Set[String], newCommands: Set[String] = Set.empty,
+      newStructures: Set[ProgramStructure] = Set.empty): ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = structures,
-      allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput))
+      allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      newCommands = newCommands.map(BeCallableReference.turtle),
+      newStructures = newStructures)
     val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
     ProgrammingExercise.recreateTurtleShape(id, pythonTurtle(start).toSnapStructured, target,
       editorConfig = rules, instructionText = Some(key(task)))
@@ -240,7 +248,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           "embroidery-square-heart", "squareParameterTask",
           program("def square(length: int) -> None:\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
             fourSquares(25, 100))(heart),
-          program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto")),
+          program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto", newCommands = Set("goto"))),
         container("embroideryWorkbook/findLineTitle", List(
           contentDisplay("embroideryWorkbook/findLineInstruction"),
           FindLineProgrammingExercise("find-line-roof", pythonTurtle(
@@ -298,7 +306,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
           "embroidery-counted-polygons", "countedPolygonsTask",
-          program(polygon("int"))(countedPolygons(4, "i + 1")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves)),
+          program(polygon("int"))(countedPolygons(4, "i + 1")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves,
+          newStructures = Set(ProgramStructure.ForLoop, ProgramStructure.Variables))),
         container("embroideryWorkbook/magicTitle", List(
           contentDisplay("embroideryWorkbook/magicTask"),
           recreateFromSolution("embroidery-magic-polygons", "magicTask",

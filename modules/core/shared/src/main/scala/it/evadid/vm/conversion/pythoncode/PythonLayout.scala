@@ -84,7 +84,13 @@ private[conversion] object PythonLayout {
 
     def defaultSign(node: PythonParameter[?]) = node.default.toSeq.flatMap(value => symbols(node.span.start, value.span.start, "="))
 
-    val nodes = module.subtree.toVector
+    // An f-string is one token: the fields within it are laid out as written.
+    val all = module.subtree.toVector
+    val strings = all.collect { case node: PythonFormattedText => node.span }
+    val nodes = all.filterNot {
+      case node: ParsedAstElement => strings.exists(string => string.start < node.span.start && node.span.end <= string.end)
+      case _ => false
+    }
     val spaced = nodes.flatMap {
       case node: PythonBinary[?] => symbols(node.left.span.end, node.right.span.start)
       case node: PythonComparison => between(node.first +: node.comparisons.map(_._2))
