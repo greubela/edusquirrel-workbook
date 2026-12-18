@@ -54,7 +54,7 @@ chunks are not playback (they are a long computation split into slices) and stay
 ### Reset through AnswerNavigation
 
 Every reset button calls `InteractionController.navigate(interaction, _.reset)` (through `InteractionSignals`), as
-Eva's does: the reset is an `AnswerRestoredEvent` without an origin, «back» returns to the answer before it, the
+Eva's does: the reset is an `AnswerRestoredEvent` without an origin, «latest» returns to the answer written before it, the
 button is disabled where the answer already is the default (`AnswerNavigation.reset` is `None`), and editors'
 drafts follow through the rule above. One `AnswerResetButton(fullInfo, interaction, label, locked)` renders it;
 the editors that get only a `Var` receive the reset as a `() => Unit` from their renderer.
