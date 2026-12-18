@@ -31,6 +31,7 @@
   "ProgrammingEditor-TurtleOutput": "Sortie tortue",
   "TextEditor-Placeholder": "Saisis ton texte ici",
   "ChatEditor-SendButton": "Envoyer",
+  "ChatEditor-ReplyFailed": "L'assistant n'a pas pu répondre pour le moment. Repose ta question plus tard ou demande à ton enseignant·e.",
   "ChatEditor-InputPlaceholder": "Écris ta question ici",
   "ProgrammingEditor-GradingPanel": "Sortie obtenue / attendue",
   "QrEditor-Title": "Créer un code QR",
