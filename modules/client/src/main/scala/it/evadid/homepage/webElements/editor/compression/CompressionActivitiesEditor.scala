@@ -6,7 +6,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection, Playback}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.interactions.compression.*
@@ -14,6 +14,7 @@ import org.scalajs.dom
 import com.raquo.laminar.DomApi
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import scala.scalajs.js.Dynamic
+import scala.concurrent.duration.DurationInt
 
 /** Native Laminar controls for the activities that accompany the compression models. */
 case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment) extends HtmlAppElement {
@@ -150,10 +151,10 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         },
         action("widget.zipArchive.simulateButton") {
           answer.update(a => a.asInstanceOf[TransferSimulation].copy(step = 0));
-          running.set(true)
+          transfer.play()
         },
-        button(typ := "button", text <-- localized(fullInfo, "nextStep"), onClick --> (_ => transferStep())),
-        onMountCallback(ctx => EventStream.periodic(250).foreach(_ => if running.now() then transferStep())(using ctx.owner)),
+        button(typ := "button", text <-- localized(fullInfo, "nextStep"), onClick --> (_ => answer.update(a => transferStep(a.asInstanceOf[TransferSimulation])))),
+        transfer.binder,
         v.files.map((file, content) => detailsTag(summaryTag(file), pre(cls := "compression-output", content))),
         (0 until 4).map(i => detailsTag(summaryTag(text <-- src(s"widget.zipArchive.faq.$i.q")),
           p(text <-- format(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a"), "sizeHint" -> s"${v.payload} / ${v.payload + 320} Bytes").combineWith(localized(fullInfo, "managementOverhead")).map((text, overhead) => text.replace("{overhead}", overhead))))))
@@ -205,14 +206,15 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     div(content)
   }
 
-  def stop(): Unit = running.set(false)
+  def stop(): Unit = transfer.pause()
 
-  private val running = Var(false)
+  /** One step of the transfer: four per file, up to the last. */
+  private def transferStep(v: TransferSimulation): TransferSimulation = v.copy(step = math.min(v.files.size * 4, v.step + 1))
 
-  private def transferStep(): Unit = answer.update { a =>
-    val v = a.asInstanceOf[TransferSimulation]
-    val next = math.min(v.files.size * 4, v.step + 1);
-    if next == v.files.size * 4 then running.set(false)
-    v.copy(step = next)
-  }
+  /** Plays the transfer automatically, a step every 250 ms, up to the last. */
+  private val transfer = Playback[CompressionExperiment](answer.signal, Val(250.millis), a => {
+    val next = transferStep(a.asInstanceOf[TransferSimulation])
+    answer.set(next)
+    next.step < next.files.size * 4
+  })
 }

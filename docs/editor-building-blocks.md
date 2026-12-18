@@ -44,12 +44,14 @@ per field, `write` updating their part of the answer; Neuron's "safe for every e
 
 ### Playback
 
-`Playback(interval: Signal[FiniteDuration], step: () => Boolean)` in `webElements/basic`: `playing: Var[Boolean]`,
-`toggle`, `pause`, and a binder that ticks with `EventStream.periodic` while playing and mounted. `step` advances
-the owner's state and answers whether there is more; at the end it pauses. It pauses on unmount and while an
-optional `locked` signal is true. Speed is the `interval` signal (Compression's slider, Evacuation's factor).
+`Playback[S](state: Signal[S], interval: Signal[FiniteDuration], step: S => Boolean, locked)` in `webElements/basic`:
+`playing`, `play`, `pause`, `toggle`, and a binder that ticks with `EventStream.periodic` while playing and mounted.
+Each tick calls `step` with the current `state`; it advances the owner and answers whether there is more, and at the
+end playing pauses. It pauses on unmount and when the optional `locked` signal turns true. Speed is the `interval`
+signal (Compression's slider).
 
-`StepNavigator` uses it for its Play button; the four other loops are replaced. Blockchain mining's `setTimeout`
+`StepNavigator`, Compression's dictionary and transfer playback, `EvacuationFlowPlayer` and `EvacuationPlayback` use
+it; their own loops (polling, `setTimeout` chain with a generation token) are gone. Blockchain mining's `setTimeout`
 chunks are not playback (they are a long computation split into slices) and stay.
 
 ### Reset through AnswerNavigation

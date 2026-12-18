@@ -1,31 +1,32 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.Playback
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
 import it.evadid.evacuation.evacuationGrid.configuration.ui.ShowMovementOption
 import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioPlayerMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 
-/** Playback delegates state navigation to evacuationGrid. Scheduler injection makes cancellation testable. */
-class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
+import scala.concurrent.duration.DurationInt
+
+/** Playback delegates state navigation to evacuationGrid; playing steps every 350 ms ([[timer]], mounted by the
+  * editor).
+  */
+class EvacuationPlayback {
   val floor = Var(EvacuationFloorPlan.empty().floorMap)
   val step = Var(0)
   val ready = Var(false)
-  val running = Var(false)
   val atEnd = Var(false)
   val run = Var(Option.empty[EvacuationRun])
   private val player = Var(Option.empty[ScenarioPlayerMode])
-  private val cancelScheduled = Var[() => Unit](() => ())
-  /** Ticks of an earlier run see a newer generation and stop. */
-  private val generation = Var(0)
 
-  def pause(): Unit = {
-    generation.update(_ + 1)
-    cancelScheduled.now()()
-    cancelScheduled.set(() => ())
-    running.set(false)
-  }
+  val timer: Playback[Option[ScenarioPlayerMode]] = Playback(player.signal, Val(350.millis), _.exists { _ =>
+    advance()
+    !atEnd.now()
+  })
+
+  def pause(): Unit = timer.pause()
 
   def clear(): Unit = {
     pause();
@@ -73,17 +74,7 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     player.now().foreach(_.changeStatus(_ => 0))
   }
 
-  def play(): Unit = if (ready.now() && !atEnd.now() && !running.now()) {
-    running.set(true)
-    val token = generation.now()
-
-    def tick(): Unit = if (token == generation.now() && running.now()) {
-      advance()
-      if (atEnd.now()) pause() else cancelScheduled.set(schedule(() => tick()))
-    }
-
-    cancelScheduled.set(schedule(() => tick()))
-  }
+  def play(): Unit = if (ready.now() && !atEnd.now()) timer.play()
 
   def measurement(label: String): EvacuationMeasurement = {
     require(ready.now() && atEnd.now(), "Finish playback before recording the run")

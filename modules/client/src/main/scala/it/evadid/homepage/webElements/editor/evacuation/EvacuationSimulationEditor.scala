@@ -9,7 +9,6 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
-import org.scalajs.dom
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
 
@@ -21,10 +20,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     value => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = value))), _.toString, EvacuationSettings.parseSpeed)
   private val labelDraft = Var("")
   private val error = Var("")
-  private val playback = new EvacuationPlayback(callback => {
-    val timer = dom.window.setTimeout(() => callback(), 350)
-    () => dom.window.clearTimeout(timer)
-  })
+  private val playback = new EvacuationPlayback
 
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
@@ -45,7 +41,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         if (plan.now() != value.floor) plan.set(value.floor)
         if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
       })(using ctx.owner)
-    }), onUnmountCallback(_ => playback.pause()),
+    }), playback.timer.binder,
     h2(text <-- textFor("evacuationSimulationTitle")), p(text <-- textFor("evacuationRules")),
     div(cls := "evacuation-tools",
       label(span(text <-- textFor("evacuationNeighbourhood")), select(
@@ -77,8 +73,8 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- textFor("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
         button(typ := "button", text <-- textFor("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
-        button(typ := "button", text <-- textFor("evacuationPlay"), disabled <-- playback.running.signal.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
-        button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
+        button(typ := "button", text <-- textFor("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
+        button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
         button(typ := "button", text <-- textFor("evacuationRestart"), onClick --> (_ => playback.reset()))),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
         playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),

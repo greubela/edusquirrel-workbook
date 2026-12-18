@@ -5,9 +5,11 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft, Playback}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
+
+import scala.concurrent.duration.DurationInt
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
 case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, reset: AnswerReset)
@@ -168,44 +170,27 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   }
 
   private val tableExpanded = Var(false)
-  private val playing = Var(false)
   private val speed = Var(700)
+  /** Codes the dictionary text word by word, one word per `speed` milliseconds, up to the last word. */
+  private val playback = Playback[CompressionExperiment](answer.signal, speed.signal.map(_.millis), a => {
+    val v = a.asInstanceOf[DictionaryText]
+    val total = CompressionAlgorithms.wordCount(v.text)
+    if v.step < total then answer.set(v.copy(step = v.step + 1))
+    v.step + 1 < total
+  })
 
   private def dictionaryPlayback: Element = div(
-    button(typ := "button", text <-- LabelSelection(playing.signal, Seq("pause", "play"), localized(fullInfo, _))(p => Some(if p then "pause" else "play")), onClick --> (_ => playing.update(!_))),
+    button(typ := "button", text <-- LabelSelection(playback.playing, Seq("pause", "play"), localized(fullInfo, _))(p => Some(if p then "pause" else "play")), onClick --> (_ => playback.toggle())),
     label(span(text <-- localized(fullInfo, "speed")), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), onInput.mapToValue --> (v => speed.set(v.toInt)))),
-    onMountCallback(ctx => {
-      val elapsed = Var(0)
-      EventStream.periodic(100).foreach { _ =>
-        if playing.now() then {
-          elapsed.update(_ + 100)
-          if elapsed.now() >= speed.now() then {
-            elapsed.set(0);
-            answer.update(a => {
-              val v = a.asInstanceOf[DictionaryText];
-              val total = CompressionAlgorithms.wordCount(v.text);
-              if v.step >= total then {
-                playing.set(false);
-                v
-              } else v.copy(step = v.step + 1)
-            })
-          }
-        }
-      }(using ctx.owner)
-    }))
+    playback.binder)
 
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "compression-editor",
+  override def getDomElement(): Element = div(cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
     reset.button(localized(fullInfo, "resetExperiment"), before = () => {
-      playing.set(false)
+      playback.pause()
       activities.stop()
     }))
-
-  private def unmount(): Unit = {
-    playing.set(false);
-    activities.stop()
-  }
 
   override def dismissOnOutsideClick: Boolean = false
 }
