@@ -71,7 +71,8 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         _ = assert(recovered(logger, "Dropped an unreadable history of the previous browser store"), logger.getOut())
         added <- store.storeHistories(Map(key -> json(answer("b", 2), answer("c", 3))), Map.empty)
         removed <- store.storeHistories(Map.empty, Map(key -> Set(answer("a", 1).eventId, answer("unknown", 9).eventId)))
-        // Events of another format, or that an ID names differently, are ignored; the stored ones stay.
+        // Events of another format replace the stored ones (the sent format is the current one); events that an ID
+        // names differently are ignored and the stored ones stay.
         otherFormat <- store.storeHistories(Map(checkbox -> json(answer("x", 4))), Map.empty)
         conflict <- store.storeHistories(Map(key -> InteractionHistoryJson.fromHistory(text, history(conflicting, answer("d", 4)))), Map.empty)
         _ <- store.clearValues(usage.copy(userId = "other"))
@@ -82,11 +83,11 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         assertEquals(imported.keySet, Set(key, checkbox), "an unreadable history is dropped alone")
         assertEquals((added.elementsAdded, added.elementsUnchanged), (Set(answer("c", 3).eventId), Set(answer("b", 2).eventId)))
         assertEquals(removed.elementsRemoved, Set(answer("a", 1).eventId))
-        assertEquals((otherFormat.elementsStored, conflict.elementsStored), (Set.empty, Set.empty))
-        assert(recovered(logger, "Ignored the history of checkbox to store"), logger.getOut())
+        assertEquals((otherFormat.elementsAdded, conflict.elementsStored), (Set(answer("x", 4).eventId), Set.empty))
+        assert(recovered(logger, "Replaced the stored history of checkbox"), logger.getOut())
         assert(recovered(logger, "Kept the stored history of answer: it conflicts with the events to store"), logger.getOut())
         assertEquals(values(after(key)), Seq("b", "c"))
-        assertEquals(after(checkbox).format, LabeledCheckboxInteractionFormat)
+        assertEquals((after(checkbox).format, values(after(checkbox))), (text, Seq("x")))
       }
     }
   }

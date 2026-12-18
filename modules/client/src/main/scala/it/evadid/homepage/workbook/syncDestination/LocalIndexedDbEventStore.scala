@@ -64,24 +64,24 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       removed: Set[EventId]): SyncSuccess[EventId] = {
     val gone = stored.filter(row => removed(row.eventId))
     gone.foreach(row => store.delete(row.id))
-    val kept = stored.filterNot(row => removed(row.eventId))
     val removal = SyncSuccess.removed(gone.map(_.eventId).toSet)
     sent.fold(removal) { (history, texts) =>
+      // The sent format is the exercise's current one: records of an earlier format are dropped.
+      val (kept, earlier) = stored.filterNot(row => removed(row.eventId)).partition(_.format == history.format.name)
+      if earlier.nonEmpty then {
+        earlier.foreach(row => store.delete(row.id))
+        syncLogger.logExceptionWarn(s"Replaced the stored history of ${key.keyForSerialisation}",
+          IllegalArgumentException(s"It has the format ${earlier.head.format}, the sent one ${history.format.name}"))
+      }
       val byId = kept.map(row => row.eventId -> row).toMap
-      kept.headOption.map(_.format).filter(_ != history.format.name) match {
-        case Some(format) =>
-          syncLogger.logExceptionWarn(s"Ignored the history of ${key.keyForSerialisation} to store",
-            IllegalArgumentException(s"It has the format ${history.format.name}, the stored one $format"))
+      conflict(history, texts.collect { case (id, _) if byId.contains(id) => byId(id) }) match {
+        case Some(error) =>
+          syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
           removal
-        case None => conflict(history, texts.collect { case (id, _) if byId.contains(id) => byId(id) }) match {
-          case Some(error) =>
-            syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
-            removal
-          case None =>
-            val added = texts.filterNot((id, _) => byId.contains(id))
-            added.foreach((id, text) => store.put(Row(key, id, history.format.name, text).toJs))
-            removal.combine(SyncSuccess.immutable(texts.map(_._1).toSet, byId.keySet, kept.map(_.eventId).toSet ++ added.map(_._1)))
-        }
+        case None =>
+          val added = texts.filterNot((id, _) => byId.contains(id))
+          added.foreach((id, text) => store.put(Row(key, id, history.format.name, text).toJs))
+          removal.combine(SyncSuccess.immutable(texts.map(_._1).toSet, byId.keySet, kept.map(_.eventId).toSet ++ added.map(_._1)))
       }
     }
   }
