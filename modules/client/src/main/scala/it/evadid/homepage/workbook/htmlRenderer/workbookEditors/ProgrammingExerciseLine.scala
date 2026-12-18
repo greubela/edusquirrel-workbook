@@ -27,12 +27,15 @@ object ProgrammingExerciseLine {
     AtomarLineRendering.cardLine(fullInfo, exercise, actionsCard(fullInfo, exercise, answer, config,
       () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: programCard(fullInfo, answer, config) +: overviewCards)
 
-  /** Eva on `answer` beside the grading side panel with `task` and `sideCards`. */
+  /** Eva on `answer` beside the grading side panel with `task` and `sideCards`; editing the answer shows the first card
+    * again (the comparison rather than the replay of the previous program).
+    */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel = {
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
     EditorWithSidePanel(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
-      fullInfo.reporters.reportersFor(exercise).grading, sideCards), eva.sideTabs, eva.sideTabRequests)
+      fullInfo.reporters.reportersFor(exercise).grading, sideCards,
+      modulesReset = answer.signal.changes.mapToUnit), eva.sideTabs, eva.sideTabRequests)
   }
 
   /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */
