@@ -215,6 +215,8 @@
   "CodeComponentEditor-CommitAnalysing": "Analysing…",
   "CodeComponentEditor-CommitSwitchesView": "Commit → class",
   "CodeComponentEditor-CommitSwitchesViewHint": "Your function now holds more than one declaration. Committing shows its whole class in Class Mode, so it is not committed by itself: commit it with Ctrl+S or the commit button.",
+  "CodeComponentEditor-Normalize": "Normalize",
+  "CodeComponentEditor-NormalizeHint": "Reading and rewriting changes your program. “Normalize” takes over the rewritten form; this changes:",
   "JavaEditor-ClassName": "Class name",
   "JavaEditor-FunctionName": "Function name",
   "JavaEditor-ReturnType": "Return type",

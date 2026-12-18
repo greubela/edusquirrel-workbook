@@ -207,6 +207,8 @@
   "CodeComponentEditor-CommitAnalysing": "Analyse…",
   "CodeComponentEditor-CommitSwitchesView": "Valider → classe",
   "CodeComponentEditor-CommitSwitchesViewHint": "Ta fonction contient maintenant plus d’une déclaration. La valider affiche toute sa classe en mode Classe, c’est pourquoi elle n’est pas validée d’elle-même : valide-la avec Ctrl+S ou le bouton Valider.",
+  "CodeComponentEditor-Normalize": "Normaliser",
+  "CodeComponentEditor-NormalizeHint": "La lecture et la réécriture modifient ton programme. « Normaliser » reprend la forme réécrite ; cela change :",
   "JavaEditor-ClassName": "Nom de la classe",
   "JavaEditor-FunctionName": "Nom de la fonction",
   "JavaEditor-ReturnType": "Type de retour",

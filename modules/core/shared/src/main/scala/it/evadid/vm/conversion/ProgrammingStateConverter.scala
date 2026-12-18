@@ -191,9 +191,10 @@ object ProgrammingStateConverter {
     * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
     * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
     * is converted). The state's own language converts losslessly. With them, where reading binds a one-module state's code
-    * to shared built-ins, per line ([[IntrinsicLine]]). Workers compute it for editors ([[ConversionAnalysis]]).
+    * to shared built-ins, per line ([[IntrinsicLine]]), and, when `normalize`, what normalizing it changes
+    * ([[normalization]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
-  def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
+  def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage], normalize: Boolean = false): ConversionAnalysis = {
     val text = ProgrammingState.readable(state) match {
       case value: ProgrammingStateTextBased => Some(value)
       case _ => None
@@ -203,8 +204,15 @@ object ProgrammingStateConverter {
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
       targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
-      reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)))
+      reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
+      if normalize then text.flatMap(normalization) else None)
   }
+
+  /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as
+    * [[formatted]] lays it out, with what that changes ([[Normalization]]); none for a program of several modules, one
+    * that does not read or write, or one that normalizing does not change.
+    */
+  def normalization(state: ProgrammingStateTextBased): Option[Normalization] = Normalization.of(state)
 
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what
     * an applied-pattern diagnostic's pattern id can name.

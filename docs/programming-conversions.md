@@ -202,7 +202,7 @@ a parameterless `main` startup calls once, last:
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
 | locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
-An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
+An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
 entry function into the green flag (`EntryFunction.lowered`). Detached Snap scripts become uncalled functions
 `unused_code`, `unused_code_2`, … (`BeProgram.unusedCodeName`), written apart in
@@ -372,6 +372,13 @@ editors what converting does: `reading` (relevant reading patterns) and per targ
 or `WithChanges`. Each `ConversionChange` keeps layer, step, kind, message, `location` and the innermost definition's
 path; `intrinsics` are information only. It is serializable and runs in the analysis worker
 (`WorkerCommands.conversionAnalysis`).
+
+With `normalize`, it also holds the
+[`Normalization`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
+text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
+changes its text, with the pattern changes on the way and one `normalized-text` change per changed passage (lines
+changed, added or left out). The component editor's commit button then reads „Normalize“, lists these changes in its
+tooltip and commits the normalized state.
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;
