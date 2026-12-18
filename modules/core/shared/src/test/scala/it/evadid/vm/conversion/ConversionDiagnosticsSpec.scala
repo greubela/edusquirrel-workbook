@@ -71,16 +71,17 @@ class ConversionDiagnosticsSpec extends FunSuite {
         "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
-      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "java-counting-loop-bound",
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
-      Vector("python-augmented-assignment", "python-comparison-chain", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream"))
+      Vector("python-augmented-assignment", "python-comparison-chain", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
+        "python-method-without-self-is-static"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
       PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-comparison-chain",
         "snap-unsupported-block"),
       PipelineLayer.LanguageIndependent -> Vector("snap-green-flag-scripts-in-order", "intrinsics-read-snap", "neutral-while-to-counting-for"),
-      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out")))
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized")))
   }
 
   test("every pattern declares whether its change is relevant: all but those whose source looks the same written back") {
@@ -92,11 +93,12 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
-      "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
+      "python-print-to-error-stream" -> false, "python-method-without-self-is-static" -> true, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
       "intrinsics-read-python" -> true,
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
-      "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true))
+      "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,
+      "class-name-capitalized" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
         ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))

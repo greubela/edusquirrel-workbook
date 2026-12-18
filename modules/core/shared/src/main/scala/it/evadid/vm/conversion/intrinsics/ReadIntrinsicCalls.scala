@@ -3,14 +3,15 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.PipelineMessage
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralProgram, NeutralTree}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
 
 /** Module 5: calls `language` writes for a shared built-in or library function ([[IntrinsicSpellings]]) become their
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`. A
-  * function or class the program defines itself shadows a spelling that names it.
+  * function or class the program defines itself shadows a spelling that names it; a method does not, as it is called
+  * through its class or instance (a class `math`'s method `pow` leaves Python's `pow(a, b)` the built-in).
   */
 private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
   override val id = s"intrinsics-read-${language.name.toLowerCase}"
@@ -31,7 +32,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
 
   private def replaced(program: NeutralProgram): NeutralProgram = {
     val defined = program.subtree.collect {
-      case definition: S.FunctionDef => definition.name
+      case definition: S.FunctionDef if definition.kind == NeutralFunctionKind.Function => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet
     NeutralTree.rewriteExpressions(program) {

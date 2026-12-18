@@ -67,15 +67,15 @@ class DependencySpec extends FunSuite {
   }
 
   test("Java's Turtle class names every method in camelCase, `goto` (reserved in Java) as setPosition, and the names read back") {
-    val commands = "goto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(6)\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
+    val commands = "goto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(xcor() + ycor())\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
     val java = ProgrammingState.fromRaw(commands, Python, KnownDependencies.libraries).toJavaCode
-    Seq("setPosition(10, 20)", "setHeading(90)", "penSize(2)", "setX(5)", "setY(6)", "hideTurtle()", "showTurtle()", "penUp()", "turnLeft(10)")
+    Seq("setPosition(10, 20)", "setHeading(90)", "penSize(2)", "setX(5)", "setY(Turtle.getX() + Turtle.getY())", "hideTurtle()", "showTurtle()", "penUp()", "turnLeft(10)")
       .foreach(call => assert(java.contains(s"Turtle.$call;"), java))
     assert(!java.contains("goto"), java)
-    val methods = raw"public static void (\w+)\(".r.findAllMatchIn(KnownDependencies.turtle.definition(Java).get).map(_.group(1)).toSet
-    Seq("setheading", "pensize", "setx", "sety", "hideturtle", "showturtle").foreach(name => assert(!methods.contains(name), methods))
+    val methods = raw"public static \w+ (\w+)\(".r.findAllMatchIn(KnownDependencies.turtle.definition(Java).get).map(_.group(1)).toSet
+    Seq("setheading", "pensize", "setx", "sety", "xcor", "ycor", "hideturtle", "showturtle").foreach(name => assert(!methods.contains(name), methods))
     val back = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
-    Seq("goto(10, 20)", "setheading(90)", "pensize(2)", "setx(5)", "sety(6)", "hideturtle()", "showturtle()").foreach(call => assert(back.contains(call), back))
+    Seq("goto(10, 20)", "setheading(90)", "pensize(2)", "setx(5)", "sety(turtle.xcor() + turtle.ycor())", "hideturtle()", "showturtle()").foreach(call => assert(back.contains(call), back))
   }
 
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {

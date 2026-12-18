@@ -81,29 +81,25 @@ class RecreateShapeGraderSpec extends FunSuite {
     }
   }
 
-  test("edits do not run the shape comparison; only a requested grading does, reading the run an edit's grader recorded") {
+  test("an edit grades the shape, reading the run the exercise recorded for it") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
     val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
-    val interaction = ProgrammingExercise.recreateTurtleShape("manual-shape", ProgrammingState.fromRaw("forward(5)", Python,
+    val interaction = ProgrammingExercise.recreateTurtleShape("automatic-shape", ProgrammingState.fromRaw("forward(5)", Python,
       KnownDependencies.libraries), target, graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
     val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)
+
     def runs = answers.currentHistory(interaction).annotationEvents.count {
       case event: AnnotationGeneratedEvent[?] => event.format == AnnotationFormat.ProgramRunFormat
       case _ => false
     }
-    answers.feedback(interaction).getOrCalculateGrading().flatMap { automatic =>
+
+    answers.feedback(interaction).getOrCalculateGrading().map { automatic =>
       val shape = interaction.gradingElements.head
-      assertEquals(automatic.graderResultMap(shape).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(automatic.graderResultMap(shape).gradingStatus, GradingStatus.Correct)
       assertEquals(automatic.graderResultMap(limit).gradingStatus, GradingStatus.Correct)
-      assert(!answers.currentHistory(interaction).gradingEvents.exists(_.grader == shape.reference), "an edit records no shape grading")
-      assertEquals(answers.currentHistory(interaction).completedAnnotation(AnnotationFormat.ProgramRunFormat, answered,
-        Some(AnnotationRequest.RunProgram(ProgramRunConfig()))).map(_.value.turtleCommands.size), Some(1), "the limit's run is recorded")
-      answers.feedback(interaction).getOrCalculateGrading(forceGrading = true).map { requested =>
-        assertEquals(requested.graderResultMap(shape).gradingStatus, GradingStatus.Correct)
-        assertEquals(runs, 1, "the shape grader read the recorded run")
-      }
+      assertEquals(runs, 1, "the shape grader and the limit share one recorded run")
     }
   }
 }

@@ -119,7 +119,9 @@ private[conversion] object MoveMainMethodsToGlobalCode {
   }
 
   /** Every member but nested classes moves to global code, instance members too: the lowering keeps those as unsupported
-    * members, as the class with the start is the program's module. Comments and empty statements are dropped.
+    * members, as the class with the start is the program's module. Comments move along, staying before what follows them;
+    * empty statements are dropped.
     */
-  private[javacode] def movesToGlobalCode(member: JavaStatement[?]): Boolean = !member.isInstanceOf[JavaClassDef[?]] && !member.isTrivia
+  private[javacode] def movesToGlobalCode(member: JavaStatement[?]): Boolean =
+    !member.isInstanceOf[JavaClassDef[?]] && !member.isInstanceOf[JavaEmptyStatement[?]]
 }

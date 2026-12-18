@@ -168,12 +168,13 @@ test('exercise permissions also govern search and imported custom-block template
   assert.equal(palette.custom, false, 'a forbidden helper stays in the project but is not offered as a template');
 });
 
-test('checking the answer in the editor shows feedback, keeps the editor and saves the Snap! answer', async () => {
+// The shape comparison and the exercise's other checks grade each committed edit, so no check is requested here.
+test('a committed edit in the editor shows feedback, keeps the editor and saves the Snap! answer', async () => {
   await page.evaluate(() => { window.germanIde = snapLanguageEditor; window.germanWorld = snapLanguageWorld; });
-  await page.locator('dialog[open] .grading-info-line').getByRole('button', {name: 'Prüfen', exact: true}).click();
+  await editForward(30);
   await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .feedback-date')]
     .some(time => /\d{4}-\d{2}-\d{2}/.test(time.getAttribute('title') ?? '')));
-  await page.waitForFunction(() => snapAnswerEvents().some(event => event.newState?.$type === 'SnapStructured'));
+  await page.waitForFunction(() => snapSavedForward(30));
   assert(await page.evaluate(() => snapLanguageEditor === germanIde && snapLanguageWorld === germanWorld), 'checking keeps the editor');
   // The saved answers before the language changes below: only committed edits may follow them.
   await page.evaluate(() => {

@@ -5,9 +5,8 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, SourceWarningLabels}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
@@ -16,7 +15,7 @@ import it.evadid.vm.conversion.layer.StructurePath
   * «unknown» classes and the main methods; and whether its sources can be read structurally ([[structureReady]]).
   */
 final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analyzer: ProgramAnalyzer,
-    warningTexts: Signal[Map[SourceWarning.Kind, String]])(using sources: FragmentSource) {
+    warningTexts: Signal[SourceWarningLabels.Texts])(using sources: FragmentSource) {
   /** All modules as shown: an analysis reads the whole program; what it locates is the focused module's. */
   private val program = state.map(_.whole).distinct
   private val analysis = analyzer.statusOf(program)
@@ -35,7 +34,7 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = analysis.combineWith(warningTexts).map {
     case (Status.Ready(result), texts) => result.warnings.map(warning =>
-      CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
+      CodeMirrorEditor.mark(warning, texts.message(warning)))
     case _ => Nil
   }
 

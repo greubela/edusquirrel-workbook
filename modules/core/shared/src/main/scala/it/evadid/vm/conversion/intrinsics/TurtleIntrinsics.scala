@@ -13,8 +13,8 @@ import it.evadid.vm.state.snap.SnapTurtleCatalog
   */
 private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
   /** The aliases of a command and how Java and Python write it where that differs from its canonical name. Java's
-    * `Turtle` class names every method in camelCase (`setHeading`, `penSize`), also where the canonical name, like
-    * Python's, joins the words (`setheading`, `pensize`).
+    * `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `getX` for `xcor`), also where the
+    * canonical name, like Python's, joins the words (`setheading`, `pensize`).
     */
   private final case class Spelling(aliases: Seq[String], java: Option[String] = None, python: Option[String] = None)
 
@@ -35,6 +35,9 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
     "pensize" -> Spelling(Seq("setsize", "width"), java = Some("penSize")),
     "setx" -> Spelling(Seq("set_x", "setxposition"), java = Some("setX")),
     "sety" -> Spelling(Seq("set_y", "setyposition"), java = Some("setY")),
+    // Java reads coordinates with getters.
+    "xcor" -> Spelling(Seq("get_x"), java = Some("getX")),
+    "ycor" -> Spelling(Seq("get_y"), java = Some("getY")),
     "showturtle" -> Spelling(Seq("st", "show_turtle"), java = Some("showTurtle")),
     "hideturtle" -> Spelling(Seq("ht", "hide_turtle"), java = Some("hideTurtle")),
     "clear" -> aliases("clearscreen", "clear_screen"),

@@ -65,8 +65,9 @@ export async function written(page, program, count) {
     const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
     view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: program}});
   }, program);
-  await page.waitForFunction(() => !document.querySelector('dialog[open] .eva-editor__commit').textContent.includes('Saved'));
-  await page.locator('dialog[open] .eva-editor__commit', {hasText: 'Saved'}).waitFor();
+  // Committed, the button says so, or offers to normalize what reading and writing it back would change.
+  await page.waitForFunction(() => !/Saved|Normalize/.test(document.querySelector('dialog[open] .eva-editor__commit').textContent));
+  await page.locator('dialog[open] .eva-editor__commit', {hasText: /Saved|Normalize/}).waitFor();
   await flagsEnabled(page, count);
 }
 

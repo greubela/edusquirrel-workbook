@@ -8,9 +8,10 @@ import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Warnings at the spans reading records: what it cannot represent and what binding leaves unsupported. */
 private[analysis] object ParsedSourceWarnings {
-  def at(source: String, kind: SourceWarning.Kind, subject: String, span: SourceSpan): SourceWarning = {
+  def at(source: String, kind: SourceWarning.Kind, subject: String, span: SourceSpan, reason: String = ""): SourceWarning = {
     val lines = SourceLines(source)
-    SourceWarning(kind, subject, lines.line(span.start), lines.column(span.start), lines.line(span.end), lines.column(span.end))
+    SourceWarning(kind, subject, lines.line(span.start), lines.column(span.start), lines.line(span.end), lines.column(span.end),
+      Option(reason).filter(_.nonEmpty))
   }
 
   /** `syntaxWarnings` of `module`'s text, then the parts reading keeps unsupported or unreadable
@@ -19,8 +20,10 @@ private[analysis] object ParsedSourceWarnings {
     */
   def located(module: SingleModule, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
     val (state, text) = (module.state, module.text)
-    val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state).map(part => at(text,
-      if part.unreadable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported, part.label, part.span))).distinct
+    // An unreadable part names no reason, so that it is the same warning as the syntax warning at its place.
+    val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state).map(part =>
+      if part.unreadable then at(text, SourceWarning.Kind.Unreadable, part.label, part.span)
+      else at(text, SourceWarning.Kind.Unsupported, part.label, part.span, part.reason))).distinct
     known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))
   }
 
@@ -32,7 +35,8 @@ private[analysis] object ParsedSourceWarnings {
 
     val marked = known.map(place).toSet
     origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[BeExpressionUnsupported] =>
-      at(source, SourceWarning.Kind.Unsupported, identity.value.asInstanceOf[BeExpressionUnsupported].originalSource, span)
+      val unsupported = identity.value.asInstanceOf[BeExpressionUnsupported]
+      at(source, SourceWarning.Kind.Unsupported, unsupported.originalSource, span, unsupported.reason)
     }.filterNot(warning => marked(place(warning))).sortBy(warning => (warning.startLine, warning.startColumn))
   }
 }
