@@ -101,8 +101,6 @@ recognition; matching the examples does not establish generalization.
 Robustness variants are explicitly identified digital counterfactuals, not exact
 reproductions of every source figure. The workbook distinguishes distribution
 shift, adversarial examples and overfitting. It downloads no model or dataset.
-Diagram annotation, original image activities, the grid game, multilayer network
-design and full source-figure review remain outstanding.
 
 ## Phishing warning signs, domains and attachments
 
@@ -113,17 +111,12 @@ not implement a public-suffix resolver or certify a URL as safe. Unicode analysi
 preserves the original code points, including malformed UTF-16, without
 normalizing away the evidence. Non-Latin characters are not inherently suspicious.
 
-Main-workbook explanations, screenshots, attempt comparisons and further network,
-certificate, psychology, spearphishing and espionage modules still need adaptation.
-Keep the classic downloads available during that work.
-
 ## Blockchain
 
 The first native adaptation covers the learner activities through source page 29:
 trust and ledgers, pseudonyms, square-middle/SHA-256 experiments, linked blocks,
 mining/tampering, energy and final judgments. Initial claims and final assessments
-are saved separately. Supplementary hints and pedagogical changes still need
-content equivalence review.
+are saved separately.
 
 The shared models use exact arithmetic and explicit teaching assumptions. Mining
 runs in bounded batches, yields to the UI and cancels on edits or close. The
@@ -170,9 +163,7 @@ only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorit
 configuration and scenario cache in core; only its standalone page and canvas controls stay in
 the client.
 
-The partial workbook includes construction, local playback, immutable saved run
-comparisons, locker/door experiments, coordinate graphs, budget proposals and
-model critique. Animation state is transient. Runs have finite budgets and retain
+Animation state is transient. Runs have finite budgets and retain
 explicit evacuated, blocked or step-limit outcomes. A blocked run must not be
 plotted as a successful evacuation. Later layout edits do not rewrite earlier
 measurements or predictions.

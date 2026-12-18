@@ -12,12 +12,12 @@ Programs are handled in two ways, independently of the editor language:
 - **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
   `ProgramAnalysis.turtle` (`completedCommands`, as graders compare them); no client component executes a program to
   draw.
-- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`): the
-  static run (`ProgramRunFormat`, the interpreter on the BeExpression, run on the page as its limits end every run; a `ProgramRun` records the
-  calls of predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), as a drawing may hold thousands, so its log holds what the program printed and its turtle commands as calls,
-  `ProgramRunAnnotator.console`) and the dynamic run (`PyodideTraceFormat`, persisted as `ProgramTrace`). The static
-  run is also the run graders judge: Run, a green flag and graders asking for the startup run request one
-  `ProgramRunConfig` (`ProgramRunFormat.canonical`), so they share one record. In the
+- **Console runs come in two kinds**, each an annotation format of its own (`AnnotationFormat.programRuns`,
+  [runs](#runs)): the static run (`ProgramRunFormat`, the interpreter on the BeExpression) and the dynamic run
+  (`PyodideTraceFormat`, persisted as `ProgramTrace`). A `ProgramRun` logs what the program printed and its calls of
+  predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), since a drawing may hold thousands
+  (`ProgramRunAnnotator.console`). The static run is also the run graders judge: Run, a green flag and graders asking
+  for the startup run request one `ProgramRunConfig` (`ProgramRunFormat.canonical`) and share its record. In the
   dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)),

@@ -78,9 +78,9 @@ stores.
 - Events are immutable: an ID names one content; a revision is a new event. Merging unions events, so retries are
   idempotent and same-time events survive; a different event under a known ID is rejected. Missing or malformed IDs
   are rejected on read, never generated.
-- Instants are written only as `DefaultSerializer.instantText` (`2026-11-28T12:00:00.123456789Z`, also in database
-  columns, see [timestamp representation](database/interaction-history.md#timestamp-representation)); display converts
-  with `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
+- Instants are written only as `DefaultSerializer.instantText`
+  ([timestamp representation](database/interaction-history.md#timestamp-representation)); display converts with
+  `InfoUtil.localDateTime`, whose `LocalZone` takes the browser's offset, so no zone database is bundled.
 - Saved error statuses (`TestError`, `ScaffoldingError`) keep only the messages of the error and its causes.
 - Feedback never copies its grader or answer: it refers to the grader by content key (hash of persisted type and
   parameters) and to the answer by its [fingerprint](state-and-serialization.md#fingerprints-and-canonical-codecs).
