@@ -13,6 +13,10 @@ and subject directories; add a root directory only out of strong architectural o
 README guide. Temporary material goes to ignored `tmp/work/<subject>/`, never loose in `tmp/work/` or in root scratch
 directories.
 
+- Design first: a new feature, a refactoring or a UX change that is more than a local fix starts with a design
+  (`docs/<topic>.md`, marked as design, with its open decisions) that is agreed with the user. Implement nothing of it
+  before the user has explicitly approved the design; record each decision in the document.
+
 - Implement each rule or (partial) piece of functionality in exactly one place and call it from everywhere it is needed (e.g. which answer is the latest: `InteractionHistory.latest`). Do not repeat it elsewhere, even in part, without an extremely good reason, which is then stated at both places.
 
 - Use canonical definitions and API names. Update callers when moving or renaming code; do not add compatibility aliases, re-exports or forwarding methods merely to retain old source names.
