@@ -67,8 +67,11 @@ class MainEntrySpec extends FunSuite {
     assertEquals(mains(started, Python).map(_.path), Vector(path((StructureType.Class, "Main", None), (StructureType.Function, "main", None))))
     assert(mains(started, Python).head.span.text(started).startsWith("    def main():\n        print(1)"), "the span starts at def, after the decorator")
     assertEquals(mains(started, Python).head.span.startLine, 3)
-    assertEquals(mains("def main():\n    print(1)\n", Python), Vector.empty, "never started")
+    assertEquals(mains("def main():\n    print(1)\n", Python).map(entry => (entry.path, entry.called)), Vector((module, false)),
+      "a main the module code never calls is one, which runs call")
     assertEquals(mains("def main():\n    print(1)\n\nmain()\nprint(2)\n", Python), Vector.empty, "not the start")
+    assertEquals(mains("def main(n):\n    print(n)\n", Python), Vector.empty, "an uncalled main needs no parameters")
+    assertEquals(mains("def main():\n    print(1)\n\nhandler = main\n", Python), Vector.empty, "module code naming main decides when it runs")
     assertEquals(mains("print(1)\n", Python), Vector.empty)
   }
 
@@ -116,5 +119,9 @@ class MainEntrySpec extends FunSuite {
     assert(ProgramAnalysis.of(python, main = Some(javaMain("Main"))).python.isLeft)
     assertEquals(ProgramAnalysis.of(python).mains.map(_.path), Vector(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))))
     assertEquals(ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class {", Java)).mains, Vector.empty, "text that does not parse has none")
+    val uncalledText = "import turtle\n\ndef main():\n    turtle.forward(3)\n    print(1)\n\nprint(0)\n"
+    val uncalled = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(uncalledText, Python, KnownDependencies.libraries))
+    assertEquals(uncalled.python, Right(uncalledText + "main()\n"), "a main the program does not call runs after the module code")
+    assertEquals(uncalled.drawing, Right(List(TurtleCommand.Forward(3.0))))
   }
 }

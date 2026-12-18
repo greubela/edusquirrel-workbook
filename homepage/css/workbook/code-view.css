@@ -45,7 +45,6 @@
 
 .snap-block-picker__surface > canvas {
     display: block;
-    max-width: 100%;
 }
 
 .snap-block-picker__surface--picking {
