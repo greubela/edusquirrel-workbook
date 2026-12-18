@@ -67,3 +67,15 @@
     background-color: var(--color-snap-block-chosen);
     box-shadow: inset 0 0 0 2px var(--color-accent-primary);
 }
+
+/* A small arrow right of the chosen block points at it, so the choice stays visible on block colours that swallow the
+   background. It sits beside the block, at its first row for blocks that wrap others; the mark moves nothing. */
+.snap-block-picker__mark--chosen::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + var(--space-xs));
+    top: min(50%, 1.4rem);
+    transform: translateY(-50%);
+    border-block: 0.4rem solid transparent;
+    border-inline-end: 0.55rem solid var(--color-accent-primary);
+}
