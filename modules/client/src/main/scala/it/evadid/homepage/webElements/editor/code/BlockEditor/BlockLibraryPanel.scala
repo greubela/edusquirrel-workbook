@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, BlockRender
 import it.evadid.vm.state.snap.SnapPalette
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.code.defining.BeDefineVariable

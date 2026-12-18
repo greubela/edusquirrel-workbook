@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.storage
 
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success, Try}

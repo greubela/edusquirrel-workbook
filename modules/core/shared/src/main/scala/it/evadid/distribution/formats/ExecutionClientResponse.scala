@@ -4,11 +4,12 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.*
 import it.evadid.distribution.command.ExecutionInfo.{ExecutionFailure, ExecutionSuccess}
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps, SerializedValue}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import upickle.default.*
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import java.time.Instant
 import scala.util.Try
+import it.evadid.core.util.error.SerializedException
 
 object ExecutionClientResponse {
 

@@ -3,7 +3,7 @@ package it.evadid.server.commands
 import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommandFactory
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.Future

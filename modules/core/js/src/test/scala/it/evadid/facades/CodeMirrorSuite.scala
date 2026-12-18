@@ -1,7 +1,7 @@
 package it.evadid.facades
 
 import com.raquo.airstream.state.Var
-import it.evadid.util.{JsDom, JsDomSuite}
+import it.evadid.core.util.browser.{JsDom, JsDomSuite}
 import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

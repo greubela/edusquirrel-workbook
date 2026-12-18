@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.LanguageMapFileBasedSourceInfo
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.annotation.tailrec
 import scala.concurrent.{ExecutionContext, Future}

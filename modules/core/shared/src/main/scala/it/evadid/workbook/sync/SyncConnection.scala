@@ -1,7 +1,7 @@
 package it.evadid.workbook.sync
 
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.util.Try
 

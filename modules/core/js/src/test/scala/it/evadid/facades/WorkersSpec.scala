@@ -1,6 +1,6 @@
 package it.evadid.facades
 
-import it.evadid.util.JsDomSuite
+import it.evadid.core.util.browser.JsDomSuite
 import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

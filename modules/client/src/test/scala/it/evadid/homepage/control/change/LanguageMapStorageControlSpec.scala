@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageSelection

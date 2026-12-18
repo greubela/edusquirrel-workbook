@@ -4,10 +4,11 @@ package it.evadid.distribution.clients
 import it.evadid.distribution.command.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.time.Instant
 import scala.concurrent.Future
 import scala.util.control.NonFatal
+import it.evadid.core.util.error.SerializedException
 
 case class ExecutionClientPool(clients: Seq[ExecutionClient]) extends ExecutionClient {
   def canExecuteCommand(command: ExecutionCommand): Boolean = clients.exists(_.canExecuteCommand(command))

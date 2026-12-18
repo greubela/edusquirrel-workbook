@@ -5,7 +5,7 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 

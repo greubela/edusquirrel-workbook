@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import upickle.default.*
 
 /** Which languages of one dimension a language-map entry applies to. */

@@ -1,6 +1,6 @@
 package it.evadid.core.util.io.zip
 
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.{Instant, LocalDateTime}

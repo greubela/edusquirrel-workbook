@@ -5,7 +5,7 @@ import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMa
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse, submitSessionCommand}
 import it.evadid.server.commands.CommandLogWriter
 import it.evadid.server.events.mail.MailSender
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.session.SessionData

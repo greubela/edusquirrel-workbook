@@ -2,13 +2,13 @@ package it.evadid.homepage.control.startup
 
 import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.facades.{Algebrite, CodeMirror, JSXGraph, Snap, Workers}
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY.CONTINUE_IMMEDIATELY
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.content.test.CreateTestWorkbook
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

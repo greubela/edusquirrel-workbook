@@ -2,8 +2,8 @@ package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.observable.ObservableValue
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.{SyncConnection, SyncContext, SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.sync.model.InteractionHistoryJson

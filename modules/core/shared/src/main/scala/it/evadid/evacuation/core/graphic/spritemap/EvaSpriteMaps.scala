@@ -3,7 +3,7 @@ package it.evadid.evacuation.core.graphic.spritemap
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.evacuation.core.io.instances.eva.SpriteMapConfigDecoder
 import it.evadid.evacuation.core.io.instances.eva.config.{DefaultMetaConfig, SpriteMapDefinitions, TopDownMetaConfig}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 import scala.util.Try

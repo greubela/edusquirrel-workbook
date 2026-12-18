@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.language.WorkbookContent
 
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
-import it.evadid.distribution.command.SerializedException
-import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.InteractionFormat.{
   ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,

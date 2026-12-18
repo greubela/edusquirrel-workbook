@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapCo
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import scala.concurrent.Future
 import munit.FunSuite
 import upickle.default.*

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.vectorShapes.abstractions.DrawingRoutine
 import it.evadid.core.datastructures.vectorShapes.config.AppShapeElementConfig
 import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPath
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 case class AppShapeDrawingRoutineElement[T: Fractional]
 (

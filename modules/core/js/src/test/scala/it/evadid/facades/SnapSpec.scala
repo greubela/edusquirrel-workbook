@@ -3,7 +3,7 @@ package it.evadid.facades
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.facades.BrowserScripts.*
-import it.evadid.util.JsDomSuite
+import it.evadid.core.util.browser.JsDomSuite
 import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

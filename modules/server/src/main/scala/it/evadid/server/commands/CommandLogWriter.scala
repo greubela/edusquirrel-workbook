@@ -9,7 +9,7 @@ import it.evadid.server.BlockingExecution
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage
 import it.evadid.sql.{CommandLog, DatabaseConfigWithCredentials}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import java.sql.Connection
 import scala.concurrent.Future

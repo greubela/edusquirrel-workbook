@@ -30,7 +30,7 @@ class ClientRuntimeConfigSpec extends FunSuite {
 
   test("supplied settings keep texts, numbers and flags and ignore anything else with a warning") {
     import scala.scalajs.js
-    import it.evadid.util.logging.BasicLogger
+    import it.evadid.core.util.logging.BasicLogger
     val logger = BasicLogger()
     val supplied = js.Dynamic.literal(EDUSQUIRREL_BACKEND_MODULE_WORKERS = 2, LABEL = "kept", FLAG = true,
       EMPTY = null, MISSING = js.undefined, NESTED = js.Dynamic.literal(a = 1))

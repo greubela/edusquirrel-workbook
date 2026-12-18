@@ -3,7 +3,7 @@ package it.evadid.homepage.control.startup
 import it.evadid.distribution.clients.RemoteExecutionConfig
 import it.evadid.facades.BrowserLoading
 import it.evadid.homepage.control.info.HomepageLoggerInfo
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
