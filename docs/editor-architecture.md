@@ -200,5 +200,5 @@ Order of work (each step its own PR, after approval):
 | **E1** | Editor contract | A one trait · B simple + configurable · C factory with context | B | open |
 | **E2** | Side panel | S1 generalise tabs · S2 editor keeps its panels · S3 one shell, two tab sources | S3 | open |
 | **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | open |
-| **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | open |
 | **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | open |
+| **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | open |
