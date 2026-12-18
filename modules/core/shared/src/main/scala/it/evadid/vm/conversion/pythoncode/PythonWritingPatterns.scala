@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.PipelineMessage
-import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -171,8 +171,13 @@ private[conversion] object PythonWritingPatterns {
   /** Python's rewrites in the order the writer applies them. */
   val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
 
+  /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
+    * `print_`.
+    */
+  val NamesKeptApart: NamesKeptApart = new NamesKeptApart("python-names-kept-apart", Python, "Python", "lambda", "print")
+
   /** Python's patterns: its rewrites, then what the writer reports as it writes. */
-  val all: Vector[WritingPattern] = rewrites :+ StatementsInMain
+  val all: Vector[WritingPattern] = rewrites ++ Vector(StatementsInMain, NamesKeptApart)
 
   /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, wherever the
     * tree holds a definition: the definitions themselves, calls, member reads and assignments, and the classes a

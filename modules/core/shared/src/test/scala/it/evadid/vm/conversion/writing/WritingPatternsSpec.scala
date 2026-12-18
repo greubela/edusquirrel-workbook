@@ -4,8 +4,11 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
@@ -24,9 +27,9 @@ class WritingPatternsSpec extends FunSuite {
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
-    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept"))
+    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-      "python-statements-in-main"))
+      "python-statements-in-main", "python-names-kept-apart"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
@@ -95,6 +98,44 @@ class WritingPatternsSpec extends FunSuite {
     assert(written.contains("def main():\n    global d\n    d = Dog(\"a\")\n    print(twice(3))\nmain()"), written)
     assertEquals(rewritten(written).diagnostics.filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), Vector.empty,
       "written back, the program holds its types and its main")
+  }
+
+  test("names-kept-apart: a name the target language uses itself gets an underscore there, reported; the program runs alike") {
+    // A class math is Math, Java's own library class: `2 ** 3` stays java.lang.Math's power, `new` is a keyword.
+    val python = ProgrammingState.fromRaw("class math:\n    @staticmethod\n    def triple(x: int) -> int:\n        return 3 * x\n\n" +
+      "new = 2\nprint(2 ** 3)\nprint(math.triple(new))\n", Python)
+    val java = converted(python, Java).orThrow.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(java.moduleTexts.mkString("\n"), "class Math_ {\n    public static int triple(int x) {\n        return 3 * x;\n    }\n}\n\n" +
+      "public class Main {\n    static int new_ = 2;\n\n    public static void main(String[] unusableArgs) {\n" +
+      "        System.out.println((int) Math.pow(2, 3));\n        System.out.println(Math_.triple(new_));\n    }\n}")
+    assertEquals(applied(python, Java), Vector(
+      "Math is renamed to Math_, also where it is used, because it could otherwise hide Java's own Math.",
+      "new is renamed to new_, also where it is used, because new is a keyword in Java."))
+    assertEquals(java.toBeExpression.programExecution.stdout, "8\n6\n")
+    // Java's static methods print and len become Python functions, which would hide Python's own print and len.
+    val javaSource = ProgrammingState.fromRaw("class Main {\n    static int len(String text) {\n        return 42;\n    }\n\n" +
+      "    static void print(int x) {\n        System.out.println(x * 2);\n    }\n\n    public static void main(String[] args) {\n" +
+      "        String s = \"abc\";\n        print(s.length());\n        System.out.println(len(s));\n    }\n}", Java)
+    val written = converted(javaSource, Python).orThrow.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(written.moduleTexts.mkString("\n"), "def len_(text: str) -> int:\n    return 42\ndef print_(x: int):\n    print(x * 2)\n" +
+      "def main():\n    s: str = \"abc\"\n    print_(len(s))\n    print(len_(s))\nmain()")
+    assertEquals(applied(javaSource, Python), Vector(
+      "len is renamed to len_, also where it is used, because it could otherwise hide Python's own len.",
+      "print is renamed to print_, also where it is used, because it could otherwise hide Python's own print."))
+    assertEquals(written.toBeExpression.programExecution.stdout, "6\n42\n")
+    // Read back, the underscore is dropped: only the language that needs it keeps the name apart.
+    val back = converted(written, Java).orThrow.asInstanceOf[ProgrammingStateTextBased].moduleTexts.mkString("\n")
+    assert(back.contains("public static int len(String text)") && back.contains("print(s.length());"), back)
+  }
+
+  test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
+    // Libraries a program holds as dependencies (Turtle, fetch_text) are its own definitions.
+    def library(language: ProgrammingLanguage) = IntrinsicSpellings.calls(language).map(_.head).filterNot { name =>
+      KnownDependencies.ofJavaClass(name).nonEmpty ||
+        CoreLibrary.builtinFunctionsByName.get(name).flatMap(_.intrinsic).flatMap(KnownDependencies.libraryOf).nonEmpty
+    }.toSet
+
+    Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))
   }
 
   test("snap-comments-without-block: Snap leaves out each comment with no block after it, reported with its text") {

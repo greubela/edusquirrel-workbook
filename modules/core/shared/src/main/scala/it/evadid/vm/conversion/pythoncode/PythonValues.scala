@@ -8,10 +8,9 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, TextIntrinsics}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
@@ -24,11 +23,18 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
   * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`).
   */
-private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty) {
-  /** The name a plain call of `name` calls: a class of [[classes]], else a function. */
-  def calledName(name: BeEntityName): String = if classes(name.universalInterpretation()) then className(name) else entityName(name)
+private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty) {
+  /** The name a plain call of `name` calls: a class of [[classes]], else a function; one the program does not define
+    * ([[functions]]: a library's or an undefined one) is named as written, not kept apart.
+    */
+  def calledName(name: BeEntityName): String =
+    if classes(name.universalInterpretation()) then className(name)
+    else if functions(name.universalInterpretation()) then entityName(name) else styled(name)
 
-  def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
+  /** A name in Python's style, before Python keeps it apart ([[entityName]]). */
+  def styled(name: BeEntityName): String = name.getNameIn(humanLanguage, NamingStyle.SnakeCase)
+
+  def entityName(name: BeEntityName): String = SourceNames.identifier(styled(name), Python)
 
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
 
@@ -168,7 +174,8 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
   private def callName(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.funcDef
-    val name = entityName(definition.functionTypeInfo.displayName)
+    // A library function is named by the library, not kept apart as the program's names are (`SourceNames`).
+    val name = if definition.intrinsic.nonEmpty then styled(definition.functionTypeInfo.displayName) else entityName(definition.functionTypeInfo.displayName)
 
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
 

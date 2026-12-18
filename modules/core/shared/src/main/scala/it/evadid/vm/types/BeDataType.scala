@@ -1,7 +1,7 @@
 package it.evadid.vm.types
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.distribution.command.SerializedException
@@ -71,7 +71,12 @@ object BeDataType {
 
   @upickle.implicits.key("ClassType")
   case class ClassType(className: BeEntityName) extends BeUnionType derives ReadWriter {
-    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(NamingStyle.fromAnyNotationToParts(className.universalInterpretation()).map(_.capitalize).mkString)
+    /** The class's name with capital initials, as every language writes it (`math` → `Math`). */
+    def capitalized: String = NamingStyle.fromAnyNotationToParts(className.universalInterpretation()).map(_.capitalize).mkString
+
+    /** [[capitalized]], kept apart where a text language uses the name itself ([[SourceNames.identifier]]: `Math_` in Java). */
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Java -> SourceNames.identifier(capitalized, Java), Python -> SourceNames.identifier(capitalized, Python)), capitalized)
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
 

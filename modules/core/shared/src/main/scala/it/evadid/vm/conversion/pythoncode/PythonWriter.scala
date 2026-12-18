@@ -27,7 +27,8 @@ private[conversion] object PythonWriter extends LanguageWriter {
     StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script)) ++
         unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt),
-      PythonWritingPatterns.StatementsInMain.messageFor(program.expression, humanLanguage).map(PythonWritingPatterns.StatementsInMain.applied).toVector)
+      PythonWritingPatterns.StatementsInMain.messageFor(program.expression, humanLanguage).map(PythonWritingPatterns.StatementsInMain.applied).toVector ++
+        PythonWritingPatterns.NamesKeptApart.messages(program.expression, PythonNames(humanLanguage).styled))
   }
 
   /** With the module code, its text with the classes where the writer placed them ([[WrittenProgram.classesAt]]);
