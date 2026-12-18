@@ -194,7 +194,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
-- **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
+- **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
+  the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java
   `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
 - **Overloads** are told apart by parameter count (`CallBinding`); same-arity and constructor overloads are unsupported

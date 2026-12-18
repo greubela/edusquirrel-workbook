@@ -18,6 +18,8 @@ import it.evadid.vm.conversion.binding.TypeEvidence.{agreed, arithmetic, isNumbe
   *    An instance field assigned from such a parameter takes its type.
   *  - A function that returns a value without declaring a result takes the one type its returned values
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
+  *  - An untyped module variable or local takes, at its first assignment, the one type all values assigned to it in its
+  *    scope agree on ([[withVariableTypes]]).
   *
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
@@ -26,8 +28,78 @@ private[conversion] object ParsedTypeInference {
     // Signatures depend on each other through calls: rounds settle chains of helper functions before the
     // remaining results fall back to `AnyValue`.
     val settled = Iterator.iterate(program)(round(_, fallback = false)).sliding(2).collectFirst { case Seq(a, b) if a == b => a }
-    round(settled.getOrElse(program), fallback = true)
+    withVariableTypes(round(settled.getOrElse(program), fallback = true))
   }
+
+  /** `program` with each untyped variable typed at its first assignment in its scope (the module, or a function or
+    * method of which it is a local): it takes the one type all values assigned to it in that scope agree on, numbers of
+    * both kinds widening to `Numeric`. A variable whose values disagree stays untyped, so binding reports the change of
+    * its type. Runs once the signatures have settled, so the values' types are final.
+    */
+  private def withVariableTypes(program: NeutralProgram): NeutralProgram = {
+    val functions = definitions(program.statements).map(definition => (definition.name, definition.parameters.size) -> definition).toMap
+    val moduleNames = declared(program.statements) ++ assignments(program.statements).map(_._1)
+    val globalAssignments = definitions(program.statements).flatMap { definition =>
+      val globals = definition.body.collect { case S.Global(names) => names }.flatten.toSet
+      assignments(definition.body).filter((name, _) => globals(name))
+    }
+    val moduleTypes = scopeTypes(assignments(program.statements) ++ globalAssignments, declared(program.statements), Map.empty, functions)
+
+    def function(definition: S.FunctionDef): S.FunctionDef = {
+      val parameters = definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
+      val globals = definition.body.collect { case S.Global(names) => names }.flatten.toSet
+      val excluded = declared(definition.body) ++ definition.parameters.map(_.name) ++ globals ++ moduleNames
+      val locals = scopeTypes(assignments(definition.body), excluded, moduleTypes ++ parameters, functions)
+      definition.copy(body = typedFirst(definition.body, locals, nested = true)._1)
+    }
+
+    def typedFirst(statements: Seq[NeutralStatement], types: Map[String, NeutralType], nested: Boolean,
+        typed: Set[String] = Set.empty): (Seq[NeutralStatement], Set[String]) =
+      statements.foldLeft((Vector.empty[NeutralStatement], typed)) { case ((done, seen), statement) =>
+        statement match {
+          case S.Assign(name, None, value, origin) if !seen(name) && types.contains(name) =>
+            (done :+ S.Assign(name, types.get(name), value, origin), seen + name)
+          case definition: S.FunctionDef => (done :+ (if nested then definition else function(definition)), seen)
+          case definition: S.ClassDef => (done :+ definition.copy(methods = definition.methods.map(function)), seen)
+          case other =>
+            val (rewritten, after) = bodies(other).foldLeft((Vector.empty[Seq[NeutralStatement]], seen)) { case ((built, known), body) =>
+              val (inner, next) = typedFirst(body, types, nested, known)
+              (built :+ inner, next)
+            }
+            (done :+ withBodies(other, rewritten), after)
+        }
+      }
+
+    NeutralProgram(typedFirst(program.statements, moduleTypes, nested = false)._1)
+  }
+
+  /** The types of the variables assigned in a scope (`assigned`, as name and value), all but the `excluded` ones: each the
+    * type its values agree on, settled over the variables that read each other.
+    */
+  private def scopeTypes(assigned: Seq[(String, NeutralExpression)], excluded: Set[String], outer: Map[String, NeutralType],
+      functions: Map[(String, Int), S.FunctionDef]): Map[String, NeutralType] = {
+    val values = assigned.filterNot((name, _) => excluded(name)).groupMap(_._1)(_._2)
+
+    def step(known: Map[String, NeutralType]): Map[String, NeutralType] =
+      values.flatMap((name, assignedValues) => agreed(assignedValues.map(typeOf(_, outer ++ known, functions))).filterNot(_ == NeutralType.AnyValue).map(name -> _))
+
+    Iterator.iterate(Map.empty[String, NeutralType])(step).sliding(2).collectFirst { case Seq(a, b) if a == b => a }.getOrElse(Map.empty)
+  }
+
+  /** The untyped assignments of these statements, in source order, not counting nested definitions. */
+  private def assignments(statements: Seq[NeutralStatement]): Seq[(String, NeutralExpression)] = statements.flatMap {
+    case S.Assign(name, None, value, _) => Seq(name -> value)
+    case _: S.FunctionDef | _: S.ClassDef => Nil
+    case other => bodies(other).flatMap(assignments)
+  }
+
+  /** The variables these statements declare with a type, not counting nested definitions. */
+  private def declared(statements: Seq[NeutralStatement]): Set[String] = statements.flatMap {
+    case S.Declare(name, _, _, _) => Seq(name)
+    case S.Assign(name, Some(_), _, _) => Seq(name)
+    case _: S.FunctionDef | _: S.ClassDef => Nil
+    case other => bodies(other).flatMap(declared)
+  }.toSet
 
   private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
     // Overloads differ in their number of parameters; a call reaches the one of its number of arguments.
@@ -253,6 +325,16 @@ private[conversion] object ParsedTypeInference {
     case S.For(_, _, _, body, _, _, _, _) => Seq(body)
     case S.ForEach(_, _, body, _) => Seq(body)
     case _ => Nil
+  }
+
+  /** `statement` with its [[bodies]] replaced, in their order. */
+  private def withBodies(statement: NeutralStatement, replaced: Seq[Seq[NeutralStatement]]): NeutralStatement = statement match {
+    case branch: S.If => branch.copy(thenBody = replaced(0), elseBody = replaced(1))
+    case loop: S.While => loop.copy(body = replaced(0))
+    case loop: S.Repeat => loop.copy(body = replaced(0))
+    case loop: S.For => loop.copy(body = replaced(0))
+    case loop: S.ForEach => loop.copy(body = replaced(0))
+    case other => other
   }
 
   private def mapBodies(statement: NeutralStatement, update: NeutralStatement => NeutralStatement): NeutralStatement = statement match {
