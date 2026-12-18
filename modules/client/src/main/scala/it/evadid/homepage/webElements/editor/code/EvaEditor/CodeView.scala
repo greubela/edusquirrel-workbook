@@ -80,13 +80,23 @@ object CodeView {
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
       label: Signal[String], humanLanguage: Signal[HumanLanguage],
       snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(), fullProject: Boolean = false): Element = {
-    val languages = offered.map(_.filter(previewLanguages.contains)).distinct
-    val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
-      val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
+    val languages = previewed(offered)
+    val shown = state.combineWith(shownLanguage(choice.signal, offered)).distinct.flatMapSwitch { (current, target) =>
       EventStream.fromFuture(Future(if fullProject then project(current, target) else program(current, target)))
     }.map(Option(_)).toSignal(None)
     apply(shown, languages, choice, label, humanLanguage, snapConfig)
   }
+
+  /** The language [[selectedProgram]] shows for `choice` among `offered`: the chosen one when it is offered and
+    * previewable, otherwise the first offered one that is.
+    */
+  def shownLanguage(choice: Signal[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]]): Signal[ProgrammingLanguage] =
+    choice.combineWith(previewed(offered)).map { (language, available) =>
+      if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
+    }.distinct
+
+  private def previewed(offered: Signal[Seq[ProgrammingLanguage]]): Signal[Seq[ProgrammingLanguage]] =
+    offered.map(_.filter(previewLanguages.contains)).distinct
 
   /** The view of `shown` (nothing until it is known) with tabs for `languages`, named `label`, that set `choice`;
     * a single language has no tabs.

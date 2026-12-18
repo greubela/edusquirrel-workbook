@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.workbook.history.AnswerNavigation
@@ -13,7 +14,8 @@ import it.evadid.vm.state.ProgrammingState
 object EvaProjectControls {
   /** The history and the transfers `config` offers, in one quiet group of icons. */
   def apply(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Element =
-    div(cls := "eva-editor__project", environment.history.map(historyButtons(_, environment.labels)), transfers(answer, environment, config))
+    div(cls := "eva-editor__project", environment.history.map(historyButtons(_, environment.labels)),
+      transfers(answer, answer.signal.map(_.associatedLanguage), environment, config))
 
   /** Reset, back, forward and latest in one group; each restores an earlier answer with the feedback it had
     * ([[AnswerNavigation]]) and is disabled where it has nowhere to go.
@@ -31,15 +33,16 @@ object EvaProjectControls {
   }
 
   /** The project upload (import) and download of `answer`, each where `config` offers it, here and beside a programming
-    * exercise's preview. An import may depend on the libraries of the starting answer (the exercise's), else on those
+    * exercise's preview. The download is in `downloadLanguage`: here the answer's own, beside the preview the language
+    * the preview shows. An import may depend on the libraries of the starting answer (the exercise's), else on those
     * of `answer`.
     */
-  def transfers(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] = {
+  def transfers(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] = {
     def offered(enabled: EvaEditorConfig => Boolean, create: => Element): Modifier[HtmlElement] =
       child.maybe <-- config.map(enabled).distinct.map(Option.when(_)(create))
 
     Seq(offered(_.projectUpload, ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
       Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
-      offered(_.projectDownload, ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName)))
+      offered(_.projectDownload, ProjectDownloadButton(answer.signal, downloadLanguage, environment.labels.execution, environment.humanLanguage, environment.mode.projectName)))
   }
 }
