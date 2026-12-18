@@ -190,7 +190,8 @@ object Snap {
     val code = language.localeCode
     if code == "en" then preload()
     else NativeRuntime(scripts.map(resource) :+ resource(s"adjusted/lang-$code.js"),
-      () => available && Translator.dict.contains(code), _ => install()).preload()
+      // Snap lists every language in its dictionary before loading one, so only the shared load knows it has run.
+      () => false, _ => install()).preload()
   }
 
   /** Called synchronously at the drawing boundary after preloadLanguage. */

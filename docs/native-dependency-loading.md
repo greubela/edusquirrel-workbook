@@ -25,13 +25,15 @@ companion. `DownloadTo` is unchanged: it hands files out.
 [`NativeRuntime`](../modules/core/js/src/main/scala/it/evadid/facades/EvaExternalDependency.scala) is a facade's
 resources, its `available` check and an idempotent `install` of the results (Snap's serializer patch and asset folder,
 CodeMirror's library publication); `runtime.dependency(create)` is the `ExternalDependency` of its handles. A Snap
-language is a runtime of its own: Snap's scripts plus `lang-xx.js`. Pyodide imports its module through
+language is a runtime of its own: Snap's scripts plus `lang-xx.js`, with no availability shortcut (Snap lists every
+language in its dictionary before loading one). Pyodide imports its module through
 `getAsResource` and creates each interpreter from the namespace.
 
 **The Snap client awaits Futures like CodeMirror.** `SnapCodeEditorImpl.ready(language)` and
-`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. The editor follows the language with
-`flatMapSwitch` over `EventStream.fromFuture`, previews with `SnapCodeEditorImpl.whileMounted`, so switching or
-unmounting drops a late result.
+`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. Editor and previews await them with
+`SnapCodeEditorImpl.whileMounted`, outside any Airstream transaction (a Var set inside one reads back only after it,
+and the native session's language must be set before it draws); unmounting drops a late result, and the editor shows
+only the language still requested.
 
 ## Decisions
 

@@ -5,10 +5,10 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.state.*
 import org.scalajs.dom.html.Canvas
-import com.raquo.laminar.api.L.EventStream
+import com.raquo.airstream.ownership.Subscription
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.util.{Success, Try}
+import scala.util.Try
 
 trait SnapCodeEditorImpl {
 
@@ -53,7 +53,12 @@ trait SnapCodeEditorImpl {
 
 object SnapCodeEditorImpl {
 
-  /** Hands `ready`'s outcome to `use` unless `owner` (a mounted element's) has ended before it completed. */
-  def whileMounted(ready: Future[Unit], owner: Owner)(use: Try[Unit] => Unit): Unit =
-    EventStream.fromFuture(ready.transform(Success(_))).foreach(use)(using owner)
+  /** Hands `ready`'s outcome to `use` unless `owner` (a mounted element's) has ended before it completed. `use` runs
+    * outside any Airstream transaction, so the Vars it sets read back at once (as the native session's language must
+    * before it draws).
+    */
+  def whileMounted(ready: Future[Unit], owner: Owner)(use: Try[Unit] => Unit): Unit = {
+    val lifetime = new Subscription(owner, () => ())
+    ready.onComplete(outcome => if !lifetime.isKilled then use(outcome))
+  }
 }

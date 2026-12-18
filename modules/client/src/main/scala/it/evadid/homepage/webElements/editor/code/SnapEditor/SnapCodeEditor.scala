@@ -10,7 +10,6 @@ import it.evadid.core.util.logging.Logger
 import it.evadid.vm.state.*
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
 case class SnapCodeEditor(
@@ -46,16 +45,20 @@ case class SnapCodeEditor(
       // installs its listeners only after this exact canvas is connected.
       onMountCallback { ctx =>
         val canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
-        // Switching drops the readiness of a language no longer requested; unmounting drops all.
-        humanLanguage.distinct.flatMapSwitch(language =>
-          EventStream.fromFuture(impl.ready(language).transform(outcome => Success(language -> outcome)))).foreach {
-          case (language, Success(_)) =>
-            renderingError.set(None)
-            impl.changeLanguage(language)
-            if !editorReady.now() then
-              mountEditorInto(canvas, ctx.owner)
-              editorReady.set(true)
-          case (_, Failure(error)) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
+        // Only the language still requested is shown; unmounting drops all.
+        val requested = humanLanguage.observe(using ctx.owner)
+        humanLanguage.distinct.foreach { language =>
+          SnapCodeEditorImpl.whileMounted(impl.ready(language), ctx.owner) { outcome =>
+            if requested.now() == language then outcome match {
+              case Success(_) =>
+                renderingError.set(None)
+                impl.changeLanguage(language)
+                if !editorReady.now() then
+                  mountEditorInto(canvas, ctx.owner)
+                  editorReady.set(true)
+              case Failure(error) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
+            }
+          }
         }(using ctx.owner)
       }
     )
