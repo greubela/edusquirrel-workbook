@@ -62,7 +62,7 @@ class EvaEditorSpec extends EditorDomSuite {
           case event: AnswerRestoredEvent[?] => event.restoredFrom.isEmpty && event.updateImportance == UpdateImportance.MINOR
           case _ => false
         }, "a reset restores the default")
-        assertEquals(editor.underlyingVar.now(), exercise.defaultValue)
+        assertEquals(editor.answer.now(), exercise.defaultValue)
         assertEquals(enabled, Seq("forward", "latest"))
         history("latest").click()
         assertEquals(pageInfo.interactions.currentValue(exercise), written.last)
