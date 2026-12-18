@@ -81,7 +81,7 @@ describe('startup loading', {concurrency:true}, () => {
 
     test('while the Snap! runtime is pending, a block preview and the block editor mount without errors',async()=>{
       releaseLanguages();
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.select-language-line > [aria-label="English"]').click();
       await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
       await page.locator('.section-block').first().click();
       // Previews follow the shared programming language; Snap! shows them as blocks once the runtime has loaded.

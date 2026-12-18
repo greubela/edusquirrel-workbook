@@ -37,7 +37,7 @@ before(async () => {
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/monksWorkbook/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+  await page.locator('.select-language-line > [aria-label="German"]').click();
 });
 after(async () => {
   await browser?.close();

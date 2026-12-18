@@ -36,7 +36,7 @@ before(async () => {
   labels = await readMap('monksWorkbook/map-de.json');
   await page.goto(origin + '/homepage/monksWorkbook/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+  await page.locator('.select-language-line > [aria-label="German"]').click();
   await page.locator('.section-block').first().click();
 });
 after(() => browser?.close());

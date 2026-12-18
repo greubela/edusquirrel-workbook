@@ -77,7 +77,7 @@ before(async () => {
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.section-block').first().click();
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+  await page.locator('.select-language-line > [aria-label="German"]').click();
   await page.getByRole('heading', {name: 'Ein Quadrat in Java', exact: true}).waitFor();
   inlineHint = page.locator('.scaffolding-info').first();
 });

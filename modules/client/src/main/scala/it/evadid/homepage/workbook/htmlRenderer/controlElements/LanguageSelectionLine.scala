@@ -19,6 +19,8 @@ private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo) extends H
   private def createDomForLanguageSelectionFlag(language: HumanLanguage, coverage: TranslationCoverage): Element = {
     val partlyTranslated = coverage.status == TranslationStatus.Partial
     div(
+      role := "button",
+      aria.label := language.name,
       onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(language) },
       cls("select-language-line__partly-translated") := partlyTranslated,
       Option.when(partlyTranslated)(title <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("PartlyTranslated"), Seq(coverage.percent.toString))),

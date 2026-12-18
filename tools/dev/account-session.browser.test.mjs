@@ -250,7 +250,7 @@ describe('account session', {concurrency:true}, () => {
     const storedValues = async () => (await readStore(page, 'EvaDidInteractionDB', 'events', undefined, 'event')).map(String);
     const input = () => page.locator('.text-input-feedback textarea');
     const openFeedbackSection = async () => {
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.select-language-line > [aria-label="English"]').click();
       await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
     };
     before(async () => {
@@ -300,7 +300,7 @@ describe('account session', {concurrency:true}, () => {
     let page, errors, close;
     const input = () => page.locator('.text-input-feedback textarea');
     const openFeedbackSection = async () => {
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.select-language-line > [aria-label="English"]').click();
       await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
     };
     before(async () => {
@@ -344,7 +344,7 @@ describe('account session', {concurrency:true}, () => {
       await page.keyboard.press('End');
       await page.keyboard.type('\nsquare(47);');
       await page.reload();
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.select-language-line > [aria-label="English"]').click();
       const reopened = await openCodeEditor();
       await page.waitForFunction(element => element.textContent.includes('square(47);'), await reopened.elementHandle());
       assert.deepEqual(errors, []);

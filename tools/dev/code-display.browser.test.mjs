@@ -15,7 +15,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 let browser, page;
 const errors = [];
-const human = flag => page.locator(`.select-language-line > div:has(.flag-fill-${flag})`);
+const human = language => page.locator(`.select-language-line > [aria-label="${language}"]`);
 // The program previews: an exercise's program, not the program of a find-line exercise, whose statements are chosen by
 // clicking, nor code written into a text.
 const editorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-en.json'), 'utf8'));
@@ -51,7 +51,7 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
     for (let previous = -1, height; (height = await page.evaluate(() => document.documentElement.scrollHeight)) !== previous;
       previous = height) await page.waitForTimeout(400);
   };
-  await human('british-blue').evaluate(flag => flag.click());
+  await human('English').evaluate(flag => flag.click());
   await page.locator('.section-block').first().click();
   // The last preview of the first block that offers blocks, further down the page.
   await programming('Snap!').click();
