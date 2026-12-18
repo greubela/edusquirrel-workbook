@@ -244,6 +244,12 @@ object ProgrammingStateConverter {
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
   : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)
 
+  /** `program` written as one Python module that runs as far as it can: as [[writtenModule]], each part Python cannot
+    * run (source of another language) raising where a run reaches it ([[RunnableSource]]).
+    */
+  def runnableModule(program: ProgrammingStateBeExpression): PipelineResult[String] =
+    writtenModule(program.copy(expression = RunnableSource.raising(program.expression)), AppLanguage.Python).map(RunnableSource.withDefinition)
+
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
     * the Snap writer's document step ([[SnapWriter.document]]).
     */

@@ -102,7 +102,8 @@ class ProgramDataTestGraderSpec extends FunSuite {
   test("conversion problems, runtime errors and endless loops are incorrect with an explanation") {
     val unsupported = grader("f", list, ListEquals(Nil)).evaluate(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
     assertEquals(unsupported._1, GradingStatus.Incorrect)
-    assert(german(unsupported).startsWith("Das Programm kann so noch nicht ausgeführt werden"))
+    // Unreadable source stops the run where it is reached (D7 of docs/messages.md), as a runtime error does.
+    assert(german(unsupported).startsWith("Beim Ausführen trat ein Fehler auf"), german(unsupported))
     val missing = grader("fehlt", list, ListEquals(Nil)).evaluate(bubble)
     assert(german(missing).contains("does not define fehlt"))
     val outside = grader("f", list, ListEquals(Nil)).evaluate(python("def f(liste: list[int]):\n    print(liste[99])\n"))

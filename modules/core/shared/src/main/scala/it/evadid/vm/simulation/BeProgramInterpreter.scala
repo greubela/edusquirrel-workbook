@@ -79,6 +79,9 @@ final case class ProgramExecution(
   * variables, while their parameters and locals end with the call.
   */
 object BeProgramInterpreter {
+  /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
+  val stoppedAt = "This part of the program cannot run: "
+
 
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.Startup,
       limits: TurtleExecutionLimits = TurtleExecutionLimits(), isCancelled: () => Boolean = () => false): ProgramExecution = {
@@ -632,7 +635,7 @@ object BeProgramInterpreter {
 
   /** Unfinished or unsupported source stops the run rather than being skipped. */
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
-    throw IllegalArgumentException(s"This part of the program cannot run: ${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
+    throw IllegalArgumentException(s"$stoppedAt${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 
   /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line. */
   private def recordPrint(call: BeFunctionCall, state: State): State = {
