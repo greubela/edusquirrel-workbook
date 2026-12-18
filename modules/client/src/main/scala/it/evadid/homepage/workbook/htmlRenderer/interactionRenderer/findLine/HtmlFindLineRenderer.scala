@@ -11,6 +11,8 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, Snap
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
+import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, SnapBlockMarks, WrittenStatements}
@@ -25,7 +27,8 @@ import scala.util.Try
   * click saves it as the answer, and the check button grades it
   * ([[it.evadid.workbook.interactions.programming.findLine.FindLineGrader]]).
   * The program shows in the workbook's language where the exercise offers it; written statements come from
-  * [[WrittenStatements]], the same that grading reads.
+  * [[WrittenStatements]], the same that grading reads. The program card also opens the program in a fullscreen editor
+  * ([[EditorWithSidePanel]]), whose side panel holds the hint as the task, the drawing and the feedback.
   */
 object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammingExercise] {
 
@@ -57,8 +60,12 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text)
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
-    val program = div(cls := "find-line-program",
-      p(cls := "find-line-hint", text <-- label(InteractionEditorLabel.FindLineEditor("Hint"))),
+
+    val scene = Signal.fromFuture(Future(Try(TurtleDrawingGrading.highlightedLineScene(e.drawing, e.lineIndex)).toOption)).map(_.flatten)
+
+    // Built anew for the overview line and for the fullscreen editor, which show it at the same time.
+    def program(inEditor: Boolean): Element = div(cls := "find-line-program",
+      Option.unless(inEditor)(p(cls := "find-line-hint", text <-- label(InteractionEditorLabel.FindLineEditor("Hint")))),
       CodeView(shown, Val(e.languages), choice, fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage,
         SnapCodeEditorConfig(), picking, Some(blockPicking)),
       p(cls := "find-line-choice", aria.live := "polite",
@@ -67,14 +74,20 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
           case (Some(chosen), _, block, _) if chosen.language == SnapLanguage => block.replace("{language}", chosen.language.name)
           case (Some(chosen), line, _, _) => line.replace("{line}", chosen.place.toString).replace("{language}", chosen.language.name)
           case (None, _, _, none) => none
-        }))
+        }),
+      Option.unless(inEditor)(div(cls := "editor-card__actions", AtomarLineRendering.openEditorButton(fullInfo, () => editor()))))
 
-    val scene = Signal.fromFuture(Future(Try(TurtleDrawingGrading.highlightedLineScene(e.drawing, e.lineIndex)).toOption)).map(_.flatten)
-    val drawing = div(cls := "find-line-drawing",
+    def drawing(): Element = div(cls := "find-line-drawing",
       child.maybe <-- scene.map(_.map(TurtleJsxGraphRenderer.render(_, label(InteractionEditorLabel.FindLineEditor("Drawing"))))))
 
-    AtomarLineRendering.cardLine(fullInfo, e, Seq(
-      ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing),
-      ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Program"), program)))
+    def drawingCard(): ElementCard = ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Drawing"), drawing())
+
+    /** The program over the whole screen beside the side panel: the hint as the task, the drawing, hints and checks. */
+    def editor(): EditorWithSidePanel = EditorWithSidePanel(HtmlAppElement(div(cls := "find-line-editor", program(inEditor = true))),
+      GradingSidePanel(fullInfo, e, Some(WorkbookEvaEditor.instruction(e.elementId, InteractionEditorLabel.FindLineEditor("Hint"))),
+        fullInfo.reporters.reportersFor(e).grading, Seq(drawingCard())))
+
+    AtomarLineRendering.cardLine(fullInfo, e, Seq(drawingCard(),
+      ElementCard(fullInfo, InteractionEditorLabel.FindLineEditor("Program"), program(inEditor = false))))
   }
 }

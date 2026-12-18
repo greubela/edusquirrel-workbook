@@ -395,6 +395,15 @@ textarea.workbook-interaction {
     min-width: 0;
 }
 
+/* The fullscreen editor: the program on the editor's surface, scrolling as a whole. */
+.find-line-editor {
+    height: 100%;
+    box-sizing: border-box;
+    padding: var(--space-md);
+    overflow: auto;
+    background: var(--color-surface-base);
+}
+
 .find-line-hint,
 .find-line-choice {
     margin: 0;
