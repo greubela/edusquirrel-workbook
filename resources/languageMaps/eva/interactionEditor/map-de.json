@@ -214,6 +214,8 @@
   "CodeComponentEditor-CommitAnalysing": "Analysiere…",
   "CodeComponentEditor-CommitSwitchesView": "Übernehmen → Klasse",
   "CodeComponentEditor-CommitSwitchesViewHint": "Deine Funktion enthält jetzt mehr als eine Deklaration. Beim Übernehmen wird ihre ganze Klasse im Klassenmodus angezeigt, deshalb wird sie nicht von selbst übernommen: Übernimm sie mit Strg+S oder dem Übernehmen-Knopf.",
+  "CodeComponentEditor-Normalize": "Normalisieren",
+  "CodeComponentEditor-NormalizeHint": "Beim Lesen und Neuschreiben ändert sich dein Programm. „Normalisieren“ übernimmt die neu geschriebene Form; dabei ändert sich:",
   "JavaEditor-ClassName": "Klassenname",
   "JavaEditor-FunctionName": "Funktionsname",
   "JavaEditor-ReturnType": "Rückgabetyp",

@@ -373,6 +373,13 @@ or `WithChanges`. Each `ConversionChange` keeps layer, step, kind, message, `loc
 path; `intrinsics` are information only. It is serializable and runs in the analysis worker
 (`WorkerCommands.conversionAnalysis`).
 
+With `normalize`, it also holds the
+[`Normalization`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
+text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
+changes its text, with the pattern changes on the way and one `normalized-text` change per changed passage (lines
+changed, added or left out). The component editor's commit button then reads „Normalize“, lists these changes in its
+tooltip and commits the normalized state.
+
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;
 paths do not shift when other text changes (`definitionPaths(state)`, `UmlClassDiagram.entityOf`).

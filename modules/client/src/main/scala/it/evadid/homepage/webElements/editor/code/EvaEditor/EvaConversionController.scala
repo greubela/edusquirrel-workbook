@@ -36,7 +36,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   val commitRequests: EventStream[Unit] = commits.events
 
   private val requests: Signal[ConversionAnalysisRequest] = forced.distinct.combineWith(languages.map(_.distinct).distinct)
-    .map(ConversionAnalysisRequest(_, _))
+    .map(ConversionAnalysisRequest(_, _, normalize = true))
 
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
   val analysis: Signal[Status[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
