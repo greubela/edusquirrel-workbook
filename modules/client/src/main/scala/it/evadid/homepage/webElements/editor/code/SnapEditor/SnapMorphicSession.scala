@@ -58,7 +58,11 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   /** The project binding of the mounted editor ([[SnapProjectBinding]]). */
   private val binding = Var(Option.empty[SnapProjectBinding])
   private val native = new SnapProjectBinding.Native:
-    def serialized(): Option[String] = resources.now().editor.map(snapshotProjectXml)
+    def serialized(): Option[String] = resources.now().editor.map { ide =>
+      // Function tiles hold edits their definitions have not taken yet.
+      SnapDefinitionTiles.settle(ide)
+      snapshotProjectXml(ide)
+    }
 
     def open(xml: String): Boolean = openProject(xml)
   private val layout = SnapCanvasLayout(
@@ -93,6 +97,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       palette.retagCustomBlockCategories(ide)
       layoutEditor(world, ide, canvas)
 
+    SnapDefinitionTiles.show(ide, editable = true)
     resources.update(_.copy(editorWorld = Some(world), editor = Some(ide)))
     val bound = SnapProjectBinding(project, native)
     bound.opened(answer)
@@ -131,6 +136,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
           case _ =>
             ide.fixLayout()
             ide.fullChanged()
+        SnapDefinitionTiles.show(ide, editable = true)
         refreshLanguage()
         true
       case _ => false
@@ -230,6 +236,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
               palette.reinstallConfiguredLibraries(ide)
               palette.retagCustomBlockCategories(ide)
               for world <- resources.now().editorWorld; canvas <- resources.now().mountedCanvas do layoutEditor(world, ide, canvas)
+              SnapDefinitionTiles.show(ide, editable = true)
               renderedLanguage.set(language)
               binding.now().foreach(_.reserialized())
             finally languageRefresh.set(None)

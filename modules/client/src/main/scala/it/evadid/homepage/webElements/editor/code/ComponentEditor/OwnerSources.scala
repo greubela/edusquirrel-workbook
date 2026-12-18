@@ -9,15 +9,20 @@ import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.state.ProgrammingStateTextBased
 
 /** What differs per language in reading a structure editor's state ([[CodeComponentEditorState]]) as the named
-  * sources a [[FragmentCodeEditor]] edits: its classes and its module code (Python's, a `.jsh` module's loose
+  * sources an [[OwnerCodeEditor]] edits: its classes and its module code (Python's, a `.jsh` module's loose
   * statements). The state's printed program writes them where the program text holds them
   * ([[CodeComponentEditorState.written]]), which places fragments, marks and flags.
   */
-sealed abstract class FragmentSource(val language: ProgrammingLanguage) {
+sealed abstract class OwnerSources(val language: ProgrammingLanguage) {
   /** The sources in program order (Python's module last). */
   def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)]
 
   def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String]
+
+  /** The spans of `owner`'s own declaration in its source `code`, e.g. a class with its imports; none for an owner that
+    * never holds more (Python's module).
+    */
+  def declaration(owner: BeEntityName, code: String): Seq[SourceSpan]
 
   /** `code` as a source holding a whole module reads it when typed ([[updated]]): Python's open blocks with `pass`. The
     * editor keeps its text while the source shows that reading of it.
@@ -43,23 +48,34 @@ sealed abstract class FragmentSource(val language: ProgrammingLanguage) {
     }
 }
 
-object FragmentSource {
+object OwnerSources {
   /** Java's classes, and a `.jsh` module's loose statements. */
-  val java: FragmentSource = new FragmentSource(Java) {
+  val java: OwnerSources = new OwnerSources(Java) {
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] =
       state.owners.filter((owner, code) => owner != PythonMethodEditing.module || code.nonEmpty)
 
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module && state.holdsModuleCode then Some(state.mainScript) else state.definedClasses.get(owner)
+
+    /** The class with its imports. */
+    def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] = {
+      val declarations = ProgrammingStateConverter.source(code, Java).declarations
+      declarations.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ declarations.preamble
+    }
   }
 
   /** Python's classes and module code. */
-  val python: FragmentSource = new FragmentSource(Python) {
+  val python: OwnerSources = new OwnerSources(Python) {
     override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, Python).text
 
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
 
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)
+
+    /** A class; the module is the whole program's own source and never holds more. */
+    def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] =
+      if owner == PythonMethodEditing.module then Nil
+      else ProgrammingStateConverter.source(code, Python).declarations.topLevelClasses.headOption.map(_.span).toSeq
   }
 }

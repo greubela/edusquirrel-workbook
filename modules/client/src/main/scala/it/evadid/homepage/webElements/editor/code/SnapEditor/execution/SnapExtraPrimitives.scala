@@ -1,13 +1,15 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapJs
+
+import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapHeadingConvention, SnapJs}
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
-/** Turtle circle, home and backward primitives, which the bundled Snap lacks.
+/** Turtle circle, home and backward primitives, which the bundled Snap lacks, and `point in direction` facing right
+  * by default ([[SnapHeadingConvention]]).
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
   * has a `<primitives>` element, as every saved project does. The primitives therefore follow every
@@ -38,6 +40,7 @@ object SnapExtraPrimitives {
 
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
+    SnapHeadingConvention.faceRight(blocks)
     SnapBlockCatalog.ExtraPrimitives.foreach { primitive =>
       primitive.extraSpec.foreach { spec =>
         val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,

@@ -142,6 +142,8 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val focused = state.focusedOn(path("lib/tools.py"))
     assertEquals(focused.boxOf(PythonMethodEditing.module).map(_.name), Some("tools"))
     assertEquals(focused.inDiagram(key("__main__")), key("tools"), "the module's own diagram names its module code __main__")
+    assertEquals(focused.functionsOf(PythonMethodEditing.module, tools.text).map((found, function) => (found, function.name)),
+      Vector((focused.boxOf(PythonMethodEditing.module).get.functions.head.key, "double")), "its functions are the box's entries")
     val crate = renamed(state, path("Box.py"), "Box", "Crate")
     assertEquals(names(crate), Vector("Crate.py", "main.py", "lib/tools.py"))
   }
@@ -162,6 +164,14 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val single = CodeComponentEditorState.of(program(module(path("Main.java"), java, main.text + "\n" + helper("Helper").text)))
     val renaming = single.withText(single.text.replace("class Helper", "class Tool"))
     assertEquals(names(renaming.committed(renaming.forcedCommit)), Vector("Main.java"))
+    // A class's overloads are its box's entries in declaration order, also in text typed beyond the state.
+    val overloads = "class Helper {\n    static int twice(int x) { return 2 * x; }\n    static int twice(int x, int y) { return x + y; }\n}\n"
+    val found = state.functionsOf(BeEntityName.fromCodeString("Helper"), overloads)
+    assertEquals(found.map((key, function) => (key.className, key.member.map(_.occurrence), function.parameters.size)),
+      Vector(("Helper", Some(0), 1)), "the second overload has no entry until it is in the state")
+    val bothDrafted = state.withText(overloads)
+    assertEquals(bothDrafted.functionsOf(BeEntityName.fromCodeString("Helper"), overloads).map((key, function) => (key.member.map(_.occurrence), function.parameters.size)),
+      Vector((Some(0), 1), (Some(1), 2)))
   }
 
   test("a .jsh module's loose statements are its module code: a box Main of its methods, edited back as loose statements") {
@@ -177,6 +187,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals((box.attributes.map(_.name), box.functions.map(_.name)), (Vector("count"), Vector("twice")))
     val twice = StructurePath.moduleCode / StructureDefinition(StructureType.Function, "twice", Some(Vector("int")))
     assertEquals(box.functions.head.path, Some(twice))
+    assertEquals(state.functionsOf(PythonMethodEditing.module, text).map((key, function) => (key, function.name)), Vector((box.functions.head.key, "twice")))
     assertEquals(state.inDiagram(UmlEntityKey("Main", None)).className, "Main", "the module's own diagram names it Main as well")
     // A method's edit is a draft of the method within the module code, committed into the loose statements.
     val edited = text.replace("return 2 * x;", "return 3 * x;")

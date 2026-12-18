@@ -10,25 +10,25 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, CommitPreview, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaStateDialogTexts, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
-import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
+import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
-/** Edits a structured answer of `language` (Java or Python) by its components in three modes: Function and Class Mode
-  * show the selection in the language's function editor or class editor, UML Mode the class diagram of the whole
-  * program, where choosing a class or member opens it in the mode that edits it. The editors and the diagram observe
-  * the editor's own [[state]]. Its modes are Eva toolbar controls, the diagram's contents Eva settings; both and the
+/** Edits a structured answer of `language` (Java or Python) by its components in two modes: Class Mode («Code») shows
+  * the selected class in the language's class editor, focused on the selected function (the other functions folded and
+  * faint, [[OwnerCodeEditor]]), UML Mode («Diagramm») the class diagram of the whole program, where choosing a class or
+  * member opens it in Class Mode. The editors and the diagram observe the editor's own [[state]]. Its modes are Eva toolbar controls, the diagram's contents Eva settings; both and the
   * CodeMirror settings are `config` ([[CodeComponentControls]]).
   *
   * The editors change only the drafts of [[state]] ([[CodeComponentEditorState]]); nothing reaches the central
-  * `answer` until [[CodeComponentCommits]] commits them, which switching the mode or entry also does first. The mode
-  * and selection follow the committed program ([[CodeComponentNavigation]]). The worker's analysis
+  * `answer` until [[CodeComponentCommits]] commits them, which switching the mode or entry also does first; moving the
+  * focus within the shown class does not. The mode and selection follow the committed program
+  * ([[CodeComponentNavigation]]). The worker's analysis
   * ([[CodeComponentAnalysis]]) and [[UncommittedMarks]] give what the code editors show over the program text
   * ([[ProgramOverlays]]) and the diagram's notes and flags.
   *
@@ -104,7 +104,7 @@ final class CodeComponentEditor(
 
   private val labels = language.labels
 
-  private given sources: FragmentSource = language.sources
+  private given sources: OwnerSources = language.sources
 
   /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
     * editor is unmounted.
@@ -114,7 +114,7 @@ final class CodeComponentEditor(
   private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
-    labels(Key.Unreadable), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
+    labels(Key.Unreadable), labels(Key.ClassNameTaken), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
   /** The green flags on the first shown line of each main method in the shown program, none without `runMain`. */
   private[code] val printedFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] =
     if runMain.isEmpty then Val(Nil)
@@ -123,13 +123,7 @@ final class CodeComponentEditor(
 
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
-  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram,
-    key => keptFromFunction(state.now(), key))
-  /** Says why the editor shows a class where Function Mode was chosen, while the drafts or unreadable code that kept it
-    * are left.
-    */
-  private val functionRefused: Signal[Boolean] = navigation.refused.combineWith(navigation.mode, state.signal.map(_.pending).distinct,
-    analysis.unreadable).map((refused, mode, pending, unreadable) => refused && mode == Mode.Class && (pending || unreadable)).distinct
+  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
 
   /** The definitions of the shown program text that the exercise locks ([[AllowedChanges.lockedSpans]]). */
   private def lockingExercise: Option[ProgrammingExercise] = mode.configuredExercise.collect {
@@ -146,21 +140,14 @@ final class CodeComponentEditor(
   }
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(
-    diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable).map(_ ++ _ ++ _),
+    diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable, marking.clashing).map(_ ++ _ ++ _ ++ _),
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar
-  private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, overlays)
-  private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays)
-
-  /** Whether committing the drafts switches what the editor shows: in Function Mode, a function's draft that holds
-    * another declaration widens to its class ([[widen]]). Automatic commits wait for an explicit one meanwhile.
-    */
-  private val switchesView: Signal[Boolean] = navigation.mode.combineWith(functionEditor.widened)
-    .map((current, scope) => current == Mode.Function && scope.contains(Scope.Owner)).distinct
+  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
-    switchesView, central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct)
+    central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct)
 
   override def commitPreview: Signal[CommitPreview] = commits.commitPreview
 
@@ -182,7 +169,7 @@ final class CodeComponentEditor(
     runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets, lockedEntry)
 
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */
-  private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
+  private val codeEditors: Seq[CodeEditorClicks] = Seq(classEditor)
 
   private val controls = CodeComponentControls(labels, navigation.mode, selection,
     selection.reachable(structureReady), commits, config, viewTabs)
@@ -199,37 +186,22 @@ final class CodeComponentEditor(
 
   /** What the workspace shows: UML Mode's diagram, or the editor of the shown selection once it is located. */
   private val panel: Signal[Panel] =
-    navigation.mode.combineWith(selection.shown, functionEditor.located.combineWith(classEditor.located)).map {
+    navigation.mode.combineWith(selection.shown, classEditor.located).map {
       case (Mode.Uml, _, _) => Panel.Uml
-      case (Mode.Function, Some(key), (true, _)) if isFunction(key) => Panel.Function
-      case (Mode.Class, Some(_), (_, true)) => Panel.Class
+      case (Mode.Class, Some(_), true) => Panel.Class
       case _ => Panel.Empty
     }.distinct
 
   override def dismissOnOutsideClick: Boolean = false
 
-  /** Points the editors at the shown selection of the focused module: its class or module code, its function, and an
-    * attribute's dialog.
+  /** Points the class editor at the shown selection's class or module code, and opens an attribute's dialog. Moving
+    * the focus to another function of the shown class keeps what the editor shows.
     */
-  private def open(key: UmlEntityKey): Unit = {
-    val current = state.now()
-    current.diagram.sourceKey(key).foreach { owner =>
+  private def open(key: UmlEntityKey): Unit =
+    state.now().diagram.sourceKey(key).foreach { owner =>
       classEditor.select(owner)
       key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(owner, member.name))
-      if isFunction(key) then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
     }
-  }
-
-  /** What `editor` reports in `value` while its fragment is committed ([[FragmentCodeEditor.committed]]), else nothing. */
-  private def onCommit[E <: FragmentCodeEditor[?], A](editor: E)(value: E => Signal[Option[A]]): Signal[Option[A]] =
-    value(editor).combineWith(editor.committed).map((found, committed) => found.filter(_ => committed)).distinct
-
-  /** Shows a committed function that outgrew the function editor in its class's editor, continuing at the same place. */
-  private def widen(scope: Scope): Unit = {
-    // The class editor receives the cursor before the switch mounts it.
-    if scope == Scope.Owner then functionEditor.printedCursor.foreach(classEditor.placeCursor)
-    navigation.widen(Mode.Function, scope)
-  }
 
   /** The heading of `view` showing `key`; a box of module code is named as it is. */
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], diagramHeading: String,
@@ -238,48 +210,49 @@ final class CodeComponentEditor(
 
     view match {
       case Panel.Uml => diagramHeading
-      case Panel.Function => key.fold("")(found => language.heading(found, ofFunction = true, moduleCode(found)))
-      case Panel.Class => key.fold("")(found => language.heading(found, ofFunction = false, moduleCode(found)))
+      case Panel.Class => key.fold("")(found => language.heading(found, moduleCode(found)))
       case Panel.Empty => texts(Key.SelectionHeading)
     }
   }
 
   private def renderWorkspace(): Element =
-    div(cls := "java-function-editor__workspace",
-      div(cls := "java-function-editor__workspace-heading",
-        div(h3(cls := "java-function-editor__section-title",
+    div(cls := "structure-editor__workspace",
+      div(cls := "structure-editor__workspace-heading",
+        div(h3(cls := "structure-editor__section-title",
           child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, committedDiagram).map(heading))),
-        span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
+        span(cls := "structure-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status)),
-        child.maybe <-- functionRefused.map(Option.when(_)(span(cls := "java-function-editor__module-clash", role := "status",
-          child.text <-- labels(Key.FunctionViewRefused)))),
         // A rename whose module path another module has keeps the module's path.
         child.maybe <-- state.signal.map(_.clashing).distinct.combineWith(labels(Key.ModuleClash)).map((clash, text) =>
-          clash.map(path => span(cls := "java-function-editor__module-clash", role := "status", text.filledIn(Seq(path)))))),
-      div(cls := "java-function-editor__editor-panel",
+          clash.map(path => span(cls := "structure-editor__module-clash", role := "status", text.filledIn(Seq(path))))),
+        child.maybe <-- folding),
+      div(cls := "structure-editor__editor-panel",
         child <-- panel.map {
-          case Panel.Uml => div(cls := "java-function-editor__uml", diagram.element)
-          case Panel.Function => functionEditor.getDomElement()
+          case Panel.Uml => div(cls := "structure-editor__uml", diagram.element)
           case Panel.Class => classEditor.getDomElement()
-          case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
+          case Panel.Empty => div(cls := "structure-editor__editor-placeholder",
             strong(child.text <-- labels(Key.ChooseEntry)),
             span(child.text <-- labels(Key.ChooseEntryHint)))
         },
-        span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
-        else "java-function-editor__draft-warning"),
-          child.text <-- labels(Key.DraftWarning)),
-        // A draft whose commit would switch the view waits for an explicit commit, which this says.
-        span(cls <-- switchesView.map(if _ then "java-function-editor__draft-warning"
-        else "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"),
-          role := "status", child.text <-- labels(Key.CommitSwitchesViewHint))))
+        span(cls <-- structureReady.map(if _ then "structure-editor__draft-warning structure-editor__draft-warning--hidden"
+        else "structure-editor__draft-warning"),
+          child.text <-- labels(Key.DraftWarning))))
+
+  /** While the class editor is focused on a function: the button unfolding every function, or, once none is folded,
+    * folding the others again.
+    */
+  private val folding: Signal[Option[Element]] =
+    panel.combineWith(navigation.focus).map((view, focus) => view == Panel.Class && focus.nonEmpty).distinct.map(focused =>
+      Option.when(focused)(button(cls := "structure-editor__button structure-editor__folding", typ := "button",
+        child.text <-- classEditor.folded.flatMapSwitch(folded => labels(if folded then Key.UnfoldAll else Key.FoldOthers)),
+        onClick.compose(_.sample(classEditor.folded)) --> (folded => if folded then classEditor.unfoldAll() else classEditor.foldAround()))))
 
   override lazy val toolbarControls: Element = controls.toolbar
 
   override def configControls: Element = controls.settings
 
-  /** The commits, the selection's focus, and the editors following it: they open what it shows. Once their fragment is
-    * committed ([[FragmentCodeEditor.committed]]), the selection follows the function edited in Function Mode and a
-    * function holding several declarations widens to its class; while drafts are left, the edited fragment stays.
+  /** The commits, the selection's focus, and the class editor following it: it opens the class it shows, and the
+    * function the reader moves to in it becomes the selection.
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
@@ -288,12 +261,11 @@ final class CodeComponentEditor(
     runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns) *) --> (run(_))),
     resetRequests.events.withCurrentValueOf(template).collect { case (key, Some(found)) => (key, found) } -->
       ((key, found) => commits.resetFunction(found, key)),
-    selection.shown --> (_.foreach(open)),
+    selection.shown.map(_.map(key => if isFunction(key) then UmlEntityKey(key.className, None) else key)).distinct --> (_.foreach(open)),
+    classEditor.focusMoves --> (navigation.focusOn(_)),
     selection.targeting,
     // Ctrl/Cmd+click on a name chooses its definition, as a click in the diagram does.
     EventStream.merge(codeEditors.map(_.definitionClicks) *) --> (selection.goTo(_)),
-    onCommit(functionEditor)(_.targetInAnswer) --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
-    onCommit(functionEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(_)),
     // An editor opened on an empty program (a pseudo answer before it is converted) opens at the entry point of the
     // program it then gets, as opening that program does.
     committedDiagram.map(_.editable.classes.isEmpty).distinct.changes.filterNot(identity) -->
@@ -302,30 +274,19 @@ final class CodeComponentEditor(
 
   override def getDomElement(): Element =
     div(
-      cls := s"java-function-based-editor ${language.css} editor-appearance" +
-        (if reference.isDefined then " java-function-based-editor--with-reference" else ""),
+      cls := s"structure-editor ${language.css} editor-appearance" +
+        (if reference.isDefined then " structure-editor--with-reference" else ""),
       dataAttr("editor-theme") <-- presentation.theme,
       binders,
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
-        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
+        asideTag(cls := "structure-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
       },
       structure.dialog,
       child.maybe <-- moduleDialog)
 }
 
 object CodeComponentEditor {
-  /** Whether `current` holds code outside the function of the committed diagram's entry `key` (in another definition,
-    * or in its class or program as a whole) that is drafted or that the grammar cannot read
-    * ([[ProgramCommits.unreadableOutside]]): Function Mode, which shows only the function, then shows its class instead
-    * ([[CodeComponentNavigation]]).
-    */
-  private[ComponentEditor] def keptFromFunction(current: CodeComponentEditorState, key: UmlEntityKey): Boolean =
-    current.committedDiagram.pathOf(key).exists(function => ProgramCommits.unreadableOutside(current.focused, function) ||
-      current.uncommittedChanges.exists { (path, text) =>
-        !path.startsWith(function) && ProgramCommits.pending(current.focused, Map(path -> text))
-      })
-
   /** The central answer an editor in Eva shows (part of): `answer`, written as `partial` (MINOR) and `temporary`
     * (TEMPORARY) changes, and the texts of the dialogs about what it does not show as it is.
     */
@@ -334,7 +295,6 @@ object CodeComponentEditor {
 
   /** What the workspace shows, with the status announcing it. */
   private enum Panel(val status: Key) {
-    case Function extends Panel(Key.ViewFunction)
     case Class extends Panel(Key.ViewClass)
     case Uml extends Panel(Key.ViewUml)
     case Empty extends Panel(Key.ViewEmpty)

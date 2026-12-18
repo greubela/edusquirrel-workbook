@@ -28,6 +28,10 @@ enum DiagnosticKind derives ReadWriter {
   @key("unknown-name") case UnknownName
   /** A Java local declared again while one of its name is in scope, which Java rejects. */
   @key("redeclared") case Redeclared
+  /** A function or method defined again under its name (with the same parameter types, where those tell overloads
+    * apart): the later definition replaces the earlier one.
+    */
+  @key("redefined") case Redefined
 }
 
 /** Lines and columns of a program text, 1-based, from `startLine`:`startColumn` to `endLine`:`endColumn` (end
@@ -50,7 +54,7 @@ final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: S
   derives ReadWriter
 
 /** The diagnostics reading finds, each with the severity its kind has (decision D1: unknown names and redeclarations
-  * are errors, as code that cannot run).
+  * are errors, as code that cannot run; a function defined again is a warning, as the program runs with the later one).
   */
 object Diagnostic {
   /** `subject`, a statement the grammar cannot read. */
@@ -75,4 +79,8 @@ object Diagnostic {
   /** `subject`, a Java local declared again. */
   def redeclared(subject: String, location: TextRange): Diagnostic =
     Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("Redeclared", Messages.code(subject), Messages.code(subject)))
+
+  /** `subject`, a function or method defined again: the program runs with the later definition. */
+  def redefined(subject: String, location: TextRange): Diagnostic =
+    Diagnostic(DiagnosticKind.Redefined, Severity.Warning, subject, location, Messages("Redefined", Messages.code(subject)))
 }

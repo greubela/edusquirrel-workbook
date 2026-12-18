@@ -1,14 +1,14 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeVisibility}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -127,8 +127,35 @@ private[conversion] object PythonWritingPatterns {
         })
   }
 
-  /** Python's patterns in the order the writer applies them. */
-  val all: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+  /** A Python program starts in `def main()`, which the module calls at its end ([[BeToPython.entryPoint]]): the
+    * writer moves the statements of startup there, keeping the definitions in the module, and declares the module
+    * variables they assign above it with their types. It reports that as it writes ([[messageFor]]).
+    */
+  object StatementsInMain extends WritingPattern {
+    override val id = "python-statements-in-main"
+    override val relevant = true
+    /** What writing `expression` moves into `def main()`, named in `humanLanguage`; none when it moves nothing. */
+    def messageFor(expression: BeExpression, humanLanguage: HumanLanguage): Option[MessageText] = {
+      val (moved, declared) = BeToPython.movedIntoMain(expression)
+      val names = PythonNames(humanLanguage)
+      Option.when(moved.nonEmpty)(
+        if declared.isEmpty then Messages("PythonStatementsInMain", Messages.number(moved.size))
+        else Messages("PythonStatementsInMainDeclared", Messages.number(moved.size), Messages.code(declared.map(names.typed).mkString(", "))))
+    }
+  }
+
+  /** Python's rewrites in the order the writer applies them. */
+  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+
+  /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
+    * `print_`.
+    */
+  val NamesKeptApart: NamesKeptApart = new NamesKeptApart(Python, "Python") {
+    override val id = "python-names-kept-apart"
+  }
+
+  /** Python's patterns: its rewrites, then what the writer reports as it writes. */
+  val all: Vector[WritingPattern] = rewrites ++ Vector(StatementsInMain, NamesKeptApart)
 
   /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, wherever the
     * tree holds a definition: the definitions themselves, calls, member reads and assignments, and the classes a

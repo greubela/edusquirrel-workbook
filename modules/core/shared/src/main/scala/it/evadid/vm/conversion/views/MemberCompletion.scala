@@ -7,9 +7,8 @@ import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.neutral.NeutralType
-import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.conversion.views.MemberAccess.Step
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.BeDataType
 
 import scala.annotation.tailrec
@@ -76,7 +75,7 @@ private[conversion] object MemberCompletion {
     * names them alone (Java), the program's functions, variables and classes, its libraries' classes and modules and the
     * functions Python has without an import (its `builtins`), the shared built-ins the language calls by a name alone
     * or through a class (`len`, `Math`) that no library the program lacks declares, and the language's keywords
-    * ([[it.evadid.vm.conversion.printing.SourceNames.reservedWords]]). The name being typed is left to the editor to
+    * ([[it.evadid.vm.naming.SourceNames.reservedWords]]). The name being typed is left to the editor to
     * filter by.
     */
   def names(place: Place): Vector[CodeCompletion] = Resolving(place).names

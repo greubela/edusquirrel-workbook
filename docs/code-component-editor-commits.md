@@ -59,11 +59,13 @@ final case class CodeComponentEditorState(
   replaced by the template's text as a method draft would be (`CodeComponentEditorState.withTemplateFunction`,
   `TemplateFunctions`), its drafts dropped; always written as MINOR. Offered where the shown function
   (`differingFrom`) differs from the template's at the same path.
-- **Completion** (after a dot, or Ctrl+Space): commits nothing; `FragmentCodeEditor.completions` writes the typed
+- **Completion** (after a dot, or Ctrl+Space): commits nothing; `OwnerCodeEditor.completions` writes the typed
   fragment into a copy of the state as a draft would be written and asks `CodeComponentEditorState.completions`
   ([completion](programming-conversions.md#completion)).
 - **Sizes** (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible`
-  changes how the rest of its owner reads (e.g. an unclosed brace) and never commits.
+  changes how the rest of its owner reads (e.g. an unclosed brace) and never commits. An owner or program draft that
+  names a class like another class (renamed or added) is `Impossible` too, as both would become one owner
+  (`ProgramCommits.repeatedClasses`); the editor marks the class header as an error (`UncommittedChanges.clashing`).
 - **Warnings:** a commit stores the text as typed, so automatic commits never warn (a draft whose reading applies a
   pattern such as `n++` commits like any `Easy` draft). A forced commit reports what reading its drafts rewrites
   (`ProgramCommits.rewrites`, `Commit.rewritten`). Buttons warn only when their action converts code; the gutter notes
@@ -100,25 +102,17 @@ drafts never change them.
 
 - Navigation reads the committed diagram (`CodeComponentEditorState.committedDiagram`); the diagram's boxes, notes and
   marks still show the drafts.
-- The fragment editor keeps its fragment between commits; a commit is seen against the fragment as shown
-  (`FragmentCodeEditor.committed`, `CodeComponentEditorState.committedSince`): the selection follows a rename
-  (`Position.renamed`: `main1` → `main2` stays in Function mode) and the mode widens to a fragment holding several
-  declarations (`int y = ;` typed after a method stays in Function mode until Ctrl+S opens the class).
-- A commit that would switch the view is never automatic: while a function's draft in Function mode holds another
-  declaration (or none), no automatic commit is written (`CodeComponentEditor.switchesView`, `Status.SwitchesView`);
-  the button's tooltip and description and a note in the workspace say why. Ctrl+S or the button commits and opens
-  the class, e.g. a new method typed beside `main`.
-- Function mode shows a function only while nothing outside it is drafted or unreadable; unreadable code within the
-  function itself is shown there (`CodeComponentEditor.keptFromFunction`, `ProgramCommits.unreadableOutside`): choosing it, switching to Function mode
-  or going to it then opens its class in Class mode with a note why (`CodeComponentNavigation.refused`). The function
-  editor would otherwise hide the drafts and unreadable code it does not show. Following and widening are exempt.
+- The class editor keeps its class between commits; a committed rename keeps the selection on the renamed entry
+  (`Position.renamed`: `main1` → `main2` stays the focus). Moving the focus within the shown class commits nothing.
+- A class's draft holding code besides its declaration (such as a second class) keeps its whole range until committed;
+  its commit places what it holds.
 - Ctrl/Cmd+click on a name commits, then navigates ([structure editors](eva-editor-programming-state.md#structure-editors)).
 
 ## Marks
 
 - Drafts are marked as added, changed or removed, unreadable text separately (`UncommittedMarks`, `SourceDiff`,
-  `CodeMirrorChangeMarks`); positions are of the shown program text, placed in fragments where the owner is written
-  (`CodeComponentEditorState.written`, `FragmentRange`).
+  `CodeMirrorChangeMarks`); positions are of the shown program text, placed in the owner's text where the owner is written
+  (`CodeComponentEditorState.written`, `OwnerText`).
 - Eva analyses the answer as a forced commit writes it (`CommitPreview.written`), so gutter notes, diagram notes,
   language tabs and [Run](program-analysis-and-execution.md#run-state) cover drafts.
 - Built-ins (`ConversionAnalysis.intrinsics`) are information, not warnings, in the gutter and in the diagram's

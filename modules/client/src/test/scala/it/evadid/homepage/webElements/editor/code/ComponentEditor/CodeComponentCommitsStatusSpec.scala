@@ -9,7 +9,7 @@ import munit.FunSuite
 /** Which commit button the component editor shows: normalizing only while nothing waits to be committed. */
 class CodeComponentCommitsStatusSpec extends FunSuite {
   private def preview(pending: Boolean) =
-    CommitPreview(pending, analysed = true, ProgrammingState.fromRaw("print(1)", Python), Seq.empty, switchesView = false)
+    CommitPreview(pending, analysed = true, ProgrammingState.fromRaw("print(1)", Python), Seq.empty)
 
   test("a committed program that reading and writing changes offers normalizing") {
     assertEquals(Status.of(preview(pending = false), normalizable = true), Status.Normalize)

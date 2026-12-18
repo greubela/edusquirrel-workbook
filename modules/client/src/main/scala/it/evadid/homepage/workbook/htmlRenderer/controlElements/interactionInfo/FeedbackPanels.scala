@@ -44,7 +44,7 @@ object FeedbackPanels {
   private[interactionInfo] def sidebarCheckBar[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
     Option.when(view.interaction.gradingElements.nonEmpty)(
       div(cls := barCss, div(cls := "feedback-actions", gradingButton(view)),
-        div(cls := "feedback-status-line", role := "status", aria.live := "polite", scoreChips(view), groupChips(view))))
+        div(cls := "feedback-status-line", role := "status", aria.live := "polite", scoreChip(view), groupChips(view))))
 
   /** The sidebar's checks, each with its result; `None` without graders. */
   private[interactionInfo] def sidebarChecks[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
@@ -131,31 +131,37 @@ object FeedbackPanels {
     val canGrade = view.interaction.gradingElements.nonEmpty
     val canHint = view.interaction.scaffoldingElement.nonEmpty
     div(cls := "feedback-status-line", role := "status", aria.live := "polite",
-      Option.when(canGrade)(scoreChips(view)),
+      Option.when(canGrade)(scoreChip(view)),
+      Option.when(canGrade)(unavailableChip(view)),
       Option.when(canHint)(hintChip(view)))
   }
 
-  /** The overall grading result with its progress, and how many checks could not run. */
-  private def scoreChips[F <: InteractionFormat](view: InteractionFeedbackView[F]): Modifier[HtmlElement] = {
+  /** The overall grading result with its progress. */
+  private def scoreChip[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
     val scoreText = view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactScore"))).map { (state, template) =>
       template.filledIn(Seq(state.correct.toString, state.total.toString))
     }
-    Seq(span(tone(view.grading.map(_.tone), "feedback-chip feedback-score-chip"),
+    span(tone(view.grading.map(_.tone), "feedback-chip feedback-score-chip"),
       title <-- scoreText, aria.label <-- scoreText,
       toneIcon(view.grading.map(_.tone)),
       span(cls := "feedback-chip__text", child.text <-- view.grading.combineWith(view.label(WorkbookLabel.GradingStatus("NotRun"))).map { (state, notRun) =>
         if state.notRequested == state.total then notRun else s"${state.correct}/${state.total}"
       }),
       progressTag(cls := "feedback-progress", aria.hidden := true,
-        maxAttr <-- view.grading.map(_.total.max(1).toString), value <-- view.grading.map(_.correct.toString))),
-      child.maybe <-- view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactUnavailable"))).map { (state, template) =>
-        Option.when(state.unavailable > 0 && state.unavailable < state.total) {
-          val text = template.filledIn(Seq(state.unavailable.toString))
-          span(cls := "feedback-chip feedback-status--neutral", title := text, aria.label := text,
-            createFeedbackIcon(UiIcon.FeedbackNotRun), span(cls := "feedback-chip__text", state.unavailable.toString))
-        }
-      })
+        maxAttr <-- view.grading.map(_.total.max(1).toString), value <-- view.grading.map(_.correct.toString)))
   }
+
+  /** How many checks could not run. Not beside [[groupChips]], which count those among their tones already: each check
+    * is counted once.
+    */
+  private def unavailableChip[F <: InteractionFormat](view: InteractionFeedbackView[F]): Modifier[HtmlElement] =
+    child.maybe <-- view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactUnavailable"))).map { (state, template) =>
+      Option.when(state.unavailable > 0 && state.unavailable < state.total) {
+        val text = template.filledIn(Seq(state.unavailable.toString))
+        span(cls := "feedback-chip feedback-status--neutral", title := text, aria.label := text,
+          createFeedbackIcon(UiIcon.FeedbackNotRun), span(cls := "feedback-chip__text", state.unavailable.toString))
+      }
+    }
 
   /** The hint's state. */
   private def hintChip[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {

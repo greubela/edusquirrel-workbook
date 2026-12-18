@@ -52,8 +52,8 @@ class UnusedCodeLayoutSpec extends FunSuite {
   test("an archive writes the unused code as its last module, in the layout's format, and leaves it out of the program") {
     val javaModules = modules(archive(java, Some(java)))
     assertEquals(javaModules.map(_.id.name), Vector("Main.java", "UnusedCode.java"))
-    assert(javaModules.last.text.contains("class UnusedCode {\n    static void unusedCode() {\n        helper();"), javaModules.last.text)
-    assert(javaModules.last.text.contains("static void unusedCode2()"), javaModules.last.text)
+    assert(javaModules.last.text.contains("class UnusedCode {\n    public static void unusedCode() {\n        helper();"), javaModules.last.text)
+    assert(javaModules.last.text.contains("public static void unusedCode2()"), javaModules.last.text)
     assert(!javaModules.head.text.contains("unusedCode"), javaModules.head.text)
     val pythonModules = modules(archive(python, Some(python)))
     assertEquals(pythonModules.map(_.id.name), Vector("main.py", "unused_code.py"))

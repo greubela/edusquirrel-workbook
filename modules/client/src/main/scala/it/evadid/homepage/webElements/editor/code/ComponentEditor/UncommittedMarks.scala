@@ -25,15 +25,15 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * changes are computed locally in a Future at most once per second while the state changes ([[intervalMillis]]), the
   * last one after the changes stop.
   *
-  * Positions are in the printed program, the program text as shown ([[CodeComponentEditorState.written]]); the fragment
-  * editors place them in their fragments ([[FragmentRange]]). The analysis's spans refer to the program text it
+  * Positions are in the printed program, the program text as shown ([[CodeComponentEditorState.written]]); the owner
+  * editor places them in its owner's text ([[OwnerText]]). The analysis's spans refer to the program text it
   * analysed, whose lines are mapped to the shown ones (so are other analyses' lines, such as the main methods' green
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
-    messages: Signal[MessageText => String], unreadableText: Signal[String],
+    messages: Signal[MessageText => String], unreadableText: Signal[String], clashingText: Signal[String],
     intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
-  (using sources: FragmentSource) {
+  (using sources: OwnerSources) {
 
   import UncommittedMarks.*
 
@@ -54,8 +54,15 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     found.unreadable.map(region => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
       Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
 
-  /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: the
-    * located reading changes, each on the shown line of its first line in the analysed text. With them, as warnings, the
+  /** The headers of classes named like another class, whose draft stays uncommitted until renamed, as errors. */
+  val clashing: Signal[Seq[CodeMirrorEditor.Diagnostic]] = changes.combineWith(clashingText).map((found, text) =>
+    found.clashing.map((region, name) => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
+      Some(region.start.column - 1), Some(region.end.column - 1), text.filledIn(Seq(name)), "error")))
+
+  /** What switching editors or languages and normalizing change, as gutter notes on the first shown line of each
+    * changed element: the located reading changes and the located changes of normalizing (which the commit button
+    * offers, [[CodeComponentCommits.Status.Normalize]]), each on the shown line of its first line in the analysed text.
+    * With them, as warnings, the
     * located behavior differences (silent ones while `showSilentWarnings`), and as information (severity
     * [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
@@ -67,7 +74,8 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
         // Only locations in the shown (focused) module.
         def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
 
-        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> message(change.message))).distinct
+        val changes = (analysis.reading ++ analysis.normalization.toVector.flatMap(_.changes))
+          .flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> message(change.message))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         val differences = analysis.differences.filter(change => silentShown || !silent(change)).flatMap(change =>
           change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = message(change.message))))
