@@ -6,6 +6,18 @@ The full user requirements are retained in [tmp/interaction-refactor/USER_PROMPT
 
 The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch. The user's goals for finishing it are retained in [tmp/pipeline-refactor/USER_PROMPT.txt](tmp/pipeline-refactor/USER_PROMPT.txt); their status, plan and open decisions are in [tmp/pipeline-refactor/GOALS.md](tmp/pipeline-refactor/GOALS.md).
 
+# Design before features
+
+Structure, architecture and an elegant design (look and UX) take priority over feature breadth. In discussions, plans
+and to-do lists, analyse each change's design technically (where it belongs, what it touches, whether it fits the
+existing structure), visually and for UX, and ask how it can look so that the architecture stays clean, not how to
+support more.
+
+- Keep the golden rules: one way to do a thing; better unsupported than weird without an explicit warning.
+- Prefer leaving a feature out, or recording it as an open design question, to one that bends the structure, adds a
+  second way or has no clearly fitting design. Note the reason in to-do lists and plans (e.g. "would change Snap's
+  logic, not inherent program logic", "intrudes on the structure", "no obvious design option").
+
 # Repository directory rules
 
 Read the repository layout and content-placement guide in [README.md](README.md) before choosing a location for new files.
