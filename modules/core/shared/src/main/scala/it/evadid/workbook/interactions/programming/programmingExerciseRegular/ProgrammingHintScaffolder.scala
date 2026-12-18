@@ -103,11 +103,10 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     exercise.graders.collect {
       case grader: RecreateShapeGrader if grader.importance != GradingImportance.HIDDEN_TEST => grader
     }.distinct.flatMap { grader =>
-      Try {
-        val run = ProgramRun.of(state, ProgramRunConfig())
-        grader -> DrawingComparison.of(TurtleGradingLogic.compare(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult,
-          grader.comparisonPolicy))
-      }.toOption
+      Try(ProgramRun.of(state, ProgramRunConfig())).toOption.flatMap { run =>
+        TurtleGradingLogic.assess(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult, grader.comparisonPolicy)
+          .toOption.map(comparison => grader -> DrawingComparison.of(comparison))
+      }
     }.toMap
 
   private def prepare(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo],
