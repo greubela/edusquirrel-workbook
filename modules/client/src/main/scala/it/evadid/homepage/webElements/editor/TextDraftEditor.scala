@@ -1,9 +1,11 @@
 package it.evadid.homepage.webElements.editor
 
 import com.raquo.laminar.api.L.*
+import it.evadid.workbook.control.DraftText
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.basic.TextInteraction.Commit
@@ -57,8 +59,10 @@ final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interact
     cls <-- config.map(_.inputCssClassStr(List("simple-text-editor-textarea"))),
     controlled(value <-- draft.signal, onInput.mapToValue --> draft.writer),
     onBlur --> (_ => commit(Commit.Explicit)),
+    // The draft follows the answer as every draft does (DraftText); one typed but not yet committed on the
+    // previous answer stays, since only text has valid uncommitted drafts.
     answer --> { next =>
-      if draft.now() == base.now() then draft.set(next)
+      if draft.now() == base.now() then draft.update(DraftText.following[String](_, next, identity, Some(_)))
       base.set(next)
     },
     commits.binders)
@@ -70,8 +74,6 @@ final class TextDraftEditor[F <: InteractionFormat](fullInfo: FullInfo, interact
       field,
       span(cls := "simple-text-editor-field__uncommitted", hidden <-- pending.map(!_), title <-- hint, aria.label <-- hint,
         role := "img",
-        svg.svg(svg.viewBox := "0 0 16 16", aria.hidden := true,
-          svg.path(svg.fill := "currentColor",
-            svg.d := "M2 11.6V14h2.4l7.1-7.1-2.4-2.4L2 11.6zm11.8-6.5a.6.6 0 0 0 0-.9l-1.5-1.5a.6.6 0 0 0-.9 0l-1.2 1.2 2.4 2.4 1.2-1.2z"))))
+        UiIcon.Uncommitted.element))
   }
 }

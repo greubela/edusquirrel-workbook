@@ -34,6 +34,9 @@ class ThresholdNeuronSpec extends FunSuite {
     intercept[IllegalArgumentException](NeuronParameters(List(1), 0).weightedSum(Nil))
     intercept[IllegalArgumentException](NeuronParameters(List(Double.MaxValue), 0).weightedSum(List(2)))
     intercept[IllegalArgumentException](exercise.matches(NeuronParameters(List(1), 0)))
+    assert(NeuronParameters(List(1, 1), 0).safeFor(exercise.examples))
+    assert(!NeuronParameters(List(1), 0).safeFor(exercise.examples), "a weight per input")
+    assert(!NeuronParameters(List(Double.MaxValue, Double.MaxValue), 0).safeFor(List(NeuronExample(id, List(1, 1), true))), "overflow")
   }
   test("training configuration rejects nonbinary, empty and mismatched examples") {
     intercept[IllegalArgumentException](NeuronExample(id, List(0.5), true))

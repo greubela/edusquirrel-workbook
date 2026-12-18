@@ -5,13 +5,13 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
+import it.evadid.homepage.webElements.basic.{FileChoice, ModalDialog, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaStateDialogTexts, EvaStateDialogs}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.vm.state.ProgrammingState
 import org.scalajs.dom
 
@@ -49,7 +49,7 @@ object ProjectImportDialog {
 
   /** The import button; the dialog exists only while it is open. `libraries` are the ones an import may depend on. */
   def button(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels,
-      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = FetchFromRemote.singleton.readFile): Element = {
+      conversion: Signal[EvaStateDialogTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = BrowserFiles.bytes): Element = {
     val open = Var(false)
     span(cls := "eva-editor__import",
       L.button(typ := "button", title <-- labels.button, aria.hasPopup := true, UiIcon.Upload.element, span(child.text <-- labels.button),
@@ -62,7 +62,6 @@ object ProjectImportDialog {
     val source = Var[Source](Source.Nothing)
     val text = Var("")
     val chosen = Var(Option.empty[ProgrammingLanguage])
-    val dragging = Var(false)
     val titleId = s"project-import-${Random.nextInt(Int.MaxValue)}"
 
     def choose(file: dom.File): Unit = {
@@ -77,6 +76,9 @@ object ProjectImportDialog {
         source.update(current => if current eq reading then Source.File(file.name, Some(read)) else current)
       }
     }
+
+    val files = FileChoice(".java,.jsh,.py,.xml,.evacode,.zip,.tar.gz,.tgz,.evajava,.evapy,.evasnap", multiple = false,
+      chosen => choose(chosen.head))
 
     val requests: Signal[Request] = source.signal.combineWith(text.signal, chosen.signal, answer.signal, libraries).map(Request.apply).distinct
     val status: Signal[Status[Option[Preview]]] = requests.composeChanges(_.debounce(250)).flatMapSwitch { request =>
@@ -94,23 +96,8 @@ object ProjectImportDialog {
       fieldSet(cls := "project-import__area",
         legend(child.text <-- labels.fileHeading),
         p(cls := "project-import__hint", child.text <-- labels.fileHint),
-        div(cls := "project-import__drop", cls("project-import__drop--over") <-- dragging.signal,
-          onDragOver --> { event =>
-            event.preventDefault()
-            dragging.set(true)
-          },
-          onDragLeave --> (_ => dragging.set(false)),
-          onDrop --> { event =>
-            event.preventDefault()
-            dragging.set(false)
-            Option(event.dataTransfer).flatMap(transfer => Option(transfer.files)).filter(_.length > 0).foreach(files => choose(files(0)))
-          },
-          input(typ := "file", aria.label <-- labels.fileHeading,
-            accept := ".java,.jsh,.py,.xml,.evacode,.zip,.tar.gz,.tgz,.evajava,.evapy,.evasnap",
-            onChange --> { event =>
-              val files = event.target.asInstanceOf[dom.html.Input].files
-              if files.length > 0 then choose(files(0))
-            }))),
+        div(cls := "project-import__drop", cls("project-import__drop--over") <-- files.dragging, files.dropZone,
+          files.input.amend(aria.label <-- labels.fileHeading))),
       fieldSet(cls := "project-import__area",
         legend(child.text <-- labels.textHeading),
         div(cls := "project-import__language",

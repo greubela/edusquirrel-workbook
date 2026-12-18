@@ -10,7 +10,6 @@ import org.scalajs.dom
 import java.io.IOException
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
-import scala.scalajs.js.typedarray.ArrayBuffer
 import scala.scalajs.js.Thenable.Implicits.*
 import it.evadid.core.util.io.FetchFrom
 import scala.scalajs.js.timers.{clearTimeout, setTimeout}
@@ -62,7 +61,7 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
   override def fetch(fileDescription: FileDescription, forceReload: Boolean): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
 
   private val cache: EvaDataCache[FileDescription, LoadedFile] = EvaDataCache(logger, AsyncCacheFunction(file => file.match {
-  case u: UploadedResourceFileDescription => readFile(u.file).map(LoadedFile(file, _))
+  case u: UploadedResourceFileDescription => BrowserFiles.bytes(u.file).map(LoadedFile(file, _))
   case i: InternetResourceFileDescription => fetchBytes(i.url.href).map(LoadedFile(file, _))
   case _ => file.loadData()
   }))
@@ -91,11 +90,13 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
     */
   def getAsResources(ordered: Seq[NativeResource]): Future[Seq[js.Any]] = {
     hint(ordered)
+
     // The first resource starts at once; each later one when the previous has run.
     def runFrom(rest: List[NativeResource], results: Vector[js.Any]): Future[Seq[js.Any]] = rest match {
       case Nil => Future.successful(results)
       case next :: later => getAsResource(next).flatMap(result => runFrom(later, results :+ result))
     }
+
     runFrom(ordered.toList, Vector.empty)
   }
 
@@ -157,15 +158,5 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext,
             Future.failed(new IOException(s"Error loading buffer after fetching '$url': ${err.toString}"))
           }
       }
-  }
-
-  /** The bytes of a file the user chose or dropped, read by the browser's file reader. */
-  def readFile(file: dom.File): Future[Array[Byte]] = {
-    val p = Promise[Array[Byte]]()
-    val reader = new dom.FileReader()
-    reader.onload = (_: dom.Event) => p.trySuccess(JsHelpers.decodeArrayBuffer(reader.result.asInstanceOf[ArrayBuffer]))
-    reader.onerror = (event: dom.Event) => p.tryFailure(new Exception(s"Could not read '${file.name}': ${event.toString}"))
-    reader.readAsArrayBuffer(file)
-    p.future
   }
 }

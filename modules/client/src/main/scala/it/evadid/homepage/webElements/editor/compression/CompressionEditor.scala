@@ -6,9 +6,11 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft, Playback}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.compression.*
+
+import scala.concurrent.duration.DurationInt
 
 /** Edits the renderer's bound value; invalid numeric drafts never replace saved settings. */
 case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, reset: AnswerReset)
@@ -17,40 +19,20 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   import CompressionExperimentView.summary
 
   private lazy val activities = CompressionActivitiesEditor(fullInfo, answer, initial)
-  private val resetDrafts = new EventBus[Unit]
 
   private def numberControl(key: String, get: CompressionExperiment => Double, set: (CompressionExperiment, Double) => CompressionExperiment,
       min: Double, max: Double, integer: Boolean = true): Element = {
     def show(value: Double): String = if integer then value.toLong.toString else value.toString
 
-    val draft = Var(show(get(answer.now())))
-    val invalid = Var(false)
-
     def parsed(text: String): Option[Double] =
       text.toDoubleOption.filter(v => v.isFinite && v >= min && v <= max && (!integer || v == math.floor(v)))
 
+    val draft = ParsedDraft[Double](answer.signal.map(get), v => answer.update(set(_, v)), show, parsed)
+
     label(cls := "compression-control", span(text <-- fullInfo.signals.textSignal(CompressionWorkbook(key))),
       input(typ := "number", minAttr := min.toString, maxAttr := max.toString, stepAttr := (if integer then "1" else "any"),
-        aria.invalid <-- invalid.signal.map(_.toString),
-        // A draft that already reads as the saved value is kept (e.g. "0.50"); other values replace it.
-        onMountCallback(ctx => answer.signal.changes.foreach(value => {
-          val next = get(value)
-          if !parsed(draft.now()).contains(next) then {
-            draft.set(show(next));
-            invalid.set(false)
-          }
-        })(using ctx.owner)),
-        onMountCallback(ctx => resetDrafts.events.foreach(_ => {
-          draft.set(show(get(answer.now())));
-          invalid.set(false)
-        })(using ctx.owner)),
-        value <-- draft.signal, onInput.mapToValue --> (value => {
-          draft.set(value)
-          val valid = parsed(value)
-          invalid.set(valid.isEmpty)
-          valid.foreach(v => answer.update(a => set(a, v)))
-        })),
-      child <-- invalid.signal.map(bad => if bad then span(cls := "compression-error", text <-- fullInfo.signals.textSignal(CompressionWorkbook("invalidNumber"))) else span()))
+        draft.binders),
+      child <-- draft.invalid.map(bad => if bad then span(cls := "compression-error", text <-- fullInfo.signals.textSignal(CompressionWorkbook("invalidNumber"))) else span()))
   }
 
   private def textControl(get: CompressionExperiment => String, set: (CompressionExperiment, String) => CompressionExperiment): Element =
@@ -189,44 +171,27 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
   }
 
   private val tableExpanded = Var(false)
-  private val playing = Var(false)
   private val speed = Var(700)
+  /** Codes the dictionary text word by word, one word per `speed` milliseconds, up to the last word. */
+  private val playback = Playback[CompressionExperiment](answer.signal, speed.signal.map(_.millis), a => {
+    val v = a.asInstanceOf[DictionaryText]
+    val total = CompressionAlgorithms.wordCount(v.text)
+    if v.step < total then answer.set(v.copy(step = v.step + 1))
+    v.step + 1 < total
+  })
 
   private def dictionaryPlayback: Element = div(
-    button(typ := "button", text <-- LabelSelection(playing.signal, Seq("pause", "play"), (key => fullInfo.signals.textSignal(CompressionWorkbook(key))))(p => Some(if p then "pause" else "play")), onClick --> (_ => playing.update(!_))),
+    button(typ := "button", text <-- LabelSelection(playback.playing, Seq("pause", "play"), (key => fullInfo.signals.textSignal(CompressionWorkbook(key))))(p => Some(if p then "pause" else "play")), onClick --> (_ => playback.toggle())),
     label(span(text <-- fullInfo.signals.textSignal(CompressionWorkbook("speed"))), input(typ := "range", minAttr := "200", maxAttr := "1400", stepAttr := "100", value <-- speed.signal.map(_.toString), onInput.mapToValue --> (v => speed.set(v.toInt)))),
-    onMountCallback(ctx => {
-      val elapsed = Var(0)
-      EventStream.periodic(100).foreach { _ =>
-        if playing.now() then {
-          elapsed.update(_ + 100)
-          if elapsed.now() >= speed.now() then {
-            elapsed.set(0);
-            answer.update(a => {
-              val v = a.asInstanceOf[DictionaryText];
-              val total = CompressionAlgorithms.wordCount(v.text);
-              if v.step >= total then {
-                playing.set(false);
-                v
-              } else v.copy(step = v.step + 1)
-            })
-          }
-        }
-      }(using ctx.owner)
-    }))
+    playback.binder)
 
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "compression-editor",
+  override def getDomElement(): Element = div(cls := "compression-editor",
     controls,
     p(cls := "compression-summary", role := "status", aria.live := "polite", text <-- summary(fullInfo, answer.signal)),
     reset.button(fullInfo.signals.textSignal(CompressionWorkbook("resetExperiment")), before = () => {
-      playing.set(false)
+      playback.pause()
       activities.stop()
-    }, after = () => resetDrafts.writer.onNext(())))
-
-  private def unmount(): Unit = {
-    playing.set(false);
-    activities.stop()
-  }
+    }))
 
   override def dismissOnOutsideClick: Boolean = false
 }

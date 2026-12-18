@@ -4,11 +4,10 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement}
+import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement, UiIcon}
 import com.raquo.laminar.codecs.{BooleanAsIsCodec, StringAsIsCodec}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.{FeedbackIcon, createFeedbackIcon}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.core.util.time.InfoUtil
@@ -100,8 +99,8 @@ object FeedbackPanels {
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
     val state = view.grading.map(_.pending).combineWith(view.gradingRequestable).map((pending, requestable) =>
-      ButtonState(Some(FeedbackIcon.Check), enabled = requestable, loading = pending))
-    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => {
+      ButtonState(Some(UiIcon.FeedbackCheck), enabled = requestable, loading = pending))
+    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => {
       onGrading();
       view.requestGrading()
     },
@@ -118,9 +117,9 @@ object FeedbackPanels {
       case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
     }
     val state = status.map(current => ButtonState(
-      Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
+      Some(if current == ScaffoldingReport.Status.Error then UiIcon.FeedbackError else UiIcon.FeedbackHint),
       enabled = true, loading = current == ScaffoldingReport.Status.Pending))
-    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
+    HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(UiIcon.FeedbackPending)), _ => view.requestScaffolding(),
       tone(status.map(_.tone), "feedback-action scaffolding-info"),
       title <-- view.scaffoldingText,
       span(cls := "feedback-button-label", aria.live := "polite", child.text <-- actionText),
@@ -153,7 +152,7 @@ object FeedbackPanels {
         Option.when(state.unavailable > 0 && state.unavailable < state.total) {
           val text = template.filledIn(Seq(state.unavailable.toString))
           span(cls := "feedback-chip feedback-status--neutral", title := text, aria.label := text,
-            createFeedbackIcon(FeedbackIcon.NotRun), span(cls := "feedback-chip__text", state.unavailable.toString))
+            createFeedbackIcon(UiIcon.FeedbackNotRun), span(cls := "feedback-chip__text", state.unavailable.toString))
         }
       })
   }
@@ -164,7 +163,7 @@ object FeedbackPanels {
       .combineWith(view.label(WorkbookLabel.ScaffoldingStatus("Label"))).map((status, label) => s"$label: $status")
     span(tone(view.scaffolding.map(_.status.tone), "feedback-chip feedback-hint-chip"),
       title <-- hintStatus, aria.label <-- hintStatus,
-      createFeedbackIcon(FeedbackIcon.Hint),
+      createFeedbackIcon(UiIcon.FeedbackHint),
       span(cls := "feedback-chip__text", child.text <-- hintStatusText(view)))
   }
 
@@ -186,7 +185,7 @@ object FeedbackPanels {
   private def entryRow[F <: InteractionFormat](view: InteractionFeedbackView[F], entry: GradingSummary.Entry): Element = {
     val time = entry.result.filter(_ => entry.executed && !entry.hidden).map(_.gradingTime)
     li(cls := s"feedback-entry feedback-status--${entry.tone.css}",
-      span(cls := "feedback-entry__icon", createFeedbackIcon(if entry.hidden then FeedbackIcon.Hidden else entry.tone.icon)),
+      span(cls := "feedback-entry__icon", createFeedbackIcon(if entry.hidden then UiIcon.FeedbackHidden else entry.tone.icon)),
       div(cls := "feedback-entry__body",
         div(cls := "feedback-entry__heading",
           span(cls := "feedback-test-description", child.text <-- view.title(entry)),
@@ -205,7 +204,7 @@ object FeedbackPanels {
     Option.when(view.interaction.gradingElements.nonEmpty) {
       val sectionCss = s"feedback-section feedback-grading feedback-section--${placement.css}"
       val header = Seq(
-        span(cls := "feedback-summary__icon", createFeedbackIcon(FeedbackIcon.Grading)),
+        span(cls := "feedback-summary__icon", createFeedbackIcon(UiIcon.FeedbackGrading)),
         h3(cls := "feedback-summary__title", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingTitle"))),
         groupChips(view))
       val entries = gradingEntries(view)
@@ -227,7 +226,7 @@ object FeedbackPanels {
         if placement == Placement.Overview then hidden <-- ready.map(!_) else emptyMod,
         openProp <-- (if placement == Placement.Overview then ready else requested),
         summaryTag(cls := "feedback-summary",
-          span(cls := "feedback-summary__icon", createFeedbackIcon(FeedbackIcon.Hint)),
+          span(cls := "feedback-summary__icon", createFeedbackIcon(UiIcon.FeedbackHint)),
           h3(cls := "feedback-summary__title", child.text <-- view.label(WorkbookLabel.FeedbackPanel("ScaffoldingTitle"))),
           sourceBadge(view),
           span(tone(view.scaffolding.map(_.status.tone), "feedback-chip feedback-chip--compact"),

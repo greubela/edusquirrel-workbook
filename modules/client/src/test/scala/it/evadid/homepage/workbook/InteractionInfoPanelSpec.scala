@@ -11,7 +11,8 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{IconGradingAndScaffolding, InteractionInfoPanel, InteractionInfoPanelIcons}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{IconGradingAndScaffolding, InteractionInfoPanel}
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.core.datastructures.chat.{MessengerModel}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
@@ -29,14 +30,18 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     contentGrading = List("first", "second").map(id => ContentForLlmInteraction(LanguageMapContentId(s"test/$id"), Map.empty)),
     contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
+  /** Whether a status icon shows `icon`. */
+  private def shows(element: Element, icon: UiIcon): Boolean =
+    Option(element.ref.querySelector(".ui-icon")).exists(_.getAttribute("style").contains(s"${icon.file}.svg"))
+
   test("grading icons count statuses and never expose private grading details") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
       GradingReporter(interaction, fullInfo.interactions))
     val cases = List(
-      (List(GradingStatus.Correct, GradingStatus.Correct), "grading-icon-thumbs-up-path"),
-      (List(GradingStatus.Correct, GradingStatus.Incorrect), "grading-icon-hand-path"),
-      (List(GradingStatus.Incorrect, GradingStatus.Incorrect), "grading-icon-thumbs-down-path"))
+      (List(GradingStatus.Correct, GradingStatus.Correct), UiIcon.GradingCorrect),
+      (List(GradingStatus.Correct, GradingStatus.Incorrect), UiIcon.GradingPartial),
+      (List(GradingStatus.Incorrect, GradingStatus.Incorrect), UiIcon.GradingIncorrect))
     cases.foreach { (statuses, expected) =>
       val results: Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]] = interaction.gradingElements.zip(statuses).map { (grader, status) =>
         grader -> GradingResult(grader, "", status, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("PRIVATE_FEEDBACK"))), None, Instant.now())
@@ -44,7 +49,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       val element = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", results))))
       val close = mount(element)
       try {
-        assert(element.ref.querySelector(s".$expected") != null, clues(element.ref.outerHTML))
+        assert(shows(element, expected), clues(element.ref.outerHTML))
         assert(!element.ref.textContent.contains("PRIVATE_FEEDBACK"))
       } finally close()
     }
@@ -61,12 +66,12 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val complete = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", current.updated(grader, error)))))
     val closeComplete = mount(complete)
     try {
-      assert(complete.ref.querySelector(".grading-error-path") != null)
+      assert(shows(complete, UiIcon.GradingError))
     } finally closeComplete()
     val unrequested = current(grader).copy(gradingStatus = GradingStatus.NotRequested)
     val missing = icons.gradingIcon(Val(GradingSummary(interaction.gradingElements, GradedState("", current.updated(grader, unrequested)))))
     val closeMissing = mount(missing)
-    try assert(missing.ref.querySelector(".grading-start-path") != null)
+    try assert(shows(missing, UiIcon.GradingUnrequested))
     finally closeMissing()
   }
 
@@ -95,8 +100,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val report = Var(false)
     val activations = Var(0)
     val element = InteractionInfoPanel.statusIcon(fullInfo, "test-info", report.signal,
-      (done: Boolean) => if done then ("done", () => InteractionInfoPanelIcons.createGradingAllPassed())
-      else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
+      (done: Boolean) => if done then UiIcon.GradingCorrect else UiIcon.GradingUnrequested,
       done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), done => !done,
       () => activations.update(_ + 1))
     val close = mount(element)

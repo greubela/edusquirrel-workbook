@@ -66,6 +66,45 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Warning extends UiIcon("warning")
   /** Information that is no warning, such as the shared built-ins a line's code means. */
   case Info extends UiIcon("info")
+  /** A question mark in a circle: asks for help, such as the chat scaffolder. */
+  case Help extends UiIcon("help")
+  /** A pencil: a text field holds a draft not yet committed. */
+  case Uncommitted extends UiIcon("uncommitted")
+  /** Closes what is shown, such as the fullscreen overlay. */
+  case Close extends UiIcon("close")
+  // A step navigator: the first, previous, next and last step
+  case StepFirst extends UiIcon("step-first")
+  case StepPrevious extends UiIcon("step-previous")
+  case StepNext extends UiIcon("step-next")
+  case StepLast extends UiIcon("step-last")
+  // An answer's synchronization (a cloud): all saved, some, failed, off
+  case SyncDone extends UiIcon("sync-done")
+  case SyncPartial extends UiIcon("sync-partial")
+  case SyncFailed extends UiIcon("sync-failed")
+  case SyncOff extends UiIcon("sync-off")
+  // An answer's grading (a hand): thumbs up, thumbs down, partly, running, failed to test, not requested
+  case GradingCorrect extends UiIcon("grading-correct")
+  case GradingIncorrect extends UiIcon("grading-incorrect")
+  case GradingPartial extends UiIcon("grading-partial")
+  case GradingPending extends UiIcon("grading-pending")
+  case GradingError extends UiIcon("grading-error")
+  case GradingUnrequested extends UiIcon("grading-unrequested")
+  // An answer's hint (a bulb): not requested, ready, failed, being written
+  case ScaffoldingNone extends UiIcon("scaffolding-none")
+  case ScaffoldingReady extends UiIcon("scaffolding-ready")
+  case ScaffoldingError extends UiIcon("scaffolding-error")
+  case ScaffoldingPending extends UiIcon("scaffolding-pending")
+  // Feedback panels: a result's status and the panel's actions
+  case FeedbackPassed extends UiIcon("feedback-passed")
+  case FeedbackPartial extends UiIcon("feedback-partial")
+  case FeedbackFailed extends UiIcon("feedback-failed")
+  case FeedbackPending extends UiIcon("feedback-pending")
+  case FeedbackError extends UiIcon("feedback-error")
+  case FeedbackNotRun extends UiIcon("feedback-not-run")
+  case FeedbackCheck extends UiIcon("feedback-check")
+  case FeedbackHint extends UiIcon("feedback-hint")
+  case FeedbackHidden extends UiIcon("feedback-hidden")
+  case FeedbackGrading extends UiIcon("feedback-grading")
 
   /** The icon's file, served with the workbook. */
   def url: String = FetchFromRemote.resourceUrl(s"icons/$file.svg")

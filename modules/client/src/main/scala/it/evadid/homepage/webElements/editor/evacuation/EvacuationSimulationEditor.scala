@@ -8,10 +8,9 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.AnswerReset
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.*
-import org.scalajs.dom
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
 
@@ -19,13 +18,11 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
   extends HtmlAppElement {
   private val editing = Var(true)
   private val plan = Var(answer.now().floor)
-  private val speedDraft = Var(answer.now().settings.speedMetresPerSecond.toString)
+  private val speed = ParsedDraft[Double](answer.signal.map(_.settings.speedMetresPerSecond),
+    value => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = value))), _.toString, EvacuationSettings.parseSpeed)
   private val labelDraft = Var("")
   private val error = Var("")
-  private val playback = new EvacuationPlayback(callback => {
-    val timer = dom.window.setTimeout(() => callback(), 350)
-    () => dom.window.clearTimeout(timer)
-  })
+  private val playback = new EvacuationPlayback
 
 
   private def resetPlayback(): Unit = {
@@ -34,7 +31,6 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     error.set("")
   }
 
-  private def settingsSpeed(value: String): Option[Double] = EvacuationSettings.parseSpeed(value)
 
   override def getDomElement(): Element = div(cls := "evacuation-experiment",
     onMountCallback(ctx => {
@@ -44,11 +40,9 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       })(using ctx.owner)
       answer.signal.changes.foreach(value => {
         if (plan.now() != value.floor) plan.set(value.floor)
-        if (!settingsSpeed(speedDraft.now()).contains(value.settings.speedMetresPerSecond))
-          speedDraft.set(value.settings.speedMetresPerSecond.toString)
         if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
       })(using ctx.owner)
-    }), onUnmountCallback(_ => playback.pause()),
+    }), playback.timer.binder,
     h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSimulationTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRules"))),
     div(cls := "evacuation-tools",
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationNeighbourhood"))), select(
@@ -60,14 +54,9 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
         }))),
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSpeed"))), input(typ := "text",
-        aria.invalid <-- speedDraft.signal.map(v => settingsSpeed(v).isEmpty.toString),
-        value <-- speedDraft.signal, onInput.mapToValue --> (value => {
-          speedDraft.set(value);
-          resetPlayback()
-          settingsSpeed(value).foreach(speed => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = speed))))
-        }))),
+        onInput --> (_ => resetPlayback()), speed.binders)),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrepare")),
-        disabled <-- speedDraft.signal.map(value => settingsSpeed(value).isEmpty),
+        disabled <-- speed.invalid,
         onClick --> (_ => {
           if (playback.prepare(answer.now())) {
             error.set("");
@@ -76,17 +65,17 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         })),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationEdit")),
         onClick --> (_ => resetPlayback()))),
-    p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
-      Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((key, draft) =>
-      if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
+    p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speed.invalid),
+      Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((key, invalid) =>
+      if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
         Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
     child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, AnswerReset.toValue(plan, initial.floor)).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
         button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrevious")), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
         button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationNext")), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next())),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPlay")), disabled <-- playback.running.signal.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPlay")), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
         button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), onClick --> (_ => playback.reset()))),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
         playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),

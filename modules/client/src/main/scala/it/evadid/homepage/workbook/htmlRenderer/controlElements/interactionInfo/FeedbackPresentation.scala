@@ -4,20 +4,25 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.WorkbookLabel
 
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.FeedbackIcon
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 
 /** Labels, tones and icons belong to the browser; status decisions belong to reporters. */
 private[interactionInfo] object FeedbackPresentation {
+  /** A feedback icon, sized and animated by `feedback-icon` (the pending one turns). */
+  def createFeedbackIcon(icon: UiIcon): HtmlElement =
+    icon.element.amend(cls := s"feedback-icon feedback-icon--${icon.file.stripPrefix("feedback-")}")
+
   /** Visual tone shared by status chips, result rows and the CSS modifier `feedback-status--<tone>`. */
-  enum Tone(val css: String, val icon: FeedbackIcon, val label: LanguageMapContentId) {
-    case Correct extends Tone("correct", FeedbackIcon.Passed, WorkbookLabel.GradingStatus("Correct"))
-    case Partial extends Tone("partial", FeedbackIcon.Partial, WorkbookLabel.GradingStatus("PartiallyCorrect"))
-    case Incorrect extends Tone("incorrect", FeedbackIcon.Failed, WorkbookLabel.GradingStatus("Incorrect"))
-    case Pending extends Tone("pending", FeedbackIcon.Pending, WorkbookLabel.GradingStatus("Pending"))
-    case Error extends Tone("error", FeedbackIcon.Error, WorkbookLabel.GradingStatus("ExecutionError"))
-    case Neutral extends Tone("neutral", FeedbackIcon.NotRun, WorkbookLabel.GradingStatus("NotRequested"))
+  enum Tone(val css: String, val icon: UiIcon, val label: LanguageMapContentId) {
+    case Correct extends Tone("correct", UiIcon.FeedbackPassed, WorkbookLabel.GradingStatus("Correct"))
+    case Partial extends Tone("partial", UiIcon.FeedbackPartial, WorkbookLabel.GradingStatus("PartiallyCorrect"))
+    case Incorrect extends Tone("incorrect", UiIcon.FeedbackFailed, WorkbookLabel.GradingStatus("Incorrect"))
+    case Pending extends Tone("pending", UiIcon.FeedbackPending, WorkbookLabel.GradingStatus("Pending"))
+    case Error extends Tone("error", UiIcon.FeedbackError, WorkbookLabel.GradingStatus("ExecutionError"))
+    case Neutral extends Tone("neutral", UiIcon.FeedbackNotRun, WorkbookLabel.GradingStatus("NotRequested"))
   }
 
   extension (group: GradingSummary.Group) {

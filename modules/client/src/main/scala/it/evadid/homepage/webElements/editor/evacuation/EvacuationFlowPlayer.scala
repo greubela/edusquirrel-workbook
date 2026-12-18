@@ -9,11 +9,13 @@ import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStra
 import it.evadid.evacuation.evacuationFlow.graphic.panes.EvacuationAnimationDrawer
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.Playback
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowInteraction, EvacuationFlowResult, EvacuationFlowScenario}
 
 import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.duration.DurationInt
 
 /** The flow scenario player: shows how `scenario`, the current answer of `interaction`, evacuates with the chosen
   * strategy. Its figures are that strategy's annotation ([[EvacuationFlowAnnotator]]), recorded or requested. The
@@ -29,7 +31,6 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
   private val failed = Var(Option.empty[String])
   private val simulation = Var(Option.empty[(EvacuationFlowStrategy, EvacuationFlowSimulation)])
   private val time = Var(0L)
-  private val running = Var(false)
   private val loop = Var(false)
   private val speed = Var(1)
 
@@ -47,7 +48,7 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
 
   /** Shows `chosen`: gets its annotation, recorded or new, and simulates it for the animation. */
   private def choose(chosen: EvacuationFlowStrategy): Unit = {
-    running.set(false)
+    playback.pause()
     time.set(0)
     failed.set(None)
     // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
@@ -57,25 +58,27 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))
   }
 
-  private def advance(ms: Long): Unit = simulation.now().foreach((_, run) =>
-    if (time.now() >= run.durationInMs && loop.now()) time.set(0)
-    else {
-      time.set((time.now() + ms).min(run.durationInMs))
-      if (time.now() >= run.durationInMs && !loop.now()) running.set(false)
-    })
+  /** Advances the animation by a tick at the chosen speed; at the end it starts over when looping, else stops. */
+  private val playback = Playback[Option[(EvacuationFlowStrategy, EvacuationFlowSimulation)]](simulation.signal,
+    Val(EvacuationFlowPlayer.tickMs.millis), _.exists((_, run) =>
+      if (time.now() >= run.durationInMs && loop.now()) {
+        time.set(0)
+        true
+      } else {
+        time.set((time.now() + EvacuationFlowPlayer.tickMs * speed.now()).min(run.durationInMs))
+        time.now() < run.durationInMs || loop.now()
+      }))
 
   private def play(): Unit = simulation.now().foreach((_, run) => {
     if (time.now() >= run.durationInMs) time.set(0)
-    running.set(true)
+    playback.play()
   })
 
   private val ready: Signal[Boolean] = shown.map(_.isDefined)
 
   override def getDomElement(): Element = div(cls := "evacuation-editor evacuation-flow-player",
     strategy.signal --> (chosen => choose(chosen)),
-    onUnmountCallback(_ => running.set(false)),
-    running.signal.flatMapSwitch(isRunning => if (isRunning) EventStream.periodic(EvacuationFlowPlayer.tickMs) else EventStream.empty)
-      --> (_ => advance(EvacuationFlowPlayer.tickMs * speed.now())),
+    playback.binder,
     h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPlayerTitle"))),
     div(cls := "evacuation-tools", role := "radiogroup", aria.label <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowStrategy")),
       EvacuationFlowStrategy.values.toSeq.map(option => label(cls := "evacuation-flow-checkbox",
@@ -84,11 +87,11 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
         span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(option.textKey)))))),
     div(cls := "evacuation-tools",
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPlay")),
-        disabled <-- ready.combineWith(running.signal).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
-      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- running.signal.map(!_), onClick --> (_ => running.set(false))),
+        disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause())),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), disabled <-- ready.map(!_),
         onClick --> (_ => {
-          running.set(false);
+          playback.pause();
           time.set(0)
         })),
       label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPlaybackSpeed"))), select(value <-- speed.signal.map(_.toString),
@@ -100,7 +103,7 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
       input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
-          running.set(false);
+          playback.pause();
           time.set(ms)
         })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {

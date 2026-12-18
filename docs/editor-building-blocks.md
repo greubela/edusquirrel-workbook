@@ -23,7 +23,7 @@ here takes plain signals and Vars, so it fits whatever that contract becomes.
 
 ### ParsedDraft
 
-`ParsedDraft[V](value: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
+`ParsedDraft[V](answer: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
 `webElements/basic`: the text a field shows (`text: Var[String]`), whether it is `invalid`, and the binders for an
 `input`/`textArea`. A valid draft is written at once (all copies but `TextDraftEditor` commit live); an invalid one
 stays local and never reaches the answer.
@@ -31,24 +31,27 @@ stays local and never reaches the answer.
 **One rule for outside changes (E1):** when the answer changes, the draft is kept if it already reads as the new
 value (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), otherwise replaced by `show(new)`. An invalid draft is
 thus replaced by a reset, a history step or another device's change. The editor's own writes never reformat what is
-being typed. The `resetDrafts` bus and `NeuronEditorState.restore` disappear.
+being typed. The rule is `DraftText.following` in core; the `resetDrafts` bus and `NeuronEditorState` disappear.
 
-`TextDraftEditor` keeps its delayed commits (`DraftCommits`) but takes its outside-change rule from the same function
-(`ParsedDraft.follow(draft, previous, next)`), with `parse` the identity, so plain text and parsed values cannot drift
-apart again. Its extra clause, that a draft typed but not yet committed survives another device's change, stays:
-only text has uncommitted valid drafts.
+`TextDraftEditor` keeps its delayed commits (`DraftCommits`) and the QR editor its own state (whether a text fits
+depends on the other options), but both follow the answer through `DraftText.following`, so plain text and parsed
+values cannot drift apart again. The text editor's extra clause, that a draft typed but not yet committed survives
+another device's change, stays: only text has uncommitted valid drafts. The evacuation floor's scenario text is a
+load/store buffer, not a draft of the answer, and stays as it is.
 
 Fields holding several values (Neuron's weights and threshold, Blockchain's nonce per block) use one `ParsedDraft`
-per field, `write` updating their part of the answer; Neuron's "safe for every example" check becomes its `parse`.
+per field, `write` updating their part of the answer; Neuron's "safe for every example" check (`NeuronParameters.safeFor`) becomes its `parse`.
 
 ### Playback
 
-`Playback(interval: Signal[FiniteDuration], step: () => Boolean)` in `webElements/basic`: `playing: Var[Boolean]`,
-`toggle`, `pause`, and a binder that ticks with `EventStream.periodic` while playing and mounted. `step` advances
-the owner's state and answers whether there is more; at the end it pauses. It pauses on unmount and while an
-optional `locked` signal is true. Speed is the `interval` signal (Compression's slider, Evacuation's factor).
+`Playback[S](state: Signal[S], interval: Signal[FiniteDuration], step: S => Boolean, locked)` in `webElements/basic`:
+`playing`, `play`, `pause`, `toggle`, and a binder that ticks with `EventStream.periodic` while playing and mounted.
+Each tick calls `step` with the current `state`; it advances the owner and answers whether there is more, and at the
+end playing pauses. It pauses on unmount and when the optional `locked` signal turns true. Speed is the `interval`
+signal (Compression's slider).
 
-`StepNavigator` uses it for its Play button; the four other loops are replaced. Blockchain mining's `setTimeout`
+`StepNavigator`, Compression's dictionary and transfer playback, `EvacuationFlowPlayer` and `EvacuationPlayback` use
+it; their own loops (polling, `setTimeout` chain with a generation token) are gone. Blockchain mining's `setTimeout`
 chunks are not playback (they are a long computation split into slices) and stay.
 
 ### Reset through AnswerNavigation
@@ -69,10 +72,13 @@ this one.
 
 ### FileChoice
 
-`FileChoice(accept: String, multiple: Boolean, chosen: Seq[dom.File] => Unit)` in `webElements/basic`: a hidden
-`input type=file` cleared after each choice, a button that opens it, and an optional drop zone (the import dialog's
-area). Reading goes through one `BrowserFiles` (`bytes`, `text`, `dataUrl` as `Future`s); `LoadedFile` is made from
-those bytes by the content control as today. The four copies use it.
+`FileChoice(accept, multiple, chosen: Seq[dom.File] => Unit, hidden)` in `webElements/basic`: a file `input`
+(labelled, or hidden and opened by the owner's button through `open`) cleared after each choice, and an optional drop
+zone (`dropZone`, `dragging`; the import dialog's area). Reading goes through one `BrowserFiles` in core's browser
+utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those bytes by the content control as today.
+`LaminarRenderHelper.fileUploadInput` (sessions, submission review), `ProjectImportDialog`,
+`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditor` use it. The evacuation grid's DOM-only
+`ObservableFileInputElement` in core cannot use a client block but reads through `BrowserFiles`.
 
 ### ModalDialog
 
@@ -86,24 +92,22 @@ owner opts in (fullscreen content that allows it), never a dialog with input (im
 
 ### Icons
 
-Every icon is a `UiIcon` file in `resources/icons/` (E4): the sync clouds become four files (`sync-done`,
-`sync-partial`, `sync-failed`, `sync-off`), the uncommitted pencil `uncommitted`, the step navigator's arrows
-`step-first`, `step-previous`, `step-next`, `step-last`, the close cross `close`. `InteractionInfoPanelIcons` goes.
-SVG that draws content (plots, diagrams, turtle drawings, block shapes) is no icon and stays inline.
+Every icon is a `UiIcon` file in `resources/icons/` (E4): the info panel's sync clouds (`sync-*`), grading hands
+(`grading-*`) and hint bulbs (`scaffolding-*`), the feedback panels' status and action icons (`feedback-*`), the
+uncommitted pencil `uncommitted`, the step navigator's arrows `step-first`, `step-previous`, `step-next`,
+`step-last`, the close cross `close` and the chat's `help`. `InteractionInfoPanelIcons` and
+`HtmlButtonElement.withSvgContent` are gone; status icons keep their size classes. SVG that draws content (plots,
+diagrams, turtle drawings, block shapes) is no icon and stays inline. Not converted yet: the language flags (pictures
+in several theme colours, `LanguageSelectionLine`) and the chat's fallback avatar.
 
 ## Pull requests
 
-Each block is one pull request, in this order (each independent of the later ones):
+The reset went in with the structural pull request. The other blocks come in one pull request, one commit per block, in
+this order: `ParsedDraft` (replacing the six draft copies), `Playback`, `FileChoice`, `ModalDialog` for the fullscreen
+overlay, icons.
 
-1. Reset through `AnswerNavigation` (and `AnswerResetButton`).
-2. `ParsedDraft`, replacing the six draft copies (needs 1 for the reset case to vanish from the editors).
-3. `Playback`.
-4. `FileChoice` and `BrowserFiles`.
-5. `ModalDialog` for the fullscreen overlay.
-6. Icons.
-
-Tests: ParsedDraft's outside-change rule and Playback's end and pause behaviour are plain functions and get unit
-tests in the client project; the reset is covered by `AnswerNavigation`'s existing core specs and one client case
+Tests: ParsedDraft's outside-change rule (`DraftText.following`) gets a core unit test and Playback's end and pause
+behaviour a client test; the reset is covered by `AnswerNavigation`'s existing core specs and one client case
 that a reset button records an `AnswerRestoredEvent`. Icons, dialogs and file choice change no behaviour that a
 test should pin (screenshots in the PRs).
 

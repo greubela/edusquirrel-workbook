@@ -11,7 +11,7 @@ import munit.FunSuite
 class EvacuationPlaybackSpec extends FunSuite {
   private val corridor = EvacuationFloorPlan.sketched("PP.E")
 
-  private def controller = new EvacuationPlayback(_ => () => ())
+  private def controller = new EvacuationPlayback
 
   private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
     plan.floorMap, Neighbourhood.neumann,
@@ -60,30 +60,6 @@ class EvacuationPlaybackSpec extends FunSuite {
     assert(!player.atEnd.now())
     player.clear();
     assert(!player.ready.now())
-  }
-  test("scheduled playback cancels on pause and clear, including callbacks already queued") {
-    var pending = List.empty[() => Unit]
-    var cancelled = 0
-    val player = new EvacuationPlayback(callback => {
-      pending = pending :+ callback;
-      () => cancelled += 1
-    })
-    player.prepare(EvacuationExperiment(corridor))
-    player.play();
-    assert(player.running.now())
-    val old = pending.head
-    player.pause();
-    old();
-    assertEquals(player.step.now(), 0)
-    assert(cancelled > 0)
-    player.play();
-    pending.last();
-    assertEquals(player.step.now(), 1)
-    val stale = pending.last
-    player.clear();
-    stale();
-    assertEquals(player.step.now(), 0)
-    assert(!player.running.now())
   }
   test("browser preparation budgets reject oversized scenarios before creating playback") {
     for (plan <- List(EvacuationFloorPlan.empty(41, 40), EvacuationFloorPlan.sketched(Seq.fill(13)("P" * 12) *))) {

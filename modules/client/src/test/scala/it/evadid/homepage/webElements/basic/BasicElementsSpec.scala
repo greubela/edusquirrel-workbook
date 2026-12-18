@@ -32,14 +32,13 @@ class BasicElementsSpec extends UiDomSuite {
     val clicks = Var(0)
     val labeled = HtmlButtonElement.withTextLabel(pageInfo, LanguageMapContentId("basic/save"), _ => clicks.update(_ + 1),
       visible.signal.map(v => ButtonState(visible = v)))
-    val icon = HtmlButtonElement.withSvgContent(svg.svg(svg.cls := "icon"), _ => clicks.update(_ + 10))
+    val icon = HtmlButtonElement.withIcon(UiIcon.Help, _ => clicks.update(_ + 10))
     mounted(div(labeled.getDomElement(), icon.getDomElement())) { root =>
-      val List(save, svgButton) = all(root, "button"): @unchecked
+      val List(save, iconButton) = all(root, "button"): @unchecked
       assert(save.textContent.contains(loadingText("basic/save")))
       click(save)
-      click(svgButton)
+      click(iconButton)
       assertEquals(clicks.now(), 11)
-      assertEquals(all(svgButton, "svg.icon").size, 1)
       visible.set(false)
       assertEquals(save.asInstanceOf[Button].style.visibility, "hidden")
     }

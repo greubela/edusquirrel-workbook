@@ -1,12 +1,11 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
-import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
-import org.scalajs.dom.{MouseEvent, SVGSVGElement}
+import org.scalajs.dom.MouseEvent
 
 /** What a button offers at one moment; a signal of it drives an [[HtmlButtonElement]].
   *
@@ -57,9 +56,9 @@ object HtmlButtonElement {
     new HtmlButtonElement(state, sign, onPress, modifiers)
   }
 
-  /** A round button showing `svg`. */
-  def withSvgContent(svg: ReactiveSvgElement[SVGSVGElement], onAction: MouseEvent => Any = _ => ()): HtmlButtonElement =
-    apply[Element](Val(ButtonState(Some(svg))), identity, None, onAction, cls := "button-svg")
+  /** A round button showing `icon`. */
+  def withIcon(icon: UiIcon, onAction: MouseEvent => Any = _ => ()): HtmlButtonElement =
+    apply[UiIcon](Val(ButtonState(Some(icon))), _.element, None, onAction, cls := "button-svg")
 
   /** A button showing `label`; `state` gives its clickability, busy state and visibility. */
   def withLabel(label: Signal[String], onAction: MouseEvent => Any, state: Signal[ButtonState[Nothing]],
