@@ -28,7 +28,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
-    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
+    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], clashingText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String])
   (using sources: FragmentSource) {
 
@@ -50,6 +50,11 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
   val unreadable: Signal[Seq[CodeMirrorEditor.Diagnostic]] = changes.combineWith(unreadableText).map((found, text) =>
     found.unreadable.map(region => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
       Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
+
+  /** The headers of classes named like another class, whose draft stays uncommitted until renamed, as errors. */
+  val clashing: Signal[Seq[CodeMirrorEditor.Diagnostic]] = changes.combineWith(clashingText).map((found, text) =>
+    found.clashing.map((region, name) => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
+      Some(region.start.column - 1), Some(region.end.column - 1), text.replace("{name}", name), "error")))
 
   /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: the
     * located reading changes, each on the shown line of its first line in the analysed text. With them, as information

@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{
   LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
-  PipelineStepInfo, SourceSpan, StructurePath
+  PipelineStepInfo, SourceSpan, StructurePath, StructureType
 }
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure}
@@ -24,6 +24,7 @@ import it.evadid.vm.state.{
 }
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -305,6 +306,25 @@ object ProgrammingStateConverter {
   def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
     case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaLocals.redeclared)
     case ParsedProgram.Python(_) => Vector.empty
+  }
+
+  /** Where the text of `state` (one Java or Python module) defines a function or method again at a path an earlier one
+    * has ([[StructurePath.definitions]]: by name, in Java also by parameter types), which replaces the earlier one: each
+    * name with the first line of its later definition, in source order.
+    */
+  def redefinedFunctions(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = state.modules match {
+    case Vector(module) if Pipelines.textReading(state.associatedLanguage).nonEmpty =>
+      val text = module.text
+      val functions = Try(source(text, state.associatedLanguage).definitions).getOrElse(Vector.empty)
+        .filter(_.path.definitions.lastOption.exists(_.typeToDefine == StructureType.Function))
+      functions.zipWithIndex.collect { case (defined, index) if functions.take(index).exists(_.path == defined.path) =>
+        val end = text.indexOf('\n', defined.span.start) match {
+          case -1 => defined.span.end;
+          case found => found.min(defined.span.end)
+        }
+        defined.path.definitions.last.identifierGiven -> defined.span.copy(end = end, endLine = defined.span.startLine)
+      }
+    case _ => Vector.empty
   }
 
   /** The parts of the text of `state` (one Java or Python module) that reading keeps without a shared form, before

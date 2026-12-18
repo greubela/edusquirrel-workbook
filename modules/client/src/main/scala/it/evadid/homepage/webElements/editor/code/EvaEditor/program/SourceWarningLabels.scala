@@ -12,10 +12,11 @@ import it.evadid.vm.conversion.UnsupportedReason
 final class SourceWarningLabels(text: LanguageMapContentId => Signal[String]) {
   private val kinds: Signal[Map[SourceWarning.Kind, String]] = Signal.combine(
     text(InteractionEditorLabel.SourceWarning("UnknownUse")), text(InteractionEditorLabel.SourceWarning("Unreadable")),
-    text(InteractionEditorLabel.SourceWarning("Unsupported")), text(InteractionEditorLabel.SourceWarning("Redeclared"))).map {
-    (unknown, unreadable, unsupported, redeclared) =>
+    text(InteractionEditorLabel.SourceWarning("Unsupported")), text(InteractionEditorLabel.SourceWarning("Redeclared")),
+    text(InteractionEditorLabel.SourceWarning("Redefined"))).map {
+    (unknown, unreadable, unsupported, redeclared, redefined) =>
       Map(SourceWarning.Kind.UnknownDependency -> unknown, SourceWarning.Kind.Unreadable -> unreadable,
-        SourceWarning.Kind.Unsupported -> unsupported, SourceWarning.Kind.Redeclared -> redeclared)
+        SourceWarning.Kind.Unsupported -> unsupported, SourceWarning.Kind.Redeclared -> redeclared, SourceWarning.Kind.Redefined -> redefined)
   }
 
   private val reasons: Signal[Map[UnsupportedReason, String]] = Signal.combineSeq(UnsupportedReason.values.toSeq.map(reason =>

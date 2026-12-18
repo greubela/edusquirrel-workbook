@@ -63,7 +63,9 @@ final case class CodeComponentEditorState(
   fragment into a copy of the state as a draft would be written and asks `CodeComponentEditorState.completions`
   ([completion](programming-conversions.md#completion)).
 - **Sizes** (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible`
-  changes how the rest of its owner reads (e.g. an unclosed brace) and never commits.
+  changes how the rest of its owner reads (e.g. an unclosed brace) and never commits. An owner or program draft that
+  names a class like another class (renamed or added) is `Impossible` too, as both would become one owner
+  (`ProgramCommits.repeatedClasses`); the editor marks the class header as an error (`UncommittedChanges.clashing`).
 - **Warnings:** a commit stores the text as typed, so automatic commits never warn (a draft whose reading applies a
   pattern such as `n++` commits like any `Easy` draft). A forced commit reports what reading its drafts rewrites
   (`ProgramCommits.rewrites`, `Commit.rewritten`). Buttons warn only when their action converts code; the gutter notes

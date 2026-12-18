@@ -33,6 +33,8 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
 - `resources/programs/20260212TurtleStitch` is a deliberately pinned, complete copy of TurtleStitch: our adapters rely on its exact API, so it is not followed dynamically, and it stays as original as possible (files our code does not load are kept; `adjusted/` holds the replaced ones) until the editor is reimplemented in Scala.js.
 - Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
+- Directions follow Python's turtle (0 = right, counterclockwise), as Eva runs them: `SnapHeadingConvention` gives
+  `point in direction` the turtle's menu values, a mirrored dial and the default 0, without changing Snap's files.
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
 ## Student interactions

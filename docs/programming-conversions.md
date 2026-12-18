@@ -321,7 +321,7 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   never from searching text.
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
-  `redeclaredLocals`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
+  `redeclaredLocals`, `redefinedFunctions`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
   text as written); `RawProgram` is Layer 0 only.
 
 `SourceViewSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`.
@@ -399,7 +399,9 @@ stands, a reporter in a script is an expression statement, text a slot would rea
 a widening shown as text keeps its `float` block (`SnapExpressionSupport`, `SnapReporters`, `SnapControlFlow.shownWidening`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
-integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.
+integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text. Directions count as in Python's turtle
+(0 = right, counterclockwise), also in Snap's `point in direction`: Snap's own executor is not used, and the editor's
+direction menu and dial show that convention ([Snap editor](snap-editor.md)).
 
 The corpora in `vm/conversion/roundtrip` check normalized trees, writing fixpoints and interpreter behavior in each
 language and through the other (`CorpusRoundTripSpec`); JVM `ExternalExecutionSpec` runs written programs with `javac`

@@ -1,7 +1,7 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.conversion.UnsupportedReason
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
@@ -86,5 +86,20 @@ class LocatedSourceWarningsSpec extends FunSuite {
     assertEquals(redeclared("        for (int i = 0; i < 2; i++) { }\n        for (int i = 0; i < 2; i++) { }\n        { int j = 0; }\n        int j = 1;\n"), Nil)
     assertEquals(redeclared("        int count = 1;\n"), Nil)
     assertEquals(redeclared("        int k = 0;\n        Object o = new Object() { int f(int k) { return k; } };\n"), Nil)
+  }
+
+  test("a function or method defined again is a warning at the later definition's first line; the program still reads") {
+    def redefined(text: String, language: ProgrammingLanguage) =
+      ProgramAnalysis.of(ProgrammingState.fromRaw(text, language)).warnings.filter(_.kind == SourceWarning.Kind.Redefined)
+        .map(warning => (warning.subject, warning.startLine, warning.endLine))
+
+    val python = "def square(size):\n    forward(size)\n\ndef square(size):\n    forward(size * 2)\n\nclass Box:\n" +
+      "    @staticmethod\n    def area(a):\n        return a\n\n    @staticmethod\n    def area(a, b):\n        return a * b\n\nsquare(3)\n"
+    // Python has no overloads: any later def of the name replaces the earlier one, also a method of its class.
+    assertEquals(redefined(python, Python), Seq(("square", 4, 4), ("area", 12, 12)))
+    // Java's overloads differ in their parameter types; only the same signature is defined again.
+    val java = "class Main {\n    static void step(int a) { }\n    static void step(double a) { }\n    static void step(int b) { }\n" +
+      "    public static void main(String[] args) { step(1); }\n}\n"
+    assertEquals(redefined(java, Java), Seq(("step", 4, 4)))
   }
 }
