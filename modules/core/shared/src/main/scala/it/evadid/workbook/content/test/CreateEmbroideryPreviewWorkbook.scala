@@ -21,7 +21,9 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 /** Separate digital edition: preserves the original workbook and its saved responses. */
 case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
-  override val languages: LanguageConfig = LanguageConfig(List(German, English))
+  // Its exercises are offered in Snap!, Python and Java, chosen in the workbook's navigation.
+  override val languages: LanguageConfig = LanguageConfig(List(German, English),
+    availableProgrammingLanguages = Seq(SnapLanguage, Python, Java), defaultProgrammingLanguage = Some(SnapLanguage))
 
   override val workbookId: String = "EmbroideryPreviewWorkbook"
 
