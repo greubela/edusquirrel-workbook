@@ -567,7 +567,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val dividend = expression(left, scope)
     val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
-    val knownDivisor = numericLiteral(divisor).orElse(right match {
+    // An operand's constant value: a literal or a local initialized with one and never reassigned.
+    def known(operand: NeutralExpression, written: JavaExpression[Adjusted]): Option[Double] = numericLiteral(operand).orElse(written match {
       case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {
         case JavaLiteral(_, JavaLiteralKind.Integer, raw) => raw.toDouble
       }
@@ -576,7 +577,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
       // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
-      case (NumericWidth.Int32, NumericWidth.Int32) if knownDivisor.exists(value => value != 0 && value != -1) =>
+      // Truncating the true quotient is Java's quotient unless it overflows, which only Integer.MIN_VALUE / -1 does: a
+      // constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out. A whole division
+      // by zero stops the program in every language.
+      case (NumericWidth.Int32, NumericWidth.Int32)
+        if known(divisor, right).exists(value => value != 0 && value != -1) || known(dividend, left).exists(_ != Int.MinValue.toDouble) =>
         E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
     }

@@ -176,6 +176,19 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
+  test("Java integer division of a constant by a variable truncates in every form and stops at zero") {
+    val members = "static void draw(int d) { Turtle.forward(7 / d); int n = 9; Turtle.forward(n / d); }"
+    val source = java(members, "draw(2); draw(-2);")
+    Seq(source, convertedAllowingLoss(source, Python), convertedAllowingLoss(convertedAllowingLoss(source, Python), Java)).foreach { form =>
+      assertEquals(distances(form), List(3.0, 4.0, -3.0, -4.0), form.toString)
+    }
+    val zero = java(members, "draw(0); Turtle.forward(99);")
+    Seq(zero, convertedAllowingLoss(zero, Python)).foreach { state =>
+      val run = state.toBeExpression.programExecution
+      assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
+    }
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
       "static void draw(int n, int d) { Turtle.forward(n / d); }",

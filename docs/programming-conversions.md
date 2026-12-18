@@ -102,7 +102,8 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
-- **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
+- **Division:** Java keeps integer division (known 32-bit operands, a constant divisor other than `0`/`-1` or a constant
+  dividend other than `Integer.MIN_VALUE`, so it cannot overflow); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
