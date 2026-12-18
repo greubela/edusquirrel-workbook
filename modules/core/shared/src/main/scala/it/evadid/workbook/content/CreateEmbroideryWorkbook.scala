@@ -133,7 +133,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def squareFlowerExercise: ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
-      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
+      // Negative headings such as setheading(-45) are numbers, not operators.
+      allowedStructures = Set(ProgramStructure.Repeat),
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
         .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = Set("setheading", "goto", "clear").map(BeCallableReference.turtle))
