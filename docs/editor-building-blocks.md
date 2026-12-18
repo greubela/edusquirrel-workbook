@@ -4,9 +4,8 @@ Status: **design approved (2026-12-18), being implemented.** Decisions are marke
 
 Finding D12 of the architecture review: several small editor building blocks exist more than once, each copy with
 its own rule. This design gives each one implementation in `webElements/basic` (client) or core, and says which
-copies it replaces. It deliberately stays below the editor contract (a common editor signature, `locked`, labels,
-side panel, history buttons for every editor), which the separate editor-architecture design decides; every block
-here takes plain signals and Vars, so it fits whatever that contract becomes.
+copies it replaces. It stays below the [editor contract and shell](editor-architecture.md) (editor signature, side panel,
+history buttons for every editor); every block here takes plain signals and Vars.
 
 ## Today
 
