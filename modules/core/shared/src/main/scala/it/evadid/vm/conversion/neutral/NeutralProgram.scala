@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.neutral
 
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.{SourceSpan, StructureDefinition}
+import it.evadid.vm.conversion.layer.{PatternInfo, SourceSpan, StructureDefinition}
 import it.evadid.vm.conversion.layer.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.conversion.javacode.JavaToNeutral]],
@@ -263,6 +263,11 @@ private[conversion] object NeutralExpression {
 
   /** Explicit construction, Java `new Walker(…)`; Python constructs by calling the class. */
   final case class Construct(className: String, arguments: Seq[NeutralExpression]) extends NeutralExpression
+
+  /** `value`, read with a change the binder reports as `pattern` at its statement: Java's division of two whole numbers
+    * that may overflow, which computes as Python's ([[it.evadid.vm.conversion.javacode.JavaToNeutral]]).
+    */
+  final case class Reported(value: NeutralExpression, pattern: PatternInfo) extends NeutralExpression
 
   /** Recognised syntax the shared tree cannot represent; `reason` says why, when the front end knows. */
   final case class Unsupported(source: String, origin: Option[SourceSpan] = None, reason: String = "") extends NeutralExpression

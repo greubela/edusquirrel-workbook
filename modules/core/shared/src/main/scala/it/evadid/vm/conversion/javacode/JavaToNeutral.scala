@@ -578,11 +578,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
       // Truncating the true quotient is Java's quotient unless it overflows, which only Integer.MIN_VALUE / -1 does: a
-      // constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out. A whole division
-      // by zero stops the program in every language.
-      case (NumericWidth.Int32, NumericWidth.Int32)
-        if known(divisor, right).exists(value => value != 0 && value != -1) || known(dividend, left).exists(_ != Int.MinValue.toDouble) =>
-        E.Call(Seq("int"), Seq(quotient))
+      // constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out; otherwise it
+      // computes as Python's, which is reported (JavaWholeDivision.computedAsPython). A whole division by zero stops the
+      // program in every language.
+      case (NumericWidth.Int32, NumericWidth.Int32) =>
+        val truncated = E.Call(Seq("int"), Seq(quotient))
+        if known(divisor, right).exists(value => value != 0 && value != -1) || known(dividend, left).exists(_ != Int.MinValue.toDouble) then truncated
+        else E.Reported(truncated, JavaWholeDivision.computedAsPython)
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
     }
   }

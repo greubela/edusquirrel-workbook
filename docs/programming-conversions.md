@@ -102,8 +102,10 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
-- **Division:** Java keeps integer division (known 32-bit operands, a constant divisor other than `0`/`-1` or a constant
-  dividend other than `Integer.MIN_VALUE`, so it cannot overflow); true division
+- **Division:** Java's integer division of 32-bit operands is the truncated true quotient. With a constant divisor other
+  than `0`/`-1` or a constant dividend other than `Integer.MIN_VALUE` it cannot overflow and is Java's; otherwise it
+  computes as Python's (`Integer.MIN_VALUE / -1` gives `2147483648`), reported as `java-whole-division-computed-as-python`
+  (a gutter warning, not a block: behavior that differs subtly is warned of); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
@@ -258,7 +260,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-whole-division-computed-as-python` | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |

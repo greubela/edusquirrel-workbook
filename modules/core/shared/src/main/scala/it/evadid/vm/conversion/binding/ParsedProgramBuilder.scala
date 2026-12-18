@@ -550,6 +550,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case NeutralListOperation.Insert => BeIntrinsic.ListInsert
       case NeutralListOperation.Slice => BeIntrinsic.ListSlice
     }, list, bound)
+    case E.Reported(value, pattern) => applying(pattern).flatMap(_ => expression(value))
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 

@@ -26,6 +26,7 @@ private[conversion] object NeutralTree {
     case S.Evaluate(value, _) => Seq(value)
     case _: S.Global | _: S.Comment | S.Pass | _: S.Unsupported => Nil
     case E.Unary(_, operand) => Seq(operand)
+    case E.Reported(value, _) => Seq(value)
     case E.Binary(_, left, right) => Seq(left, right)
     case E.Call(_, arguments) => arguments
     case E.MethodCall(receiver, _, arguments) => receiver +: arguments
@@ -86,6 +87,7 @@ private[conversion] object NeutralTree {
     def expression(value: NeutralExpression): NeutralExpression = {
       val rebuilt = value match {
         case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
+        case E.Reported(value, pattern) => E.Reported(expression(value), pattern)
         case E.Binary(operator, left, right) => E.Binary(operator, expression(left), expression(right))
         case E.Call(path, arguments) => E.Call(path, arguments.map(expression))
         case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), name, arguments.map(expression))
@@ -147,6 +149,7 @@ private[conversion] object NeutralTree {
       case E.Name(name) => E.Name(rename(name))
       case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
       case E.Binary(operator, left, right) => E.Binary(operator, expression(left), expression(right))
+      case E.Reported(value, pattern) => E.Reported(expression(value), pattern)
       case E.Call(path, arguments) => E.Call(if path.size > 1 then path.init.map(rename) :+ memberName(path.last) else path.map(rename),
         arguments.map(expression))
       case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), memberName(name), arguments.map(expression))

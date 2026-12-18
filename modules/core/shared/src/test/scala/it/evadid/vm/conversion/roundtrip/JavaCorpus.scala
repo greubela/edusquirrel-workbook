@@ -47,7 +47,7 @@ object JavaCorpus {
     supported("arithmetic: single expressions 1", main("System.out.println(1 + 2 * 3);", "System.out.println((1 + 2) * 3);", "System.out.println(7 - 10);", "System.out.println(7 / 2);", "System.out.println(-7 / 2);", "System.out.println(7.0 / 2);", "System.out.println(7 % 3);", "System.out.println(2.5 * 2);", "System.out.println(-(3 + 4));")),
     supported("decimal sum", main("double x = 0.1 + 0.2;", "System.out.println(x);")),
     supported("int and double", main("System.out.println(3 + 0.5);")),
-    unsupported("reassigned operands are not treated as their initializers", main("int a = 7;", "int b = 2;", "a = 9;", "b = 0;", "System.out.println(a / b);"), "a / b"),
+    supported("reassigned operands divide as in Python", main("int a = 7;", "int b = 2;", "a = 9;", "b = -2;", "System.out.println(a / b);")),
     supported("constant divided by a variable", main("int b = 2;", "b = 3;", "System.out.println(7 / b);", "System.out.println(-7 / b);")),
     // One program for the single expressions: power, floor division, floor modulo, negative remainder, decimal remainder, division chain.
     supported("arithmetic: single expressions 2", main("System.out.println(Math.pow(2, 10));", "System.out.println(Math.floorDiv(-7, 2));", "System.out.println(Math.floorMod(-7, 3));", "System.out.println(-7 % 3);", "System.out.println(7.5 % 2);", "System.out.println(100 / 5 / 2);")),

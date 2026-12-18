@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.state.*
 import munit.FunSuite
@@ -189,10 +189,26 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
+  test("Java integer division of two unknown whole numbers computes as Python's and is reported at its line") {
+    for member <- Seq(
+      "static void draw(int n, int d) {\nTurtle.forward(n / d); }",
+      "static void draw(int n, int d) {\nTurtle.forward(n / -1); }") do {
+      val source = java(member, "draw(-7, 2); draw(7, 2);")
+      val result = ProgrammingStateConverter.convertToLanguage(source, Python)
+      val reported = result.appliedPatterns.filter(_.patternId.value == "java-whole-division-computed-as-python")
+      assertEquals(reported.flatMap(_.span.map(_.startLine)), Vector(3), member)
+      assert(reported.head.description.getInLanguage(German).contains("analog zu Python"), reported.toString)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
+        assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
+      }
+    }
+    // Where Java overflows, the program computes as Python does.
+    val overflow = java("static void draw(int n, int d) { Turtle.forward(n / d); }", "draw(-2147483647 - 1, -1);")
+    assertEquals(distances(overflow), List(2147483648.0))
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
-      "static void draw(int n, int d) { Turtle.forward(n / d); }",
-      "static void draw(int n) { Turtle.forward(n / -1); }",
       "static void draw(long n) { Turtle.forward(n / 2); }",
       "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
       val original = java(member, "")
