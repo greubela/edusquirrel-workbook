@@ -47,7 +47,7 @@ class JavaCallArithmeticSpec extends FunSuite {
     val cases = Seq(
       program("System.out.println(amount(2) / 2);",
         "static int amount(int n) { return 7; } static double amount(double n) { return 7; }"),
-      program("System.out.println(Math.round(7.1) / 2);"),
+      program("System.out.println(Integer.valueOf(7) / 2);"),
       program("System.out.println(new Box().amount() / 2);", classes =
         "class Box { double amount() { return 7; } }"))
     cases.foreach { source =>

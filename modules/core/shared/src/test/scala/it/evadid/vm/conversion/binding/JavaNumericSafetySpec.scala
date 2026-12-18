@@ -10,7 +10,7 @@ class JavaNumericSafetySpec extends FunSuite {
     s"public class Main { public static void main(String[] args) { $body } }", Java).toBeExpression
 
   test("unsafe numeric coercions remain explicit placeholders rather than silently changing arithmetic") {
-    val cases = Seq("int n = 5; n %= 2.5;", "int n = 5; n /= 2.5;", "double x = Math.round(2.5) % 2;")
+    val cases = Seq("int n = 5; n %= 2.5;", "int n = 5; n /= 2.5;", "double x = Integer.valueOf(7) % 2;")
     cases.foreach { source =>
       val expression = program(source).expression
       assert(expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), source)

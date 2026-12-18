@@ -233,10 +233,21 @@ class SemanticConsistencySpec extends FunSuite {
     assert(JavaNumberModel.intWithoutOverflow.silent)
   }
 
+  test("Math.round returns a long for a double and an int for a float, as Java's overloads do, and rounds half up") {
+    for (member, difference, expected) <- Seq(
+      ("static void draw(double x) {\nTurtle.forward(Math.round(x) / 2); }", Some(JavaNumberModel.longWithoutOverflow), List(1.0, -1.0, 3.0)),
+      ("static void draw(double x) {\nTurtle.forward(Math.round(x) % 2); }", Some(JavaNumberModel.longWithoutOverflow), List(1.0, 0.0, 1.0)),
+      ("static void draw(double x) {\nfloat f = (float) x;\nTurtle.forward(Math.round(f) / 2); }", None, List(1.0, -1.0, 3.0))) do {
+      val source = java(member, "draw(2.5); draw(-2.5); draw(6.7);")
+      assertEquals(differences(source), difference.toVector.map(_.id.value -> Some(if member.contains("float") then 4 else 3)), member)
+      Seq(source, convertedAllowingLoss(source, Python)).foreach(form => assertEquals(distances(form), expected, member))
+    }
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
-      "static void draw(double x) { Turtle.forward(Math.round(x) / 2); }",
-      "static void draw(double x) { Turtle.forward(Math.round(x) % 2); }") do {
+      "static void draw(double x) { Turtle.forward(Integer.valueOf(7) / 2); }",
+      "static void draw(double x) { Turtle.forward(Integer.valueOf(7) % 2); }") do {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)

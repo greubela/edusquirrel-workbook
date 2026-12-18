@@ -105,8 +105,9 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
 - **Division:** Java's whole division is the truncated true quotient, by Python's number model, which never overflows
   (`JavaNumberModel`, see [behavior differences](#behavior-differences)): two `int`s with a constant divisor other than
   `0`/`-1` or a constant dividend other than `Integer.MIN_VALUE` exactly as Java; other `int`s, `int` arithmetic that
-  may overflow and `long`s with a reported difference. Only an operand whose number type the source does not show stays
-  unsupported (it may be a decimal); true division
+  may overflow and `long`s with a reported difference. Calls with a fixed result type count as written (`Math.round`
+  gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
+  number type the source does not show stays unsupported (it may be a decimal); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).

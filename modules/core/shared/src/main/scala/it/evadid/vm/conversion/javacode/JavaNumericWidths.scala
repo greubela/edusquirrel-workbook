@@ -63,6 +63,29 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
     case _ => Unknown
   }
 
+  /** The width `Math.round(value)` returns: `round(double)` gives a `long`, `round(float)` an `int`; a whole number
+    * takes `round(float)`, Java's most specific overload (a `long` loses precision there, which Python does not).
+    */
+  private def rounded(value: JavaExpression[?], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth =
+    of(value, locals, owner) match {
+      case Floating => if isFloat(value, locals) then Int32 else Int64
+      case Int32 => Int32
+      case Int32Overflowing | Int64 => Int32Overflowing
+      case Unknown => Unknown
+    }
+
+  /** Whether `value` is a `float` as the source shows it: an `f` literal, a cast to `float` or a local declared `float`;
+    * other decimals are `double`s.
+    */
+  private def isFloat(value: JavaExpression[?], locals: Map[String, JavaVariableDeclaration[?]]): Boolean = value match {
+    case JavaLiteral(_, JavaLiteralKind.Decimal, raw) => raw.endsWith("f") || raw.endsWith("F")
+    case JavaCast(_, javaType, _) => javaType == JavaType.Primitive.Float
+    case JavaParenthesized(_, inner) => isFloat(inner, locals)
+    case JavaUnary(_, _, inner) => isFloat(inner, locals)
+    case JavaName(_, name) => locals.get(name).exists(_.javaType == JavaType.Primitive.Float)
+    case _ => false
+  }
+
   /** The width a call returns: the program's methods by name and arity, or known `java.lang` methods. */
   private def returned(path: Seq[String], values: Seq[JavaExpression[?]], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth = {
     val receiverClass = path.dropRight(1) match {
@@ -79,6 +102,14 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       case "Math.sqrt" | "Math.pow" | "Math.floor" | "Math.random" | "Double.parseDouble" => Floating
       case "Integer.parseInt" => Int32
       case "Math.abs" | "Math.max" | "Math.min" => promoted(values.map(of(_, locals, owner)))
+      case "Math.floorDiv" | "Math.floorMod" => promoted(values.map(of(_, locals, owner))) match {
+        case Int32Overflowing => Int32
+        case other => other
+      }
+      case "Math.round" => values match {
+        case Seq(value) => rounded(value, locals, owner)
+        case _ => Unknown
+      }
       case _ => Unknown
     }
   }
