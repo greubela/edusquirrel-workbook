@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.Signal
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
@@ -21,7 +22,7 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
       case ProgrammingConversionKind.Unparsable => unparsable
       case ProgrammingConversionKind.UnsupportedConstruct => unsupported
     }
-    val located = failure.error.line.fold(summary)(number => s"$summary (${line.replace("{line}", number.toString)})")
+    val located = failure.error.line.fold(summary)(number => s"$summary (${line.filledIn(Seq(number.toString))})")
     val detail = message(failure.message)
     if detail.isEmpty then located else s"$located: $detail"
   }
@@ -51,7 +52,7 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
   /** One line per change of `found`, as [[listed]] lists them, without heading and bullets. */
   def lines(found: Seq[ConversionChange], code: ConversionChange => Option[String] = _ => None): Seq[String] =
     found.map { change =>
-      val where = (change.path.map(_.label).toSeq ++ change.location.map(at => line.replace("{line}", at.span.startLine.toString)))
+      val where = (change.path.map(_.label).toSeq ++ change.location.map(at => line.filledIn(Seq(at.span.startLine.toString))))
         .filter(_.nonEmpty).mkString(", ")
       (if where.isEmpty then "" else s"$where: ") + code(change).fold("")(_ + " – ") + message(change.message)
     }.distinct

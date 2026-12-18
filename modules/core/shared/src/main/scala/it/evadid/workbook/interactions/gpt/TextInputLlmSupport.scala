@@ -1,8 +1,8 @@
 package it.evadid.workbook.interactions.gpt
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
+import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.util.logging.BasicLogger
@@ -12,18 +12,12 @@ import scala.concurrent.{ExecutionContext, Future}
 private[gpt] object TextInputLlmSupport {
   private given ExecutionContext = ExecutionContext.global
 
-  // Capture the language once; all content and the result use that same locale.
-  def resolve(ids: Seq[LanguageMapContentId], resolver: LanguageMapIdResolver): Future[(HumanLanguage, Map[LanguageMapContentId, String])] =
-    resolver.languageFuture().flatMap { language =>
-      Future.traverse(ids.distinct) { id =>
-        resolver.resolveTranslations(id).map { translations =>
-          val text = translations.contentIn(language).map(_.asString).orElse(translations.contentIn(English).map(_.asString))
-            .filter(value => value != null && value.trim.nonEmpty)
-            .getOrElse(throw IllegalArgumentException(s"Missing LLM exercise content: ${id.fullId}"))
-          id -> text
-        }
-      }.map(values => language -> values.toMap)
-    }
+  /** The texts of `ids` from one reading of `texts`, so all content and the result share its language. */
+  def resolve(ids: Seq[LanguageMapContentId], texts: Option[ObservableValue[LanguageTexts]]): Future[(HumanLanguage, Map[LanguageMapContentId, String])] =
+    texts.fold(Future.failed(IllegalArgumentException("LLM feedback needs the language-map texts.")))(_.currentValueOrWaitForUpdate.map { current =>
+      current.human -> ids.distinct.map(id => id -> current.contentOption(id).map(_.asString).filter(_.trim.nonEmpty)
+        .getOrElse(throw IllegalArgumentException(s"Missing LLM exercise content: ${id.fullId}"))).toMap
+    })
 
   def send(request: LLMCommands.FeedbackLlmRequest, executor: ExecutionClient): Future[String] =
     LLMCommands.feedbackLlmCommandFactory.sendCommandTo(executor, request, Some(BasicLogger())).map(_.result)

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.debug
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -53,7 +54,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   /** What the line that runs next and the end of the run say. */
   private val status: Signal[String] = steps.annotation.combineWith(navigator.step).flatMapSwitch {
     case (Some(AnnotationState.Generated(_, value, _)), step) if !ends(value, step) =>
-      labels.next.map(_.replace("{line}", value.steps(step).line.toString))
+      labels.next.map(_.filledIn(Seq(value.steps(step).line.toString)))
     case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _) => execution.stopped
     case (Some(AnnotationState.Generated(_, _, _)), _) => labels.end
     case _ => labels.recording

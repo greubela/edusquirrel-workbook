@@ -162,9 +162,9 @@ private[conversion] object JavaUnsupported {
     // The English reason is what the unsupported statement keeps until reasons are texts too (docs/messages.md, step 1b).
     if method.isConstructor then Overload(method,
       s"The constructor ${signature(method)} is overloaded; a class of the shared form has one constructor, as in Python.",
-      Messages("OverloadedConstructor", "signature" -> stated))
+      Messages("OverloadedConstructor", stated))
     else Overload(method,
       s"The method ${signature(method)} has an overload with as many parameters; the shared form tells overloads apart by their number of parameters alone.",
-      Messages("OverloadedMethod", "signature" -> stated))
+      Messages("OverloadedMethod", stated))
   }
 }

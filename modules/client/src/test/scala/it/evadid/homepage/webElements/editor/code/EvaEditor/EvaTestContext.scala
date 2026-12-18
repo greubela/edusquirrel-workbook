@@ -12,10 +12,10 @@ import it.evadid.homepage.webElements.InteractionEditorTexts
 object EvaTestContext {
   private val logger = Logger.withNameAndPrefixes(Some("eva-spec"), PrintToStdLogger.printNothing)
 
-  def environment(labels: EvaEditorLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.texts), human: Signal[HumanLanguage] = Val(English)): EvaEditorEnvironment =
+  def environment(labels: EvaEditorLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.messages), human: Signal[HumanLanguage] = Val(English)): EvaEditorEnvironment =
     EvaEditorEnvironment(logger, labels, human)
 
-  def apply(labels: EvaEditorLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.texts),
+  def apply(labels: EvaEditorLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.messages),
       marker: Signal[Option[EvaConversionFailure]] = Val(None), human: Signal[HumanLanguage] = Val(English)): EvaEditorContext =
     EvaEditorContext(environment(labels, human), EditorAppearance(), marker)
 }

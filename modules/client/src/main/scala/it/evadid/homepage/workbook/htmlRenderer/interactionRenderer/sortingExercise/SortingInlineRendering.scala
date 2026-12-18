@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -28,7 +29,7 @@ object SortingInlineRendering {
         .combineWith(fullInfo.signals.textSignal(errorCountLabelId))
         .map { case (state, template) =>
           val totalErrors = state.lastSessionErrorCount + state.sessionErrorCount
-          template.replace("{count}", totalErrors.toString)
+          template.filledIn(Seq(totalErrors.toString))
         }
 
     val dom: Element =

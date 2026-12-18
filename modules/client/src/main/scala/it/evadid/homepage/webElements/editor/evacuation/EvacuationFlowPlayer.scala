@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.evacuationFlow.algorithm.routing.EvacuationFlowSimulation
@@ -40,7 +42,6 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
   private val shown: Signal[Option[(EvacuationFlowResult, EvacuationFlowSimulation)]] =
     result.combineWith(simulation.signal).map((value, run) => value.zip(run.filter((ran, _) => value.exists(_.strategy == ran)).map(_._2))).distinct
 
-  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private def seconds(ms: Long): String = f"${ms / 1000.0}%.1f"
 
@@ -75,38 +76,37 @@ case class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowI
     onUnmountCallback(_ => running.set(false)),
     running.signal.flatMapSwitch(isRunning => if (isRunning) EventStream.periodic(EvacuationFlowPlayer.tickMs) else EventStream.empty)
       --> (_ => advance(EvacuationFlowPlayer.tickMs * speed.now())),
-    h2(text <-- textFor("evacuationFlowPlayerTitle")),
-    div(cls := "evacuation-tools", role := "radiogroup", aria.label <-- textFor("evacuationFlowStrategy"),
+    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPlayerTitle"))),
+    div(cls := "evacuation-tools", role := "radiogroup", aria.label <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowStrategy")),
       EvacuationFlowStrategy.values.toSeq.map(option => label(cls := "evacuation-flow-checkbox",
         input(typ := "radio", nameAttr := s"${interaction.elementId}-strategy", checked <-- strategy.signal.map(_ == option),
           onChange.mapToChecked --> (isChecked => if (isChecked) strategy.set(option))),
-        span(text <-- textFor(option.textKey))))),
+        span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(option.textKey)))))),
     div(cls := "evacuation-tools",
-      button(typ := "button", text <-- textFor("evacuationPlay"),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPlay")),
         disabled <-- ready.combineWith(running.signal).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
-      button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- running.signal.map(!_), onClick --> (_ => running.set(false))),
-      button(typ := "button", text <-- textFor("evacuationRestart"), disabled <-- ready.map(!_),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- running.signal.map(!_), onClick --> (_ => running.set(false))),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), disabled <-- ready.map(!_),
         onClick --> (_ => {
-          running.set(false); time.set(0)
+          running.set(false);
+          time.set(0)
         })),
-      label(span(text <-- textFor("evacuationFlowPlaybackSpeed")), select(value <-- speed.signal.map(_.toString),
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowPlaybackSpeed"))), select(value <-- speed.signal.map(_.toString),
         EvacuationFlowPlayer.speeds.map(factor => option(value := factor.toString, s"$factor×")),
         onChange.mapToValue --> (value => value.toIntOption.foreach(speed.set)))),
       label(cls := "evacuation-flow-checkbox", input(typ := "checkbox", checked <-- loop.signal, onChange.mapToChecked --> loop.writer),
-        span(text <-- textFor("evacuationFlowLoop")))),
-    label(cls := "evacuation-flow-time", span(text <-- textFor("evacuationFlowTime")),
+        span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowLoop"))))),
+    label(cls := "evacuation-flow-time", span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowTime"))),
       input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
-          running.set(false); time.set(ms)
+          running.set(false);
+          time.set(ms)
         })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {
-      case (Some(reason), _) => textFor("evacuationFlowFailed").map(_.replace("{reason}", reason))
-      case (None, None) => textFor("evacuationFlowComputing")
-      case (None, Some((value, _))) => textFor("evacuationFlowStatus").combineWith(time.signal).map((template, ms) => template
-        .replace("{time}", seconds(ms)).replace("{duration}", seconds(value.durationInMs))
-        .replace("{evacuated}", value.evacuatedAt(ms).toString).replace("{people}", value.people.toString)
-        .replace("{movements}", value.movementEvents.toString))
+      case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowFailed"), Seq(reason))
+      case (None, None) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowComputing"))
+      case (None, Some((value, _))) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowStatus")).combineWith(time.signal).map((template, ms) => template.filledIn(Seq(seconds(ms), seconds(value.durationInMs), value.evacuatedAt(ms).toString, value.people.toString, value.movementEvents.toString)))
     }),
     div(cls := "evacuation-flow-main",
       EvacuationFlowCanvas(shown.combineWith(time.signal), _ => scenario, (canvas, value) => value match {

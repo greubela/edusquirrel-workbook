@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
@@ -184,10 +185,10 @@ object EvaStateDialogs {
       case Status.Pending | Status.Ready(_: TargetConversion.Blocked) => false
       case _ => true
     }
-    framed(texts.languageTitle, texts.languageDescription.replace("{answer}", answerName).replace("{workbook}", workbookName), body,
-      button(typ := "button", cls := "eva-state-dialog__convert", texts.languageConvert.replace("{language}", workbookName),
+    framed(texts.languageTitle, texts.languageDescription.filledIn(Seq(answerName, workbookName)), body,
+      button(typ := "button", cls := "eva-state-dialog__convert", texts.languageConvert.filledIn(Seq(workbookName)),
         disabled := !convertible, onClick --> (_ => convert())),
-      button(typ := "button", cls := "eva-state-dialog__original", texts.languageKeep.replace("{language}", answerName),
+      button(typ := "button", cls := "eva-state-dialog__original", texts.languageKeep.filledIn(Seq(answerName)),
         onClick --> (_ => keep())))
   }
 
@@ -198,7 +199,7 @@ object EvaStateDialogs {
   def moduleDialog(module: String, moduleLanguage: ProgrammingLanguage, conversion: Option[PipelineResult[ConvertedState]],
       texts: EvaStateDialogTexts, human: HumanLanguage, convert: PipelineResult[ConvertedState] => Unit, original: Option[() => Unit],
       cancel: () => Unit): Element =
-    dialog(texts.moduleTitle, texts.moduleDescription.replace("{module}", module).replace("{language}", moduleLanguage.toString),
+    dialog(texts.moduleTitle, texts.moduleDescription.filledIn(Seq(module, moduleLanguage.toString)),
       conversion, texts, human, texts.moduleConvert, convert,
       original.fold(button(typ := "button", cls := "eva-state-dialog__cancel", texts.moduleCancel, onClick --> (_ => cancel())))(show =>
         button(typ := "button", cls := "eva-state-dialog__original", texts.moduleOriginal, onClick --> (_ => show()))))

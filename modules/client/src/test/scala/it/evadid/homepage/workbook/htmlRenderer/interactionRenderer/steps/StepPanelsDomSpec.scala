@@ -20,8 +20,8 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val templates = Map(
-    "turtlesteps-command" -> "Step {step}: {command}", "sortsteps-swap" -> "Swap {first} and {second}",
-    "sortsteps-get" -> "Read {index}: {value}", "sortsteps-stats" -> "{swaps} swaps, {sets} sets, {reads} reads",
+    "turtlesteps-command" -> "Step _: _", "sortsteps-swap" -> "Swap _ and _",
+    "sortsteps-get" -> "Read _: _", "sortsteps-stats" -> "_ swaps, _ sets, _ reads",
     "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
 
   private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)

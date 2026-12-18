@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -67,7 +68,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     private val execution = new ExecutionContextInformation {
       def executor: ExecutionClient = ExecutionClient(Nil)
 
-      def languageMapIdResolver = None
 
       def futureExecutionContext: ExecutionContext = queue
 
@@ -103,7 +103,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         labels, trace, reveal = reveal).getDomElement()
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts).copy(execution = labels)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
@@ -403,7 +403,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
-        InteractionEditorTexts.english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+        InteractionEditorTexts.english("sourcewarning-unreadable").filledIn(Seq("int y = = ;")), "the reason names what cannot be read, at its line")
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

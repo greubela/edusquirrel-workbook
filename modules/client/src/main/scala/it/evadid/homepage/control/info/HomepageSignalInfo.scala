@@ -4,7 +4,6 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
@@ -46,51 +45,36 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   /** Changes only with the human language, not with the programming language. */
   lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
 
-  /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
-  def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
-    Signal.combine(languageMapSignal(id), languageSelection).map((map, selection) => resolved(id, map, selection)).distinct
-
-  private def resolved(id: LanguageMapContentId, map: LanguageMap[HumanAndProgrammingLanguage], selection: LanguageSelection): LanguageMapContent =
-    map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))
-
-  /** The text of any id for the current languages, as [[textSignal]] gives it: for texts used together, such as a
-    * download's.
+  /** The loaded language maps for the current languages: the one lookup of language-map texts, which every other
+    * accessor here reads ([language-map texts](../../../../../../../../docs/language-map-texts.md)).
     */
-  lazy val texts: StrictSignal[LanguageMapContentId => String] = baseSignal.mapLazy(info => id =>
-    resolved(id, info.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id)), info.languageSelection).asString)
+  lazy val texts: StrictSignal[LanguageTexts] =
+    baseSignal.mapLazy(info => new LanguageTexts(info.languageMapStore.languageMaps.get, info.languageSelection))
 
-  /** All languages' entries of `id`, a placeholder while its map loads; see [[contentSignal]] for the current one. */
-  def languageMapSignal(id: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
-    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct
+  /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
+  def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] = texts.map(_.content(id)).distinct
 
   /** The text of `id`; see [[contentSignal]]. */
   def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)
 
-  /** The text of `id` with a template's underscores filled in with `values` in order. */
+  /** The text of `id` with a template's places filled in with `values` in order. */
   def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = textSignal(id, Signal.fromValue(values))
 
-  /** The text of `id` with a template's underscores filled in with the current `values` in order. */
-  def textSignal(id: LanguageMapContentId, values: Signal[Seq[String]]): Signal[String] = Signal.combine(contentSignal(id), values).map {
-    case (text: LanguageMapContent.Text, filled) => text.filledIn(filled)
-    case (other, _) => other.asString
-  }
+  /** The text of `id` with a template's places filled in with the current `values` in order. */
+  def textSignal(id: LanguageMapContentId, values: Signal[Seq[String]]): Signal[String] =
+    Signal.combine(contentSignal(id), values).map {
+      case (text: LanguageMapContent.Text, filled) => text.filledIn(filled)
+      case (other, _) => other.asString
+    }
 
-  /** The content of workbook content, which names a language-map entry or holds its own translations; a program or
-    * drawing gives its name's content.
-    */
-  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = content match {
-    case WorkbookContent.IdBasedContent(id) => contentSignal(id)
-    case named: WorkbookContent.NamedContent => contentSignal(named.label)
-    case WorkbookContent.LanguageMapBasedContent(map) =>
-      languageSelection.map(selection => map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))).distinct
-    case WorkbookContent.HardcodedContent(text) => Val(LanguageMapContent.plain(text))
-    // The parts' texts one after another, in their common format (Markdown where they differ).
-    case WorkbookContent.CombinedContent(parts) => Signal.combineSeq(parts.map(contentSignal)).map { contents =>
-      val formats = contents.map { case text: LanguageMapContent.Text => Some(text.format); case _ => None }.distinct
-      LanguageMapContent.Text(contents.map(_.asString).mkString(WorkbookContent.CombinedContent.separator),
-        formats match { case Seq(Some(format)) => format; case _ => LanguageMapContent.TextFormat.Markdown })
-    }.distinct
-  }
+  /** `message` in words for the current languages ([[LanguageTexts.message]]). */
+  def messageSignal(message: MessageText): Signal[String] = texts.map(_.message(message)).distinct
+
+  /** Core's texts in words for the current languages, for views that show several ([[LanguageTexts.message]]). */
+  lazy val messages: Signal[MessageText => String] = texts.map(current => current.message)
+
+  /** The content of workbook content ([[LanguageTexts.content]]). */
+  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = texts.map(_.content(content)).distinct
 
   /** The text of workbook content; see [[contentSignal]]. */
   def textSignal(content: WorkbookContent): Signal[String] = contentSignal(content).map(_.asString)

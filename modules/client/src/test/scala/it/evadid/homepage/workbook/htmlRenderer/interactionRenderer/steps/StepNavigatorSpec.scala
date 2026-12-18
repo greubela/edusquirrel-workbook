@@ -11,7 +11,7 @@ import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
 
 class StepNavigatorSpec extends EditorDomSuite {
-  private def text(id: LanguageMapContentId): Signal[String] = Val(if id.entryKey == "stepnavigator-position" then "Step {step} of {total}" else id.entryKey)
+  private def text(id: LanguageMapContentId): Signal[String] = Val(if id.entryKey == "stepnavigator-position" then "Step _ of _" else id.entryKey)
 
   private final class Fixture(initialTotal: Int) {
     val total = Var(initialTotal)

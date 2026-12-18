@@ -6,8 +6,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.core.datastructures.chat.SenderRole.USER
 import it.evadid.core.datastructures.chat.{ChatParticipant, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
+import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.basic.MessagingInteraction
@@ -17,8 +16,6 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 
 import it.evadid.workbook.control.InteractionController
 import java.time.Instant
-import scala.concurrent.*
-import scala.util.{Failure, Success}
 
 object GptInteractionElement {
 
@@ -61,18 +58,14 @@ case class GptInteractionElement(
 
   //  lazy val serialized: SerializedGptInteractionElement = SerializedGptInteractionElement.fromElement(this)
 
-  private given ExecutionContext = ExecutionContext.global
 
-  /** Starts the hint chat from the task and current answer, unless it already has messages. */
-  def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, resolver: LanguageMapIdResolver): Future[Boolean] = {
+  /** Starts the hint chat from the task and current answer in `texts`, unless it already has messages; whether the
+    * chat's last message is the student's.
+    */
+  def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, texts: LanguageTexts): Boolean = {
     val curMessages = answers.currentValue(scaffoldingInteraction).messengerModel.orderedMessages
-    if (curMessages.nonEmpty) Future.successful(curMessages.last.author.role == USER)
-    else resolver.resolveAll(allContentIds.toSeq).transform {
-      case Success((map, lang)) =>
-        Success(initScaffoldingIfEmpty(answers, curUser, map, lang))
-      case Failure(err) =>
-        Success(false)
-    }
+    if (curMessages.nonEmpty) curMessages.last.author.role == USER
+    else initScaffoldingIfEmpty(answers, curUser, allContentIds.toSeq.flatMap(id => texts.contentOption(id).map(id -> _.asString)).toMap, texts.human)
   }
 
   def initScaffoldingIfEmpty(answers: InteractionController, curUser: ChatParticipant, resolvedIds: Map[LanguageMapContentId, String], resolvedLanguage: HumanLanguage): Boolean =

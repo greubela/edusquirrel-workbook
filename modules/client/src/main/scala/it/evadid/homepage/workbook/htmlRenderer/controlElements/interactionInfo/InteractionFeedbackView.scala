@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -45,7 +46,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   def description(entry: GradingSummary.Entry): Signal[String] = entry.grader match {
     case grader: ProgramStructureGrader => fullInfo.signals.textSignal(grader.publicDescription)
     case grader: ProgramDataTestGrader =>
-      fullInfo.signals.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
+      fullInfo.signals.textSignal(grader.publicDescription, grader.descriptionValues)
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
@@ -55,16 +56,15 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     case _: MailLinkCheckGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>
       val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then InteractionEditorLabel.ProgrammingEditor("UsageInCodeGraderDescription") else InteractionEditorLabel.ProgrammingEditor("UsageInExecutionGraderDescription")
-      fullInfo.signals.textSignal(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
-        .replace("{maximum}", grader.maximum.toString))
+      fullInfo.signals.textSignal(measure).map(template => template.filledIn(Seq(grader.command.universalInterpretation(), grader.maximum.toString)))
     case _: ProgrammingPermissionsGrader => label(ProgrammingPermissionsGrader.description)
     case _: ProtectedFunctionsGrader => label(ProtectedFunctionsGrader.description)
     case grader: ProgrammingTestGrader => Val(grader.testId)
     // Internal LLM instructions are not public descriptions; number criteria only when there are several.
     case grader if grader.gradingEntity == FeedbackEntity.LlmEntity =>
       if aiCriteria <= 1 then label(WorkbookLabel.FeedbackPanel("AiAssessment"))
-      else label(WorkbookLabel.FeedbackPanel("AiCriterion")).map(_.replace("{number}", entry.index.toString))
-    case _ => label(WorkbookLabel.FeedbackPanel("TestNumber")).map(_.replace("{number}", entry.index.toString))
+      else label(WorkbookLabel.FeedbackPanel("AiCriterion")).map(_.filledIn(Seq(entry.index.toString)))
+    case _ => label(WorkbookLabel.FeedbackPanel("TestNumber")).map(_.filledIn(Seq(entry.index.toString)))
   }
 
   private lazy val aiCriteria = interaction.gradingElements.count(_.gradingEntity == FeedbackEntity.LlmEntity)
@@ -78,16 +78,15 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     else (entry.grader, entry.result.flatMap(_.additionalData)) match {
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
       case (grader: MatchingGrader, Some(correct: Int)) => Some(fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderCount"))
-        .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
+        .map(_.filledIn(Seq(correct.toString, grader.expected.size.toString))))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
-        Some(fullInfo.signals.textSignal(
-            if sorting.completed then InteractionEditorLabel.MailEditor("SortingGraderCount") else InteractionEditorLabel.MailEditor("SortingGraderIncomplete"))
-          .map(_.replace("{correct}", sorting.correct.toString).replace("{sorted}", sorting.sorted.toString)
-            .replace("{total}", sorting.total.toString)))
+        Some(if sorting.completed then fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderCount"),
+          Seq(sorting.correct.toString, sorting.total.toString))
+        else fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), Seq(sorting.sorted.toString, sorting.total.toString)))
       case (_: MailLinkCheckGrader, Some(MailboxGradingInfo(_, unchecked))) =>
         Some(fullInfo.signals.textSignal(
             if unchecked == 0 then InteractionEditorLabel.MailEditor("LinkCheckGraderPassed") else InteractionEditorLabel.MailEditor("LinkCheckGraderFailed"))
-          .map(_.replace("{count}", unchecked.toString)))
+          .map(_.filledIn(Seq(unchecked.toString))))
       // The elements the graded program uses but may not, listed by their labels or as written in code.
       case (grader: ProgrammingPermissionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
         val found = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
@@ -100,11 +99,11 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
         def listed(found: ProgrammingState => Seq[String], text: LanguageMapContentId) =
           state.map(graded => Try(found(graded)).getOrElse(Nil)).filter(_.nonEmpty)
-            .map(functions => label(text).map(_.replace("{functions}", functions.mkString(", "))))
+            .map(functions => label(text).map(_.filledIn(Seq(functions.mkString(", ")))))
 
         val parts = listed(grader.changed, ProtectedFunctionsGrader.failed).toSeq ++
           listed(grader.missing, ProtectedFunctionsGrader.missingFunctions).toSeq
-        Some(if parts.isEmpty then label(ProtectedFunctionsGrader.failed).map(_.replace("{functions}", ""))
+        Some(if parts.isEmpty then label(ProtectedFunctionsGrader.failed).map(_.filledIn(Seq("")))
         else Signal.combineSeq(parts).map(_.mkString(" ")))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
@@ -142,5 +141,5 @@ private[homepage] object InteractionFeedbackView {
     */
   def notPermitted(found: Seq[ProgrammingPermissionsGrader.Violation], text: LanguageMapContentId => Signal[String]): Signal[String] =
     Signal.combineSeq(found.map(_.label.fold(text, Val(_)))).map(_.mkString(", "))
-      .combineWith(text(ProgrammingPermissionsGrader.failed)).map((elements, template) => template.replace("{elements}", elements))
+      .combineWith(text(ProgrammingPermissionsGrader.failed)).map((elements, template) => template.filledIn(Seq(elements)))
 }

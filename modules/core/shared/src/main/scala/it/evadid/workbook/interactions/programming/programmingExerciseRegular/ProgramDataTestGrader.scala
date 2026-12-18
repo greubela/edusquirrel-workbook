@@ -75,10 +75,15 @@ case class ProgramDataTestGrader(
     importance: GradingImportance = GradingImportance.REQUIRED_TEST,
     limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
 
-    /** Values for `{name}` placeholders in the description, e.g. the list a generated test sorts. */
+    /** Values for the places of the description, in the order of their names, e.g. the list a generated test sorts
+      * ([[descriptionValues]]). Saved by name, as saved results hold it.
+      */
     publicDescriptionArguments: Map[String, String] = Map.empty
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramDataTestGrader.codec.persistedType
+
+  /** The values for the description's places in order. */
+  def descriptionValues: Seq[String] = publicDescriptionArguments.toSeq.sortBy(_._1).map(_._2)
 
   require(testId.nonEmpty && testId == testId.trim, "A data test needs a nonempty ID.")
   require(expectations.nonEmpty, "A data test needs at least one expectation.")

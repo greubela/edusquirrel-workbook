@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -25,14 +26,17 @@ final class SourceWarningLabels(text: LanguageMapContentId => Signal[String], me
 }
 
 object SourceWarningLabels {
-  /** The texts of every warning kind, with `{name}` and `{reason}` to fill in, core's texts in words (`messages`, for the
+  /** The texts of every warning kind, with places for the subject and, for unsupported code, the reason, core's texts in words (`messages`, for the
     * reasons reading states, [[UnsupportedReason.text]]); `unknownReason` stands in where a warning names none.
     */
   final case class Texts(kinds: Map[SourceWarning.Kind, String], messages: MessageText => String, unknownReason: String) {
     /** `warning`'s text: its subject, and its reason translated where the maps translate it, else as stated. */
     def message(warning: SourceWarning): String = {
       val reason = warning.reason.fold(unknownReason)(stated => messages(UnsupportedReason.text(stated)))
-      kinds(warning.kind).replace("{name}", warning.subject).replace("{reason}", reason)
+      kinds(warning.kind).filledIn(warning.kind match {
+        case SourceWarning.Kind.Redeclared => Seq(warning.subject, warning.subject)
+        case _ => Seq(warning.subject, reason)
+      })
     }
   }
 }

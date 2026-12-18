@@ -24,7 +24,7 @@ private[conversion] object ModuleConversion {
   private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing)
 
   private def noTextModule(language: ProgrammingLanguage): MessageText =
-    Messages("NoTextModule", "language" -> Messages.code(language.toString))
+    Messages("NoTextModule", Messages.code(language.toString))
 
   /** The one module a conversion to a text language wrote, under the id `placed` gives its kind; `None` for a state of
     * another form (a language without text modules).
@@ -44,7 +44,7 @@ private[conversion] object ModuleConversion {
 
       override def apply(input: (ProgrammingStateTextBased, ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, id, language) = input
-        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(Messages("NoModule", "module" -> Messages.code(id.name))))) { module =>
+        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(Messages("NoModule", Messages.code(id.name))))) { module =>
           Pipeline.continue(ConvertibleReading.converting((module, language, state.availableDependencies))) { converted =>
             written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, PipelineDiagnostic(noTextModule(language), None))) { replaced =>
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
@@ -87,7 +87,7 @@ private[conversion] object ModuleConversion {
           val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
           val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
             .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
-          if clashes.nonEmpty then failed(Messages("ModulesClash", "names" -> Messages.code(clashes.mkString(", "))))
+          if clashes.nonEmpty then failed(Messages("ModulesClash", Messages.code(clashes.mkString(", "))))
           else {
             val (imported, others) = alone.partition(_._2.exists(definitionsOnly))
             val parts = ProgrammingStateTextBased((imported ++ others).map(_._1), state.availableDependencies)
@@ -97,7 +97,7 @@ private[conversion] object ModuleConversion {
                 val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ converted.availableDependencies)
                 val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
                 PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic({
-                  val args = Seq("modules" -> Messages.code(merged), "into" -> Messages.code(into.id.name), "language" -> Messages.code(language.toString))
+                  val args = Seq(Messages.code(merged), Messages.code(into.id.name), Messages.code(language.toString))
                   if target.isEmpty then Messages("ModulesWrittenAs", args *) else Messages("ModulesMergedInto", args *)
                 }))))
               }

@@ -128,7 +128,8 @@ by its entry and arguments; only the client turns it into words.
 
 ```scala
 // core: a text to show, not yet in words; persisted names are literals
-final case class MessageText(id: LanguageMapContentId, args: Map[String, MessageArg] = Map.empty) derives ReadWriter
+final case class MessageText(id: LanguageMapContentId, args: Vector[MessageArg] = Vector.empty) derives ReadWriter
+// args fill the entry's `_` places in order (docs/language-map-texts.md)
 
 enum MessageArg derives ReadWriter {
   case Code(text: String)        // quoted as written: "class Dog extends Animal", "n++"
@@ -142,25 +143,25 @@ literal ids that already exist, so no second naming scheme:
 
 | What | Entry | Example (`map-de.json`) |
 | --- | --- | --- |
-| Diagnostic kind | `Message-<kind>` | `Message-Unsupported`: „{name}“ ist gültiger Code, wird hier aber nicht unterstützt: {reason} |
+| Diagnostic kind | `Message-<kind>` | `Message-Unsupported`: „_“ ist gültiger Code, wird hier aber nicht unterstützt: _ |
 | Unsupported reason | `Message-Reason<UnsupportedReason.id>` | `Message-ReasonInheritance`: Vererbung (eine Klasse, die von einer anderen erbt) hat keine gemeinsame Form. |
-| Pattern | `Message-Pattern-<PatternId>` | `Message-Pattern-java-increment`: {code} wird zu {written}. |
+| Pattern | `Message-Pattern-<PatternId>` | `Message-Pattern-java-increment`: _ wird zu _. |
 | Behavior difference | `Message-Difference-<BehaviorDifferenceId>` | `Message-Difference-java-int-division-overflow`: Division zweier unbekannter Variablen: … |
-| Normalized passage | `Message-NormalizedChanged`, `…Added`, `…LeftOut`, `…Spacing` | Geändert: {lines} |
+| Normalized passage | `Message-NormalizedChanged`, `…Added`, `…LeftOut`, `…Spacing` | Geändert: _ |
 | Pipeline step | `Message-Step-<PipelineStepId>` | |
 
 ```scala
 // core, where reading finds an unsupported statement
 Diagnostic.unsupported(subject = "class Dog extends Animal", UnsupportedReason.Inheritance, location)
 // message = MessageText(InteractionEditorLabel.Message("Unsupported"),
-//   Map("name" -> MessageArg.Code(subject), "reason" -> MessageArg.Text(UnsupportedReason.Inheritance.text)))
+//   Vector(MessageArg.Code(subject), MessageArg.Text(UnsupportedReason.Inheritance.text)))
 // UnsupportedReason.text = MessageText(InteractionEditorLabel.Message(s"Reason$id")), entries named literally
 
 // client: the one resolver, used by every view (EvaEditorLabels.messages)
-texts.map(found => (message: MessageText) => message.in(found))   // fills {name}, {reason}, … per argument, recursively
+texts.map(found => (message: MessageText) => message.in(found))   // fills the `_` places in order, recursively
 ```
 
-- `MessageText.in(text)` fills the placeholders with the texts `text` finds; it never chooses a language. Only the
+- `MessageText.in(text)` fills the template's places, in English order for every language, with the texts `text` finds; it never chooses a language. Only the
   client calls it, with the current language's texts (`EvaEditorLabels.messages`, the same language-map lookup and
   fallback as every other label), so missing translations fall back as they do today, and texts can be changed in the
   JSON maps without touching Scala.

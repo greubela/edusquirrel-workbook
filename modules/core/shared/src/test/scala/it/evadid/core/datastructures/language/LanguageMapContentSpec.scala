@@ -53,4 +53,12 @@ class LanguageMapContentSpec extends FunSuite {
     assertEquals(write[LanguageMapContent](Code(Java, "x")), """{"code":{"Java":"x"}}""")
     intercept[Exception](read[LanguageMapContent]("""{"code": {"Java": "x", "Python": "y"}}"""))
   }
+
+  test("a template fills its places in order, marks a missing value and leaves other texts as they are") {
+    val template = Text("_ of __ done", TextFormat.Template)
+    assertEquals(LanguageMapContent.places(template.text), 2)
+    assertEquals(template.filledIn(Seq("3", "5")), "3 of 5 done")
+    assertEquals(template.filledIn(Seq("3")), "3 of [?] done")
+    assertEquals(Text("snake_case", TextFormat.Plain).filledIn(Seq("x")), "snake_case")
+  }
 }

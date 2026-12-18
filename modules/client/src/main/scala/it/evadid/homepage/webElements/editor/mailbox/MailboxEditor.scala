@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.mailbox
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -50,7 +51,7 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
     action(Label.Compose, Val(allowCompose))(beginDraft(MailDraft())),
     div(cls := "mail-folder-summary",
       strong(text <-- LabelSelection(folder.signal, MailFolder.values.toSeq, (f: MailFolder) => labelText(f.label))(Some(_))),
-      span(text <-- mails.combineWith(labelText(Label.MessageCount)).map((ms, label) => label.replace("{count}", ms.size.toString)))),
+      span(text <-- mails.combineWith(labelText(Label.MessageCount)).map((ms, label) => label.filledIn(Seq(ms.size.toString))))),
     draftAction(Label.Reply, m => MailDraft.reply(m, MailBody.plainText(m))),
     draftAction(Label.Forward, m => MailDraft.forward(m, MailBody.plainText(m))),
     moveAction(Label.Mark, MailFolder.MARKED),

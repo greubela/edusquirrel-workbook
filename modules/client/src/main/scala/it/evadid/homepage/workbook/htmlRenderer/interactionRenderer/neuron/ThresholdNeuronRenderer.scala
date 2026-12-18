@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.neuron
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -18,7 +19,7 @@ case object ThresholdNeuronRenderer extends LineBasedRenderingFactory[ThresholdN
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
       .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/neuronProgress")))
-      .map((count, text) => text.replace("{count}", count.toString).replace("{total}", e.examples.size.toString)))
+      .map((count, text) => text.filledIn(Seq(count.toString, e.examples.size.toString))))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
       () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, e.initial))
   }

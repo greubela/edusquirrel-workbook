@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
@@ -118,11 +119,11 @@ object UncommittedMarks {
   }
 
   private def described(change: ConversionChange, message: MessageText => String, text: String): String =
-    text.replace("{description}", message(change.message))
+    text.filledIn(Seq(message(change.message)))
 
   /** `text` naming the distinct `meanings` of shared built-ins, the first capitalized: `Intrinsic: New list with 3 elements`. */
   private def meaningsText(text: String, meanings: Seq[String]): String =
-    text.replace("{meanings}", meanings.distinct.mkString(", ").capitalize)
+    text.filledIn(Seq(meanings.distinct.mkString(", ").capitalize))
 
   /** The shown line (in `shown`) of each line of `analysed`. */
   private def shownLine(analysed: String, shown: String): Int => Int =

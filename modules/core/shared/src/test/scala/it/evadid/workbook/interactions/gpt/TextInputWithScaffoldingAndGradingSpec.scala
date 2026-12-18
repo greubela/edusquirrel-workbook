@@ -53,9 +53,9 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val resolutions = State(Vector.empty[LanguageMapContentId])
     val remaining = State(replies)
     val language = State[HumanLanguage](German)
-    val resolver = TestLanguageMaps.resolver(language) { id =>
+    val texts = TestLanguageMaps.texts(language) { id =>
       resolutions.update(_ :+ id)
-      Future.successful(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
+      Some(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
         German -> s"Deutsch: ${id.fullId}", English -> s"English: ${id.fullId}"))))
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
@@ -70,7 +70,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
     val grader = TextInputLlmGrader(task, None, ContentForLlmInteraction(criterion, Map.empty))
 
-    def context = TestExecutionContext(client, languageMapIdResolver = Some(resolver))
+    def context = TestExecutionContext(client, languageTexts = Some(texts))
 
     def grade(answer: String = "Meine Antwort", forced: Boolean = true) =
       grader.gradeStateSafe(answer, forced, UpdateImportance.MAJOR, context)
@@ -91,7 +91,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val f = new Fixture(List(Right("Please classify again"), Right("CORRECT"), Right("A helpful hint")))
     val configuration = Some(LlmConfiguration("https://own.example/chat", "own-model", Some("session-key")))
     val account = Some(User.createNewUser("Local Learner", "local@example.invalid"))
-    val context = TestExecutionContext(f.client, languageMapIdResolver = Some(f.resolver), llmConfiguration = configuration, user = account)
+    val context = TestExecutionContext(f.client, languageTexts = Some(f.texts), llmConfiguration = configuration, user = account)
     f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, context).flatMap { result =>
       assertEquals(result.gradingStatus, GradingStatus.Correct)
       TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
@@ -199,10 +199,10 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
 
   test("missing clients and missing localization context fail safely") {
     val f = new Fixture
-    f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(languageMapIdResolver = Some(f.resolver))).flatMap { missingClient =>
+    f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(languageTexts = Some(f.texts))).flatMap { missingClient =>
       assert(missingClient.gradingStatus.isInstanceOf[GradingStatus.TestError])
-      f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client)).map { missingResolver =>
-        assert(missingResolver.gradingStatus.isInstanceOf[GradingStatus.TestError])
+      f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client)).map { missingTexts =>
+        assert(missingTexts.gradingStatus.isInstanceOf[GradingStatus.TestError])
         assertEquals(f.requests.now(), Vector.empty)
       }
     }
@@ -226,25 +226,6 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
   }
 
-  test("language is captured once even if selection changes during resolution") {
-    val f = new Fixture
-    val pending = Promise[LanguageMap[HumanLanguage]]()
-    val started = Promise[Unit]()
-    val resolver = TestLanguageMaps.resolver(f.language) { _ =>
-      started.trySuccess(())
-      pending.future
-    }
-    val result = f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client, languageMapIdResolver = Some(resolver)))
-    started.future.flatMap { _ =>
-      f.language.set(English)
-      pending.success(LanguageMap.mapBasedLanguageMap(Map(German -> "Aufgabe", English -> "Task")))
-      result.map { grade =>
-        assertEquals(f.firstPrompt("feedbackLanguage").str, German.name)
-        assertEquals(feedbackMap(grade.feedbackInformation).get.availableLanguages, Seq[HumanLanguage](German))
-      }
-    }
-  }
-
   test("an explicit assessment of a changed answer uses the currently selected language") {
     val f = new Fixture(List(Right("Gut.\nCORRECT"), Right("Good.\nCORRECT")))
     f.grade().flatMap { _ =>
@@ -263,7 +244,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val example = LanguageMapContentId("test/example-answer")
     val reply = LanguageMapContentId("test/example-feedback")
     val grader = TextInputLlmGrader(task, Some(solution), ContentForLlmInteraction(criterion, Map(example -> reply)))
-    grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client, Some(f.resolver))).map { result =>
+    grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(f.client, Some(f.texts))).map { result =>
       val prompt = f.firstPrompt
       assertEquals(prompt("solution").str, "Deutsch: test/solution")
       assertEquals(prompt("examples")(0)("answer").str, "Deutsch: test/example-answer")
@@ -279,7 +260,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val example = LanguageMapContentId("test/example-answer")
     val reply = LanguageMapContentId("test/example-hint")
     val scaffolder = TextInputLlmScaffolder(task, Some(solution), ContentForLlmInteraction(hint, Map(example -> reply)))
-    scaffolder.generateFeedbackSafe("answer", ScaffoldingEvidence.none, TestExecutionContext(f.client, Some(f.resolver))).map { result =>
+    scaffolder.generateFeedbackSafe("answer", ScaffoldingEvidence.none, TestExecutionContext(f.client, Some(f.texts))).map { result =>
       val prompt = f.firstPrompt
       assertEquals(prompt("hints")(0).str, "Deutsch: test/hint")
       assertEquals(prompt("solution").str, "Deutsch: test/solution")
@@ -316,7 +297,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
   }
 
-  test("the interaction grading pipeline passes the resolver and collects independent criteria into its own history") {
+  test("the interaction grading pipeline passes the texts and collects independent criteria into its own history") {
     val f = new Fixture(List(Right("First feedback.\nCORRECT"), Right("Second feedback.\nCORRECT")))
     val element = twoCriteriaEssay("pipeline")
     val answers = OfflineController.of(element)
@@ -377,7 +358,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, "answer", UpdateImportance.MAJOR)
     val automatic = answers.feedback(element).getOrCalculateGrading()
-    answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(client, Some(f.resolver))))
+    answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(client, Some(f.texts))))
 
     def grade() = answers.feedback(element).getOrCalculateGrading(forceGrading = true)
 

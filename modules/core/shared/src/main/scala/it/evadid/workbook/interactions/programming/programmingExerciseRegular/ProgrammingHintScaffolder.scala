@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts, WorkbookContent}
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.commandTypes.LLMCommands
@@ -34,21 +34,22 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
 
   override def handleFeedbackGeneration(currentState: ProgrammingState,
       evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding]] =
-    contextInformation.languageMapIdResolver match {
-      case None => Future.failed(SerializedException("Llm Scaffolding needs a LanguageMapIdResolver!"))
-      case Some(resolver) =>
+    contextInformation.languageTexts match {
+      case None => Future.failed(SerializedException("Llm Scaffolding needs the language-map texts!"))
+      case Some(languageTexts) =>
         Try {
           given ExecutionContext = contextInformation.futureExecutionContext
 
           val drawings = drawingComparisons(currentState)
           val context = prepare(currentState, evidence, drawings)
-          resolver.languageFuture().zip(resolver.resolveTranslations(publicTaskId)).flatMap { (locale, translations) =>
-            val task = publicTask(translations, locale)
+          languageTexts.currentValueOrWaitForUpdate.flatMap { texts =>
+            val locale = texts.human
+            val task = publicTask(texts, publicTaskId)
             val verified = verifyChecks(currentState, evidence, context, locale)
 
             def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding], message: LanguageMapContentId) =
-              resolver.resolveTranslations(message).map { messages =>
-                val text = messages.contentIn(locale).map(_.asString).orElse(messages.contentIn(English).map(_.asString))
+              Future {
+                val text = texts.contentOption(message).map(_.asString)
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
                 verifyChecks(currentState, evidence, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)
                 hintResult(currentState, locale, text, entity, info)
@@ -74,8 +75,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
         }.fold(Future.failed, identity)
     }
 
-  private def publicTask(translations: LanguageMap[HumanLanguage], locale: HumanLanguage): String =
-    translations.contentIn(locale).map(_.asString).orElse(translations.contentIn(English).map(_.asString))
+  private def publicTask(texts: LanguageTexts, id: LanguageMapContentId): String =
+    texts.contentOption(id).map(_.asString)
       .filter(text => text != null && text.trim.nonEmpty && text.length <= 8000)
       .getOrElse(throw IllegalArgumentException("Public task instructions are missing or too long."))
 

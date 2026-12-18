@@ -17,7 +17,7 @@ private[conversion] object JavaWritingPatterns {
     override val relevant = true
 
     /** A print of `count` values, joined. */
-    def joined(count: Int): PipelineDiagnostic = applied(Messages("PrintedValuesJoined", "count" -> Messages.number(count)))
+    def joined(count: Int): PipelineDiagnostic = applied(Messages("PrintedValuesJoined", Messages.number(count)))
   }
 
   /** Java's loop variable exists only in its loop, while the shared tree (as Python) keeps it: a loop whose variable is
@@ -30,7 +30,7 @@ private[conversion] object JavaWritingPatterns {
     override val relevant = true
 
     /** The loop over `name` counting with `counter`. */
-    def counted(name: String, counter: String): PipelineDiagnostic = applied(Messages("LoopVariableKept", "name" -> Messages.code(name), "counter" -> Messages.code(counter)))
+    def counted(name: String, counter: String): PipelineDiagnostic = applied(Messages("LoopVariableKept", Messages.code(name), Messages.code(counter)))
   }
 
   /** Java's patterns, in the order the catalogue lists them. */

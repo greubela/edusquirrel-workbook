@@ -78,7 +78,7 @@ object ProgramImport {
     */
   def readFile(name: String, bytes: Array[Byte])(using ExecutionContext): Future[Either[Unreadable, RawProgram]] =
     ProgrammingProjectFormat.forFileName(name) match {
-      case None => Future.successful(Left(Unreadable.Reason(Messages("ImportUnknownFormat", "name" -> Messages.code(name)))))
+      case None => Future.successful(Left(Unreadable.Reason(Messages("ImportUnknownFormat", Messages.code(name)))))
       case Some(format) =>
         val reading = format match {
           case _: ProgrammingProjectFormat.Archive => ProgrammingProjectFormat.BlueJ(name)
@@ -86,7 +86,7 @@ object ProgramImport {
         }
         ProgrammingStateConverter.readProject(bytes, reading).map(_.left.map {
           case ProjectError.NoProgram => Unreadable.NoProgram
-          case error => Unreadable.Reason(Messages("ImportUnreadable", "name" -> Messages.code(name), "error" -> Messages.code(error.message)))
+          case error => Unreadable.Reason(Messages("ImportUnreadable", Messages.code(name), Messages.code(error.message)))
         })
     }
 

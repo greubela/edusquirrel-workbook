@@ -26,11 +26,9 @@ case class TextInputLlmScaffolder(
   override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
 
-    val resolver = contextInformation.languageMapIdResolver.getOrElse(
-      throw IllegalArgumentException("LLM scaffolding requires a language map resolver."))
     val ids = exerciseText :: scaffData.instructionForLlm ::
       (solution.toList ++ scaffData.goodExampleInteractions.keys ++ scaffData.goodExampleInteractions.values).toList
-    TextInputLlmSupport.resolve(ids, resolver).flatMap { (language, content) =>
+    TextInputLlmSupport.resolve(ids, contextInformation.languageTexts).flatMap { (language, content) =>
       val prompt = ujson.write(ujson.Obj("feedbackLanguage" -> language.name, "task" -> content(exerciseText),
         "hints" -> ujson.Arr(content(scaffData.instructionForLlm)), "answer" -> state,
         "solution" -> solution.map(content).map(ujson.Str(_)).getOrElse(ujson.Null),

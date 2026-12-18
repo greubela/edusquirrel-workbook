@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
@@ -106,6 +107,6 @@ object ProgramRunState {
       line: String): Option[Seq[String]] = {
     val found = analysis.warnings.filter(warning => kinds(warning.kind))
     Option.when(found.nonEmpty)(found.map(warning =>
-      s"${line.replace("{line}", warning.startLine.toString)}: ${texts.message(warning)}"))
+      s"${line.filledIn(Seq(warning.startLine.toString))}: ${texts.message(warning)}"))
   }
 }

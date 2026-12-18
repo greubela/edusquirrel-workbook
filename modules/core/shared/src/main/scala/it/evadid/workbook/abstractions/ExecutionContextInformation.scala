@@ -2,7 +2,8 @@ package it.evadid.workbook.abstractions
 
 import it.evadid.llm.LlmConfiguration
 import it.evadid.core.datastructures.user.User
-import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 
 import scala.concurrent.ExecutionContext
@@ -21,7 +22,10 @@ trait ExecutionContextInformation {
     */
   def executor: ExecutionClient
 
-  def languageMapIdResolver: Option[LanguageMapIdResolver]
+  /** The language-map texts for the viewer's current languages, as the client shows them; `None` where no maps are
+    * loaded.
+    */
+  def languageTexts: Option[ObservableValue[LanguageTexts]] = None
 
   def futureExecutionContext: ExecutionContext
 
@@ -41,8 +45,6 @@ object ExecutionContextInformation {
   val default: ExecutionContextInformation = new ExecutionContextInformation() {
 
     override def executor: ExecutionClient = ExecutionClient(Nil)
-
-    override def languageMapIdResolver: Option[LanguageMapIdResolver] = None
 
     override def futureExecutionContext: ExecutionContext = ExecutionContext.global
   }

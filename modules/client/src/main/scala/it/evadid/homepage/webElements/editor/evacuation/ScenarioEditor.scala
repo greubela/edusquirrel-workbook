@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
@@ -19,7 +20,6 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
   /** The scenario text box: what Load reads, Store writes and presets fill, as in evacuationGrid. */
   private val draft = Var(answer.now().scenario)
 
-  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   /** One editor per sprite map, as evacuationGrid reloads its controls when the sprite map changes. */
   private def editor(id: SpriteMapResourceIdentifier): HtmlElement = {
@@ -35,34 +35,32 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
     // Decoding a large scenario takes a moment, so the status follows typing after a pause.
     val parsed = draft.signal.composeChanges(_.debounce(300)).map(EvacuationFloorPlan.fromScenario)
     div(cls := "eva-scenario-string",
-      label(span(text <-- textFor("evacuationScenarioString")),
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioString"))),
         textArea(rows := 5, spellCheck := false, value <-- draft.signal, onInput.mapToValue --> draft)),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
-        Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), textFor)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
-        plan => "evacuationScenarioSummary" -> Seq("cols" -> plan.cols.toString, "rows" -> plan.rows.toString,
-          "people" -> plan.peopleCount.toString, "exits" -> plan.exitCount.toString, "spriteMap" -> plan.spriteMap.id.description))))),
+        Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
+        plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
       div(cls := "evacuation-tools",
-        button(typ := "button", text <-- textFor("evacuationScenarioLoad"),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioLoad")),
           disabled <-- locked.combineWith(parsed).map((disabled, plan) => disabled || plan.isFailure),
           onClick --> (_ => EvacuationFloorPlan.fromScenario(draft.now()).foreach(plan => {
             answer.set(plan);
             draft.set(plan.scenario)
           }))),
-        button(typ := "button", text <-- textFor("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))),
-        button(typ := "button", text <-- textFor("evacuationReset"), disabled <-- locked,
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioStore")), onClick --> (_ => draft.set(answer.now().scenario))),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationReset")), disabled <-- locked,
           onClick --> (_ => {
             answer.set(initial);
             draft.set(initial.scenario)
           }))),
-      p(text <-- textFor("evacuationScenarioPresets")),
+      p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationScenarioPresets"))),
       div(cls := "eva-scenario-presets", ScenarioEditor.presets.map((key, scenario) =>
-        button(typ := "button", text <-- textFor(key), onClick --> (_ => draft.set(scenario))))))
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)), onClick --> (_ => draft.set(scenario))))))
   }
 
   override def getDomElement(): Element = div(cls := "evacuation-editor",
     onMountCallback(ctx => locked.foreach(isLocked.set)(using ctx.owner)),
-    h2(text <-- textFor("evacuationTitle")), p(text <-- textFor("evacuationTask").map(_.replace("{minPeople}", requirements.minPeople.toString)
-      .replace("{minExits}", requirements.minExits.toString))),
+    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationTask"), Seq(requirements.minExits.toString, requirements.minPeople.toString))),
     child <-- answer.signal.map(_.spriteMap.id).distinct.map(editor))
 
   override def dismissOnOutsideClick: Boolean = false

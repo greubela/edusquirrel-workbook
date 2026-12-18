@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
@@ -121,7 +122,7 @@ object ProjectImportDialog {
               onChange.mapToValue --> (name => Var.set(chosen -> ProgramImport.textLanguages.find(_.name == name), source -> Source.Text)))),
           span(cls := "project-import__detected", aria.live := "polite",
             child.text <-- status.combineWith(labels.detected).map {
-              case (Status.Ready(Some(Preview(_, Some(language), _))), detected) => detected.replace("{language}", language.name)
+              case (Status.Ready(Some(Preview(_, Some(language), _))), detected) => detected.filledIn(Seq(language.name))
               case _ => ""
             })),
         textArea(cls := "project-import__code", aria.label <-- labels.textHeading, spellCheck := false,
@@ -164,10 +165,10 @@ object ProjectImportDialog {
     case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", conversion.message(reason)))
     case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.NoProgram)))) => Seq(p(cls := "project-import__problem", texts.noProgram))
     case Status.Ready(Some(Preview(name, _, Right(plan)))) =>
-      val source = p(strong(texts.readFrom.replace("{name}", name.getOrElse("")).replace("{language}", plan.languages.map(_.name).mkString(", "))
+      val source = p(strong(texts.readFrom.filledIn(Seq(name.getOrElse(""), plan.languages.map(_.name).mkString(", ")))
         .stripPrefix(": ").capitalize))
       val reading = if plan.unsupported.isEmpty then Option.when(plan.conversion.failure.isEmpty)(p(texts.readable)).toSeq
-      else Seq(p(texts.unsupported.replace("{count}", plan.unsupported.size.toString)),
+      else Seq(p(texts.unsupported.filledIn(Seq(plan.unsupported.size.toString))),
         ul(plan.unsupported.map(part => li(s"${part.span.startLine}: ${part.label}"))))
       val libraries = Option.when(plan.notAllowed.nonEmpty)(Seq(p(cls := "project-import__problem", texts.notAllowed),
         ul(plan.notAllowed.toSeq.map(_.structureName.universalInterpretation()).sorted.map(li(_))))).toSeq.flatten

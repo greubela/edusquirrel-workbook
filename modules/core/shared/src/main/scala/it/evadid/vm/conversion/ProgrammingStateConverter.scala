@@ -95,7 +95,7 @@ object ProgrammingStateConverter {
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
-    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NoProgrammingState", "language" -> Messages.code(other.toString))))
+    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NoProgrammingState", Messages.code(other.toString))))
   }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -166,7 +166,7 @@ object ProgrammingStateConverter {
   def formatted(module: ProgrammingStateTextBased.SingleModule, at: StructurePath = StructurePath.program)
   : PipelineResult[ProgrammingStateTextBased.SingleModule] =
     Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
-      PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NotFormattable", "language" -> Messages.code(module.associatedLanguage.toString)))))(
+      PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NotFormattable", Messages.code(module.associatedLanguage.toString)))))(
       _.formatting((module.module, at)).map(module.withModuleText))
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one

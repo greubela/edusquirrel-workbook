@@ -214,7 +214,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val unmount = mount(tab.content(EvaEditor.EvaEditorTab.Binding(state,
       Var(FractionalCodeEditorConfig.Default),
       EvaEditor.EvaTestContext(
-        EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey), InteractionEditorTexts.texts)))).getDomElement())
+        EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey), InteractionEditorTexts.messages)))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
 

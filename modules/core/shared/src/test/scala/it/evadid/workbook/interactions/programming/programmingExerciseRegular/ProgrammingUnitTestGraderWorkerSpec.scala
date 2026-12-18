@@ -48,8 +48,8 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
 
-  private val resolver = TestLanguageMaps.resolver(State[HumanLanguage](English))(_ =>
-    Future.successful(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche."))))
+  private val resolver = TestLanguageMaps.texts(State[HumanLanguage](English))(_ =>
+    Some(LanguageMap.mapBasedLanguageMap(Map(English -> "Checks the area.", German -> "Prüft die Fläche."))))
 
   test("worker outcomes become correct, incorrect and test-error grades") {
     val grader = ProgrammingUnitTestGrader("area", "assert area(2, 3) == 6")
@@ -102,7 +102,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val hidden = public.copy(importance = GradingImportance.HIDDEN_TEST)
     val worker = new Worker(failedReport)
     for {
-      shown <- public.gradeStateSafe(answer, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext(worker, languageMapIdResolver = Some(resolver)))
+      shown <- public.gradeStateSafe(answer, forceGrading = true, UpdateImportance.MAJOR, TestExecutionContext(worker, languageTexts = Some(resolver)))
       secret <- hidden.gradeState(answer, new Worker(report("failed", "assertion")), resolver)
     } yield {
       val info = shown.additionalData.get
@@ -179,7 +179,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val call = ujson.Obj("target" -> "area", "arguments" -> ujson.Arr(
       ujson.Obj("kind" -> "int", "value" -> "2"), ujson.Obj("kind" -> "int", "value" -> "3")))
     val context = TestExecutionContext(ExecutionClient(List(new Worker(report("failed", "assertion", "testInvocation" -> call)), llm)),
-      languageMapIdResolver = Some(resolver))
+      languageTexts = Some(resolver))
     val state = exercise.defaultValue
     grader.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, context).flatMap { result =>
       assertEquals(result.gradingStatus, GradingStatus.Incorrect)

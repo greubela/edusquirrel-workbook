@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.plot
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
@@ -11,7 +12,6 @@ import it.evadid.workbook.interactions.plot.*
 
 /** Inline editor: numeric controls also make the graph usable without a mouse. */
 case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer], locked: Var[Boolean]) extends HtmlAppElement {
-  private def textFor(key: String) = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private val xDraft = Var("")
   private val yDraft = Var("")
@@ -47,27 +47,26 @@ case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotIntera
 
   override def getDomElement(): Element = fieldSet(cls := "coordinate-plot",
     legend(text <-- fullInfo.signals.textSignal(config.title)),
-    p(text <-- textFor("plotInstructions")),
+    p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotInstructions"))),
     div(cls := "coordinate-plot__axis-label", text <-- fullInfo.signals.textSignal(config.yLabel)), graph,
     div(cls := "coordinate-plot__controls",
       label(span(text <-- fullInfo.signals.textSignal(config.xLabel)), input(typ := "text", disabled <-- locked.signal,
         controlled(value <-- xDraft.signal, onInput.mapToValue --> xDraft.writer))),
       label(span(text <-- fullInfo.signals.textSignal(config.yLabel)), input(typ := "text", disabled <-- locked.signal,
         controlled(value <-- yDraft.signal, onInput.mapToValue --> yDraft.writer))),
-      button(typ := "button", text <-- textFor("plotAdd"),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotAdd")),
         disabled <-- draft.combineWith(answer.signal, locked.signal).map((p, a, l) => l || p.isEmpty ||
           (a.points.size >= PlotAnswer.maxPoints && !p.exists(point => a.points.exists(_.x == point.x)))),
         onClick --> (_ => if (!locked.now()) parsePoint(xDraft.now(), yDraft.now()).foreach(p => answer.update(config.put(_, p))))),
       label(cls := "coordinate-plot__connect", input(typ := "checkbox", disabled <-- locked.signal,
         controlled(checked <-- answer.signal.map(_.connected), onInput.mapToChecked --> (value =>
-          if (!locked.now()) answer.update(_.copy(connected = value))))), span(text <-- textFor("plotConnect")))),
-    p(role := "status", text <-- textFor("plotRange").map(_.replace("{xmin}", number(config.xAxis.min)).replace("{xmax}", number(config.xAxis.max))
-      .replace("{ymin}", number(config.yAxis.min)).replace("{ymax}", number(config.yAxis.max)))),
+          if (!locked.now()) answer.update(_.copy(connected = value))))), span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotConnect"))))),
+    p(role := "status", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotRange"), Seq(number(config.xAxis.min), number(config.xAxis.max), number(config.yAxis.min), number(config.yAxis.max)))),
     div(cls := "coordinate-plot__table", table(
-      caption(text <-- textFor("plotPoints")),
+      caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotPoints"))),
       thead(tr(th(text <-- fullInfo.signals.textSignal(config.xLabel)), th(text <-- fullInfo.signals.textSignal(config.yLabel)),
-        th(text <-- textFor("plotAction")))),
+        th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotAction"))))),
       tbody(children <-- answer.signal.map(_.points.sortBy(_.x).map(p => tr(td(number(p.x)), td(number(p.y)),
-        td(button(typ := "button", disabled <-- locked.signal, text <-- textFor("plotRemove"),
+        td(button(typ := "button", disabled <-- locked.signal, text <-- fullInfo.signals.textSignal(DigitalWorkbooks("plotRemove")),
           onClick --> (_ => if (!locked.now()) answer.update(_.remove(p.x))))))))))))
 }

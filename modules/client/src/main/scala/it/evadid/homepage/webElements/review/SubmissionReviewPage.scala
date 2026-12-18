@@ -90,7 +90,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     ),
     picker(Labels.Criterion, state.moveCriterion,
       Signal.combine(state.criteria, state.position.signal, fullInfo.signals.texts).map((all, at, text) =>
-        all.zipWithIndex.map((criterion, index) => (text(criterion.label), index == at.criterion))),
+        all.zipWithIndex.map((criterion, index) => (text.text(criterion.label), index == at.criterion))),
       index => state.position.update(_.copy(criterion = index)))
   )
 

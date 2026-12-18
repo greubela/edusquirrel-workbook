@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.WorkbookContent
 
 import com.raquo.laminar.api.L.*
@@ -20,18 +22,15 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationFlowInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, MAJOR)
 
-    def key(name: String) = LanguageMapContentId(s"digitalWorkbooks/$name")
-
-    val actions = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",
-      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
+    val actions = ElementCard(fullInfo, WorkbookContent(DigitalWorkbooks("evacuationFlowActions")), div(cls := "editor-actions",
+      HtmlButtonElement.withTextLabel(fullInfo, DigitalWorkbooks("evacuationFlowOpenEditor"), _ => fullInfo.displayControl.setFullscreen(
         EvacuationFlowEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))).getDomElement(),
-      HtmlButtonElement.withTextLabel(fullInfo, key("evacuationFlowOpenPlayer"),
+      HtmlButtonElement.withTextLabel(fullInfo, DigitalWorkbooks("evacuationFlowOpenPlayer"),
         _ => fullInfo.displayControl.setFullscreen(EvacuationFlowPlayer(fullInfo, e, state.now()))).getDomElement()))
-    val preview = ElementCard.preview(fullInfo, WorkbookContent(key("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",
+    val preview = ElementCard.preview(fullInfo, WorkbookContent(DigitalWorkbooks("evacuationFlowPreview")), div(cls := "evacuation-flow-preview",
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
-      p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(key("evacuationFlowSummary"))).map((graph, template) =>
-        template.replace("{routers}", graph.nodesList.size.toString).replace("{people}", graph.peopleCount.toString)
-          .replace("{exits}", graph.exitCount.toString)))))
+      p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowSummary"))).map((graph, template) =>
+        template.filledIn(Seq(graph.nodesList.size.toString, graph.peopleCount.toString, graph.exitCount.toString))))))
     AtomarLineRendering.cardLine(fullInfo, e, List(actions, preview))
   }
 }

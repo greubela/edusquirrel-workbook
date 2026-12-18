@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel.CompressionWorkbook
 import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
@@ -22,8 +23,8 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
     val image = Var(Option.empty[dom.HTMLImageElement])
     div(cls := "compression-image-comparison",
       img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(imageResource).asUrlString,
-        alt <-- CompressionExperimentView.localized(fullInfo, CreateCompressionWorkbook.sourceKey("widget.blockSize.original")), cls := "compression-original-image"),
-      div(cls := "compression-image-viewport", canvasTag(aria.label <-- CompressionExperimentView.localized(fullInfo, "imagePreview"),
+        alt <-- fullInfo.signals.textSignal(CompressionWorkbook(CreateCompressionWorkbook.sourceKey("widget.blockSize.original"))), cls := "compression-original-image"),
+      div(cls := "compression-image-viewport", canvasTag(aria.label <-- fullInfo.signals.textSignal(CompressionWorkbook("imagePreview")),
         onMountCallback(ctx => {
           val canvas = ctx.thisNode.ref;
           val context = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
@@ -61,6 +62,6 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
           image.set(None)
         }))),
       p(role := "status", text <-- LabelSelection(failed.signal.combineWith(source.signal.map(_.nonEmpty)), Seq("imageLoadFailed", "imageLoading"),
-        CompressionExperimentView.localized(fullInfo, _))((error, loaded) => if error then Some("imageLoadFailed") else Option.when(!loaded)("imageLoading"))))
+        (key => fullInfo.signals.textSignal(CompressionWorkbook(key))))((error, loaded) => if error then Some("imageLoadFailed") else Option.when(!loaded)("imageLoading"))))
   }
 }

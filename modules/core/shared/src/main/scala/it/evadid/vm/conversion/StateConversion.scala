@@ -35,8 +35,8 @@ private[conversion] object StateConversion {
     */
   private val libraryClasses: SyncPipeline[Read, Read] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: Read) =>
     read.program.libraryClassConflict.fold[StepResult[Read]](StepResult.Succeeded(read)) { (owner, library) =>
-      StepResult.Failed(PipelineDiagnostic(Messages("LibraryClassConflict", "class" -> Messages.code(owner.name.spelling(English)),
-        "library" -> Messages.code(library.structureName.spelling(English))),
+      StepResult.Failed(PipelineDiagnostic(Messages("LibraryClassConflict", Messages.code(owner.name.spelling(English)),
+        Messages.code(library.structureName.spelling(English))),
         conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
     }
   }
@@ -90,7 +90,7 @@ private[conversion] object StateConversion {
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(Messages("NotConvertible", "language" -> Messages.code(other.toString)))))
+    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(Messages("NotConvertible", Messages.code(other.toString)))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its
@@ -103,12 +103,12 @@ private[conversion] object StateConversion {
 
     read.program.expression.subtree.collectFirst {
       case value@BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
-        (value, ProgrammingConversionKind.Unparsable, reason, Messages("ReasonAt", "reason" -> Messages.text(UnsupportedReason.text(reason)),
-          "code" -> Messages.code(firstLine(fragment))))
+        (value, ProgrammingConversionKind.Unparsable, reason, Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)),
+          Messages.code(firstLine(fragment))))
       case value@BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
         (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
-          if reason.nonEmpty then Messages("ReasonAt", "reason" -> Messages.text(UnsupportedReason.text(reason)), "code" -> Messages.code(firstLine(fragment)))
-          else Messages("NoFormIn", "code" -> Messages.code(firstLine(fragment)), "language" -> Messages.code(target.toString)))
+          if reason.nonEmpty then Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)), Messages.code(firstLine(fragment)))
+          else Messages("NoFormIn", Messages.code(firstLine(fragment)), Messages.code(target.toString)))
     }.map { (value, kind, reason, message) =>
       val span = read.reading.flatMap(_.sourceOrigins.get(SourceIdentity[BeExpression](value)))
       // The unsupported part's own report, at the part or at the member that made it unsupported.

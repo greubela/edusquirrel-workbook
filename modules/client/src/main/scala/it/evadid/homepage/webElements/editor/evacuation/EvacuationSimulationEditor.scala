@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
@@ -25,7 +27,6 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     () => dom.window.clearTimeout(timer)
   })
 
-  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
 
   private def resetPlayback(): Unit = {
     playback.clear();
@@ -49,24 +50,24 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       })(using ctx.owner)
       locked.changes.foreach(value => if (value) playback.pause())(using ctx.owner)
     }), onUnmountCallback(_ => playback.pause()),
-    h2(text <-- textFor("evacuationSimulationTitle")), p(text <-- textFor("evacuationRules")),
+    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSimulationTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRules"))),
     div(cls := "evacuation-tools",
-      label(span(text <-- textFor("evacuationNeighbourhood")), select(disabled <-- locked,
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationNeighbourhood"))), select(disabled <-- locked,
         value <-- answer.signal.map(_.settings.neighbourhood.toString),
-        option(value := "Four", text <-- textFor("evacuationFour")), option(value := "Eight", text <-- textFor("evacuationEight")),
+        option(value := "Four", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFour"))), option(value := "Eight", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationEight"))),
         onChange.mapToValue --> (value => {
           resetPlayback();
           answer.update(e => e.copy(settings = e.settings.copy(
             neighbourhood = EvacuationNeighbourhood.valueOf(value))))
         }))),
-      label(span(text <-- textFor("evacuationSpeed")), input(typ := "text", disabled <-- locked,
+      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationSpeed"))), input(typ := "text", disabled <-- locked,
         aria.invalid <-- speedDraft.signal.map(v => settingsSpeed(v).isEmpty.toString),
         value <-- speedDraft.signal, onInput.mapToValue --> (value => {
           speedDraft.set(value);
           resetPlayback()
           settingsSpeed(value).foreach(speed => answer.update(e => e.copy(settings = e.settings.copy(speedMetresPerSecond = speed))))
         }))),
-      button(typ := "button", text <-- textFor("evacuationPrepare"),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrepare")),
         disabled <-- locked.combineWith(speedDraft.signal).map((disabled, value) => disabled || settingsSpeed(value).isEmpty),
         onClick --> (_ => {
           Try(playback.prepare(answer.now())).fold(_ => error.set("evacuationRunLimit"), _ => {
@@ -74,29 +75,29 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
             editing.set(false)
           })
         })),
-      button(typ := "button", text <-- textFor("evacuationEdit"), disabled <-- locked,
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationEdit")), disabled <-- locked,
         onClick --> (_ => resetPlayback()))),
     p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
-      Seq("evacuationSpeedInvalid", "evacuationRunLimit"), textFor)((key, draft) =>
+      Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((key, draft) =>
       if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-        Seq("cells" -> EvacuationPlayback.maxCells.toString, "people" -> EvacuationPlayback.maxPeople.toString)))),
+        Seq(EvacuationPlayback.maxCells.toString, EvacuationPlayback.maxPeople.toString)))),
     child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor, locked).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
-        button(typ := "button", text <-- textFor("evacuationPrevious"), disabled <-- locked.combineWith(playback.step.signal).map((disabled, step) => disabled || step == 0), onClick --> (_ => playback.previous())),
-        button(typ := "button", text <-- textFor("evacuationNext"), disabled <-- locked.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.next())),
-        button(typ := "button", text <-- textFor("evacuationPlay"), disabled <-- locked.combineWith(playback.running.signal, playback.atEnd.signal).map((disabled, busy, done) => disabled || busy || done), onClick --> (_ => playback.play())),
-        button(typ := "button", text <-- textFor("evacuationPause"), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
-        button(typ := "button", text <-- textFor("evacuationRestart"), onClick --> (_ => playback.reset()))),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrevious")), disabled <-- locked.combineWith(playback.step.signal).map((disabled, step) => disabled || step == 0), onClick --> (_ => playback.previous())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationNext")), disabled <-- locked.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.next())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPlay")), disabled <-- locked.combineWith(playback.running.signal, playback.atEnd.signal).map((disabled, busy, done) => disabled || busy || done), onClick --> (_ => playback.play())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
+        button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), onClick --> (_ => playback.reset()))),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
         playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.result.signal),
-        "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), textFor)((step, floor, done, result) =>
-        Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.outcome}") -> Seq("steps" -> step.toString, "remaining" -> floor.persons.size.toString)))),
+        "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((step, floor, done, result) =>
+        Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.outcome}") -> Seq(step.toString, floor.persons.size.toString)))),
       child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
         EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get, playback.floor.signal, Val(Nil), TileMapController.noopController)))),
-    div(cls := "evacuation-tools", label(span(text <-- textFor("evacuationRunLabel")),
+    div(cls := "evacuation-tools", label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRunLabel"))),
       input(typ := "text", maxLength := 80, disabled <-- locked, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
-      button(typ := "button", text <-- textFor("evacuationRecord"),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRecord")),
         disabled <-- locked.combineWith(playback.atEnd.signal, labelDraft.signal, answer.signal)
           .map((disabled, done, label, value) => disabled || !done || label.trim.isEmpty || value.measurements.size >= EvacuationExperiment.maxMeasurements),
         onClick --> (_ => {
@@ -104,20 +105,18 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           labelDraft.set("")
         }))),
     div(cls := "evacuation-measurements", child <-- answer.signal.map(value => table(
-      thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- textFor(key))))),
-      tbody(value.measurements.zipWithIndex.map((run, index) => tr(td(run.label), td(text <-- textFor("evacuationRunSetup").combineWith(textFor(if (run.settings.neighbourhood == EvacuationNeighbourhood.Four) "evacuationFour" else "evacuationEight"))
-        .map((template, neighbours) => template.replace("{cols}", run.floor.cols.toString).replace("{rows}", run.floor.rows.toString)
-          .replace("{people}", run.floor.peopleCount.toString).replace("{exits}", run.floor.exitCount.toString)
-          .replace("{neighbours}", neighbours).replace("{speed}", run.settings.speedMetresPerSecond.toString))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
-        td(run.remainingPeople.toString), td(text <-- textFor(s"evacuation${run.outcome}Name")),
-        td(button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRestoreRun"),
+      thead(tr(List("evacuationRunLabel", "evacuationSetup", "evacuationSteps", "evacuationSeconds", "evacuationRemaining", "evacuationOutcome", "evacuationAction").map(key => th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(key)))))),
+      tbody(value.measurements.zipWithIndex.map((run, index) => tr(td(run.label), td(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRunSetup")).combineWith(fullInfo.signals.textSignal(DigitalWorkbooks(if (run.settings.neighbourhood == EvacuationNeighbourhood.Four) "evacuationFour" else "evacuationEight")))
+        .map((template, neighbours) => template.filledIn(Seq(run.floor.cols.toString, run.floor.rows.toString, run.floor.peopleCount.toString, run.floor.exitCount.toString, neighbours, run.settings.speedMetresPerSecond.toString)))), td(run.steps.toString), td(f"${run.seconds}%.2f"),
+        td(run.remainingPeople.toString), td(text <-- fullInfo.signals.textSignal(DigitalWorkbooks(s"evacuation${run.outcome}Name"))),
+        td(button(typ := "button", disabled <-- locked, text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestoreRun")),
           onClick --> (_ => {
             resetPlayback();
             answer.update(_.copy(floor = run.floor, settings = run.settings))
           })),
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationRemoveRun"),
+          button(typ := "button", disabled <-- locked, text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRemoveRun")),
             onClick --> (_ => answer.update(e => e.copy(measurements = e.measurements.patch(index, Nil, 1)))))))))))),
-    p(text <-- textFor("evacuationMeasurementsNote")))
+    p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationMeasurementsNote"))))
 
   override def dismissOnOutsideClick: Boolean = false
 }

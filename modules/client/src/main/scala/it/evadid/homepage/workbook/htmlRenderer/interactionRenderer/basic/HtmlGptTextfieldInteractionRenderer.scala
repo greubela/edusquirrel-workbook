@@ -23,8 +23,8 @@ import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import org.scalajs.dom.SVGSVGElement
 
 import java.time.Instant
-import scala.concurrent.ExecutionContext
-import scala.util.{Failure, Success}
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Failure, Success, Try}
 
 object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[GptInteractionElement] {
 
@@ -40,12 +40,12 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
   }
 
   private def requestCompletion(fullInfo: FullInfo, messageState: MessengerModel, mmState: Var[MessengerModel]): Unit = {
-    val systemPromptFuture = fullInfo.workbookContextInformation.languageMapIdResolver.get.resolveTranslations(systemPromptId)
-    val requestFuture = systemPromptFuture.map { systemPrompt =>
-      val prompt = langPreferences.iterator.flatMap(language => systemPrompt.contentIn(language).map(_.asString)).nextOption()
+    val requestFuture = Future.fromTry(Try {
+      val systemPrompt = fullInfo.signals.texts.now().translations(systemPromptId)
+      val prompt = langPreferences.iterator.flatMap(language => systemPrompt.flatMap(_.contentIn(language)).map(_.asString)).nextOption()
         .getOrElse(throw IllegalStateException(s"No system prompt for ${systemPromptId.fullId}"))
       MessengerChatCompletionRequest(prompt, messageState, fullInfo.workbookContextInformation.llmConfiguration)
-    }(using ExecutionContext.global)
+    })
     LLMCommands.completeLLMCommandFactory.waitAndSendCommandTo(fullInfo.backendExecutor, requestFuture, None).onComplete {
       case Success(result) => mmState.update(_.addMessage(result.result))
       case Failure(err) => sendError(fullInfo, err, mmState)
@@ -88,10 +88,8 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
 
         val currentUser: ChatParticipant = fullInfo.current.userInfo.map(_.user).getOrElse(MessengerModel.pFallbackStudent)
 
-        workbookElement.initScaffoldingIfEmpty(fullInfo.interactions, currentUser, fullInfo.workbookContextInformation.languageMapIdResolver.get).onComplete {
-          case Success(bool) => if (bool) requestCompletion(fullInfo, chat.now(), chat)
-          case e: Any => fullInfo.loggerSystemInfo.workbookElementLogger.logWarn(s"HtmlGptTextfieldInteractionRenderer::createRendering -> error of some sort..: ${e.toString}")
-        }(using ExecutionContext.global)
+        if workbookElement.initScaffoldingIfEmpty(fullInfo.interactions, currentUser, fullInfo.signals.texts.now()) then
+          requestCompletion(fullInfo, chat.now(), chat)
         fullInfo.displayControl.setFullscreen(openChat())
       })
       openChatButton.getDomElement()
