@@ -67,6 +67,9 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
   }
 
 
+  /** Whether `client` has a handler for this command on `data`, to tell a missing service from a failed one. */
+  def isHandledBy(client: ExecutionClient, data: I): Boolean = client.canExecuteCommand(toCommand(data))
+
   def waitAndSendCommandTo(client: ExecutionClient, data: Future[I], logger: Option[Logger] = None): Future[ExecutionSuccess[O]] = {
     val timestampRequested: Instant = Instant.now()
     data.flatMap(inputData => {

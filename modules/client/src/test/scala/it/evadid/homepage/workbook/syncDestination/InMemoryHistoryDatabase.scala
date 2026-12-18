@@ -41,11 +41,11 @@ final class InMemoryHistoryDatabase {
     entries.map { (key, incoming) =>
       val current = rows.now()
       val saved = current.get(format -> key)
-      if saved.exists(record => record.format != incoming.format && record.eventIds.nonEmpty) then SyncSuccess.emptyNow[EventId]() else {
-        val merged = saved.filter(_.format == incoming.format).fold(incoming)(_.merge(incoming))
-        rows.set(current.updated(format -> key, merged))
-        SyncSuccess.immutable(incoming.eventIds, saved.filter(_.format == incoming.format).fold(Set.empty)(_.eventIds), merged.eventIds)
-      }
+      // The servers' rule (InteractionHistoryJson.storing): a conflicting history is not stored.
+      InteractionHistoryJson.storing(incoming)(saved).fold(_ => SyncSuccess.emptyNow[EventId](), storing => {
+        rows.set(current.updated(format -> key, storing.record))
+        SyncSuccess.immutable(incoming.eventIds, storing.kept, storing.record.eventIds)
+      })
     }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_))
 
   /** The server's read rule: unreadable records are discarded, the others answered by the strategy's selection. */

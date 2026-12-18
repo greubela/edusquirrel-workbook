@@ -44,7 +44,8 @@ val restored = InteractionHistoryJson.deserialize(transport.serialized).typedAs(
 
 `InteractionHistoryJson(format, historyJson)` is the transport/storage boundary. `toTyped` uses its own format;
 `typedAs(expected)` also checks it. `deserialize(json)` validates the inner history immediately, a plain
-`read[InteractionHistoryJson]` defers that to `toTyped`/`typedAs`. Merging different formats fails. Apart from
+`read[InteractionHistoryJson]` defers that to `toTyped`/`typedAs`. Merging different formats fails; how stores keep a
+sent history is one rule ([storage](database/interaction-history.md#format-and-conflict-rule)). Apart from
 [data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
 there are no older-schema readers, fallback formats or workbook-dependent type resolution; [storage](database/interaction-history.md)
 handles malformed records.

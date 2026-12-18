@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.simulation.ProgramEntry
+import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
 import it.evadid.vm.simulation.data.ProgramArgument
 import upickle.default.*
 import upickle.implicits.key
@@ -16,4 +16,7 @@ enum ExerciseDataView derives ReadWriter {
     case NumberList(function, arguments) => ProgramEntry.Call(function, arguments)
     case Sudoku(function, arguments) => ProgramEntry.Call(function, arguments)
   }
+
+  /** The static run of [[call]] that previews show. */
+  def run: ProgramRunConfig = ProgramRunConfig(call)
 }

@@ -3,7 +3,6 @@ package it.evadid.workbook.abstractions.grading
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationReader
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.sync.UpdateImportance
 
 /** What a grader reads besides the graded answer: the answers its history recorded (`answers`, which only graders that
   * read the history use, [[WorkbookInteractionGrader.readsHistory]]: the learner's answer events, changes and
@@ -23,11 +22,11 @@ object GradingEvidence {
   /** Neither answers besides the graded one nor recorded annotations: grading without a history. */
   def none[T]: GradingEvidence[T] = GradingEvidence(Nil)
 
-  /** The answers the learner gave in `history`, in time order ([[InteractionHistory.order]]): DEFAULT answers are the
-    * exercise's, which a cleanup removes once the learner answered. `annotations` reads the graded answer's annotations.
+  /** The answers the learner gave in `history` ([[InteractionHistory.isGiven]]), in time order ([[InteractionHistory.order]]).
+    * `annotations` reads the graded answer's annotations.
     */
   def of[F <: InteractionFormat](history: InteractionHistory[F],
       annotations: Option[AnnotationReader[InteractionFormat.State[F]]] = None): GradingEvidence[InteractionFormat.State[F]] =
-    GradingEvidence(history.answerEvents.toSeq.filter(_.updateImportance != UpdateImportance.DEFAULT).sortBy(InteractionHistory.order)
+    GradingEvidence(history.answerEvents.toSeq.filter(event => InteractionHistory.isGiven(event.updateImportance)).sortBy(InteractionHistory.order)
       .map(event => InteractionState(event.newState, event.updateImportance, event.timestamp)), annotations)
 }

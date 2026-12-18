@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.vm.state.ProgrammingState
@@ -53,26 +53,10 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
       cls("turtle-preview--stale") <-- drawn.combineWith(failure).map((shown, message) => shown && message.isDefined),
       div(cls := "turtle-preview__drawing", display <-- drawn.map(shown => if shown then "" else "none"),
         child.maybe <-- scenes.distinct.map(_.map(scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing"))),
-        legend),
+        TurtleLegend(scenes.map(_.fold(Nil)(TurtleLegend.comparison)), id => fullInfo.signals.textSignal(id), single = false)),
       child.maybe <-- failure.map(_.map(message =>
         div(cls := "turtle-preview__error", role := "alert",
           text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("DrawingFailed")).map(failed => s"$failed $message")))))
-  }
-
-  /** What the line colours of the comparison mean, each beside a stroke drawn as the board draws it, in a 2×2 grid
-    * read row by row: correct and unexpected strokes, then missing and duplicate ones. */
-  private def legend: Element = {
-    def item(lineClass: String, label: LanguageMapContentId): Element =
-      span(cls := "turtle-legend__item",
-        svg.svg(svg.cls := "turtle-legend__line", svg.viewBox := "0 0 24 8", aria.hidden := true,
-          svg.line(svg.x1 := "2", svg.y1 := "4", svg.x2 := "22", svg.y2 := "4", svg.cls := s"turtle-line $lineClass")),
-        span(text <-- fullInfo.signals.textSignal(label)))
-
-    div(cls := "turtle-gradig-panel turtle-legend",
-      item("turtle-line--correct", InteractionEditorLabel.TurtleStitch("LegendCorrect")),
-      item("turtle-line--unexpected", InteractionEditorLabel.TurtleStitch("LegendUnexpected")),
-      item("turtle-line--missing", InteractionEditorLabel.TurtleStitch("LegendMissing")),
-      item("turtle-line--duplicate", InteractionEditorLabel.TurtleStitch("LegendDuplicate")))
   }
 
   override def getDomElement(): L.Element =
