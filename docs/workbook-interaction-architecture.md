@@ -71,7 +71,11 @@ Fullscreen editors of a task open through `TaskEditorShell` as an
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
 `Editor.tabsOf` (a [`ConfigurableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)'s settings, then its `sideTabs`). The shell knows no workbook: without task tabs it shows only the editor's, so an editor
 works standalone with its settings. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
-semantic tokens to the editor's, so task, previews and feedback follow it.
+semantic tokens to the editor's, so task, previews and feedback follow it. Every task editor offers its answer's
+history (reset, back, forward, latest:
+[`AnswerHistory`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala) over
+`AnswerNavigation`): the shell ends the tabs' row with it (without tabs it stands above the editor), unless the
+editor shows it itself (`Editor.showsHistory`, Eva in its toolbar).
 
 Shared components keep look, keyboard behavior and lifetime alike:
 

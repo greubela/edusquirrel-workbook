@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
 import it.evadid.core.datastructures.language.WorkbookContent
 
-import it.evadid.workbook.history.AnswerNavigation
+import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -35,10 +35,7 @@ object WorkbookEvaEditor {
         fullInfo.homepage.structureEditorConfig.runnerVar)),
       Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramStepsFormat))(
         RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramStepsFormat, fullInfo.loggerSystemInfo.uiAndDomLogger)),
-      Some(EvaEditorEnvironment.AnswerHistory(
-        programs.substituteCo[[S] =>> Signal[AnswerNavigation[S]]](fullInfo.interactions.navigationSignal(exercise)),
-        choose => fullInfo.interactions.navigate(exercise, navigation =>
-          choose(programs.substituteCo[AnswerNavigation](navigation)).map(programs.flip.substituteCo[AnswerNavigation.Target])))),
+      Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),

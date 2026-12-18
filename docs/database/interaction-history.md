@@ -169,8 +169,8 @@ values and credentials.
 ## Resetting answers
 
 The user menu's "reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`: each
-exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Large editors bring their own
-history buttons (Eva's console: reset, back, forward, latest; `InteractionController.navigate`): a reset returns that
+exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Every task editor offers
+history buttons (`AnswerHistory`: reset, back, forward, latest; `InteractionController.navigate`): a reset returns that
 exercise to its default as a new MINOR answer, unless it already is the default. The backend still offers
 `reset-user-histories-in-db-request`, but the client does not send it.
 

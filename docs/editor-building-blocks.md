@@ -67,8 +67,7 @@ answer; its Reset today resets only the floor. Proposal: the nested editor's res
 ordinary change (it is an edit, not a return in history); only the whole answer's reset goes through
 `AnswerNavigation`.
 
-Whether all editors also get back, forward and latest belongs to the editor-architecture design and is not part of
-this one.
+Back, forward and latest come to every task editor through its shell ([editor architecture](editor-architecture.md), E5).
 
 ### FileChoice
 
