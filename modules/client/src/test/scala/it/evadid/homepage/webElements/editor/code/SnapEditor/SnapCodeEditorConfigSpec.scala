@@ -141,7 +141,7 @@ class SnapCodeEditorConfigSpec extends FunSuite {
   }
 
   test("inline category palettes select only the requested categories and retain their controls") {
-    import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
+    import it.evadid.vm.state.snap.SnapBlockCatalog.PaletteTab
     val tabs = List(PaletteTab.Variables, PaletteTab.Motion)
     val config = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.Custom(PaletteLayout.CatalogTabs(tabs)))
     assertEquals(config.libraryTabs.map(_.name), List("Variables", "Motion"))

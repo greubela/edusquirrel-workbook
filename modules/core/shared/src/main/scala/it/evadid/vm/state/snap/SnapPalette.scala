@@ -5,7 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.modules.turtle.TurtleOperations
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 
@@ -79,7 +79,7 @@ object SnapPalette {
     intrinsic match {
       case Turtle =>
         val name = call.funcDef.functionTypeInfo.displayName
-        SnapTurtleCatalog.Primitives.find(primitive => TurtleIntrinsics.named(primitive.turtleCommand).exists(_.name == name))
+        SnapBlockCatalog.Primitives.find(_.operation.exists(operation => TurtleOperations.name(operation) == name))
           .fold(BlockCategory.Pen)(_.tab.category)
       case Print | PrintErr | PrintInline | PrintInlineErr => BlockCategory.Looks
       case FetchText => BlockCategory.Sensing

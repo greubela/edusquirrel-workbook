@@ -48,8 +48,8 @@ class SnapExpressionSupportSpec extends FunSuite {
 
   test("forward is an allowed Python name whose call passes validation") {
     assert(
-      SnapTurtleCatalog.AllowedPythonNames.contains("forward"),
-      clue = SnapTurtleCatalog.AllowedPythonNames.toList.sorted.mkString(",")
+      SnapBlockCatalog.AllowedPythonNames.contains("forward"),
+      clue = SnapBlockCatalog.AllowedPythonNames.toList.sorted.mkString(",")
     )
     val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)

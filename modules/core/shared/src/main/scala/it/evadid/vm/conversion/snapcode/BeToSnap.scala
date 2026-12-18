@@ -24,7 +24,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.vm.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.EntryFunction

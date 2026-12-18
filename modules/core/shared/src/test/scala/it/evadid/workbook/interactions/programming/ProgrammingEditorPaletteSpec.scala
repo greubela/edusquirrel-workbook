@@ -4,7 +4,7 @@ import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPal
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic}
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.state.snap.SnapTurtleCatalog.PaletteTab
+import it.evadid.vm.state.snap.SnapBlockCatalog.PaletteTab
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import upickle.default.*
 import munit.FunSuite

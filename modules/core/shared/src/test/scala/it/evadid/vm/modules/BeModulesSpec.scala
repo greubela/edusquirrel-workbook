@@ -3,7 +3,7 @@ package it.evadid.vm.modules
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
@@ -19,13 +19,13 @@ class BeModulesSpec extends FunSuite {
       assert(module.library.methods.forall(method => BeModules.of(method).contains(module)), module.name)
       assertEquals(BeModules.all.count(other => module.library.methods.exists(other.owns)), 1, module.name)
     }
-    assertEquals(BeModules.Turtle.library, TurtleFunctionality.turtleClass)
+    assertEquals(BeModules.Turtle.library, TurtleOperations.turtleClass)
     assert(BeModules.Turtle.dependency.nonEmpty)
   }
 
   test("the turtle keeps its own spellings") {
-    assertEquals(BeModules.qualifiedName(TurtleFunctionality.turtleClass.methods.head), None)
-    assertEquals(BeModules.of(TurtleFunctionality.turtleClass.methods.head), Some(BeModules.Turtle))
+    assertEquals(BeModules.qualifiedName(TurtleOperations.turtleClass.methods.head), None)
+    assertEquals(BeModules.of(TurtleOperations.turtleClass.methods.head), Some(BeModules.Turtle))
   }
 
   test("an expression lists the calls of one module's functions in source order") {

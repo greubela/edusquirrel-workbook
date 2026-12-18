@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
 import com.raquo.airstream.ownership.ManualOwner
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic

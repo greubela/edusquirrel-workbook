@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.{BeDataType, StringLiteral}
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
   * numbers, so an empty number slot is 0 as in Snap.
@@ -148,11 +148,11 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         case List(Literal(text)) => Right(E.Literal(StringLiteral.quote(text)))
         case _ => Right(joined(expanded(block.inputs.toList)))
       }
-      case selector if SnapTurtleCatalog.RelativeMoves.contains(selector) =>
-        val (set, coordinate) = SnapTurtleCatalog.RelativeMoves(selector)
+      case selector if SnapBlockCatalog.RelativeMoves.contains(selector) =>
+        val (set, coordinate) = SnapBlockCatalog.RelativeMoves(selector)
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
-        Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(set)),
-          Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(coordinate)), Nil), amount))))
+        Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(set)),
+          Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapBlockCatalog.canonicalPythonName(coordinate)), Nil), amount))))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
@@ -164,16 +164,16 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 
   /** A primitive library block: a turtle command, printing or a library reporter, by its shared name. */
   private def call(block: BlockLike, selector: String, inputs: Vector[InputValue]): Either[NeutralStatement, NeutralExpression] = {
-    val kinds = SnapTurtleCatalog.inputKindsForSelector(selector)
+    val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     val arguments = inputs.zipWithIndex.map { (value, index) =>
-      input(value, numeric = kinds.lift(index).contains(SnapTurtleCatalog.SnapInputKind.Numeric))
+      input(value, numeric = kinds.lift(index).contains(SnapBlockCatalog.SnapInputKind.Numeric))
     }
-    Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(selector)), arguments))
+    Right(E.Call(Seq(SnapBlockCatalog.canonicalPythonName(selector)), arguments))
   }
 
   /** A custom block's call: the program's own block of that spec. */
   private def customCall(block: CustomBlockCall): Either[NeutralStatement, NeutralExpression] = {
-    val name = SnapTurtleCatalog.pythonNameFromCustomSpec(block.semanticSpec)
+    val name = SnapBlockCatalog.pythonNameFromCustomSpec(block.semanticSpec)
     val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }

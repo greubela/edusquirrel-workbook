@@ -1,7 +1,7 @@
 package it.evadid.vm.simulation.turtle
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.ReadWriter

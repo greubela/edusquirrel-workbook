@@ -15,7 +15,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapTestReading}
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 

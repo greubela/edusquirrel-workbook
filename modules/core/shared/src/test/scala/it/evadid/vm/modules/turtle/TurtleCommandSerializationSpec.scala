@@ -1,5 +1,6 @@
-package it.evadid.core.datastructures.vectorShapes.svg
+package it.evadid.vm.modules.turtle
 
+import it.evadid.core.datastructures.vectorShapes.svg.{SvgPathBuilderImmutable, TurtlePathBuilder}
 import munit.FunSuite
 import upickle.default.*
 

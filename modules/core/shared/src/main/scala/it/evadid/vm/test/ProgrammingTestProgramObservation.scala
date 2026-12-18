@@ -1,7 +1,7 @@
 package it.evadid.vm.test
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.ReadWriter
 
 case class ProgrammingTestProgramObservation(commandCount: Int, commands: Seq[TurtleCommand[Double]]) derives ReadWriter {
@@ -21,9 +21,9 @@ object ProgrammingTestProgramObservation {
   private[evadid] val MaxCommands = 10000
   private[evadid] val PrefixLength = 32
   private[evadid] val MaxMagnitude = 9007199254740991d
-  private val numericArities = SnapTurtleCatalog.Primitives.filter(primitive =>
-      primitive.snapSelector != "receiveGo" && primitive.inputKinds.forall(_ == SnapTurtleCatalog.SnapInputKind.Numeric))
-    .map(primitive => primitive.turtleCommand.replace("_", "").toLowerCase -> primitive.arity).toMap
+  private val numericArities = SnapBlockCatalog.Primitives.filter(primitive =>
+      primitive.snapSelector != "receiveGo" && primitive.inputKinds.forall(_ == SnapBlockCatalog.SnapInputKind.Numeric))
+    .map(primitive => primitive.command.replace("_", "").toLowerCase -> primitive.arity).toMap
 
   private[evadid] def commandArity(name: String): Option[Int] =
     Option(name).filter(_.length <= 64).map(_.replace("_", "").toLowerCase).flatMap(numericArities.get)

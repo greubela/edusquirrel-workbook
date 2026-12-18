@@ -76,7 +76,7 @@ Standalone editors and the sorting interaction use the presentation presets `Pro
 ## Verification
 
 ```sh
-sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
+sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapBlockCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapInteractionsSpec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
 npm run test:workbooks -- snap-language
 ```

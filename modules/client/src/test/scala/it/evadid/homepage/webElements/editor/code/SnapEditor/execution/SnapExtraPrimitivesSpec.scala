@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 
-import it.evadid.vm.state.snap.SnapTurtleCatalog
+import it.evadid.vm.state.snap.SnapBlockCatalog
 import munit.FunSuite
 import scala.scalajs.js
 
@@ -27,7 +27,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
   test("installing adds every extra primitive with its spec, category and defaults") {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
-    assertEquals(selectors(prototype), Set("forward") ++ SnapTurtleCatalog.ExtraPrimitives.map(_.snapSelector))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector))
     val backward = prototype.blocks.backward
     assertEquals((backward.`type`.asInstanceOf[String], backward.category.asInstanceOf[String], backward.spec.asInstanceOf[String]),
       ("command", "motion", "move back %n steps"))
@@ -41,7 +41,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
     assertEquals(prototype.applyDynamic("initBlocks")().asInstanceOf[String], "rebuilt", "the original rebuild still runs and returns")
-    assertEquals(selectors(prototype), Set("forward") ++ SnapTurtleCatalog.ExtraPrimitives.map(_.snapSelector))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector))
   }
 
   test("installing again neither wraps the rebuild twice nor replaces native category colours") {

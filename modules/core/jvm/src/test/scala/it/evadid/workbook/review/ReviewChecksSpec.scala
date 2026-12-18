@@ -1,7 +1,7 @@
 package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.test.CPythonRuntime
 import it.evadid.workbook.abstractions.grading.GradingStatus

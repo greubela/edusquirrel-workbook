@@ -1,7 +1,7 @@
 package it.evadid.vm.simulation
 
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.layer.StructurePath
