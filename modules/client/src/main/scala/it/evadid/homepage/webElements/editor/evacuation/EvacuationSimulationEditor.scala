@@ -78,7 +78,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
       Seq("evacuationSpeedInvalid", "evacuationRunLimit"), textFor)((key, draft) =>
       if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-        Seq("cells" -> EvacuationPlayback.maxCells.toString, "people" -> EvacuationPlayback.maxPeople.toString)))),
+        Seq("cells" -> EvacuationRun.maxCells.toString, "people" -> EvacuationRun.maxPeople.toString)))),
     child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, AnswerReset.toValue(plan, initial.floor)).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
