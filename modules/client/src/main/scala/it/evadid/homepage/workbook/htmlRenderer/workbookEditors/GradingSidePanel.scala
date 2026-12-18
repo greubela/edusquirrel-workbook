@@ -15,14 +15,16 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElemen
 /** The grading-related side panel of a fullscreen editor ([[EditorGradingSideTab]]): the task on top, then the task's
   * modules (previews, replays; several share one card as tabs, so only the chosen one takes room), then the
   * interaction's hints and, below them, its checks, each in a card of its own; task, hints and checks collapse. The check
-  * bar (Check and the overall result) closes the panel and stays in view while the panel scrolls.
+  * bar (Check and the overall result) closes the panel and stays in view while the panel scrolls. `modulesReset` returns the
+  * modules to the first one, such as a code change leaving the step replay for the comparison.
   */
 final case class GradingSidePanel[F <: InteractionFormat](
     fullInfo: FullInfo,
     interaction: WorkbookInteractionElement[F],
     associatedInstruction: Option[WorkbookDisplayElement],
     gradingReporter: GradingReporter,
-    additionalModules: Seq[ElementCard]
+    additionalModules: Seq[ElementCard],
+    modulesReset: EventStream[Unit] = EventStream.empty
 ) extends HtmlAppElement {
 
   private def instructionCard: Option[Element] = associatedInstruction.map { displayElement =>
@@ -45,9 +47,13 @@ final case class GradingSidePanel[F <: InteractionFormat](
   private def modules: Option[Element] = additionalModules match {
     case Seq() => None
     case Seq(single) => Some(single.getDomElement())
-    case several => Some(div(cls := "element-card side-panel-previews",
-      HtmlTabbedElement.selectable(several.map(moduleTab), (), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelPreviews")))
-        .element(panelModifiers = Seq(cls := "side-panel-previews__panel"))))
+    case several =>
+      val tabs = several.map(moduleTab)
+      val chosen = Var(tabs.headOption)
+      Some(div(cls := "element-card side-panel-previews", modulesReset.mapTo(tabs.headOption) --> chosen.writer,
+        HtmlTabbedElement(Val(tabs), (), chosen.signal, tab => chosen.set(Some(tab)),
+          fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelPreviews")))
+          .element(panelModifiers = Seq(cls := "side-panel-previews__panel"))))
   }
 
   private lazy val feedback = InteractionInfoSidebar(fullInfo, interaction, gradingReporter)

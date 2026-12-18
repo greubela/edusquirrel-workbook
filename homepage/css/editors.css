@@ -404,6 +404,10 @@
     padding: 0 2px;
     cursor: help;
 }
+/* A faint backdrop, like the flag's, tells that the sign has more to say on hover. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-sign:hover {
+    background: rgba(127, 127, 127, 0.16);
+}
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
     color: rgb(var(--edusquirrel-diag-warning));
 }

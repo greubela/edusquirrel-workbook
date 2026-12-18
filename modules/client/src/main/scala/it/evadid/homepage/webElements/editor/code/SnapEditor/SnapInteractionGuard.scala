@@ -28,11 +28,29 @@ private[SnapEditor] object SnapInteractionGuard:
     guard(js.Dynamic.global.StageMorph.prototype, "searchBlocks", BlockSearch)
     guard(js.Dynamic.global.ScriptsMorph.prototype, "undrop", UndoRedo)
     guard(js.Dynamic.global.ScriptsMorph.prototype, "redrop", UndoRedo)
+    hideUndoArrows()
     // Keyboard entry starts from a shift-clicked block or script area, the keyboard button or shift-enter.
     guard(js.Dynamic.global.BlockMorph.prototype, "focus", KeyboardEntry)
     guard(js.Dynamic.global.ScriptsMorph.prototype, "edit", KeyboardEntry)
     guard(js.Dynamic.global.ScriptsMorph.prototype, "toggleKeyboardEntry", KeyboardEntry)
     guard(js.Dynamic.global.StageMorph.prototype, "editScripts", KeyboardEntry)
+
+  /** Snap shows the arrows after each drop; once it has updated its scripts area tool bar, they are hidden again. */
+  private def hideUndoArrows(): Unit =
+    SnapPrototypePatch.wrap(js.Dynamic.global.ScriptsMorph.prototype, "updateToolbar", PatchKey) { original =>
+      ((self: js.Dynamic) =>
+        val result = original.call(self)
+        if interactionsOf(self).exists(!_.allows(UndoArrows)) then
+          for
+            frame <- SnapJs.present(self.applyDynamic("parentThatIsA")(js.Dynamic.global.ScrollFrameMorph))
+            toolBar <- SnapJs.present(frame.selectDynamic("toolBar"))
+          do
+            Seq("undoButton", "redoButton").flatMap(name => SnapJs.present(toolBar.selectDynamic(name))).foreach(_.applyDynamic("hide")())
+            toolBar.applyDynamic("fixLayout")()
+            frame.applyDynamic("adjustToolBar")()
+        result
+        ): js.ThisFunction0[js.Dynamic, js.Any]
+    }
 
   private def limitMenu(proto: js.Dynamic): Unit =
     SnapPrototypePatch.wrap(proto, "contextMenu", PatchKey) { original =>
