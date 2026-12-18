@@ -27,10 +27,11 @@ object ProgrammingExerciseLine {
 
   /** Eva on `answer` beside the grading side panel with `task` and `sideCards`. */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel =
-    EditorWithSidePanel(WorkbookEvaEditor(fullInfo, exercise, answer, config),
-      GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
-        fullInfo.reporters.reportersFor(exercise).grading, sideCards))
+      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel = {
+    val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
+    EditorWithSidePanel(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
+      fullInfo.reporters.reportersFor(exercise).grading, sideCards), eva.sideTabs, eva.sideTabRequests)
+  }
 
   /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */
   private def actionsCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
