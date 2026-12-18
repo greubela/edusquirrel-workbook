@@ -20,6 +20,8 @@ final case class ScaffoldingReport(saved: Option[ScaffoldingResult[?, ?]]) {
   }
   val feedback: Option[LanguageMap[HumanLanguage]] = result.collect { case ScaffoldingFeedback(content) => content }
   val isAiHint: Boolean = feedback.nonEmpty && saved.exists(_.scaffoldingEntity == FeedbackEntity.LlmEntity)
+  /** A hint with a fixed text instead of one written by the LLM, e.g. when the LLM found nothing to describe. */
+  val isFallbackHint: Boolean = feedback.nonEmpty && !isAiHint
 }
 
 object ScaffoldingReport {

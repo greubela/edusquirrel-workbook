@@ -33,6 +33,7 @@
   "FeedbackPanel-DetailsHide": "Hide details",
   "FeedbackPanel-HiddenTest": "Hidden test",
   "FeedbackPanel-AiBadge": "AI",
+  "FeedbackPanel-FallbackBadge": "Default",
   "FeedbackPanel-ScaffoldingRetry": "Try hint again",
   "FeedbackPanel-AiAssessment": "AI assessment",
   "FeedbackPanel-AiCriterion": "AI assessment {number}",

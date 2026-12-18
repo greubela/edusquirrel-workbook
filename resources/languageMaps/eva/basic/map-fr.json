@@ -33,6 +33,7 @@
   "FeedbackPanel-DetailsHide": "Masquer les détails",
   "FeedbackPanel-HiddenTest": "Test masqué",
   "FeedbackPanel-AiBadge": "IA",
+  "FeedbackPanel-FallbackBadge": "Standard",
   "FeedbackPanel-ScaffoldingRetry": "Redemander un indice",
   "FeedbackPanel-AiAssessment": "Évaluation de l'IA",
   "FeedbackPanel-AiCriterion": "Évaluation de l'IA {number}",
