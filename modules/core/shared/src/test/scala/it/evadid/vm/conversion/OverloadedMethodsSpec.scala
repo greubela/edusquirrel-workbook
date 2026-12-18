@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer}
 import it.evadid.vm.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.datastructures.language.MapTexts.english
 
 /** The shared tree tells overloads apart by their number of parameters, as `BeDefineFunction`'s equality does: Java's
   * overloads of different numbers of parameters read as distinct functions and methods, each call binding to the one of
@@ -157,7 +159,7 @@ class OverloadedMethodsSpec extends FunSuite {
   private def reported(text: String): Vector[(String, String, String)] = {
     val read = ProgrammingStateTextBased.fromRaw(text, Java)
     ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
-      .filter(diagnostic => diagnostic.kind == unsupportedStatement && diagnostic.text.contains("overload"))
+      .filter(diagnostic => diagnostic.kind == unsupportedStatement && diagnostic.english.contains("overload"))
       .map(diagnostic => (diagnostic.location.get.span.text(read.moduleTexts.head), diagnostic.message.getInLanguage(English), diagnostic.message.getInLanguage(German)))
   }
 
@@ -217,7 +219,7 @@ class OverloadedMethodsSpec extends FunSuite {
     val read = ProgrammingStateTextBased.fromRaw(text, Python)
     val adjusted = ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
-    assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.text), Vector(
+    assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.english), Vector(
       "def f(a, b):\n    return a + b" -> ("Not supported: Python replaces the function f defined before by this one; the shared form keeps " +
         "functions of one name and other numbers of parameters as overloads.")))
     assertEquals(defined(state(text, Python)), Vector("f" -> 1))

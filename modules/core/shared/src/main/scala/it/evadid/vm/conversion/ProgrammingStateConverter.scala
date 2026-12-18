@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDepe
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{
-  LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
+  LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, Messages, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath
 }
 import it.evadid.vm.conversion.printing.EntryFunction
@@ -66,7 +66,7 @@ object ProgrammingStateConverter {
     */
   def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
-  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen", "Prendre le langage du programme")
+  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.vm.state.ProgrammingState.fromRaw]] throws its failure). Java and
@@ -95,8 +95,7 @@ object ProgrammingStateConverter {
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
-    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
-      s"$other-Quelltext hat keinen Programmzustand.", s"Le code source $other n’a pas d’état de programmation.")))
+    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NoProgrammingState", "language" -> Messages.code(other.toString))))
   }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -167,8 +166,7 @@ object ProgrammingStateConverter {
   def formatted(module: ProgrammingStateTextBased.SingleModule, at: StructurePath = StructurePath.program)
   : PipelineResult[ProgrammingStateTextBased.SingleModule] =
     Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
-      PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"${module.associatedLanguage} source cannot be formatted.",
-        s"${module.associatedLanguage}-Quelltext lässt sich nicht formatieren.", s"Le code source ${module.associatedLanguage} ne peut pas être formaté."))))(
+      PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NotFormattable", "language" -> Messages.code(module.associatedLanguage.toString)))))(
       _.formatting((module.module, at)).map(module.withModuleText))
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one

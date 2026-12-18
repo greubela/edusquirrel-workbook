@@ -16,7 +16,7 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
 private[conversion] object PythonWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
   override val splittable: Boolean = true
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben", "Écrire en Python")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing)
 
   override private[conversion] val patterns: Vector[WritingPattern] = PythonWritingPatterns.all
 

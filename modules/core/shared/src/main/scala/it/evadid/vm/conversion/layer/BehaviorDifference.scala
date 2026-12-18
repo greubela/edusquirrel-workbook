@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import upickle.default.ReadWriter
@@ -19,12 +21,11 @@ object BehaviorDifferenceId {
   * @param silent whether the difference is rare enough that editors show it only when asked to show every warning (e.g.
   *               a whole division of unknown `int`s, which differs from Java only for `Integer.MIN_VALUE / -1`).
   */
-final case class BehaviorDifference(id: BehaviorDifferenceId, description: LanguageMap[HumanLanguage], silent: Boolean)
+final case class BehaviorDifference(id: BehaviorDifferenceId, description: MessageText, silent: Boolean)
 
 object BehaviorDifference {
-  /** A difference with its English, German and French description (other languages fall back to English). */
-  def apply(id: String, silent: Boolean, english: String, german: String, french: String): BehaviorDifference =
-    BehaviorDifference(BehaviorDifferenceId(id), PipelineMessage(english, german, french), silent)
+  /** A difference described by its entry `Message-Difference-<id>` ([[Messages.difference]]). */
+  def apply(id: String, silent: Boolean): BehaviorDifference = BehaviorDifference(BehaviorDifferenceId(id), Messages.difference(id), silent)
 
   /** The diagnostic reporting `difference` at `location`, unlocated where reading knows none. */
   def diagnostic(difference: BehaviorDifference, location: Option[PipelineLocation]): PipelineDiagnostic =

@@ -17,6 +17,7 @@ import java.time.{LocalDateTime, ZoneOffset}
 import java.nio.charset.StandardCharsets
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.util.{InfoUtil, LocalZone}
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class ProjectDownloadSpec extends EditorDomSuite {
   private final class Recorder extends DownloadTo {
@@ -125,7 +126,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
     val language = Var[ProgrammingLanguage](Python)
-    val close = mount(ProjectDownloadButton(state.signal, language.signal, labels, Val(English), "brick-task", recorder,
+    val close = mount(ProjectDownloadButton(state.signal, language.signal, labels, InteractionEditorTexts.messages, "brick-task", recorder,
       () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
@@ -146,7 +147,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
-    val close = mount(ProjectDownloadButton(state.signal, state.signal.map(_.associatedLanguage), labels, human.signal, "x", recorder))
+    val close = mount(ProjectDownloadButton(state.signal, state.signal.map(_.associatedLanguage), labels, human.signal.map(InteractionEditorTexts.messagesIn), "x", recorder))
     try {
       val alert = dom.document.querySelector(".eva-editor__download [role=alert]").asInstanceOf[dom.html.Element]
       assert(alert.hasAttribute("hidden"))
@@ -163,8 +164,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
   test("nothing is saved for a language without a project format") {
     val recorder = Recorder()
     val reason = ProjectDownload.download(program, Rust, "x", downloader = recorder).swap.toOption.get
-    assertEquals(reason.getInLanguage(German), "Rust-Projekte können nicht heruntergeladen werden.")
-    assertEquals(reason.getInLanguage(English), "Downloading Rust projects is not supported.")
+    assertEquals(InteractionEditorTexts.messagesIn(German)(reason), "Rust-Projekte können nicht heruntergeladen werden.")
+    assertEquals(InteractionEditorTexts.messagesIn(English)(reason), "Downloading Rust projects is not supported.")
     assertEquals(recorder.saved, Vector.empty)
   }
 

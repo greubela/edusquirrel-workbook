@@ -1,9 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineMessage, PipelineResult}
+import it.evadid.vm.conversion.layer.{Pipeline, Messages, PipelineResult}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, ProjectError, RawProgram, SourceKind}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
@@ -31,7 +33,7 @@ object ProgramImport {
   /** Why a file cannot be imported. */
   enum Unreadable {
     /** An unknown extension, or the storage error, as a message. */
-    case Reason(message: LanguageMap[HumanLanguage])
+    case Reason(message: MessageText)
     /** The archive holds no module ([[ProjectError.NoProgram]]); the import dialog names it with its own label. */
     case NoProgram
   }
@@ -76,9 +78,7 @@ object ProgramImport {
     */
   def readFile(name: String, bytes: Array[Byte])(using ExecutionContext): Future[Either[Unreadable, RawProgram]] =
     ProgrammingProjectFormat.forFileName(name) match {
-      case None => Future.successful(Left(Unreadable.Reason(PipelineMessage(
-        s"$name cannot be imported: only .java, .py, Snap .xml, .evacode, .zip and .tar.gz projects (BlueJ or downloaded) can.",
-        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode-, .zip- und .tar.gz-Projekte (BlueJ oder heruntergeladen).", s"$name ne peut pas être importé : seuls les projets .java, .py, Snap .xml, .evacode, .zip et .tar.gz (BlueJ ou téléchargés) peuvent l’être."))))
+      case None => Future.successful(Left(Unreadable.Reason(Messages("ImportUnknownFormat", "name" -> Messages.code(name)))))
       case Some(format) =>
         val reading = format match {
           case _: ProgrammingProjectFormat.Archive => ProgrammingProjectFormat.BlueJ(name)
@@ -86,7 +86,7 @@ object ProgramImport {
         }
         ProgrammingStateConverter.readProject(bytes, reading).map(_.left.map {
           case ProjectError.NoProgram => Unreadable.NoProgram
-          case error => Unreadable.Reason(PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}", s"$name ne peut pas être lu : ${error.message}"))
+          case error => Unreadable.Reason(Messages("ImportUnreadable", "name" -> Messages.code(name), "error" -> Messages.code(error.message)))
         })
     }
 

@@ -305,11 +305,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
+
     // Whole numbers that may leave int's range compute without Java's overflow (JavaNumberModel); an operand of unknown
     // number type stays unsupported, as for division.
     def remainderOf(value: NeutralExpression) =
       if operands.contains(NumericWidth.Floating) then value
       else JavaNumberModel.wholeNumbers(operands).fold(value)(E.Differing(value, _))
+
     if operands.contains(NumericWidth.Unknown) then
       E.Unsupported("Java remainder of an operand whose number type is not known")
     else remainderOf(unparenthesized(left) match {
@@ -572,6 +574,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val dividend = expression(left, scope)
     val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
+
     // An operand's constant value: a literal or a local initialized with one and never reassigned.
     def known(operand: NeutralExpression, written: JavaExpression[Adjusted]): Option[Double] = numericLiteral(operand).orElse(written match {
       case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {
@@ -579,6 +582,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       }
       case _ => None
     })
+
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
       // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
