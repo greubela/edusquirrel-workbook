@@ -29,7 +29,7 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
 
   test("a well-formed project parses every supported block kind") {
     val code = python(project)
-    Seq("size: float = 10", "size = size + 5", "if size > 3:", "turtle.forward(size)", "if not False:", "turtle.right(90)", "turtle.left(45)",
+    Seq("size: int = 10", "size = size + 5", "if size > 3:", "turtle.forward(size)", "if not False:", "turtle.right(90)", "turtle.left(45)",
       "for i in range(1, 4):", "turtle.forward(i * 2)", "while not (size == 0):", "turtle.color(\"red\")", "turtle.goto(1, 5 - 2)").foreach { part =>
       assert(code.contains(part), s"'$part' missing in\n$code")
     }
@@ -42,7 +42,7 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
     val code = python(scriptProject(
       """<block s="doRepeat"/><block s="doFor"/><block s="doIf"/><block s="doIfElse"/><block s="doUntil"/>""" +
         """<block s="doSetVar"/><block s="doChangeVar"/><block s="forward"><block s="reportGetVar"><l>size</l></block></block>"""))
-    Seq("for _ in range(0):", "for i in range(1, 2):", "if False:", "while True:", "x: Any = 0", "x = x + 1", "turtle.forward(size)").foreach { part =>
+    Seq("for _ in range(0):", "for i in range(1, 2):", "if False:", "while True:", "x: int = 0", "x = x + 1", "turtle.forward(size)").foreach { part =>
       assert(code.contains(part), s"'$part' missing in\n$code")
     }
   }

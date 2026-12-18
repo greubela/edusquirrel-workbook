@@ -58,11 +58,11 @@ private[vm] object SnapProgramLayout {
     val initialized = startup.take(initialCount).collect { case assignment: S.Assign => key(assignment.name) }.toSet
     val types = SnapMetaHeader.typedVariables(meta)
 
-    def typeOf(name: String) = types.getOrElse(name.trim, BeDataType.AnyType)
+    def typeOf(name: String) = types.get(name.trim)
 
     val typeByKey = types.map((name, dataType) => key(name) -> dataType)
 
-    def keyedType(name: String) = typeByKey.getOrElse(key(name), BeDataType.AnyType)
+    def keyedType(name: String) = typeByKey.get(key(name))
 
     val shared = definitions.flatMap(definition => SnapScopes.names(definition.function) -- definition.own --
       definition.function.parameters.map(parameter => key(parameter.name)) -- SnapScopes.counters(definition.function.body)).toSet ++
@@ -91,22 +91,22 @@ private[vm] object SnapProgramLayout {
       case _ => false
     }).toSet
 
-    def isList(variable: TurtleStitchProgramModel.Variable) = typeOf(variable.name).isInstanceOf[BeDataType.ListType]
+    def isList(variable: TurtleStitchProgramModel.Variable) = typeOf(variable.name).exists(_.isInstanceOf[BeDataType.ListType])
 
     // Project variables start with their saved value; a list variable gets its list from the program.
     val saved = project.variables.filter { variable =>
       val name = key(variable.name)
       variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !setFirst(name) && !globalSetters.contains(name)
     }.distinctBy(_.name).map { variable =>
-      val literal = variable.value match {
-        case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
-        case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => raw
-        case Some(TurtleStitchProgramModel.Literal(text)) => StringLiteral.quote(text)
-        case None => SnapMetaHeader.defaultLiteral(typeOf(variable.name))
+      val value = variable.value match {
+        case Some(TurtleStitchProgramModel.BoolLiteral(value)) => E.Literal(if value then "True" else "False")
+        case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => E.Literal(raw)
+        case Some(TurtleStitchProgramModel.Literal(text)) => E.Literal(StringLiteral.quote(text))
+        case None => E.TypeDefault
         case Some(other) => throw ProgrammingConversionException.unsupported(
           s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
       }
-      S.Assign(variable.name, None, E.Literal(literal))
+      S.Assign(variable.name, None, value)
     }
 
     def isShared(statement: NeutralStatement) = statement match {
@@ -122,7 +122,7 @@ private[vm] object SnapProgramLayout {
     val valued = (savedShared ++ moduleVariables).collect { case S.Assign(target, _, _, _) => key(target) }.toSet
     val declarations = startup.flatMap(_.subtree.collect { case S.Assign(target, _, _, _) => target })
       .filter(target => shared(key(target)) && !valued(key(target))).distinctBy(key)
-      .map(target => S.Declare(target, TypeEvidence.neutral(typeOf(target)), None))
+      .map(target => S.Declare(target, typeOf(target).map(TypeEvidence.neutral), None))
     val programVariables = SnapScopes.typed(savedShared ++ moduleVariables ++ declarations, _ => true, keyedType)
     val entryBody = localValues ++ commented(startup.zipWithIndex.drop(initialCount).filterNot((_, index) => hoisted(index))) ++
       commentsBefore.getOrElse(startup.size, Nil)

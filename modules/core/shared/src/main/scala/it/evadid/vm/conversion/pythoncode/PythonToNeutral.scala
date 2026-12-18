@@ -199,7 +199,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       Seq(S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(NeutralOperator.bySymbol(operator.symbol).get), E.Name(name),
         Seq(expression(change)))))
     case PythonAssignment(_, target, hint, Some(assigned)) => Seq(assign(target, hint, expression(assigned)))
-    case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, hint.map(parsedType).getOrElse(NeutralType.AnyValue)))
+    case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, Some(hint.map(parsedType).getOrElse(NeutralType.AnyValue))))
     case declaration: PythonAssignment[Adjusted] => Seq(unsupported(declaration, "This type annotation is not supported."))
     case PythonExpressionStatement(_, literal: PythonLiteral[Adjusted]) if literal.kind == PythonLiteralKind.Text =>
       Seq(S.Comment(StringLiteral.content(literal.raw)))

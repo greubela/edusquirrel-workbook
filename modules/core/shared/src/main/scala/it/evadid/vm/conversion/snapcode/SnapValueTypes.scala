@@ -2,15 +2,14 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.binding.TypeEvidence
-import it.evadid.vm.conversion.binding.TypeEvidence.{arithmetic, literal, logic}
+import it.evadid.vm.conversion.binding.TypeEvidence.literal
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralListOperation, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.BeDataType
 
-/** How Snap types values, read on the neutral layer. Snap's variables have no types: a value has the type its form
-  * makes evident (Snap's arithmetic always reports a number, its comparisons a truth value) or the type of the variable
-  * or block it reads, as `variables` (by [[SnapValueTypes.key]]) and `results` (by block name and number of inputs,
-  * which tells overloads apart) know them.
+/** The types Snap's source declares, read on the neutral layer: those of `variables` (by [[SnapValueTypes.key]]; the
+  * meta information's, a block's slots and header) and of the blocks' `results` (by block name and number of inputs,
+  * which tells overloads apart). The inference types the rest ([type inference](../../../../../../../../../docs/type-inference.md)).
   */
 final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map[(String, Int), BeDataType]) {
 
@@ -21,6 +20,9 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
     copy(variables = variables ++ typed.map((name, dataType) => key(name) -> dataType))
 
   def variable(name: String): BeDataType = variables.getOrElse(key(name), BeDataType.AnyType)
+
+  /** The type the variable `name` is declared with, if any. */
+  def declared(name: String): Option[BeDataType] = Some(variable(name)).filterNot(_ == BeDataType.AnyType)
 
   /** The type a value's form or what it reads gives it; Snap's operators are untyped here. */
   def static(value: NeutralExpression): BeDataType = value match {
@@ -38,22 +40,6 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
     // A join: `+` with a text joins text.
     case E.Binary(NeutralOperator.Plus, left, right) if static(left) == BeDataType.String || static(right) == BeDataType.String => BeDataType.String
     case _ => BeDataType.AnyType
-  }
-
-  /** The type of a reported value: Snap's arithmetic reports a number, its comparisons and logic a truth value. */
-  def reported(value: NeutralExpression): BeDataType = value match {
-    case E.Binary(operator, _, _) if arithmetic(operator) => BeDataType.Numeric
-    case E.Binary(operator, _, _) if logic(operator) => BeDataType.Boolean
-    case E.Unary(NeutralOperator.Not, _) => BeDataType.Boolean
-    case E.Unary(NeutralOperator.Minus, _) => BeDataType.Numeric
-    case other => static(other)
-  }
-
-  /** The type an assigned value gives a variable: arithmetic on numbers is a number, whatever the operator. */
-  def assigned(value: NeutralExpression): BeDataType = value match {
-    case E.Binary(operator, left, right) if arithmetic(operator) && Seq(left, right).forall(side => numbers(assigned(side))) =>
-      BeDataType.Numeric
-    case other => static(other)
   }
 
   /** Whether Snap computes `value` as a whole number: whole literals, `int` variables, the loop `counters` with whole
@@ -74,8 +60,6 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
 object SnapValueTypes {
   /** Snap names compare by their parts, as the shared tree's names do (`my size` and `mySize` are one name). */
   def key(name: String): String = BeEntityName.fromCodeString(name.trim).universalInterpretation()
-
-  val numbers: Set[BeDataType] = Set(BeDataType.Int, BeDataType.Numeric)
 
   private val wholeArithmetic: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times, NeutralOperator.Fmod,
     NeutralOperator.FloorDivide)

@@ -23,9 +23,9 @@ private[vm] object SnapStaticClasses {
   }
 
   /** `program` with its variables and functions named `Owner.member` as the static members of classes; `typeOf` gives a
-    * variable's type by its Snap name.
+    * variable's declared type by its Snap name (without one, a field has the type of its first value).
     */
-  def apply(program: NeutralProgram, typeOf: String => BeDataType): NeutralProgram = {
+  def apply(program: NeutralProgram, typeOf: String => Option[BeDataType]): NeutralProgram = {
     val definitions = program.statements.collect { case definition: S.FunctionDef if split(definition.name).nonEmpty => definition }
     val variables = program.subtree.collect {
       case S.Assign(name, _, _, _) if split(name).nonEmpty => name
@@ -70,7 +70,7 @@ private[vm] object SnapStaticClasses {
       }.distinctBy(_._1).map(_._2).toSet
       val classes = owners.map { owner =>
         val fields = variables.filter(variable => split(variable).exists(_._1.equalsIgnoreCase(owner))).map(variable =>
-          S.Field(split(variable).get._2, Some(TypeEvidence.neutral(typeOf(variable))),
+          S.Field(split(variable).get._2, typeOf(variable).map(TypeEvidence.neutral),
             initializers.get(SnapValueTypes.key(variable)).map(expression), isStatic = true))
         val methods = definitions.filter(definition => split(definition.name).exists(_._1.equalsIgnoreCase(owner))).map(definition =>
           definition.copy(name = split(definition.name).get._2, kind = NeutralFunctionKind.StaticMethod, body = statements(definition.body)))

@@ -223,7 +223,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** A module variable: a static field of global code, or of loose code. */
   private def moduleField(field: JavaVariableDeclaration[Adjusted], scope: Scope): Seq[NeutralStatement] =
-    unsupportedType(field.javaType).fold(Seq[NeutralStatement](S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope)),
+    unsupportedType(field.javaType).fold(Seq[NeutralStatement](S.Declare(field.name, Some(parsedType(field.javaType)), field.value.map(expression(_, scope)),
       Some(field.span))))(reason =>
       Seq(S.Unsupported(text(field), reason, unparsable = false)))
 
@@ -439,7 +439,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
     case value@JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
     case JavaVariableDeclaration(_, name, _, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
-    case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
+    case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, Some(parsedType(javaType))))
     case JavaAssignment(_, target, JavaNarrowed(_, JavaBinary(_, _, operator, assigned))) =>
       Seq(assign(target, compoundValue(target, operator, assigned, scope), scope))
     case JavaAssignment(_, target, assigned) => Seq(assign(target, expression(assigned, scope), scope))

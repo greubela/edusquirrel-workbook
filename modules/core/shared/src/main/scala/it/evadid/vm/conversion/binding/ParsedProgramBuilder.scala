@@ -82,7 +82,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     */
   private def typedCounters(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
     case S.Declare(name, typeHint, None, _) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
-      loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
+      loop.copy(typeHint = typeHint) +: typedCounters(rest)
     case S.Declare(name, _, None, _) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
     case first +: rest => first +: typedCounters(rest)
     case _ => Seq.empty
@@ -104,9 +104,15 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   private def statementValue(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
     case definition: S.ClassDef => buildClass(definition)
     case definition: S.FunctionDef => buildFunction(definition)
-    case S.Declare(name, typeHint, initial, _) => for {
+    case S.Declare(name, Some(typeHint), initial, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
-      value <- ParseStep.traverse(initial.toList)(typedExpression(_, dataType(typeHint)))
+      value <- ParseStep.traverse(initial.toList)(value => typedExpression(startingValue(value, variable.variableType), variable.variableType))
+    } yield variable.copy(initValue = value.headOption)
+    // A declaration the inference left untyped: the variable has the type of its value.
+    case S.Declare(name, None, initial, _) => for {
+      value <- ParseStep.traverse(initial.toList)(expression)
+      variable <- defineVariable(name, value.headOption.fold(BeDataType.AnyType)(inferredType))
+      _ <- applyingAny(forms.variableTyped(name, variable.variableType))
     } yield variable.copy(initValue = value.headOption)
     // Assignments bind to module variables already; `global` makes sure the module variable exists and is the one the
     // scope's loops count with.
@@ -114,7 +120,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       ParseStep.traverse(names)(name => ParseStep(_.globalVariable(name))).map(_ => BeExpression.pass)
     case S.Assign(name, Some(typeHint), value, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
-      built <- typedExpression(value, variable.variableType)
+      built <- typedExpression(startingValue(value, variable.variableType), variable.variableType)
     } yield BeAssignVariable(variable, built)
     // Python's `a op= b` changes a set in place; other values are assigned `a op b`.
     case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)), _) => for {
@@ -212,6 +218,12 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition =>
       BeSourceDefinition(BeEntityName.fromCodeString(definition.identifierGiven),
         if definition.typeToDefine == StructureType.Class then BeSourceDefinitionKind.Class else BeSourceDefinitionKind.Function))), value.origin)
+  }
+
+  /** `value` with [[E.TypeDefault]] resolved to the default of `dataType`, the type of the variable it starts. */
+  private def startingValue(value: NeutralExpression, dataType: BeDataType): NeutralExpression = value match {
+    case E.TypeDefault => E.Literal(TypeEvidence.defaultLiteral(dataType))
+    case other => other
   }
 
   /** `built` assigned to the variable `name`, which keeps its type. */
@@ -401,6 +413,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     def variables(sources: ParsedSources, statement: (NeutralStatement, NeutralStatement)): ParsedSources = statement match {
       case (S.Assign(name, None, _, Some(span)), S.Assign(_, Some(hint), _, _)) =>
         forms.variableTyped(name, dataType(hint)).fold(sources)(sources.appliedAt(_, span))
+      case (S.Declare(name, None, _, Some(span)), S.Declare(_, Some(hint), _, _)) =>
+        forms.variableTyped(name, dataType(hint)).fold(sources)(sources.appliedAt(_, span))
       case (source, inferred) => bodies(source).zip(bodies(inferred)).flatMap(_.zip(_)).foldLeft(sources)(variables)
     }
 
@@ -555,6 +569,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     }
     case E.Literal(raw) => ParseStep.pure(BeUseValue(BeDataValueLiteral(raw), None))
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
+    // The start of a variable whose type is not known: Snap's `0`.
+    case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
     case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.name))
       .getOrElse(BeExpressionUnsupported(selfKeyword, Some(language))))
     case E.Name(name) =>

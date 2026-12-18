@@ -114,15 +114,6 @@ object SnapMetaHeader {
     }
   }
 
-  /** The value a variable of `dataType` starts with before its first assignment, as Snap starts every variable with
-    * a value: `False` for `bool`, `""` for `str`, else `0`.
-    */
-  def defaultLiteral(dataType: BeDataType): String = dataType match {
-    case BeDataType.Boolean => "False"
-    case BeDataType.String => "\"\""
-    case _ => "0"
-  }
-
   /** The program's variables (those of startup and detached scripts), in order, with their types. */
   def programVariables(program: BeExpression): Seq[(String, BeDataType)] = variableTypes(program match {
     case BeStartProgram(Some(sequence)) => sequence.body

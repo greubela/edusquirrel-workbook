@@ -71,7 +71,7 @@ class CollectionIntrinsicsSpec extends FunSuite {
     assertEquals(assigned(program), Seq(E.SetOf(Nil), E.SetOf(Seq(one, two)), E.SetOf(Seq(one, two)),
       E.DictOf(Nil), E.DictOf(Seq(a -> one, b -> two)), E.DictOf(Seq(a -> one))))
     val hints = program.subtree.collect {
-      case S.Declare(_, hint, _, _) => hint
+      case S.Declare(_, Some(hint), _, _) => hint
       case S.Assign(_, Some(hint), _, _) => hint
     }.toSet
     assertEquals(hints, Set(NeutralType.SetOf(NeutralType.Integer), NeutralType.DictOf(NeutralType.Text, NeutralType.Integer)))

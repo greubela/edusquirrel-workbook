@@ -155,7 +155,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>steps</l><l>10</l></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
     val parsed = parse(xml)
     val python = printed(parsed)
-    assert(python.contains("steps: float = 10"), clue = python)
+    assert(python.contains("steps: int = 10"), clue = python)
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doSetVar"""", """<l>steps</l>""", """<variable name="steps">""")
     appliedXml(snapOf(python))
@@ -166,7 +166,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>steps</l><l>1</l></block><block s="doChangeVar"><l>steps</l><l>2</l></block><block s="doIf"><block s="reportVariadicLessThan"><list><block var="steps"/><l>10</l></list></block><script><block s="forward"><block var="steps"/></block></script></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
     val parsed = parse(xml)
     val python = printed(parsed)
-    assertContainsAll(python, "steps: float = 1", "steps = steps + 2", "if steps < 10:", "forward(steps)")
+    assertContainsAll(python, "steps: int = 1", "steps = steps + 2", "if steps < 10:", "forward(steps)")
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doChangeVar"""", """<block var="steps"/>""")
     val reXml = appliedXml(snapOf(python))
@@ -181,7 +181,7 @@ class SnapReadingSpec extends FunSuite {
 
     val python = printed(parsed)
     assertContainsAll(python,
-      "steps: float = 10",
+      "steps: int = 10",
       "for _ in range(4):",
       "forward(50)",
       "turtle.right(90)",
@@ -323,7 +323,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><block var="test"/><l>0</l></block></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
     val nestedDerived = parse(nested)
     val nestedLines = nonEmptyLines(printed(nestedDerived))
-    assert(nestedLines.contains("test: float = 0.0"), clue = printed(nestedDerived))
+    assert(nestedLines.contains("test: int = 0"), clue = printed(nestedDerived))
     assert(!nestedLines.contains("test"), clue = printed(nestedDerived))
     assert(!nestedLines.exists(_.contains("0 = test")), clue = printed(nestedDerived))
   }

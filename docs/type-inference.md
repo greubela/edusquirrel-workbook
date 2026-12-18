@@ -1,6 +1,6 @@
 # Type inference on the neutral layer (design)
 
-Status: **design approved** (T1 to T3 agreed); steps 1, 2, 3 and 5 of the [plan](#plan) implemented, step 4 open. Decisions are marked **(T?)** and listed at the end.
+Status: **design approved** (T1 to T5 agreed); all steps of the [plan](#plan) implemented. Decisions are marked **(T?)** and listed at the end.
 
 Untyped sources (Python without annotations, Snap's variables) must get types before a typed target (Java, Snap's meta
 information) can be written, and before binding can tell a conversion of a value to its own type, a whole division or a
@@ -9,12 +9,12 @@ one rule set and one way to report what they cannot decide. It builds on [progra
 (converter kinds, `BeExpression` as the single source of truth) and [messages](messages.md) (diagnostics and
 consequences, D5, D7).
 
-## Today
+## Today (before step 1)
 
 | Where | What it types | Runs on |
 | --- | --- | --- |
 | [`ParsedTypeInference`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/ParsedTypeInference.scala) | Unannotated parameters (from arguments and from uses as typed arguments or arithmetic operands), return types (agreed returned values, else `AnyValue`), fields assigned from parameters. Module variables and locals only as evidence. | The joined `NeutralProgram` of all parts in `ParsedProgramBuilder.bindParts`, for every language, Snap included; rounds until nothing changes, then a fallback round. |
-| [`SnapVariableTypes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapVariableTypes.scala) with [`SnapValueTypes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapValueTypes.scala) | Project variables the meta information leaves untyped, from assigned values: numbers make `Numeric`, only truth values `Boolean`, only text `Text`. | Inside Snap's lowering (`SnapToNeutral`): the whole project is lowered again up to four more times (`TypingPasses`), as a value that reads a variable typed in one pass is typed in the next. |
+| `SnapVariableTypes` (removed in step 4) with [`SnapValueTypes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapValueTypes.scala) | Project variables the meta information leaves untyped, from assigned values: numbers make `Numeric`, only truth values `Boolean`, only text `Text`. | Inside Snap's lowering (`SnapToNeutral`): the whole project is lowered again up to four more times (`TypingPasses`), as a value that reads a variable typed in one pass is typed in the next. |
 | [`SnapTypeConstraints`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapTypeConstraints.scala) | Checks: a declared `int` takes only whole numbers; a script variable needs one type. | After lowering (`SnapFrontend.lower`); a violation throws, so the whole conversion fails, unplaced and in English. |
 | Binder (`ParsedProgramBuilder.assigned`, `SymbolTable.assignVariable`) | A local's type is its first assignment's static `BeExpression` type; a later value of another type becomes `BeExpressionUnsupported("Changing the variable type has no shared form.")`. | Binding, per statement. |
 
@@ -161,26 +161,31 @@ results.
    first-value rule only remains where values disagree, which it reports (step 2).
 4. **Snap lowers without types (C).** The lowering's type-dependent spots become type-free; `SnapVariableTypes`,
    `SnapTypeConstraints` and `TypingPasses` go; Snap programs pass through step 3's inference. Snap specs adjusted
-   only where T2 changes a result.
+   only where T2 changes a result. *Implemented* as [detailed below](#step-4-in-detail-snap-lowers-as-written):
+   `SnapTypeConstraints` keeps the declared-`int` check only.
 5. **Fallback consequence (T3).** Switching to Java lists the symbols that fall back to `Object`. *Implemented:* the writing
    pattern `java-untyped-as-object` (`JavaWritingPatterns.UntypedAsObject`).
 
 ## Step 4 in detail: Snap lowers as written
 
-Snap's lowering reads types in seven places today. Each becomes type-free, so the one inference decides:
+Snap's lowering read types in seven places. Each is type-free now, so the one inference decides:
 
-| Where | Today | Type-free |
+| Where | Before | Type-free |
 | --- | --- | --- |
 | Project variables (`SnapVariableTypes`, `TypingPasses` in `SnapToNeutral`) | typed from assigned values, the whole project lowered up to five times | gone: lowered untyped, typed by the inference |
 | Script variables (`SnapDefinitionLowering.body`) | a third inference (numbers widen, else the first reported value), the body lowered twice | gone: declared untyped where Snap binds them first |
 | Declarations (`S.Declare` of `script variables`, program variables without a value) | declared with the type found, `AnyValue` when none | `S.Declare` takes an optional type; none means "typed by the inference" |
-| Starting value of a variable read before it is set | the found type's default (`0`, `""`, `False`, `[]`) | a neutral `E.DefaultOf(name)`, which binding resolves to the default of the variable's inferred type (today's results) **(T4)** |
+| Starting value of a variable read before it is set | the found type's default (`0`, `""`, `False`, `[]`) | the neutral `E.TypeDefault`, which binding resolves to the default of the variable's inferred type (today's results) **(T4)** |
 | `join` (`SnapBlockLowering.joined`) | `str(item)` unless the item's found type is text | always `str(item)`; binding leaves out `str` of a text (one rule, `conversion-to-own-type-left-out`), not reported for Snap, whose `join` writes back alike **(T5)** |
 | A reporter's result without a declared type | the type all reported values share (Snap's rule) | the inference's result type |
 | `SnapTypeConstraints` | checks declared `int`s and inferred script-variable types | keeps only the declared-`int` check, which needs Snap's whole-number knowledge; a variable whose values disagree is reported by binding (step 2) |
 
-Unchanged: `SnapUnsupported` reads only the meta information's declared types; static class fields and list
-variables take their declared types.
+Unchanged: `SnapUnsupported` reads only the meta information's declared types; list variables take their declared
+types. A static class field without a declared type takes the type of its first value, as a field does in binding.
+
+Changed results besides T2: a project variable whose values disagree (a number, then a truth value) was untyped (`Any`)
+and is now reported like a script variable's (step 2); a variable the inference cannot type gets the type of its first
+value instead of `Any` (`a: int = 0` for a script variable read before it is set).
 
 ## Decisions
 

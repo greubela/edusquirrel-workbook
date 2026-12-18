@@ -321,11 +321,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "y" -> VariableConfig(name("y"), int, ofMain)))
     assertEquals(through(onlyMain, SnapLanguage, Python).toPythonState.toString, normalized)
     assertEquals(through(onlyMain, SnapLanguage, Java).toJavaState.toString, converted(onlyMain.toBeExpression, Java).toJavaState.toString)
-    // Without meta information, as in a project made in Snap, every project variable is the program's, a saved number
-    // a float.
+    // Without meta information, as in a project made in Snap, every project variable is the program's, typed by its
+    // values: whole numbers make an int.
     val unmarked = ProgrammingState.fromRaw(withoutMeta(xml), SnapLanguage, KnownDependencies.libraries)
     val fallback = converted(unmarked.toBeExpression, Python).toPythonState.toString
-    assert(fallback.linesIterator.exists(_.startsWith("x: float = 3")) && fallback.linesIterator.exists(_.startsWith("y: float")) &&
+    assert(fallback.linesIterator.exists(_.startsWith("x: int = 3")) && fallback.linesIterator.exists(_.startsWith("y: int")) &&
       !fallback.contains("    x: "), fallback)
     assertEquals(converted(unmarked.toBeExpression, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0))
     assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6))))
@@ -943,10 +943,9 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val python = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries), Python)
     assertEquals(rendered(python.orThrow, Python),
       """import turtle
-        |from typing import Any
         |
         |def main():
-        |    a: Any = 0
+        |    a: int = 0
         |    turtle.forward(a)
         |    a = 5
         |    if (1 < a) and (a < 7):
