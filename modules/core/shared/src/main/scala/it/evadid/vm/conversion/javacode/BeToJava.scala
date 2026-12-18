@@ -443,7 +443,9 @@ private[vm] object BeToJava {
           scope.entryClass.exists(owner => info.isMethodInClass.exists(_.name == owner.name)) =>
           "public static void main(String[] unusableArgs) {"
         case BeDefineFunction.StaticMethod => access + "static " + plain.stripPrefix(access)
-        case BeDefineFunction.Function if scope.insideMain => "static " + plain
+        // The program's own functions are shared by all its languages without a visibility: `Main`'s public methods
+        // (loose code, as JShell's, spells none).
+        case BeDefineFunction.Function if scope.insideMain => (if loose then "" else "public ") + "static " + plain
         case _ => plain
       }
       val (text, after) = block(header, function.body, inner)

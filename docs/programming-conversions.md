@@ -200,6 +200,7 @@ a parameterless `main` startup calls once, last:
 | --- | --- | --- | --- |
 | entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
+| program functions | module functions | `public static` methods of `Main` (loose `.jsh` code: `static`) | custom blocks |
 | locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
 An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
@@ -380,9 +381,10 @@ path; `intrinsics` are information only. It is serializable and runs in the anal
 With `normalize`, it also holds the
 [`Normalization`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
 text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
-changes its text, with the pattern changes on the way and one `normalized-text` change per changed passage (lines
-changed, added or left out). The component editor's commit button then reads „Normalize“, lists these changes in its
-tooltip and commits the normalized state.
+changes its text, with the pattern changes on the way and `normalized-text` changes for the rest, line by line: a line
+changed (unless a pattern reports at it; with the words it leaves out, adds or replaces, e.g. „public ergänzt“), left out or added, blank lines, and once that indentation changes. The
+component editor's commit button then reads „Normalize“, lists these changes in its tooltip, marks the located ones
+in the gutter (`UncommittedMarks.notes`) and commits the normalized state.
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;

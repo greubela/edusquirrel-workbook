@@ -56,8 +56,9 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     found.clashing.map((region, name) => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
       Some(region.start.column - 1), Some(region.end.column - 1), text.replace("{name}", name), "error")))
 
-  /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: the
-    * located reading changes, each on the shown line of its first line in the analysed text. With them, as information
+  /** What switching editors or languages and normalizing change, as gutter notes on the first shown line of each
+    * changed element: the located reading changes and the located changes of normalizing (which the commit button
+    * offers, [[CodeComponentCommits.Status.Normalize]]), each on the shown line of its first line in the analysed text. With them, as information
     * (severity [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
@@ -68,7 +69,8 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
         // Only locations in the shown (focused) module.
         def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
 
-        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
+        val changes = (analysis.reading ++ analysis.normalization.toVector.flatMap(_.changes))
+          .flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         changes ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
           message = meaningsText(information, found.uses.map(_.meaning.getInLanguage(human))),
