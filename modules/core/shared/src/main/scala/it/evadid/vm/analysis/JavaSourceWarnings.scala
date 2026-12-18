@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
-/** Locates uses of unknown dependencies, unreadable statements, redeclared locals and unsupported parts of a Java text,
+/** Locates uses of unknown dependencies, unreadable statements, redeclared locals, redefined methods and unsupported
+  * parts of a Java text,
   * as the conversion API reads them.
   */
 object JavaSourceWarnings {
@@ -24,6 +25,8 @@ object JavaSourceWarnings {
         span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.UnknownDependency, path.mkString("."), span))
       val redeclared = ProgrammingStateConverter.redeclaredLocals(state).map((name, span) =>
         span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.Redeclared, name, span))
-      ParsedSourceWarnings.located(module, (unreadable ++ uses ++ redeclared).sortBy(_._1.start).map(_._2))
+      val redefined = ProgrammingStateConverter.redefinedFunctions(state).map((name, span) =>
+        span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.Redefined, name, span))
+      ParsedSourceWarnings.located(module, (unreadable ++ uses ++ redeclared ++ redefined).sortBy(_._1.start).map(_._2))
     }
 }

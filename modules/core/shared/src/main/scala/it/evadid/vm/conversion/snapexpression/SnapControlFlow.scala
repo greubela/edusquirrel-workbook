@@ -441,6 +441,25 @@ object SnapControlFlow {
     case other => operatorCall(if amount > 0 then "+" else "-", List(other, BeUseValue(BeDataValueLiteral(amount.abs.toString), None)))
   }
 
+  /** Snap's direction of a turtle heading, and the heading of a Snap direction ([[SnapTurtleCatalog.directionOf]]):
+    * `90 - value`, folding number literals and an operand already written as `90 - x`.
+    */
+  def snapDirection(heading: BeExpression): BeExpression = heading match {
+    case BeUseValue(BeDataValueLiteral(raw), _) if SnapTurtleCatalog.directionOf(raw).nonEmpty =>
+      BeUseValue(BeDataValueLiteral(SnapTurtleCatalog.directionOf(raw).get), None)
+    case call: BeFunctionCall if call.arguments.size == 2 && call.operatorSymbol.contains("-") && (call.arguments.head match {
+      case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.toDoubleOption.contains(SnapTurtleCatalog.RightDirection)
+      case _ => false
+    }) => call.arguments(1)
+    case other => operatorCall("-", List(BeUseValue(BeDataValueLiteral(SnapTurtleCatalog.RightDirection.toInt.toString), None), other))
+  }
+
+  /** The heading of `setheading(…)` when Snap writes the call as `point in direction`. */
+  def headingSetting(call: BeFunctionCall): Option[BeExpression] =
+    Option.when(TurtleFunctionality.isTurtleMethod(call.funcDef) && call.arguments.size == 1 &&
+      SnapTurtleCatalog.snapSelectorByPythonName.get(SnapExpressionSupport.pythonName(call)).contains(SnapTurtleCatalog.HeadingSelector))(
+      call.arguments.head)
+
   /** Problems of a call that stands alone as a command; inputs are checked by [[isSupportedValue]]. */
   private def callProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
     val name = SnapExpressionSupport.pythonName(call)

@@ -26,5 +26,10 @@ object SourceWarning {
     /** A Java local declared again while one of its name is in scope, which Java rejects; reading reuses the earlier one. */
     @key("Redeclared")
     case Redeclared
+    /** A function or method defined again under its name (with the same parameter types, where those tell overloads
+      * apart): the later definition replaces the earlier one.
+      */
+    @key("Redefined")
+    case Redefined
   }
 }

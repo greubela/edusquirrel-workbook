@@ -175,7 +175,7 @@ class SnapReadingSpec extends FunSuite {
 
   test("mixed palette blocks roundtrip Snap XML to python and back to Snap") {
     val xml =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="down"></block><block s="doSetVar"><l>steps</l><l>10</l></block><block s="doRepeat"><l>4</l><script><block s="forward"><l>50</l></block><block s="turn"><l>90</l></block></script></block><block s="doIfElse"><block s="reportVariadicLessThan"><list><block var="steps"/><l>20</l></list></block><script><block s="gotoXY"><l>10</l><l>20</l></block></script><script><block s="setHeading"><l>90</l></block></script></block><block s="doUntil"><block s="reportFalse"></block><script><block s="up"></block></script></block><block s="clear"></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="down"></block><block s="doSetVar"><l>steps</l><l>10</l></block><block s="doRepeat"><l>4</l><script><block s="forward"><l>50</l></block><block s="turn"><l>90</l></block></script></block><block s="doIfElse"><block s="reportVariadicLessThan"><list><block var="steps"/><l>20</l></list></block><script><block s="gotoXY"><l>10</l><l>20</l></block></script><script><block s="setHeading"><l>90</l></block></script></block><block s="doUntil"><block s="reportFalse"></block><script><block s="up"></block></script></block><block s="clear"></block><block s="setHeading"><block var="steps"/></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
     val parsed = parse(xml)
     assertSupported(parsed)
 
@@ -187,7 +187,9 @@ class SnapReadingSpec extends FunSuite {
       "turtle.right(90)",
       "if steps < 20:",
       "turtle.goto(10, 20)",
-      "turtle.setheading(90)",
+      // Snap counts directions clockwise from up, the turtle counterclockwise from right: 90 is right in both.
+      "turtle.setheading(0)",
+      "turtle.setheading(90 - steps)",
       "while True:",
       "down()",
       "up()",
@@ -199,7 +201,8 @@ class SnapReadingSpec extends FunSuite {
       """s="doIfElse"""",
       """s="doUntil"""",
       """s="gotoXY"""",
-      """s="setHeading"""",
+      """<block s="setHeading"><l>90</l></block>""",
+      """<block s="setHeading"><block var="steps"/></block>""",
       """s="doSetVar"""",
       """s="clear"""")
   }

@@ -914,7 +914,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"), Val("taken"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -930,7 +930,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"), Val("taken"),
       Val("{description}"), Val("{meanings}"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -949,7 +949,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("// primes\n" + analysedText)
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"), Val("taken"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)

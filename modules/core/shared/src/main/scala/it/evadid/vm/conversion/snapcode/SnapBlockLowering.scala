@@ -152,6 +152,9 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
         Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(set)),
           Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(coordinate)), Nil), amount))))
+      case SnapTurtleCatalog.HeadingSelector =>
+        val direction = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
+        Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(SnapTurtleCatalog.HeadingSelector)), Seq(heading(direction))))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
@@ -256,6 +259,14 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }
 
   /** The index of a Snap list position, which counts from 1: the inverse of [[SnapControlFlow.listPosition]]. */
+
+  /** The turtle heading of Snap's direction ([[SnapTurtleCatalog.directionOf]]), folding numbers and `90 - x`. */
+  private def heading(direction: NeutralExpression): NeutralExpression = direction match {
+    case E.Literal(raw) if SnapTurtleCatalog.directionOf(raw).nonEmpty => E.Literal(SnapTurtleCatalog.directionOf(raw).get)
+    case E.Binary(NeutralOperator.Minus, E.Literal(raw), operand) if raw.trim.toDoubleOption.contains(SnapTurtleCatalog.RightDirection) => operand
+    case other => E.Binary(NeutralOperator.Minus, E.Literal(SnapTurtleCatalog.RightDirection.toInt.toString), other)
+  }
+
   private def listIndex(position: NeutralExpression): NeutralExpression = position match {
     case E.Literal(raw) if raw.trim.toIntOption.nonEmpty => E.Literal((raw.trim.toInt - 1).toString)
     case E.Literal(raw) => unexpected(s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
