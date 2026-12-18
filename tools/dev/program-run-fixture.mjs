@@ -34,7 +34,7 @@ export async function openEditor(browser, {which = 'last', language} = {}) {
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.section-block').first().click();
-  await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+  await page.locator('.select-language-line > [aria-label="English"]').click();
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i})[which]().click();
   const editor = page.locator('dialog[open] .eva-editor');
   if (language) {

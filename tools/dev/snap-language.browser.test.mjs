@@ -14,8 +14,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 let browser, page, editor;
 const errors = [], localeRequests = [];
-const englishFlag = () => page.locator('.select-language-line > div:has(.flag-fill-british-blue)');
-const germanFlag = () => page.locator('.select-language-line > div:has(.flag-fill-german-red)');
+const englishFlag = () => page.locator('.select-language-line > [aria-label="English"]');
+const germanFlag = () => page.locator('.select-language-line > [aria-label="German"]');
 // The modal makes header controls inert to pointer input: the real language control's click is dispatched instead,
 // to exercise its signal while the editor stays open.
 const switchWhileOpen = flag => flag.evaluate(element => element.click());
@@ -114,7 +114,7 @@ before(async () => {
   });
   await routeCodeMirrorBundle(page);
   await page.goto(origin + '/homepage/workbookDesign/index.html');
-  await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+  await page.locator('.select-language-line > [aria-label="English"]').click();
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.section-block').first().click();

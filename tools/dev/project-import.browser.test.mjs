@@ -35,7 +35,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
-    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+    await page.locator('.select-language-line > [aria-label="English"]').click();
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();

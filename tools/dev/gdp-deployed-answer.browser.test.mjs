@@ -50,7 +50,7 @@ test('an uploaded deployed session opens its editor answer with the conversion d
   await page.locator('.container-login input[type=file]').setInputFiles({name:'SessionData-MonksWorkbook.json', mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify(session))});
   await page.locator('.container-login').waitFor({state:'detached'});
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+  await page.locator('.select-language-line > [aria-label="German"]').click();
   // The editor section, whose first task holds a deployed answer.
   await page.locator('.section-block').nth(3).click();
   await openEditor();

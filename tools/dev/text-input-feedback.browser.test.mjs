@@ -59,7 +59,7 @@ before(async () => {
   await page.goto(origin + prefix + 'homepage/workbookDesign/');
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+  await page.locator('.select-language-line > [aria-label="German"]').click();
   const feedbackTitle = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/testWorkbook/map-de.json'), 'utf8')).sec7;
   await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
   exercise = page.locator('.interaction-element').filter({has:page.locator('.text-input-feedback')});
