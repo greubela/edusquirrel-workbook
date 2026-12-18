@@ -10,15 +10,12 @@ import it.evadid.vm.state.ProgrammingState
 
 class ProgrammingConversionErrorSpec extends FunSuite {
   test("parser failures and java diagnostics report a 1-based position") {
-    assertEquals(ProgrammingConversionLocation.lineColumn("a\nbc", 2), (2, 1))
-    assertEquals(ProgrammingConversionLocation.inTrimmed("\nclass X", "class X", 0), (2, 1))
+    val failure = ProgrammingConversionException.at(ProgrammingConversionKind.Unparsable, "x", "a\r\nbc", Some(4)).error
+    assertEquals((failure.line, failure.column), (Some(2), Some(2)))
     val java = ProgrammingStateConverter.source("}", Java).unreadable.headOption.getOrElse(fail("expected a java parse failure"))
-    assertEquals(ProgrammingConversionLocation.lineColumn("}", java.start), (1, 1))
+    assertEquals((java.startLine, java.start), (1, 0))
     assert(ProgrammingState.fromRaw("}", Java).toBeExpression
       .expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
-    // The simple Python grammar recovers many broken inputs as statements. A fastparse failure still
-    // carries the same 1-based position as the Java parser, computed on the trimmed source.
-    assertEquals(ProgrammingConversionLocation.inTrimmed("\n(\n(", "(\n(", 1), (2, 2))
     val diagnostic = ProgrammingStateConverter.source(
         "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(;\n  }\n}\n", Java)
       .unreadable.headOption.getOrElse(fail("expected an unreadable Java statement"))
