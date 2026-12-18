@@ -197,6 +197,12 @@ source for implementation details rather than listing classes and methods.
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
 - [Messages: diagnostics and consequences](docs/messages.md) (design): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
 - [Turtle operations](docs/turtle-operations.md) (design): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
+- [Language-map texts](docs/language-map-texts.md) (design, approved): one way to resolve a text and one argument syntax for all language-map entries.
+- [Shared editor building blocks](docs/editor-building-blocks.md) (design, approved): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
+- [Editor architecture](docs/editor-architecture.md) (design, approved): one editor contract with a configurable tier, and the side panel split into task and editor tabs.
+- [Structure edits](docs/structure-edits.md) (design, approved): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
+- [Immediate verdicts as graders](docs/immediate-verdict-graders.md) (design, approved): interactions that judge an answer at once report it through a grader like every other task.
+- [Native dependency loading](docs/native-dependency-loading.md) (design, approved): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
 - [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
