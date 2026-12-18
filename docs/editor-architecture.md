@@ -53,9 +53,8 @@ Independent of the decisions below:
 - **One answer binding.** The editor receives `answer: Var[T]` (an `InteractionSignals` Var view) and nothing else
   writes its state. Outside changes reach it through that Var; drafts follow D12's `ParsedDraft`, no editor subscribes
   in `onMountCallback`.
-- **Locked is a `Signal[Boolean]`**, derived once from `isDisabledState` (one adapter, e.g.
-  `fullInfo.interactions.lockedSignal(element)`), never copied into a `Var`; handlers read it with
-  `withCurrentValueOf`/`sample`.
+- **No lock (E6).** `isDisabledState` was never set outside a test, so it and every `locked` parameter are removed; a
+  real lock (submission, exam) would derive from `InteractionController` and join the contract then.
 - **No `initial`, no whole interaction.** Reset comes from `AnswerNavigation` (D12,
   [editor building blocks](https://github.com/greubela/edusquirrel-workbook/pull/1016)): an editor that receives only a
   `Var` gets the reset as `() => Unit` from its renderer. Editors receive the parts of the task they need
@@ -89,7 +88,6 @@ Settings stay constructor parameters; Eva keeps `config` and `sideTabs` as its o
 ```scala
 trait Editor[T] extends HtmlAppElement {
   def answer: Var[T]
-  def locked: Signal[Boolean]
   /** The editor's own side tabs (console, diagram); none by default. */
   def sideTabs: Seq[HtmlTabElement[Any]] = Nil
   def sideTabRequests: EventStream[String] = EventStream.empty
@@ -186,7 +184,7 @@ later: B's traits are what C's `EditorParts` would carry.
 
 Order of work (each step its own PR):
 
-1. Locked as one signal adapter; remove the `Var` copies (independent of E1/E2).
+1. Remove the never-set lock and every `locked` parameter (E6).
 2. `Editor[T]` / `ConfigurableEditor[T, C]` replacing `SimpleWebEditor`; Eva, text and chat move first.
 3. `EditorShell` with optional `TaskPanel` in `webElements`; programming and find-line move, then the mailbox.
 4. The remaining editors, and the inline ones where they fit (E4), adopt `Editor[T]` and open through `editorCard` + `EditorShell` (after D12's `ParsedDraft`
@@ -203,3 +201,4 @@ Order of work (each step its own PR):
 | **E3** | What counts as configuration | changed while open (proposal) · everything but the answer | changed while open | **changed while open** |
 | **E4** | Do inline editors (plot, `EvaScenarioEditor`, inline compression) adopt the contract? | yes, without shell · no | yes, without shell | **yes, without shell, where it fits technically** |
 | **E5** | Do all editors offer back / forward / latest (`AnswerNavigation`), as Eva does? | yes, in the shell · only Eva | yes, in the shell | **yes, in the shell, unless an editor's answer speaks against it** |
+| **E6** | The lock (`isDisabledState`) is never set: remove it, move it into the controller, or keep it? | remove · controller · keep | remove | **remove** |

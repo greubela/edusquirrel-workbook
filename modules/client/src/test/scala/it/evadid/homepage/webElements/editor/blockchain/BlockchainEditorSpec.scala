@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.blockchain
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
 import org.scalajs.dom
@@ -19,7 +20,7 @@ class BlockchainEditorSpec extends UiDomSuite {
 
   test("each block shows its predecessor and hash; editing data or nonce changes the chain and later blocks") {
     val state = Var(initial)
-    val editor = BlockchainEditor(pageInfo, state, initial, 1, Val(false))
+    val editor = BlockchainEditor(pageInfo, state, AnswerReset.toValue(state, initial), 1)
     assert(!editor.dismissOnOutsideClick)
     mounted(editor.getDomElement()) { root =>
       val List(first, second) = blocks(root): @unchecked
@@ -51,7 +52,7 @@ class BlockchainEditorSpec extends UiDomSuite {
 
   test("mining finds a nonce for a block, which then counts as valid") {
     val state = Var(initial)
-    mountedAsync(BlockchainEditor(pageInfo, state, initial, 1, Val(false)).getDomElement()) { root =>
+    mountedAsync(BlockchainEditor(pageInfo, state, AnswerReset.toValue(state, initial), 1).getDomElement()) { root =>
       assert(miningStatus(root).contains(text("miningIdle")))
       click(buttonNamed(blocks(root).head, text("blockMine")))
       assert(miningStatus(root).contains(text("miningRunning")))
@@ -67,10 +68,9 @@ class BlockchainEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a hard search can be stopped; editing or locking also stops it") {
+  test("a hard search can be stopped; editing also stops it") {
     val state = Var(initial)
-    val locked = Var(false)
-    mountedAsync(BlockchainEditor(pageInfo, state, initial, 4, locked.signal).getDomElement()) { root =>
+    mountedAsync(BlockchainEditor(pageInfo, state, AnswerReset.toValue(state, initial), 4).getDomElement()) { root =>
       val mine = buttonNamed(blocks(root).head, text("blockMine"))
       click(mine)
       assert(isDisabled(mine), "a block is not mined twice at once")
@@ -81,10 +81,6 @@ class BlockchainEditorSpec extends UiDomSuite {
       click(mine)
       typeInto(one(blocks(root)(1), "textarea"), "Bob pays Carol 3")
       assert(miningStatus(root).contains(text("miningStopped")), "editing stops mining")
-      click(mine)
-      locked.set(true)
-      assert(miningStatus(root).contains(text("miningStopped")), "locking stops mining")
-      assert(isDisabled(mine) && all(root, "textarea").forall(isDisabled))
       val nonce = state.now().blocks.head.nonce
       eventually(false, attempts = 10).recover(_ => ()).map { _ =>
         assertEquals(state.now().blocks.head.nonce, nonce, "a stopped search writes nothing later")

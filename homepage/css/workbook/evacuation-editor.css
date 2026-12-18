@@ -11,7 +11,7 @@
 .eva-main canvas { display: block; margin: auto; image-rendering: pixelated;
   width: calc(var(--eva-cols) * max(var(--eva-tile-size), var(--evacuation-tile-min-size)));
   height: calc(var(--eva-rows) * max(var(--eva-tile-size), var(--evacuation-tile-min-size))); }
-.eva-scenario-editor:not(.eva-scenario-editor--locked) .eva-main canvas { cursor: pointer; }
+.eva-scenario-editor .eva-main canvas { cursor: pointer; }
 .eva-control { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; max-height: 70vh; }
 .eva-control #map-editor-control { display: grid; grid-template-areas: "extension-a extension-b" "tileSet tileSet"; gap: var(--space-sm); justify-items: center; }
 .eva-control .inner-map-editor-control { display: grid; grid-template-columns: repeat(3, var(--evacuation-control-button-size)); background: var(--color-evacuation-control-button); border-radius: var(--space-sm); overflow: hidden; }
@@ -24,7 +24,6 @@
 .eva-control #gridTileElement { display: grid; grid-template: 100% / 100%; width: max(var(--eva-tile-size), var(--evacuation-tile-min-size)); aspect-ratio: 1; overflow: hidden; cursor: pointer; }
 .eva-control #tileImg, .eva-control #tileOverlayImg { grid-column: 1; grid-row: 1; width: 100%; height: 100%; image-rendering: pixelated; }
 .eva-control #tileOverlayImg { z-index: 1; }
-.eva-scenario-editor--locked #map-editor-control { opacity: 0.5; pointer-events: none; }
 .eva-scenario-string label { display: flex; flex-direction: column; gap: var(--space-sm); }
 .eva-scenario-string textarea { box-sizing: border-box; width: 100%; font-family: monospace; word-break: break-all; }
 .eva-scenario-presets { display: flex; flex-direction: column; gap: var(--space-sm); }
@@ -46,7 +45,7 @@
 .evacuation-flow-preview p { margin: 0; color: var(--color-text-secondary); }
 .evacuation-flow-workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--evacuation-control-width); gap: var(--space-md); min-height: 0; }
 .evacuation-flow-main { min-width: 0; max-width: 60rem; }
-.evacuation-flow-editor .evacuation-flow-main:not(.evacuation-flow-main--locked) canvas { cursor: crosshair; }
+.evacuation-flow-editor .evacuation-flow-main canvas { cursor: crosshair; }
 .evacuation-flow-side { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; overflow: auto; }
 .evacuation-flow-side p { margin: 0; }
 .evacuation-flow-selection { display: flex; flex-direction: column; gap: var(--space-sm); }

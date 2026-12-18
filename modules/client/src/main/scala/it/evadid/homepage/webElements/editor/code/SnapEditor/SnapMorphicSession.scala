@@ -36,26 +36,20 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   override def labelNewBlocks(label: String): Unit = palette.labelNewBlocks(label)
 
 
-  override def whenReady(render: () => Unit, onError: Throwable => Unit): Unit =
-    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    Snap.load()
-      .map(_ => render()).failed.foreach(onError)
-
-  override def whenReady(language: AppLanguage.HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
-    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    Snap.preloadLanguage(language).map(_ => render()).failed.foreach(onError)
+  override def ready(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.preloadLanguage(language)
 
   /** Previews wait for their turn: each draws in a browser task of its own after the previous one, so a page of
-    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts.
+    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts. A preview
+    * waits passively, so a slow runtime does not end it: it draws once the runtime has loaded and fails only when
+    * loading fails.
     */
-  override def whenReadyToPreview(language: AppLanguage.HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
+  override def readyToPreview(language: AppLanguage.HumanLanguage): Future[Unit] =
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    SnapMorphicSession.previewTurn.update(_
-      .flatMap(_ => Snap.preloadLanguage(language))
+    val turn = SnapMorphicSession.previewTurn.now()
+      .transformWith(_ => Snap.loadedLanguage(language))
       .flatMap(_ => SnapMorphicSession.nextBrowserTask())
-      .map(_ => render())
-      .recover { case NonFatal(error) => onError(error) }
-      .recover { case NonFatal(_) => () })
+    SnapMorphicSession.previewTurn.set(turn)
+    turn
 
   private val humanLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val renderedLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
@@ -248,7 +242,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       }
 
 object SnapMorphicSession:
-  /** Completes when the last requested preview has drawn (or failed); see `whenReadyToPreview`. */
+  /** Completes (or fails) when the last requested preview may draw; see `readyToPreview`. */
   private val previewTurn = Var(Future.unit)
 
   /** Completes in a later browser task, after the browser could paint and handle input. */

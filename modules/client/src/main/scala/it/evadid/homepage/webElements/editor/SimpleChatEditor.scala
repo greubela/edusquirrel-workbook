@@ -8,6 +8,7 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.chat.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.homepage.webElements.editor.SimpleChatEditor.ChatEditorConfig
@@ -32,10 +33,11 @@ object SimpleChatEditor {
 }
 
 /** Chat editor bound to the answer Var. Its owner reacts to new messages by observing the answer; `bindings`
-  * attach such observers to this editor's mount, so they end when the editor closes.
+  * attach such observers to this editor's mount, so they end when the editor closes. `notice` is a message of the owner
+  * shown below the chat but not part of it, such as a reply that failed.
   */
 case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], editorConfig: ChatEditorConfig = defaultConfig,
-    bindings: Seq[Binder[Element]] = Seq.empty) extends Editor[MessengerModel] {
+    bindings: Seq[Binder[Element]] = Seq.empty, notice: Signal[Option[LanguageMapContentId]] = Val(None)) extends Editor[MessengerModel] {
 
   private val messageInput = Var("")
 
@@ -76,7 +78,10 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
     span("error rendering msg: " + e.getMessage)
   }
 
-  private val domElement: Element = div(cls := "messenger-editor", historyArea, inputArea, bindings)
+  private val noticeLine: Element = p(cls := "messenger-notice", role := "alert",
+    hidden <-- notice.map(_.isEmpty), text <-- notice.flatMapSwitch(_.fold(Val(""))(fullInfo.signals.textSignal(_))))
+
+  private val domElement: Element = div(cls := "messenger-editor", historyArea, noticeLine, inputArea, bindings)
 
   override def getDomElement(): Element = domElement
 

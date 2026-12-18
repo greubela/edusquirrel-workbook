@@ -12,6 +12,8 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import SnapProjectBindingSpec.FakeNative
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
+import scala.concurrent.{Future, Promise}
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.facades.Snap
@@ -176,35 +178,51 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
     assert(!CanvasVisibility.looksLikeProgramWithBlocks("<blocks><block-definition s=\"example\"/></blocks>"))
   }
 
+  /** A runtime whose readiness the test grants or fails (requests in order). */
   private class DeferredImpl extends RecordingImpl {
-    var pending = List.empty[(() => Unit, Throwable => Unit)]
+    val pending = Var(List.empty[Promise[Unit]])
 
-    override def whenReady(render: () => Unit, onError: Throwable => Unit): Unit = {
-      pending = pending :+ (render, onError)
+    override def ready(language: HumanLanguage): Future[Unit] = {
+      val request = Promise[Unit]()
+      pending.update(_ :+ request)
+      request.future
     }
 
-    def release(): Unit = {
-      val callbacks = pending
-      pending = Nil
-      callbacks.foreach(_._1())
+    def release(): Future[Unit] = {
+      val waiting = pending.now()
+      pending.set(Nil)
+      waiting.foreach(_.trySuccess(()))
+      settle()
+    }
+
+    def failFirst(error: Throwable): Future[Unit] = {
+      pending.now().headOption.foreach(_.tryFailure(error))
+      pending.update(_.drop(1))
+      settle()
     }
   }
 
-  private def withRoot(test: dom.html.Div => Unit): Unit = {
+  /** Completes once readiness already granted has reached the mounted elements. */
+  private def settle(): Future[Unit] = {
+    val done = Promise[Unit]()
+    js.timers.setTimeout(0)(done.success(()))
+    done.future
+  }
+
+  private def withRoot(test: dom.html.Div => Future[Unit]): Future[Unit] = {
     val container = dom.document.createElement("div").asInstanceOf[dom.html.Div]
     dom.document.body.appendChild(container)
-    try test(container)
-    finally container.remove()
+    test(container).andThen(_ => container.remove())
   }
 
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
     val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
-    for ((source, wrap) <- List[(String, String => ProgrammingState)](
+    List[(String, String => ProgrammingState)](
       java -> ((code: String) => ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)),
       python -> ((code: String) => ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries))
-    )) withRoot { container =>
+    ).foldLeft(Future.unit) { case (previous, (source, wrap)) => previous.flatMap(_ => withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)
       val impl = new RecordingImpl
@@ -212,7 +230,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       var received = List.empty[ProgrammingState]
       state.signal.foreach(next => received = received :+ next)(using owner)
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      try {
+      settle().map { _ =>
         val canvas = container.querySelector("canvas")
         val drafts = List("\n", "\r\n\t ", "\n\n  ").map(suffix => wrap(source + suffix))
         drafts.foreach { draft =>
@@ -225,10 +243,11 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
         }
         assertEquals(impl.previewed, List(initial.toSnapXml))
         assertEquals(received, initial :: drafts)
-      } finally {
+      }.andThen { _ =>
         mounted.unmount()
         owner.killSubscriptions()
       }
+    })
     }
   }
 
@@ -238,17 +257,18 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val state = Var[ProgrammingState](initial)
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      try {
-        val canvas = container.querySelector("canvas")
-        val invalid = ProgrammingState.fromRaw("public class Drawing {\r\n\t", Java)
-        state.set(invalid)
-        assertEquals(container.querySelector("canvas"), null)
-        assert(container.textContent.contains("Preview unavailable for this draft."))
-        assertEquals(state.now(), invalid)
-        state.set(initial)
-        assert(!(container.querySelector("canvas") eq canvas))
-        assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml))
-      } finally mounted.unmount()
+      val canvas = container.querySelector("canvas")
+      val invalid = ProgrammingState.fromRaw("public class Drawing {\r\n\t", Java)
+      settle().flatMap { _ =>
+          state.set(invalid)
+          assertEquals(container.querySelector("canvas"), null)
+          assert(container.textContent.contains("Preview unavailable for this draft."))
+          assertEquals(state.now(), invalid)
+          state.set(initial)
+          assert(!(container.querySelector("canvas") eq canvas))
+          settle()
+        }.map(_ => assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml)))
+        .andThen(_ => mounted.unmount())
     }
   }
 
@@ -262,20 +282,20 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val canvas = container.querySelector("canvas")
       for (_ <- 1 to 5) state.set(initial.copy())
       assert(container.querySelector("canvas") eq canvas)
-      assertEquals(impl.pending.size, 1)
+      assertEquals(impl.pending.now().size, 1)
       state.set(ProgrammingState.fromRaw("public class Drawing {", Java))
-      impl.release()
-      assertEquals(impl.previewed, Nil)
-      state.set(initial)
-      first.unmount()
-      impl.release()
-      assertEquals(impl.previewed, Nil)
-      state.set(ProgrammingStateSnapStructured.empty)
-      val second = render(container, preview.getDomElement())
-      try {
+      impl.release().flatMap { _ =>
+        assertEquals(impl.previewed, Nil)
+        state.set(initial)
+        first.unmount()
         impl.release()
-        assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
-      } finally second.unmount()
+      }.flatMap { _ =>
+        assertEquals(impl.previewed, Nil)
+        state.set(ProgrammingStateSnapStructured.empty)
+        val second = render(container, preview.getDomElement())
+        impl.release().map(_ => assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml)))
+          .andThen(_ => second.unmount())
+      }
     }
   }
 
@@ -284,17 +304,15 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val impl = new DeferredImpl
-      val preview = snapPreview(state, impl)
-      val mounted = render(container, preview.getDomElement())
-      try {
-        assertEquals(impl.previewed, Nil)
-        state.set(ProgrammingStateSnapStructured.empty)
-        impl.release()
+      val mounted = render(container, snapPreview(state, impl).getDomElement())
+      assertEquals(impl.previewed, Nil)
+      state.set(ProgrammingStateSnapStructured.empty)
+      impl.release().flatMap { _ =>
         assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
         state.set(initial)
-      } finally mounted.unmount()
-      impl.release()
-      assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
+        mounted.unmount()
+        impl.release()
+      }.map(_ => assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml)))
     }
   }
 
@@ -313,12 +331,11 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val first = render(container, editor.getDomElement())
       first.unmount()
       val second = render(container, editor.getDomElement())
-      try {
-        state.set(ProgrammingStateSnapStructured.empty)
-        impl.release()
+      state.set(ProgrammingStateSnapStructured.empty)
+      impl.release().map { _ =>
         assertEquals(impl.renders, 1)
         assertEquals(impl.current, Some(ProgrammingStateSnapStructured.empty.toSnapXml))
-      } finally second.unmount()
+      }.andThen(_ => second.unmount())
     }
   }
 
@@ -327,22 +344,23 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
       val impl = new DeferredImpl
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      try {
-        impl.pending.head._2(new IllegalStateException("runtime failed"))
-        assert(container.querySelector("[role=alert]").textContent.contains("runtime failed"))
-        state.set(ProgrammingStateSnapStructured.mini.copy())
-        impl.release()
-        assertEquals(container.querySelector("[role=alert]"), null)
-        assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.mini.toSnapXml))
-        state.set(ProgrammingStateSnapStructured.empty)
-        impl.pending.head._2(new IllegalStateException("another failure"))
-        state.set(ProgrammingState.fromRaw("public class Drawing {", Java))
-        assertEquals(container.querySelector("[role=alert]"), null)
-        assert(container.textContent.contains("Preview unavailable for this draft."))
-        state.set(ProgrammingStateSnapStructured.mini)
-        impl.release()
-        assertEquals(impl.previewed, List.fill(2)(ProgrammingStateSnapStructured.mini.toSnapXml))
-      } finally mounted.unmount()
+      impl.failFirst(new IllegalStateException("runtime failed")).flatMap { _ =>
+          assert(container.querySelector("[role=alert]").textContent.contains("runtime failed"))
+          state.set(ProgrammingStateSnapStructured.mini.copy())
+          impl.release()
+        }.flatMap { _ =>
+          assertEquals(container.querySelector("[role=alert]"), null)
+          assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.mini.toSnapXml))
+          state.set(ProgrammingStateSnapStructured.empty)
+          impl.failFirst(new IllegalStateException("another failure"))
+        }.flatMap { _ =>
+          state.set(ProgrammingState.fromRaw("public class Drawing {", Java))
+          assertEquals(container.querySelector("[role=alert]"), null)
+          assert(container.textContent.contains("Preview unavailable for this draft."))
+          state.set(ProgrammingStateSnapStructured.mini)
+          impl.release()
+        }.map(_ => assertEquals(impl.previewed, List.fill(2)(ProgrammingStateSnapStructured.mini.toSnapXml)))
+        .andThen(_ => mounted.unmount())
     }
   }
 
@@ -357,6 +375,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
         keyboard.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.Event)("blur").asInstanceOf[dom.Event])
         assertEquals(impl.flushes, 1)
       } finally mounted.unmount()
+      Future.unit
     }
   }
 
@@ -368,17 +387,22 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val impl = new RecordingImpl
       val editor = snapEditor(state, impl, language.signal)
       val mounted = render(container, editor.getDomElement())
-      try {
+      settle().flatMap { _ =>
         assertEquals(impl.languages.now(), List(German))
         language.set(French)
+        settle()
+      }.flatMap { _ =>
         language.set(French)
         language.set(English)
+        settle()
+      }.flatMap { _ =>
         assertEquals(impl.languages.now(), List(German, French, English))
         assertEquals(impl.renders, 1)
         assertEquals(state.now(), initial)
-      } finally mounted.unmount()
-      language.set(Spanish)
-      assertEquals(impl.languages.now(), List(German, French, English))
+        mounted.unmount()
+        language.set(Spanish)
+        settle()
+      }.map(_ => assertEquals(impl.languages.now(), List(German, French, English)))
     }
   }
 
@@ -389,19 +413,22 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val language = Var[HumanLanguage](German)
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl, language.signal).getDomElement())
-      try {
-        val original = container.querySelector("canvas")
+      val original = container.querySelector("canvas")
+      settle().flatMap { _ =>
         language.set(Russian)
         assert(!(container.querySelector("canvas") eq original))
+        settle()
+      }.flatMap { _ =>
         assertEquals(impl.languages.now(), List(German, Russian))
         assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml))
         assertEquals(state.now(), initial)
         val russian = container.querySelector("canvas")
         language.set(Russian)
         assert(container.querySelector("canvas") eq russian)
-      } finally mounted.unmount()
-      language.set(English)
-      assertEquals(impl.languages.now(), List(German, Russian))
+        mounted.unmount()
+        language.set(English)
+        settle()
+      }.map(_ => assertEquals(impl.languages.now(), List(German, Russian)))
     }
   }
 
@@ -413,13 +440,13 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val editor = snapEditor(state, impl, language.signal)
       val mounted = render(container, editor.getDomElement())
       language.set(Spanish)
-      impl.release()
-      assertEquals(impl.languages.now(), List(Spanish))
-      assertEquals(impl.renders, 1)
-      language.set(French)
-      mounted.unmount()
-      impl.release()
-      assertEquals(impl.languages.now(), List(Spanish))
+      impl.release().flatMap { _ =>
+        assertEquals(impl.languages.now(), List(Spanish))
+        assertEquals(impl.renders, 1)
+        language.set(French)
+        mounted.unmount()
+        impl.release()
+      }.map(_ => assertEquals(impl.languages.now(), List(Spanish)))
     }
   }
 
@@ -430,12 +457,11 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val language = Var[HumanLanguage](German)
       val impl = new DeferredImpl
       val mounted = render(container, snapPreview(state, impl, language.signal).getDomElement())
-      try {
-        language.set(Ukrainian)
-        impl.release()
+      language.set(Ukrainian)
+      impl.release().map { _ =>
         assertEquals(impl.languages.now(), List(Ukrainian))
         assertEquals(impl.previewed, List(initial.toSnapXml))
-      } finally mounted.unmount()
+      }.andThen(_ => mounted.unmount())
     }
   }
 

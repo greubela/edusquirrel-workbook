@@ -16,15 +16,14 @@ import it.evadid.workbook.interactions.compression.CompressionExperimentInteract
 import scala.scalajs.js.Dynamic
 
 /** Native Laminar controls for the activities that accompany the compression models. */
-case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, locked: Signal[Boolean]) extends HtmlAppElement {
-  private val lockedValue = Var(false)
+case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment) extends HtmlAppElement {
 
   import CompressionExperimentView.{localized, format}
 
   private def src(key: String): Signal[String] = localized(fullInfo, CreateCompressionWorkbook.sourceKey(key))
 
   private def action(key: String)(run: => Unit): Element =
-    HtmlButtonElement.withLabel(src(key), _ => run, locked.map(l => ButtonState(enabled = !l))).getDomElement()
+    HtmlButtonElement.withLabel(src(key), _ => run, Val(ButtonState())).getDomElement()
 
   private def size(bytes: Long): String = if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.2f GiB"
   else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.2f MiB" else s"$bytes Bytes"
@@ -41,7 +40,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     val blocks = v.files.zip(widths.scanLeft(0.0)(_ + _)).zipWithIndex.map { case ((f, left), i) =>
       svg.g(svg.titleTag(s"${f.name}: ${size(f.bytes)}; ${f.metadata.mkString("; ")}"),
         svg.rect(svg.x := left.toString, svg.y := "0", svg.width := widths(i).toString, svg.height := "120", svg.cls := s"compression-area compression-area-${i % 4}"),
-        onClick --> (_ => if editable && !lockedValue.now() then answer.update(a => a.asInstanceOf[FileSimulation].click(i))))
+        onClick --> (_ => if editable then answer.update(a => a.asInstanceOf[FileSimulation].click(i))))
     }
     div(
       p(cls := "compression-summary", span(text <-- format(fullInfo, "fileSummary", "size" -> size(v.bytes), "count" -> v.fileCount.toString, "steps" -> v.steps.toString)),
@@ -50,11 +49,11 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
       div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "fileBytes", "fileMetadata").map(key => th(text <-- localized(fullInfo, key))))),
         tbody(v.files.zipWithIndex.map { (f, i) =>
           tr(
-            td(if editable then button(typ := "button", disabled <-- locked,
+            td(if editable then button(typ := "button",
               cls := (if v.selected.contains(i) then "compression-file-selected" else ""), aria.pressed := v.selected.contains(i).toString,
               title := f.metadata.mkString("; "), f.name,
-              onMouseOver --> (_ => if !lockedValue.now() && !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
-              onFocus --> (_ => if !lockedValue.now() && !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
+              onMouseOver --> (_ => if !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
+              onFocus --> (_ => if !answer.now().asInstanceOf[FileSimulation].hovered then answer.update(a => a.asInstanceOf[FileSimulation].copy(hovered = true))),
               onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].click(i)))) else span(f.name)),
             td(size(f.bytes), if f.count > 1 then span(text <-- format(fullInfo, "groupFileCount", "count" -> f.count.toString)) else span()),
             td(cls := (if f.problematic then "compression-error" else ""), f.metadata.mkString("; "), s" [${f.kind}]"))
@@ -66,9 +65,9 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   override def getDomElement(): Element = {
     val content: Element = initial match {
       case v: WrittenAnswer => textArea(cls := (if v.code then "compression-written-answer compression-code" else "compression-written-answer"),
-        aria.label <-- src("common.answerPlaceholder"), disabled <-- locked,
+        aria.label <-- src("common.answerPlaceholder"),
         controlled(value <-- answer.signal.map(_.asInstanceOf[WrittenAnswer].text), onInput.mapToValue --> (text => answer.update(a => a.asInstanceOf[WrittenAnswer].copy(text = text)))),
-        onKeyDown --> (event => if v.code && event.key == "Tab" && !lockedValue.now() then {
+        onKeyDown --> (event => if v.code && event.key == "Tab" then {
           event.preventDefault();
           val target = event.target.asInstanceOf[dom.HTMLTextAreaElement]
           val start = target.selectionStart;
@@ -78,13 +77,13 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           target.setSelectionRange(start + 2, start + 2)
         }))
       case _: EthicalReflection => div(
-        List("Yes", "No", "Maybe").zipWithIndex.map((key, i) => label(input(typ := "radio", nameAttr := "compression-ethics", disabled <-- locked,
+        List("Yes", "No", "Maybe").zipWithIndex.map((key, i) => label(input(typ := "radio", nameAttr := "compression-ethics",
           checked <-- answer.signal.map(_.asInstanceOf[EthicalReflection].selected.contains(i)),
           onChange.mapToChecked --> (selected => if selected then answer.update(a => a.asInstanceOf[EthicalReflection].copy(selected = Some(i))))), span(text <-- src(s"intro.ethics$key")))),
         child <-- answer.signal.map(_.asInstanceOf[EthicalReflection].selected).distinct.map { selected =>
           selected.fold[Element](span()) { i =>
             label(span(text <-- src(s"intro.ethicsFollowup${List("Yes", "No", "Maybe")(i)}")),
-              textArea(disabled <-- locked, controlled(value <-- answer.signal.map(_.asInstanceOf[EthicalReflection].reason),
+              textArea(controlled(value <-- answer.signal.map(_.asInstanceOf[EthicalReflection].reason),
                 onInput.mapToValue --> (text => answer.update(a => a.asInstanceOf[EthicalReflection].copy(reason = text))))))
           }
         })
@@ -134,7 +133,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           detailsTag(onMountCallback(ctx => answer.signal.foreach(v => ctx.thisNode.ref.asInstanceOf[Dynamic].open = v.asInstanceOf[FileInspection].expanded.contains(file))(using ctx.owner)), summaryTag(file), p(text <-- src(s"widget.fileInspector.$key")),
             onToggle --> (event => {
               val opened = event.target.asInstanceOf[Dynamic].open.asInstanceOf[Boolean]
-              if !lockedValue.now() then answer.update { a =>
+              answer.update { a =>
                 val v = a.asInstanceOf[FileInspection]
                 v.copy(expanded = if opened then (v.expanded :+ file).distinct else v.expanded.filterNot(_ == file))
               }
@@ -153,14 +152,14 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
           answer.update(a => a.asInstanceOf[TransferSimulation].copy(step = 0));
           running.set(true)
         },
-        button(typ := "button", disabled <-- locked, text <-- localized(fullInfo, "nextStep"), onClick --> (_ => transferStep())),
-        onMountCallback(ctx => EventStream.periodic(250).foreach(_ => if running.now() && !lockedValue.now() then transferStep())(using ctx.owner)),
+        button(typ := "button", text <-- localized(fullInfo, "nextStep"), onClick --> (_ => transferStep())),
+        onMountCallback(ctx => EventStream.periodic(250).foreach(_ => if running.now() then transferStep())(using ctx.owner)),
         v.files.map((file, content) => detailsTag(summaryTag(file), pre(cls := "compression-output", content))),
         (0 until 4).map(i => detailsTag(summaryTag(text <-- src(s"widget.zipArchive.faq.$i.q")),
           p(text <-- format(fullInfo, CreateCompressionWorkbook.sourceKey(s"widget.zipArchive.faq.$i.a"), "sizeHint" -> s"${v.payload} / ${v.payload + 320} Bytes").combineWith(localized(fullInfo, "managementOverhead")).map((text, overhead) => text.replace("{overhead}", overhead))))))
       case _: FileSimulation => div(p(text <-- localized(fullInfo, "modelAssumptions")), p(text <-- localized(fullInfo, "binaryUnits")),
         div(cls := "compression-controls", CompressionSimulation.tools.map { tool =>
-          button(typ := "button", disabled <-- locked,
+          button(typ := "button",
             text <-- src(s"widget.filesystemSimulator.tools.$tool.label"),
             aria.pressed <-- answer.signal.map(_.asInstanceOf[FileSimulation].tool == tool).map(_.toString),
             onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].choose(tool))))
@@ -177,11 +176,11 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
               li(if done then "✓ " else "○ ", text <-- src(s"widget.filesystemSimulator.tutorialSteps.$key"))))
           }) else span(),
         button(typ := "button", text <-- src("widget.filesystemSimulator.archiveCreate"),
-          disabled <-- locked.combineWith(answer.signal).map((l, a) => l || a.asInstanceOf[FileSimulation].selected.size < 2),
+          disabled <-- answer.signal.map(a => a.asInstanceOf[FileSimulation].selected.size < 2),
           onClick --> (_ => answer.update(a => a.asInstanceOf[FileSimulation].archive))),
         child <-- answer.signal.map(a => fileView(a.asInstanceOf[FileSimulation], true)))
       case v: FileOverview => div(p(text <-- localized(fullInfo, "binaryUnits")),
-        label(span(text <-- localized(fullInfo, "storageScenario")), select(disabled <-- locked,
+        label(span(text <-- localized(fullInfo, "storageScenario")), select(
           value <-- answer.signal.map(_.asInstanceOf[FileOverview].selected.toString),
           v.scenarios.zipWithIndex.map((s, i) => option(value := i.toString, text <-- src(s"widget.filesystemSimulator.scenarios.${s.scenario}"))),
           onChange.mapToValue --> (value => answer.update(a => a.asInstanceOf[FileOverview].copy(selected = value.toInt))))),
@@ -203,7 +202,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         }
       case _ => span()
     };
-    div(onMountCallback(ctx => locked.foreach(lockedValue.set)(using ctx.owner)), content)
+    div(content)
   }
 
   def stop(): Unit = running.set(false)

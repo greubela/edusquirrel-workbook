@@ -20,9 +20,9 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
 
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
 
-  private def activity[T <: CompressionExperiment](initial: T, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
+  private def activity[T <: CompressionExperiment](initial: T): (Var[CompressionExperiment], Element) = {
     val answer = Var[CompressionExperiment](initial)
-    answer -> CompressionActivitiesEditor(pageInfo, answer, initial, locked).getDomElement()
+    answer -> CompressionActivitiesEditor(pageInfo, answer, initial).getDomElement()
   }
 
   test("a written answer is saved as typed; in code answers Tab indents instead of leaving the field") {
@@ -216,14 +216,5 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
     }
     val (_, unknown) = activity(PreviousAnswer("not-in-workbook"))
     mounted(unknown)(root => assert(one(root, "p").textContent.contains(text("comparisonEmpty"))))
-  }
-
-  test("a locked activity disables its controls and ignores storage-map clicks") {
-    val (answer, element) = activity(photos.choose("lossless"), Val(true))
-    mounted(element) { root =>
-      assert(all(root, "button").forall(isDisabled))
-      dispatch(all(root, "rect").head, "click")
-      assertEquals(answer.now(), photos.choose("lossless"))
-    }
   }
 }
