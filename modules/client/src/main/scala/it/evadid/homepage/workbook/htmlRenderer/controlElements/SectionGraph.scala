@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.WorkbookLabel
@@ -24,7 +25,7 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private def setHidden(value: Boolean): Unit = fullInfo.displayControl.updateDisplay(_.copy(sectionGraphHidden = value))
 
-  private def label(name: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation(name))
+  private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
   /** Each section's place: its column and row. */
   private val places: Map[String, (Int, Int)] = dependencies.rows.zipWithIndex.flatMap((row, rowIndex) =>
@@ -86,10 +87,10 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private def panel: Element = navTag(
     cls := "section-graph",
-    aria.label <-- label("SectionGraph"),
+    aria.label <-- label(WorkbookLabel.WorkbookNavigation("SectionGraph")),
     div(cls := "section-graph__head",
-      span(text <-- label("SectionGraph")),
-      button(typ := "button", cls := "section-graph__close", aria.label <-- label("HideGraph"), title <-- label("HideGraph"),
+      span(text <-- label(WorkbookLabel.WorkbookNavigation("SectionGraph"))),
+      button(typ := "button", cls := "section-graph__close", aria.label <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")), title <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")),
         UiIcon.Close.element, onClick --> (_ => setHidden(true)))),
     div(
       cls := "section-graph__canvas",
@@ -103,7 +104,7 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private def showButton: Element = button(
     typ := "button", cls := "workbook-jump-rail__button section-graph__show",
-    aria.label <-- label("ShowGraph"), title <-- label("ShowGraph"),
+    aria.label <-- label(WorkbookLabel.WorkbookNavigation("ShowGraph")), title <-- label(WorkbookLabel.WorkbookNavigation("ShowGraph")),
     UiIcon.SectionGraph.element,
     onClick --> (_ => setHidden(false))
   )
