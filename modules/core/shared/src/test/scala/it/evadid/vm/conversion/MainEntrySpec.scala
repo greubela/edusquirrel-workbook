@@ -9,6 +9,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
+import it.evadid.core.datastructures.language.MapTexts.english
 
 /** A program's main methods as a pipeline fact ([[ProgrammingStateConverter.mainEntries]]) and runs started at a chosen
   * one ([[ProgrammingStateConverter.withEntry]]).
@@ -84,7 +85,7 @@ class MainEntrySpec extends FunSuite {
     val python = ProgrammingStateTextBased.of(second, Python).moduleTexts.head
     assert(python.trim.endsWith("main2()") && !python.linesIterator.contains("main()"), python)
     val missing = ProgrammingStateConverter.withEntry(program, javaMain("Third"))
-    assertEquals(missing.failure.map(_.text), Some("The program has no main method Third.main(String[])."))
+    assertEquals(missing.failure.map(_.english), Some("The program has no main method Third.main(String[])."))
     val pythonProgram = textState("def main():\n    print(1)\n\nmain()\n", Python)
     assertEquals(ProgrammingStateConverter.withEntry(pythonProgram, mains("def main():\n    print(1)\n\nmain()\n", Python).head.path).orThrow,
       ProgrammingStateConverter.toBeExpression(pythonProgram).orThrow, "Python's only main is its start")

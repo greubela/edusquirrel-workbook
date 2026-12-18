@@ -1,6 +1,6 @@
 # Messages: diagnostics and consequences (design)
 
-Status: **design approved, not yet implemented.** Decisions are marked **(D?)** and listed at the end.
+Status: **design approved; step 1a (texts as `MessageText`, in the language maps) implemented.** Decisions are marked **(D?)** and listed at the end.
 
 Errors, warnings, silent warnings, "not supported", language-switch changes and normalization hints are produced in
 several places today and shown in several forms. This design gives them one model, one source per fact and one rule
@@ -23,7 +23,7 @@ severity rule it keeps: **an error stops running, a warning does not.**
 | Why it cannot run | `ProgramRunState.Blocked`, re-formatting `SourceWarning`s itself | disabled Run, tooltip |
 | Normalization | `ConversionAnalysis.normalization` | commit button "Normalisieren" with warning icon, tooltip |
 | Unsupported parts of an import | `UnsupportedPart` | import dialog, `line: label` without reason |
-| Preview cannot run | hard-coded English string in `ProgramDataPreview` | preview |
+| Preview cannot run | `ProgramRun.unrunnable` or the failed annotation (`PreviewRuns.outcome`) | preview |
 
 Problems: the same fact (an unsupported statement) comes from three sources with three wordings
 (`SourceWarning`, `UnsupportedPart`, `TargetConversion.Blocked`); severities are chosen by the views and contradict the
@@ -104,7 +104,7 @@ Normalize); `Blocked` disables it with the errors; `Unchanged` shows neither.
 
 ## Wording
 
-One formatter (client, `MessageTexts`) for every list item, replacing the four:
+One formatter (client) for every list item, replacing the four:
 
 ```
 {Definition}, Zeile {n}: {code} – {message}
@@ -156,17 +156,18 @@ Diagnostic.unsupported(subject = "class Dog extends Animal", UnsupportedReason.I
 //   Map("name" -> MessageArg.Code(subject), "reason" -> MessageArg.Text(UnsupportedReason.Inheritance.text)))
 // UnsupportedReason.text = MessageText(InteractionEditorLabel.Message(s"Reason$id")), entries named literally
 
-// client: the one resolver, used by every view
-MessageTexts.resolve(diagnostic.message): Signal[String]   // fills {name}, {reason}, … per argument, recursively
+// client: the one resolver, used by every view (EvaEditorLabels.messages)
+texts.map(found => (message: MessageText) => message.in(found))   // fills {name}, {reason}, … per argument, recursively
 ```
 
-- `MessageTexts` (client) is the only place that resolves a `MessageText`; it uses the same language-map lookup and
-  fallback as every other label, so missing translations fall back as they do today, and texts can be changed in the
+- `MessageText.in(text)` fills the placeholders with the texts `text` finds; it never chooses a language. Only the
+  client calls it, with the current language's texts (`EvaEditorLabels.messages`, the same language-map lookup and
+  fallback as every other label), so missing translations fall back as they do today, and texts can be changed in the
   JSON maps without touching Scala.
 - `PipelineMessage` and `LanguageMap` fields of `PipelineDiagnostic`, `PipelineStepInfo`, `BehaviorDifference`,
   `ConversionChange` and `TargetConversion.Blocked` become `MessageText`; the 76 texts move to the maps (English,
-  German, French, Danish as the maps have them). `PipelineDiagnostic.text` (English, for logs) resolves through the
-  English map in core.
+  German, French, Danish as the maps have them). `PipelineDiagnostic.text` (for logs and exceptions) is the
+  language-free `MessageText.technical`: the entry's id with its arguments, so core reads no map.
 - `SourceWarningLabels` and its English-text matching go; the `SourceWarning-*` entries become `Message-*` entries.
 - A client spec checks that every `MessageText` id core can produce has an English entry, extending the existing label
   check (ids are named literally so that it finds them).
@@ -216,7 +217,7 @@ failed (always expanded, nothing to hide; the place is also underlined in the co
 
 1. Core `MessageText`, `Diagnostic`, `Severity`, `Consequence`; reading yields diagnostics; `SourceWarning` and
    `UnsupportedPart` replaced; the core's texts move to the language maps.
-2. `EditorDiagnostics` and `MessageTexts` in the client; gutter, underline and Run read them.
+2. `EditorDiagnostics` in the client; gutter, underline and Run read them.
 3. Tabs, dialogs, notices row and normalize button read `Consequence`.
 4. Preview and import dialog; together with step 4 of [latest results](latest-results.md#plan).
 

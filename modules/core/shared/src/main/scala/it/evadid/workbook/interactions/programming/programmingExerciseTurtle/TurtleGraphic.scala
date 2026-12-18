@@ -21,7 +21,13 @@ sealed trait TurtleGraphic derives ReadWriter {
   private lazy val trace = TurtleGraphic.trace(toTurtleProgram)
   lazy val renderMovements: Seq[TurtleGraphic.Movement] = trace._1
   lazy val renderLines: Seq[Line[Double]] = renderMovements.filterNot(_.jump).map(_.line)
-  lazy val renderAngles: Seq[TurtleGraphic.Angle] = trace._2
+  /** The angles the program's turn commands make between two lines; a graphic given as lines or SVG has none, since its
+    * turns are only computed to trace it, and an arc's or circle's own turns make none.
+    */
+  lazy val renderAngles: Seq[TurtleGraphic.Angle] = this match {
+    case _: TurtleGraphic.TurtleGraphicProgram => trace._2
+    case _: TurtleGraphic.TurtleGraphicSvgString | _: TurtleGraphic.TurtleLineBasedProgram => Nil
+  }
   /** Texts the turtle wrote; they are shown, not compared as geometry. */
   lazy val renderLabels: Seq[TurtleGraphic.Label] = trace._3
 
@@ -47,7 +53,8 @@ object TurtleGraphic {
   /** A text written at `position` (SVG coordinates). */
   case class Label(position: Point[Double], text: String) derives ReadWriter
 
-  private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int)
+  /** A turn not yet closed by a line; `commanded` once a turn command, not only an arc, took part in it. */
+  private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, commanded: Boolean)
 
   private def normal(degrees: Double): Double = ((degrees % 360.0) + 360.0) % 360.0
 
@@ -75,8 +82,8 @@ object TurtleGraphic {
       command match {
         case Forward(distance) => forward(distance)
         case Backward(distance) => forward(-distance)
-        case Left(degrees) => turn(degrees)
-        case Right(degrees) => turn(-degrees)
+        case Left(degrees) => turn(degrees, commanded = true)
+        case Right(degrees) => turn(-degrees, commanded = true)
         case Goto(x, y) => move(Point(x, svgY(y)), isForward = false)
         case SetX(x) => move(Point(x, position.y), isForward = false)
         case SetY(y) => move(Point(position.x, svgY(y)), isForward = false)
@@ -103,7 +110,7 @@ object TurtleGraphic {
         val index = movements.size
         val moved = copy(position = end, movements = movements :+ Movement(position, end, !penDown))
         if isForward then {
-          val closedAngle = pendingAngle.filter(p => p.vertex == position && math.abs(p.degrees % 360.0) > 1e-7)
+          val closedAngle = pendingAngle.filter(p => p.commanded && p.vertex == position && math.abs(p.degrees % 360.0) > 1e-7)
             .map(p => Angle(position, p.fromHeading, p.degrees, p.lineBefore, index))
           moved.copy(angles = angles ++ closedAngle, lastForwardLine = Some(index), pendingAngle = None)
         } else moved.withoutAngleReference
@@ -118,14 +125,14 @@ object TurtleGraphic {
       }
 
     // Preserve the signed rotation across consecutive turns at the same vertex.
-    private def turn(degrees: Double): TraceState = {
+    private def turn(degrees: Double, commanded: Boolean): TraceState = {
       val pending = lastForwardLine.fold(pendingAngle) { line =>
         pendingAngle match
           case Some(p) =>
             val accumulated = p.degrees + degrees
             require(accumulated.isFinite, "Accumulated turtle turn must be finite")
-            Some(p.copy(degrees = accumulated))
-          case None => Some(PendingAngle(position, heading, degrees, line))
+            Some(p.copy(degrees = accumulated, commanded = p.commanded || commanded))
+          case None => Some(PendingAngle(position, heading, degrees, line, commanded))
       }
       copy(heading = normal(heading + normal(degrees)), pendingAngle = pending)
     }
@@ -133,7 +140,8 @@ object TurtleGraphic {
     // The chords of TurtlePathBuilder's (CPython's) circle, with its half turns.
     private def arc(radius: Double, extent: Double, left: Boolean): TraceState = {
       val (steps, distance, rotation) = TurtlePathBuilder.arcSteps(radius, extent, left)
-      (0 until steps).foldLeft(turn(rotation / 2))((state, _) => state.forward(distance).turn(rotation)).turn(-rotation / 2)
+      (0 until steps).foldLeft(turn(rotation / 2, commanded = false))((state, _) =>
+        state.forward(distance).turn(rotation, commanded = false)).turn(-rotation / 2, commanded = false)
     }
 
     // A dot is drawn even with the pen up and leaves position/heading unchanged.

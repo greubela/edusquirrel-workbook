@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import munit.FunSuite
 
@@ -17,7 +16,7 @@ private final case class Repeated(times: Int) extends Steps
 /** Folds `count` single steps into one repetition. */
 private object FoldSteps extends SameTypePattern[Steps] {
   override val id = "fold-steps"
-  override val patternDescription: LanguageMap[HumanLanguage] = LanguageMap.universalMap[HumanLanguage]("Fold repeated steps")
+  override val patternDescription: MessageText = MessageText.Untranslated("Fold repeated steps")
   override val relevant = true
 
   override def matchesPattern(ast: Steps): Boolean = ast match {
@@ -33,7 +32,7 @@ private object FoldSteps extends SameTypePattern[Steps] {
 
 private object FoldProgram extends SameTypePattern[Program[Steps]] {
   override val id = "fold-program"
-  override val patternDescription: LanguageMap[HumanLanguage] = LanguageMap.universalMap[HumanLanguage]("Fold every module")
+  override val patternDescription: MessageText = MessageText.Untranslated("Fold every module")
   override val relevant = true
 
   override def matchesPattern(ast: Program[Steps]): Boolean = ast.children.exists(FoldSteps.matchesPattern)

@@ -18,6 +18,7 @@ import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
@@ -25,7 +26,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     Val("The archive holds no program."),
     Val("{name}: a {language} program"), Val("Everything can be read."), Val("{count} parts unsupported:"), Val("Not provided:"),
     Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
-  private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId))
+  private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId), InteractionEditorTexts.messages)
   private val javaAnswer = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}", Java,
     Set(KnownDependencies.turtle))
 

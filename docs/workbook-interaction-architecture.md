@@ -126,12 +126,13 @@ read (`FeedbackControl`). Runs a grader judges are annotations of the answer, wh
 request, else one generated now and recorded. A unit-test grader requests its test's run (`ProgramTestRunFormat`,
 `AnnotationRequest.RunTest(grader.test)`) and grades its result; graders judging a static run (data tests, command
 limits during execution, shape comparisons) request it as `ProgramRunFormat` (`AnnotationRequest.RunProgram`, a
-`ProgramRunConfig` of entry and limits), so graders asking for the same run share one record. Graders name the annotators of what they read
+`ProgramRunConfig` of entry and limits), so graders asking for the same run share one record. Previews showing a run (the data view, the sort replay) request it the same way through `PreviewRuns` (client), from
+`FeedbackControl.annotationReader`; a program outside an exercise runs unrecorded. Graders name the annotators of what they read
 (`WorkbookInteractionGrader.annotators`); an interaction holds them beside its own (`WorkbookInteractionElement.annotators`),
 and grading outside a session (a review) generates them unrecorded. A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. Programming exercises share `ProgrammingHintScaffolder`. The check button is offered only while
-`GradingReporter.Report.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
+`InteractionReport.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
 that value and the exercise's initial answer; it is not persisted in the
@@ -150,8 +151,13 @@ a language change reuses it and merges feedback translations. Request rules are 
 
 Feedback views derive everything from the history; nothing is stored separately:
 
-- `GradingReporter.report` derives one current-answer snapshot; the core `GradingSummary`
-  and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS.
+- [`InteractionReport.of`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionReport.scala)
+  is the one report of an interaction's history: the latest answer the learner gave (`InteractionHistory.latestGiven`;
+  DEFAULT answers are never given, `InteractionHistory.isGiven`), its recorded grading, hint, checks, `finished` and
+  `InteractionProgress`, and the default answer's report where the history cannot be read. The page
+  (`GradingReporter.report`, one shared report per history update), the review of submitted sessions
+  (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. The core `GradingSummary`
+  and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS (`ProgressStyle`).
   [`CheckReport`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
   derives the learner's checks and the `wrongParts` that renderers mark.
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
@@ -172,7 +178,7 @@ Feedback views derive everything from the history; nothing is stored separately:
 - [`SectionSelectionLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SectionSelectionLine.scala),
   the header's progress path, shows each section as an oval with one point per task (`WorkbookSection.tasks`: outermost
   exercise containers with interactions, and interactions outside containers). A point is coloured like the info
-  strips by the least [`InteractionProgress`](../modules/client/src/main/scala/it/evadid/homepage/control/info/interaction/InteractionProgress.scala)
+  strips by the least [`InteractionProgress`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   of its task's interactions and jumps to the task. Below the oval stands the section's number, for the current section
   followed by as much of its title as fits; the whole title is the accessible name and the hover popup. Positions come
   only from `WorkbookMetadata.sectionLayout`

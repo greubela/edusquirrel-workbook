@@ -1,0 +1,59 @@
+package it.evadid.workbook.reports
+
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+
+import scala.util.Try
+
+/** What an interaction's history reports about it: the latest answer the learner gave ([[InteractionHistory.latestGiven]],
+  * else the interaction's default answer), how its recorded gradings and hint judged it and the learner's checks. The
+  * page's info strips, the review of submitted sessions and the server's submission summary all read it, so that they
+  * report the same answer. A report is of the given answer only, never of an earlier one: results of earlier states
+  * shown while typing are [LatestResult](docs/latest-results.md)s.
+  *
+  * @param unreadable why the history could not be read; the report is then that of the interaction's default answer
+  */
+final case class InteractionReport[F <: InteractionFormat] private (interaction: WorkbookInteractionElement[F],
+    latestGiven: Option[InteractionState[InteractionFormat.State[F]]], grading: GradingSummary, scaffolding: ScaffoldingReport,
+    checks: CheckReport, unreadable: Option[Throwable]) {
+  def answer: InteractionFormat.State[F] = latestGiven.fold(interaction.defaultValue)(_.value)
+
+  /** Whether the learner answered. */
+  def interacted: Boolean = latestGiven.nonEmpty
+
+  /** Answered, and every authored test of the answer passed ([[GradingSummary.finished]]). */
+  def finished: Boolean = grading.finished(interacted)
+
+  /** Correct once every authored test passed, else interacted once answered. */
+  def progress: InteractionProgress =
+    if grading.status.isCorrect then (if grading.reliesOnLlm then InteractionProgress.CorrectByAi else InteractionProgress.Correct)
+    else if interacted then InteractionProgress.Interacted
+    else InteractionProgress.NotInteracted
+
+  /** Check is offered for a changed answer that has no result yet: not for the starting answer, not while grading
+    * runs and not once every test has a result for it (until the answer changes). Failed runs may be retried.
+    */
+  def gradingRequestable: Boolean = interacted && !grading.pending && (grading.notRequested > 0 || grading.errors > 0)
+}
+
+object InteractionReport {
+  /** The report of `history`; where it, or an answer in it, cannot be read, that of the default answer, with the
+    * failure ([[InteractionReport.unreadable]]).
+    */
+  def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: Try[InteractionHistory[F]]): InteractionReport[F] =
+    history.flatMap(readable => Try(read(interaction, readable, None))).fold(
+      error => read(interaction, InteractionHistory.empty(interaction.interactionFormat), Some(error)), identity)
+
+  def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): InteractionReport[F] =
+    of(interaction, Try(history))
+
+  private def read[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F],
+      unreadable: Option[Throwable]): InteractionReport[F] = {
+    val latestGiven = history.latestGiven
+    val answer = latestGiven.fold(interaction.defaultValue)(_.value)
+    InteractionReport(interaction, latestGiven,
+      GradingSummary(interaction.gradingElements, history.gradingForState(interaction.gradingElements, answer)),
+      ScaffoldingReport(history.scaffoldingForState(answer)),
+      CheckReport(interaction, history), unreadable)
+  }
+}

@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.vm.naming.BeEntityName
 import java.util.Base64
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 class ProgramImportSpec extends FunSuite {
   private val javaClass = "public class Main {\n  public static void main(String[] args) {\n    int x = 3;\n    System.out.println(x * 2);\n  }\n}"

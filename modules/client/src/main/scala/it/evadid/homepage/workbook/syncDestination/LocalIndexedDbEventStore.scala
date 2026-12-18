@@ -26,8 +26,10 @@ import scala.util.{Success, Try}
   * Events whose write has not committed are also kept synchronously in `localStorage` until it has, so that closing
   * or reloading the page right after a change loses nothing ([[LocalIndexedDbEventStore.Unconfirmed]]).
   *
-  * The store replaces the one record per context of earlier versions: opening it imports their events and deletes
-  * that store ([[LocalIndexedDbEventStore.previousStore]]).
+  * The store replaces the one record per context that the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version wrote: opening it
+  * imports their events and deletes that store ([[LocalIndexedDbEventStore.previousStore]]). This is part of the one
+  * sanctioned exception to the persisted-data policy (docs/state-and-serialization.md, "Data written by the
+  * DEPLOYED_FOR_GDP_DO_NOT_CHANGE version").
   */
 final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefinition, syncLogger: SyncLogger)
   extends SyncDestinationHistoryHandler {
