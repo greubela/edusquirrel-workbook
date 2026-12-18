@@ -64,7 +64,6 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   override lazy val allInteractionsInThisInstance: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     List(this) ++ childrenOfThisElement.collect { case x: WorkbookInteractionElement[? <: InteractionFormat] => x }.flatMap(_.allInteractionsInThisInstance)
-  lazy val isDisabledState: State[Boolean] = State(false)
 
   /** Names this interaction's history within its sync context. */
   def keyForSerialization: String = elementId + "_history"

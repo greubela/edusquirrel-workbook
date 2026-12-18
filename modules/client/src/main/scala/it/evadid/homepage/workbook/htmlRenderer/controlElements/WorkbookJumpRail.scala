@@ -39,8 +39,8 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
   /** The first interaction that can be answered and is not finished; derived from the shared grading reporters. */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
     Signal.combineSeq(workbook.interactionsInReadingOrder.flatMap { (section, interaction) =>
-      reporters.get(interaction).map(entry => entry.grading.report.combineWith(entry.grading.disabled).map((report, disabled) =>
-        Option.when(!disabled && !report.finished)(Target(section, interaction))))
+      reporters.get(interaction).map(entry => entry.grading.report.map(report =>
+        Option.when(!report.finished)(Target(section, interaction))))
     }).map(_.flatten.headOption)
   }
 

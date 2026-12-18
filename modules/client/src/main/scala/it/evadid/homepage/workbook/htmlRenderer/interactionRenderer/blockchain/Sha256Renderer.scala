@@ -8,7 +8,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.blockchain.*
@@ -18,13 +17,12 @@ import it.evadid.workbook.sync.UpdateImportance
 case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] {
   override protected def createRendering(fullInfo: FullInfo, e: Sha256Interaction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
-    val disabledSignal = e.isDisabledState.toAirstreamVar.signal
 
     def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
 
     def textField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
-      textArea(maxLength := Sha256Interaction.maxTextLength, disabled <-- disabledSignal,
+      textArea(maxLength := Sha256Interaction.maxTextLength,
         controlled(value <-- state.signal.map(a => if first then a.first else a.second),
           onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
 
@@ -37,7 +35,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
       legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(if compare then "shaCompareTask" else "shaPrefixTask").map(_.replace("{zeros}", zeros.toString))),
       div(cls := "hash-controls", textField(true), Option.when(compare)(textField(false)),
-        button(typ := "button", disabled <-- disabledSignal, text <-- textFor("reset"), onClick --> (_ => state.set(e.initial)))),
+        button(typ := "button", text <-- textFor("reset"), onClick --> (_ => state.set(e.initial)))),
       div(cls := "hash-results sha256-results", table(
         caption(text <-- textFor("shaResults")),
         tbody(children <-- state.signal.map(answer => e.hashes(answer).zipWithIndex.map { (hash, i) =>

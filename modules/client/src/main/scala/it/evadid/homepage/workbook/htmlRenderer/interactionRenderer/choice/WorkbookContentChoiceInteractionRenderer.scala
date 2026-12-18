@@ -5,7 +5,6 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
@@ -25,7 +24,6 @@ case object WorkbookContentChoiceInteractionRenderer extends LineBasedRenderingF
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
           input(typ := (if e.config.allowMultipleSelected.contains(true) then "checkbox" else "radio"), nameAttr := e.elementId,
             checked <-- state.signal.map(_.selectedOptions.contains(option)),
-            disabled <-- e.isDisabledState.toAirstreamVar.signal,
             onChange.mapToChecked --> (selected => state.update(e.select(_, index, selected)))),
           WorkbookContentView(fullInfo, option.content))
       }
