@@ -16,11 +16,13 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 private[homepage] case class ProgrammingLanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
   private val selected = fullInfo.homepage.programmingLanguage
 
-  private def choice(language: ProgrammingLanguage): Element =
-    button(typ := "button", cls := "select-programming-language-line__choice",
-      aria.pressed <-- selected.signal.map(current => (current == language).toString),
+  private def choice(language: ProgrammingLanguage): Element = {
+    val chosen = selected.signal.map(_ == language)
+    button(typ := "button", cls := "select-programming-language-line__choice framed-choice",
+      cls("framed-choice--chosen") <-- chosen, aria.pressed <-- chosen.map(_.toString),
       onClick --> (_ => selected.set(language)),
       ProgrammingLanguageTab.icon(language).element, span(ProgrammingLanguageTab.name(language)))
+  }
 
   private val domElement = div(cls := "select-programming-language-line", role := "group",
     aria.label <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("ProgrammingLanguage")),

@@ -222,3 +222,22 @@
     white-space: nowrap;
     border: 0;
 }
+
+/* Framed choices: one option of several, standing side by side (the header's programming languages, the progress
+   path's section ovals). Every choice has the same frame width and rounding; the chosen one is framed in the text
+   colour, also while hovered or focused, and keyboard focus draws a ring outside the frame. Each place sets its own
+   resting and hover colours, and hover never changes the frame's width (see AGENTS.md). */
+.framed-choice:is(*, :hover, :focus) {
+    border-width: var(--space-borders);
+    border-style: solid;
+    border-radius: var(--radius-sm);
+}
+
+.framed-choice.framed-choice--chosen:is(*, :hover, :focus) {
+    border-color: var(--textcolor-regular);
+}
+
+.framed-choice:focus-visible {
+    outline: 2px solid var(--textcolor-regular);
+    outline-offset: 2px;
+}

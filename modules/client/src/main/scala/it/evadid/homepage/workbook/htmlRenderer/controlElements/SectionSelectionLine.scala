@@ -63,7 +63,8 @@ private case class SectionSelectionLine(fullInfo: FullInfo, workbook: AllWorkboo
       cls("active") <-- active,
       // Clicking the oval beside its points selects the section too; keyboards reach it through the button below.
       div(
-        cls := "section-tasks",
+        cls := "section-tasks framed-choice",
+        cls("framed-choice--chosen") <-- active,
         inContext(oval => onClick.filter(_.target == oval.ref) --> (_ => selectSection(section))),
         section.tasks.zipWithIndex.map((task, index) => taskPoint(section, sectionTitle, task, index))
       ),
