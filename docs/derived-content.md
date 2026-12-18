@@ -37,3 +37,19 @@ Rules:
   `ElementCard.derived`.
 - **Programming exercises** list their previews as content (`ExercisePreviews`): derived from their graders by default,
   or listed for the line and Eva's side panel.
+
+## Drawing
+
+Decided with Andre on 18 December 2026 (B1, scheme B, "dark is yours"):
+
+- **Layers**, from the bottom: grid (axis ticks, while hovered), template, pen-up travel, the drawing, its deviations,
+  later steps, the current step, the turtle (`TurtleJsxGraphRenderer.layer`; the current step lies above later steps
+  so a later step never hides it). A view's scene decides which layers it shows.
+- **Colours**, as CSS variables in one place (`--turtle-*`, `client-components.css`): the template is a broad light grey
+  band; the own drawing is dark everywhere; too much is red, drawn twice orange; a missing line is the empty band; the
+  current step has the accent colour, later steps are very pale; pen-up travel is very light grey and dotted. Green
+  marks only the overall result, never a line.
+- **Legend** (`TurtleLegend`): centred below the drawing, only for layers the scene shows; two columns for a comparison,
+  one for the steps.
+- **Angles** come only from turn commands (`TurtleGraphic.renderAngles`): an arc's own turns and a graphic given as lines
+  or SVG make none. They show while the board is hovered and always in an enlarged frame.

@@ -44,6 +44,9 @@ Sources:
 | Annotation (run, steps, Pyodide trace) | `InteractionHistory.latestCompleted(format, request)`, `InteractionSignals.latestAnnotation` | the latest completed record of any earlier answer |
 | Static analysis (turtle preview, warnings, mains) | `ProgramAnalyzer.latestOf` | the last ready analysis |
 
+What an interaction reports as answered, graded and finished is not a `LatestResult`: `InteractionReport` always
+reports the latest answer the learner gave (`InteractionHistory.latestGiven`), never an earlier one.
+
 A stopped or failed annotation of the current state is `Outdated(run stopped/failed)` over the last completed one;
 the run's own error stays visible in the console as today.
 

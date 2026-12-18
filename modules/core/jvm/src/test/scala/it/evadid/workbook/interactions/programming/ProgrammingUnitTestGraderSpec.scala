@@ -21,7 +21,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   override def munitIgnore: Boolean = !CPythonRuntime.available
 
-  private val python = Seq(CPythonRuntime.client)
+  private val python = CPythonRuntime.client
 
   private val square = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    right(90)\n", Python, KnownDependencies.libraries)
   /** The expected commands as a literal, which lets a failure report the first differing command. */

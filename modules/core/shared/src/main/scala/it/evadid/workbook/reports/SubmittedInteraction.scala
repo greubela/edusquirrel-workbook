@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.session.SessionData
-import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import scala.util.Try
@@ -18,13 +17,8 @@ final case class SubmittedInteraction[F <: InteractionFormat](interaction: Workb
   lazy val history: Try[InteractionHistory[F]] =
     Try(stored.fold(InteractionHistory.empty(interaction.interactionFormat))(_.typedAs(interaction.interactionFormat)))
 
-  /** The latest answer the learner gave: DEFAULT answers are not given. */
-  def latestGivenAnswer(history: InteractionHistory[F]): Option[InteractionFormat.State[F]] =
-    history.answerStates.filter(_.updateImportance != UpdateImportance.DEFAULT).maxByOption(_.timestamp).map(_.value)
-
-  /** The recorded results of the interaction's authored graders for `answer`. */
-  def recordedGrading(history: InteractionHistory[F], answer: InteractionFormat.State[F]): GradingSummary =
-    GradingSummary(interaction.gradingElements, history.gradingForState(interaction.gradingElements, answer))
+  /** What the stored history reports: the latest answer the learner gave and how it was judged. */
+  lazy val report: InteractionReport[F] = InteractionReport.of(interaction, history)
 
   /** `answer` as its format saves it. */
   def serialized(answer: InteractionFormat.State[F]): String =
