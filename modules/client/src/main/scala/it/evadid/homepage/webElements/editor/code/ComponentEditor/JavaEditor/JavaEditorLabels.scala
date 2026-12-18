@@ -1,16 +1,16 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** UI strings of the Java component editor: the shared [[component]] labels and those of [[JavaStructureDialog]]. */
-final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
+final class JavaEditorLabels(text: LanguageMapContentId => Signal[String], messages: Signal[MessageText => String]) {
 
   import JavaEditorLabels.Key
 
-  val component: CodeComponentLabels = CodeComponentLabels(text, CodeComponentLabels.LanguageLabels(
+  val component: CodeComponentLabels = CodeComponentLabels(text, messages, CodeComponentLabels.LanguageLabels(
     InteractionEditorLabel.JavaEditor("Navigation"), InteractionEditorLabel.JavaEditor("Modes")))
 
   def apply(key: Key): Signal[String] = text(key.entry)

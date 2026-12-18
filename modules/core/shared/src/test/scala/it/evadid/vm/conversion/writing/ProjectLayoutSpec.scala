@@ -11,6 +11,7 @@ import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.defining.BeDefineClass
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 class ProjectLayoutSpec extends FunSuite {
   private val program: ProgrammingStateBeExpression = ProgrammingState.fromRaw(

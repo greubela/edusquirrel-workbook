@@ -41,7 +41,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
 
   /** Native Snap syntax is retained even when its blocks have no shared form. */
   override val parse: SyncPipeline[Input, SnapProgram[Parsed]] =
-    step("snap-syntax", PipelineLayer.Parsed, "Read Snap", "Snap lesen", "Lire Snap")((document, meta) => SnapProgram.fromDocument(document, meta))
+    step("snap-syntax", PipelineLayer.Parsed)((document, meta) => SnapProgram.fromDocument(document, meta))
 
   /** Snap XML read to its project state: the document and the meta information its scene header holds, depending on
     * `dependencies` too ([[ProgrammingStateSnapStructured.fromRaw]], converter 1); unreadable XML fails. A Snap state's
@@ -49,7 +49,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
     * are read by it.
     */
   def readXml(dependencies: Set[BeDependency]): SyncPipeline[String, ProgrammingStateSnapStructured] = new SyncPipeline[String, ProgrammingStateSnapStructured] {
-    private val reading = step("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen", "Lire le projet Snap")(
+    private val reading = step("snap-state", PipelineLayer.Parsed)(
       ProgrammingStateSnapStructured.fromRaw(_, dependencies))
     /** The XML steps [[SourceParsing]] runs for it, then the project. */
     override val steps: Vector[PipelineStepInfo] = SourceSteps.snapStructure.steps ++ SourceSteps.snapDocument.steps ++ reading.steps
@@ -61,21 +61,20 @@ private[vm] object SnapFrontend extends LanguageFrontend {
     * holds ([[readXml]]), then [[parse]].
     */
   val fromModules: SyncPipeline[Vector[TextBasedProgramModule], SnapProgram[Parsed]] =
-    step[Vector[TextBasedProgramModule], String]("snap-module", PipelineLayer.Raw, "Take the Snap project's module", "Das Modul des Snap-Projekts nehmen", "Prendre le module du projet Snap") {
+    step[Vector[TextBasedProgramModule], String]("snap-module", PipelineLayer.Raw) {
       case Vector(module) => module.text
       case modules => throw ProgrammingConversionException.unsupported(s"A Snap program is one project; this one has ${modules.size} Snap modules.")
     }.andThen(readXml(Set.empty)).andThen(parse.adaptedFrom((state: ProgrammingStateSnapStructured) => state.model -> state.metaInformation))
 
   override val normalize: SyncPipeline[SnapProgram[Parsed], SnapProgram[Normalized]] =
-    step("snap-normalize", PipelineLayer.Normalized, "Normalize Snap", "Snap normalisieren", "Normaliser Snap")(NormalizeSnap(_))
+    step("snap-normalize", PipelineLayer.Normalized)(NormalizeSnap(_))
       .andThen(pattern(PipelineLayer.Normalized)(SnapPatterns.VariableGetter))
 
   val adjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
     pattern(PipelineLayer.Adjusted)(SnapPatterns.IntrinsicHelperDefinitions)
       .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.TimedSpeech))
       .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.ComparisonChain))
-      .andThen(Pipeline.syncFromFunction(PipelineStepInfo("snap-adjust-unsupported", PipelineLayer.Adjusted, "Check Snap support",
-        "Snap-Unterstützung prüfen", "Vérifier la prise en charge de Snap"))(AdjustSnapUnsupported(_)))
+      .andThen(Pipeline.syncFromFunction(PipelineStepInfo("snap-adjust-unsupported", PipelineLayer.Adjusted))(AdjustSnapUnsupported(_)))
 
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.SnapLanguage)
 
@@ -89,8 +88,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
     * and stays with its project.
     */
   val lower: SyncPipeline[SnapProgram[Adjusted], NeutralProgram] =
-    Pipeline.syncFromFunction(PipelineStepInfo("snap-lowering", PipelineLayer.LanguageIndependent, "Translate Snap to the shared form",
-      "Snap in die gemeinsame Form übersetzen", "Traduire Snap dans la forme commune")) { (program: SnapProgram[Adjusted]) =>
+    Pipeline.syncFromFunction(PipelineStepInfo("snap-lowering", PipelineLayer.LanguageIndependent)) { (program: SnapProgram[Adjusted]) =>
       val lowered = SnapToNeutral(program)
       lowered.typeConstraints.foreach(_.validate())
       StepResult.Succeeded(lowered.program, SnapPatterns.greenFlagScriptsRunInOrder(lowered.canvasLayout.scripts.count(_.hasReceiveGo)).toVector)

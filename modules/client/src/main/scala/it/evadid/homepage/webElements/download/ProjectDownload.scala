@@ -1,11 +1,11 @@
 package it.evadid.homepage.webElements.download
 
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.InfoUtil
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.layer.{PipelineMessage, PipelineResult}
+import it.evadid.vm.conversion.layer.{Messages, PipelineResult}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.util.{DownloadTo, DownloadToDisc}
@@ -41,9 +41,8 @@ object ProjectDownload {
     * (a [[it.evadid.vm.conversion.project.ProjectError]] fails the packing step).
     */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
-      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
-    format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
-        s"${language.name}-Projekte können nicht heruntergeladen werden.", s"Le téléchargement de projets ${language.name} n’est pas pris en charge."))
+      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[MessageText, String] =
+    format(language, title).toRight(Messages("DownloadUnsupported", "language" -> Messages.code(language.name)))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>

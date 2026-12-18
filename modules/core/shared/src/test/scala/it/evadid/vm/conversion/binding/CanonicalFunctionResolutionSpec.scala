@@ -22,6 +22,7 @@ import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
 import it.evadid.vm.code.tree.BeExpressionReference
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.MapTexts.english
 
 class CanonicalFunctionResolutionSpec extends FunSuite {
   private def calls(source: String): List[BeFunctionCall] = {
@@ -147,7 +148,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       "class Turtle:\n    pass\nforward(3)\n", Python, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(source, AppLanguage.Java)
     assert(result.toOption.isEmpty)
-    assert(result.messages.exists(_.text.contains("conflicts")))
+    assert(result.messages.exists(_.english.contains("conflicts")))
   }
 
 }
