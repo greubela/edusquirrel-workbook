@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -17,7 +18,7 @@ import org.scalajs.dom
   * it the scenario's area, background image and text form (Load/Store as JSON or Base64) are edited. Each change is a
   * valid scenario ([[EvacuationFlowInteraction.isValid]]).
   */
-case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], initial: EvacuationFlowScenario, locked: Signal[Boolean])
+case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowScenario], reset: AnswerReset, locked: Signal[Boolean])
   extends HtmlAppElement {
 
   import EvacuationFlowEditor.*
@@ -39,7 +40,8 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
   private def changeScenario(update: EvacuationFlowScenario => EvacuationFlowScenario): Boolean = !isLocked.now() && {
     val changed = update(answer.now())
     EvacuationFlowInteraction.isValid(changed) && {
-      answer.set(changed); true
+      answer.set(changed);
+      true
     }
   }
 
@@ -124,7 +126,8 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
     div(cls := "evacuation-tools", role := "group", aria.label <-- textFor("evacuationFlowTool"),
       Tool.values.toSeq.map(option => button(typ := "button", disabled <-- locked, text <-- textFor(s"evacuationFlowTool$option"),
         aria.pressed <-- tool.signal.map(current => (current == option).toString), onClick --> (_ => {
-          tool.set(option); chosen.set(None)
+          tool.set(option);
+          chosen.set(None)
         })))),
     div(cls := "evacuation-flow-workspace",
       div(cls := "evacuation-flow-main", cls("evacuation-flow-main--locked") <-- locked,
@@ -138,15 +141,15 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
         p(text <-- textFor("evacuationFlowPresets")),
         div(cls := "evacuation-tools", EvacuationFlowInteraction.presets.map((key, preset) =>
           button(typ := "button", disabled <-- locked, text <-- textFor(key), onClick --> (_ => {
-            chosen.set(None); changeScenario(_ => preset)
+            chosen.set(None);
+            changeScenario(_ => preset)
           })))),
         div(cls := "evacuation-tools",
-          button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowReset"), onClick --> (_ => {
-            chosen.set(None); changeScenario(_ => initial)
-          })),
+          reset.button(textFor("evacuationFlowReset"), locked, before = () => chosen.set(None)),
           button(typ := "button", disabled <-- locked, text <-- textFor("evacuationFlowClear"),
             onClick --> (_ => {
-              chosen.set(None); change(_ => EvaGraphModel.emptyGraph())
+              chosen.set(None);
+              change(_ => EvaGraphModel.emptyGraph())
             }))),
         areaPanel, backgroundPanel, textPanel)))
 
@@ -177,7 +180,8 @@ case class EvacuationFlowEditor(fullInfo: FullInfo, answer: Var[EvacuationFlowSc
       p(text <-- textFor("evacuationFlowBackground")),
       label(span(text <-- textFor("evacuationFlowBackgroundUpload")), input(typ := "file", accept := "image/*", disabled <-- locked,
         inContext(field => onChange --> (_ => {
-          Option(field.ref.files).flatMap(files => Option(files.item(0))).foreach(upload); field.ref.value = ""
+          Option(field.ref.files).flatMap(files => Option(files.item(0))).foreach(upload);
+          field.ref.value = ""
         })))),
       label(span(text <-- textFor("evacuationFlowBackgroundAlpha")), input(typ := "range", minAttr := "0", maxAttr := "255",
         disabled <-- locked.combineWith(background).map((isLocked, image) => isLocked || image.isEmpty),

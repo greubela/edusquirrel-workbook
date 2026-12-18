@@ -7,6 +7,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.HtmlAttr
@@ -47,7 +48,7 @@ case object BinaryPixelRenderer extends LineBasedRenderingFactory[BinaryPixelInt
       p(text <-- textFor("pixelHelp")),
       div(cls := "pixel-canvases", grid(state.signal, true), e.expected.toList.map(target => grid(Val(target), false))),
       div(cls := "pixel-actions",
-        button(typ := "button", disabled <-- disabledSignal, text <-- textFor("pixelReset"), onClick --> (_ => state.set(e.initial))),
+        AnswerReset.of(fullInfo.interactions, e).button(textFor("pixelReset"), disabledSignal),
         e.presets.map(preset => button(typ := "button", disabled <-- disabledSignal,
           text <-- fullInfo.signals.textSignal(preset.label), onClick --> (_ => state.set(preset.image))))),
       e.probes.map(probe => p(cls := "pixel-probe", role := "status", aria.live := "polite",

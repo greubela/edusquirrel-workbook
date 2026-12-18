@@ -3,12 +3,13 @@ package it.evadid.homepage.webElements.editor.neuron
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
-case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], initial: NeuronParameters)
+case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters], labels: Seq[LanguageMapContentId], examples: Seq[NeuronExample], reset: AnswerReset)
   extends HtmlAppElement {
   private val draft = new NeuronEditorState(state, examples)
 
@@ -28,10 +29,7 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, state: Var[NeuronParameters
       },
       label(span(text <-- textFor("threshold")), input(typ := "number", stepAttr := "any", value <-- draft.threshold.signal,
         onInput.mapToValue --> { value => draft.threshold.set(value); draft.commit() })),
-      button(typ := "button", text <-- textFor("reset"), onClick --> (_ => {
-        state.set(initial);
-        draft.restore(initial)
-      }))
+      reset.button(textFor("reset"), Val(false))
     ),
     p(cls := "neuron-error", role := "alert", text <-- LabelSelection(draft.invalid.signal, Seq("invalidNumbers"), textFor)(Option.when(_)("invalidNumbers"))),
     div(cls := "neuron-results", table(
