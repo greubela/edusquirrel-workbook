@@ -7,51 +7,37 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import it.evadid.core.datastructures.chat.{ChatParticipant, Message, MessengerModel, SenderRole}
-import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.chat.{ChatParticipant, MessengerModel}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
-import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.distribution.commandTypes.LLMCommands.MessengerChatCompletionRequest
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.SimpleChatEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
-import it.evadid.workbook.interactions.gpt.GptInteractionElement
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.interactions.gpt.{GptInteractionElement, ScaffoldingChat}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import org.scalajs.dom.SVGSVGElement
 
-import java.time.Instant
 import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success}
 
 object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[GptInteractionElement] {
 
-  private val langPreferences: Seq[HumanLanguage] = List(English, German, Danish)
-
-  private val systemPromptId: LanguageMapContentId = LanguageMapContentId("prompts/scaffoldingSystemPrompt")
-
-  private def sendError(fullInfo: FullInfo, err: Throwable, mmState: Var[MessengerModel]): Unit = {
-    laminarHelper(fullInfo).uiAndDomLogger.logExceptionWarn(s"error while sending message to LLM, a error message will appear in the chat", err)
-    val errText: String = s"@student: Unfortunately, I could not generate an answer. The error I got was ${err.getMessage}. I printed additional information on the browser console!"
-    val errMsg = Message(errText, MessengerModel.pWorkbook, Instant.now())
-    mmState.update(_.addMessage(errMsg))
+  /** Asks for the assistant's reply to `chat` and adds it; a failure only shows `failed` ([[ScaffoldingChat]]). */
+  private def requestReply(fullInfo: FullInfo, chat: Var[MessengerModel], failed: Var[Option[LanguageMapContentId]]): Unit = {
+    failed.set(None)
+    val context = fullInfo.workbookContextInformation
+    ScaffoldingChat.reply(chat.now(), context.languageMapIdResolver.get, context.llmConfiguration, fullInfo.backendExecutor).onComplete {
+      case Success(reply) => chat.update(_.addMessage(reply))
+      case Failure(err) =>
+        laminarHelper(fullInfo).uiAndDomLogger.logExceptionWarn("error while asking the LLM for a reply, the chat shows a notice", err)
+        failed.set(Some(replyFailed))
+    }(using ExecutionContext.global)
   }
 
-  private def requestCompletion(fullInfo: FullInfo, messageState: MessengerModel, mmState: Var[MessengerModel]): Unit = {
-    val systemPromptFuture = fullInfo.workbookContextInformation.languageMapIdResolver.get.resolveTranslations(systemPromptId)
-    val requestFuture = systemPromptFuture.map { systemPrompt =>
-      val prompt = langPreferences.iterator.flatMap(language => systemPrompt.contentIn(language).map(_.asString)).nextOption()
-        .getOrElse(throw IllegalStateException(s"No system prompt for ${systemPromptId.fullId}"))
-      MessengerChatCompletionRequest(prompt, messageState, fullInfo.workbookContextInformation.llmConfiguration)
-    }(using ExecutionContext.global)
-    LLMCommands.completeLLMCommandFactory.waitAndSendCommandTo(fullInfo.backendExecutor, requestFuture, None).onComplete {
-      case Success(result) => mmState.update(_.addMessage(result.result))
-      case Failure(err) => sendError(fullInfo, err, mmState)
-    }(using ExecutionContext.global)
-
-  }
+  private val replyFailed: LanguageMapContentId = InteractionEditorLabel.ChatEditor("ReplyFailed")
 
   def createScaffoldingButtonSvg(): ReactiveSvgElement[SVGSVGElement] = {
     svg.svg(
@@ -80,16 +66,18 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
       val chat: Var[MessengerModel] = fullInfo.interactions.boundVar(scaffolding, MAJOR)
         .bimap(_.messengerModel)(MessengerModelScaffolding.apply)
 
+      val failed = Var(Option.empty[LanguageMapContentId])
+
       // While the chat is open, every message the student adds asks the assistant for a reply.
-      def openChat(): SimpleChatEditor = SimpleChatEditor(fullInfo, chat, bindings = Seq(
-        chat.signal.changes.filter(_.orderedMessages.lastOption.exists(_.author.role == SenderRole.USER)) --> (requestCompletion(fullInfo, _, chat))))
+      def openChat(): SimpleChatEditor = SimpleChatEditor(fullInfo, chat, notice = failed.signal, bindings = Seq(
+        chat.signal.changes.filter(ScaffoldingChat.awaitsReply) --> (_ => requestReply(fullInfo, chat, failed))))
 
       val openChatButton = HtmlButtonElement.withSvgContent(createScaffoldingButtonSvg(), event => {
 
         val currentUser: ChatParticipant = fullInfo.current.userInfo.map(_.user).getOrElse(MessengerModel.pFallbackStudent)
 
         workbookElement.initScaffoldingIfEmpty(fullInfo.interactions, currentUser, fullInfo.workbookContextInformation.languageMapIdResolver.get).onComplete {
-          case Success(bool) => if (bool) requestCompletion(fullInfo, chat.now(), chat)
+          case Success(bool) => if (bool) requestReply(fullInfo, chat, failed)
           case e: Any => fullInfo.loggerSystemInfo.workbookElementLogger.logWarn(s"HtmlGptTextfieldInteractionRenderer::createRendering -> error of some sort..: ${e.toString}")
         }(using ExecutionContext.global)
         fullInfo.displayControl.setFullscreen(openChat())
