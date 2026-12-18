@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
@@ -179,8 +180,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case loop: PythonWhile[Adjusted] => Seq(unsupported(loop, "while/else is not supported."))
     case loop: PythonFor[Adjusted] => forLoop(loop)
     case definition: PythonFunctionDef[Adjusted] =>
-      if names.insideFunction then Seq(unsupported(definition, "Nested functions have no shared scope."))
-      else if definition.decorators.nonEmpty || definition.isAsync then Seq(unsupported(definition, "Decorators are not supported outside classes"))
+      if names.insideFunction then Seq(unsupported(definition, UnsupportedReason.NestedFunctions.english))
+      else if definition.decorators.nonEmpty || definition.isAsync then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators.english))
       else if hasDefaultValues(definition) then Seq(defaultValuesUnsupported(definition))
       else {
         val parsedParameters = parameters(definition.parameters)
@@ -315,12 +316,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     }
     val methods = members.collect { case method: PythonFunctionDef[Adjusted] => method }
     val classFields = members.collect { case assignment: PythonAssignment[Adjusted] if fieldName(assignment.target).nonEmpty => assignment }
-    if definition.bases.nonEmpty then unsupported(definition, "Inheritance")
-    else if methods.exists(method => method.name != "__init__" && method.name.startsWith("__") && method.name.endsWith("__")) then unsupported(definition, "Special object methods have no shared semantics.")
+    if definition.bases.nonEmpty then unsupported(definition, UnsupportedReason.Inheritance.english)
+    else if methods.exists(method => method.name != "__init__" && method.name.startsWith("__") && method.name.endsWith("__")) then unsupported(definition, UnsupportedReason.SpecialMethods.english)
     else if methods.exists(method => !method.decorators.contains("staticmethod") && !method.parameters.headOption.exists(_.name == "self")) then
-      unsupported(definition, "An instance method requires an explicit self parameter.")
+      unsupported(definition, UnsupportedReason.ConstructorSelf.english)
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
-      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements or decorators"))
+      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse(UnsupportedReason.PythonClassBody.english))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else {
       val parsedMethods = methods.map { method =>
@@ -356,7 +357,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.span))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText)
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.span))
     }
   }
 

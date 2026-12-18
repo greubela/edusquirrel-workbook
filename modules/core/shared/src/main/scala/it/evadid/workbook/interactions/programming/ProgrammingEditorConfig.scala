@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
+import it.evadid.vm.modules.SystemFunctionality
 
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -63,13 +64,20 @@ object ProgrammingEditorConfig {
     allowedDependencies = KnownDependencies.libraries.toSeq.sortBy(_.structureName.universalInterpretation()))
   val java: ProgrammingEditorConfig = allLibraries.copy(allowedLanguages = Seq(Java))
 
+  /** Output to the console (`print`, with or without ending the line; Snap's *say*), for `allowedCommands` of
+    * exercises restricting commands: every workbook exercise offers it together with [[KnownDependencies.system]].
+    * The error stream (Snap's *think*) stays out, so a small palette grows by one block only.
+    */
+  val consoleOutput: Set[BeCallableReference] = SystemFunctionality.outputs.filterNot(_.toErrorStream)
+    .map(output => BeCallableReference.of(SystemFunctionality.function(output.intrinsic, 1))).toSet
+
   val beginnerTurtle: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedStructures = Set(ProgramStructure.Repeat),
     allowedCommands = Some(Set("forward", "right", "goto", "setheading", "clear", "penup", "pendown")
-      .map(BeCallableReference.turtle)))
+      .map(BeCallableReference.turtle) ++ consoleOutput))
 
   val embroidery: ProgrammingEditorConfig = ProgrammingEditorConfig(
-    allowedDependencies = Seq(KnownDependencies.turtle),
+    allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
     allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Conditional, ProgramStructure.WhileLoop,
       ProgramStructure.ForLoop, ProgramStructure.Return))
 }

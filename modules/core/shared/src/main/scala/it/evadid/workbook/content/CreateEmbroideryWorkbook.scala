@@ -56,9 +56,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def squareExercise(id: String, instruction: String, withRepeat: Boolean): ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty,
-      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle)),
+      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty)
     val start = ProgrammingState.fromRaw(
       "public class Main { public static void main(String[] args) { Turtle.forward(100); Turtle.turnLeft(90); Turtle.forward(100); } }",
@@ -111,10 +111,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   }
 
   private def diagonalTowerExercise: ProgrammingExercise = {
+    // Moving to the next square needs only the pen and moves, so the palette offers no operators.
     val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
-      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
-      allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown").map(BeCallableReference.turtle)),
+      allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
+      allowedStructures = Set(ProgramStructure.Repeat),
+      allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown").map(BeCallableReference.turtle) ++
+        ProgrammingEditorConfig.consoleOutput),
       newCommands = Set("right", "penup", "pendown").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
@@ -130,10 +132,10 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def squareFlowerExercise: ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
-        .map(BeCallableReference.turtle)),
+        .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = Set("setheading", "goto", "clear").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
@@ -184,9 +186,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       structures: Set[ProgramStructure], commands: Set[String], newCommands: Set[String] = Set.empty,
       newStructures: Set[ProgramStructure] = Set.empty): ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = structures,
-      allowedCommands = Some(commands.map(BeCallableReference.turtle)),
+      allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeCallableReference.turtle),
       newStructures = newStructures)
     val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
@@ -257,6 +259,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
               |        forward(side)
               |        left(90)
               |
+              |def cross(side: float):
+              |    goto(side, side)
+              |    penup()
+              |    goto(0, side)
+              |    pendown()
+              |    goto(side, 0)
+              |
               |def roof(side: float):
               |    left(45)
               |    forward(side * 0.7)
@@ -264,11 +273,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
               |    forward(side * 0.7)
               |
               |square(100)
+              |cross(100)
               |penup()
               |goto(0, 100)
               |pendown()
               |roof(100)
-              |""".stripMargin), lineIndex = 4))),
+              |""".stripMargin), lineIndex = 6))),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
           "embroidery-squares-and-dots", "squaresAndDotsTask",
           program(squareWithLength, octagon)("    square(40)\n"),

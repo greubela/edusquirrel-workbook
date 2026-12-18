@@ -115,3 +115,30 @@ private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] =
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }
+
+/** A method whose first parameter is not `self` can only be called through its class (`Owner.method()`), so it is the
+  * static method `@staticmethod` declares. Not `__init__` and not one already declared static or a class method.
+  * Relevant: Python is written back with `@staticmethod`.
+  */
+private[conversion] object MethodWithoutSelfIsStatic extends PythonTreePattern("python-method-without-self-is-static", relevant = true,
+  "A method without self becomes a @staticmethod.", "Eine Methode ohne self wird eine @staticmethod.", "Une méthode sans self devient une @staticmethod.") {
+  private def withoutSelf(member: PythonStatement[Normalized]): Boolean = member match {
+    case method: PythonFunctionDef[Normalized] => method.name != "__init__" && !method.decorators.exists(Set("staticmethod", "classmethod")) &&
+      !method.parameters.headOption.exists(_.name == "self")
+    case _ => false
+  }
+
+  /** The methods, not the whole class. */
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
+    ast.subtree.collect { case owner: PythonClassDef[Normalized] @unchecked => owner.members.filter(withoutSelf) }.flatten
+      .map(method => PipelineLocation.of(method.origin)).toSeq
+
+  override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
+    case owner: PythonClassDef[Normalized] if owner.members.exists(withoutSelf) =>
+      owner.copy(body = owner.body.copy(statements = owner.members.map {
+        case method: PythonFunctionDef[Normalized] if withoutSelf(method) =>
+          method.copy(origin = method.origin.replacedBy(step), decorators = "staticmethod" +: method.decorators)
+        case other => other
+      }))
+  }
+}

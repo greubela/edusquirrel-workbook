@@ -88,6 +88,7 @@
   "ProgramExecution-FinishedWithoutOutput": "Завершено без виводу.",
   "ProgramExecution-Unchanged": "Програма не змінилася, тому знову показано її останній запуск.",
   "ProgramExecution-ExecutedMethod": "Виконаний метод:",
+  "ProgramExecution-NoMainMethod": "Метод main не знайдено: виконано лише код поза функціями та класами.",
   "EvaEditor-ConversionUnparsable": "Частину цієї програми неможливо прочитати",
   "EvaEditor-ConversionUnsupported": "Цю конструкцію неможливо перетворити на іншу мову",
   "EvaEditor-ConversionLine": "рядок {line}",

@@ -115,9 +115,11 @@ private[conversion] object NeutralStatement {
     case _: ClassDef | _: Global | _: Comment | Pass => None
   }
 
-  /** `source` is retained so that unsupported classes can be reported with their text. */
+  /** `source` is retained so that unsupported classes can be reported with their text; `origin` is the definition's span
+    * in a text, where reading knows one (Snap's classes have none).
+    */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
-      visibility: BeVisibility = BeVisibility.Package) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Package, origin: Option[SourceSpan] = None) extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.

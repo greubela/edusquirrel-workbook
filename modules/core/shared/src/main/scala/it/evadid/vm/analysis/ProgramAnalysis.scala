@@ -56,8 +56,19 @@ object ProgramAnalysis {
     case _ => Vector.empty
   }
 
+  /** Whether runs of `state` start at main methods: Java and Python do ([[mainsOf]]); a run of such a program without one
+    * executes only its code outside functions and classes.
+    */
+  def startsAtMain(state: ProgrammingState): Boolean = ProgrammingState.readable(state).isInstanceOf[ProgrammingStateTextBased]
+
   /** The main method a run of `state` starts at: its first ([[mainsOf]]); none for a program without main methods. */
   def startMain(state: ProgrammingState): Option[StructurePath] = mainsOf(state).headOption.map(_.path)
+
+  /** The main method a run of `state` starting at `main` starts at: `main`, by default the program's first one when
+    * the program does not call it ([[MainEntry.called]]), which the run then calls; none where the program starts it.
+    */
+  private def startedMain(state: ProgrammingState, main: Option[StructurePath]): Option[StructurePath] =
+    main.orElse(mainsOf(state).headOption.filterNot(_.called).map(_.path))
 
   /** The shared tree of `answer` (a pseudo answer's conversion) started at its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default at its first one: what the interpreter runs.
@@ -65,7 +76,7 @@ object ProgramAnalysis {
   def expression(answer: ProgrammingState, main: Option[StructurePath] = None): Either[String, ProgrammingStateBeExpression] = {
     val state = ProgrammingState.readable(answer)
     val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
-    main.fold(read)(path => read.flatMap(_ => state match {
+    startedMain(state, main).fold(read)(path => read.flatMap(_ => state match {
       case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(reason)
       case _ => Left(s"The program has no main method ${path.label}.")
     }))
@@ -73,7 +84,8 @@ object ProgramAnalysis {
 
   /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
-    * most one main method, its start.
+    * most one main method, its start, which the run calls after the module code when that does not
+    * ([[MainEntry.calledAfter]]).
     */
   def of(answer: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
     // A pseudo answer is analysed as its conversion.
@@ -89,11 +101,11 @@ object ProgramAnalysis {
       }
       case _ => None
     }
-    val python = (single, main) match {
+    val python = (single, startedMain(state, main)) match {
       case (Some((_, only)), None) if only.associatedLanguage == Python => Right(only.text)
       case (Some((value, only)), Some(path)) if only.associatedLanguage == Python =>
         ProgrammingStateConverter.mainEntries(value).toEither.left.map(reason).flatMap(mains =>
-          Either.cond(mains.exists(_.path == path), only.text, s"The program has no main method ${path.label}."))
+          mains.find(_.path == path).map(_.calledAfter(only.text)).toRight(s"The program has no main method ${path.label}."))
       case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo).toEither.left.map(reason))

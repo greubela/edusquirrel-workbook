@@ -19,7 +19,7 @@
   "localBenefit2": "✗ Pas d’accès aux retours du LLM",
   "localBenefit3": "✗ Progression perdue si elle n’est pas téléchargée",
   "privacyFooterNoLogin": "Protection des données : tu n’es pas connecté. Aucune information sur toi ou ton utilisation n’est enregistrée. Ce site n’utilise ni traceurs ni cookies tiers. Contact : Chair Computer Science and Society, Humboldt-Universität zu Berlin (Unter den Linden 6, 10117 Berlin, Allemagne)",
-  "privacyFooterLocalLogin": {"template": "Protection des données : tu utilises un compte local. Toutes les interactions sont enregistrées uniquement dans ton navigateur _. Ce site n’utilise ni traceurs ni cookies tiers. Contact : Chair Computer Science and Society, Humboldt-Universität zu Berlin (Unter den Linden 6, 10117 Berlin, Allemagne)"},
+  "privacyFooterLocalLogin": "Protection des données : tu utilises un compte local. Toutes les interactions sont enregistrées uniquement dans ton navigateur. Ce site n’utilise ni traceurs ni cookies tiers. Contact : Chair Computer Science and Society, Humboldt-Universität zu Berlin (Unter den Linden 6, 10117 Berlin, Allemagne)",
   "privacyFooterOnlineLogin": {"template": "Protection des données : tu utilises un compte en ligne. Tes interactions sont enregistrées à _ emplacements (_ locaux + _ distants). Si tu ne le souhaites pas, utilise plutôt un compte local. Ce site n’utilise ni traceurs ni cookies tiers. Contact : Chair Computer Science and Society, Humboldt-Universität zu Berlin (Unter den Linden 6, 10117 Berlin, Allemagne)"},
   "privacyFooterClose": "Fermer l’avis de protection des données",
   "statusPending": "Patiente…",

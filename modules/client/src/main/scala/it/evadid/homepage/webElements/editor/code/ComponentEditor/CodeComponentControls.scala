@@ -7,6 +7,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, 
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, structureButtonsShownVar}
 
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
+
 import java.util.UUID
 
 /** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs and the commit button on Eva's toolbar
@@ -15,15 +17,20 @@ import java.util.UUID
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
-    config: Var[FractionalCodeEditorConfig]) {
+    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English)) {
 
   import CodeComponentControls.*
 
-  /** What committing changes, which the commit button's tooltip and description say: only switching what the editor
-    * shows; committing stores the text as typed.
+  /** What committing changes, which the commit button's tooltip and description say: switching what the editor shows,
+    * or, when it normalizes, each change normalizing makes, one per line; committing stores the text as typed.
     */
-  private val commitWarning: Signal[Option[String]] = commits.status.combineWith(labels(Key.CommitSwitchesViewHint))
-    .map((status, switching) => Option.when(status == CodeComponentCommits.Status.SwitchesView)(switching)).distinct
+  private val commitWarning: Signal[Option[String]] = commits.status
+    .combineWith(labels(Key.CommitSwitchesViewHint), labels(Key.NormalizeHint), commits.normalizable, humanLanguage).map {
+      case (CodeComponentCommits.Status.SwitchesView, switching, _, _, _) => Some(switching)
+      case (CodeComponentCommits.Status.Normalize, _, hint, found, human) =>
+        Some((hint +: found.toSeq.flatMap(_.changes).map(change => "• " + change.message.getInLanguage(human)).distinct).mkString("\n"))
+      case _ => None
+    }.distinct
   /** The commit button's caption, also leading its tooltip, as the toolbar may show only its icon. */
   private val commitLabel: Signal[String] = labels.select(commits.status)(_.label)
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
@@ -47,7 +54,10 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
           .map((label, warning, hint) => s"$label – ${warning.getOrElse(hint)}"),
         aria.describedBy := commitWarningId,
         disabled <-- commits.status.map(_ == CodeComponentCommits.Status.Committed),
-        onClick --> (_ => commits.save())),
+        onClick.compose(_.sample(commits.status, commits.normalizable)) --> {
+          case (CodeComponentCommits.Status.Normalize, Some(normalized)) => commits.normalize(normalized)
+          case _ => commits.save()
+        }),
       span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class

@@ -12,7 +12,8 @@ import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.state.{ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.vm.conversion.Normalization
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -36,6 +37,10 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * With a `central` answer, drafts a forced commit leaves on hiding the page or unmounting are kept as a TEMPORARY
   * pseudo answer of the editor's state ([[PseudoProgrammingState.of]]), from which the editor opens again; an explicit
   * save (Ctrl+S, the commit button) of a pseudo answer writes its conversion.
+  *
+  * Once everything is committed, a `normalization` of the answer (reading it into the shared tree and writing it again
+  * changes it, [[it.evadid.vm.conversion.Normalization]]) turns the commit button into [[Status.Normalize]]: it writes
+  * the normalized answer ([[normalize]]), while the answer is still the one normalized.
   */
 final class CodeComponentCommits(
     state: Var[CodeComponentEditorState],
@@ -45,7 +50,8 @@ final class CodeComponentCommits(
     commitRequests: EventStream[Unit],
     commitDelay: Int,
     switchesView: Signal[Boolean],
-    central: Option[CodeComponentEditor.Central] = None
+    central: Option[CodeComponentEditor.Central] = None,
+    normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None)
 ) extends EvaCommitControls {
 
   import CodeComponentCommits.*
@@ -169,8 +175,20 @@ final class CodeComponentCommits(
   /** Whether the drafts change the committed program. */
   val pending: Signal[Boolean] = commitPreview.map(_.pending).distinct
 
+  /** The normalization of the committed answer, while it is the one normalized. */
+  val normalizable: Signal[Option[Normalization]] = normalization.combineWith(answer.signal)
+    .map((found, current) => found.collect { case (from, normalized) if from == current => normalized }).distinct
+
   /** What the commit button says committing does ([[Status.of]]). */
-  val status: Signal[Status] = commitPreview.map(Status.of).distinct
+  val status: Signal[Status] = commitPreview.combineWith(normalizable).map((preview, found) => Status.of(preview, found.nonEmpty)).distinct
+
+  /** Writes `normalized`, the committed answer's normalization ([[normalizable]]), while the answer is still the one it
+    * was taken for and nothing is drafted: a change of the answer, MAJOR as no drafts are left.
+    */
+  def normalize(normalized: Normalization): Future[Unit] = {
+    val from = answer.now()
+    forceCommitSoon().map(_ => if answer.now() == from && state.now().uncommittedChanges.isEmpty then answer.set(normalized.state))
+  }
 
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it.
     * None is written while the preview forbids one ([[CommitPreview.automatic]]).
@@ -245,14 +263,19 @@ object CodeComponentCommits {
       * warns.
       */
     case Ready extends Status(Key.Commit, UiIcon.Save)
+    /** Everything is committed, and reading the answer into the shared tree and writing it again changes it: the button
+      * writes that ([[CodeComponentCommits.normalize]]).
+      */
+    case Normalize extends Status(Key.Normalize, UiIcon.Warning)
   }
 
   object Status {
-    /** What committing does as `preview` says: nothing without drafts changing the program; switching what the editor
-      * shows; else, once the forced commit is analysed for the current drafts, writing them as typed.
+    /** What committing does as `preview` says: nothing without drafts changing the program (normalizing it where that
+      * changes it, `normalizable`); switching what the editor shows; else, once the forced commit is analysed for the
+      * current drafts, writing them as typed.
       */
-    def of(preview: CommitPreview): Status =
-      if !preview.pending then Committed
+    def of(preview: CommitPreview, normalizable: Boolean = false): Status =
+      if !preview.pending then (if normalizable then Normalize else Committed)
       else if preview.switchesView then SwitchesView
       else if !preview.analysed then Analysing
       else Ready

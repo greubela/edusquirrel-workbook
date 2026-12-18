@@ -123,7 +123,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
 copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
-definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
+definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`).
+Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+`TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
   is unsupported, Snap has no inline output.
@@ -202,7 +205,7 @@ a parameterless `main` startup calls once, last:
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
 | locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
-An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
+An empty program stays empty everywhere; Python writes it as `def main(): pass` + `main()`, while definitions without any statement to run (a module of classes) get no `main`. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
 entry function into the green flag (`EntryFunction.lowered`). Detached Snap scripts become uncalled functions
 `unused_code`, `unused_code_2`, … (`BeProgram.unusedCodeName`), written apart in
@@ -255,13 +258,13 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
-| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
 the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
@@ -372,6 +375,13 @@ editors what converting does: `reading` (relevant reading patterns) and per targ
 or `WithChanges`. Each `ConversionChange` keeps layer, step, kind, message, `location` and the innermost definition's
 path; `intrinsics` are information only. It is serializable and runs in the analysis worker
 (`WorkerCommands.conversionAnalysis`).
+
+With `normalize`, it also holds the
+[`Normalization`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Normalization.scala) of a one-module
+text state: the state read to `BeExpression` and written back (`StateConversion.rewritten`, formatted), when that
+changes its text, with the pattern changes on the way and one `normalized-text` change per changed passage (lines
+changed, added or left out). The component editor's commit button then reads „Normalize“, lists these changes in its
+tooltip and commits the normalized state.
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;

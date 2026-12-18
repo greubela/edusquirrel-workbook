@@ -138,7 +138,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("classes become fields and methods, and unsupported class shapes are reported") {
-    val Seq(S.ClassDef("Box", fields, methods, _, _)) = parse(
+    val Seq(S.ClassDef("Box", fields, methods, _, _, _)) = parse(
       """class Box:
         |    count = 0
         |    def __init__(self, size: float):
@@ -165,7 +165,7 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    assert(parse("class Box:\n    def grow(size):\n        pass\n").exists(_.isInstanceOf[S.Unsupported]))
+    assert(parse("class Box:\n    def __init__(size):\n        pass\n").exists(_.isInstanceOf[S.Unsupported]))
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
@@ -188,7 +188,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("instance fields assigned inside loops of a constructor are collected") {
-    val Seq(S.ClassDef(_, fields, _, _, _)) = parse(
+    val Seq(S.ClassDef(_, fields, _, _, _, _)) = parse(
       "class Walker:\n    def __init__(self):\n        while False:\n            self.a = 1\n        for i in range(2):\n            self.b = i\n        self.pos.x = 3\n").take(1): @unchecked
     assertEquals(fields.map(_.name), Seq("a", "b"))
     assertEquals(parse("self.pos.x = 3\n"), Seq(S.AssignMember(E.Member(E.Self, "pos"), "x", E.Literal("3"))))

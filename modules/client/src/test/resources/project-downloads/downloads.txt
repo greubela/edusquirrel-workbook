@@ -1,5 +1,5 @@
 == 2026-11-27_13-05-09_Turtle_Quadrat.zip application/zip
-entries=6 bytes=11490
+entries=6 bytes=11614
 -- 2026-11-27_13-05-09_Turtle_Quadrat/ made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=00000000 sizes=0/0 extra=0 comment=0 external=10
 
 -- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=21e161a3 sizes=366/366 extra=0 comment=0 external=0
@@ -28,7 +28,7 @@ class Helper {
     static int twice(int x) { return 2 * x; }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=54c6c8bf sizes=8731/8731 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=d6f8e3c5 sizes=8855/8855 extra=0 comment=0 external=0
 class Turtle {
     // Turtle graphics for running this program on a regular JVM.
     private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
@@ -182,7 +182,7 @@ class Turtle {
         moveTo(x, y);
     }
 
-    public static void setheading(double angle) {
+    public static void setHeading(double angle) {
         heading = angle;
     }
 
@@ -194,7 +194,7 @@ class Turtle {
         penColor = parseColor(value);
     }
 
-    public static void pensize(double width) {
+    public static void penSize(double width) {
         penWidth = (float) width;
     }
 
@@ -203,12 +203,20 @@ class Turtle {
         heading = 0;
     }
 
-    public static void setx(double x) {
+    public static void setX(double x) {
         moveTo(x, posY);
     }
 
-    public static void sety(double y) {
+    public static void setY(double y) {
         moveTo(posX, y);
+    }
+
+    public static double getX() {
+        return posX;
+    }
+
+    public static double getY() {
+        return posY;
     }
 
     public static void dot(double size) {
@@ -216,12 +224,12 @@ class Turtle {
         repaint();
     }
 
-    public static void showturtle() {
+    public static void showTurtle() {
         turtleVisible = true;
         repaint();
     }
 
-    public static void hideturtle() {
+    public static void hideTurtle() {
         turtleVisible = false;
         repaint();
     }

@@ -20,7 +20,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineLocation, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineLocation, PipelineMessage, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
@@ -319,7 +319,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
     }
     val built = owner.copy(methods = methods.toList)
-    (built, context.registerClass(definition.name, built).withSources(_ => sources))
+    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
+    (built, context.registerClass(definition.name, built).withSources(_ => reported))
   }
 
   // Expressions
@@ -701,7 +702,25 @@ private[conversion] object ParsedProgramBuilder {
   /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and
     * the forms the language's writer writes otherwise ([[WrittenForms]]).
     */
-  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion) ++ WrittenForms.of(language).patterns
+  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
+    WrittenForms.of(language).patterns
+
+  /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
+    * upper camel case ([[BeDataType.ClassType]]); binding reports a class written otherwise ([[classNameWritten]]).
+    */
+  val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true,
+    "Class names are written with capital initials: my_class becomes MyClass, also where the class is used.",
+    "Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus my_class wird MyClass, auch wo die Klasse verwendet wird.",
+    "Les noms de classe s’écrivent avec des initiales majuscules : my_class devient MyClass, aussi là où la classe est utilisée.")
+
+  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` otherwise (`math` as `Math`). */
+  def classNameWritten(name: String): Option[PatternInfo] = {
+    val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).formatTypeForDisplay.getInLanguage(Java)
+    Option.when(written != name)(classNameCapitalized.copy(description = PipelineMessage(
+      s"Class names are written with capital initials: $name becomes $written, also where the class is used.",
+      s"Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus $name wird $written, auch wo die Klasse verwendet wird.",
+      s"Les noms de classe s’écrivent avec des initiales majuscules : $name devient $written, aussi là où la classe est utilisée.")))
+  }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
     * of a text `s` (as an f-string's field `{s}` reads, [[it.evadid.vm.conversion.pythoncode.NormalizePython]]). Binding

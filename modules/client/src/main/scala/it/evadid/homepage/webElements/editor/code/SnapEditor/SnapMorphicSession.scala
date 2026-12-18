@@ -67,7 +67,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     def serialized(): Option[String] = resources.now().editor.map(snapshotProjectXml)
 
     def open(xml: String): Boolean = openProject(xml)
-  private val stageMirror = SnapStageMirror(() => resources.now().editor, () => startWorldCycles())
   private val layout = SnapCanvasLayout(
     () => for canvas <- resources.now().mountedCanvas; config <- resources.now().mountedConfig yield canvas -> config,
     canvas => for world <- resources.now().editorWorld; ide <- resources.now().editor do layoutEditor(world, ide, canvas))
@@ -178,15 +177,13 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     // Always flush before stopping the poll loop so close/unmount cannot drop
     // edits that happened since the last 500ms check.
     flushPendingProjectChanges()
-    stopGreenFlagOnStage()
+    stopAllScripts()
     if resources.now().frameHandle != 0 then dom.window.cancelAnimationFrame(resources.now().frameHandle)
     resources.update(_.copy(cyclesRunning = false, frameHandle = 0))
 
-  override def runGreenFlagOnStage(mirrorTarget: Canvas): Unit = stageMirror.run(mirrorTarget)
-
-  override def stopGreenFlagOnStage(): Unit = stageMirror.stop()
-
-  override def setGreenFlagStepMs(ms: Double): Unit = stageMirror.setStepMs(ms)
+  /** Stops the scripts running in the editor's project. */
+  private def stopAllScripts(): Unit =
+    resources.now().editor.foreach(ide => try ide.stopAllScripts() catch case NonFatal(_) => ())
 
   private def tickEditor(): Unit =
     if resources.now().cyclesRunning then
@@ -194,7 +191,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       resources.update(value => value.copy(frameHandle = dom.window.requestAnimationFrame(_ => tickEditor())))
 
   override def publishProjectChanges(): Unit =
-    if !stageMirror.isMirroring && languageRefresh.now().isEmpty && !isTextEditing then
+    if languageRefresh.now().isEmpty && !isTextEditing then
       binding.now().foreach(_.publish())
 
   /** True while Morphic has an active CursorMorph for an input slot. */
@@ -224,7 +221,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     if languageRefresh.now().isEmpty && renderedLanguage.now() != humanLanguage.now() then
       resources.now().editor.foreach { ide =>
         flushPendingProjectChanges()
-        stopGreenFlagOnStage()
+        stopAllScripts()
         val xml = snapshotProjectXml(ide)
         val language = humanLanguage.now()
         val token = new Object

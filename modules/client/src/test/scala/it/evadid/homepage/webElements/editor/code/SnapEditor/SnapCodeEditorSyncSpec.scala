@@ -63,12 +63,6 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
 
     override def pauseWorldCycles(): Unit = ()
 
-    override def runGreenFlagOnStage(canvas: Canvas): Unit = ()
-
-    override def stopGreenFlagOnStage(): Unit = ()
-
-    override def setGreenFlagStepMs(ms: Double): Unit = ()
-
     override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = {
       librariesCleared += 1
     }

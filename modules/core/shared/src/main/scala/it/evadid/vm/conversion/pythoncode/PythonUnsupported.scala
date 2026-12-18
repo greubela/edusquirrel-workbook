@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Normalized
 
 /** Module 3: which valid Python has no shared form, and why. The adjusting step ([[AdjustPythonUnsupported]]) asks
@@ -59,7 +60,7 @@ private[conversion] object PythonUnsupported {
     case PythonAssignment(_, target, _, _) if !assignable(target) => Some("This assignment target is not supported.")
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
-      Option.when(definition.decorators.nonEmpty)("Class decorators are not supported.")
+      Option.when(definition.decorators.nonEmpty)(UnsupportedReason.ClassDecorators.english)
         .orElse(Option.when(!definition.bases.forall(base => base match {
           case _: PythonKeywordArgument[?] => true
           case other => assignable(other)
