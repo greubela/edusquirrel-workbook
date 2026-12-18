@@ -1,6 +1,6 @@
 # Language-map texts: one way, one syntax (design)
 
-Status: **design, not yet approved.** Builds on [messages](messages.md) (`MessageText`, PR 1008). Open decisions are
+Status: **design approved, in implementation.** Builds on [messages](messages.md) (`MessageText`, PR 1008). Decisions are
 marked **(T?)** and listed at the end.
 
 ## Today
@@ -64,7 +64,7 @@ they read (`DigitalWorkbooksLabel("evacuationTitle")`), so `ui-label-keys.test.m
 ## Decisions
 
 - **T1** Core reads texts through `ExecutionContextInformation.texts`, fed by the client's signal; the throwing
-  `Future` resolver goes. *Open.*
-- **T2** `MessageText` arguments by position (`_`), not by name. *Open.*
-- **T3** Same value order in every language; the two German messages are reworded. *Open.*
-- **T4** Label holders per group instead of private `textFor` helpers. *Open.*
+  `Future` resolver goes. *Agreed.*
+- **T2** `MessageText` arguments by position (`_`), not by name. *Agreed.*
+- **T3** Same value order in every language; the two German messages are reworded. *Agreed.*
+- **T4** Label holders per group instead of private `textFor` helpers. *Agreed.*
