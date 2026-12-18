@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.annotation
 
-import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace}
 import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
@@ -71,6 +71,23 @@ object AnnotationFormat {
 
     /** Runs of the same main method. */
     override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
+  }
+
+  /** A run of a Python program line by line in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]):
+    * each step with the program's calls, their variables and what it logged. Parts are the entries logged since the
+    * previous part, read as steps ([[ProgramSteps.followedBy]]). Requests answer as for [[PyodideTraceFormat]], by the
+    * main method a run starts at.
+    */
+  case object ProgramStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramSteps =
+      ProgramSteps.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
+
+    def append(current: ProgramSteps, part: ProgramSteps): ProgramSteps = current.followedBy(part)
+
+    def answers(state: ProgrammingState, value: ProgramSteps, request: AnnotationRequest): Boolean =
+      ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
+
+    override def sameRequest(first: ProgramSteps, second: ProgramSteps): Boolean = first.main == second.main
   }
 
   /** The ways Eva runs a program with a console, in the order it offers them: statically and in Pyodide. */
@@ -144,7 +161,8 @@ object AnnotationFormat {
     }).map(_.normalized(state))
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramTestRunFormat, EvacuationFlowResultFormat)
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramStepsFormat, ProgramTestRunFormat,
+    EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

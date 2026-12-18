@@ -19,6 +19,11 @@ enum ProgramLogKind derives ReadWriter {
   /** A note about the run itself, e.g. which of several `main` methods ran. */
   @key("Warning")
   case Warning
+  /** A line a stepped run is about to execute, its message the [[ProgramStep]] as JSON; only stepped runs log steps,
+    * and [[ProgramSteps.of]] reads them.
+    */
+  @key("Step")
+  case Step
 }
 
 /** One entry of a run's console log, created when its text reached the worker's log. A run's log is ordered by

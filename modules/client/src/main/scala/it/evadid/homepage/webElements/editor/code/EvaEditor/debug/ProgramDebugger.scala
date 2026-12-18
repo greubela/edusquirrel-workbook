@@ -1,0 +1,106 @@
+package it.evadid.homepage.webElements.editor.code.EvaEditor.debug
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaToolbarControls
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
+import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace, StepFrame}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+
+import java.time.Instant
+
+/** Steps through the answer as the workbook ran it line by line, the answer's [[ProgramSteps]] annotation
+  * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat]]): step k shows the state after k
+  * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
+  * marked, the program's calls with their variables, innermost first, what it printed so far and, for a drawing program,
+  * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with
+  * its variables, at the line it ended on), with the reason a
+  * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
+  * an unchanged answer; it never runs the program itself. Its toolbar line is `toolbar` ([[EvaToolbarControls]]).
+  */
+final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: ProgramAnalyzer, labels: ProgramDebuggerLabels,
+    execution: ProgrammingExecutionLabels, toolbar: => Element) extends HtmlAppElement with EvaToolbarControls {
+
+  override lazy val toolbarControls: Element = toolbar
+
+  /** The recorded run, none while it is recorded. */
+  private val recorded: Signal[Option[(AnnotationStatus, ProgramSteps)]] =
+    steps.annotation.map(_.collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
+  private val run: Signal[ProgramSteps] = recorded.map(_.fold(ProgramSteps.empty)(_._2))
+  /** The last position is the run's end: its final state ([[it.evadid.vm.simulation.python.ProgramStep.ended]]), else,
+    * for a run stopped before it ended, the position after its last step.
+    */
+  private val navigator = StepNavigator(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size)
+    .distinct, labels.text)
+  private val position: Signal[(ProgramSteps, Int)] = run.combineWith(navigator.step)
+
+  /** The code the recorded run ran, or why it cannot be shown. */
+  private val source: Signal[Either[String, String]] = steps.program.flatMapSwitch(_.fold(Val(Right(""): Either[String, String]))(program =>
+    analyzer.statusOf(Val(program)).map {
+      case ProgramAnalyzer.Status.Ready(analysis) => analysis.python
+      case ProgramAnalyzer.Status.Failed(reason) => Left(reason)
+      case ProgramAnalyzer.Status.Pending => Right("")
+    })).distinct
+
+  /** Whether position `step` of `value` is the run's end. */
+  private def ends(value: ProgramSteps, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
+
+  /** What the line that runs next and the end of the run say. */
+  private val status: Signal[String] = steps.annotation.combineWith(navigator.step).flatMapSwitch {
+    case (Some(AnnotationState.Generated(_, value, _)), step) if !ends(value, step) =>
+      labels.next.map(_.replace("{line}", value.steps(step).line.toString))
+    case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _) => execution.stopped
+    case (Some(AnnotationState.Generated(_, _, _)), _) => labels.end
+    case _ => labels.recording
+  }
+
+  /** The output so far, and at the end what a failed run gives as its reason. */
+  private val output: Signal[Option[AnnotationState[ProgramTrace]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
+    val end = ends(value, step)
+    AnnotationState.Generated(if end then status else AnnotationStatus.Completed,
+      ProgramTrace.of(value.logBefore(if end then value.steps.size else step), value.main), Instant.EPOCH)
+  })
+
+  /** The drawing commands of the whole run and how many of them ran so far; none for a run that does not draw. */
+  private val drawing: Signal[Option[(Vector[TurtleCommand[Double]], Int)]] = position.map { (value, step) =>
+    val all = value.turtleCommandsBefore(value.steps.size)
+    Option.when(all.nonEmpty)(all -> value.turtleCommandsBefore(step).size)
+  }
+
+  private def frame(found: StepFrame): Element =
+    div(cls := "program-debugger__frame",
+      h4(cls := "program-debugger__function", found.function.fold(child.text <-- labels.module)(name => s"$name()")),
+      if found.variables.isEmpty then p(cls := "program-debugger__empty", child.text <-- labels.noVariables)
+      else dl(cls := "program-debugger__variables", found.variables.flatMap(variable =>
+        Seq(dt(variable.name), dd(code(variable.value))))))
+
+  private def section(heading: Signal[String], content: Modifier[HtmlElement]*): Element =
+    sectionTag(cls := "program-debugger__section", h3(cls := "program-debugger__heading", child.text <-- heading), content)
+
+  override def getDomElement(): Element =
+    div(cls := "program-debugger",
+      // Recorded steps of the answer shown, also after the console's history restores another one.
+      steps.program.distinct --> (_ => steps.run(AnnotationRequest.OfAnswer)),
+      div(cls := "program-debugger__navigation",
+        navigator.element,
+        p(cls := "program-debugger__status", role := "status", aria.live := "polite", child.text <-- status)),
+      div(cls := "program-debugger__body",
+        sectionTag(cls := "program-debugger__code", aria.label <-- labels.code,
+          child.maybe <-- source.map(_.left.toOption).distinct.map(_.map(reason =>
+            p(cls := "program-debugger__problem", child.text <-- labels.unavailable.map(prefix => s"$prefix $reason")))),
+          CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse(""))), Python,
+            executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct)).getDomElement()),
+        div(cls := "program-debugger__state",
+          section(labels.variables,
+            children <-- position.map((value, step) => value.steps.lift(step).fold(Vector.empty[StepFrame])(_.frames.reverse)).distinct
+              .map(_.map(frame))),
+          section(labels.output, ProgrammingExecutionPanel.console(output, labels.output)),
+          child.maybe <-- drawing.map(_.isDefined).distinct.map(Option.when(_)(section(labels.drawing,
+            TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleStepPanel.scene(Nil, 0))((all, step) => TurtleStepPanel.scene(all, step))),
+              "Turtle")))))))
+}

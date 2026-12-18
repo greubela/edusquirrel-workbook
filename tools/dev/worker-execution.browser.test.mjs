@@ -124,7 +124,7 @@ test('Python receives its context, returns its final value and streams its outpu
     [['Output', 'Grüße\n'], ['Error', 'warning\n']], 'the log streams as progress before the response');
 });
 
-test('traced turtle calls enter the log in order with their time, streamed to their own request', async () => {
+test('traced turtle calls and steps enter the log in order with their time, streamed to their own request', async () => {
   const traced = await python('traced', {
     code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced'
   });
@@ -136,6 +136,10 @@ test('traced turtle calls enter the log in order with their time, streamed to th
   assert.deepEqual(await page.evaluate(() => progress['traced-again'].flat().map(entry => entry.message)), ['Turtle -> forward(1)'],
     'a later job reports its calls to its own request');
   assert.equal(await page.evaluate(() => progress.traced.flat().length), traced.log.length);
+  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', steps: 10});
+  assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call', 'Step'],
+    'a step enters the log before what its line logs; the final state ends it');
+  assert.equal(JSON.parse(stepped.log[1].message).line, 2);
 });
 
 test('console mode prints turtle calls with the output and restores turtle afterwards', async () => {

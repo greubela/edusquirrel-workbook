@@ -1,0 +1,103 @@
+/* The debugger an Eva tab shows instead of its editor (ProgramDebugger): the step navigation, then the code with the
+   line that runs next beside the program's state (variables, output, drawing). */
+
+/* An Eva tab's two views (DebuggableEditor) lay out as the shown one alone. */
+.eva-editor__views { display: contents; }
+
+.program-debugger {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    height: 100%;
+    min-height: 0;
+    padding: var(--space-sm);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.program-debugger__navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-md);
+}
+
+.program-debugger__status {
+    margin: 0;
+    font-weight: 600;
+}
+
+.program-debugger__body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+    gap: var(--space-sm);
+    flex: 1;
+    min-height: 0;
+}
+
+.program-debugger__code {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--editor-border, var(--color-border-soft));
+    border-radius: var(--radius-md);
+}
+
+.program-debugger__code > .code-mirror-editor {
+    flex: 1;
+    min-height: 0;
+}
+
+.program-debugger__state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.program-debugger__heading {
+    margin: 0 0 var(--space-xs);
+    font-size: 0.875rem;
+}
+
+.program-debugger__frame + .program-debugger__frame {
+    margin-top: var(--space-xs);
+}
+
+.program-debugger__function {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--editor-muted, var(--color-text-muted-light));
+}
+
+.program-debugger__variables {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px var(--space-sm);
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.program-debugger__variables dt { font-weight: 600; }
+.program-debugger__variables dd { margin: 0; overflow-wrap: anywhere; }
+
+.program-debugger__empty,
+.program-debugger__problem {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.program-debugger__problem { padding: var(--space-xs) var(--space-sm); }
+
+.program-debugger .program-console { min-height: 6rem; max-height: 16rem; }
+
+@media (max-width: 720px) {
+    .program-debugger { overflow: auto; }
+    .program-debugger__body { grid-template-columns: minmax(0, 1fr); }
+    .program-debugger__code { min-height: 16rem; }
+}

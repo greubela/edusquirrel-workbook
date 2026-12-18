@@ -11,13 +11,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 
 import java.util.UUID
 
-/** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs and the commit button on Eva's toolbar
-  * ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
+/** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs, followed by its owner's `viewTabs` (such as Debug), and
+  * the commit button on Eva's toolbar ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
-    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English)) {
+    config: Var[FractionalCodeEditorConfig], humanLanguage: Signal[HumanLanguage] = Val(English), viewTabs: Seq[Element] = Nil) {
 
   import CodeComponentControls.*
 
@@ -35,17 +35,12 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
   private val commitLabel: Signal[String] = labels.select(commits.status)(_.label)
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
-  /** The mode tabs (folder tabs like the language tabs, a second row beside them) and the commit button, which says what committing does and is enabled while drafts change the
+  /** The mode tabs (folder tabs like the language tabs, beside them) and the commit button, which says what committing does and is enabled while drafts change the
     * program; a click while the drafts are analysed commits them as Ctrl+S does.
     */
   def toolbar: Element = div(cls := "eva-editor__controls",
-    EvaToolbarControls.tabs(labels.modes, Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", modeIcon(choice).element,
-        span(cls := "html-tabs__caption", child.text <-- labels(modeLabel(choice))), title <-- labels(modeLabel(choice)),
-        aria.selected <-- mode.map(_ == choice),
-        disabled <-- reachable(choice).map(!_),
-        onClick --> (_ => selection.switchTo(choice)))
-    }),
+    EvaToolbarControls.tabs(labels.modes, Mode.values.toSeq.map(choice =>
+      modeTab(labels, choice, mode.map(_ == choice), reachable(choice), () => selection.switchTo(choice))) ++ viewTabs),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
         child <-- commits.status.map(_.icon).distinct.map(_.element),
@@ -79,6 +74,10 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
 }
 
 object CodeComponentControls {
+  /** The tab of the mode `choice` ([[EvaToolbarControls.tab]]). */
+  def modeTab(labels: CodeComponentLabels, choice: Mode, selected: Signal[Boolean], enabled: Signal[Boolean], choose: () => Unit): Element =
+    EvaToolbarControls.tab(modeIcon(choice), labels(modeLabel(choice)), selected, enabled, choose)
+
   private def modeIcon(mode: Mode): UiIcon = mode match {
     case Mode.Function => UiIcon.Function
     case Mode.Class => UiIcon.Classes

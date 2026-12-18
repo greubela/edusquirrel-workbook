@@ -3,8 +3,8 @@ package it.evadid.facades.internal
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import scala.scalajs.js
 
-/** Statements marked on whole lines: each mark is `{startLine, endLine, kind}` (1-based lines, `kind` `hovered` or
-  * `chosen`), drawn as the line class `cm-edusquirrel-statement--<kind>` on each of its lines. A set replaces the
+/** Statements marked on whole lines: each mark is `{startLine, endLine, kind}` (1-based lines, `kind` `hovered`, `chosen` or
+  * `executed`), drawn as the line class `cm-edusquirrel-statement--<kind>` on each of its lines. A set replaces the
   * previous marks; a document change removes them until the next set arrives.
   */
 private[evadid] final class CodeMirrorStatementMarks extends CodeMirrorEffectDecorations[js.Array[js.Object]](movesWithText = false) {
@@ -18,7 +18,10 @@ private[evadid] final class CodeMirrorStatementMarks extends CodeMirrorEffectDec
       val mark = item.asInstanceOf[js.Dynamic]
       val first = mark.startLine.asInstanceOf[Double].toInt.max(1).min(lines)
       val last = mark.endLine.asInstanceOf[Double].toInt.max(first).min(lines)
-      val kind = if mark.kind.asInstanceOf[String] == "chosen" then "chosen" else "hovered"
+      val kind = mark.kind.asInstanceOf[String] match {
+        case known@("chosen" | "executed") => known
+        case _ => "hovered"
+      }
       (first to last).foreach(number => ranges.push(Libraries.Decoration.line(js.Dynamic.literal(
         `class` = s"cm-edusquirrel-statement cm-edusquirrel-statement--$kind")).range(state.doc.line(number).from)))
     }
