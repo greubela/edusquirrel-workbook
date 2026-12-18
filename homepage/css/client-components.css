@@ -55,6 +55,10 @@
 .turtle-gradig-panel .turtle-axis-tick, .turtle-gradig-panel .JXG_navigation { opacity: 0; transition: opacity 0.15s; }
 .turtle-gradig-panel:hover .turtle-axis-tick, .turtle-gradig-panel:hover .JXG_navigation,
 .turtle-gradig-panel:focus-within .turtle-axis-tick, .turtle-gradig-panel:focus-within .JXG_navigation { opacity: 1; }
+/* The grid is the axes' ticks, which JSXGraph draws as one path per axis named after it (`…_ticks_…`) and without a
+   class: hidden like the numbers, and only very faint while shown. */
+.turtle-gradig-panel path[id*="_ticks_"] { opacity: 0; transition: opacity 0.15s; }
+.turtle-gradig-panel:hover path[id*="_ticks_"], .turtle-gradig-panel:focus-within path[id*="_ticks_"] { opacity: 0.25; }
 
 /* Hover texts (angle degrees, point coordinates) contrast with the lines and the grey sectors. */
 .turtle-gradig-panel .turtle-hover-label {
