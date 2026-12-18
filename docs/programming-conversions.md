@@ -123,7 +123,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
 copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
-definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
+definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`).
+Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`; `goto`, reserved in Java,
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+`TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
   is unsupported, Snap has no inline output.

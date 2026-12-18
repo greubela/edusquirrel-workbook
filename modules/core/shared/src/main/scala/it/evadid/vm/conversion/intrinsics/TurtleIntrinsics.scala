@@ -12,7 +12,10 @@ import it.evadid.vm.state.snap.SnapTurtleCatalog
   * [[BeIntrinsic.Turtle]]), and the drawing-only commands (stitches) have no method.
   */
 private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
-  /** The aliases of a command and how Java and Python write it where that differs from its canonical name. */
+  /** The aliases of a command and how Java and Python write it where that differs from its canonical name. Java's
+    * `Turtle` class names every method in camelCase (`setHeading`, `penSize`), also where the canonical name, like
+    * Python's, joins the words (`setheading`, `pensize`).
+    */
   private final case class Spelling(aliases: Seq[String], java: Option[String] = None, python: Option[String] = None)
 
   private def aliases(names: String*): Spelling = Spelling(names)
@@ -27,13 +30,13 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
     "pen_down" -> Spelling(Seq("pendown", "pd", "down"), python = Some("pendown")),
     // `goto` is reserved in Java.
     "goto" -> Spelling(Seq("setpos", "setposition", "goto_x_y", "gotoxy"), java = Some("setPosition")),
-    "setheading" -> aliases("seth", "set_heading"),
+    "setheading" -> Spelling(Seq("seth", "set_heading"), java = Some("setHeading")),
     "color" -> aliases("pencolor", "pen_color", "setcolor", "set_color"),
-    "pensize" -> aliases("setsize", "width"),
-    "setx" -> aliases("set_x", "setxposition"),
-    "sety" -> aliases("set_y", "setyposition"),
-    "showturtle" -> aliases("st", "show_turtle"),
-    "hideturtle" -> aliases("ht", "hide_turtle"),
+    "pensize" -> Spelling(Seq("setsize", "width"), java = Some("penSize")),
+    "setx" -> Spelling(Seq("set_x", "setxposition"), java = Some("setX")),
+    "sety" -> Spelling(Seq("set_y", "setyposition"), java = Some("setY")),
+    "showturtle" -> Spelling(Seq("st", "show_turtle"), java = Some("showTurtle")),
+    "hideturtle" -> Spelling(Seq("ht", "hide_turtle"), java = Some("hideTurtle")),
     "clear" -> aliases("clearscreen", "clear_screen"),
     "arc_left" -> aliases("arc", "arcleft"),
     "arc_right" -> aliases("arcright"),
