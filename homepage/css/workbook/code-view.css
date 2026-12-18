@@ -39,11 +39,10 @@
 }
 
 /* Snap blocks chosen by clicking them (SnapBlockPicker): a background over the block image, which moves nothing. */
-/* At least as wide as the program and as its image, so the pointer at the right edge never covers a block. */
+/* As wide as the image: block regions, the chosen band and the pointer are placed in fractions of it. */
 .snap-block-picker__surface {
     position: relative;
     width: max-content;
-    min-width: 100%;
 }
 
 .snap-block-picker__surface > canvas {
@@ -64,12 +63,14 @@
     background-color: var(--color-snap-block-hovered);
 }
 
-/* The chosen block: a soft, very light wash without a border; the pointer at the right edge says which one it is. */
+/* The chosen block: a soft, very light band without a border or rounded corners across the whole image, level with the
+   block; the pointer at the right edge says which one it is. */
 .snap-block-picker__mark--chosen {
     background-color: var(--color-snap-block-chosen);
+    border-radius: 0;
 }
 
-/* A small red arrow at the right edge of the program, level with the chosen block's first row, points at it. */
+/* A small red arrow at the right edge of the image, level with the chosen block's first row, points at it. */
 .snap-block-picker__pointer {
     position: absolute;
     right: var(--space-sm);
