@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo
-import it.evadid.homepage.webElements.basic.ModalDialog
+import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.nodes.ReactiveHtmlElement
@@ -166,7 +166,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
         cls := "fullscreen-close-button",
         aria.label := "Exit full screen",
         title := "Exit full screen",
-        "×",
+        UiIcon.Close.element,
         onClick --> (_ => fullInfo.displayControl.closeFullscreen())
       )
     )

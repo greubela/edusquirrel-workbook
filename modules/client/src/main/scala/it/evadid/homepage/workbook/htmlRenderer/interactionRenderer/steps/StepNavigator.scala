@@ -49,9 +49,9 @@ final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Sig
       onClick.compose(_.sample(playback.playing.combineWith(step, total))) --> (togglePlaying(_, _, _)))
   }
 
-  private def control(key: LanguageMapContentId, symbol: String, target: (Int, Int) => Int, disabledWhen: (Int, Int) => Boolean): Element =
+  private def control(key: LanguageMapContentId, icon: UiIcon, target: (Int, Int) => Int, disabledWhen: (Int, Int) => Boolean): Element =
     button(typ := "button", cls := "step-navigator__button", title <-- label(key), aria.label <-- label(key),
-      span(aria.hidden := true, symbol),
+      icon.element,
       disabled <-- step.combineWith(total).map(disabledWhen.tupled),
       onClick.compose(_.sample(step.combineWith(total))) --> go(target))
 
@@ -73,13 +73,13 @@ final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Sig
         target.foreach { value => event.preventDefault(); playback.pause(); requested.set(value.max(0).min(count)) }
       },
       playButton,
-      control(InteractionEditorLabel.StepNavigator("First"), "⏮", (_, _) => 0, (current, _) => current == 0),
-      control(InteractionEditorLabel.StepNavigator("Previous"), "◀", (current, _) => current - 1, (current, _) => current == 0),
+      control(InteractionEditorLabel.StepNavigator("First"), UiIcon.StepFirst, (_, _) => 0, (current, _) => current == 0),
+      control(InteractionEditorLabel.StepNavigator("Previous"), UiIcon.StepPrevious, (current, _) => current - 1, (current, _) => current == 0),
       input(typ := "range", cls := "step-navigator__range", minAttr := "0",
         maxAttr <-- total.map(_.toString), value <-- step.map(_.toString), aria.label <-- position,
         onInput.mapToValue.map(_.toIntOption.getOrElse(0)) --> { value => playback.pause(); requested.set(value) }),
-      control(InteractionEditorLabel.StepNavigator("Next"), "▶", (current, _) => current + 1, (current, count) => current >= count),
-      control(InteractionEditorLabel.StepNavigator("Last"), "⏭", (_, count) => count, (current, count) => current >= count),
+      control(InteractionEditorLabel.StepNavigator("Next"), UiIcon.StepNext, (current, _) => current + 1, (current, count) => current >= count),
+      control(InteractionEditorLabel.StepNavigator("Last"), UiIcon.StepLast, (_, count) => count, (current, count) => current >= count),
       // Compact visually; the range's label carries the full "step k of n" wording.
       span(cls := "step-navigator__position", aria.hidden := true,
         child.text <-- step.combineWith(total).map((current, count) => s"$current / $count")))

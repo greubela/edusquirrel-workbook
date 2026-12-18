@@ -92,10 +92,13 @@ owner opts in (fullscreen content that allows it), never a dialog with input (im
 
 ### Icons
 
-Every icon is a `UiIcon` file in `resources/icons/` (E4): the sync clouds become four files (`sync-done`,
-`sync-partial`, `sync-failed`, `sync-off`), the uncommitted pencil `uncommitted`, the step navigator's arrows
-`step-first`, `step-previous`, `step-next`, `step-last`, the close cross `close`. `InteractionInfoPanelIcons` goes.
-SVG that draws content (plots, diagrams, turtle drawings, block shapes) is no icon and stays inline.
+Every icon is a `UiIcon` file in `resources/icons/` (E4): the info panel's sync clouds (`sync-*`), grading hands
+(`grading-*`) and hint bulbs (`scaffolding-*`), the feedback panels' status and action icons (`feedback-*`), the
+uncommitted pencil `uncommitted`, the step navigator's arrows `step-first`, `step-previous`, `step-next`,
+`step-last`, the close cross `close` and the chat's `help`. `InteractionInfoPanelIcons` and
+`HtmlButtonElement.withSvgContent` are gone; status icons keep their size classes. SVG that draws content (plots,
+diagrams, turtle drawings, block shapes) is no icon and stays inline. Not converted yet: the language flags (pictures
+in several theme colours, `LanguageSelectionLine`) and the chat's fallback avatar.
 
 ## Pull requests
 

@@ -4,4 +4,5 @@ running a main method like Snap's green flag) keep theirs.
 
 Python icon: [Devicon](https://github.com/devicons/devicon/blob/master/icons/python/python-original.svg), MIT license in LICENSE.devicon.txt.
 Snap icon: `static/img/snap-logo-color.svg` from [snapCloud](https://github.com/snap-cloud/snapCloud) (the asset served at snap.berkeley.edu), distributed under its GPL-3.0 license like the bundled Snap! sources.
+Grading icons (`grading-*.svg`, the hands): [Flaticon hand gestures pack](https://www.flaticon.com/packs/hand-gestures-131), the error mark [error_545676](https://www.flaticon.com/free-icon/error_545676) and the start mark [video_9720883](https://www.flaticon.com/free-icon/video_9720883), as credited where they were drawn inline before.
 The other icons are drawn for this workbook.

@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.SyncReporter
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.*
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 
 case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, workbookInteractionElement: WorkbookInteractionElement[F]) {
@@ -16,10 +16,10 @@ case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, workbookInteract
   lazy val element: Element = {
     import SyncReporter.Status
     InteractionInfoPanel.statusIcon(fullInfo, "sync-info", syncReport, (report: SyncReporter.Report) => report.status match {
-      case Status.Disabled => ("disabled", () => createCloudDisabledSvg())
-      case Status.Unsynced => ("unsynced", () => createCloudUnsyncedSvg())
-      case Status.Partial => ("partial", () => createCloudPartiallySyncedSvg())
-      case Status.Synced => ("synced", () => createCloudFullySyncedSvg())
+      case Status.Disabled => UiIcon.SyncOff
+      case Status.Unsynced => UiIcon.SyncFailed
+      case Status.Partial => UiIcon.SyncPartial
+      case Status.Synced => UiIcon.SyncDone
     }, report => {
       val (key, arguments) = report.status match {
         case Status.Disabled => (WorkbookLabel.SyncIcon("TooltipDisabled"), Seq.empty[String])
