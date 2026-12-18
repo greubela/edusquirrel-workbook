@@ -2,35 +2,49 @@
 @import url("generic/dimensions.css");
 
 /* Shared client presentation. Keep geometry and runtime state in Scala. */
-.turtle-gradig-panel .turtle-line {
-    fill: none;
-    stroke: var(--color-text-primary);
-    stroke-width: var(--space-xs);
+
+/* Turtle drawings, scheme "dark is yours" (docs/derived-content.md#drawing): the colours of every layer, in one place.
+   Green marks only the overall result, never a line. */
+:root, .editor-appearance {
+    --turtle-own: var(--color-text-primary);
+    --turtle-template: var(--color-gray-2);
+    --turtle-unexpected: var(--color-accent-error);
+    --turtle-duplicate: color-mix(in srgb, var(--color-red-5) 45%, var(--color-yellow-6));
+    --turtle-current: var(--color-accent-strong);
+    --turtle-upcoming: var(--color-gray-3);
+    --turtle-jump: var(--color-gray-3);
 }
 
-.turtle-gradig-panel .turtle-line--correct { stroke: var(--color-green-6); }
-.turtle-gradig-panel .turtle-line--unexpected { stroke: var(--color-accent-error); }
+.turtle-gradig-panel .turtle-line {
+    fill: none;
+    stroke: var(--turtle-own);
+    stroke-width: var(--space-xs);
+    stroke-linecap: round;
+}
+
+/* The template: a broad light band beneath the drawing; where nothing covers it, a line is still missing. */
+.turtle-gradig-panel .turtle-line--template { stroke: var(--turtle-template); stroke-width: calc(var(--space-xs) * 3.5); }
+.turtle-gradig-panel .turtle-line--correct,
+.turtle-gradig-panel .turtle-line--neutral { stroke: var(--turtle-own); }
+.turtle-gradig-panel .turtle-line--unexpected { stroke: var(--turtle-unexpected); }
 /* A stroke repeating a target line already drawn: its own colour, apart from strokes matching no target line. */
-.turtle-gradig-panel .turtle-line--duplicate { stroke: var(--color-blue-4); }
-/* Target lines not drawn yet: lighter and a little wider than drawn strokes, so they read as a guide behind the drawing
-   while staying clearly above the fainter angle sectors and point marks. */
-.turtle-gradig-panel .turtle-line--missing { stroke: var(--color-gray-6); stroke-opacity: 0.7; stroke-width: calc(var(--space-xs) * 1.5); }
-.turtle-gradig-panel .turtle-line--neutral { stroke: var(--color-gray-12); }
+.turtle-gradig-panel .turtle-line--duplicate { stroke: var(--turtle-duplicate); }
+/* Missing lines are the empty template band; the line itself only keeps its hover. */
+.turtle-gradig-panel .turtle-line--missing { stroke: transparent; }
 .turtle-gradig-panel--unavailable { padding: var(--space-lg); color: var(--color-accent-error); }
 /* Pen-up travel: only a hint of where the turtle moved, so a very pale grey dotted trace whatever the result colour. */
 .turtle-gradig-panel .turtle-line.turtle-line--jump {
-    stroke: var(--color-gray-3);
+    stroke: var(--turtle-jump);
     stroke-opacity: 0.8;
     stroke-width: calc(var(--space-xs) * 0.6);
-    stroke-linecap: round;
     stroke-dasharray: 0 calc(var(--space-xs) * 1.8);
 }
-/* Step-by-step replay: strokes of the current step stand out, later strokes stay faint. */
-.turtle-gradig-panel .turtle-line--current { stroke: var(--color-accent-strong); stroke-width: calc(var(--space-xs) * 1.6); }
-.turtle-gradig-panel .turtle-line--upcoming { stroke: var(--color-gray-4); stroke-opacity: 0.45; }
-.turtle-gradig-panel .turtle-marker { fill: var(--color-accent-strong); stroke: var(--color-surface-base); stroke-width: 2px; }
-.turtle-gradig-panel .turtle-heading { stroke: var(--color-accent-strong); stroke-width: calc(var(--space-xs) * 1.2); stroke-linecap: round; }
-.turtle-gradig-panel .turtle-heading-head { fill: var(--color-accent-strong); fill-opacity: 1; stroke: var(--color-accent-strong); stroke-linejoin: round; }
+/* Step-by-step replay: strokes of the current step stand out, later strokes stay very pale. */
+.turtle-gradig-panel .turtle-line--current { stroke: var(--turtle-current); stroke-width: calc(var(--space-xs) * 1.6); }
+.turtle-gradig-panel .turtle-line--upcoming { stroke: var(--turtle-upcoming); stroke-opacity: 0.45; }
+.turtle-gradig-panel .turtle-marker { fill: var(--turtle-current); stroke: var(--color-surface-base); stroke-width: 2px; }
+.turtle-gradig-panel .turtle-heading { stroke: var(--turtle-current); stroke-width: calc(var(--space-xs) * 1.2); stroke-linecap: round; }
+.turtle-gradig-panel .turtle-heading-head { fill: var(--turtle-current); fill-opacity: 1; stroke: var(--turtle-current); stroke-linejoin: round; }
 /* The board pans when dragged. */
 .turtle-gradig-panel.jxgbox { cursor: grab; }
 .turtle-gradig-panel.jxgbox:active { cursor: grabbing; }
@@ -44,14 +58,25 @@
     stroke-opacity: 0.06;
 }
 
-/* Angle sectors are a quiet backdrop; hovering one emphasizes it (is-emphasized). */
+/* Angles (only those of turn commands) show while the board is hovered or focused and always in an enlarged frame, as a
+   quiet backdrop with their degrees; hovering one emphasizes it (is-emphasized). */
 .turtle-gradig-panel .turtle-angle {
     fill: var(--color-text-muted-light);
     stroke: var(--color-text-muted-light);
     stroke-width: 1px;
-    fill-opacity: 0.25;
-    stroke-opacity: 0.05;
+    fill-opacity: 0;
+    stroke-opacity: 0;
+    transition: fill-opacity 0.15s;
 }
+.turtle-gradig-panel:hover .turtle-angle,
+.turtle-gradig-panel:focus-within .turtle-angle,
+.content-frame:popover-open .turtle-gradig-panel .turtle-angle { fill-opacity: 0.25; stroke-opacity: 0.05; }
+.turtle-gradig-panel .turtle-angle-label { opacity: 0; fill: var(--color-text-secondary); font-size: 0.75rem; transition: opacity 0.15s; }
+.turtle-gradig-panel:hover .turtle-angle-label,
+.turtle-gradig-panel:focus-within .turtle-angle-label,
+.content-frame:popover-open .turtle-gradig-panel .turtle-angle-label { opacity: 1; }
+.turtle-gradig-panel .turtle-angle.is-emphasized { fill-opacity: 1; stroke-opacity: 1; }
+.turtle-gradig-panel .turtle-angle-label.is-emphasized { opacity: 1; fill: var(--color-accent-strong); font-weight: 600; }
 
 /* Axis numbers follow the surrounding theme's secondary text. */
 .turtle-gradig-panel svg text { fill: var(--color-text-secondary); }
@@ -146,8 +171,12 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
     opacity: 1;
 }
 
-/* Legend of the comparison's line colours, below the board. */
+/* Legend of a drawing's layers, centred below the board: two columns for a comparison, one for the steps. */
 /* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
 .turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); justify-content: center; margin-top: var(--space-xs); font-size: 0.8rem; line-height: 1.3; }
 .turtle-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
-.turtle-legend__line { width: 1.5rem; height: 0.5rem; overflow: visible; }
+.turtle-gradig-panel.turtle-legend--single { grid-template-columns: max-content; }
+/* Swatches stay inside their box, the template band a little narrower than on the board. */
+.turtle-legend .turtle-line { stroke-linecap: butt; }
+.turtle-gradig-panel.turtle-legend .turtle-line--template { stroke-width: calc(var(--space-xs) * 2.5); }
+.turtle-legend__line { width: 1.5rem; height: 0.75rem; overflow: visible; }

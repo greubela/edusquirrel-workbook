@@ -55,7 +55,7 @@ enum ContentView derives ReadWriter {
   @key("Drawing") case Drawing(source: DrawingSource, markedLine: Option[Int] = None)
   /** What `actual` draws against `target`, judged as the target's grader judges (else stroke by stroke). */
   @key("Comparison") case Comparison(actual: ProgramSource, target: DrawingSource)
-  /** How `program` draws, one command per step, framed to also show all of `frame`. */
+  /** How `program` draws, one command per step, over `frame` as its template. */
   @key("Steps") case Steps(program: ProgramSource, frame: Option[DrawingSource] = None)
   /** The console of `program`'s run, with Run and Stop; its program is an exercise's answer, whose runs it shows. */
   @key("Console") case Console(program: ProgramSource)
