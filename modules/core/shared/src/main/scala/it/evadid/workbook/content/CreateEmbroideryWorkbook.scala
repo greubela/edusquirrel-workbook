@@ -179,7 +179,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def pythonTurtle(code: String): ProgrammingState =
     ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
-  /** A recreation task whose target is the drawing of `solution`; both programs are typed Python. The palette marks
+  /** A recreation task whose target is the drawing of `solution`, which hints also compare the answer with; both
+    * programs are typed Python. The palette marks
     * `newCommands` and `newStructures` as new to the task.
     */
   private def recreateFromSolution(id: String, task: String, start: String, solution: String,
@@ -193,7 +194,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       newStructures = newStructures)
     val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
     ProgrammingExercise.recreateTurtleShape(id, pythonTurtle(start).toSnapStructured, target,
-      editorConfig = rules, instructionText = Some(key(task)))
+      editorConfig = rules, graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
+      instructionText = Some(key(task)))
   }
 
   private def taskContainer(title: String, introduction: String, task: String, exercise: ProgrammingExercise) =
