@@ -1,7 +1,7 @@
 package it.evadid.evacuation.html.elements
 
 import it.evadid.evacuation.core.graphic.model.EvaFileInformation
-import it.evadid.util.FetchFromRemote
+import it.evadid.core.util.browser.FetchFromRemote
 import org.scalajs.dom
 import org.scalajs.dom.html.Input
 import org.scalajs.dom.{Event, document}

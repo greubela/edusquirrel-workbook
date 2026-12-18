@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}

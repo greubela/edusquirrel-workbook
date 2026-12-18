@@ -1,8 +1,8 @@
 package it.evadid.workbook.sync.destination
 
 import it.evadid.core.util.io.Serializer
-import it.evadid.util.logging.LoggingLevel.INFO
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.LoggingLevel.INFO
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.SyncSuccess
 import upickle.default.*
 

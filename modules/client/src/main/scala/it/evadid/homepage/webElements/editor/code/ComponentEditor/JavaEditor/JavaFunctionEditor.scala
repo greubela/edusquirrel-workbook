@@ -10,7 +10,7 @@ import it.evadid.vm.editing.text.JavaMethodEditing
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentRange, FragmentSource, MemberCodeEditor, ProgramOverlays}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 
 /** Edits one method or constructor, identified by its class (or a `.jsh` module's module code) and signature. */

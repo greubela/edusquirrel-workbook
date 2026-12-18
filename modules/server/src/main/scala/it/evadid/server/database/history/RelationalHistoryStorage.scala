@@ -2,7 +2,7 @@ package it.evadid.server.database.history
 
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.server.database.SqlStatements
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.storage.remote.RemoteCursor
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
@@ -10,6 +10,7 @@ import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import java.sql.Connection
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import java.time.Instant
 import scala.util.Try
@@ -21,25 +22,39 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
 
   protected val contextTable: HistorySql.ContextTableSql = sql
 
+  /** Follows [[InteractionHistoryJson.storing]]: where the context is stored under the sent format, only the stored
+    * events of the sent IDs are read. A history that conflicts with them is not stored (reported, none confirmed);
+    * events of another format, or unreadable ones among those read, are deleted and the context takes the sent format.
+    */
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
-    val format = request.history.format
-    val history = request.history.typedAs[format.type](format)
-    val (sync, storedFormat) = lockedContextRow(request.syncContext, format, Nil)((row, _) => row.getLong("id") -> row.getString("format"))
-    if storedFormat != format.name then statements.update(updateFormat, format.name, sync)
-    history.events.values.toList.map(event => storeEvent[format.type](sync, format)(event))
-      .foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_))
-  }
-
-  /** Events are immutable: a stored equal event is confirmed unchanged, a different one under its ID is rejected. */
-  private def storeEvent[F <: InteractionFormat](sync: Long, format: F)(event: InteractionEvent[F]): SyncSuccess[EventId] = {
-    val table = EventTable.of(event)
-    val codec = InteractionFormat.codecsFor(format).eventSerializer
-    val eventId = event.eventId.value
-    val existing = statements.query(table.selectEvent, sync, eventId)(_.getString(1)).headOption
-    existing.foreach(saved => require(codec.deserialize(saved) == event, s"Event $eventId is immutable but was sent with different content"))
-    if existing.isEmpty then statements.update(table.insertEvent,
-      (Seq[SqlStatements.Value](sync, eventId, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event)) *)
-    SyncSuccess.immutable(Set(event.eventId), existing.map(_ => event.eventId).toSet, Set(event.eventId))
+    val sent = request.history
+    val format = sent.format
+    val history = sent.typedAs[format.type](format)
+    val key = request.syncContext.keyForSerialisation
+    val (sync, storedFormat) = lockedContextRow(request.syncContext, format, Nil)(row => row.getLong("id") -> row.getString("format"))
+    val codec = InteractionFormat.codecsFor[format.type](format).eventSerializer
+    // Read before the rule, so that a database failure fails the request instead of counting as unreadable.
+    val stored = if storedFormat == format.name then
+      history.events.values.toSeq.flatMap(event => statements.query(EventTable.of(event).selectEvent, sync, event.eventId.value)(_.getString(1)))
+    else EventTable.values.toSeq.flatMap(table => statements.query(table.selectAll, sync)(_.getString("serialized_data")))
+    InteractionHistoryJson.storing(sent) {
+      Option.when(stored.nonEmpty)(if storedFormat == format.name then InteractionHistoryJson.fromHistory(format,
+        InteractionHistory[format.type](format, InteractionEvents(stored.map(codec.deserialize).toSet)))
+      else InteractionHistoryJson(InteractionFormat.fromName(storedFormat), InteractionFormat.codecsFor(format).historyOf(stored.map(JsonText.parse))))
+    }.fold(error => {
+      logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
+      SyncSuccess.emptyNow[EventId]()
+    }, storing => {
+      storing.replaced.foreach { error =>
+        logger.logExceptionWarn(s"Replaced the stored history of $key", error)
+        EventTable.values.foreach(table => statements.update(table.deleteAll, sync))
+      }
+      if storedFormat != format.name then statements.update(updateFormat, format.name, sync)
+      val added = history.events.values.toList.filterNot(event => storing.kept(event.eventId))
+      added.foreach(event => statements.update(EventTable.of(event).insertEvent,
+        (Seq[SqlStatements.Value](sync, event.eventId.value, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event)) *))
+      SyncSuccess.immutable(history.events.ids, storing.kept, storing.kept ++ added.map(_.eventId))
+    })
   }
 
   /** Each event's position is its row's ID in its table: the cursor holds the greatest ID of each table, so that an
@@ -136,30 +151,35 @@ object RelationalHistoryStorage {
     delete = "DELETE FROM sync_context_id WHERE program_id=? AND user_id=? AND (?=1 OR scenario_id=?) AND (?=0 OR variable_id=?)")
 
   /** The table of each event kind with its constant statements; `selectAll` takes the sync ID,
-    * `deleteEvent` the sync ID and an event ID.
+    * `deleteEvent` the sync ID and an event ID, `deleteAll` the sync ID.
     */
   private enum EventTable(val name: String, val selectEvent: String, val insertEvent: String, val selectAll: String,
-      val deleteEvent: String) {
+      val deleteEvent: String, val deleteAll: String) {
+
     case Answer extends EventTable("answer_event",
       "SELECT serialized_data FROM answer_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO answer_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM answer_event WHERE sync_id=?",
-      "DELETE FROM answer_event WHERE sync_id=? AND event_id=?")
+      "DELETE FROM answer_event WHERE sync_id=? AND event_id=?",
+      "DELETE FROM answer_event WHERE sync_id=?")
     case Grading extends EventTable("grading_event",
       "SELECT serialized_data FROM grading_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO grading_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM grading_event WHERE sync_id=?",
-      "DELETE FROM grading_event WHERE sync_id=? AND event_id=?")
+      "DELETE FROM grading_event WHERE sync_id=? AND event_id=?",
+      "DELETE FROM grading_event WHERE sync_id=?")
     case Scaffolding extends EventTable("scaffolding_event",
       "SELECT serialized_data FROM scaffolding_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO scaffolding_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano FROM scaffolding_event WHERE sync_id=?",
-      "DELETE FROM scaffolding_event WHERE sync_id=? AND event_id=?")
+      "DELETE FROM scaffolding_event WHERE sync_id=? AND event_id=?",
+      "DELETE FROM scaffolding_event WHERE sync_id=?")
     case Annotation extends EventTable("annotation_event",
       "SELECT serialized_data FROM annotation_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO annotation_event (sync_id,event_id,timestamp_nano,serialized_data,annotation_format) VALUES (?,?,?,?,?)",
       "SELECT id,event_id,serialized_data,timestamp_nano,annotation_format FROM annotation_event WHERE sync_id=?",
-      "DELETE FROM annotation_event WHERE sync_id=? AND event_id=?")
+      "DELETE FROM annotation_event WHERE sync_id=? AND event_id=?",
+      "DELETE FROM annotation_event WHERE sync_id=?")
   }
 
   private object EventTable {

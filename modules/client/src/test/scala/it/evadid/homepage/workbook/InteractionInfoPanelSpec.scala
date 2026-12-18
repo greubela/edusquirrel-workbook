@@ -19,7 +19,7 @@ import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.Event
 import it.evadid.homepage.control.info.interaction.GradingReporter

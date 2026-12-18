@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.distribution.commandTypes.LLMCommands.{FeedbackLlmRequest, MessengerChatCompletionRequest}
 import it.evadid.llm.LlmConfiguration
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import play.api.libs.json.{JsArray, Json}
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse, HttpTimeoutException}

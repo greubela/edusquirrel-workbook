@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.facades.CodeMirror
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 /** Draws a [[FlowchartGutter.Chart]] as the block editor's control-flow column: connector backgrounds with the flow
   * lines on top, without expression shapes. Each source line is as high as the larger of its text and its rows'

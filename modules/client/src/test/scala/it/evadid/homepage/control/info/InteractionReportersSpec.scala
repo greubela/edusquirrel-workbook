@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.info.interaction.{GradingReporter, SyncReporter}
+import it.evadid.workbook.reports.InteractionReport
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement, FeedbackEntity}
@@ -25,7 +26,7 @@ import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
 import it.evadid.core.datastructures.chat.MessengerModel
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionReportersSpec extends EditorDomSuite {
@@ -82,8 +83,8 @@ class InteractionReportersSpec extends EditorDomSuite {
     val reporter = full.reporters.reportersFor(element).grading
     val firstOwner = new ManualOwner
     val secondOwner = new ManualOwner
-    val first = Var(Option.empty[GradingReporter.Report])
-    val second = Var(Option.empty[GradingReporter.Report])
+    val first = Var(Option.empty[InteractionReport[?]])
+    val second = Var(Option.empty[InteractionReport[?]])
     reporter.report.foreach(value => first.set(Some(value)))(using firstOwner)
     reporter.report.foreach(value => second.set(Some(value)))(using secondOwner)
     assert(first.now().get eq second.now().get)
@@ -113,7 +114,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     val owner = new ManualOwner
     try {
       val active = full.reporters.all.flatMapSwitch(entries =>
-        if entries.isEmpty then Val(Option.empty[GradingReporter.Report]) else entries.values.head.grading.report.map(Some(_))).observe(using owner)
+        if entries.isEmpty then Val(Option.empty[InteractionReport[?]]) else entries.values.head.grading.report.map(Some(_))).observe(using owner)
       full.state.switchWorkbook(Some(newWorkbook))
       assert(!(full.reporters.reportersFor(newElement) eq oldReporter))
       intercept[IllegalArgumentException](full.reporters.reportersFor(oldElement))

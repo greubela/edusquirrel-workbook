@@ -1,5 +1,6 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtleStitchMode}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
@@ -50,7 +51,7 @@ object TurtleFunctionality {
   /** A text, or a number written as Python's `str` writes it (a whole number without decimals). */
   private val write: TurtleOperation.Decode = [T] => (numbers: Seq[T], texts: Seq[String], numeric: Fractional[T]) =>
     (numbers.map(numeric.toDouble), texts) match {
-      case (Seq(number), Nil) => Some(Write(if number.isWhole && math.abs(number) < 1e15 then number.toLong.toString else number.toString))
+      case (Seq(number), Nil) => Some(Write(NumberText(number)))
       case (Nil, Seq(text)) => Some(Write(text))
       case _ => None
     }

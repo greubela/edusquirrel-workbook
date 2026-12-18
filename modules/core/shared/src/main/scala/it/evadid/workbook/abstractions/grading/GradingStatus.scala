@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import upickle.default.*
 import upickle.implicits.key
 

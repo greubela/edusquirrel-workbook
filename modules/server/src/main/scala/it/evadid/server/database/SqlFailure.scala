@@ -1,6 +1,6 @@
 package it.evadid.server.database
 
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.sql.SQLException
 
 /** SQL diagnostics never include prepared-statement bindings in transport errors. */

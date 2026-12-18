@@ -10,7 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.{FeedbackIcon, createFeedbackIcon}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MessageText
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
@@ -17,14 +19,12 @@ import scala.util.Try
   * the target language's writer wrote ([[written]]).
   */
 private[conversion] object ModuleConversion {
-  private val moduleInfo = PipelineStepInfo("module-language", PipelineLayer.Writing, "Write the module in the language",
-    "Das Modul in der Sprache schreiben", "Écrire le module dans le langage")
+  private val moduleInfo = PipelineStepInfo("module-language", PipelineLayer.Writing)
 
-  private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing,
-    "Merge the modules into one module of the language", "Die Module zu einem Modul der Sprache zusammenführen", "Fusionner les modules en un seul module du langage")
+  private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing)
 
-  private def noTextModule(language: ProgrammingLanguage): LanguageMap[HumanLanguage] =
-    PipelineMessage(s"$language has no text module.", s"$language hat kein Textmodul.", s"$language n’a pas de module texte.")
+  private def noTextModule(language: ProgrammingLanguage): MessageText =
+    Messages("NoTextModule", "language" -> Messages.code(language.toString))
 
   /** The one module a conversion to a text language wrote, under the id `placed` gives its kind; `None` for a state of
     * another form (a language without text modules).
@@ -44,8 +44,7 @@ private[conversion] object ModuleConversion {
 
       override def apply(input: (ProgrammingStateTextBased, ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, id, language) = input
-        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(PipelineMessage(
-          s"The program has no module ${id.name}.", s"Das Programm hat kein Modul ${id.name}.", s"Le programme n’a pas de module ${id.name}.")))) { module =>
+        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(Messages("NoModule", "module" -> Messages.code(id.name))))) { module =>
           Pipeline.continue(ConvertibleReading.converting((module, language, state.availableDependencies))) { converted =>
             written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, PipelineDiagnostic(noTextModule(language), None))) { replaced =>
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
@@ -75,7 +74,7 @@ private[conversion] object ModuleConversion {
       override def apply(input: (ProgrammingStateTextBased, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, language) = input
 
-        def failed(message: LanguageMap[HumanLanguage]) = PipelineResult.Failed(mergeInfo, PipelineDiagnostic(message,
+        def failed(message: MessageText) = PipelineResult.Failed(mergeInfo, PipelineDiagnostic(message,
           conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
 
         if !Pipelines.textLanguages.contains(language) then failed(noTextModule(language))
@@ -88,9 +87,7 @@ private[conversion] object ModuleConversion {
           val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
           val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
             .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
-          if clashes.nonEmpty then failed(PipelineMessage(
-            s"Several modules define ${clashes.mkString(", ")}; rename them before merging the modules.",
-            s"Mehrere Module definieren ${clashes.mkString(", ")}; benenne sie um, bevor die Module zusammengeführt werden.", s"Plusieurs modules définissent ${clashes.mkString(", ")} ; renomme-les avant de fusionner les modules."))
+          if clashes.nonEmpty then failed(Messages("ModulesClash", "names" -> Messages.code(clashes.mkString(", "))))
           else {
             val (imported, others) = alone.partition(_._2.exists(definitionsOnly))
             val parts = ProgrammingStateTextBased((imported ++ others).map(_._1), state.availableDependencies)
@@ -99,9 +96,10 @@ private[conversion] object ModuleConversion {
               written(converted, kind => target.fold(state.modules.head.id.withKind(kind))(_.id)).fold(failed(noTextModule(language))) { into =>
                 val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ converted.availableDependencies)
                 val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
-                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic(PipelineMessage(
-                  s"$merged ${if target.isEmpty then "is written as" else "is merged into"} ${into.id.name} by the $language writer.",
-                  s"$merged wird vom $language-Writer ${if target.isEmpty then "als" else "in"} ${into.id.name} geschrieben.", s"$merged ${if target.isEmpty then "est écrit comme" else "est fusionné dans"} ${into.id.name} par l’écrivain $language.")))))
+                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic({
+                  val args = Seq("modules" -> Messages.code(merged), "into" -> Messages.code(into.id.name), "language" -> Messages.code(language.toString))
+                  if target.isEmpty then Messages("ModulesWrittenAs", args *) else Messages("ModulesMergedInto", args *)
+                }))))
               }
             }
           }

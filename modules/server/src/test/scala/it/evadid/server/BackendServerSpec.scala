@@ -3,7 +3,7 @@ package it.evadid.server
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo}
 import it.evadid.server.commands.BackendCommandHandler
 import it.evadid.server.http.HttpApi
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 
 import java.net.InetAddress

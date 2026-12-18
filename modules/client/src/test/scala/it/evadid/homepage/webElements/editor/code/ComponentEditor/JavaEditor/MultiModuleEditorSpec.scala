@@ -6,8 +6,8 @@ import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, UmlDisplayConfig}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -26,7 +26,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   private val logger = Logger.withNameAndPrefixes(Some("multi-module-test"), PrintToStdLogger.printNothing)
-  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)))
+  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
 
   private val mainText = "public class Main {\n  public static void main(String[] args) {\n    forward(new Helper().size);\n  }\n}\n"
   private val helperText = "class Helper {\n  int size = 3;\n}\n"
@@ -253,7 +253,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
 
     val toolsText = "def helper():\n    return 2\n\nprint(helper())\n"
     val state = Var(ProgrammingStateTextBased(Vector(python("main.py", "print(1)\n"), python("lib/tools.py", toolsText)), Set.empty))
-    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(InteractionEditorTexts(id)))),
+    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)),
       logger, state, Val("Loading"), commitDelay = 200)
 
     def text(path: String) = state.now().modules.find(_.id.name == path).get.text

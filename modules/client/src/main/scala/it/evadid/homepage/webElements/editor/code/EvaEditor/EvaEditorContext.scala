@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, RequestedAnnotation}
 import it.evadid.vm.simulation.python.ProgramSteps
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,
@@ -45,8 +45,8 @@ final case class EvaEditorContext(
 
   /** The failed conversion's location in a source editor, explained in the page language. */
   def conversionDiagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversionMarker.combineWith(labels.conversion, environment.humanLanguage).map((failure, texts, human) =>
-      failure.toSeq.flatMap(value => CodeMirrorEditor.mark(value.error, texts.describe(value, human))))
+    conversionMarker.combineWith(labels.conversion).map((failure, texts) =>
+      failure.toSeq.flatMap(value => CodeMirrorEditor.mark(value.error, texts.describe(value))))
 }
 
 object EvaEditorContext {

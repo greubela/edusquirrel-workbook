@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalIndexedDbSyncDefinition

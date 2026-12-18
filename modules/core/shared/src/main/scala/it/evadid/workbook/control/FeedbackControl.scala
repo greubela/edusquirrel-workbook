@@ -3,8 +3,8 @@ package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
-import it.evadid.util.logging.derived.ConsoleLogger
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
@@ -17,7 +17,7 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 
 import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.model.InteractionEntry
 
 import java.time.Instant
@@ -250,10 +250,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     currentAnswer.fold(noAnswer)(forState => shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _))
       .map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
 
-  /** How graders of `forState` read its annotations ([[GradingEvidence.annotations]]): as [[getOrCalculateAnnotation]]
-    * for that answer, the value of a completed one, else its reason as the failure.
+  /** How graders and previews of `forState` read its annotations ([[GradingEvidence.annotations]]): as
+    * [[getOrCalculateAnnotation]] for that answer, the value of a completed one, else its reason as the failure. Requests
+    * for the same annotation share it; it is recorded only when `forState` is an answer of the history.
     */
-  private def annotationReader(forState: InteractionStateType): AnnotationReader[InteractionStateType] = new AnnotationReader[InteractionStateType] {
+  def annotationReader(forState: InteractionStateType): AnnotationReader[InteractionStateType] = new AnnotationReader[InteractionStateType] {
     def annotation[A](format: AnnotationFormat[InteractionStateType, A], request: AnnotationRequest, force: Boolean): Future[A] =
       shared(annotations, (forState, format, format.canonical(forState, request)))(FeedbackControl.Request(force, _)).flatMap { record =>
         record.status match {

@@ -3,8 +3,8 @@ package it.evadid.workbook.control
 import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
-import it.evadid.util.logging.{BasicLogger, Logger}
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*

@@ -31,6 +31,17 @@ case class MoveMailEvent(mailId: String, movedTo: MailFolder, timestamp: Instant
 case class HoveredOverLinkInMailEvent(mailId: String, hoveredDestination: String, timestamp: Instant)
   extends MailboxEvent derives ReadWriter
 
+object HoveredOverLinkInMailEvent {
+  /** How long a link must be pointed at or focused, without a click, before its destination counts as checked. */
+  val checkMillis = 1000
+
+  /** The check that pointing at `destination` in `mailId` at `at` continues: `pending` if it rests on the same link
+    * (keeping the time the check started), else a new one starting now.
+    */
+  def pointingAt(pending: Option[HoveredOverLinkInMailEvent], mailId: String, destination: String, at: Instant): HoveredOverLinkInMailEvent =
+    pending.filter(h => h.mailId == mailId && h.hoveredDestination == destination).getOrElse(HoveredOverLinkInMailEvent(mailId, destination, at))
+}
+
 /** Following a link is only simulated; the event records the real destination the learner chose. */
 @key("ClickedOnLinkInMailEvent")
 case class ClickedOnLinkInMailEvent(mailId: String, clickedDestination: String, timestamp: Instant)

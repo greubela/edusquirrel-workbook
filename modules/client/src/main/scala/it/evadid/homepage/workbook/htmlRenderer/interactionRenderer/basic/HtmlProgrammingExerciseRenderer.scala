@@ -80,7 +80,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
         div(cls := "fullscreen-editor", program(fullProject = true)),
         div(cls := "editor-side-panel editor-appearance", dataAttr("editor-theme") := "light",
           h3(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"))),
-          child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state)).getDomElement()))))
+          child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state), fullInfo.signals.texts).getDomElement()))))
     }
 
     val projectCard = AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"),

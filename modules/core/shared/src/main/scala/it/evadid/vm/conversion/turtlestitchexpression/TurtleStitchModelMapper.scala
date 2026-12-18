@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.state.snap.SnapScalaModel
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Rgba, Scene, Script, Sound, Sprite, Stage, Variable}
+import it.evadid.core.datastructures.color.RGBColor
+import it.evadid.vm.state.snap.{SnapColor, SnapScalaModel}
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Scene, Script, Sound, Sprite, Stage, Variable}
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import scala.util.Try
 
@@ -104,7 +105,7 @@ private[vm] object TurtleStitchModelMapper {
       width = attrInt(node, "width").getOrElse(480),
       height = attrInt(node, "height").getOrElse(360),
       costume = attrInt(node, "costume").getOrElse(0),
-      color = parseRgba(attr(node, "color").getOrElse("255,255,255,1"), Rgba(255, 255, 255, 1.0)),
+      color = colorOr(attr(node, "color"), RGBColor.white),
       tempo = attrDouble(node, "tempo").getOrElse(60.0),
       threadsafe = attrBool(node, "threadsafe").getOrElse(false),
       penlog = attrBool(node, "penlog").getOrElse(false),
@@ -145,7 +146,7 @@ private[vm] object TurtleStitchModelMapper {
       draggable = attrBool(node, "draggable").getOrElse(true),
       hidden = attrBool(node, "hidden").getOrElse(false),
       costume = attrInt(node, "costume").getOrElse(0),
-      color = parseRgba(attr(node, "color").getOrElse("0,0,0,1"), Rgba(0, 0, 0, 1.0)),
+      color = colorOr(attr(node, "color"), RGBColor.black),
       pen = attr(node, "pen").getOrElse("tip"),
       wear = firstChild(node, "wear").flatMap(parseWearCostume),
       costumes = parseCostumes(firstChild(node, "costumes")),
@@ -201,7 +202,7 @@ private[vm] object TurtleStitchModelMapper {
       case _ => Some(Literal(node.text))
     }
     case "bool" => Some(BoolLiteral(node.text.trim.equalsIgnoreCase("true")))
-    case "color" => Some(ColorLiteral(parseRgba(node.text.trim, Rgba(0, 0, 0, 1.0))))
+    case "color" => Some(ColorLiteral(colorOr(Some(node.text), RGBColor.black)))
     case "script" => Some(NestedScript(parseScript(node)))
     case "block" | "custom-block" => Some(NestedBlock(parseBlockLike(node)))
     case "list" => Some(ListLiteral(children(node).flatMap(parseInput).toVector))
@@ -307,19 +308,8 @@ private[vm] object TurtleStitchModelMapper {
   private def parseTagMap(node: Option[Node]): Map[String, String] =
     children(node).map(child => child.name -> child.text).toMap
 
-  private def parseRgba(value: String, default: Rgba): Rgba = {
-    val parts = value.split(",").map(_.trim)
-    if (parts.length < 4) default
-    else {
-      val maybe = for {
-        r <- Try(parts(0).toInt).toOption
-        g <- Try(parts(1).toInt).toOption
-        b <- Try(parts(2).toInt).toOption
-        a <- Try(parts(3).toDouble).toOption
-      } yield Rgba(r, g, b, a)
-      maybe.getOrElse(default)
-    }
-  }
+  private def colorOr(value: Option[String], default: RGBColor): RGBColor =
+    value.flatMap(SnapColor.parse).getOrElse(default)
 
   private def childrenNamed(parent: Option[Node], name: String): List[Node] =
     parent.toList.flatMap(children).filter(_.name == name)

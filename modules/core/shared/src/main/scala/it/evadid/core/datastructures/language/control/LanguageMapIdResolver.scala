@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap.withSecond
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.state.observable.ObservableValue
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try

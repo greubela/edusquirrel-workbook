@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.color
 
-import it.evadid.core.util.Hex
+import it.evadid.core.util.text.Hex
 
 case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends AppColor {
 

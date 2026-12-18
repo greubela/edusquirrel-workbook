@@ -1,7 +1,7 @@
 package it.evadid.workbook.sync.destination
 
-import it.evadid.util.logging.BasicLogger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
@@ -154,17 +154,20 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
-  test("a local store under another format is ignored while the record holds events") {
+  test("a local record of another format is replaced by the sent history, whose format is the workbook element's") {
     import it.evadid.workbook.history.events.*
-    val handler = new Destination(Map.empty).forHistory()
+    val destination = new Destination(Map.empty)
+    val handler = destination.forHistory()
     val checkbox = InteractionFormat.LabeledCheckboxInteractionFormat
     val changed = InteractionHistory.empty(checkbox).addEvent(AnswerChangedEvent[checkbox.type](true, at, UpdateImportance.MAJOR))
+    val sent = InteractionHistoryJson.fromHistory(checkbox, changed)
     handler.storeHistory(key, InteractionHistoryJson.deserialize(history)).flatMap { _ =>
-      handler.storeHistory(key, InteractionHistoryJson.fromHistory(checkbox, changed))
+      handler.storeHistory(key, sent)
     }.flatMap { stored =>
-      assertEquals(stored.elementsStored, Set.empty[EventId])
+      assertEquals(stored.elementsStored, sent.eventIds)
+      assert(destination.syncLogger.getOut().contains(s"Replaced the stored history of ${key.keyForSerialisation}"), destination.syncLogger.getOut())
       readAll(handler, key)
-    }.map(read => assertEquals(read(key), InteractionHistoryJson.deserialize(history)))
+    }.map(read => assertEquals(read(key).typedAs(checkbox), changed))
   }
 
   test("local removal reports the removed history contexts") {

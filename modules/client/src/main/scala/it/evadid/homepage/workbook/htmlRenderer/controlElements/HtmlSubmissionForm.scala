@@ -9,7 +9,7 @@ import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.user.{AllUserInfo, User}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.SessionData
 
 import scala.concurrent.{ExecutionContext, Future}

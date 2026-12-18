@@ -10,7 +10,7 @@ import play.api.routing.Router
 import play.api.{BuiltInComponents, Configuration, NoHttpFiltersComponents}
 import play.core.server.{NettyServerComponents, Server, ServerConfig as PlayServerConfig}
 
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 
 import java.sql.SQLException
 import scala.concurrent.Await

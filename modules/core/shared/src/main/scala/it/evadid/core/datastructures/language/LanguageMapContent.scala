@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import upickle.default.*
 
 /** What one language-map entry holds; it knows how it is displayed. */

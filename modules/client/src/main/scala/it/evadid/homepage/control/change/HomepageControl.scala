@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 
 import scala.util.Try

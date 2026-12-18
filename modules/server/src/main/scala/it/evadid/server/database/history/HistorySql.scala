@@ -1,8 +1,9 @@
 package it.evadid.server.database.history
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.commandTypes.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
 import it.evadid.server.database.{Database, SqlStatements}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
@@ -61,15 +62,14 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     SyncSuccess.removed(removed)
   }
 
-  /** Inserts the context's row unless present, then locks it until the transaction ends and reads it. `read` also
-    * receives whether the stored format is `format`. The server does not check formats: the client knows each
-    * exercise's current one, so a context takes the format sent last, and events of an earlier one stop being read.
+  /** Inserts the context's row under `format` unless present, then locks it until the transaction ends and reads
+    * it. What a store keeps follows [[InteractionHistoryJson.storing]].
     */
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
-    (read: (ResultSet, Boolean) => A): A = {
+    (read: ResultSet => A): A = {
     val key = identity(context)
     statements.update(contextTable.insertIfAbsent, (key ++ (format.name +: initial)) *)
-    statements.query(contextTable.lockRow, key *)(row => read(row, row.getString("format") == format.name)).head
+    statements.query(contextTable.lockRow, key *)(read).head
   }
 
   /** The rows of `keys`, as (sync context, stored value). */
@@ -107,5 +107,5 @@ object HistorySql {
     Seq(context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
 
   /** Bound to `JSON_CONTAINS(?, JSON_QUOTE(variable_id))`, which matches with the column's binary collation. */
-  private def jsonArray(keys: Seq[String]): String = ujson.write(ujson.Arr.from(keys.map(ujson.Str(_))))
+  private def jsonArray(keys: Seq[String]): String = JsonText.render(ujson.Arr.from(keys.map(ujson.Str(_))))
 }

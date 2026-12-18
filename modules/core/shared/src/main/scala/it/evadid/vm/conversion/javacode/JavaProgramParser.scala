@@ -20,7 +20,7 @@ private[conversion] object JavaProgramParser extends ProgramParser[JavaCompilati
   override val language: ProgrammingLanguage = AppLanguage.Java
 
   override protected val moduleStepInfo: PipelineStepInfo =
-    PipelineStepInfo("java-parse-module", PipelineLayer.Parsed, "Read a Java class", "Java-Klasse lesen", "Lire une classe Java")
+    PipelineStepInfo("java-parse-module", PipelineLayer.Parsed)
 
   /** The type whose declaration `text` starts with (`public class Shape {` …), read by the grammar's header rule: what
     * names an unfinished class, which the grammar cannot read as a whole.

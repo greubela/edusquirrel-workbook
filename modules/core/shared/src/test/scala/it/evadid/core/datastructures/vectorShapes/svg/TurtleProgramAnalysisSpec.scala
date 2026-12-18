@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.ReadText
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow

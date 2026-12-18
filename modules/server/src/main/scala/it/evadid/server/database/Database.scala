@@ -1,7 +1,7 @@
 package it.evadid.server.database
 
 import it.evadid.sql.DatabaseConfigWithCredentials
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import java.sql.{Connection, DriverManager}
 import scala.util.Using
 import scala.util.control.NonFatal

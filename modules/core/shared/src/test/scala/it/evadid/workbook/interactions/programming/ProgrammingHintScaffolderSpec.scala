@@ -16,7 +16,7 @@ import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
@@ -53,14 +53,10 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   /** The LLM backend double: requests arrive through the real command codec; each answer is the next reply. */
   private class LlmBackend(replies: String*) extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
-    val routed = State(Set.empty[String])
     val received = State(Vector.empty[LLMCommands.FeedbackLlmRequest])
     private val remaining = State(replies.toList)
 
-    override def canExecuteCommand(command: ExecutionCommand): Boolean = {
-      routed.update(_ + command.name)
-      command.name == LLMCommands.feedbackLlmCommandFactory.name
-    }
+    override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
 
     override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
       received.update(_ :+ request)
@@ -123,14 +119,13 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   private def context(backend: ExecutionClient, language: HumanLanguage = German, configuration: Option[LlmConfiguration] = None,
       texts: Map[HumanLanguage, String] = taskTexts) =
-    TestExecutionContext(List(backend), languageMapIdResolver = Some(resolver(language, texts)), llmConfiguration = configuration)
+    TestExecutionContext(backend, languageMapIdResolver = Some(resolver(language, texts)), llmConfiguration = configuration)
 
   test("a Java hint sends one feedback command whose prompt holds the task, the editor, the template, numbered source lines and no checks") {
     val backend = new LlmBackend(reply)
     val element = exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
     val configuration = Some(LlmConfiguration("https://llm.example/chat", "tutor-model", Some("session-key")))
     element.hint(context(backend, configuration = configuration)).map { result =>
-      assertEquals(backend.routed.now(), Set("feedback-llm-request"))
       assertEquals(backend.requests.size, 1)
       val request = backend.requests.head
       assertEquals(request.llmConfiguration, configuration, "the session's own model configuration is forwarded")
@@ -314,7 +309,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
         fallbackText.future
       } else resolver(German).resolveTranslations(id)
     }
-    val ctx = TestExecutionContext(List(backend), languageMapIdResolver = Some(maps))
+    val ctx = TestExecutionContext(backend, languageMapIdResolver = Some(maps))
     val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)
     element.addGrading(GradingResult(publicCheck, answer, GradingStatus.Correct))
     element.addGrading(hiddenPassed)
@@ -501,14 +496,14 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
     val java = exercise(answer)
     for {
-      noResolver <- refusal(java, answer, TestExecutionContext(List(backend)))
-      noClient <- refusal(java, answer, TestExecutionContext(Nil, languageMapIdResolver = Some(resolver(German))))
+      noResolver <- refusal(java, answer, TestExecutionContext(backend))
+      noClient <- refusal(java, answer, TestExecutionContext(languageMapIdResolver = Some(resolver(German))))
       changed <- refusal(java, ProgrammingState.fromRaw("Turtle.forward(99);", Java, KnownDependencies.libraries), context(backend))
       noTask <- refusal(java, answer, context(backend, texts = Map.empty))
       tooLong <- refusal(exercise(long), long, context(backend))
     } yield {
       assert(noResolver.contains("LanguageMapIdResolver"), noResolver)
-      assert(noClient.contains("No execution client"), noClient)
+      assert(noClient.contains("no handler for command feedback-llm-request"), noClient)
       assert(changed.contains("answer changed"), changed)
       assert(noTask.contains("instructions are missing"), noTask)
       assert(tooLong.contains("too many lines"), tooLong)

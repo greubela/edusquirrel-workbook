@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.ParsingContext
 import scala.util.control.NonFatal
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
 import upickle.ReadWriter
 import upickle.default.*

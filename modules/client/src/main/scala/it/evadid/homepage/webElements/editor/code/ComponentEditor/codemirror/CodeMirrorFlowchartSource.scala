@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
+import it.evadid.homepage.control.singletons.PageWorkers
+import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.SharedWorkerCache
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -22,7 +23,7 @@ object CodeMirrorFlowchartSource {
   private def charted(language: ProgrammingLanguage): CodeMirrorFlowchartSource = new CodeMirrorFlowchartSource {
     private val charts = SharedWorkerCache(WorkerCommands.flowchart,
       (key: (String, Set[BeDependency])) => WorkerCommands.FlowchartRequest(language, key._1, key._2),
-      SharedWorker.analysis, capacity = 8)
+      PageWorkers.analysis, capacity = 8)
 
     override def chart(source: String, dependencies: Set[BeDependency]): Future[FlowchartGutter.Chart] =
       charts.loadAsFuture(source -> dependencies)

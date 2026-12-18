@@ -18,8 +18,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionControl
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.vm.state.*
@@ -49,7 +49,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
 
-  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)))
+  private lazy val labels = JavaEditorLabels(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[BeDependency] = Set(KnownDependencies.turtle)) =
@@ -702,7 +702,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts)
 
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
@@ -917,7 +917,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -933,7 +933,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
       Val("{description}"), Val("{meanings}"))(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -952,7 +952,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("// primes\n" + analysedText)
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(English)), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
@@ -970,11 +970,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
     val silentShown = Var(false)
-    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(InteractionEditorTexts.messagesIn(German)), Val("unreadable"),
       Val("Sprachwechsel: {description}"), Val("{meanings}"), silentShown.signal)(using language.sources)
     val owner = ManualOwner()
     val notes = marks.notes.observe(using owner)
+
     def warnings = notes.now().filter(_.severity == "warning").map(note => note.line -> note.message)
+
     assertEquals(warnings.map(_._1), Seq(4), warnings)
     assert(warnings.head._2.startsWith("long-Werte rechnen wie Pythons ganze Zahlen"), warnings)
     silentShown.set(true)

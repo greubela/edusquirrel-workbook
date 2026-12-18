@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.language.WorkbookContent
 
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
-import it.evadid.distribution.command.SerializedException
-import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.InteractionFormat.{
   ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
@@ -152,6 +152,32 @@ class InteractionHistoryJsonSpec extends FunSuite {
     assertRoundTrips(TextInteractionFormat, text)
     assertRoundTrips(SqlCommandExerciseFormat, sql)
     copies(textEnvelope).foreach(decoded => intercept[IllegalArgumentException](decoded.typedAs(SqlCommandExerciseFormat)))
+  }
+
+  test("the storage rule: the sent format decides, a record of another format is replaced, conflicting events keep the record") {
+    def text(state: String, id: EventId = EventId.random()) =
+      InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent[TextInteractionFormat.type](state, time, UpdateImportance.MAJOR, id))
+
+    val stored = text("stored")
+    val sent = InteractionHistoryJson.fromHistory(TextInteractionFormat, text("sent"))
+    val storedJson = InteractionHistoryJson.fromHistory(TextInteractionFormat, stored)
+
+    val fresh = InteractionHistoryJson.storing(sent)(None).get
+    assertEquals((fresh.record, fresh.kept, fresh.replaced), (sent, Set.empty[EventId], None))
+
+    val merged = InteractionHistoryJson.storing(sent)(Some(storedJson)).get
+    assertEquals(merged.record.typedAs(TextInteractionFormat), stored.mergeWith(sent.typedAs(TextInteractionFormat)))
+    assertEquals((merged.kept, merged.replaced), (stored.events.ids, None))
+
+    val checkbox = InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat, InteractionHistory.empty(LabeledCheckboxInteractionFormat)
+      .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR)))
+    val replaced = InteractionHistoryJson.storing(sent)(Some(checkbox)).get
+    assertEquals((replaced.record, replaced.kept), (sent, Set.empty[EventId]))
+    assert(replaced.replaced.nonEmpty)
+    assert(InteractionHistoryJson.storing(sent)(throw IllegalStateException("unreadable")).get.replaced.nonEmpty)
+
+    val storedId = stored.events.ids.head
+    assert(InteractionHistoryJson.storing(InteractionHistoryJson.fromHistory(TextInteractionFormat, text("other", storedId)))(Some(storedJson)).isFailure)
   }
 
   test("validated deserialization rejects corrupt inner JSON and state data incompatible with its format") {

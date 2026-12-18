@@ -9,7 +9,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
 
 import java.time.Instant
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 class MailSimulatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -30,6 +30,23 @@ class MailSimulatorSpec extends FunSuite {
       assertEquals(moved.allMails.map(_.id), Seq("1", "2"))
     }
     assertEquals(start.mailsIn(MailFolder.INBOX), Seq(mail, other))
+  }
+
+  test("opening records a message as opened unless it is already shown and read") {
+    val opened = start.opened("1", shown = false, at)
+    assertEquals(opened.mailEvents, Seq(OpenMailEvent("1", at)))
+    assertEquals(opened.opened("1", shown = true, at), opened, "shown and read")
+    assertEquals(opened.opened("1", shown = false, at).mailEvents.size, 2, "opened again from the list")
+    val unread = opened.withEvent(MarkMailUnreadEvent("1", at))
+    assertEquals(unread.opened("1", shown = true, at).mailEvents.size, 3, "shown but marked unread")
+  }
+
+  test("pointing at the same link continues its check; another link starts a new one") {
+    val later = at.plusSeconds(1)
+    val started = HoveredOverLinkInMailEvent.pointingAt(None, "1", "https://a", at)
+    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "1", "https://a", later), started)
+    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "1", "https://b", later), HoveredOverLinkInMailEvent("1", "https://b", later))
+    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "2", "https://a", later), HoveredOverLinkInMailEvent("2", "https://a", later))
   }
 
   test("events that do not apply are not recorded") {

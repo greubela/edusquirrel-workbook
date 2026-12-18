@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
-import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalStorageSyncDefinition
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHandler}

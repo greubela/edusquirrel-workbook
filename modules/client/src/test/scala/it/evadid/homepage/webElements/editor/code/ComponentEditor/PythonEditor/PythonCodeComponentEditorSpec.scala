@@ -6,8 +6,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
@@ -44,7 +44,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     all(root, ".uml-class")
   }
 
-  private lazy val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)))
+  private lazy val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts)
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
 
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */

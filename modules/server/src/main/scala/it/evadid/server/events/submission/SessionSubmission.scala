@@ -2,13 +2,13 @@ package it.evadid.server.events.submission
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile, NamedDataFileDescription}
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.server.BlockingExecution
 import it.evadid.server.account.AccountRows
 import it.evadid.server.events.mail.MailSender
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.SessionData
 import jakarta.mail.internet.InternetAddress
 

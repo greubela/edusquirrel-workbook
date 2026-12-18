@@ -3,7 +3,7 @@ package it.evadid.distribution.clients
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -37,7 +37,7 @@ object RemoteExecutionConfig {
     DeferredExecutionClient(config.map(_.executor(token))(using ExecutionContext.global))
 
   private case class DeferredExecutionClient(client: Future[ExecutionClient]) extends ExecutionClient {
-    override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+    override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = RemoteExecutionClient.sendsToBackend(executionCommand)
 
     override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
         progress: ExecutionProgress): Future[ExecutionClientResponse] =

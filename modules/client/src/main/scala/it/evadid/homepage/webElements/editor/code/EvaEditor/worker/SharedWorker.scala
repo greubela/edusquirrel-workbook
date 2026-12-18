@@ -25,8 +25,3 @@ final class SharedWorker(create: () => WebWorkerExecutionClient) {
       command.sendCommandTo(client, request).map(_.result)
     }.fold(Future.failed, identity)
 }
-
-object SharedWorker {
-  /** Static analysis and parsing for every editor and preview of the page. */
-  lazy val analysis: SharedWorker = SharedWorker(() => WorkbookWorker.create())
-}

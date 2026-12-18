@@ -8,7 +8,7 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.chat.*
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.homepage.webElements.editor.SimpleChatEditor.ChatEditorConfig
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor

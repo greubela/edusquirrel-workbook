@@ -2,7 +2,7 @@ package it.evadid.server.account
 
 import it.evadid.core.datastructures.user.User.SingleAccessToken
 import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import java.time.format.DateTimeFormatter
 
 /** The bilingual mail carrying a login code; the code appears only in the body, never in the subject. */

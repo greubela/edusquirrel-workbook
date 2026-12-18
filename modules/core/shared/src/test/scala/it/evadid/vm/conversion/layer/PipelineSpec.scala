@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.MessageText
 import munit.FunSuite
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -10,9 +9,9 @@ import scala.concurrent.{ExecutionContext, Future}
 class PipelineSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def info(id: String) = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Raw, LanguageMap.universalMap(id))
+  private def info(id: String) = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Raw, MessageText.Untranslated(id))
 
-  private def warning(text: String) = PipelineDiagnostic(LanguageMap.universalMap(text))
+  private def warning(text: String) = PipelineDiagnostic(MessageText.Untranslated(text))
 
   private val length = Pipeline.syncFromFunction(info("length"))((text: String) =>
     StepResult.Succeeded(text.length, Vector(warning("counted"))))
@@ -36,7 +35,7 @@ class PipelineSpec extends FunSuite {
     throwing("x") match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step, info("throwing"))
-        assertEquals(error.message, LanguageMap.universalMap[HumanLanguage]("broken"))
+        assertEquals(error.message, MessageText.Untranslated("broken"))
         assert(error.cause.nonEmpty)
       case other => fail(s"expected a failure, got $other")
     }

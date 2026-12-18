@@ -37,8 +37,8 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
   override protected def handleGrading(state: ProgrammingState, evidence: GradingEvidence[ProgrammingState],
       contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
-      val comparison = TurtleGradingLogic.compare(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy)
-      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, comparison.gradingStatus)
+      GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state,
+        TurtleGradingLogic.gradingStatus(TurtleGraphic(run.completedTurtleCommands), desiredResult, comparisonPolicy))
     }(using contextInformation.futureExecutionContext)
 
   /** Grades after each change of at least MINOR importance, as the editor's comparison with the target is shown anyway:

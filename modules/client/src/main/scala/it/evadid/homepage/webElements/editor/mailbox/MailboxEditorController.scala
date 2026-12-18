@@ -24,7 +24,7 @@ object MailNotice {
   * becomes a [[MailboxEvent]] of the bound state; folder, selection, draft and notices are transient view state.
   */
 class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Boolean, now: () => Instant = () => Instant.now(),
-    hoverDwellMillis: Int = MailboxEditorController.hoverDwellMillis) {
+    hoverDwellMillis: Int = HoveredOverLinkInMailEvent.checkMillis) {
   val folder = Var(MailFolder.INBOX)
   val selection = Var(Option.empty[String])
   val draft = Var(Option.empty[MailDraft])
@@ -32,7 +32,9 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
   val hoverUrl = Var("")
   /** The link the pointer or focus rests on, as the event it becomes once it has rested there long enough. */
   private val pendingHover = Var(Option.empty[HoveredOverLinkInMailEvent])
-  /** Hovers that lasted `hoverDwellMillis` without a click; the editor records them while it is mounted. */
+  /** Hovers that lasted `hoverDwellMillis` without a click ([[HoveredOverLinkInMailEvent.checkMillis]]); the editor
+    * records them while it is mounted.
+    */
   val completedHovers: EventStream[HoveredOverLinkInMailEvent] =
     pendingHover.signal.changes.debounce(hoverDwellMillis).collect { case Some(hover) => hover }
 
@@ -57,9 +59,10 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
     clearHover()
   }
 
-  /** Opening a message of the current folder records it as opened, unless it is already open and read. */
+  /** Opens a message of the current folder ([[MailboxState.opened]]). */
   def selectMail(id: String): Unit = state.now().mailsIn(folder.now()).find(_.id == id).foreach { mail =>
-    if (!selection.now().contains(id) || !state.now().isRead(mail)) record(OpenMailEvent(id, _))
+    val shown = selection.now().contains(id)
+    state.update(_.opened(mail.id, shown, now()))
     selection.set(Some(id));
     clearHover()
   }
@@ -70,11 +73,11 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
 
   def unread(): Unit = selectedNow.foreach(m => record(MarkMailUnreadEvent(m.id, _)))
 
-  /** Shows the link's destination; resting on the same link keeps the time the check started. */
+  /** Shows the link's destination and starts or continues its check ([[HoveredOverLinkInMailEvent.pointingAt]]). */
   def pointAtLink(mail: Mail, destination: String): Unit = {
     hoverUrl.set(destination)
-    if (!pendingHover.now().exists(h => h.mailId == mail.id && h.hoveredDestination == destination))
-      pendingHover.set(Some(HoveredOverLinkInMailEvent(mail.id, destination, now())))
+    val hover = HoveredOverLinkInMailEvent.pointingAt(pendingHover.now(), mail.id, destination, now())
+    if (!pendingHover.now().contains(hover)) pendingHover.set(Some(hover))
   }
 
   def leaveLink(): Unit = clearHover()
@@ -118,7 +121,3 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
     })
 }
 
-object MailboxEditorController {
-  /** How long a link must be pointed at or focused before its destination counts as checked. */
-  val hoverDwellMillis = 1000
-}

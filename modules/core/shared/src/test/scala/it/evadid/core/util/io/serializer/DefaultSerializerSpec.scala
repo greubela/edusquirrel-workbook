@@ -2,7 +2,7 @@ package it.evadid.core.util.io.serializer
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.core.util.io.serializer.DefaultSerializerSpec.Tree
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import upickle.default.*
 

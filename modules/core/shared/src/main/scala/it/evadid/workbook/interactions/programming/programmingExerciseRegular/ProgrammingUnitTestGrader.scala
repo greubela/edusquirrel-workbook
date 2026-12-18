@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -80,9 +80,9 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     contextInformation.languageMapIdResolver.fold(graded)(resolver => graded.flatMap(described(_, resolver)))
   }
 
-  /** Runs [[test]] on `state` with `clients` and grades it, without recording the run. */
-  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    test.run(state, clients).map(gradeResult(state, _))
+  /** Runs [[test]] on `state` with `executor` and grades it, without recording the run. */
+  def gradeState(state: ProgrammingState, executor: ExecutionClient): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
+    test.run(state, executor).map(gradeResult(state, _))
 
   /** The grading of `result`, a run of [[test]] on `state`. */
   private def gradeResult(state: ProgrammingState, result: ProgrammingTestRunner.Result): GradingResult[ProgrammingState, AdditionalProgrammingTestInfo] = {
@@ -97,9 +97,9 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
     GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, Instant.now())
   }
 
-  def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient], resolver: LanguageMapIdResolver):
+  def gradeState(state: ProgrammingState, executor: ExecutionClient, resolver: LanguageMapIdResolver):
   Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    gradeState(state, clients).flatMap(described(_, resolver))
+    gradeState(state, executor).flatMap(described(_, resolver))
 
   /** `result` with the test's public description, where it shows one: not for hidden tests, and only for a result that
     * passed or failed.
@@ -132,7 +132,7 @@ object ProgrammingUnitTestGrader {
           case DrawnBy(_) =>
             if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
           case Matches(target, requireRecursion) =>
-            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.compare(graphic, target, TurtleDrawingPolicy.Coverage).gradingStatus
+            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.gradingStatus(graphic, target, TurtleDrawingPolicy.Coverage)
 
             val status = compare(TurtleGraphic(commands))
             if !status.isCorrect || !requireRecursion then status

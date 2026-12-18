@@ -11,7 +11,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, Run
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -65,7 +65,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
     private val execution = new ExecutionContextInformation {
-      def availableExecutionClients: Seq[ExecutionClient] = Nil
+      def executor: ExecutionClient = ExecutionClient(Nil)
 
       def languageMapIdResolver = None
 
@@ -103,7 +103,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         labels, trace, reveal = reveal).getDomElement()
   }
 
-  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id))).copy(execution = labels)
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.texts).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {

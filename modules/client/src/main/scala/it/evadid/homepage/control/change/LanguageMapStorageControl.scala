@@ -9,8 +9,8 @@ import it.evadid.core.datastructures.language.serialization.{LanguageMapCollecti
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.destination.SyncDestinationForKey
 import upickle.default.*
 

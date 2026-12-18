@@ -3,12 +3,13 @@ package it.evadid.worker
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -33,7 +34,7 @@ object WebWorkerBackendServer {
     val received = Instant.now()
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
     val request = Try(JsonText.read[Request](raw))
-    val requestId = request.map(_.requestId).orElse(Try(ujson.read(raw)("requestId").str)).getOrElse("unknown")
+    val requestId = request.map(_.requestId).orElse(Try(JsonText.parse(raw)("requestId").str)).getOrElse("unknown")
 
     def reply(response: ExecutionClientResponse): String = JsonText.write[Reply](Response(requestId, response))
 

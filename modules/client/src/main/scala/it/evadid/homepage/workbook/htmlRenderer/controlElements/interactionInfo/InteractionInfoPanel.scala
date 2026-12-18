@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import it.evadid.homepage.control.model.FullInfo

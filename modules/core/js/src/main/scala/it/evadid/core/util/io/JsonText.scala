@@ -34,8 +34,8 @@ object JsonText {
     if indexKey.test(text) then ujson.read(text)
     else Try(js.JSON.parse(text)).fold(_ => ujson.read(text), parsed => ujson.WebJson.transform(parsed, ujson.Value))
 
-  /** The text `ujson.write` writes for `json`, as one flat string. */
-  def render(json: ujson.Value): String = {
+  /** The text `ujson.write` writes for `json` (compact unless an indent is given), as one flat string. */
+  def render(json: ujson.Value, indent: Int = -1): String = if indent >= 0 then ujson.write(json, indent) else {
     val pieces = js.Array[String]()
 
     def string(text: String): Unit =

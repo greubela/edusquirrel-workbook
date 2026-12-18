@@ -4,7 +4,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.core.datastructures.user.{User, UserTokenInfo}
 import it.evadid.core.util.io.Serializer
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import pdi.jwt.*
 import play.api.mvc.{Cookies, Headers}
 
