@@ -4,6 +4,8 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.observable.ObservableValue
+import it.evadid.core.util.logging.derived.ConsoleLogger
+import scala.concurrent.{ExecutionContext, Future}
 
 /** Language maps for specs, without loading the site's map files. */
 object TestLanguageMaps {

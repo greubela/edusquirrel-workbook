@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.util.FetchFromRemote
+import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.vm.state.ProgrammingState
 import org.scalajs.dom
 

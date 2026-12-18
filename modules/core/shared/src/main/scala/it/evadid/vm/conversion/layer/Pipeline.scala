@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache, SyncCacheFunction}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try

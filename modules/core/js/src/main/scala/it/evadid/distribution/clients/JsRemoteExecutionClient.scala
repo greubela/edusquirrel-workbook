@@ -5,7 +5,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 import org.scalajs.dom.{RequestCredentials, Response}
 
@@ -14,6 +14,7 @@ import scala.concurrent.Future
 import scala.scalajs.js
 import scala.util.control.NonFatal
 import scala.util.Try
+import it.evadid.core.util.error.SerializedException
 
 private case class JsRemoteExecutionClient(hostname: String, port: Int, token: Option[SignedToken]) extends RemoteExecutionClient {
 
@@ -71,7 +72,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
     }.flatMap { text =>
       if (!response.ok) {
         val error = Try(handleText(logger, text)).toOption.flatMap(_.result.left.toOption)
-        val detail = error.map(_.msg).getOrElse(Try(ujson.read(text)("error").str).getOrElse(response.statusText))
+        val detail = error.map(_.msg).getOrElse(Try(JsonText.parse(text)("error").str).getOrElse(response.statusText))
         Future.failed(SerializedException(s"Server responded with status ${response.status}: $detail"))
       } else Future.fromTry(Try(handleText(logger, text)))
     }

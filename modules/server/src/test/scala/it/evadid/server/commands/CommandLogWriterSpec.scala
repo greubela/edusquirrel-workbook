@@ -8,7 +8,7 @@ import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import it.evadid.llm.LlmConfiguration
 import it.evadid.server.database.JdbcFakes.{Rows, fake}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import java.net.InetAddress
 import java.sql.{Connection, PreparedStatement}
 import java.time.Instant

@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, LabeledWorkbookElement, TwoColumnPanel, WorkbookSubmissionElement}

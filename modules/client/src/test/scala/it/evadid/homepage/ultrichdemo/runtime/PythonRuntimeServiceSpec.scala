@@ -7,7 +7,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import org.scalajs.dom
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout

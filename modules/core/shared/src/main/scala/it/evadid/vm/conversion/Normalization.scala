@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineLocation, Messages, PipelineStepId, SourceSpan, StructurePath}
+import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineLocation, Messages, PipelineStepId, SourceLines, SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.SourceDiff
 import it.evadid.vm.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
@@ -47,10 +47,10 @@ object Normalization {
     */
   private def passages(read: String, written: String): Vector[(SourceSpan, MessageText)] = {
     def lines(text: String, region: SourceDiff.Region): Vector[String] = {
-      val start = text.lastIndexOf('\n', region.start.offset - 1) + 1
+      val start = SourceLines.lineStart(text, region.start.offset)
       // An insertion within a line (as after its last character) belongs to that line; one at its start to none.
-      val endBreak = text.indexOf('\n', if region.isEmpty then region.start.offset else region.end.offset - 1)
-      val end = if region.isEmpty && start == region.start.offset then start else if endBreak < 0 then text.length else endBreak
+      val end = if region.isEmpty && start == region.start.offset then start
+      else SourceLines.lineEnd(text, if region.isEmpty then region.start.offset else region.end.offset - 1)
       text.substring(start, end).linesIterator.map(_.trim).filter(_.nonEmpty).toVector
     }
 

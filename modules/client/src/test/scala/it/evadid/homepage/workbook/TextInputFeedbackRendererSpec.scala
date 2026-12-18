@@ -19,7 +19,7 @@ import java.time.Instant
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import org.scalajs.dom.HTMLButtonElement
 
 

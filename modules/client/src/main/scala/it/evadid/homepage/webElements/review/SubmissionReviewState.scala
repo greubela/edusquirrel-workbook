@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.review
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.time.InfoUtil
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.content.DigitalWorkbookCatalog

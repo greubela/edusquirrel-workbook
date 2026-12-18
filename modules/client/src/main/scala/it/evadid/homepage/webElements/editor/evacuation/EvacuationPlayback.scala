@@ -1,10 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.matrix.Neighbourhood
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.*
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
 import it.evadid.evacuation.evacuationGrid.configuration.ui.ShowMovementOption
 import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioPlayerMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
@@ -17,7 +14,7 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
   val ready = Var(false)
   val running = Var(false)
   val atEnd = Var(false)
-  val result = Var(Option.empty[EvacuationMeasurement])
+  val run = Var(Option.empty[EvacuationRun])
   private val player = Var(Option.empty[ScenarioPlayerMode])
   private val cancelScheduled = Var[() => Unit](() => ())
   /** Ticks of an earlier run see a newer generation and stop. */
@@ -35,33 +32,28 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
     player.set(None);
     ready.set(false);
     atEnd.set(false);
-    result.set(None);
+    run.set(None);
     step.set(0)
   }
 
-  def prepare(value: EvacuationExperiment): Unit = {
+  /** Prepares playing `value`'s run ([[EvacuationRun.of]]); false if its floor exceeds the simulation budget. */
+  def prepare(value: EvacuationExperiment): Boolean = {
     clear()
-    require(value.floor.cols * value.floor.rows <= EvacuationPlayback.maxCells && value.floor.peopleCount <= EvacuationPlayback.maxPeople,
-      s"Playback supports at most ${EvacuationPlayback.maxCells} cells and ${EvacuationPlayback.maxPeople} people")
-    val initial = value.floor.floorMap
-    val neighbours = if (value.settings.neighbourhood == EvacuationNeighbourhood.Four) Neighbourhood.neumann else Neighbourhood.moore
-    val strategy = ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true)
-    val simulation = EvacuationStep.calculateEvacuation(initial, neighbours, strategy, EvacuationExperiment.maxSteps)
-    val totalSteps = simulation.steps.distinct.count(_ > 0)
-    val remaining = simulation.states.last.persons.size
-    val outcome = if (remaining == 0) EvacuationOutcome.Evacuated
-    else if (totalSteps >= EvacuationExperiment.maxSteps) EvacuationOutcome.StepLimit else EvacuationOutcome.Blocked
-    result.set(Some(EvacuationMeasurement("Run", value.floor, value.settings, totalSteps, remaining, outcome)))
-    val mode = ScenarioPlayerMode(initial, simulation, EvacuationMetaData(simulation, 0, neighbours.name, "closest goal / stable order"),
-      next => player.now().foreach { current =>
-        floor.set(next)
-        step.set(simulation.steps.distinct.count(i => i > 0 && i <= current.currentStateIndex))
-        atEnd.set(current.currentStateIndex == simulation.states.size - 1)
-      },
-      () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
-    player.set(Some(mode))
-    ready.set(true)
-    mode.changeStatus(_ => 0)
+    EvacuationRun.of(value).exists { prepared =>
+      run.set(Some(prepared))
+      val mode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
+        EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
+        next => player.now().foreach { current =>
+          floor.set(next)
+          step.set(prepared.stepsUntil(current.currentStateIndex))
+          atEnd.set(prepared.isLastState(current.currentStateIndex))
+        },
+        () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
+      player.set(Some(mode))
+      ready.set(true)
+      mode.changeStatus(_ => 0)
+      true
+    }
   }
 
   def next(): Unit = {
@@ -95,11 +87,6 @@ class EvacuationPlayback(schedule: (() => Unit) => (() => Unit)) {
 
   def measurement(label: String): EvacuationMeasurement = {
     require(ready.now() && atEnd.now(), "Finish playback before recording the run")
-    result.now().get.copy(label = label.trim)
+    run.now().get.measurement(label)
   }
-}
-
-object EvacuationPlayback {
-  val maxCells = 1600
-  val maxPeople = 150
 }

@@ -2,7 +2,7 @@ package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python}
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import munit.FunSuite
 import upickle.default.*
 

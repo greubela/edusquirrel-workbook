@@ -1,13 +1,14 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts, WorkbookContent}
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.*
@@ -63,7 +64,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
               sendRequest(request, contextInformation).flatMap { response =>
                 verifyChecks(currentState, evidence, context, locale)
                 val hints = parse(response.result, context.evidenceIds(locale))
-                val accepted = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
+                val accepted = JsonText.render(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
                 val info = Some(AdditionalInfoLlmScaffolding(MessengerModel(List(Message(accepted, MessengerModel.pAgent)))))
                 hints.headOption match {
                   case Some(hint) => Future.successful(hintResult(currentState, locale, hint.text, scaffoldingEntity, info))
@@ -104,11 +105,10 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     exercise.graders.collect {
       case grader: RecreateShapeGrader if grader.importance != GradingImportance.HIDDEN_TEST => grader
     }.distinct.flatMap { grader =>
-      Try {
-        val run = ProgramRun.of(state, ProgramRunConfig())
-        grader -> DrawingComparison.of(TurtleGradingLogic.compare(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult,
-          grader.comparisonPolicy))
-      }.toOption
+      Try(ProgramRun.of(state, ProgramRunConfig())).toOption.flatMap { run =>
+        TurtleGradingLogic.assess(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult, grader.comparisonPolicy)
+          .toOption.map(comparison => grader -> DrawingComparison.of(comparison))
+      }
     }.toMap
 
   private def prepare(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo],
@@ -332,7 +332,7 @@ object ProgrammingHintScaffolder {
           "lines" -> ujson.Arr.from(sourceLines.map { (id, text) => ujson.Obj("id" -> id, "text" -> text) })),
         "checks" -> ujson.Arr.from(localizedChecks(language).map(_.toJson)))
       solution.foreach((solutionLanguage, code) => fields("referenceSolution") = ujson.Obj("language" -> solutionLanguage, "code" -> code))
-      val prompt = ujson.write(fields)
+      val prompt = JsonText.render(fields)
       LLMCommands.FeedbackLlmRequest(prompt, systemPrompt)
     }
   }
@@ -410,7 +410,7 @@ object ProgrammingHintScaffolder {
         case _ => (depth, false, false)
       }
     }
-    val root = ujson.read(raw)
+    val root = JsonText.parse(raw)
     require(root.objOpt.exists(_.keySet == Set("hints")))
     val values = root("hints").arr
     require(values.size <= 3)

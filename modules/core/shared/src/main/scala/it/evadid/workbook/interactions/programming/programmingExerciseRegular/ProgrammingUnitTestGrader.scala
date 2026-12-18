@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -132,7 +132,7 @@ object ProgrammingUnitTestGrader {
           case DrawnBy(_) =>
             if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
           case Matches(target, requireRecursion) =>
-            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.compare(graphic, target, TurtleDrawingPolicy.Coverage).gradingStatus
+            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.gradingStatus(graphic, target, TurtleDrawingPolicy.Coverage)
 
             val status = compare(TurtleGraphic(commands))
             if !status.isCorrect || !requireRecursion then status

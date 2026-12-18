@@ -16,12 +16,11 @@ import it.evadid.core.datastructures.state.StateHelper.RichSignal
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.homepage.control.change.*
 import it.evadid.homepage.control.info.*
-import it.evadid.homepage.control.singletons.HomepageDefaults
+import it.evadid.homepage.control.singletons.{HomepageDefaults, PageWorkers}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.WorkbookWorker
 
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
@@ -40,6 +39,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   def release(): Unit = owner.killSubscriptions()
 
   val defaults: HomepageDefaults = HomepageDefaults()
+
+  /** The workers that execute this page state's feedback. */
+  val workers: PageWorkers = PageWorkers()
 
   /** Every change of the page state goes through this control. */
   val homepage: HomepageControl = HomepageControl(Var(defaultInfo), loggerSystemInfo.contentControlLogger)
@@ -113,17 +115,14 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override val user: Option[User] = info.userInfo.map(_.user)
 
-      override lazy val executor: ExecutionClient = ExecutionClient(List(defaults.workerExecuter, defaults.backendExecutorWithCredentials(token)))
+      override lazy val executor: ExecutionClient = ExecutionClient(List(workers.execution, defaults.backendExecutorWithCredentials(token)))
 
       override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
 
       /** A new workbook worker whose requests may take `timeout`. */
-      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
-        val worker = WorkbookWorker.create(timeout.toMillis.toDouble)
-        Some(IsolatedExecution(worker, () => worker.close()))
-      }
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
     }
   }
 }

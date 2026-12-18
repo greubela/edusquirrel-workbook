@@ -5,7 +5,7 @@ import it.evadid.workbook.interactions.programming.{CommandUsageGrader, Programm
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference}
 import it.evadid.workbook.abstractions.grading.GradingStatus.*
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader

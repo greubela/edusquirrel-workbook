@@ -19,8 +19,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionControl
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.vm.state.*

@@ -4,7 +4,7 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps,
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.core.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.{ExecutionContext, Future}
 

@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.util.MapUtils
+import it.evadid.core.util.collection.MapUtils
 
 import it.evadid.workbook.reports.GradingSummary
 import java.time.Instant

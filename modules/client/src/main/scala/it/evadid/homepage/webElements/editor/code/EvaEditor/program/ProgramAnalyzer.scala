@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
@@ -41,7 +42,7 @@ final class ProgramAnalyzer(worker: SharedWorker) {
 }
 
 object ProgramAnalyzer {
-  lazy val shared: ProgramAnalyzer = ProgramAnalyzer(SharedWorker.analysis)
+  lazy val shared: ProgramAnalyzer = ProgramAnalyzer(PageWorkers.analysis)
 
   /** The status of `load`ing the current value of `requests`: pending until its own result arrives, which a newer
     * request supersedes.

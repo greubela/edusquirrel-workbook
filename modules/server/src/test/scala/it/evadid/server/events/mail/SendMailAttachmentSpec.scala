@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, Loade
 import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
 import jakarta.mail.{Message, Part, Session}
 import jakarta.mail.internet.{ContentType, MimeMessage, MimeMultipart}
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 import upickle.default.*
 

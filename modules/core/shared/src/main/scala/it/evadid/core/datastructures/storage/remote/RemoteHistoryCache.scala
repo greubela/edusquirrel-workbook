@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.storage.remote
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.*
-import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory

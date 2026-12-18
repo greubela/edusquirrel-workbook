@@ -2,7 +2,7 @@ package it.evadid.distribution.command
 
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient, RoutedExecutionClient}
 import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.util.logging.{BasicLogger, Logger}
+import it.evadid.core.util.logging.{BasicLogger, Logger}
 import upickle.default.*
 import munit.FunSuite
 

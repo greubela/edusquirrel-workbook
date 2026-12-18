@@ -67,6 +67,11 @@ class JsonTextSpec extends FunSuite {
     }
   }
 
+  test("trees are written indented as ujson writes them") {
+    val json = ujson.Obj("b" -> ujson.Arr(1, "x\uD800", ujson.Null), "1" -> ujson.Obj(), "a" -> ujson.Arr())
+    Seq(0, 2, 4).foreach(indent => assertEquals(JsonText.render(json, indent), ujson.write(json, indent), indent))
+  }
+
   test("typed values are written and read as upickle writes and reads them") {
     import it.evadid.core.datastructures.language.AppLanguage.Python
     import it.evadid.vm.conversion.dependencies.KnownDependencies

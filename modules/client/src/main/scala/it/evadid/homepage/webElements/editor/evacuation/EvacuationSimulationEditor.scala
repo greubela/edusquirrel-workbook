@@ -13,7 +13,6 @@ import it.evadid.workbook.interactions.evacuation.*
 import org.scalajs.dom
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
-import scala.util.Try
 
 case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment, locked: Signal[Boolean])
   extends HtmlAppElement {
@@ -46,7 +45,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         if (plan.now() != value.floor) plan.set(value.floor)
         if (!settingsSpeed(speedDraft.now()).contains(value.settings.speedMetresPerSecond))
           speedDraft.set(value.settings.speedMetresPerSecond.toString)
-        if (playback.ready.now() && playback.result.now().exists(run => run.floor != value.floor || run.settings != value.settings)) resetPlayback()
+        if (playback.ready.now() && playback.run.now().exists(run => run.result.floor != value.floor || run.result.settings != value.settings)) resetPlayback()
       })(using ctx.owner)
       locked.changes.foreach(value => if (value) playback.pause())(using ctx.owner)
     }), onUnmountCallback(_ => playback.pause()),
@@ -70,17 +69,17 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPrepare")),
         disabled <-- locked.combineWith(speedDraft.signal).map((disabled, value) => disabled || settingsSpeed(value).isEmpty),
         onClick --> (_ => {
-          Try(playback.prepare(answer.now())).fold(_ => error.set("evacuationRunLimit"), _ => {
+          if (playback.prepare(answer.now())) {
             error.set("");
             editing.set(false)
-          })
+          } else error.set("evacuationRunLimit")
         })),
       button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationEdit")), disabled <-- locked,
         onClick --> (_ => resetPlayback()))),
     p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(error.signal.combineWith(speedDraft.signal),
       Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((key, draft) =>
       if (settingsSpeed(draft).isEmpty) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
-        Seq(EvacuationPlayback.maxCells.toString, EvacuationPlayback.maxPeople.toString)))),
+        Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
     child <-- editing.signal.map(edit => if (edit) ScenarioEditor(fullInfo, plan, initial.floor, locked).getDomElement()
     else div(cls := "evacuation-editor evacuation-playback",
       div(cls := "evacuation-tools",
@@ -90,9 +89,9 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationPause")), disabled <-- playback.running.signal.map(!_), onClick --> (_ => playback.pause())),
         button(typ := "button", text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRestart")), onClick --> (_ => playback.reset()))),
       p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
-        playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.result.signal),
+        playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
         "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))((step, floor, done, result) =>
-        Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.outcome}") -> Seq(step.toString, floor.persons.size.toString)))),
+        Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.result.outcome}") -> Seq(step.toString, floor.persons.size.toString)))),
       child <-- answer.signal.map(_.floor.spriteMap.id).distinct.map(id => EvaFloorCanvas(
         EvaSpriteMaps.load(id, ScenarioEditor.resourceRoot(fullInfo)).get, playback.floor.signal, Val(Nil), TileMapController.noopController)))),
     div(cls := "evacuation-tools", label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationRunLabel"))),

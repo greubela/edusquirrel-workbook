@@ -7,7 +7,7 @@ import GradingStatus.*
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 class GradingSummarySpec extends FunSuite {
   private val state: ProgrammingState = ProgrammingState.fromRaw("forward(1)", Python)

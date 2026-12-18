@@ -1,7 +1,7 @@
 package it.evadid.homepage.ultrichdemo.ml
 
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import scala.scalajs.js
 import scala.util.control.NonFatal
 

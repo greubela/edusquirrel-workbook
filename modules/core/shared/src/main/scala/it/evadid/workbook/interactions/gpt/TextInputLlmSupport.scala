@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTex
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.util.logging.BasicLogger
+import it.evadid.core.util.logging.BasicLogger
 
 import scala.concurrent.{ExecutionContext, Future}
 

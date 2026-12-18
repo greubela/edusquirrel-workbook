@@ -3,7 +3,7 @@ package it.evadid.distribution.clients
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Future}

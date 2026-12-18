@@ -5,8 +5,8 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
 import it.evadid.server.ServerConfig
 import it.evadid.server.commands.BackendCommandHandler
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.core.util.logging.Logger
+import it.evadid.core.util.logging.derived.PrintToStdLogger
 import play.api.libs.json.Json
 import play.api.mvc.*
 import play.api.mvc.Results.*
@@ -18,6 +18,7 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 import play.api.http.HeaderNames
+import it.evadid.core.util.error.SerializedException
 
 /** HTTP routes: `POST /executeCommand` (with CORS for configured origins) and `GET /health`. */
 final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, startedAt: Instant = Instant.now()) {

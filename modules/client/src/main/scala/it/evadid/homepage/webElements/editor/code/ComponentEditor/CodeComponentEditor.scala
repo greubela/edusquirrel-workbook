@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
-import it.evadid.util.logging.Logger
+import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
 import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}

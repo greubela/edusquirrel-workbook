@@ -18,7 +18,7 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import munit.FunSuite
 import upickle.default.*
 import upickle.core.TraceVisitor.TraceException
-import it.evadid.distribution.command.SerializedException
+import it.evadid.core.util.error.SerializedException
 
 class WorkbookSerializerSpec extends FunSuite {
   private val workbook = Workbook(

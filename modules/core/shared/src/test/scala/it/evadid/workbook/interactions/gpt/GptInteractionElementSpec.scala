@@ -1,5 +1,8 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.core.util.logging.derived.ConsoleLogger
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 
 import java.time.Instant
 

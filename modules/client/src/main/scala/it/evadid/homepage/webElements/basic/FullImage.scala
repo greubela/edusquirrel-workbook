@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.canvas.AppImage
 import it.evadid.core.datastructures.file.*
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
-import it.evadid.util.JsHelpers
+import it.evadid.core.util.browser.JsHelpers
 
 sealed trait FullImage extends AppImage {
   def newDomImage: Element
