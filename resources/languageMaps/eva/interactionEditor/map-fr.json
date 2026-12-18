@@ -297,6 +297,8 @@
   "Message-ReasonNestedFunctions": "Les fonctions à l’intérieur de fonctions ne sont pas prises en charge.",
   "Message-ReasonNoSharedStatement": "Cette instruction n’a pas de forme commune.",
   "Message-ReasonNoSharedExpression": "Cette expression n’a pas de forme commune.",
+  "Message-ReasonVariableTypeChanged": "Une variable qui a une valeur d’un type ne peut pas recevoir une valeur d’un autre type.",
+  "Message-ReasonWholeNumberVariable": "Une variable entière ne peut recevoir que des nombres entiers.",
   "JavaEditor-AddAttribute": "Nouvel attribut",
   "JavaEditor-EditAttribute": "Modifier l’attribut",
   "JavaEditor-AddConstructor": "Nouveau constructeur",

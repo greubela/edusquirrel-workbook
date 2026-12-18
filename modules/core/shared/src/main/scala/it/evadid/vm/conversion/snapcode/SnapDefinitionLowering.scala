@@ -64,7 +64,10 @@ private[vm] object SnapDefinitionLowering {
     case _ => None
   }
 
-  def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): SnapTypeConstraints.Definition = {
+  /** The custom block `definition` as a function, its assignments that break a type constraint unsupported
+    * ([[SnapTypeConstraints]]).
+    */
+  def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): S.FunctionDef = {
     val parameters = this.parameters(definition, types)
     val scope = valueTypes.withVariables(parameters)
     val (body, locals) = definition.body.headOption.fold((Seq.empty[NeutralStatement], Seq.empty[(String, BeDataType)]))(
@@ -81,7 +84,7 @@ private[vm] object SnapDefinitionLowering {
     }
     val function = S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(TypeEvidence.neutral(dataType)))),
       Some(TypeEvidence.neutral(returnType)), body, NeutralFunctionKind.Function)
-    SnapTypeConstraints.Definition(function, locals, types.variables, scope.withVariables(locals))
+    SnapTypeConstraints.checked(function, locals, types.variables, scope.withVariables(locals))
   }
 
   private def slotType(slot: String): BeDataType = slot match {

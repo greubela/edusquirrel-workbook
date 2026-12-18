@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import it.evadid.vm.conversion.UnsupportedReason
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
@@ -226,7 +227,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
       !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
       !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
+      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), UnsupportedReason.VariableTypeChanged.english)))
     else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
   }
 

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.UnsupportedReason
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.diagnostics.DiagnosticKind
 
@@ -148,17 +150,19 @@ class SnapPhasesSpec extends FunSuite {
     }
   }
 
-  test("local type constraints are checked once lowering has inferred types") {
+  test("an assignment breaking a type constraint is an unsupported part with its reason, once lowering has inferred types") {
     val java = ProgrammingState.fromRaw(
       "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
       AppLanguage.Java, KnownDependencies.libraries)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapStructured.fromRaw(edited, KnownDependencies.libraries)
-    Pipelines.snapDocumentToBe((state.model, state.metaInformation)) match {
-      case PipelineResult.Failed(step, error, _) =>
-        assertEquals(step.id.value, "snap-lowering")
-        assert(error.toConversionException.getMessage.contains("whole-number value"))
-      case other => fail(s"Expected lowering type failure, got $other")
+    ProgrammingStateConverter.conversionAnalysis(state, Seq(AppLanguage.Python)).targets.values.head match {
+      case Consequence.Blocked(errors) =>
+        assert(errors.exists(error => error.kind == DiagnosticKind.Unsupported &&
+          error.message.getInLanguage(AppLanguage.German).startsWith(UnsupportedReason.WholeNumberVariable.text.getInLanguage(AppLanguage.German))),
+          errors.map(_.message.getInLanguage(AppLanguage.German)))
+      case other => fail(s"the broken constraint blocks the conversion: $other")
     }
   }
+
 }

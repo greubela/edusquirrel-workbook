@@ -306,6 +306,8 @@
   "Message-ReasonNestedFunctions": "Funktionen innerhalb von Funktionen werden nicht unterstützt.",
   "Message-ReasonNoSharedStatement": "Diese Anweisung hat keine gemeinsame Form.",
   "Message-ReasonNoSharedExpression": "Dieser Ausdruck hat keine gemeinsame Form.",
+  "Message-ReasonVariableTypeChanged": "Eine Variable, die einmal einen Wert eines Typs hat, kann keinen Wert eines anderen Typs bekommen.",
+  "Message-ReasonWholeNumberVariable": "Eine Variable für ganze Zahlen kann nur ganze Zahlen bekommen.",
   "JavaEditor-AddAttribute": "Neues Attribut",
   "JavaEditor-EditAttribute": "Attribut bearbeiten",
   "JavaEditor-AddConstructor": "Neuer Konstruktor",

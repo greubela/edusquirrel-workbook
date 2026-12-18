@@ -307,6 +307,8 @@
   "Message-ReasonNestedFunctions": "Functions inside functions are not supported.",
   "Message-ReasonNoSharedStatement": "This statement has no shared form.",
   "Message-ReasonNoSharedExpression": "This expression has no shared form.",
+  "Message-ReasonVariableTypeChanged": "A variable that has a value of one type cannot get a value of another type.",
+  "Message-ReasonWholeNumberVariable": "A whole-number variable can only get whole numbers.",
   "JavaEditor-AddAttribute": "New attribute",
   "JavaEditor-EditAttribute": "Edit attribute",
   "JavaEditor-AddConstructor": "New constructor",
