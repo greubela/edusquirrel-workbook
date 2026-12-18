@@ -39,8 +39,11 @@
 }
 
 /* Snap blocks chosen by clicking them (SnapBlockPicker): a background over the block image, which moves nothing. */
+/* At least as wide as the program and as its image, so the pointer at the right edge never covers a block. */
 .snap-block-picker__surface {
     position: relative;
+    width: max-content;
+    min-width: 100%;
 }
 
 .snap-block-picker__surface > canvas {
@@ -61,20 +64,17 @@
     background-color: var(--color-snap-block-hovered);
 }
 
-/* The inset shadow draws inside the mark, so it takes no space. */
+/* The chosen block: a soft, very light wash without a border; the pointer at the right edge says which one it is. */
 .snap-block-picker__mark--chosen {
     background-color: var(--color-snap-block-chosen);
-    box-shadow: inset 0 0 0 2px var(--color-accent-primary);
 }
 
-/* A small arrow right of the chosen block points at it, so the choice stays visible on block colours that swallow the
-   background. It sits beside the block, at its first row for blocks that wrap others; the mark moves nothing. */
-.snap-block-picker__mark--chosen::after {
-    content: "";
+/* A small red arrow at the right edge of the program, level with the chosen block's first row, points at it. */
+.snap-block-picker__pointer {
     position: absolute;
-    left: calc(100% + var(--space-xs));
-    top: min(50%, 1.4rem);
+    right: var(--space-sm);
+    pointer-events: none;
     transform: translateY(-50%);
     border-block: 0.4rem solid transparent;
-    border-inline-end: 0.55rem solid var(--color-accent-primary);
+    border-inline-end: 0.6rem solid var(--color-accent-error);
 }
