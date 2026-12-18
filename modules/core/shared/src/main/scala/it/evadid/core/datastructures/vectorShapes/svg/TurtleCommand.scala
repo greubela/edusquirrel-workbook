@@ -23,8 +23,6 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
     case SetHeading(_) => TurtleFunctionality.name("setheading")
     case SetX(_) => TurtleFunctionality.name("setx")
     case SetY(_) => TurtleFunctionality.name("sety")
-    case ChangeX(_) => TurtleFunctionality.name("change_x")
-    case ChangeY(_) => TurtleFunctionality.name("change_y")
     case Dot(_) => TurtleFunctionality.name("dot")
     case PenSize(_) => TurtleFunctionality.name("pensize")
     case Speed(_) => TurtleFunctionality.name("speed")
@@ -53,8 +51,6 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
     case SetHeading(degrees) => Seq(degrees)
     case SetX(x) => Seq(x)
     case SetY(y) => Seq(y)
-    case ChangeX(dx) => Seq(dx)
-    case ChangeY(dy) => Seq(dy)
     case Dot(size) => Seq(size)
     case PenSize(size) => Seq(size)
     case Speed(speed) => Seq(speed)
@@ -86,8 +82,6 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
     case SetHeading(degrees) => SetHeading(convert(degrees))
     case SetX(x) => SetX(convert(x))
     case SetY(y) => SetY(convert(y))
-    case ChangeX(dx) => ChangeX(convert(dx))
-    case ChangeY(dy) => ChangeY(convert(dy))
     case Dot(size) => Dot(convert(size))
     case PenSize(size) => PenSize(convert(size))
     case Speed(speed) => Speed(convert(speed))
@@ -159,14 +153,6 @@ object TurtleCommand {
 
   @key("SetY")
   case class SetY[+T](y: T) extends TurtleCommand[T] derives ReadWriter
-
-  /** Moves horizontally by `dx` (Snap's `change x by`). */
-  @key("ChangeX")
-  case class ChangeX[+T](dx: T) extends TurtleCommand[T] derives ReadWriter
-
-  /** Moves vertically by `dy`, y pointing up (Snap's `change y by`). */
-  @key("ChangeY")
-  case class ChangeY[+T](dy: T) extends TurtleCommand[T] derives ReadWriter
 
   @key("Dot")
   case class Dot[+T](size: T) extends TurtleCommand[T] derives ReadWriter

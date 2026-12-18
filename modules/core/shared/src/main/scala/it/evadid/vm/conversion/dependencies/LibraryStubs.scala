@@ -70,9 +70,9 @@ private[vm] object LibraryStubs {
       |    pass
       |def sety(y):
       |    pass
-      |def change_x(dx):
+      |def xcor():
       |    pass
-      |def change_y(dy):
+      |def ycor():
       |    pass
       |def dot(size=None, *color):
       |    pass

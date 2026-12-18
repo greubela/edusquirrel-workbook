@@ -21,8 +21,6 @@ object TurtleDrawingGrading {
     "goto" -> 2, "gotoxy" -> 2, "goto_x_y" -> 2, "setpos" -> 2, "setposition" -> 2,
     "setx" -> 1, "set_x" -> 1, "setxposition" -> 1,
     "sety" -> 1, "set_y" -> 1, "setyposition" -> 1,
-    "change_x" -> 1, "changex" -> 1, "changexposition" -> 1,
-    "change_y" -> 1, "changey" -> 1, "changeyposition" -> 1,
     "setheading" -> 1, "set_heading" -> 1, "seth" -> 1,
     "home" -> 0, "clear" -> 0, "clearscreen" -> 0, "reset" -> 0,
     "arc" -> 2, "arcleft" -> 2, "arc_left" -> 2, "arcright" -> 2, "arc_right" -> 2, "dot" -> 1

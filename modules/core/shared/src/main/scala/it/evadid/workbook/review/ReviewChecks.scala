@@ -22,7 +22,7 @@ object ReviewChecks {
     * before it; the pen starts down.
     */
   def drawsNothing(id: String, method: String, arguments: Seq[Double]): ProgrammingUnitTestGrader = {
-    val moves = Seq("forward", "backward", "goto_x_y", "set_x", "set_y", "change_x", "change_y", "home", "circle").map(command).mkString(", ")
+    val moves = Seq("forward", "backward", "goto_x_y", "set_x", "set_y", "home", "circle").map(command).mkString(", ")
     val (up, down) = (command("up"), command("down"))
     check(id,
       s"""assert all(command[0] not in ($moves)

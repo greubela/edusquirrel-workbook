@@ -11,7 +11,7 @@ class TurtleCommandSpec extends FunSuite {
   import TurtleCommand.*
 
   private val commands: List[TurtleCommand[Double]] = List(
-    Forward(5), Backward(4), Left(90), Right(45), SetHeading(180), SetX(2), SetY(3), ChangeX(4), ChangeY(5),
+    Forward(5), Backward(4), Left(90), Right(45), SetHeading(180), SetX(2), SetY(3),
     Goto(1, 2), Towards(3, 4), ArcLeft(5, 90), ArcRight(6, 180), Dot(2), PenSize(3), Speed(4),
     PenUp, PenDown, ShowTurtle, HideTurtle, Home, Reset, Clear,
     Circle(10), Circle(10, Some(90), Some(12)), Color("red"),
@@ -64,12 +64,6 @@ class TurtleCommandSpec extends FunSuite {
     val decoded = List(fromText("fd", Seq(10.0)), fromText("rt", Seq(90.0)), fromText[Double]("pu"),
       fromText("setpos", Seq(3.0, 4.0)), fromText[Double]("pd"), fromText("forward", Seq(2.0)))
     assertEquals(TurtlePathBuilder(Point(0.0, 0.0), typed), TurtlePathBuilder(Point(0.0, 0.0), decoded))
-  }
-
-  test("changing x or y moves by the given amount from the current position, y pointing up") {
-    val changed = List(Goto(3.0, 4.0), ChangeX(5.0), ChangeY(-2.0), ChangeY(6.0))
-    val absolute = List(Goto(3.0, 4.0), Goto(8.0, 4.0), Goto(8.0, 2.0), Goto(8.0, 8.0))
-    assertEquals(TurtlePathBuilder(Point(0.0, 0.0), changed).pathBuilderCommands, TurtlePathBuilder(Point(0.0, 0.0), absolute).pathBuilderCommands)
   }
 
   test("shared arc stepping retains clockwise and counterclockwise symmetry") {

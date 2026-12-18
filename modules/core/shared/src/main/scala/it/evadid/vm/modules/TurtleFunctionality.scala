@@ -8,10 +8,17 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.vm.types.BeDataType.{AnyType, Numeric, String as Text, Unit as UnitType}
 
 /** One turtle operation: its canonical `name`; its `parameters` when programs call it as a method of the turtle library
-  * (stitches are only drawn); and how a call's arguments make its drawing command (`decode`). How languages write it
-  * is [[it.evadid.vm.conversion.intrinsics.TurtleIntrinsics]].
+  * (stitches are only drawn); and how a call's arguments make its drawing command (`decode`). A `query` draws nothing
+  * and reports where the turtle is ([[TurtleQuery]]). How languages write it is
+  * [[it.evadid.vm.conversion.intrinsics.TurtleIntrinsics]].
   */
-final case class TurtleOperation(name: String, parameters: Option[Seq[(String, BeDataType)]], decode: TurtleOperation.Decode)
+final case class TurtleOperation(name: String, parameters: Option[Seq[(String, BeDataType)]], decode: TurtleOperation.Decode,
+    query: Option[TurtleQuery] = None)
+
+/** What a turtle query reports: a coordinate of the turtle's position (y pointing up), as Python's `xcor`/`ycor`. */
+enum TurtleQuery {
+  case X, Y
+}
 
 object TurtleOperation {
   /** The drawing command of a call's numeric and text arguments, if they fit the operation. */
@@ -52,6 +59,10 @@ object TurtleFunctionality {
   private def stitch(mode: TurtleStitchMode): TurtleOperation.Decode =
     [T] => (numbers: Seq[T], texts: Seq[String], _: Fractional[T]) => Some(Stitch(mode, numbers, texts))
 
+  private val nothing: TurtleOperation.Decode = [T] => (_: Seq[T], _: Seq[String], _: Fractional[T]) => None
+
+  private def query(name: String, reported: TurtleQuery): TurtleOperation = TurtleOperation(name, method(), nothing, Some(reported))
+
   private def method(parameters: (String, BeDataType)*): Option[Seq[(String, BeDataType)]] = Some(parameters)
 
   /** Every turtle operation; those with parameters form the library class, in this order. */
@@ -71,8 +82,8 @@ object TurtleFunctionality {
     TurtleOperation("home", method(), none(Home)),
     TurtleOperation("setx", method("x" -> Numeric), one([T] => (value: T) => SetX(value))),
     TurtleOperation("sety", method("y" -> Numeric), one([T] => (value: T) => SetY(value))),
-    TurtleOperation("change_x", method("dx" -> Numeric), one([T] => (value: T) => ChangeX(value))),
-    TurtleOperation("change_y", method("dy" -> Numeric), one([T] => (value: T) => ChangeY(value))),
+    query("xcor", TurtleQuery.X),
+    query("ycor", TurtleQuery.Y),
     TurtleOperation("dot", method("size" -> Numeric), one([T] => (value: T) => Dot(value))),
     TurtleOperation("showturtle", method(), none(ShowTurtle)),
     TurtleOperation("hideturtle", method(), none(HideTurtle)),
@@ -105,7 +116,8 @@ object TurtleFunctionality {
     def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
 
     val signatures = operations.flatMap(operation => operation.parameters.map(parameters => BeDefineClass.MethodSignature(
-      names(operation.name), parameters.map(variable).toList, Some(variable("result", UnitType)))))
+      names(operation.name), parameters.map(variable).toList,
+      Some(variable("result", if operation.query.nonEmpty then Numeric else UnitType)))))
     val definition = BeDefineClass.withMethods(BeEntityName.fromUniversalNameInParts("turtle"), Nil, signatures.toList)
     definition.copy(methods = definition.methods.map(method => method.copy(
       functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod),
@@ -122,4 +134,8 @@ object TurtleFunctionality {
 
   /** The operation of a library method. */
   def operationOf(method: BeDefineFunction): TurtleOperation = byName(method.universalName)
+
+  /** What a library method reports, if it is a query rather than a drawing command. */
+  def queryOf(method: BeDefineFunction): Option[TurtleQuery] =
+    Option.when(isTurtleMethod(method))(byName.get(method.universalName).flatMap(_.query)).flatten
 }

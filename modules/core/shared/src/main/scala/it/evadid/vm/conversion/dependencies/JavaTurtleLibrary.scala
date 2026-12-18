@@ -36,8 +36,8 @@ private[vm] object JavaTurtleLibrary {
       case "goto" => s"moveTo(${inputs(0)}, ${inputs(1)});"
       case "setx" => s"moveTo(${inputs.head}, posY);"
       case "sety" => s"moveTo(posX, ${inputs.head});"
-      case "change_x" => s"moveTo(posX + ${inputs.head}, posY);"
-      case "change_y" => s"moveTo(posX, posY + ${inputs.head});"
+      case "xcor" => "return posX;"
+      case "ycor" => "return posY;"
       case "setheading" => s"heading = ${inputs.head};"
       case "home" => "moveTo(0, 0);\n    heading = 0;"
       case "circle" => s"circle(${inputs.head}, 360);"
@@ -56,7 +56,8 @@ private[vm] object JavaTurtleLibrary {
 
   private def method(method: BeDefineFunction): String = {
     val parameters = method.inputs.map(input => s"${javaType(input.variableType)} ${input.name.getNameIn(English, NamingStyle.CamelCase)}").mkString(", ")
-    s"public static void ${methodName(method)}($parameters) {\n    ${body(method)}\n}"
+    val result = method.outputs.map(_.variableType).filter(_ != BeDataType.Unit).fold("void")(javaType)
+    s"public static $result ${methodName(method)}($parameters) {\n    ${body(method)}\n}"
   }
 
   private val support =

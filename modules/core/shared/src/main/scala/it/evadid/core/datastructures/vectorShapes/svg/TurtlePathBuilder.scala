@@ -109,10 +109,6 @@ case class TurtlePathBuilder[T: Fractional](
 
   def setY(y: T): TurtlePathBuilder[T] = goto(turtleState.x, y)
 
-  def changeX(dx: T): TurtlePathBuilder[T] = goto(getX() + dx, getY())
-
-  def changeY(dy: T): TurtlePathBuilder[T] = goto(getX(), getY() + dy)
-
   def penUp(): TurtlePathBuilder[T] = this.copy(turtleState = turtleState.copy(penDown = false))
 
   def penDown(): TurtlePathBuilder[T] = this.copy(turtleState = turtleState.copy(penDown = true))
@@ -182,8 +178,6 @@ case class TurtlePathBuilder[T: Fractional](
       case SetHeading(degrees) => setHeading(degrees)
       case SetX(x) => setX(x)
       case SetY(y) => setY(y)
-      case ChangeX(dx) => changeX(dx)
-      case ChangeY(dy) => changeY(dy)
       case Dot(size) => dot(size)
       case PenSize(size) => setPenSize(size)
       case Goto(x, y) => goto(x, y)

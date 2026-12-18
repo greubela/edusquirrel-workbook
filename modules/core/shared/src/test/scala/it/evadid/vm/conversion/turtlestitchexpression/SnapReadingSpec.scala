@@ -257,18 +257,20 @@ class SnapReadingSpec extends FunSuite {
     assertContainsAll(reXml, """s="setColor"""", "<color>", """s="setXPosition"""", """s="setYPosition"""", """s="setSize"""")
   }
 
-  test("changeXPosition and changeYPosition run and roundtrip to canonical python names") {
+  test("change x and y by read as setx/sety of xcor/ycor plus the amount, run and write back as the same blocks") {
     val xml =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="changeXPosition"><l>10</l></block><block s="changeYPosition"><l>-20</l></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="gotoXY"><l>3</l><l>4</l></block><block s="changeXPosition"><l>10</l></block><block s="changeYPosition"><l>-20</l></block><block s="setXPosition"><block s="reportVariadicProduct"><list><block s="yPosition"></block><l>2</l></list></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val project = parse(xml)
     assertSupported(project)
     val python = printed(project)
-    assertContainsAll(python, "turtle.change_x(10)", "turtle.change_y(-20)")
+    assertContainsAll(python, "turtle.setx(turtle.xcor() + 10)", "turtle.sety(turtle.ycor() + -20)", "turtle.setx(turtle.ycor() * 2)")
     val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
     assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.asDouble),
-      List(TurtleCommand.ChangeX(10.0), TurtleCommand.ChangeY(-20.0)))
+      List(TurtleCommand.Goto(3.0, 4.0), TurtleCommand.SetX(13.0), TurtleCommand.SetY(-16.0), TurtleCommand.SetX(-32.0)))
+    assertEquals(state.toJavaCode.linesIterator.map(_.trim).filter(line => line.startsWith("Turtle.setx") || line.startsWith("Turtle.sety")).toList,
+      List("Turtle.setx(Turtle.xcor() + 10);", "Turtle.sety(Turtle.ycor() + -20);", "Turtle.setx(Turtle.ycor() * 2);"))
     val reXml = appliedXml(snapOf(python))
-    assertContainsAll(reXml, """s="changeXPosition"""", """s="changeYPosition"""")
+    assertContainsAll(reXml, """<block s="changeXPosition"><l>10</l></block>""", """s="changeYPosition"""", """<block s="yPosition"></block>""")
   }
 
   test("python aliases roundtrip through Snap XML") {
