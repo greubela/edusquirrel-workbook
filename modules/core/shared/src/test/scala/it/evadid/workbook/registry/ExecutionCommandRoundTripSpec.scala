@@ -20,7 +20,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.sync.destination.BackendDatabase

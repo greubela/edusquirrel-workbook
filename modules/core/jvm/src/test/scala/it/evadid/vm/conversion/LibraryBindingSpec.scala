@@ -50,6 +50,7 @@ class LibraryBindingSpec extends FunSuite {
 
   test("exercise types give their starting answers default dependencies; content can override them") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
     val shape = ProgrammingExercise.recreateTurtleShape("shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))
     assertEquals(shape.defaultValue.availableDependencies, ProgrammingExercise.defaultDependencies)
@@ -60,7 +61,8 @@ class LibraryBindingSpec extends FunSuite {
 
   test("graders read the program with the state's own dependencies") {
     import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     import scala.concurrent.Await
     import scala.concurrent.duration.*
     val grader = RecreateShapeGrader(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), GradingImportance.REQUIRED_TEST)

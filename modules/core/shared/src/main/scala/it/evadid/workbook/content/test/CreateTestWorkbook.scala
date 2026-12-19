@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
@@ -23,14 +23,14 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, Hi
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.*
+import it.evadid.vm.execution.turtle.TurtleGraphic.*
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction}
 

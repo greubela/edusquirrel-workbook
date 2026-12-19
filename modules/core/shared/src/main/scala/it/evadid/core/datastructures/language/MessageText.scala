@@ -36,6 +36,16 @@ enum MessageText derives ReadWriter {
   }
 }
 
+object MessageText {
+  /** The language map holding the texts core names, as entries `Message-<key>` beside the interaction editors' labels
+    * ([[it.evadid.workbook.abstractions.InteractionEditorLabel]]).
+    */
+  val languageMapId = "interactionEditor"
+
+  /** The entry `Message-<key>`. */
+  def entryId(key: String): LanguageMapContentId = LanguageMapContentId(languageMapId, s"Message-$key")
+}
+
 /** The value of a place in a [[MessageText.Entry]]. */
 enum MessageArg derives ReadWriter {
   /** Shown as given: code as written, a name. */

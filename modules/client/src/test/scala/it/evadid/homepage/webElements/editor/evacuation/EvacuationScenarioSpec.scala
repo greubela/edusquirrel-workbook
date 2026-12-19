@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.evacuation.core.datastructures.matrix.*
-import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioEditorMode
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.modes.ScenarioEditorMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite

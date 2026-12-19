@@ -5,7 +5,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}

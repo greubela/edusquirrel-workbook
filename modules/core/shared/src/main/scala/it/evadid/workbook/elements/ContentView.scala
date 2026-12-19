@@ -1,7 +1,7 @@
 package it.evadid.workbook.elements
 
 import it.evadid.workbook.interactions.programming.ExerciseDataView
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import upickle.default.*

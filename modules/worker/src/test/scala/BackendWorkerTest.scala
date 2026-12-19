@@ -7,7 +7,7 @@ import it.evadid.workbook.registry.Commands
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import munit.FunSuite
 import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}

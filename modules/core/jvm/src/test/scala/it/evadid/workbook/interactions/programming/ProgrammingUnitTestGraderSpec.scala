@@ -171,7 +171,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a drawing test checks one named call and shares only a failed public invocation") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python, KnownDependencies.libraries)
     val testCode = """assert run_function("side", [12])["status"] == 'Completed'"""
 
@@ -218,7 +218,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("drawing checks distinguish an unused recursive result and ink outside the required method") {
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     val source =
       """class Drawing {
         |    static int count(int n) { if (n == 0) { return 1; } return 1 + count(n - 1); }

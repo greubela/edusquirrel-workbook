@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.codemirror
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import scala.scalajs.js.URIUtils.decodeURIComponent
 import org.scalajs.dom
 

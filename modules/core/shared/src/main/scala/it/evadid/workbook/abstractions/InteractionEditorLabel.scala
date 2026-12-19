@@ -1,10 +1,11 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 
 /** The interaction editors and their parts that have labels. All their labels are entries `<editor>-<key>` of the one
-  * `interactionEditor` language map, e.g. `interactionEditor/MailEditor-Send`; workbook content stays in workbook maps
-  * and the shared workbook chrome (navigation, feedback panel) in `basic`.
+  * `interactionEditor` language map, e.g. `interactionEditor/MailEditor-Send`, which also holds the texts core names
+  * ([[MessageText.entryId]]); workbook content stays in workbook maps and the shared workbook chrome (navigation,
+  * feedback panel) in `basic`.
   */
 enum InteractionEditorLabel {
   /** Shared by all editors: opening one and its side panel. */
@@ -14,13 +15,11 @@ enum InteractionEditorLabel {
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, CodeTaskToggle, ChatEditor, TextEditor
   case FindLineEditor
   case MailEditor, SqlEditor
-  /** Texts core names where they arise ([[it.evadid.core.datastructures.language.MessageText]]), not an editor's own. */
-  case Message
 
   /** This editor's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(InteractionEditorLabel.languageMapId, s"$this-$key")
 }
 
 object InteractionEditorLabel {
-  val languageMapId = "interactionEditor"
+  val languageMapId: String = MessageText.languageMapId
 }

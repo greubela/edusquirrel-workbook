@@ -6,10 +6,10 @@ import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
-import it.evadid.evacuation.evacuationGrid.control.floorMaps.ControllableCanvasFloorMap
-import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.floorMaps.ControllableCanvasFloorMap
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
-import it.evadid.evacuation.html.elements.ImageDrawer
+import it.evadid.homepage.webElements.editor.evacuation.html.elements.ImageDrawer
 import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext.Implicits.global

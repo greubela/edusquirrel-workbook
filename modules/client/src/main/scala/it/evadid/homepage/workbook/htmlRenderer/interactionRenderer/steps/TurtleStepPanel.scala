@@ -15,7 +15,7 @@ import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext

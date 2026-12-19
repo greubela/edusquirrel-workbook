@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import munit.FunSuite
 
 class TurtleGraphicSpec extends FunSuite {

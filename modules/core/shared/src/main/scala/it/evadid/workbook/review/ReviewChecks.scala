@@ -3,7 +3,7 @@ package it.evadid.workbook.review
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 
 /** Checks a review scheme adds to programming tasks ([[ReviewRegrade.checks]]), which learners never meet: unit tests
   * on the program's methods by their Python names, run on the shared program, so Java, Python and Snap answers alike.

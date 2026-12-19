@@ -1,8 +1,8 @@
 # Package structure
 
 Packages are layered, and dependencies run downwards only: `homepage` (client) → `workbook` → `vm` → `core`.
-`distribution` carries commands between browser, worker and backend and knows no domain. `evacuation` is a
-separate root for the evacuation simulation. This guide is the reference for where code belongs; the structure is
+`distribution` carries commands between browser, worker and backend and knows no domain. `vm` and `evacuation` are
+engines: large domain models below `workbook` that serve interactions ([engines](#engines)). This guide is the reference for where code belongs; the structure is
 documented and reviewed, not checked by tests.
 
 ## Roots
@@ -13,9 +13,9 @@ documented and reviewed, not checked by tests.
 | `it.evadid.distribution` | core | Transport: `command` (`ExecutionCommand`, `ExecutionCommandFactory`, `CommandRegistry`, `CommandLog`), `clients` (local, HTTP, web worker), `formats` |
 | `it.evadid.vm` | core | Programs: the neutral model `code`, `conversion` (Java, Python, Snap, unit-test programs), `analysis`, `execution` (interpreter, `python`, `turtle`, `data`, `unittest`), `state` (`ProgrammingState`), `blocks`, `uml`, `worker` (worker commands) |
 | `it.evadid.workbook` | core | Workbooks: `abstractions`, `elements`, `interactions.<kind>`, `model`, `control`, `history`, `sync` (`destination`, `remote`), `session` (`user`), `serialization`, `registry`, `content` (authored workbooks) |
-| `it.evadid.evacuation` | core, client | The evacuation simulation with its own `core` (graph, matrix, codecs, utility), `evacuationFlow`, `evacuationGrid` and the browser parts |
+| `it.evadid.evacuation` | core | The evacuation simulation, DOM-free: its own `core` (graph, matrix, codecs, utility), `evacuationFlow`, `evacuationGrid`, `js` (platform adapters) |
 | `it.evadid.facades` | core | Scala.js facades for native libraries |
-| `it.evadid.homepage` | client | Browser: `control` (startup, page singletons, `analysis` worker), `webElements` (editors, pages, dialogs), `workbook.htmlRenderer` |
+| `it.evadid.homepage` | client | Browser: `control` (startup, page singletons, `analysis` worker), `webElements` (editors, pages, dialogs; `editor.evacuation` also holds the evacuation grid's browser parts), `workbook.htmlRenderer` |
 | `it.evadid.server`, `it.evadid.worker` | server, worker | Backend and worker adapters |
 
 ## Where a new part goes
@@ -29,6 +29,24 @@ documented and reviewed, not checked by tests.
 - Code used by several editors goes to `homepage.webElements.editor.<shared part>` (`codemirror`, `commits`,
   `abstractions`); page-wide services go to `homepage.control`.
 - A helper with no domain goes to `core.util`; a helper that only one area uses stays in that area.
+
+## Engines
+
+An engine is a large domain model with its own algorithms that serves interactions but needs nothing of workbooks:
+`vm` (programs) and `evacuation` (the evacuation simulation). Engines stay packages of the one `core` module; the
+form and why it is not an sbt module of its own are in [engines for large interactions](interaction-engines.md).
+
+- Code gets an engine root `it.evadid.<engine>` when it is large (several thousand lines), has its own model and
+  algorithms and needs no workbook type. Below that it stays in `workbook.interactions.<kind>`.
+- An engine holds only DOM-free code (shared, and js/jvm parts that only adapt platform APIs). It imports nothing of
+  `workbook` or `homepage`: no formats, elements, graders, or commands that name workbook types.
+- Its interactions use the three usual places and register like any interaction (`InteractionFormat`,
+  `workbook.registry`).
+- Its browser parts live with the interaction's editor in `homepage.webElements.editor.<kind>` (the evacuation grid in
+  `editor.evacuation.grid`); an engine serving several interactions has a shared editor part (`vm`: Eva in
+  `editor.code`).
+- Code about programs that needs no workbook type and serves more than one interaction goes to `vm`; code for one
+  interaction stays with it. Graders stay with their interaction.
 
 ## Naming
 
@@ -47,13 +65,5 @@ documented and reviewed, not checked by tests.
   `vm.state.GdpDeployedProgram`, records of other formats and sessions in `workbook.interactions.programming.GdpDeployedData`.
 - The transport carries an opaque `distribution.clients.Authorization`; the session layer fills it from its signed
   token.
-- Open: `vm.conversion.layer.PipelineResult` names its messages by `workbook.abstractions.InteractionEditorLabel`, the
-  language-map key of editor texts.
-
-## Outlook: areas for one interaction
-
-Some interactions grow into areas far larger than an ordinary interaction: the evacuation simulation, and the
-programming exercise with the whole `vm`. For now evacuation has its own root and the programming exercise uses
-`vm`; neither is an sbt module of its own. Long term the structure needs a form for such areas, with the engine,
-the interaction and its browser parts kept together and the shared layers below them. Deciding that form, and
-whether an area becomes its own sbt module, is open.
+- The texts core names (`MessageText`) are entries `Message-<key>` of the `interactionEditor` language map, which
+  also holds the editors' labels; `MessageText.entryId` names them, so `vm` needs no workbook type for them.

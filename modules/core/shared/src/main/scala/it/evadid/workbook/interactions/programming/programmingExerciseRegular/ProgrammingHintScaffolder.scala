@@ -16,7 +16,8 @@ import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.*
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, ScaffoldingEvidence, ScaffoldingResult, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingHintScaffolder.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic}
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.vm.execution.unittest.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}

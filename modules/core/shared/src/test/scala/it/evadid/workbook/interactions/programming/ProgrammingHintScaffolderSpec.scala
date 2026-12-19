@@ -418,7 +418,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a turtle exercise with a public task offers hints; one without a task does not") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
-    val target = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(Seq.empty[TurtleCommand[Double]])
+    val target = it.evadid.vm.execution.turtle.TurtleGraphic(Seq.empty[TurtleCommand[Double]])
     val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(s"turtle-${UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
     assertEquals(shape.copy(elementId = "no-task", instructionText = None, graders = shape.graders.copy(hintTask = None)).scaffoldingElement, None)
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { _ =>
@@ -430,6 +430,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a matching drawing still allows a hint about a required method") {
     import it.evadid.vm.execution.turtle.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     val answer = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries)
     val shape = ProgrammingExercise.recreateTurtleShape("hint-same-drawing", answer, TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))
     val backend = new LlmBackend("""{"hints":[{"text":"Compare where the drawing happens with the requested method.","evidenceIds":["source-1","task"]}]}""")
@@ -452,7 +453,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   /** A square of side 50 as the target; `answer` draws in Python's turtle. */
   private def square(answer: String) = {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     val side = List(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))
     ProgrammingExercise.recreateTurtleShape(s"square-${UUID.randomUUID()}", ProgrammingState.fromRaw(answer, Python,
       KnownDependencies.libraries), TurtleGraphic(List.fill(4)(side).flatten), instructionText = Some(task))

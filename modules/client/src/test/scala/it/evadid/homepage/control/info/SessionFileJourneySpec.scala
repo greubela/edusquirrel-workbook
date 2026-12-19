@@ -19,7 +19,7 @@ import it.evadid.core.util.browser.DownloadToDisc
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic}
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata

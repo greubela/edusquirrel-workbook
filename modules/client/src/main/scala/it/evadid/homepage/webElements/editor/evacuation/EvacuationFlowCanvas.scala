@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.evacuation.evacuationFlow.graphic.panes.EvacuationFlowDrawer
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
-import it.evadid.evacuation.html.elements.EvaWebCanvas
+import it.evadid.homepage.webElements.editor.evacuation.html.elements.EvaWebCanvas
 import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener}
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowScenario}
 import org.scalajs.dom
