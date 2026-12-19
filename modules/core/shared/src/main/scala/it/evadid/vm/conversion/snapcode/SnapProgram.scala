@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.vm.conversion.layer.{AppliedPattern, GenericAstElement, PipelineDiagnostic, Messages, StepResult}
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.layer.Phase.{Parsed, Normalized, Adjusted}
 import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.state.snap.SnapScalaModel

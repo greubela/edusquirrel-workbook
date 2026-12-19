@@ -5,8 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
-import it.evadid.vm.conversion.snapcode.SnapTestReading
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 

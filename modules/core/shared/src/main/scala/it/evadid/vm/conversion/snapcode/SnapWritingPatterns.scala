@@ -7,7 +7,6 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport, SnapStaticMembers}
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
@@ -17,7 +16,7 @@ import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
 
 /** What Snap cannot hold as the shared tree has it, changed and reported before [[SnapWriter]] writes. */
 private[conversion] object SnapWritingPatterns {
-  /** Snap shows a comment on a block ([[it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.holdsComments]]):
+  /** Snap shows a comment on a block ([[it.evadid.vm.conversion.snapcode.SnapExpressionSupport.holdsComments]]):
     * comments with none after them in their sequence (at its end, before uncalled code or the entry function's call)
     * are removed.
     */

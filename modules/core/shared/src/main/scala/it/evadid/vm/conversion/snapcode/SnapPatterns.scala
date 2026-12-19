@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, Messages, SameTypePattern}
 import it.evadid.vm.conversion.layer.Phase.Normalized
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 
 /** Snap's reading patterns on its native blocks ([[SnapProgram]]). Blocks have no place in a text, so each application
   * is reported unlocated, naming the block it changes.

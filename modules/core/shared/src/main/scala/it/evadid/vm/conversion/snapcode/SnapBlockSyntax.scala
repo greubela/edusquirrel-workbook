@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 
 /** Recognized native spellings shared by support checking and translation. */
 private[conversion] object SnapBlockSyntax {

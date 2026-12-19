@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
@@ -8,8 +8,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.conversion.snapcode.BeToSnap
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.*
 

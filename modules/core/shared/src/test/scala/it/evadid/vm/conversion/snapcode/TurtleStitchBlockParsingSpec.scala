@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.turtlestitchexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -6,7 +6,6 @@ import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 

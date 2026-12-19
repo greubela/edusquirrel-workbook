@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
+import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.SnapScalaModel.{BlockDefinition, Block}
 import it.evadid.vm.state.snap.SnapVocabulary.BlockType

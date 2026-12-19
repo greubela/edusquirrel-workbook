@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.BeProgram
@@ -9,10 +9,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.core.util.text.Markup
 import it.evadid.vm.types.BeDataType
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.state.{FunctionConfig, SnapStateMetaInformation, VariablePosition}
 import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
-import it.evadid.vm.conversion.snapcode.SnapBlockSyntax
 import scala.util.Try
 
 /** Snap's meta information ([[SnapStateMetaInformation]]: the libraries, each variable's type and place, each custom block's types) in

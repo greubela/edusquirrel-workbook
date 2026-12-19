@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}

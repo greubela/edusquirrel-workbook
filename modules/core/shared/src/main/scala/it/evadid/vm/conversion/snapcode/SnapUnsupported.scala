@@ -1,8 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.snapexpression.{SnapCustomBlockRules, SnapExpressionSupport, SnapMetaHeader}
 import it.evadid.vm.state.SnapStateMetaInformation
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.snap.SnapScalaModel
 

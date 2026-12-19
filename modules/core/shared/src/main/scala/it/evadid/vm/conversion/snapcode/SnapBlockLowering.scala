@@ -2,8 +2,7 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.core.datastructures.color.RGBColor
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec}
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E

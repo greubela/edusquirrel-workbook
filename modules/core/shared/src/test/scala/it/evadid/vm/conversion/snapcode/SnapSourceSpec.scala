@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, SnapStateMetaInformation}
 import munit.FunSuite
 

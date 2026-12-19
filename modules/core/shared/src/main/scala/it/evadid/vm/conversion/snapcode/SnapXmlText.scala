@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapxml
+package it.evadid.vm.conversion.snapcode
 
 object SnapXmlText {
   /** Unknown DTD entities stay opaque. No network access or entity expansion is performed. */

@@ -96,11 +96,11 @@ these results, throwing on failure.
 | Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
 | Layer 0 | `conversion.project` |
 | Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `CodeLexer`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
-| Frontends, syntax trees, grammars, writers per language | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
+| Frontends, syntax trees, grammars, writers per language (Snap also its blocks, TurtleStitch mapping and lossless XML) | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
 | Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
 | Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
 | Writing a project, writing patterns, module layout | `conversion.writing`, `conversion.printing` |
-| Snap blocks, mapping and lossless XML; SQL blocks | `conversion.snapexpression`, `conversion.snapmodelxml`, `conversion.turtlestitchexpression`, `conversion.sqlblocks` |
+| SQL blocks | `conversion.sqlblocks` |
 
 **Writing:** one writer per language, reached only through `ProgrammingStateConverter` (`writtenModule`,
 `toSnapDocument`, `fragment`, `toRaw` for [projects](programming-project-formats.md#writing-a-project)). Each applies its

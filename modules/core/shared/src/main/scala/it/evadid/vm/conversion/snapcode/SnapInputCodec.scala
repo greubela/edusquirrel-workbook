@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.snap.{SnapColor, SnapNodes, SnapScalaModel}
 

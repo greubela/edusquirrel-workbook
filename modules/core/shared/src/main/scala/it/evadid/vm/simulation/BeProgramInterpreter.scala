@@ -13,7 +13,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
+import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}

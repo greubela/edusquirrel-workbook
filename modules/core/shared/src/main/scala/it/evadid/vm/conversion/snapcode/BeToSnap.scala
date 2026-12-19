@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.SnapElement
 import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
@@ -9,11 +8,6 @@ import it.evadid.vm.state.snap.SnapCanvasLayout
 import it.evadid.vm.state.snap.SnapCanvasScript
 import it.evadid.vm.state.snap.SnapVocabulary
 
-import it.evadid.vm.conversion.snapexpression.SnapControlFlow
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
-import it.evadid.vm.conversion.snapexpression.SnapInputCodec
-import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression

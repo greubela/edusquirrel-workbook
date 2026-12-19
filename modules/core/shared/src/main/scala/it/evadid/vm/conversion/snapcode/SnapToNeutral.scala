@@ -1,8 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralTree}
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import it.evadid.vm.code.defining.BeVisibility

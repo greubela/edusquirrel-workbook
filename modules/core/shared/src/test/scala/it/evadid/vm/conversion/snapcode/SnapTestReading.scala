@@ -2,8 +2,6 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.Phase.Parsed
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.state.snap.SnapCanvasLayout

@@ -10,7 +10,7 @@ import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
 /** A class of static members only as module code: its static fields become program variables and its static methods
   * functions, named by `name(owner, member)`. Snap keeps such classes as `Owner.member` variables and blocks
-  * ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]); unit tests call the entry class's methods by their
+  * ([[it.evadid.vm.conversion.snapcode.SnapStaticMembers]]); unit tests call the entry class's methods by their
   * plain names, its `main` being the entry function ([[asModule]]).
   */
 private[conversion] object StaticClassModule {

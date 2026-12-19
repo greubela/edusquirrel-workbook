@@ -3,8 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.conversion.snapcode.SnapTestReading
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 

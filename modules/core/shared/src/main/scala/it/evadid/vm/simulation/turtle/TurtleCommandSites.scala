@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.types.{BeDataValueLiteral, BeScope}

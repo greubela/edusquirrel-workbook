@@ -20,7 +20,7 @@ import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeChildRole, BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.conversion.snapexpression.SnapInputCodec
+import it.evadid.vm.conversion.snapcode.SnapInputCodec
 import it.evadid.vm.state.snap.SnapPalette
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.conversion.ProgrammingStateConverter

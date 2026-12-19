@@ -1,6 +1,6 @@
 package it.evadid.vm.state.snap
 
-import it.evadid.vm.conversion.snapexpression.SnapControlFlow
+import it.evadid.vm.conversion.snapcode.SnapControlFlow
 
 import it.evadid.vm.state.snap.SnapBlockCatalog.PaletteTab
 

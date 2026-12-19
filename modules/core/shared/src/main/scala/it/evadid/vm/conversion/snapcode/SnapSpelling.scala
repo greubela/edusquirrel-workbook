@@ -6,7 +6,6 @@ import it.evadid.vm.code.controlStructures.BeFor
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.NamingStyle
 
 /** How a Snap project spells the program's own names: variables and blocks in one human language (names of an

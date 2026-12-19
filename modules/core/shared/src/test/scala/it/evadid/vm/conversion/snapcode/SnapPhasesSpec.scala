@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.diagnostics.DiagnosticKind
 
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, Consequence}
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
@@ -68,10 +68,10 @@ class SnapPhasesSpec extends FunSuite {
   test("frontend order is checked by the types") {
     assert(typeCheckErrors(
       """it.evadid.vm.conversion.snapcode.SnapFrontend.lower(
-      it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
+      it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.Project()))""").nonEmpty)
     assert(typeCheckErrors(
       """it.evadid.vm.conversion.snapcode.SnapFrontend.adjust(
-      it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
+      it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.Project()))""").nonEmpty)
   }
 
   test("the reading route lists every frontend phase once, each layer's patterns as their own steps") {
