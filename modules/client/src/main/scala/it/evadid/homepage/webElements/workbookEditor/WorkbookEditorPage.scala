@@ -6,11 +6,14 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
+import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
+import it.evadid.homepage.webElements.editorPage.EditorPage
 import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
+import it.evadid.workbook.content.SiteRoute
+import org.scalajs.dom
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
 
 /** The workbook editor (`homepage/editor/workbook`, design in the project's `workbook-editor/design.md`): a page bar,
@@ -39,26 +42,38 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val upload = LaminarRenderHelper(fullInfo).fileUploadInput(fullInfo.loggerSystemInfo.contentControlLogger,
     ".zip,.json,application/zip,application/json", multiple = false, files => files.headOption.foreach(state.open))
 
-  private val bar = div(
-    cls := "workbook-editor__bar",
-    span(cls := "workbook-editor__name", child.text <-- textOf("Title")),
+  /** "File": start, open and copy, so that the bar keeps to one line. */
+  private val fileMenuOpen = Var(false)
+
+  private def fileItem(label: Signal[String], action: () => Unit): HtmlAppElement = HtmlDropdownMenu.menuItem(label, _ => {
+    fileMenuOpen.set(false)
+    action()
+  })
+
+  private val fileMenu = HtmlDropdownMenu(fileMenuOpen,
+    Seq(fileItem(textOf("New"), () => state.startNew()), fileItem(textOf("Open"), () => upload.ref.click()),
+      HtmlDropdownMenu.menuLabel(textOf("OpenCopy"))) ++
+      state.catalogue.map(entry => fileItem(textOf(LanguageMapContentId(entry.titleKey)), () => state.openCopy(entry))))
+
+  private val file = div(
+    cls := "workbook-editor__file",
+    upload,
+    button(typ := "button", cls := "workbook-editor__button", aria.hasPopup := true, aria.expanded <-- fileMenuOpen.signal,
+      span(child.text <-- textOf("File")), " ▾", onClick --> (_ => fileMenuOpen.update(!_))),
+    child.maybe <-- fileMenuOpen.signal.map(open => Option.when(open)(fileMenu.getDomElement())),
+    // A click elsewhere closes the menu; the menu's own button toggles it.
+    inContext(menu => documentEvents(_.onClick).filter(event => !menu.ref.contains(event.target.asInstanceOf[dom.Node])) --> (_ => fileMenuOpen.set(false)))
+  )
+
+  /** What the page bar ([[EditorPage]]) names after its title: the workbook, then the editor's actions. */
+  private val barContent: Seq[Modifier[HtmlElement]] = Seq(
     span(cls := "workbook-editor__workbook", child.text <-- draft.map(_.workbook.metadata.workbookTitle).flatMapSwitch(textOf),
       " · ", code(child.text <-- draft.map(_.workbook.elementId))),
-    span(cls := "workbook-editor__spacer"),
     iconButton(UiIcon.HistoryBack, "Undo", state.history.signal.map(_.canUndo), () => state.undo()),
     iconButton(UiIcon.HistoryForward, "Redo", state.history.signal.map(_.canRedo), () => state.redo()),
-    textButton("New", () => state.startNew()),
-    upload,
-    button(typ := "button", cls := "workbook-editor__button", UiIcon.Upload.element, span(child.text <-- textOf("Open")),
-      onClick --> (_ => upload.ref.click())),
-    select(cls := "workbook-editor__copy",
-      option(value := "", child.text <-- textOf("OpenCopy")),
-      state.catalogue.map(entry => option(value := entry.id, child.text <-- textOf(LanguageMapContentId(entry.titleKey)))),
-      controlled(value <-- Val(""), onChange.mapToValue --> (id => state.catalogue.find(_.id == id).foreach(state.openCopy)))),
+    file,
     button(typ := "button", cls := "workbook-editor__button workbook-editor__button--primary", UiIcon.Download.element,
-      span(child.text <-- textOf("Download")), onClick --> (_ => state.download())),
-    LanguageSelectionLine(fullInfo).getDomElement()
-  )
+      span(child.text <-- textOf("Download")), onClick --> (_ => state.download())))
 
   private val problem = child.maybe <-- state.problem.signal.map(_.map(reason => div(cls := "workbook-editor__problem", role := "alert",
     UiIcon.Warning.element, span(reason), button(typ := "button", cls := "workbook-editor__button", UiIcon.Close.element,
@@ -82,18 +97,29 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val tabbed = new HtmlTabbedElement[Unit, EditorTab](Val(editorTabs), (),
     state.tab.signal.map(current => editorTabs.find(_.tab == current)), chosen => state.tab.set(chosen.tab), textOf("Tabs"))
 
-  private val sectionChoice = div(
-    cls := "workbook-editor__sections",
-    span(child.text <-- textOf("Section")),
-    children <-- draft.combineWith(state.section.map(_.map(_.elementId))).map { (current, chosen) =>
-      current.workbook.sections.zipWithIndex.map { (section, index) =>
-        button(typ := "button", cls := "workbook-editor__chip", cls("workbook-editor__chip--chosen") := chosen.contains(section.elementId),
-          aria.pressed := chosen.contains(section.elementId).toString, s"$index ",
-          child.text <-- textOf(section.metadata.sectionTitle), onClick --> (_ => state.chooseSection(section.elementId)))
-      }
-    },
-    button(typ := "button", cls := "workbook-editor__chip workbook-editor__chip--add", "+", title <-- textOf("AddSection"),
-      aria.label <-- textOf("AddSection"), onClick --> (_ => state.addSection())))
+  /** The rail at the editor's left edge: the workbook's section menu ([[SectionMenu]] in a [[RailMenu]]), listing the
+    * draft's sections and ending with "add section". Choosing a section opens it in the tab "Section".
+    */
+  private val rail = navTag(
+    cls := "workbook-jump-rail workbook-editor__rail",
+    aria.label <-- textOf("Sections"),
+    RailMenu(textOf("Section"), "sections",
+      span(cls := "section-menu__face", span(cls := "section-menu__number",
+        child.text <-- draft.combineWith(state.section).map((current, chosen) =>
+          chosen.map(section => current.workbook.sections.indexWhere(_.elementId == section.elementId).toString).getOrElse("–"))))
+    )(close => div(
+      children <-- draft.map(_.workbook.sections.zipWithIndex).distinct.map(sections => Seq(SectionMenu.overview(textOf("Sections"),
+        sections.map((section, index) => SectionMenu.row(index, textOf(section.metadata.sectionTitle),
+          state.section.map(_.exists(_.elementId == section.elementId)), () => {
+            state.editSection(section.elementId)
+            close()
+          }, emptyMod))))),
+      button(typ := "button", cls := "workbook-editor__rail-add", "+ ", child.text <-- textOf("AddSection"), onClick --> { _ =>
+        state.addSection()
+        state.tab.set(Tab.Section)
+        close()
+      })))
+  )
 
   // ---- tab "Workbook"
 
@@ -195,14 +221,16 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = div(
-    cls := "workbook-editor",
-    onMountCallback(context => state.start(context.owner)),
-    bar,
-    problem,
-    tabbed.element(root = Seq(cls := "workbook-editor__tabs"), header = Seq(sectionChoice)),
-    child.maybe <-- state.dialog.signal.map(_.map(slot => TemplateDialog(fullInfo, state, slot).element))
-  )
+  val element: Element = EditorPage(fullInfo, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), textOf("Title"), barContent,
+    div(
+      cls := "workbook-editor",
+      onMountCallback(context => state.start(context.owner)),
+      rail,
+      div(cls := "workbook-editor__main",
+        problem,
+        tabbed.element(root = Seq(cls := "workbook-editor__tabs"))),
+      child.maybe <-- state.dialog.signal.map(_.map(slot => TemplateDialog(fullInfo, state, slot).element))
+    )).amend(cls := "workbook-editor-page")
 
   override def getDomElement(): Element = element
 }

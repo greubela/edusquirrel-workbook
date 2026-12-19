@@ -16,7 +16,7 @@ object EditorPage {
 
   /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it. */
   def apply(fullInfo: FullInfo, backHref: String, back: Signal[String], title: Signal[String], rest: Seq[Modifier[HtmlElement]],
-      editor: Element): Element =
+      editor: Element): HtmlElement =
     div(cls := "editor-page",
       headerTag(cls := "editor-page__bar",
         a(cls := "editor-page__back", href := SitePages.url(backHref), "← ", text <-- back),

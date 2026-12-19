@@ -6,9 +6,9 @@ import org.scalajs.dom
 /** A menu in the workbook's rails: a rail button showing the current choice and, beside it, a flyout with the choices.
   * The flyout opens while the pointer is over the button or the flyout, and on click or tap; it closes when the
   * pointer leaves, on Escape (focus returns to the button), when focus moves elsewhere and after a choice, which
-  * `flyout` signals through the function it is given.
+  * `flyout` signals through the function it is given. The workbook editor's rail uses it as well (`WorkbookEditorPage`).
   */
-private[controlElements] object RailMenu {
+object RailMenu {
 
   /** Focus leaving an element or its descendants; it bubbles, unlike blur. */
   private val focusOut = eventProp[dom.FocusEvent]("focusout")

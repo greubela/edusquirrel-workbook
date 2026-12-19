@@ -74,5 +74,6 @@
   "Field-Task": "Task text",
   "Field-StartProgram": "Start program",
   "Field-Languages": "Languages in the editor",
-  "Field-ReadOnly": "Read only"
+  "Field-ReadOnly": "Read only",
+  "File": "File"
 }
