@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.structureRenderer
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -24,27 +25,27 @@ import it.evadid.workbook.sync.UpdateImportance
   */
 object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection] {
 
-  private def label(fullInfo: FullInfo, key: String, values: Signal[Seq[String]] = Val(Nil)): Signal[String] =
-    fullInfo.signals.textSignal(WorkbookLabel.ExerciseSelection(key), values)
+  private def label(fullInfo: FullInfo, id: LanguageMapContentId, values: Signal[Seq[String]] = Val(Nil)): Signal[String] =
+    fullInfo.signals.textSignal(id, values)
 
   /** "Solve at least X of Y", X rings filling with solved exercises, and how far the learner has got. */
   private def goalLine(fullInfo: FullInfo, selection: ExerciseSelection, progresses: Signal[Seq[InteractionProgress]]): Element = {
     val solved = progresses.map(_.count(_.correct)).distinct
     val total = selection.choices.size.toString
     if selection.optional then div(cls := "exercise-selection__goal exercise-selection__goal--optional",
-      strong(child.text <-- label(fullInfo, "Optional")),
-      span(child.text <-- label(fullInfo, "OptionalHint")),
-      span(cls := "exercise-selection__count", child.text <-- label(fullInfo, "Solved", solved.map(count => Seq(count.toString, total)))))
+      strong(child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Optional"))),
+      span(child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("OptionalHint"))),
+      span(cls := "exercise-selection__count", child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Solved"), solved.map(count => Seq(count.toString, total)))))
     else {
       val reached = solved.map(_ >= selection.required).distinct
       div(cls := "exercise-selection__goal", cls("exercise-selection__goal--reached") <-- reached,
-        strong(child.text <-- label(fullInfo, "Goal", Val(Seq(selection.required.toString, total)))),
+        strong(child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Goal"), Val(Seq(selection.required.toString, total)))),
         span(cls := "exercise-selection__rings", aria.hidden := true,
           (0 until selection.required).map(index => span(cls := "exercise-selection__ring",
             cls("exercise-selection__ring--done") <-- solved.map(_ > index)))),
         span(cls := "exercise-selection__count", role := "status", child.text <-- reached.flatMapSwitch(done =>
-          if done then label(fullInfo, "Reached", solved.map(count => Seq(count.toString)))
-          else label(fullInfo, "Progress", solved.map(count => Seq(count.toString, selection.required.toString))))))
+          if done then label(fullInfo, WorkbookLabel.ExerciseSelection("Reached"), solved.map(count => Seq(count.toString)))
+          else label(fullInfo, WorkbookLabel.ExerciseSelection("Progress"), solved.map(count => Seq(count.toString, selection.required.toString))))))
     }
   }
 
@@ -59,13 +60,13 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
         choice.preview.map(content => DerivedContentView(
           DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name))),
       button(typ := "button", cls := "exercise-selection__open",
-        title <-- label(fullInfo, "Open"),
+        title <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Open")),
         span(cls := "exercise-selection__title", child.text <-- name),
         child.maybe <-- progress.map {
           case InteractionProgress.Correct | InteractionProgress.CorrectByAi =>
-            Some(span(cls := "exercise-selection__status", aria.label <-- label(fullInfo, "SolvedOne"), UiIcon.GradingCorrect.element))
+            Some(span(cls := "exercise-selection__status", aria.label <-- label(fullInfo, WorkbookLabel.ExerciseSelection("SolvedOne")), UiIcon.GradingCorrect.element))
           case InteractionProgress.Interacted =>
-            Some(span(cls := "exercise-selection__status exercise-selection__status--tried", child.text <-- label(fullInfo, "Tried")))
+            Some(span(cls := "exercise-selection__status exercise-selection__status--tried", child.text <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Tried"))))
           case InteractionProgress.NotInteracted => None
         }),
       onClick --> (_ => open()))
