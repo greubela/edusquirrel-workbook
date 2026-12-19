@@ -78,17 +78,48 @@ object PythonConsoleProgram {
        |        pass
        |    # Its error names it alone, not the wrapper it is defined in.
        |    StepLimitReached.__qualname__ = "StepLimitReached"
-       |    def variables(local, module):
+       |    def parts(value, depth, seen):
+       |        # What a reader can unfold: elements, entries, an object's data attributes; not a value inside itself.
+       |        if depth >= ${ProgramSteps.maxItemDepth} or builtins.id(value) in seen:
+       |            return []
+       |        try:
+       |            if builtins.isinstance(value, (builtins.list, builtins.tuple)):
+       |                pairs = [("[" + builtins.str(index) + "]", item) for index, item in builtins.enumerate(value[:${ProgramSteps.maxItems}])]
+       |            elif builtins.isinstance(value, builtins.dict):
+       |                pairs = [(shown(key), item) for key, item in builtins.list(value.items())[:${ProgramSteps.maxItems}]]
+       |            elif builtins.hasattr(value, "__dict__") and not builtins.isinstance(value, (builtins.type, types.ModuleType)) and not builtins.callable(value):
+       |                pairs = [(key, item) for key, item in builtins.list(builtins.vars(value).items())
+       |                         if not key.startswith("__") and not builtins.callable(item)][:${ProgramSteps.maxItems}]
+       |            else:
+       |                return []
+       |        except Exception:
+       |            return []
+       |        inside = seen | {builtins.id(value)}
+       |        return [described(key, item, False, depth + 1, inside) for key, item in pairs]
+       |    def described(name, value, parameter, depth, seen):
+       |        entry = {"name": name, "value": shown(value)[:${ProgramSteps.maxValueLength}]}
+       |        if parameter:
+       |            entry["parameter"] = True
+       |        items = parts(value, depth, seen)
+       |        if items:
+       |            entry["items"] = items
+       |        return entry
+       |    def variables(local, module, parameters):
        |        # At module level the program's data, not its definitions, the turtle functions or modules.
-       |        return [{"name": name, "value": shown(value)[:${ProgramSteps.maxValueLength}]} for name, value in builtins.list(local.items())
+       |        return [described(name, value, name in parameters, 0, builtins.frozenset()) for name, value in builtins.list(local.items())
        |                if not name.startswith("__") and not (module and (builtins.callable(value) or builtins.isinstance(value, types.ModuleType)))]
+       |    def parameters_of(code):
+       |        # Positional and keyword-only parameters, then *args and **kwargs (CO_VARARGS, CO_VARKEYWORDS).
+       |        count = code.co_argcount + code.co_kwonlyargcount + (1 if code.co_flags & 0x4 else 0) + (1 if code.co_flags & 0x8 else 0)
+       |        return builtins.frozenset(code.co_varnames[:count])
        |    def frames_of(frame):
        |        frames = []
        |        current = frame
        |        while current is not None:
        |            if current.f_code.co_filename == $file:
        |                module = current.f_code.co_name == "<module>"
-       |                entry = {"line": current.f_lineno, "variables": variables(current.f_locals, module)}
+       |                entry = {"line": current.f_lineno, "variables": variables(current.f_locals, module,
+       |                         builtins.frozenset() if module else parameters_of(current.f_code))}
        |                if not module:
        |                    entry["function"] = current.f_code.co_name
        |                frames.append(entry)
@@ -119,7 +150,7 @@ object PythonConsoleProgram {
        |            if failed.tb_frame.f_code.co_filename == $file:
        |                inner = failed.tb_frame
        |            failed = failed.tb_next
-       |        frames = frames_of(inner) if inner is not None else [{"line": last_line[0], "variables": variables(namespace, True)}]
+       |        frames = frames_of(inner) if inner is not None else [{"line": last_line[0], "variables": variables(namespace, True, builtins.frozenset())}]
        |        sys.stdout.flush()
        |        sys.stderr.flush()
        |        console.step(json.dumps({"line": last_line[0], "frames": frames, "ended": True}))

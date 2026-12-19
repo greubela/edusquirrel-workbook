@@ -8,9 +8,13 @@ import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.ReadWriter
 
 /** A variable of a [[StepFrame]] and its value as Python's `repr` shows it, shortened to
-  * [[ProgramSteps.maxValueLength]] characters.
+  * [[ProgramSteps.maxValueLength]] characters; `parameter` for a parameter of its call. `items` are the parts a reader
+  * can unfold, as variables of their own: a list's or tuple's elements (named `[0]`, `[1]`, …), a dictionary's entries
+  * (named by their keys' `repr`) and an object's attributes, at most [[ProgramSteps.maxItems]] of each value and
+  * [[ProgramSteps.maxItemDepth]] levels deep; a value met again inside itself has none.
   */
-final case class StepVariable(name: String, value: String) derives ReadWriter
+final case class StepVariable(name: String, value: String, parameter: Boolean = false, items: Vector[StepVariable] = Vector.empty)
+  derives ReadWriter
 
 /** A call of the program's code that runs at a step: the `function` (none at module level), the `line` it is at and its
   * variables (at module level the program's own, without its functions, classes and modules).
@@ -59,6 +63,8 @@ object ProgramSteps {
     */
   val defaultMaxSteps = 1000
   val maxValueLength = 200
+  val maxItems = 50
+  val maxItemDepth = 3
   val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, None)
 
   private val tracedCall = """(?s)(\w+)\((.*)\)""".r
