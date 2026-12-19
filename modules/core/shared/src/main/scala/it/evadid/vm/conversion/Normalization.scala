@@ -40,7 +40,8 @@ object Normalization {
 
   /** What `written` changes in `read`, line by line, each at its line in `read`: a line changed in place
     * (`before → after`, with the words it leaves out, adds or replaces; except where a pattern reports at that line: `reported`, line numbers of `read`), a line left
-    * out, the lines added at one place (at the line they come before), the blank lines left out or added there, and once, at the first line it applies
+    * out, the lines added at one place (at the first line left out there, which they replace, else at the line they come
+    * before), the blank lines left out or added there, and once, at the first line it applies
     * to, that indentation and spacing change. Lines are compared trimmed, paired by a longest common subsequence.
     */
   private def passages(read: String, written: String, reported: Set[Int]): Vector[(SourceSpan, MessageText)] = {
@@ -71,8 +72,10 @@ object Normalization {
       val leftOut = leftLines.filterNot(old => pairs.exists(_._1 == old)).map { old =>
         at(old) -> Messages("NormalizedLeftOut", Messages.code(before(old).trim))
       }
+      // Lines added in place of lines left out stand where those did; lines only added, before the next line both share.
+      val replaced = leftLines.find(old => !pairs.exists(_._1 == old))
       val inserted = Option(addedLines.filterNot(now => pairs.exists(_._2 == now)).map(after(_).trim)).filter(_.nonEmpty).map(_.mkString("; ")).map { text =>
-        at(anchor) -> Messages("NormalizedAdded", Messages.code(text))
+        at(replaced.getOrElse(anchor)) -> Messages("NormalizedAdded", Messages.code(text))
       }
       val blanks = Option.when(blanksLeft.nonEmpty)(at(blanksLeft.head) -> Messages("NormalizedBlankLinesLeftOut", Messages.number(blanksLeft.size))) ++
         Option.when(blanksAdded.nonEmpty)(at(anchor) -> Messages("NormalizedBlankLinesAdded", Messages.number(blanksAdded.size)))

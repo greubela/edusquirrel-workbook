@@ -29,6 +29,11 @@ class NormalizationSpec extends FunSuite {
     assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)), Vector(
       2 -> "Blank lines left out: 1", 3 -> "Added: @staticmethod", 6 -> "Blank lines left out: 1",
       7 -> "Changed (math becomes Math): math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
+    // Lines written in place of a line left out are named at that line, not at the line after it.
+    val augmented = ProgrammingStateTextBased.fromRaw("import turtle\n\ndef main():\n    turtle.forward(100)\n    i+=1\n\nmain()\n", Python, KnownDependencies.libraries)
+    val replaced = ProgrammingStateConverter.normalization(augmented).get.changes.filter(_.step == Normalization.textStep)
+    assertEquals(replaced.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)),
+      Vector(2 -> "Added: from typing import Any", 5 -> "Left out: i+=1", 5 -> "Added: i: Any = i + 1", 6 -> "Blank lines left out: 1"))
     // Normalizing what it wrote changes nothing more.
     assertEquals(ProgrammingStateConverter.normalization(normalized.state), None)
   }
