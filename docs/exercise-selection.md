@@ -62,10 +62,9 @@ programming exercises). Others are rejected at load rather than shown in a galle
 
 1. A structure element holding its own exercises, not an interaction with an "at least X of Y" grader and not links
    to exercises elsewhere (Andre, 19.12.2026).
+4. Only exercises that open in an editor may be members; others are rejected at load (Andre, 19.12.2026).
+5. Each card shows the exercise's own title (Andre, 19.12.2026).
 
 ## Open decisions
 
 3. Optional deepening as X = 0 (proposed) or a separate "optional" flag on sections/boxes.
-4. Members limited to exercises with an editor (proposed), or also inline exercises (choices, texts), which would then
-   be shown inline one below the other instead of as cards.
-5. Card title: the exercise's own title (proposed), or numbered "Form 1 … Form Y".
