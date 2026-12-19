@@ -65,7 +65,7 @@ after(async () => {
 });
 
 test('an edit in a function tile reaches its definition, and the tiles are not saved as scripts', async () => {
-  await page.getByRole('button',{name:/Open editor/i}).first().click();
+  await page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
   const dialog = page.locator('dialog[open]');
   await dialog.getByRole('tab',{name:'Python',exact:true}).click();
   await dialog.locator('.cm-content').first().click();

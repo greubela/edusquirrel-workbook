@@ -26,7 +26,7 @@ const policy = {hold: false};
 const headers = {'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true',
   'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type, Authorization, Content-Encoding'};
 const draft = 'class Drawing {\n  static void square(int side) {';
-const openEditor = () => page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
+const openEditor = () => page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
 const closeEditor = () => page.locator('.fullscreen-close-button').click();
 const shownHint = text => page.waitForFunction(text => [...document.querySelectorAll('.scaffolding-info')]
   .some(icon => icon.dataset.tooltip?.includes(text)), text);

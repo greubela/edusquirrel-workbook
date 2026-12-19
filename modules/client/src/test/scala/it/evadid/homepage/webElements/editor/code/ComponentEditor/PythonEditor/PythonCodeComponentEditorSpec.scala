@@ -29,7 +29,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.footerControls, component.configControls, component.getDomElement())
 
   /** Switches to UML Mode unless the class diagram is shown. */
   private def diagram(root: Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "Diagram"))

@@ -68,7 +68,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
     assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'Snap warmup loads code without allocating GUI sessions');
     assert.equal(await page.locator('dialog[open], .be-program-snap-renderer__canvas').count(), 0);
   }
-  await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
+  await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
   return {page, release, requests: () => requests, errors};
 }
 

@@ -54,7 +54,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
     def text(path: String): String = value.now().modules.find(_.id.name == path).fold(fail(s"No module $path in $paths"))(_.text)
   }
 
-  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.getDomElement())
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.footerControls, component.getDomElement())
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 

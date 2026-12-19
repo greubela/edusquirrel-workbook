@@ -253,6 +253,8 @@ final class CodeComponentEditor(
 
   override lazy val toolbarControls: Element = controls.toolbar
 
+  override lazy val footerControls: Option[Element] = Some(controls.commit)
+
   override def configControls: Element = controls.settings
 
   /** The commits, the selection's focus, and the class editor following it: it opens the class it shows, and the

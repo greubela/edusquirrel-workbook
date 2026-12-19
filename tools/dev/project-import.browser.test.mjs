@@ -38,7 +38,7 @@ test('an uploaded .java file replaces the answer the editor shows', async () => 
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await chooseSection(page, sections => sections.first());
     await chooseHumanLanguage(page, 'English');
-    await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
+    await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);

@@ -18,7 +18,7 @@ const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-
 
 let browser, page;
 const errors = [];
-const openEditor = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
+const openEditor = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
 const dialog = () => page.locator('dialog[open] .eva-state-dialog');
 /** Waits until the conversion dialog offers Convert, once the conversion is analysed. */
 const convertOffered = async () => {

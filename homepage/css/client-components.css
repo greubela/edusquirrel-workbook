@@ -213,6 +213,8 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 .custom-tooltip-target[data-tooltip]:hover::after {
     opacity: 1;
 }
+/* An empty tooltip shows nothing (a hover box explains the target instead). */
+.custom-tooltip-target[data-tooltip=""]::after { content: none; }
 
 /* Legend of a drawing's layers, centred below the board: two columns for a comparison, one for the steps. */
 /* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
