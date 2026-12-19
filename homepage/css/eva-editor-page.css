@@ -1,0 +1,48 @@
+/* Eva page (homepage/evaEditor): EvaEditorPage. A thin bar above Eva, which fills the rest of the window with the same
+   gap to the edges as a workbook's fullscreen editor (workbook-structure.css). Hover only changes backgrounds. */
+@import url('generic/colors.css');
+@import url('generic/dimensions.css');
+
+body.eva-editor-body { overflow: hidden; }
+
+.eva-editor-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    box-sizing: border-box;
+    height: 100vh;
+    padding: var(--space-sm) var(--space-md) var(--space-md);
+    color: var(--color-text-primary);
+}
+
+.eva-editor-page__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.eva-editor-page__title {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+/* The page languages end the bar. */
+.eva-editor-page__bar > :last-child { margin-inline-start: auto; }
+
+.eva-editor-page__back {
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+}
+
+.eva-editor-page__back:hover { background: var(--color-background-colored); }
+
+.eva-editor-page__editor {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    background-color: var(--color-background-workarea-display);
+}

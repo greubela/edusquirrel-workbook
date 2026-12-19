@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eva · EduSquirrel</title>
+    <!-- Eva runs programs in the browser (workers, Pyodide/WASM from the CDN, as the Monks page). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' http://localhost:9000 http://127.0.0.1:9000 https://cdn.jsdelivr.net https://ypcgzj23.trafficplex.cloud; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://unpkg.com;">
+    <link rel="stylesheet" href="../css/workbook/workbook.css">
+    <link rel="stylesheet" href="../css/eva-editor-page.css">
+    <link rel="stylesheet" href="../../resources/programs/20261004JSXGraph/jsxgraph.css">
+    <!-- CodeMirror is loaded asynchronously by its Scala.js editor. -->
+    <script type="module" data-eva-client src="../../artifacts/newest/client.js"></script>
+</head>
+<body class="eva-editor-body">
+<div id="app"><div id="evaEditorPage"></div></div>
+</body>
+</html>
