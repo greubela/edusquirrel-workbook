@@ -1,15 +1,15 @@
 # Browser startup and optional runtime loading
 
-Workbook HTML loads `artifacts/newest/client.js` through a native module script
+The page document `homepage/app.html` loads `artifacts/newest/client.js` through a native module script
 marked `data-eva-client`. `MainApp` mounts after DOM readiness. Asset paths derive
 from that script URL, supporting both local preview and repository-prefixed sites.
-It picks the page's startup by its container: the feedback demo, the grading page
-(`SubmissionReviewStartup`, no workbook or sign-in) or `HomepageStartupLogic.initHomepage()`,
-which share `HomepageStartupLogic`'s preheating, mounting (`renderElementIntoApp`) and
+`SitePages` picks the page by its address (`SiteRoute`): it loads the page's stylesheets, mounts once they are there
+and starts the page (a workbook through `HomepageStartupLogic.initHomepage`, an editor page, the grading page or the
+feedback demo), which share `HomepageStartupLogic`'s preheating, mounting (`renderElementIntoApp`) and
 language startup (`startLanguages`).
 
-`HomepageStartupLogic.preheat()` starts CodeMirror, Algebrite and configuration
-loading before rendering, independently of editor creation. Turtle pages also
+`HomepageStartupLogic.preheat(turtle)` starts CodeMirror, Algebrite and configuration
+loading before rendering, independently of editor creation. Turtle pages (`SitePages`) also
 preheat Snap and JSXGraph. Mounting never awaits these requests, language-cache
 restoration or remote refresh. CodeMirror keeps an editable textarea until ready.
 Dependency failures have bounded deadlines and remain local to their consumers.

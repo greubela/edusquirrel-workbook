@@ -46,7 +46,7 @@ contents.
 
 ## Test workbook sample
 
-The test workbook's **SQL editor** section (`homepage/workbookDesign/`) joins `students` and `teachers`, filters grades
+The test workbook's **SQL editor** section (`homepage/workbook/design/`) joins `students` and `teachers`, filters grades
 10 and above and sorts by name. Load
 [sql-editor-demo.sql](../resources/workbookresources/TestWorkbook/sql-editor-demo.sql) with a provisioning account
 (creates `school_exercises`; repeated imports keep rows), allow-list `school_exercises`, configure the teaching

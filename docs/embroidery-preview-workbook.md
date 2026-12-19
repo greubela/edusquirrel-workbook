@@ -1,6 +1,6 @@
 # Embroidery workbook with geometric previews
 
-`homepage/embroideryPreviewWorkbook/` is a separate edition with its own workbook
+`homepage/workbook/embroidery-preview/` is a separate edition with its own workbook
 ID, language namespace and saved answers. The original raster-based edition,
 translations and downloads remain available. Both support German and English.
 

@@ -90,7 +90,7 @@ Coverage: `HtmlSubmissionFormSpec`, `SessionSubmissionSpec`, `BackendCommandHttp
 
 ## Grading submissions
 
-The grading page [homepage/submissionReview](../homepage/submissionReview/index.html)
+The grading page `homepage/tool/review/`
 ([SubmissionReviewPage](../modules/client/src/main/scala/it/evadid/homepage/webElements/review/SubmissionReviewPage.scala))
 reads submitted `.eva` files, ZIP archives of them and the archive mails' `.eva.zip` attachments in the browser, each with
 `SessionData.readFile` (deployed GdP files included) and continued in the current definition of its workbook. A workbook

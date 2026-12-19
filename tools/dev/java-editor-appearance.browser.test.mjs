@@ -6,6 +6,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const germanEditorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
@@ -70,12 +71,12 @@ before(async () => {
     if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();
-    const file = path.resolve(root, relative + (relative.endsWith('/') ? 'index.html' : ''));
+    const file = siteFile(root, relative) ?? path.join(root, 'missing');
     try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
     catch { await route.fulfill({status: 404, body: 'Not found'}); }
   });
   await routeCodeMirrorBundle(page);
-  await page.goto(origin + prefix + 'homepage/workbookDesign/');
+  await page.goto(origin + prefix + 'homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'German');

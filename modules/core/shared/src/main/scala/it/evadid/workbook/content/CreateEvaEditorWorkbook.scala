@@ -7,7 +7,7 @@ import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 
-/** What the Eva page (`homepage/evaEditor`) edits: one free programming exercise in all of Eva's languages with every
+/** What the Eva page ([[SiteEditor.Eva]]) edits: one free programming exercise in all of Eva's languages with every
   * library and no checks. The page never shows the workbook; it exists so that Eva runs, debugs and keeps the program
   * exactly as in a workbook (answer, history, annotations and the profile's destinations).
   */
@@ -19,6 +19,6 @@ object CreateEvaEditorWorkbook extends WorkbookFactory {
     ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, EvaLanguage)))
 
   override def createWorkbook: Workbook = Workbook(workbookId,
-    WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("evaEditorPage/title"), languages),
-    List(section("eva-editor", "evaEditorPage/title", List(program))))
+    WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("editorPage/evaTitle"), languages),
+    List(section("eva-editor", "editorPage/evaTitle", List(program))))
 }

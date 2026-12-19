@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.control.startup.SitePages
 
 import org.scalajs.dom
 import com.raquo.laminar.api.L.*
@@ -23,7 +24,7 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
       cls := "workbook-catalog-card",
       a(
         cls := "workbook-catalog-link",
-        href := entry.target,
+        href := (if (entry.isExternal) entry.target else SitePages.url(entry.target)),
         target := (if (entry.isExternal) "_blank" else "_self"),
         rel := (if (entry.isExternal) "noopener noreferrer" else ""),
         img(src := imageUrl, alt <-- textFor(entry.titleKey)),

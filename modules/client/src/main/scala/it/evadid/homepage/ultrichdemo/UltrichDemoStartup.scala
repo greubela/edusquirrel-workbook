@@ -1,27 +1,27 @@
 package it.evadid.homepage.ultrichdemo
 
 import com.raquo.laminar.api.L
+import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
+import it.evadid.homepage.control.startup.{HomepageStartupLogic, SitePages}
 import it.evadid.homepage.ultrichdemo.ui.FeedbackDemoElement
+import it.evadid.workbook.content.SiteRoute
 import org.scalajs.dom
+
 import scala.scalajs.js.timers.setTimeout
 import scala.util.Try
 
-/** Startup of the Python feedback demo (`homepage/ultrichdemo`), a stand-alone page beside the workbooks: it may use
-  * workbook infrastructure (commands, the worker, editors), but nothing outside this package depends on it.
+/** Startup of the Python feedback demo (`homepage/tool/feedback-demo`), a stand-alone page beside the workbooks: it may
+  * use workbook infrastructure (commands, the worker, editors), but nothing outside this package depends on it. It is
+  * dark unless the visitor chose light before.
   */
 object UltrichDemoStartup {
-  /** The page's container id. */
-  val Root = "feedbackDemoRoot"
-
-  def isThisPage: Boolean = dom.document.getElementById(Root) != null
-
   def init(): Unit = {
     val root = dom.document.documentElement
-    Try(dom.window.localStorage.getItem("fd-theme")).toOption
-      .filter(value => value == "light" || value == "dark")
-      .foreach(value => root.setAttribute("data-theme", value))
-    Option(dom.document.getElementById("fdThemeToggle")).foreach(_.addEventListener("click", (_: dom.Event) => {
+    root.setAttribute("data-theme", Try(dom.window.localStorage.getItem("fd-theme")).toOption
+      .filter(value => value == "light" || value == "dark").getOrElse("dark"))
+
+    def toggleTheme(): Unit = {
       val next = if root.getAttribute("data-theme") == "light" then "dark" else "light"
       dom.document.body.classList.add("fd-theme-switching")
       root.setAttribute("data-theme", next)
@@ -29,7 +29,15 @@ object UltrichDemoStartup {
       setTimeout(380) {
         dom.document.body.classList.remove("fd-theme-switching")
       }
-    }))
-    L.render(dom.document.getElementById(Root), FeedbackDemoElement.element(HtmlFullWorkbookApp.fullInfo))
+    }
+
+    val fullInfo = HtmlFullWorkbookApp.fullInfo
+    HomepageStartupLogic.renderElementIntoApp(fullInfo.loggerSystemInfo.contentControlLogger, div(
+      // FeedbackDemoElement names the back link in the chosen language.
+      a(idAttr := "fdBackBtn", href := SitePages.url(SiteRoute.Folder), "← Zurück"),
+      button(cls := "fd-theme-toggle", aria.label := "Thema wechseln", onClick --> (_ => toggleTheme()),
+        span(cls := "fd-tt-track", span(cls := "fd-tt-thumb"),
+          span(cls := "fd-tt-icon fd-tt-icon--dark", aria.hidden := true), span(cls := "fd-tt-icon fd-tt-icon--light", aria.hidden := true))),
+      FeedbackDemoElement.element(fullInfo)))
   }
 }

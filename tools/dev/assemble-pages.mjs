@@ -19,7 +19,7 @@ function redirect(target) {
 export function assemblePages(project = process.cwd()) {
   const root = realpathSync(project);
   const out = join(root, "_site");
-  for (const file of ["homepage/index.html", "artifacts/newest/client.js", "artifacts/newest/worker.js",
+  for (const file of ["homepage/index.html", "homepage/app.html", "artifacts/newest/client.js", "artifacts/newest/worker.js",
     "resources/programs/20260907MathworldMain/dist/index.html", `${primmFolder}/${primmExamplesPage}`]) {
     if (!existsSync(join(root, file)) || !lstatSync(join(root, file)).isFile()) {
       throw new Error(`Missing build input: ${file}`);
@@ -51,7 +51,7 @@ export function assemblePages(project = process.cwd()) {
     for (const entry of readdirSync(join(out, "homepage", folder), { withFileTypes: true })) {
       const page = posix.join(folder, entry.name);
       if (entry.isDirectory()) addRedirects(page);
-      else if (/\.html?$/.test(entry.name)) {
+      else if (/\.html?$/.test(entry.name) && page !== "app.html") {
         const target = posix.relative(posix.dirname(page), `homepage/${page}`)
           .split("/").map(encodeURIComponent).join("/").replace(/index\.html$/, "");
         mkdirSync(dirname(join(out, page)), { recursive: true });
@@ -60,6 +60,9 @@ export function assemblePages(project = process.cwd()) {
     }
   }
   addRedirects();
+  // Page addresses (homepage/workbook/…) name no file: GitHub Pages answers them with 404.html, which is the page
+  // document itself (it finds the site's root on its own), so they open their page, with status 404.
+  cpSync(join(out, "homepage", "app.html"), join(out, "404.html"));
   if (existsSync(join(root, "favicon.ico"))) cpSync(join(root, "favicon.ico"), join(out, "favicon.ico"));
   return out;
 }

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSquirrel</title>
+    <!-- Every page of the client (homepage/workbook/…, editor/…, tool/…): the servers deliver this document for paths
+         without a file, and the client starts the page its address names (SiteRoute, SitePages), with its stylesheets.
+         The policy is the union of what the pages need: Pyodide/WASM and editors from CDNs, the feedback demo's proxies,
+         the backend. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://tanghoang.github.io https://evadid.it; connect-src 'self' blob: http://localhost:9000 http://127.0.0.1:9000 http://localhost:8787 http://localhost:8000 http://127.0.0.1:8000 https://api.mismatcheta.org https://ypcgzj23.trafficplex.cloud https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://pytutorai-proxy.ultrichedima.workers.dev https://edusquirrel-proxy.ultrichedima.workers.dev; script-src 'self' 'sha256-iTlyl4m1WQYFx1v+60yNNYZdLSwjC8tatF4bcF2B9Zw=' blob: https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://ypcgzj23.trafficplex.cloud 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://ypcgzj23.trafficplex.cloud; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://ypcgzj23.trafficplex.cloud;">
+    <!-- The page is served at any depth below homepage/: its links resolve from the site's root (the folder above
+         homepage/, wherever the site lies). The policy allows exactly this script by its hash. -->
+    <script>document.head.prepend(Object.assign(document.createElement('base'), {href: location.pathname.slice(0, location.pathname.indexOf('/homepage/') + 1)}));</script>
+    <link rel="icon" href="favicon.ico">
+    <script type="module" data-eva-client src="artifacts/newest/client.js"></script>
+</head>
+<body>
+<div id="app"></div>
+</body>
+</html>

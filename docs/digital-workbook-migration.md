@@ -5,7 +5,7 @@ Reviewed on 2026-10-09 against the downloads linked in `homepage/index.html`, pl
 ## Intentional classic/digital coexistence
 
 Every classic PDF/ZIP stays downloadable under **Analoge Workbooks (PDF /ZIP)** on the central landing page, which links
-the [digital catalogue](../homepage/workbooks/index.html) under **Digitale Workbooks (In Arbeit)**. Titles keep both forms
+the digital catalogue (`homepage/workbook/`) under **Digitale Workbooks (In Arbeit)**. Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
 `DigitalWorkbookCatalog` marks every native entry `inProgress`: a content-review label, not an implementation status.
@@ -72,7 +72,7 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 ### Native Python course
 
 [`CreatePrimmPythonWorkbook`](../modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
-(`homepage/primmPythonWorkbook/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
+(`homepage/workbook/primm-python/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
 section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) generates the German map
 `primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
 every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program

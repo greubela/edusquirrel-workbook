@@ -5,6 +5,7 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -39,7 +40,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    let file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+    let file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
       let body = await fs.readFile(file);
@@ -56,7 +57,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
     } catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page, {gate, onRequest: () => { requests++; markStarted(); }});
-  await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
+  await page.goto(origin + '/homepage/workbook/design/', {waitUntil:'domcontentloaded'});
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await started;

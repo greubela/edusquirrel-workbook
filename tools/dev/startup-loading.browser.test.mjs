@@ -5,6 +5,7 @@ import path from 'node:path';
 import test, {after, before, describe} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
 const origin='http://localhost:9000';
@@ -55,14 +56,14 @@ describe('startup loading', {concurrency:true}, () => {
         if(relative==='deployment/client/.env') {await config;return route.fulfill({status:404,body:'Not found'});}
         if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))await languages;
         if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))await libraries;
-        let file=path.join(root,relative+(relative.endsWith('/')?'index.html':''));
+        let file=siteFile(root,relative) ?? path.join(root,'missing');
         try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
         catch {await route.fulfill({status:404,body:'Not found'});}
       });
       workerRequest=page.waitForRequest(request=>request.url()===origin+prefix+'artifacts/newest/worker.js');
       workerRequest.catch(()=>{}); // An earlier failure closes the page; report that failure instead.
       await routeCodeMirrorBundle(page, {gate:libraries});
-      await page.goto(origin+prefix+'homepage/workbookDesign/',{waitUntil:'domcontentloaded'});
+      await page.goto(origin+prefix+'homepage/workbook/design/',{waitUntil:'domcontentloaded'});
     });
     after(async()=>{releaseLibraries();releaseLanguages();releaseConfig();await browser?.close();});
 

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseProgrammingLanguage, chooseSection, humanLanguageFlag} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 // What code views need a real browser for: the page's scroll position while Snap! previews are drawn, and enlarging
 // framed content (a popover in the top layer). Which code a view shows is tested in sbt: CodeViewSpec (offered and chosen languages, authored code), LanguageMapSpec (code per
@@ -29,13 +30,13 @@ before(async () => {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {await route.fulfill({body:await readFile(file), contentType:mime[path.extname(file)] || 'application/octet-stream'});}
     catch {await route.fulfill({status:404, body:'Not found'});}
   });
   await routeCodeMirrorBundle(page);
-  await page.goto(origin + '/homepage/workbookDesign/');
+  await page.goto(origin + '/homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
 });
 after(async () => {

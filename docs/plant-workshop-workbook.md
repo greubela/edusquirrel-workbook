@@ -1,7 +1,7 @@
 # Plant workshop workbook
 
 The Girls' Day plant-watering workshop is a native workbook at
-[plantWorkshopWorkbook](../homepage/plantWorkshopWorkbook/index.html), built by
+`homepage/workbook/plant/`, built by
 [CreatePlantworkshopWorkbook.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/content/CreatePlantworkshopWorkbook.scala).
 Seven sections lead from motivation and wiring through sensor, moisture and pump to the complete
 system, testing and a bonus, combining checklists, slideshows, code tasks and Arduino downloads.

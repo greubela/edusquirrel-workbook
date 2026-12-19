@@ -1,8 +1,8 @@
 # Workbook catalogue and language-cache startup
 
-`homepage/workbooks/index.html` mounts the public Laminar catalogue. The shared
-`DigitalWorkbookCatalog` registry supplies native page/container IDs and workbook
-factories, keeping navigation and startup consistent. It also lists standalone
+`homepage/workbook/` mounts the public Laminar catalogue. The shared
+`DigitalWorkbookCatalog` registry supplies the workbook factories of the native
+pages (`homepage/workbook/<entry id>/`, `SiteRoute`), keeping navigation and startup consistent. It also lists standalone
 editions, while PDF/ZIP materials remain in the classic catalogue. Selecting a
 workbook uses its normal login/local-session flow; the user menu returns to the
 catalogue. Labels react to German/English language changes.

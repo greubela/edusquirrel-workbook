@@ -1,0 +1,98 @@
+package it.evadid.workbook.content
+
+import it.evadid.workbook.content.test.CreateTestWorkbook
+
+/** A page of the client and its address: the one place that turns a path below `homepage/` into a page and a page into
+  * its path. Every such page is the one document `homepage/app.html`, which the servers deliver for paths without a file
+  * (`deployment/client/homepage.htaccess`, `tools/dev/site-files.mjs`, GitHub Pages' `404.html`); the client reads the
+  * route from its address and starts the page.
+  *
+  * Addresses: `workbook/` (the catalogue), `workbook/<catalogue id>/` (a workbook, [[DigitalWorkbookCatalog]], and the
+  * developer's design workbook `workbook/design/`), `editor/<editor>/` and `tool/<tool>/`.
+  */
+enum SiteRoute {
+  case Catalogue
+  case Workbook(id: String)
+  case Editor(editor: SiteEditor)
+  case Tool(tool: SiteTool)
+
+  /** The path below `homepage/`, ending in `/`. */
+  def path: String = this match {
+    case Catalogue => s"${SiteRoute.WorkbookSection}/"
+    case Workbook(id) => s"${SiteRoute.WorkbookSection}/$id/"
+    case Editor(editor) => s"${SiteRoute.EditorSection}/${editor.name}/"
+    case Tool(tool) => s"${SiteRoute.ToolSection}/${tool.name}/"
+  }
+
+  /** The address relative to the site's root (the folder holding `homepage/`). */
+  def href: String = SiteRoute.Folder + path
+}
+
+/** The pages that show one editor on its own. */
+enum SiteEditor(val name: String) {
+  case Eva extends SiteEditor("eva")
+  case Evacuation extends SiteEditor("evacuation")
+  case Workbook extends SiteEditor("workbook")
+}
+
+/** The pages that are tools beside the workbooks. */
+enum SiteTool(val name: String) {
+  case Review extends SiteTool("review")
+  case FeedbackDemo extends SiteTool("feedback-demo")
+}
+
+object SiteRoute {
+  /** The folder of the client's pages, relative to the site's root. */
+  val Folder = "homepage/"
+
+  private val WorkbookSection = "workbook"
+  private val EditorSection = "editor"
+  private val ToolSection = "tool"
+
+  /** The workbook for developers, which the catalogue does not list. */
+  val DesignWorkbook = "design"
+
+  /** The static start page, relative to `homepage/`, which addresses that name no page lead to. */
+  val StartPage = "index.html"
+
+  /** The factory of the workbook page `id`. */
+  def workbookFactory(id: String): Option[WorkbookFactory] =
+    if id == DesignWorkbook then Some(CreateTestWorkbook())
+    else DigitalWorkbookCatalog.nativeWorkbook(id).map(_.factory())
+
+  /** The page at `path` (below `homepage/`, with or without its final `/`, without query and fragment). */
+  def parse(path: String): Option[SiteRoute] = path.stripSuffix("/").split('/').toList match {
+    case List(WorkbookSection) => Some(Catalogue)
+    case List(WorkbookSection, id) => Option.when(workbookFactory(id).nonEmpty)(Workbook(id))
+    case List(EditorSection, name) => SiteEditor.values.find(_.name == name).map(Editor(_))
+    case List(ToolSection, name) => SiteTool.values.find(_.name == name).map(Tool(_))
+    case _ => None
+  }
+
+  /** The folders below `homepage/` that each held a page of their own before there were routes. Links to them are printed
+    * in workbooks and sent to schools, so they still lead to their page.
+    */
+  val formerFolders: Map[String, SiteRoute] = Map(
+    "workbooks" -> Catalogue,
+    "workbookDesign" -> Workbook(DesignWorkbook),
+    "evacuationWorkbook" -> Workbook("evacuation"),
+    "plantWorkshopWorkbook" -> Workbook("plant"),
+    "blockchainWorkbook" -> Workbook("blockchain"),
+    "imageRecognitionWorkbook" -> Workbook("images"),
+    "monksWorkbook" -> Workbook("monks"),
+    "embroideryWorkbook" -> Workbook("embroidery"),
+    "embroideryPreviewWorkbook" -> Workbook("embroidery-preview"),
+    "compressionWorkbook" -> Workbook("compression"),
+    "phishingWorkbook" -> Workbook("phishing"),
+    "primmPythonWorkbook" -> Workbook("primm-python"),
+    "evaEditor" -> Editor(SiteEditor.Eva),
+    "workbookEditor" -> Editor(SiteEditor.Workbook),
+    "submissionReview" -> Tool(SiteTool.Review),
+    "ultrichdemo" -> Tool(SiteTool.FeedbackDemo))
+
+  /** What the client does for `path` (below `homepage/`): start its page (`Right`), or go to another address relative to
+    * `homepage/` (`Left`), the page a former folder now has or else the start page.
+    */
+  def resolve(path: String): Either[String, SiteRoute] =
+    parse(path).toRight(formerFolders.get(path.stripSuffix("/")).fold(StartPage)(_.path))
+}

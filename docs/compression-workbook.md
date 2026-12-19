@@ -1,6 +1,6 @@
 # Compression workbook: two implementations
 
-The catalogue offers the native workbook at `homepage/compressionWorkbook/` and
+The catalogue offers the native workbook at `homepage/workbook/compression/` and
 retains the standalone workbook at `resources/programs/20260907Datenkompression/`.
 The standalone files, scripts and materials are unchanged.
 

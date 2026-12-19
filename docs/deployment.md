@@ -117,8 +117,10 @@ The webspace (`CLIENT_FTP_ROOT`, served as `https://evadid.it/edusquirrel/`) mir
 layout; it is independent of the GitHub Pages build. [deploy-client.sh](../deployment/client/deploy-client.sh)
 stages the published part in ignored `tmp/work/deployment/webspace/`: `homepage/`, `resources/`,
 `favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`,
-[artifacts.htaccess](../deployment/client/artifacts.htaccess) as `artifacts/.htaccess`, and
-`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `.htaccess` makes
+[artifacts.htaccess](../deployment/client/artifacts.htaccess) as `artifacts/.htaccess`,
+[homepage.htaccess](../deployment/client/homepage.htaccess) as `homepage/.htaccess` (page addresses get
+`homepage/app.html`; it needs `mod_rewrite`, which the hosting package must allow), and
+`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `artifacts/.htaccess` makes
 browsers revalidate them on every load: a cached client never runs with an outdated worker. Hidden
 files, `node_modules` and `artifacts/history/` are never uploaded; the server receives only
 `artifacts/newest/server.jar`.

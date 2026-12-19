@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseProgrammingLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -21,13 +22,13 @@ test('provided embroidery projects open read-only, calculate their output and re
     await page.context().route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
-      const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+      const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
       if (!file.startsWith(root + path.sep)) return route.abort();
       try { await route.fulfill({body:await readFile(file), contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status:404, body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
-    await page.goto(origin + '/homepage/embroideryPreviewWorkbook/');
+    await page.goto(origin + '/homepage/workbook/embroidery-preview/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await chooseHumanLanguage(page, 'English');
     await chooseSection(page, sections => sections.nth(1));

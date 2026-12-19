@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "sbt --server -batch buildJS",
-    "assemble": "node tools/dev/assemble-site.mjs",
-    "dev": "npm run build && node tools/dev/primm-examples.mjs && npm run assemble && npx --yes http-server _site -p 4173 -c-1",
-    "preview": "npx --yes http-server _site -p 4173 -c-1",
+    "assemble": "node tools/dev/assemble-pages.mjs",
+    "dev": "npm run build && node tools/dev/primm-examples.mjs && npm run assemble && node tools/dev/serve-site.mjs _site --port 4173",
+    "preview": "node tools/dev/serve-site.mjs _site --port 4173",
     "test:static": "node tools/dev/run-static-tests.mjs",
     "test:workbooks": "node tools/dev/run-workbook-browser-tests.mjs"
   },

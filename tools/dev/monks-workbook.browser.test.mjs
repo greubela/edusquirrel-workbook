@@ -5,6 +5,7 @@ import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection, currentSectionTitle, openRailMenu} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 // monks-workbook-solution.browser.test.mjs solves every task; these tests cover what solving does not and needs a real
 // browser for: navigation and scrolling, mouse connections, image decoding, native editors and Snap!. Session files are tested in sbt
@@ -30,13 +31,13 @@ before(async () => {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
     catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page);
-  await page.goto(origin + '/homepage/monksWorkbook/');
+  await page.goto(origin + '/homepage/workbook/monks/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseHumanLanguage(page, 'German');
 });
