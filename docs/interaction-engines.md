@@ -1,6 +1,6 @@
 # Engines for large interactions (design)
 
-**Status: design.** Option A is agreed (2026-12-19); one decision is open. Nothing of it is implemented. It answers the outlook in
+**Status: design, agreed 2026-12-19.** Nothing of it is implemented. It answers the outlook in
 [package structure](package-structure.md#outlook-areas-for-one-interaction): which form areas take that are far larger
 than an ordinary interaction, and whether such an area becomes its own sbt module. Decisions are recorded below once
 agreed.
@@ -114,18 +114,20 @@ the packages, if imports against the direction keep slipping through review.
 3. **Glue.** Unchanged: model, format and graders in `workbook.interactions.<kind>`, editor in
    `homepage.webElements.editor.<kind>`, renderer in `…interactionRenderer.<kind>`; registered in
    `InteractionFormat` and `workbook.registry` like any interaction.
-4. **Browser parts of an engine** that are not an interaction's editor (the evacuation grid app, its canvas and DOM
-   controls) live in the client under the engine's root, `it.evadid.<engine>`, as the grid app does today.
+4. **Browser parts of an engine** (the evacuation grid app, its canvas and DOM controls) live with the interaction's
+   editor in `homepage.webElements.editor.<kind>`; the client keeps no engine root. Browser parts of an engine that
+   serves several interactions are a shared editor part (`vm`: Eva in `editor.code`).
 
 Order of work, each a PR of its own:
 
 1. Close the seams listed above (and the `SignedToken` exception in `distribution`); the saved-answer seam is a PR of its own.
-2. Move evacuation's core/js DOM code to the client.
+2. Move evacuation's browser parts (core/js `html`, `css`, `control` and the client's `it.evadid.evacuation`) to
+   `homepage.webElements.editor.evacuation`.
 3. Add the rules to [package structure](package-structure.md), drop the outlook and the fixed exceptions.
 
 ## Open decisions
 
 1. ~~Option: A, B, or C.~~ Decided 2026-12-19: **A**, package convention. B stays possible later if imports against
    the direction keep slipping through review.
-2. Browser parts of an engine: in the client under the engine's root (recommended), or under
-   `homepage.webElements.editor.<kind>` with the interaction's editor.
+2. ~~Browser parts of an engine: in the client under the engine's root, or with the interaction's editor.~~ Decided
+   2026-12-19: with the interaction's editor in `homepage.webElements.editor.<kind>`.
