@@ -3,7 +3,7 @@
 The page document `homepage/app.html` loads `artifacts/newest/client.js` through a native module script
 marked `data-eva-client`. `MainApp` mounts after DOM readiness. Asset paths derive
 from that script URL, supporting both local preview and repository-prefixed sites.
-`SitePages` picks the page by its address (`SiteRoute`): it loads the page's stylesheets, mounts once they are there
+`SitePages` picks the page by its address (`SiteRoute`): it adds the page's stylesheets (render-blocking), mounts
 and starts the page (a workbook through `HomepageStartupLogic.initHomepage`, an editor page, the grading page or the
 feedback demo), which share `HomepageStartupLogic`'s preheating, mounting (`renderElementIntoApp`) and
 language startup (`startLanguages`).
