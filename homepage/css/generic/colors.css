@@ -182,6 +182,10 @@
     --color-code-statement-chosen: color-mix(in srgb, var(--color-accent-primary) 28%, transparent);
     /* The line the debugger is about to execute (program-debugger.css). */
     --color-code-statement-executed: color-mix(in srgb, var(--color-accent-success) 32%, transparent);
+    /* The line of the call picked in the debugger's variables, and a variable changed since the step before. */
+    --color-code-statement-called: color-mix(in srgb, var(--color-accent-primary) 26%, transparent);
+    --color-debugger-changed: color-mix(in srgb, #f5c542 16%, transparent);
+    --color-debugger-changed-mark: #f5c542;
     /* Over coloured Snap blocks the marks need more strength than over code. */
     --color-snap-block-hovered: color-mix(in srgb, var(--color-accent-primary) 14%, transparent);
     --color-snap-block-chosen: color-mix(in srgb, var(--color-accent-primary) 22%, transparent);

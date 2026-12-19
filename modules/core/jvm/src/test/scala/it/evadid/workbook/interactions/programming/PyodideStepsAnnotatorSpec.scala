@@ -38,7 +38,8 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
       .result.transform(outcome => scala.util.Success(outcome.fold(failure => (parts.now(), Some(failure.getMessage)), steps => (steps, None))))
   }
 
-  private def variable(name: String, value: String) = StepVariable(name, value)
+  private def variable(name: String, value: String, parameter: Boolean = false, items: Vector[StepVariable] = Vector.empty) =
+    StepVariable(name, value, parameter, items)
 
   test("a Python program runs line by line: each step holds its line, the calls with their variables and what it logged") {
     val program = ProgrammingState.fromRaw(
@@ -65,8 +66,8 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
         "the final state after the error, at the line of the step before it")
       assertEquals(run.steps(7).frames, Vector(
         StepFrame(None, 12, Vector(variable("total", "0"), variable("length", "10"))),
-        StepFrame(Some("square"), 5, Vector(variable("size", "10"), variable("side", "0")))),
-        "the module's data without its definitions, then the call running the line")
+        StepFrame(Some("square"), 5, Vector(variable("size", "10", parameter = true), variable("side", "0")))),
+        "the module's data without its definitions, then the call running the line with its parameter")
       assertEquals(ProgramLogEvent.text(run.steps(4).log, ProgramLogKind.Output), "length 10\n", "what running line 11 printed")
       val drawn = Vector(10.0, 20.0).flatMap(size => Vector.fill(2)(Vector(TurtleCommand.Forward(size), TurtleCommand.Left(90.0))).flatten)
       assertEquals(run.turtleCommandsBefore(run.steps.size), drawn, "the commands of the traced turtle calls")
@@ -79,14 +80,20 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
   test("a stepped run stops after its exercise's step limit, ends with its final state; only Python runs line by line") {
     for {
       (endless, stopped) <- steps(ProgrammingState.fromRaw("while True:\n    pass\n", Python), maxSteps = 50)
-      (finished, _) <- steps(ProgrammingState.fromRaw("x = 1\ny = x + 1\n", Python))
+      (finished, _) <- steps(ProgrammingState.fromRaw("class P:\n    def __init__(self, x):\n        self.x = x\n\nx = 1\ny = [x, {'a': P(2)}]\nz = 0\n", Python))
       (_, java) <- steps(ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java))
     } yield {
       assertEquals(endless.steps.count(!_.ended), 50)
       assert(stopped.exists(_.contains("stopped after 50 steps")), stopped.toString)
-      assertEquals(finished.steps.map(step => (step.line, step.ended)), Vector(1 -> false, 2 -> false, 2 -> true))
-      assertEquals(finished.steps.last.frames, Vector(StepFrame(None, 2, Vector(variable("x", "1"), variable("y", "2")))),
-        "the module's variables after the last line")
+      assertEquals(finished.steps.map(step => (step.line, step.ended)).takeRight(3), Vector(3 -> false, 7 -> false, 7 -> true))
+
+      // An object's repr names its address.
+      def erased(found: StepVariable): StepVariable = found.copy(value = found.value.replaceAll("<[^>]*>", "<P>"), items = found.items.map(erased))
+
+      assertEquals(finished.steps.last.frames.map(frame => frame.copy(variables = frame.variables.map(erased))), Vector(StepFrame(None, 7, Vector(
+        variable("x", "1"), variable("y", "[1, {'a': <P>}]", items = Vector(variable("[0]", "1"),
+          variable("[1]", "{'a': <P>}", items = Vector(variable("'a'", "<P>", items = Vector(variable("x", "2"))))))), variable("z", "0")))),
+        "the module's variables after the last line, with their elements, entries and attributes to unfold")
       assertEquals(java, Some("Only Python programs run line by line."))
     }
   }
