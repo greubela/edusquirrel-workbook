@@ -21,6 +21,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Upload extends UiIcon("upload")
   /** Copies a link, such as the one to a single exercise. */
   case Link extends UiIcon("link")
+  case Edit extends UiIcon("edit")
+  case Open extends UiIcon("open")
   case Chevron extends UiIcon("chevron")
   // An answer's history: back to the previous written answer, forward to the next, to the latest
   case HistoryBack extends UiIcon("history-back")

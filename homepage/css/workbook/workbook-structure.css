@@ -500,17 +500,25 @@ dialog {
     color: var(--color-text-secondary);
 }
 
-/* ProgrammingExerciseLine's program card: the preview, which opens the editor on a click, above one bar with the
-   project's downloads and upload on the left and editing, hint and check on the right. Hover only recolours. */
+/* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a
+   click, above one compact bar: the project's downloads, upload and link at the left; editing (a text link),
+   hint (outlined) and check (the one filled button) at the right. Hover only recolours. */
+/* The card is as wide as the wider of preview and bar and centred in its cell, so the bar lines up under the preview. */
 .program-card {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
+    width: fit-content;
+    max-width: 100%;
     min-width: 0;
+    margin-inline: auto;
 }
 
 .program-card__preview {
     position: relative;
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
     min-width: 0;
     border-radius: var(--radius-md);
     outline: 2px solid transparent;
@@ -534,75 +542,97 @@ dialog {
 .program-card__preview:hover > .program-card__overlay { opacity: 1; }
 
 .program-card__overlay-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
     padding: var(--space-xs) var(--space-md);
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     background: var(--color-accent-primary);
     color: var(--color-text-inverse);
+    font-size: 0.875rem;
     font-weight: 600;
     box-shadow: 0 6px 18px -8px rgb(0 0 0 / 45%);
 }
+.program-card__overlay-label > .ui-icon { width: 16px; height: 16px; }
 
+/* The bar sets its own small type: the line's text size would make its controls outgrow the preview. */
 .program-card__bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
     min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.2;
 }
 .program-card__spacer { flex: 1; }
+.program-card__bar .ui-icon { width: 16px; height: 16px; }
 
-/* One pill: the download sign, then a button per language; and the upload beside it as an icon. */
+/* One flat group: the download sign, then a button per language. The upload and the link stand beside it alike. */
 .project-downloads {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 2px 2px 2px var(--space-sm);
+    gap: 1px;
+    height: 32px;
+    padding: 0 2px 0 var(--space-sm);
     border: 1px solid var(--color-border-soft);
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     background: var(--color-surface-base);
     color: var(--color-text-secondary);
 }
-.project-downloads__icon { display: inline-flex; margin-inline-end: var(--space-xs); }
+.project-downloads__icon { display: inline-flex; margin-inline-end: 2px; }
 
 .program-card__bar :is(button.project-downloads__language, .eva-editor__import > button, .exercise-link > button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     margin: 0;
-    padding: 0 var(--space-xs);
+    padding: 0;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--color-text-primary);
     box-shadow: none;
     cursor: pointer;
 }
 /* The upload and the link to the exercise alone (its title names it) are icons beside the downloads. */
-.program-card__bar :is(.eva-editor__import, .exercise-link) > button { border-color: var(--color-border-soft); background: var(--color-surface-base); }
+.program-card__bar :is(.eva-editor__import, .exercise-link) > button {
+    width: 32px;
+    height: 32px;
+    border-color: var(--color-border-soft);
+    background: var(--color-surface-base);
+}
 .program-card__bar :is(.eva-editor__import, .exercise-link) > button > span:not(.ui-icon) { display: none; }
 .program-card__bar :is(button.project-downloads__language, .eva-editor__import > button, .exercise-link > button):hover:not([aria-disabled="true"]) {
-    border-color: var(--color-border-soft);
     background: var(--color-surface-muted);
 }
 .program-card__bar button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }
 /* The sign sits on the button's corner, so a small button needs no room for it beside its icon. */
-.program-card__bar button.project-downloads__language.availability-marked { padding-inline-end: var(--space-xs); }
-.program-card__bar button.project-downloads__language > .availability-sign { top: -5px; right: -5px; }
+.program-card__bar button.project-downloads__language.availability-marked { padding-inline-end: 0; }
+.program-card__bar button.project-downloads__language > .availability-sign { top: -6px; right: -6px; }
 
-.program-card__bar button.program-card__edit {
-    min-height: 36px;
+/* Edit is a text link with the open arrow, not a button: no frame or fill in any state, underlined while hovered. */
+.program-card__bar button.program-card__edit,
+.program-card__bar button.program-card__edit:is(:hover, :focus) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    height: 32px;
     margin: 0;
-    padding: var(--space-xs) var(--space-md);
-    border: 1px solid var(--color-border-soft);
+    padding: 0 var(--space-xs);
+    border: 0;
     border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    color: var(--color-text-primary);
+    background: transparent;
+    color: var(--color-accent-primary);
     box-shadow: none;
+    font: inherit;
     font-weight: 600;
+    cursor: pointer;
 }
-.program-card__bar button.program-card__edit:hover { background: var(--color-surface-muted); }
+.program-card__bar button.program-card__edit:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.program-card__bar button.program-card__edit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
 .editor-with-side-panel {
