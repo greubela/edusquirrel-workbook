@@ -67,9 +67,9 @@
 .feedback-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 /* Scoped with the element name to win over the global `:root button` defaults in colors.css. */
-.feedback-panel button.feedback-action,
-.feedback-panel button.feedback-action:hover,
-.feedback-panel button.feedback-action:focus {
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action,
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action:hover,
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action:focus {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -86,17 +86,17 @@
     cursor: pointer;
 }
 
-.feedback-panel button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
-.feedback-panel button.feedback-action--primary,
-.feedback-panel button.feedback-action--primary:hover,
-.feedback-panel button.feedback-action--primary:focus {
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action:hover:not(:disabled) { background: var(--color-surface-muted); }
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary,
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:hover,
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:focus {
     border-color: var(--color-accent-primary);
     background: var(--color-accent-primary);
     color: var(--color-text-inverse);
 }
-.feedback-panel button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
-.feedback-panel button.feedback-action:disabled { cursor: progress; opacity: 0.6; }
-.feedback-panel button.feedback-action:focus-visible,
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action--primary:hover:not(:disabled) { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action:disabled { cursor: progress; opacity: 0.6; }
+:is(.feedback-panel, .feedback-bar-control) button.feedback-action:focus-visible,
 .feedback-summary:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
@@ -272,3 +272,34 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
     font-size: 1rem;
     font-weight: 700;
 }
+
+/* A line's own bar (FeedbackPanels.barControls): hint and check, each turning into its result once there is one. The
+   result keeps the button's size; hovering shows the details in a box above, a click opens them in the editor. */
+.feedback-bar-control { display: inline-flex; }
+.feedback-bar-control button.feedback-action.feedback-bar-result,
+.feedback-bar-control button.feedback-action.feedback-bar-result:is(:hover, :focus) {
+    border-color: color-mix(in srgb, var(--tone, var(--feedback-neutral)) 45%, transparent);
+    background: var(--tone-surface, var(--feedback-neutral-surface));
+    color: var(--tone, var(--feedback-neutral));
+    font-variant-numeric: tabular-nums;
+}
+.feedback-bar-control button.feedback-action.feedback-bar-result:hover { border-color: var(--tone, var(--feedback-neutral)); }
+.feedback-bar-result__dots { display: inline-flex; gap: 3px; }
+.feedback-bar-result__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tone, var(--feedback-neutral));
+}
+.feedback-bar-box[popover] {
+    display: grid;
+    gap: var(--space-xs);
+    width: max-content;
+    max-height: min(24rem, 60vh);
+    overflow: hidden;
+    white-space: normal;
+}
+.feedback-bar-box[popover]:not(:popover-open) { display: none; }
+.feedback-bar-box > p { margin: 0; }
+.feedback-bar-box__title { font-weight: 600; }
+.feedback-bar-box__more { color: var(--color-text-secondary); font-size: 0.8125rem; }

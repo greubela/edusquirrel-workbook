@@ -13,8 +13,8 @@ import com.raquo.airstream.ownership.{Owner, Subscription}
   *
   * The owner decides what is selected: `selected` may follow authoritative state (Eva derives it from the answer) and
   * `select` may complete asynchronously. Each tab's [[HtmlTabbedElement.Availability]] comes from the owner: a disabled
-  * tab is marked so, cannot be selected and explains why; a warned one shows a warning icon beside its own and lists
-  * the warnings in its tooltip and accessible description. [[HtmlTabbedElement.selectable]] keeps the selection itself.
+  * tab is marked so, cannot be selected and explains why; a warned one shows a warning sign at its corner and lists
+  * the warnings in a box below it while hovered or focused ([[AvailabilityMarks]]). [[HtmlTabbedElement.selectable]] keeps the selection itself.
   */
 final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     tabs: Signal[Seq[T]],
@@ -52,16 +52,15 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     button(
       typ := "button", role := "tab", cls := "html-tabs__tab", idAttr := tabId(tab),
       aria.label <-- caption,
-      title <-- state.combineWith(caption).map((value, text) => value.explanation.getOrElse(text)),
+      // An explanation has its own box instead of the browser's tooltip.
+      title <-- state.combineWith(caption).map((value, text) => if value.explanation.isEmpty then text else ""),
       aria.selected <-- current.map(_.exists(_.tabKey == tab.tabKey)),
       aria.controls := panelId,
       aria.disabled <-- state.map(_.disabled),
-      aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
       tab.icon.element,
-      child.maybe <-- state.map(sign).distinct.map(_.map((icon, css) => icon.element.amend(cls := css))),
       span(cls := "html-tabs__caption", child.text <-- caption),
-      span(idAttr := reasonId, cls := "sr-only", child.text <-- state.map(_.explanation.getOrElse(""))),
+      AvailabilityMarks(reasonId, state),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)
         event.key match {
@@ -73,19 +72,6 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
         }
       },
       onClick.compose(_.sample(state).filterNot(_.disabled)) --> (_ => select(tab)))
-  }
-
-  /** The sign beside a tab's caption: a tab that is warned about, waits or cannot be selected shows that it has an
-    * explanation (its tooltip), not only a greyed caption.
-    */
-  private def sign(state: HtmlTabbedElement.Availability): Option[(UiIcon, String)] = {
-    import HtmlTabbedElement.Availability.*
-    state match {
-      case Available => None
-      case Warned(_) => Some(UiIcon.Warning -> "html-tabs__warning")
-      case Pending(_) => Some(UiIcon.Analysing -> "html-tabs__pending")
-      case Disabled(_) => Some(UiIcon.Warning -> "html-tabs__blocked")
-    }
   }
 
   /** The width the tab list needs with every caption, measured while it was too narrow for them; `None` while they fit. */
@@ -144,19 +130,21 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       modifiers,
       child <-- selectedContent.map(_.fold(placeholder())(_.getDomElement())))
 
-  /** The header line (tab list, then `header` controls) above the panel; `root` styles the whole element.
+  /** The header line (tab list, then `header` controls) above the panel and, if any, the `footer` controls below it;
+    * `root` styles the whole element.
     * `onlyWithChoice` omits the tab list while there is a single tab ([[tabListIfChoice]]).
     */
   def element(root: Seq[Modifier[HtmlElement]] = Nil, header: Seq[Modifier[HtmlElement]] = Nil,
-      panelModifiers: Seq[Modifier[HtmlElement]] = Nil, onlyWithChoice: Boolean = false): Element =
+      panelModifiers: Seq[Modifier[HtmlElement]] = Nil, onlyWithChoice: Boolean = false,
+      footer: Seq[Modifier[HtmlElement]] = Nil): Element =
     div(cls := "html-tabs", root, div(cls := "html-tabs__header", if onlyWithChoice then tabListIfChoice else tabList, header),
-      panel(panelModifiers *))
+      panel(panelModifiers *), Option.when(footer.nonEmpty)(div(cls := "html-tabs__footer", footer)))
 
   override def getDomElement(): Element = element()
 }
 
 object HtmlTabbedElement {
-  /** Whether a tab can be selected now, and what its tooltip and accessible description say instead of its caption. */
+  /** Whether a tab can be selected now, and what its explanation box and accessible description say instead of its caption. */
   enum Availability {
     case Available
     /** Selectable, with `warnings` about what selecting it does. */

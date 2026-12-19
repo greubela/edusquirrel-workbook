@@ -89,32 +89,71 @@
     cursor: not-allowed;
 }
 
-/* A language tab has four states, each told apart by its sign beside the icon (HtmlTabbedElement.sign):
-   - selectable: the plain tab;
-   - selectable with changes: a warning sign in the warning colour, its tooltip listing the changes;
-   - analysed (not selectable yet): the whole tab greyed out, its sign an hourglass turning while the analysis runs;
-   - blocked (analysed, not selectable): icon and caption greyed out, but the warning sign stays in full error colour
-     and the pointer asks for help, so the student sees the tooltip explains why.
-   Fading applies to the tab's parts, not the tab, so that the blocked sign keeps its colour. */
-.html-tabs__list[role] button[aria-disabled="true"] > :not(.html-tabs__blocked) {
+/* A control's availability (AvailabilityMarks), alike on Eva's language tabs and the download buttons:
+   - available: the plain control;
+   - warned (selectable with changes): a warning sign on the warning colour, the box below it listing the changes;
+   - waiting (not selectable yet): the whole control greyed out, its sign an hourglass turning while it is analysed;
+   - blocked (not selectable): icon and caption greyed out, but the sign stays on the error colour and the pointer
+     asks for help, so the student sees the box explains why.
+   The sign sits at the control's upper right corner, beside its caption. Fading applies to the control's parts, not
+   the control, so that the blocked sign keeps its colour. */
+.html-tabs__list[role] button[aria-disabled="true"] > :not(.availability-sign--blocked, .hover-box) {
     opacity: 0.4;
     filter: grayscale(1);
 }
-
 .html-tabs__list[role] button[aria-disabled="true"] { cursor: not-allowed; }
-.html-tabs__list[role] button:has(> .html-tabs__pending) { cursor: progress; }
-.html-tabs__list[role] button:has(> .html-tabs__blocked) { cursor: help; }
+.availability-marked--pending { cursor: progress; }
+.availability-marked--blocked { cursor: help; }
 
-.html-tabs__list[role] .html-tabs__warning {
-    color: var(--editor-warning-ink, currentColor);
+.availability-marked { position: relative; padding-inline-end: 22px; }
+.availability-sign {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
 }
-
-.html-tabs__list[role] .html-tabs__blocked {
-    color: var(--color-accent-error);
+.availability-sign > .ui-icon { width: 11px; height: 11px; }
+.availability-sign--warning {
+    background: var(--editor-warning-border, var(--color-yellow-4));
+    color: var(--editor-warning-ink, var(--color-yellow-12));
 }
+.availability-sign--blocked {
+    background: var(--color-accent-error);
+    color: var(--color-surface-base);
+}
+.availability-sign--pending { animation: html-tabs-analysing 1.6s ease-in-out infinite; }
 
-.html-tabs__list[role] .html-tabs__pending {
-    animation: html-tabs-analysing 1.6s ease-in-out infinite;
+/* What a control explains or summarizes while hovered or focused (HoverBox): a popover in the top layer, placed by the
+   control in viewport coordinates, in the colors of the warnings unless a modifier says otherwise. */
+.hover-box[popover] {
+    inset: auto;
+    max-width: min(28rem, 90vw);
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--editor-warning-border, var(--color-yellow-4));
+    border-radius: var(--radius-md);
+    background: var(--editor-warning-surface, var(--color-yellow-0));
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
+    color: var(--editor-warning-ink, var(--color-yellow-12));
+    font: 400 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-align: start;
+    pointer-events: none;
+}
+.hover-box--below { translate: 0 var(--space-xs); }
+.hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
+.hover-box--beside { translate: var(--space-xs) 0; }
+.availability-explanation--blocked { color: var(--color-accent-error); }
+/* Neutral: a box that explains without warning (a control waiting, a summary). */
+:is(.availability-explanation--pending, .hover-box--neutral)[popover] {
+    border-color: var(--editor-border, var(--color-border-soft));
+    background: var(--editor-code-surface, var(--color-surface-base));
+    color: var(--editor-ink, var(--color-text-primary));
 }
 
 @keyframes html-tabs-analysing {
@@ -124,7 +163,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .html-tabs__list[role] .html-tabs__pending { animation: none; }
+    .availability-sign--pending { animation: none; }
 }
 
 /* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */

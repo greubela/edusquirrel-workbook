@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement, UiIcon}
+import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HoverBox, HtmlButtonElement, UiIcon}
 import com.raquo.laminar.codecs.{BooleanAsIsCodec, StringAsIsCodec}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -13,6 +13,7 @@ import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.core.util.time.InfoUtil
 import java.time.Instant
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 /**
   * Grading and hint presentation shared by the workbook overview and the fullscreen editor sidebar.
@@ -49,6 +50,65 @@ object FeedbackPanels {
   /** The sidebar's checks, each with its result; `None` without graders. */
   private[interactionInfo] def sidebarChecks[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
     Option.when(view.interaction.gradingElements.nonEmpty)(gradingEntries(view))
+
+  /** A line's own hint and check controls (a programming exercise's bar below its preview), for an interaction with a
+    * scaffolder or graders. Each is a request button until its answer is there for the current answer; then it turns
+    * into that answer in short (the hint; the checks passed, one dot per check), which shows the answer while hovered
+    * or focused and opens the editor (`open`), whose side panel shows it in full, when clicked. Changing the answer
+    * turns it back into the request.
+    */
+  private[interactionInfo] def barControls[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Seq[Element] =
+    Option.when(view.interaction.scaffoldingElement.nonEmpty)(barHint(view, open)).toSeq ++
+      Option.when(view.interaction.gradingElements.nonEmpty)(barCheck(view, open)).toSeq
+
+  private def barHint[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Element =
+    div(cls := "feedback-bar-control", child <-- view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct.map {
+      case false => hintButton(view, view.label(WorkbookLabel.FeedbackPanel("HintShort")))
+      case true => button(typ := "button", cls := "feedback-action feedback-bar-result feedback-status--neutral",
+        aria.label <-- view.label(WorkbookLabel.FeedbackPanel("ScaffoldingTitle")),
+        createFeedbackIcon(UiIcon.FeedbackHint),
+        span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("HintShort"))),
+        HoverBox(s"hint-${UUID.randomUUID()}", div(cls := "hover-box--neutral feedback-bar-box",
+          p(cls := "feedback-text feedback-hint-text", child.text <-- view.hintText),
+          p(cls := "feedback-bar-box__more", child.text <-- view.label(WorkbookLabel.FeedbackPanel("OpenDetails")))),
+          placement = HoverBox.Placement.Above),
+        onClick --> (_ => open()))
+    })
+
+  private def barCheck[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Element =
+    div(cls := "feedback-bar-control", child <-- view.grading.map(summary => summary.entries.exists(_.executed) && !summary.pending).distinct.map {
+      case false => gradingButton(view)
+      case true =>
+        val score = compactScore(view)
+        button(typ := "button", tone(view.grading.map(_.tone), "feedback-action feedback-bar-result"),
+          aria.label <-- score,
+          span(cls := "feedback-bar-result__dots", aria.hidden := true, children <-- view.grading.map(_.entries.map(entry =>
+            span(cls := s"feedback-bar-result__dot feedback-status--${entry.tone.css}")))),
+          span(cls := "feedback-button-label", child.text <-- score),
+          HoverBox(s"checks-${UUID.randomUUID()}", div(cls := "hover-box--neutral feedback-bar-box",
+            p(cls := "feedback-bar-box__title", child.text <-- score),
+            gradingEntries(view),
+            p(cls := "feedback-bar-box__more", child.text <-- view.label(WorkbookLabel.FeedbackPanel("OpenDetails")))),
+            placement = HoverBox.Placement.Above),
+          onClick --> (_ => open()))
+    })
+
+  /** What the workbook rail's check icon shows while hovered, for every graded interaction once a check has run on the
+    * current answer: the result and the checks not passed, each with its feedback.
+    */
+  private[interactionInfo] def railSummary[F <: InteractionFormat](view: InteractionFeedbackView[F]): HtmlElement =
+    div(cls := "hover-box--neutral feedback-bar-box",
+      p(cls := "feedback-bar-box__title", child.text <-- compactScore(view)),
+      ul(cls := "feedback-entries feedback-section-content",
+        children <-- view.grading.map(_.entries.filter(entry => entry.executed && entry.tone != Tone.Correct).map(entryRow(view, _)))),
+      p(cls := "feedback-bar-box__more", child.text <-- view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("PassedCount")))
+        .map((state, template) => if state.correct == 0 then "" else template.filledIn(Seq(state.correct.toString)))))
+
+  /** The checks passed of all, e.g. "3/5 correct". */
+  private def compactScore[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] =
+    view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactScore"))).map { (state, template) =>
+      template.filledIn(Seq(state.correct.toString, state.total.toString))
+    }
 
   /** Action bar, grading results and hint card for one interaction. */
   private[interactionInfo] def panel[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Seq[Element] =
@@ -109,13 +169,15 @@ object FeedbackPanels {
       span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")))).getDomElement()
   }
 
-  private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
+  /** The hint request; `caption`, where given, names it instead of its state (a line's bar has room for a word). */
+  private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F], caption: Signal[String] = Signal.fromValue("")): Element = {
     val status = view.scaffolding.map(_.status).distinct
-    val actionText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
+    val stateText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
       case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
       case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
       case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
     }
+    val actionText = caption.combineWith(stateText).map((short, full) => if short.isEmpty then full else short)
     val state = status.map(current => ButtonState(
       Some(if current == ScaffoldingReport.Status.Error then UiIcon.FeedbackError else UiIcon.FeedbackHint),
       enabled = true, loading = current == ScaffoldingReport.Status.Pending))
@@ -138,9 +200,7 @@ object FeedbackPanels {
 
   /** The overall grading result with its progress. */
   private def scoreChip[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
-    val scoreText = view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactScore"))).map { (state, template) =>
-      template.filledIn(Seq(state.correct.toString, state.total.toString))
-    }
+    val scoreText = compactScore(view)
     span(tone(view.grading.map(_.tone), "feedback-chip feedback-score-chip"),
       title <-- scoreText, aria.label <-- scoreText,
       toneIcon(view.grading.map(_.tone)),

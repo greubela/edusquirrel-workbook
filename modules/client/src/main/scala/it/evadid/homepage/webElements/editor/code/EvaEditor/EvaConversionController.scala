@@ -58,15 +58,6 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   def target(language: ProgrammingLanguage): Signal[Status[Consequence]] =
     analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
 
-  /** [[target]] for one `analysis` of an answer with modules of the languages `current`. */
-  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[Consequence] =
-    (analysis, current) match {
-      // A language the answer has modules of is shown without converting.
-      case (_, current) if current(language) => Status.Ready(Consequence.Unchanged)
-      case (Status.Ready(found), _) => found.targets.get(language).fold[Status[Consequence]](Status.Pending)(Status.Ready(_))
-      case (Status.Failed(reason), _) => Status.Failed(reason)
-      case (Status.Pending, _) => Status.Pending
-    }
 
   /** Whether a requested switch is still converting. */
   val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
@@ -133,6 +124,18 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
 }
 
 object EvaConversionController {
+  /** What converting an answer with modules of the languages `current` to `language` does, by one `analysis` of it
+    * ([[EvaConversionController.target]], the workbook's downloads): the answer's own languages are lossless.
+    */
+  def targetOf(language: ProgrammingLanguage, analysis: Status[ConversionAnalysis], current: Set[ProgrammingLanguage]): Status[Consequence] =
+    (analysis, current) match {
+      // A language the answer has modules of is shown without converting.
+      case (_, current) if current(language) => Status.Ready(Consequence.Unchanged)
+      case (Status.Ready(found), _) => found.targets.get(language).fold[Status[Consequence]](Status.Pending)(Status.Ready(_))
+      case (Status.Failed(reason), _) => Status.Failed(reason)
+      case (Status.Pending, _) => Status.Pending
+    }
+
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request
 

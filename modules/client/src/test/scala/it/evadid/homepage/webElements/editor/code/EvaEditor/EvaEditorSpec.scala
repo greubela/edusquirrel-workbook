@@ -322,13 +322,17 @@ class EvaEditorSpec extends EditorDomSuite {
 
   private def click(element: dom.Element): Unit = element.asInstanceOf[js.Dynamic].click()
 
+  /** What a tab's explanation box says (empty without one). */
+  private def explanation(tab: dom.Element): String =
+    Option(tab.querySelector(".availability-explanation")).fold("")(_.textContent)
+
   test("other tabs stay disabled until the analysis arrives; a blocked tab then names its reason and cannot be chosen") {
     val source = ProgrammingState.fromRaw("class Unfinished {", Java)
     val f = new Fixture(source, analyzer = LocalWorker.analyzer())
     val others = tabsInDom.filterNot(_.getAttribute("aria-selected") == "true")
     assertEquals(others.map(_.getAttribute("aria-disabled")), Seq("true", "true"), "pending")
     assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
-    eventually(others.forall(_.getAttribute("title").contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
+    eventually(others.forall(explanation(_).contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
       assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
       click(others.head)
       laterOnPage(50)
@@ -350,10 +354,10 @@ class EvaEditorSpec extends EditorDomSuite {
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       val python = tab("Python")
-      assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
-      val description = python.querySelector(".sr-only").textContent
+      assert(python.querySelector(".availability-sign--warning") != null, "a warning icon beside the language icon")
+      val description = python.querySelector(".availability-explanation").textContent
       assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
-      assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
+      assertEquals(tab("Java").querySelector(".availability-sign--warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
     }.andThen { case _ => f.close() }
@@ -450,10 +454,10 @@ class EvaEditorSpec extends EditorDomSuite {
         |  static void draw(double size) { }
         |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer(), human = Val(German))
-    eventually(Option(tab("Python").getAttribute("title")).exists(_.contains("Überladung")), "the analysis blocks Python", attempts = 1000).map { _ =>
+    eventually(explanation(tab("Python")).contains("Überladung"), "the analysis blocks Python", attempts = 1000).map { _ =>
       val python = tab("Python")
       assertEquals(python.getAttribute("aria-disabled"), "true")
-      val description = python.querySelector(".sr-only").textContent
+      val description = python.querySelector(".availability-explanation").textContent
       assert(description.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern"), description)
     }.andThen { case _ => f.close() }
   }
@@ -472,7 +476,7 @@ class EvaEditorSpec extends EditorDomSuite {
     /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
     def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
       if enabled then other.getAttribute("aria-disabled") == "false"
-      else other.getAttribute("aria-disabled") == "true" && other.getAttribute("title").contains(":")), clue, attempts = 1000)
+      else other.getAttribute("aria-disabled") == "true" && explanation(other).contains(":")), clue, attempts = 1000)
 
     offered(enabled = true, "a draft that reads completely offers the other languages").flatMap { _ =>
       f.state.set(unfinished)
