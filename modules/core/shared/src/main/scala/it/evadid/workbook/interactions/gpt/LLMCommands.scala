@@ -5,8 +5,8 @@ import it.evadid.workbook.interactions.gpt.chat.*
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.CommandLog
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.distribution.command.CommandLog
 import scala.util.Try
 
 object LLMCommands {

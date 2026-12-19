@@ -1,6 +1,6 @@
 package it.evadid.server.database
 
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.core.util.logging.Logger
 import java.sql.{Connection, DriverManager}
 import scala.util.Using

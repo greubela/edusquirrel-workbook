@@ -72,7 +72,7 @@ Redirects are not followed; API keys and provider error bodies never enter comma
 ## Logging and proxy addresses
 
 `ExecutionCommandFactory.storeLogIntoTable` takes a
-[`CommandLog`](../../modules/core/shared/src/main/scala/it/evadid/sql/CommandLog.scala), whose case fixes the columns:
+[`CommandLog`](../../modules/core/shared/src/main/scala/it/evadid/distribution/command/CommandLog.scala), whose case fixes the columns:
 
 - `Audit` (`commandLog`; history commands `syncedLog`): the command's `commandLogFilter` copy, else the privacy-filtered
   command, and the verified account's ID, else `user-unknown` (Anonymous; it grants no authorization). Custom audit

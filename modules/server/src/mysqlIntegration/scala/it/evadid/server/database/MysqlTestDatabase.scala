@@ -2,7 +2,7 @@ package it.evadid.server.database
 
 import it.evadid.server.ServerConfig
 import it.evadid.server.database.schema.DatabaseSchemaSetup
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.core.util.logging.BasicLogger
 import java.sql.Connection
 import scala.util.Using

@@ -8,7 +8,7 @@ import it.evadid.workbook.session.user.UserCommands.*
 import it.evadid.server.BlockingExecution
 import it.evadid.server.database.Database
 import it.evadid.server.events.mail.MailSender
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.core.util.logging.Logger
 
 import java.nio.charset.StandardCharsets.UTF_8

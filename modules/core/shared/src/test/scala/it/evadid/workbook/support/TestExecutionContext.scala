@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import scala.concurrent.ExecutionContext

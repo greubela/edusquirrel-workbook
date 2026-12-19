@@ -9,7 +9,8 @@ import it.evadid.server.events.mail.MailSender
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig}
 import it.evadid.workbook.session.user.User.{SingleAccessToken, UserInDatabase}
 import it.evadid.workbook.session.user.UserCommands.*
-import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 
@@ -27,7 +28,7 @@ import java.time.{Duration, Instant}
 import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.concurrent.duration.*
 import scala.util.Using
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.sync.SyncInformation
 import java.time.temporal.ChronoUnit
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition

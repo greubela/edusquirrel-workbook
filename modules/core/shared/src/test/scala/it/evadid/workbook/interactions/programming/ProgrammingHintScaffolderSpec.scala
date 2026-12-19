@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.workbook.interactions.gpt.LLMCommands
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat

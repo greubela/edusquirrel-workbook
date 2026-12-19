@@ -2,7 +2,8 @@ package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
-import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat

@@ -5,7 +5,7 @@ import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.model.InteractionScope
 
 
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.session.user.User
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner

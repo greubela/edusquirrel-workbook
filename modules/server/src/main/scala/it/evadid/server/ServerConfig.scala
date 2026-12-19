@@ -1,7 +1,7 @@
 package it.evadid.server
 
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.server.JvmUtils
 
 /** Complete server configuration, read once at startup; invalid or partial settings fail before serving requests. */

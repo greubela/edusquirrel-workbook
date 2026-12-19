@@ -22,8 +22,9 @@ import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig, UserToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{ProgrammingStateConverter}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}

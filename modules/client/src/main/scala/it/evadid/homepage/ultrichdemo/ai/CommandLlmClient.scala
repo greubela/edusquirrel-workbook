@@ -1,7 +1,7 @@
 package it.evadid.homepage.ultrichdemo.ai
 
 import it.evadid.workbook.session.user.User
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest

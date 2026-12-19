@@ -1,4 +1,4 @@
-package it.evadid.llm
+package it.evadid.workbook.interactions.gpt
 
 import upickle.default.*
 

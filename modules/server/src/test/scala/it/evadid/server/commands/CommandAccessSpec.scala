@@ -34,7 +34,8 @@ class CommandAccessSpec extends FunSuite {
   test("history reads and deletions admit only the owner of every context they address, in any query") {
     import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
     import it.evadid.workbook.sync.SQLCommands.{DbRequest, DeleteHistoryEventsRequest, FetchHistoryInformationRequest}
-    import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
+    import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.history.events.EventId
     import it.evadid.workbook.sync.{EventSyncStrategy, UsageContext}
     val rule = OwnRecords[DbRequest](_.ownerUserIds)

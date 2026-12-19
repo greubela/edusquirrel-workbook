@@ -1,6 +1,6 @@
-package it.evadid.sql
+package it.evadid.workbook.sync.destination
 
-import it.evadid.sql.MySqlType.*
+import it.evadid.workbook.sync.destination.MySqlType.*
 import munit.FunSuite
 import scala.compiletime.constValue
 import scala.deriving.Mirror

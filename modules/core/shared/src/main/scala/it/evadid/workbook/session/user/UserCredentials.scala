@@ -2,8 +2,8 @@ package it.evadid.workbook.session.user
 
 import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import upickle.default.*
 
 /** Client credentials cached in IndexedDB. Never include them in server account preferences or exported sessions. */

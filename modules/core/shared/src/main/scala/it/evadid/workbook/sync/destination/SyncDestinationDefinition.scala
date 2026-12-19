@@ -1,7 +1,8 @@
 package it.evadid.workbook.sync.destination
 
-import it.evadid.sql.BackendDatabase
-import it.evadid.sql.{DatabaseConfiguration, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseConfiguration
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import upickle.default.*
 import upickle.implicits.key
 

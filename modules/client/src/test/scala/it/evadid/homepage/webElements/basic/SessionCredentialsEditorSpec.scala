@@ -5,8 +5,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.UiDomSuite
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import org.scalajs.dom
 import scala.concurrent.{ExecutionContext, Future}
 

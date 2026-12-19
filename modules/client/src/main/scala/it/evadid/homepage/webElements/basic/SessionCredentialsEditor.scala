@@ -4,8 +4,8 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.llm.LlmConfiguration
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.util.{Failure, Success, Try}
 

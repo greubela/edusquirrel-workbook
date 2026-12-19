@@ -1,7 +1,7 @@
 package it.evadid.workbook.session
 
 import it.evadid.distribution.command.ExecutionCommandFactory
-import it.evadid.sql.CommandLog
+import it.evadid.distribution.command.CommandLog
 import it.evadid.workbook.session.SessionData
 import upickle.default.*
 

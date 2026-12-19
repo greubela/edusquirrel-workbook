@@ -24,8 +24,9 @@ import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientRes
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.syncDestination.InMemoryHistoryDatabase
-import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
-import it.evadid.sql.DatabaseHistoryFormat.BlobFormat
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.BlobFormat
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -42,7 +43,7 @@ import scala.scalajs.js.JSConverters.*
 import upickle.default.*
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import org.scalajs.dom
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import scala.util.{Success, Try}
 
 /** Page transitions with the real interaction control, shared buffers and HTTP adapter together. */

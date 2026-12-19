@@ -25,7 +25,7 @@ import upickle.default.write
 import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import com.raquo.airstream.ownership.ManualOwner
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}

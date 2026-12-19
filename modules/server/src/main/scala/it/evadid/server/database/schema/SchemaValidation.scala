@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.server.BlockingExecution
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.server.database.Database
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import scala.concurrent.duration.*
 import scala.concurrent.{Await, Future}
 

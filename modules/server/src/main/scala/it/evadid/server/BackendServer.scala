@@ -4,7 +4,8 @@ import it.evadid.server.account.SignedTokens
 import it.evadid.server.commands.BackendCommandHandler
 import it.evadid.server.database.schema.SchemaValidation
 import it.evadid.server.http.HttpApi
-import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import play.api.mvc.*
 import play.api.routing.Router
 import play.api.{BuiltInComponents, Configuration, NoHttpFiltersComponents}

@@ -3,7 +3,7 @@ package it.evadid.server.sqlEditor
 import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.server.ServerConfig
 import it.evadid.server.database.{Database, SqlStatements}
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 
 import java.sql.{Connection, Statement, SQLException, DatabaseMetaData}
 import scala.annotation.tailrec

@@ -8,7 +8,7 @@ import it.evadid.workbook.session.user.{AllUserInfo, SavedUserPreferences, UserC
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.control.RecordingLoggers
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.SyncInformation
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultDatabase
 import org.scalajs.dom

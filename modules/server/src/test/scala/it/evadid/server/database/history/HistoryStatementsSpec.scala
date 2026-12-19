@@ -8,9 +8,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.server.database.JdbcFakes.{Row, Rows, fake}
-import it.evadid.sql.BackendDatabase
-import it.evadid.sql.DatabaseHistoryFormat
-import it.evadid.sql.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}

@@ -38,7 +38,7 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 
 class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global

@@ -1,4 +1,4 @@
-package it.evadid.sql
+package it.evadid.workbook.sync.destination
 
 /** MySQL 8 column types with their canonical DDL spelling ([[sql]]) and limits ([[problem]]).
   * [[MySqlType.fromSql]] reads a column declaration's type, including MySQL's synonyms.

@@ -1,7 +1,7 @@
 package it.evadid.distribution.command
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.sql.CommandLog
+import it.evadid.distribution.command.CommandLog
 
 import scala.util.Try
 import upickle.default.*

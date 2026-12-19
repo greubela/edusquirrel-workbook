@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import java.time.Instant
 
 
-import it.evadid.sql.BackendDatabase
+import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.distribution.clients.LocalExecutionClient
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
@@ -29,7 +29,7 @@ import java.io.{ByteArrayOutputStream, PrintStream}
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 import it.evadid.workbook.sync.EventSyncStrategy
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.distribution.formats.ExecutionClientResponse
 
 class CommandPayloadCodecsSpec extends FunSuite {
@@ -51,7 +51,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
-    import it.evadid.sql.CommandLog
+    import it.evadid.distribution.command.CommandLog
     val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
     val definitions = Commands.registry.commands
     assertEquals(definitions.map(_.name).distinct.size, definitions.size)
@@ -72,7 +72,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("bulk histories round-trip with matching keys, redact credentials and reject ambiguous entries") {
     import SQLCommands.*
-    import it.evadid.sql.*
+    import it.evadid.workbook.sync.destination.*
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
@@ -112,7 +112,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("full resets use an explicit current command and reject ambiguous scopes") {
-    import it.evadid.sql.DatabaseHistoryFormat
+    import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.DeleteInDbRequest(UsageContext("program", "workbook", "user"), None,
       BackendDatabase, DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true)
@@ -122,7 +122,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {
-    import it.evadid.sql.DatabaseHistoryFormat
+    import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     val request = SQLCommands.FetchHistoryInformationRequest(HistoryRequest(
       Seq(HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
@@ -133,7 +133,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("both explicit database configurations work in destinations and requests while logs exclude credentials") {
-    import it.evadid.sql.{DatabaseConfiguration, DatabaseConfigWithCredentials, DatabaseHistoryFormat}
+    import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfiguration
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
     import it.evadid.workbook.sync.UsageContext
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val context = UsageContext("program", "scenario", "user")
@@ -198,7 +200,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("LLM commands carry either one complete configuration or no configuration") {
-    import it.evadid.llm.LlmConfiguration
+    import it.evadid.workbook.interactions.gpt.LlmConfiguration
     import it.evadid.workbook.interactions.gpt.chat.MessengerModel
     for (configuration <- List(None, Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("api-key"))))) {
       val feedback = LLMCommands.FeedbackLlmRequest("prompt", "system", configuration)

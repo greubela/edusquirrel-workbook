@@ -1,4 +1,4 @@
-package it.evadid.sql
+package it.evadid.workbook.sync.destination
 
 import upickle.default.*
 import upickle.implicits.key
