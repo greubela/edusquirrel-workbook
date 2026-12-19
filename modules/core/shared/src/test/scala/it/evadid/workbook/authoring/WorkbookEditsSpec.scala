@@ -38,8 +38,8 @@ class WorkbookEditsSpec extends FunSuite {
     assertEquals(draft.content(textId, LanguageScope.Only(English)), Some(LanguageMapContent.plain("New text")))
 
     val files = WorkbookArchive.files(draft)
-    assertEquals(JsonText.read[Workbook](files.head._2), draft.workbook, "workbook.json is the factory's format")
-    assertEquals(files.map(_._1).sorted, Seq("languageMaps/loopsIntro/map-de.json", "languageMaps/loopsIntro/map-en.json", "workbook.json"))
+    assertEquals(JsonText.read[Workbook](files.head._2), draft.workbook, "the .evaworkbook file is the factory's format")
+    assertEquals(files.map(_._1).sorted, Seq("languageMaps/loopsIntro/map-de.json", "languageMaps/loopsIntro/map-en.json", s"${draft.workbook.elementId}.evaworkbook"))
     val read = WorkbookArchive.read(files).ok
     assertEquals(read.texts, draft.texts)
     assertEquals(read.textGroup, draft.textGroup)

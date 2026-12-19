@@ -11,13 +11,15 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
-/** A workbook as the editor downloads and opens it (design W5): a ZIP holding `workbook.json`, exactly what
-  * `write[Workbook]` writes and `WorkbookElementFactory` reads, and the workbook's language maps as
+/** A workbook as the editor downloads and opens it (design W5): a ZIP holding `<workbook id>.evaworkbook`, exactly what
+  * `write[Workbook]` writes and `WorkbookElementFactory` reads (the codec `SessionData` saves workbooks with), and the
+  * workbook's language maps as
   * `languageMaps/<group>/map-<language>.json` in the authored vocabulary (`map-universal.json` for entries of all
   * languages), ready for `resources/languageMaps/eva/`.
   */
 object WorkbookArchive {
-  val WorkbookFile = "workbook.json"
+  /** The extension of the workbook file, in an archive or on its own. */
+  val Extension = ".evaworkbook"
   private val MapsFolder = "languageMaps"
   private val UniversalSuffix = "universal"
 
@@ -54,18 +56,18 @@ object WorkbookArchive {
 
   /** The archive's files, by path. */
   def files(draft: WorkbookDraft): Seq[(String, String)] =
-    (WorkbookFile -> JsonText.write(draft.workbook, indent = 2)) +:
+    (s"${draft.workbook.elementId}$Extension" -> JsonText.write(draft.workbook, indent = 2)) +:
       mapFiles(draft).map((name, text) => s"$MapsFolder/${draft.textGroup}/$name" -> text)
 
   def write(draft: WorkbookDraft, modified: Instant): Array[Byte] =
     ZipArchive.write(files(draft).map((path, text) => path -> text.getBytes(UTF_8)), modified)
 
-  /** A draft from an archive's files (path and UTF-8 text): `workbook.json` and the maps of the workbook's title group.
+  /** A draft from an archive's files (path and UTF-8 text): the `.evaworkbook` file and the maps of the workbook's title group.
     * Maps of other groups are not the workbook's texts and are left out.
     */
   def read(files: Seq[(String, String)]): Either[String, WorkbookDraft] =
-    files.find((path, _) => path.split('/').last == WorkbookFile).toRight(s"The archive holds no $WorkbookFile.").flatMap { (_, text) =>
-      scala.util.Try(JsonText.read[Workbook](text)).toEither.left.map(error => s"$WorkbookFile cannot be read: ${error.getMessage}")
+    files.find((path, _) => path.endsWith(Extension)).toRight(s"The archive holds no $Extension file.").flatMap { (path, text) =>
+      scala.util.Try(JsonText.read[Workbook](text)).toEither.left.map(error => s"$path cannot be read: ${error.getMessage}")
     }.map { workbook =>
       val pattern = s"(?:.*/)?$MapsFolder/([^/]+)/map-([a-z]+)\\.json".r
       // Ids ignore case; the folder keeps the group's spelling (`loopsIntro`).
@@ -82,11 +84,11 @@ object WorkbookArchive {
       WorkbookDraft(workbook, ParsedTriples(entries.toSet), group)
     }
 
-  /** A draft from a downloaded archive, or from a bare `workbook.json`. */
+  /** A draft from a downloaded archive, or from a bare `.evaworkbook` file. */
   def read(bytes: Array[Byte])(using ExecutionContext): Future[Either[String, WorkbookDraft]] =
     if bytes.length >= 2 && bytes(0) == 'P' && bytes(1) == 'K' then
       Future(ZipArchive.entries(bytes, ZipArchive.Limits.Projects)).flatMap(entries =>
           Future.sequence(entries.map(entry => ZipArchive.content(entry).map(content => entry.path -> new String(content, UTF_8)))))
         .map(read).recover { case error => Left(s"The archive cannot be read: ${error.getMessage}") }
-    else Future.successful(read(Seq(WorkbookFile -> new String(bytes, UTF_8))))
+    else Future.successful(read(Seq(s"workbook$Extension" -> new String(bytes, UTF_8))))
 }

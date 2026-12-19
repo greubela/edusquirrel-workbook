@@ -37,7 +37,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   // ---- page bar
 
   private val upload = LaminarRenderHelper(fullInfo).fileUploadInput(fullInfo.loggerSystemInfo.contentControlLogger,
-    ".zip,.json,application/zip,application/json", multiple = false, files => files.headOption.foreach(state.open))
+    ".zip,.evaworkbook,application/zip", multiple = false, files => files.headOption.foreach(state.open))
 
   private val bar = div(
     cls := "workbook-editor__bar",
