@@ -128,15 +128,11 @@
 .turtle-gradig-panel:focus-within path[id*="_ticks_"],
 .content-frame:popover-open .turtle-gradig-panel path[id*="_ticks_"] { opacity: 1; }
 
-/* The board's reset button (TurtleJsxGraphRenderer) returns it from zooming and panning to its initial view. It sits in
-   the bottom right corner, where JSXGraph's navigation bar was, and shows like the frame's enlarge button: while the
-   board is hovered or focused, faintly always without hover, and always while enlarged. */
+/* The board's reset button (TurtleJsxGraphRenderer) returns it from zooming and panning to its initial view. In a
+   content frame it stands in the frame's corner row, directly left of the enlarge button, and shows with it; a board
+   outside a frame keeps it in its own top right corner, shown while the board is hovered or focused. */
 .turtle-gradig-panel { position: relative; }
 .turtle-board__reset {
-    position: absolute;
-    z-index: 5;
-    right: var(--space-xs);
-    bottom: var(--space-xs);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -148,16 +144,21 @@
     background: var(--color-surface-base);
     color: var(--color-text-primary);
     cursor: pointer;
+}
+.turtle-board__reset:hover { background: var(--color-surface-muted); }
+.turtle-gradig-panel > .turtle-board__reset {
+    position: absolute;
+    z-index: 5;
+    top: var(--space-xs);
+    right: var(--space-xs);
     opacity: 0;
     transition: opacity 0.15s;
 }
 .turtle-gradig-panel:hover > .turtle-board__reset,
-.turtle-gradig-panel:focus-within > .turtle-board__reset,
-.content-frame:popover-open .turtle-board__reset { opacity: 1; }
-.turtle-board__reset:hover { background: var(--color-surface-muted); }
+.turtle-gradig-panel:focus-within > .turtle-board__reset { opacity: 1; }
 .turtle-gradig-panel[aria-busy="true"] > .turtle-board__reset { display: none; }
 @media (hover: none) {
-    .turtle-board__reset { opacity: 0.8; }
+    .turtle-gradig-panel > .turtle-board__reset { opacity: 0.8; }
 }
 
 /* Labels near the pointer (angle degrees, point coordinates). */

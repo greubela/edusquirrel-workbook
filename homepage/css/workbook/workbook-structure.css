@@ -273,6 +273,7 @@ dialog {
 
 /* ContentFrame: the one way to show content large. The enlarge button sits in the frame's top right corner, shown while
    the frame is hovered or focused (always, faintly, without hover); a detached button (an item's) lies beside its item.
+   Content may lend the corner further controls (a board's reset button), which stand beside it.
    Enlarged, the frame itself is a popover above the page, with its name and a close button; previews and boards inside
    take the room (their size variables grow). A frame inside an enlarged frame shows no button, so enlarging never
    nests. */
@@ -300,22 +301,32 @@ dialog {
     cursor: zoom-in;
 }
 
-.content-frame__enlarge--corner {
+/* The corner's row (ContentFrame.ControlsClass): the enlarge button rightmost, controls lent by the content (a board's
+   reset button) left of it. Enlarged, the row stands below the header, at the right. */
+.content-frame__controls {
     position: absolute;
     z-index: 5;
     top: var(--space-xs);
     right: var(--space-xs);
+    display: flex;
+    gap: var(--space-xs);
     opacity: 0;
     transition: opacity 0.15s;
 }
 
-.content-frame:hover > .content-frame__enlarge--corner,
-.content-frame:focus-within > .content-frame__enlarge--corner {
+.content-frame:hover > .content-frame__controls,
+.content-frame:focus-within > .content-frame__controls,
+.content-frame:popover-open > .content-frame__controls {
     opacity: 1;
 }
 
+.content-frame:popover-open > .content-frame__controls {
+    top: calc(var(--space-md) + 32px + var(--space-sm));
+    right: var(--space-md);
+}
+
 @media (hover: none) {
-    .content-frame__enlarge--corner { opacity: 0.8; }
+    .content-frame__controls { opacity: 0.8; }
 }
 
 .content-frame__enlarge:hover,

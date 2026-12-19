@@ -5,6 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGradingLogic, TurtleGraphic}
@@ -51,7 +52,7 @@ object TurtleJsxGraphRenderer:
     child <-- scenes.distinct.map(scene => render(scene, title, resetText))
 
   /** A panel drawing `scene` on its own board, created once the library is loaded and released on unmount. Its button
-    * named `resetText` (in its bottom right corner, shown like the frame's enlarge button) returns the board from
+    * named `resetText` (in the content frame's corner row, left of its enlarge button) returns the board from
     * zooming and panning to its initial view, as a double click does.
     */
   def render(scene: Scene, title: String, resetText: Signal[String]): Element = render(scene, Val(title), resetText)
@@ -72,8 +73,10 @@ object TurtleJsxGraphRenderer:
       Try(render(container, scene, title)) match {
         case Success(created) =>
           board.set(Some(created))
-          // JSXGraph empties its container when it creates the board; the button returns on top of the drawing.
-          container.appendChild(reset.ref)
+          // JSXGraph empties its container when it creates the board. The button then joins the corner row of the
+          // content frame around the board, left of its enlarge button, or else stands in the board's own corner.
+          Option(container.closest(".content-frame")).flatMap(frame => Option(frame.querySelector(s":scope > .${ContentFrame.ControlsClass}")))
+            .fold(container.appendChild(reset.ref))(controls => controls.insertBefore(reset.ref, controls.firstChild))
           container.classList.remove("turtle-gradig-panel--unavailable")
           container.setAttribute("aria-busy", "false")
         case Failure(error) => showError(container, error)
@@ -91,6 +94,8 @@ object TurtleJsxGraphRenderer:
         case (None, _) => ()
       }),
       onUnmountCallback { _ =>
+        // The button may stand in the frame's corner row, outside the panel.
+        reset.ref.remove()
         board.now().foreach(shown => JSXGraph.free(shown.board))
         board.set(None)
       }

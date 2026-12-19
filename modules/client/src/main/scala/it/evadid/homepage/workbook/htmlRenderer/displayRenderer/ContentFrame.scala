@@ -33,19 +33,23 @@ object ContentFrame {
     */
   final case class Parts(frame: Element, button: Element)
 
+  /** The row of buttons in a frame's corner: its enlarge button and the controls its content lends it, such as a
+    * board's reset button (TurtleJsxGraphRenderer), so they stand side by side however the content lies in the frame.
+    */
+  val ControlsClass = "content-frame__controls"
+
   /** `content` in a frame named `name`, with its enlarge button in the frame's corner. */
   def apply(fullInfo: FullInfo, name: Signal[String], content: DomElementCollection,
       enlargeable: Signal[Boolean] = Val(true)): Element = {
-    val parts = build(fullInfo, name, content, enlargeable, corner = true)
-    parts.frame.amend(parts.button)
+    val parts = build(fullInfo, name, content, enlargeable)
+    parts.frame.amend(div(cls := ControlsClass, parts.button))
   }
 
   /** As [[apply]], with the button returned apart for the caller to place. */
   def detached(fullInfo: FullInfo, name: Signal[String], content: DomElementCollection,
-      enlargeable: Signal[Boolean] = Val(true)): Parts = build(fullInfo, name, content, enlargeable, corner = false)
+      enlargeable: Signal[Boolean] = Val(true)): Parts = build(fullInfo, name, content, enlargeable)
 
-  private def build(fullInfo: FullInfo, name: Signal[String], content: DomElementCollection, enlargeable: Signal[Boolean],
-      corner: Boolean): Parts = {
+  private def build(fullInfo: FullInfo, name: Signal[String], content: DomElementCollection, enlargeable: Signal[Boolean]): Parts = {
     val closeText = fullInfo.signals.textSignal(InteractionEditorLabel.Editor("CloseEnlarged"))
     val enlargeText = fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Enlarge"))
 
@@ -64,7 +68,7 @@ object ContentFrame {
           onClick --> (_ => frame.ref.asInstanceOf[js.Dynamic].hidePopover()))),
       div(cls := "content-frame__content", children <-- content.allElementsSignal))
 
-    val enlarge = button(typ := "button", cls := "content-frame__enlarge", cls("content-frame__enlarge--corner") := corner, aria.label <-- enlargeText, title <-- enlargeText,
+    val enlarge = button(typ := "button", cls := "content-frame__enlarge", aria.label <-- enlargeText, title <-- enlargeText,
       UiIcon.Zoom.element, display <-- enlargeable.map(if _ then "" else "none"),
       onClick --> { event =>
         // A click on the button must not reach an item around it.

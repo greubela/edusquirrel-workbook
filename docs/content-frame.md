@@ -17,8 +17,8 @@ Contract:
   (`ContentFrame.detached`) and places the button beside it. An enlarged frame keeps clicks and pointer presses from the
   item around it and takes pointer input again. Enlarging one item leaves the others in place.
 - **Programs** offer enlarging only when their preview cuts them off; they fade out at the cut.
-- **Drawings** pan by dragging and zoom by the wheel; their reset button (bottom right, shown like the enlarge button)
-  or a double click returns them to the initial view. JSXGraph's navigation bar is off.
+- **Drawings** pan by dragging and zoom by the wheel; their reset button (in the frame's corner row, left of the enlarge
+  button; outside a frame in the board's own corner) or a double click returns them to the initial view. JSXGraph's navigation bar is off.
 - **Height.** In the overview, framed content is at most `--preview-max-height` (`max(160px, 30vh)`, `dimensions.css`).
 
 The button shows while the frame is hovered or focused, and faintly always where there is no hover. There is no hover
