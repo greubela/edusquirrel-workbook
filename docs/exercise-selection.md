@@ -58,10 +58,13 @@ persisted data). References to exercises in other places would show an exercise 
 `0 <= required <= exercises.size`; every exercise opens in an editor (it has a preview and a fullscreen editor, e.g.
 programming exercises). Others are rejected at load rather than shown in a gallery that does not fit them.
 
+## Decisions
+
+1. A structure element holding its own exercises, not an interaction with an "at least X of Y" grader and not links
+   to exercises elsewhere (Andre, 19.12.2026).
+
 ## Open decisions
 
-1. Structure element (proposed) or a real interaction with an "at least X of Y" grader.
-2. Exercises inside the selection (proposed) or links to exercises elsewhere in the workbook.
 3. Optional deepening as X = 0 (proposed) or a separate "optional" flag on sections/boxes.
 4. Members limited to exercises with an editor (proposed), or also inline exercises (choices, texts), which would then
    be shown inline one below the other instead of as cards.
