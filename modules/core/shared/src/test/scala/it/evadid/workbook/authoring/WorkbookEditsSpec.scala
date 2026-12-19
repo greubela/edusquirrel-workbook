@@ -1,0 +1,86 @@
+package it.evadid.workbook.authoring
+
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageScope}
+import it.evadid.core.util.io.JsonText
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook}
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import munit.FunSuite
+
+class WorkbookEditsSpec extends FunSuite {
+  private def template(key: String) = ElementTemplate.all.find(_.key == key).get
+
+  extension [T](edit: Either[String, T]) private def ok: T = edit.fold(problem => fail(problem), identity)
+
+  /** A workbook with two sections; the second requires the first and holds a box with a text and a programming task. */
+  private def built: (WorkbookDraft, String, String, String) = {
+    val start = WorkbookDraft.create("loops-intro")
+    val first = start.workbook.sections.head.elementId
+    val (withSecond, second) = WorkbookEdits.addSection(start, 1).ok
+    val linked = WorkbookEdits.setDependencies(withSecond, second, Seq(first), Nil).ok
+    val (withBox, box) = WorkbookEdits.insert(linked, InsertionSlot(second, 0), template(ElementTemplate.BoxKey)).ok
+    val (withText, text) = WorkbookEdits.insert(withBox, InsertionSlot(box, 0), template("Text")).ok
+    val (withTask, _) = WorkbookEdits.insert(withText, InsertionSlot(box, 1), template("Programming")).ok
+    (withTask, second, box, text)
+  }
+
+  test("templates build a section's boxes and elements, and the download reads back as the same workbook") {
+    val (draft, second, box, text) = built
+    assertEquals(draft.textGroup, "loopsIntro")
+    val container = draft.workbook.sections(1).sectionContent.head.asInstanceOf[ExerciseContainer]
+    assertEquals(container.elementId, box)
+    assertEquals(container.containerContent.map(_.getClass), Seq(classOf[ContentDisplay], classOf[ProgrammingExercise]))
+    assertEquals(draft.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq(draft.workbook.sections.head.elementId))
+    // Every new text has a placeholder in each workbook language.
+    val textId = draft.textId(text)
+    assertEquals(draft.content(textId, LanguageScope.Only(German)), Some(LanguageMapContent.plain("Neuer Text")))
+    assertEquals(draft.content(textId, LanguageScope.Only(English)), Some(LanguageMapContent.plain("New text")))
+
+    val files = WorkbookArchive.files(draft)
+    assertEquals(JsonText.read[Workbook](files.head._2), draft.workbook, "workbook.json is the factory's format")
+    assertEquals(files.map(_._1).sorted, Seq("languageMaps/loopsIntro/map-de.json", "languageMaps/loopsIntro/map-en.json", "workbook.json"))
+    val read = WorkbookArchive.read(files).ok
+    assertEquals(read.texts, draft.texts)
+    assertEquals(read.textGroup, draft.textGroup)
+    assertEquals(read.workbook, draft.workbook)
+  }
+
+  test("moving, renaming and removing keep the references; refused edits change nothing") {
+    val (draft, second, box, text) = built
+    val moved = WorkbookEdits.move(draft, text, 1).ok
+    assertEquals(moved.workbook.sections(1).sectionContent.head.childrenOfThisElement.last.elementId, text)
+
+    val renamed = WorkbookEdits.rename(moved, box, "square-task").ok
+    assertEquals(renamed.workbook.sections(1).sectionContent.head.elementId, "square-task")
+    val renamedSection = WorkbookEdits.rename(renamed, renamed.workbook.sections.head.elementId, "intro").ok
+    assertEquals(renamedSection.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq("intro"))
+
+    assert(WorkbookEdits.rename(renamedSection, "square-task", "intro").isLeft, "ids stay unique")
+    assert(WorkbookEdits.insert(renamedSection, InsertionSlot("square-task", 0), template(ElementTemplate.BoxKey)).isLeft,
+      "no box inside a box")
+
+    val withoutFirst = WorkbookEdits.remove(renamedSection, "intro").ok
+    assertEquals(withoutFirst.workbook.sections.map(_.elementId), Seq(second))
+    assertEquals(withoutFirst.workbook.sections.head.metadata.sectionsRequiredBefore, Nil)
+  }
+
+  test("settings change texts, their kind and a programming task") {
+    val (draft, _, _, text) = built
+    val id = draft.textId(text)
+    val markdown = WorkbookEdits.setTextKind(WorkbookEdits.setText(draft, id, LanguageScope.Only(German), Some(LanguageMapContent.plain("**fett**"))), id, TextKind.Markdown)
+    assertEquals(markdown.textKind(id), TextKind.Markdown)
+    assertEquals(markdown.content(id, LanguageScope.Only(German)).map(_.asString), Some("**fett**"))
+    val image = WorkbookEdits.setTextKind(markdown, id, TextKind.Image)
+    assertEquals(image.entries(id).map(_.language), Seq(LanguageScope.AllLanguages))
+
+    val task = draft.workbook.allChildrenFullSubtree.collectFirst { case exercise: ProgrammingExercise => exercise }.get
+    val fields = AuthoringField.of(task, draft)
+    val program = fields.collectFirst { case field: AuthoringField.Program => field }.get
+    assertEquals(program.program.map(_._1), Some(Python))
+    val changed = WorkbookEdits.update(draft, program.set(Python, "print(42)\n").ok).ok
+    val again = changed.workbook.allChildrenFullSubtree.collectFirst { case exercise: ProgrammingExercise => exercise }.get
+    assertEquals(AuthoringField.of(again, changed).collectFirst { case field: AuthoringField.Program => field.program }.flatten,
+      Some(Python -> "print(42)"))
+  }
+}
