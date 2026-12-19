@@ -57,18 +57,19 @@ How cleanly the two parts separate, checked at every import against the directio
 
 ## Options
 
-### A. Package convention only
+### A. Package convention (recommended)
 
 Keep the one `core` sbt module. Write down the form: an engine has its own root `it.evadid.<engine>`; its glue lives in
 the three standard places with one `<kind>`; DOM parts of an engine move to the client (evacuation's core/js `html`,
 `css`, `control`).
 
-- For: no build change; fits "documented, not tested".
-- Against: nothing but review keeps engines free of workbook imports, and the five imports above show that review
-  alone lets them in. `core` stays one 75,000-line compile unit; a change in `workbook` recompiles next to `vm`, and
-  `vm`'s tests cannot run without the whole module.
+- For: no build change, no moved tests or fixtures; fits "documented, not tested". Once the seams are closed, `vm` and
+  `evacuation` no longer depend on `workbook`, so zinc already recompiles neither when only `workbook` changes; a
+  module boundary adds nothing there.
+- Against: only review keeps engines free of workbook imports, and the five imports above show that review alone has
+  let some in.
 
-### B. Engine as its own sbt module (recommended)
+### B. Engine as its own sbt module
 
 An engine becomes a cross project between the domain-free base and `workbook`. The glue stays in the three standard
 places; registration stays sealed and central. Modules follow roots:
@@ -81,12 +82,13 @@ core (it.evadid.core, facades, distribution)
             client · worker · server
 ```
 
-- For: the compiler enforces the direction, so an import against it fails to build; no architecture test is needed and
-  the structure doc stays the only description. Engines compile and test on their own (`vm/test`), and pipelining
-  compiles `vm` and `evacuation` in parallel. Clear ownership: an engine module is the place for a new simulation.
-- Against: four cross projects instead of one (settings, coverage gate per module). The imports against the direction
-  must go first, and tests that cross layers move up: 14 test files under `vm`, `core` and `evacuation` import
-  `workbook`, 11 under `core` and `evacuation` import `vm`. The shared fixtures (`src/fixtures`) split by root.
+- For: the compiler enforces the direction, so an import against it fails to build.
+- Against: no clear speed gain. Incremental builds gain nothing over A (see above); a clean build may gain a little
+  from compiling `vm` and `evacuation` in parallel, while every extra cross project costs sbt overhead on both
+  platforms; CI runs the full suites either way, and `testOnly` already runs single suites. Unmeasured. On top: four
+  cross projects instead of one (settings, coverage gate per module), and tests that cross layers move up: 14 test
+  files under `vm`, `core` and `evacuation` import `workbook`, 11 under `core` and `evacuation` import `vm`; the shared
+  fixtures (`src/fixtures`) split by root.
 
 ### C. Vertical slice module with registration
 
@@ -101,12 +103,14 @@ commands with the application.
 
 ## Recommendation
 
-B, with these rules:
+A, with these rules. The seams are the actual work and are needed under every option; a module boundary would only
+enforce what the rules already say, at a build cost with no measured gain. B stays possible later without changing
+the packages, if imports against the direction keep slipping through review.
 
-1. **When an engine gets a module.** It is large (several thousand lines), has its own model and algorithms, and needs
-   nothing of workbooks. Below that it stays in `workbook.interactions.<kind>` (today every other interaction).
-2. **What the engine module holds.** Only DOM-free code (shared, plus js/jvm parts that only adapt platform APIs).
-   No formats, no elements, no graders, no commands that name workbook types.
+1. **When an engine gets its own root.** It is large (several thousand lines), has its own model and algorithms, and
+   needs nothing of workbooks. Below that it stays in `workbook.interactions.<kind>` (today every other interaction).
+2. **What the engine root holds in core.** Only DOM-free code (shared, plus js/jvm parts that only adapt platform
+   APIs). No formats, no elements, no graders, no commands that name workbook types, no import of `workbook`.
 3. **Glue.** Unchanged: model, format and graders in `workbook.interactions.<kind>`, editor in
    `homepage.webElements.editor.<kind>`, renderer in `…interactionRenderer.<kind>`; registered in
    `InteractionFormat` and `workbook.registry` like any interaction.
@@ -117,14 +121,10 @@ Order of work, each a PR of its own:
 
 1. Close the seams listed above (and the `SignedToken` exception in `distribution`); the saved-answer seam is a PR of its own.
 2. Move evacuation's core/js DOM code to the client.
-3. Split the sbt module: `core`, `evacuation`, `vm`, `workbook`; move crossing tests and fixtures up.
-4. Rewrite [package structure](package-structure.md) for modules, drop the outlook and the fixed exceptions.
+3. Add the rules to [package structure](package-structure.md), drop the outlook and the fixed exceptions.
 
 ## Open decisions
 
-1. Option: B (recommended), A, or C.
-2. Module names: after their roots (`core`, `vm`, `evacuation`, `workbook`; recommended), or keep `core` as the name of
-   the module that holds `workbook`.
-3. Browser parts of an engine: in the client under the engine's root (recommended), or a js-only module per engine
-   (`evacuation-browser`) above the client's shared editor parts.
-4. Whether to measure clean and incremental compile times before step 3, to confirm the gain.
+1. Option: A (recommended), B, or C.
+2. Browser parts of an engine: in the client under the engine's root (recommended), or under
+   `homepage.webElements.editor.<kind>` with the interaction's editor.
