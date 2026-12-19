@@ -2,9 +2,8 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.execution.python.{ProgramLogKind, ProgramTrace}
@@ -26,9 +25,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * links that select them in the editor. A run of a Java or Python program without one says that no main method was
   * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar
   * holds Run (or Stop) and Debug, which opens the `debug`ger while it is available (otherwise its tooltip says it is
-  * not). Where several kinds of run have a result for the answer
-  * (statically and in Pyodide), each result is a tab ([[HtmlTabbedElement]]) the user can view
-  * ([[ProgramTraceSource.view]]); Run shows the kind it runs again.
+  * not). Only the result of the kind the setting chooses is shown; the other kind's result stays with its answer and
+  * shows again once the setting chooses it.
   */
 final class ProgrammingExecutionPanel(
     run: Signal[ProgramRunState.Shown],
@@ -114,18 +112,14 @@ final class ProgrammingExecutionPanel(
         console(annotation, labels.console, labels.stoppedAt))
     }
 
-    // One tab per kind of run, created once: the kinds with a result and the one viewed are offered.
-    val tabs = trace.runs.map(kind => ProgrammingExecutionPanel.ResultTab(kind, labels.runnerOf(kind.runner), result))
-    val viewed = trace.viewedRun.map(kind => tabs.find(_.kind == kind))
-    val offered = trace.withResults.combineWith(trace.viewedRun).map((found, kind) => tabs.filter(tab => found.contains(tab.kind) || tab.kind == kind))
-    val results = HtmlTabbedElement[Unit, ProgrammingExecutionPanel.ResultTab](offered, (), viewed, tab => trace.view(tab.kind), labels.runner)
+    // One result per kind of run, created once; the console shows the one the setting chooses.
+    val results = trace.runs.map(kind => kind -> result(kind)).toMap
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         controls,
         debugButton),
-      // Several kinds' results each have a tab; a single one shows without.
-      results.element(root = Seq(cls := "programming-execution__results"), onlyWithChoice = true))
+      child <-- shown.map(results))
   }
 }
 
@@ -144,23 +138,6 @@ object ProgrammingExecutionPanel {
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
       children <-- annotation.combineWith(stoppedAt).map(lines).split(_.index)((_, _, line) =>
         span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
-
-  /** The tab of the result of one kind of run, captioned with the setting's name of the kind. */
-  private final case class ResultTab(kind: ProgramTraceSource.Run, caption: Signal[String], body: ProgramTraceSource.Run => Element)
-    extends HtmlTabElement[Unit] {
-    override def tabKey: String = kind.format.name
-
-    override def caption(context: Unit): Signal[String] = caption
-
-    override def icon: UiIcon = kind.runner match {
-      case ProgramRunner.Static => UiIcon.Console
-      case ProgramRunner.Pyodide => UiIcon.Python
-    }
-
-    override def content(context: Unit): HtmlAppElement = new HtmlAppElement {
-      override def getDomElement(): Element = body(kind)
-    }
-  }
 
   /** `label Main.main()`: each class and function of `main` (Python's module code left out), a link to it with `reveal`;
     * functions end in `()`, their parameter types left out.

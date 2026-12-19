@@ -16,8 +16,7 @@ import java.time.Instant
 /** How Eva runs the program: once per kind of run the exercise offers ([[AnnotationFormat.programRuns]], statically and
   * in Pyodide), each an annotation of its own that the console shows as a trace. The user's `runner` setting chooses
   * the kind ([[shownRun]]): Run and the green flags ([[run]]) use it; an exercise that does not offer the chosen kind
-  * uses its first one. The console shows that kind's run too, unless the user views the result of another kind
-  * ([[view]], [[viewedRun]]) until the next run or setting.
+  * uses its first one. The console shows that kind's run only; the setting, not the console, switches between them.
   */
 final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run], runner: Var[ProgramRunner] = Var(ProgramRunner.Static)) {
   require(runs.nonEmpty, "A program runs in at least one way")
@@ -26,28 +25,12 @@ final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run], runner: V
   val shownRun: Signal[ProgramTraceSource.Run] =
     runner.signal.map(chosen => runs.find(_.format == ProgramTraceSource.format(chosen)).getOrElse(runs.head))
 
-  /** Another kind's result the user views, while the setting is still the one it was chosen under. */
-  private val viewing = Var(Option.empty[(ProgramRunner, ProgramTraceSource.Run)])
-
-  /** The kind of run whose result the console shows: the one viewed, else the chosen one. */
-  val viewedRun: Signal[ProgramTraceSource.Run] = viewing.signal.combineWith(runner.signal, shownRun)
-    .map((viewed, chosen, shown) => viewed.collect { case (under, run) if under == chosen => run }.getOrElse(shown)).distinct
-
-  /** The kinds of run with a result (running or recorded) for the current answer, in the order of [[runs]]. */
-  val withResults: Signal[Seq[ProgramTraceSource.Run]] =
-    Signal.combineSeq(runs.map(kind => kind.annotation.map(found => Option.when(found.nonEmpty)(kind)))).map(_.flatten).distinct
-
   /** Whether the user can choose how to run: the exercise offers more than one kind. */
   def choosable: Boolean = runs.size > 1
 
-  /** Shows the result of `kind` until the next run or a change of the setting. */
-  def view(kind: ProgramTraceSource.Run): Unit = viewing.set(Some(runner.now() -> kind))
-
-  /** Runs the chosen kind of run for `request`; the console shows it again. */
-  def run(request: AnnotationRequest): Unit = {
-    viewing.set(None)
+  /** Runs the chosen kind of run for `request`. */
+  def run(request: AnnotationRequest): Unit =
     runs.find(_.format == ProgramTraceSource.format(runner.now())).getOrElse(runs.head).run(request)
-  }
 }
 
 object ProgramTraceSource {
