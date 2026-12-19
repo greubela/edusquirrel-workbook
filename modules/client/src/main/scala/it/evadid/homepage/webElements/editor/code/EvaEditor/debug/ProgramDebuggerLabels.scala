@@ -17,7 +17,7 @@ final case class ProgramDebuggerLabels(text: LanguageMapContentId => Signal[Stri
   val end: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("End"))
   val variables: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Variables"))
 
-  /** The calls' heading at module level, which is no function. */
+  /** The module's row, which is no call. */
   val module: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Module"))
   val noVariables: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("NoVariables"))
   val output: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Output"))
@@ -26,4 +26,21 @@ final case class ProgramDebuggerLabels(text: LanguageMapContentId => Signal[Stri
 
   /** Before the reason the program's code cannot be shown. */
   val unavailable: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Unavailable"))
+
+  /** The line a call is at, `{line}`. */
+  val line: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Line"))
+
+  /** One hidden call, `{call}`, and several, `{count}` and `{calls}`. */
+  val hiddenCall: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("HiddenCall"))
+  val hiddenCalls: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("HiddenCalls"))
+  val hideCalls: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("HideCalls"))
+
+  /** The mark of a call's parameters. */
+  val parameter: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Parameter"))
+
+  /** The hint on a value that changed since the step before. */
+  val changed: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Changed"))
+
+  /** What clicking a call's name does. */
+  val showLine: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("ShowLine"))
 }
