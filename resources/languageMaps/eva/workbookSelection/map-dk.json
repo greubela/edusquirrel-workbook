@@ -39,5 +39,10 @@
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
   "embroideryPreviewTitle": "Broderimaskine – interaktiv Turtle-forhåndsvisning",
-  "embroideryPreviewDescription": "Programmér mønstre direkte i editoren med forgreninger og rekursion. Ny udgave på tysk og engelsk."
+  "embroideryPreviewDescription": "Programmér mønstre direkte i editoren med forgreninger og rekursion. Ny udgave på tysk og engelsk.",
+  "toolsTitle": "Værktøjer",
+  "toolsDescription": "Til lærere og forfattere: opret og rediger dine egne arbejdsbøger.",
+  "tool": "Værktøj · under udvikling",
+  "workbookEditorTitle": "Arbejdsbogseditor",
+  "workbookEditorDescription": "Opret din egen arbejdsbog, eller rediger en kopi af en eksisterende, med forhåndsvisning og download som ZIP."
 }

@@ -39,5 +39,10 @@
   "evacuationTitle": "Evakuierung mit Gitterautomaten",
   "evacuationDescription": "Erstelle Grundrisse, vergleiche Spinde und Türen und hinterfrage Evakuierungsmodelle.",
   "embroideryPreviewTitle": "Stickmaschine – interaktive Turtle-Vorschau",
-  "embroideryPreviewDescription": "Programmiere Muster direkt im Editor, mit Fallunterscheidungen und Rekursion. Neue Fassung auf Deutsch und Englisch."
+  "embroideryPreviewDescription": "Programmiere Muster direkt im Editor, mit Fallunterscheidungen und Rekursion. Neue Fassung auf Deutsch und Englisch.",
+  "toolsTitle": "Werkzeuge",
+  "toolsDescription": "Für Lehrkräfte und Autor:innen: eigene Arbeitshefte erstellen und bearbeiten.",
+  "tool": "Werkzeug · in Arbeit",
+  "workbookEditorTitle": "Workbook-Editor",
+  "workbookEditorDescription": "Erstelle ein eigenes Arbeitsheft oder bearbeite eine Kopie eines vorhandenen, mit Vorschau und Download als ZIP."
 }
