@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
+import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}

@@ -16,7 +16,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
+import it.evadid.homepage.control.analysis.LocalWorker
 import org.scalajs.dom
 import scala.concurrent.duration.*
 

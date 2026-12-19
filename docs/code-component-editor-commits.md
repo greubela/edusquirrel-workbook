@@ -122,7 +122,7 @@ drafts never change them.
 
 - Core (`vm/editing/commits`, `vm/editing/text`): `ProgramCommits`, `DraftParts`, `CodeComponentEditorState`,
   `TemplateFunctions`, `ProgramOwners`; tests `ProgramCommitsSpec`, `DraftPartsSpec`, `CodeComponentEditorStateSpec`, `ProgramOwnersSpec`.
-- Client: `ComponentEditor/CodeComponentCommits.scala` (commits, status, focus); other parts under
+- Client: `code/component/CodeComponentCommits.scala` (commits, status, focus); other parts under
   [structure editors](eva-editor-programming-state.md#structure-editors); behaviour in `JavaCodeComponentEditorSpec`,
   `PythonCodeComponentEditorSpec`, `MultiModuleEditorSpec`.
 - Eva: `EvaCommitControls`, `EvaConversionController`, `WorkbookEvaEditor.environment` (MINOR and TEMPORARY Vars).

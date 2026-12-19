@@ -4,7 +4,7 @@ import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.clients.WebWorkerExecutionClient
 import it.evadid.facades.Workers
 import it.evadid.homepage.control.startup.ClientRuntimeConfig
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.SharedWorker
+import it.evadid.homepage.control.analysis.SharedWorker
 import it.evadid.workbook.abstractions.IsolatedExecution
 
 import scala.concurrent.duration.FiniteDuration
@@ -32,7 +32,7 @@ object PageWorkers {
     WebWorkerExecutionClient(ClientRuntimeConfig.workerUrl, timeoutMilliseconds)
 
   /** Static analysis and parsing for every editor and preview of the page. It does not depend on the user, and the
-    * renderers that use it ([[it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.shared]])
+    * renderers that use it ([[it.evadid.homepage.control.analysis.ProgramAnalyzer.shared]])
     * have no page state, so all page states share it.
     */
   lazy val analysis: SharedWorker = SharedWorker(() => create(timeoutMilliseconds = 30000))

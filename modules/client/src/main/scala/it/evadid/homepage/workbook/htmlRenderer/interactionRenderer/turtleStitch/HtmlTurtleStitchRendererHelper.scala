@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -16,7 +16,7 @@ import it.evadid.core.datastructures.file
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 
 import scala.concurrent.ExecutionContext

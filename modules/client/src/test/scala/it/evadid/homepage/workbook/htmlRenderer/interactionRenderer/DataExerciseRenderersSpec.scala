@@ -14,18 +14,18 @@ import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentVi
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
-import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
+import it.evadid.homepage.webElements.editor.code.eva.EvaEditorConfig
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
@@ -155,7 +155,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
-    val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = EvaEditor.worker.LocalWorker.analyzer()),
+    val turtleCard = ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer()),
       DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleSteps("Title")), ContentView.Steps(ProgramSource.Fixed(
         ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, ProgrammingExercise.defaultDependencies))))).getDomElement()
     val close = mount(div(sortCard, turtleCard))

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.download
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Val, Var}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

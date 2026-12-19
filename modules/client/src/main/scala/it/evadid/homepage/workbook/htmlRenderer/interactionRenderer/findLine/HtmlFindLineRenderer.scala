@@ -8,9 +8,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.StatementPicking
-import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
-import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapCodeEditorConfig}
+import it.evadid.homepage.webElements.editor.codemirror.StatementPicking
+import it.evadid.homepage.webElements.editor.code.eva.CodeView
+import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapCodeEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView

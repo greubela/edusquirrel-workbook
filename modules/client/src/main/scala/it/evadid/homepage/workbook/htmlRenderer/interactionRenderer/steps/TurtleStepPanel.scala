@@ -11,7 +11,8 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleJsxGraphRenderer, TurtleLegend}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{PreviewRuns, ProgramAnalyzer}
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
+import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic

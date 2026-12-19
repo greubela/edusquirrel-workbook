@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
 import it.evadid.vm.execution.data.ProgramArgument
 import it.evadid.vm.state.ProgrammingState
@@ -36,7 +36,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
     val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, KnownDependencies.libraries))
-    val panel = new TurtleStepPanel(state.signal, text, 50.millis, EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {

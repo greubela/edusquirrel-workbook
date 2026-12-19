@@ -4,9 +4,9 @@ import it.evadid.workbook.elements.WorkbookContent
 
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.homepage.webElements.editor.code.eva.EvaEditorConfig
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
+import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine

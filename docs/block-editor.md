@@ -1,7 +1,7 @@
 # Block editor
 
 Eva's **Blocks** tab edits the language-neutral `ProgrammingStateBeExpression` (language `EvaLanguage`) as nested
-blocks. [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/BlockEditor/BlockProgramEditor.scala)
+blocks. [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/block/BlockProgramEditor.scala)
 works on a `Var[BeProgram]` that the Eva tab binds to the central answer through `ProgrammingStateView`:
 
 ```scala
@@ -18,7 +18,7 @@ between blocks and drawing).
 
 | Part | Responsibility |
 | --- | --- |
-| **Client** (`editor.code.BlockEditor`) | `BlockProgramEditor` only composes the drawing signals and these parts |
+| **Client** (`editor.code.block`) | `BlockProgramEditor` only composes the drawing signals and these parts |
 | `BlockDragging` | Pure hit testing, accepted slots, drop/discard/append decisions (`decide`) |
 | `BlockDragController` | The transient `Press`: drags, drop target, slot highlight, value clicks |
 | `BlockValueEditor` | Value popup and its draft (Apply disabled while the text is rejected) |

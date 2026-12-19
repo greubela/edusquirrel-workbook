@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
+import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 /** The workbook's programming language, chosen in the rail's programming language menu: one button per language the workbook offers, with

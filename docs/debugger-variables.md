@@ -2,7 +2,7 @@
 
 Status: design agreed with Andre on 19.12.2026 (sketches in the project thread "Debugger-Variablen nach Scope entwerfen").
 
-The debugger ([`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/ProgramDebugger.scala))
+The debugger ([`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/ProgramDebugger.scala))
 shows a step's variables as one **hierarchical tree table** (name | value), built by
 [`StepScopes`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/StepScopes.scala) in core:
 

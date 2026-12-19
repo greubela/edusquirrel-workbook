@@ -4,8 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.workbook.session.user.{ProgramRunner, UserConfig}
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.code.eva.CodeView
+import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition

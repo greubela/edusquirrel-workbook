@@ -6,8 +6,8 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.basic.{AvailabilityMarks, UiIcon}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
+import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.util.io.DownloadTo
 import it.evadid.core.util.browser.DownloadToDisc

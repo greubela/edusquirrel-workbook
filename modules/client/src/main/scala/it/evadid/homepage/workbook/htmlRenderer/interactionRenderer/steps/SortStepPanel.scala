@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
+import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.turtle.TurtleExecutionStatus

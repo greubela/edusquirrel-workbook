@@ -6,8 +6,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.{FileChoice, ModalDialog, UiIcon}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionTexts, EvaStateDialogTexts, EvaStateDialogs}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaStateDialogTexts, EvaStateDialogs}
+import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.ProgramImport
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.code.defining.BeDependency
