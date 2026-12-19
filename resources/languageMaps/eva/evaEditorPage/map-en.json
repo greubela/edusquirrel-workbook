@@ -1,4 +1,6 @@
 {
   "title": "Eva",
-  "back": "To the workbooks"
+  "back": "To the workbooks",
+  "backToWorkbook": "To the workbook",
+  "exerciseNotFound": "Exercise not found – here is a free program instead."
 }

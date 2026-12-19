@@ -29,6 +29,16 @@ body.eva-editor-body { overflow: hidden; }
 /* The page languages end the bar. */
 .eva-editor-page__bar > :last-child { margin-inline-start: auto; }
 
+.eva-editor-page__section { color: var(--color-text-secondary); }
+
+/* An address that names no exercise: a quiet note, the page stays usable with a free program. */
+.eva-editor-page__notice {
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-colored);
+    color: var(--color-text-secondary);
+}
+
 .eva-editor-page__back {
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-sm);

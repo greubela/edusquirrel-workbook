@@ -92,7 +92,7 @@ into workbooks. See the
 | [imageRecognitionWorkbook](homepage/imageRecognitionWorkbook/index.html) | Partial image-recognition workbook with neuron/pixel experiments, robustness and school-chatbot assessment |
 | [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
 | [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
-| [evaEditor](homepage/evaEditor/index.html) | Eva on its own, without workbook, task or login (`EvaEditorPageStartup`): one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook |
+| [evaEditor](homepage/evaEditor/index.html) | Eva on its own, without workbook, task or login (`EvaEditorPageStartup`): one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook; `?workbook=…&exercise=…` opens one programming exercise of a workbook on its own (`SingleExercise`) |
 | [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
