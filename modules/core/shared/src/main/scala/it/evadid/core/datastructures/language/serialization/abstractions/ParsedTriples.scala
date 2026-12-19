@@ -8,18 +8,21 @@ import upickle.default.*
 /** Collected language-map entries, from which the language maps are built. */
 final case class ParsedTriples(entries: Set[LanguageMapEntry]) {
 
-  /** `other`'s entries replace these entries with the same [[LanguageMapEntry.overrideKey]]. */
+  /** `other`'s entries replace these entries with the same [[LanguageMapEntry.overrideKey]]; these triples themselves
+    * where that changes no entry (a refresh that loads what the cache held), so that the maps built from them stay.
+    */
   def withOverrides(other: ParsedTriples): ParsedTriples = {
     val replaced = other.entries.map(_.overrideKey)
-    ParsedTriples(entries.filterNot(entry => replaced.contains(entry.overrideKey)) ++ other.entries)
+    val merged = entries.filterNot(entry => replaced.contains(entry.overrideKey)) ++ other.entries
+    if merged == entries then this else ParsedTriples(merged)
   }
 
   lazy val size: Int = entries.size
 
   override lazy val toString: String = s"ParsedTriples($size entries)"
 
-  /** One map per content ID, its entries in a deterministic order. */
-  def createMapsFromTriples(): Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] =
+  /** One map per content ID, its entries in a deterministic order; built once per triples. */
+  lazy val languageMaps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] =
     entries.groupBy(_.contentId).map((id, group) => id -> LanguageMap(group.toSeq.sortBy(_.toString).map(_.asMapEntry)))
 
   /** Content IDs with both text and code entries, which no single display element can show. */

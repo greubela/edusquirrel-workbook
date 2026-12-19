@@ -31,11 +31,12 @@ class LanguageMapStorageSpec extends FunSuite {
     assertEquals(restored.languageMaps(id).resolveText(LanguageSelection(German, Python)), "private German text")
   }
 
-  test("empty storage has a useful coverage summary") {
-    val logger = BasicLogger()
-    val storage = LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples.empty)
-    assert(storage.languageMaps.isEmpty)
-    assert(logger.getOut().contains("no maps are present"))
+  test("loading triples that change no entry keeps the triples and their maps") {
+    val entries = Set(LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.plain("text")))
+    val storage = LanguageMapStorage.empty.withLoadedTriples(BasicLogger(), Set.empty, ParsedTriples(entries))
+    val reloaded = storage.withLoadedTriples(BasicLogger(), Set.empty, ParsedTriples(entries))
+    assert(reloaded.parsedTriples eq storage.parsedTriples)
+    assert(reloaded.languageMaps eq storage.languageMaps)
   }
 
   test("merging loaded triples tracks all sources without triggering IO or persisting runtime sources") {

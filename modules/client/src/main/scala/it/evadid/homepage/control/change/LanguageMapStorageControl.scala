@@ -65,9 +65,13 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
   private def addTriples(loadedSources: Set[LanguageMapInputSource], loadedTriples: ParsedTriples): Unit =
     fullInfo.homepage.updateLanguageMaps(_.withLoadedTriples(contentControlLogger, loadedSources, loadedTriples))
 
+  /** Adds what a load read and caches the result; a load that changes no entry (the usual refresh after starting from
+    * the cache) leaves the shown texts and the cache as they are.
+    */
   private def addTriplesAndStoreToCache(loadedSources: Set[LanguageMapInputSource], loadedTriples: ParsedTriples): Unit = {
+    val before = fullInfo.homepageInfoNow().languageMapStore.parsedTriples
     addTriples(loadedSources, loadedTriples)
-    if (loadedTriples.size > 0) {
+    if !(fullInfo.homepageInfoNow().languageMapStore.parsedTriples eq before) then {
       Try(localCache.storeValue(fullInfo.homepageInfoNow().languageMapStore.parsedTriples))
         .fold(Future.failed, identity).recover { case NonFatal(error) =>
           syncLogger.logExceptionWarn("Could not persist language cache", error)

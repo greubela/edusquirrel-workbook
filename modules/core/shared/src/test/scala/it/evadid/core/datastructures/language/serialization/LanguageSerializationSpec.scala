@@ -192,12 +192,12 @@ class LanguageSerializationSpec extends FunSuite {
     val onlyUniversal = LanguageMapContentId("lesson", "universal")
     val triples = ParsedTriples(Set(regular, text(LanguageScope.Only(English), "Hello", onlyRegular), universal,
       text(LanguageScope.AllLanguages, "fallback", onlyUniversal)))
-    val maps = triples.createMapsFromTriples()
+    val maps = triples.languageMaps
     assertEquals(maps(id).resolveText(selection(English)), "Hello")
     assertEquals(maps(id).resolveText(selection(German)), "fallback")
     assertEquals(maps(onlyUniversal).resolveText(selection(German)), "fallback")
     assertEquals(maps(onlyRegular).withSecond(Python).contentIn(German).map(_.asString), None)
-    assertEquals(empty.createMapsFromTriples(), Map.empty)
+    assertEquals(empty.languageMaps, Map.empty)
   }
   test("refresh replaces cached content for the same key without losing other languages, keys or code variants") {
     val python = LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.Code(Python, "old"))
