@@ -30,9 +30,8 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
     cls := "workbook-editor__inspector-content",
     h3(child.text <-- textOf(if isSection then "SectionSettings" else "ElementSettings")),
     div(cls := "workbook-editor__type", WorkbookElementFactory.persistedTypeOf(element)),
-    div(cls := "workbook-editor__field",
-      span(cls := "workbook-editor__field-label", child.text <-- textOf("ElementId")),
-      fields.committedInput(Val(element.elementId), state.rename(element.elementId, _), cls := "workbook-editor__input--code")),
+    // A section's id names it in the workbook's settings; an element's is mostly generated and stays folded away.
+    if isSection then idField(element) else emptyNode,
     // Built once per element: a text's change must not rebuild the area being typed in.
     AuthoringField.of(element, state.history.now().present) match {
       case Seq() => Seq(p(cls := "workbook-editor__note", child.text <-- textOf("NoSettings")))
@@ -43,8 +42,15 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
       actionButton(UiIcon.ArrowDown, "MoveDown", () => state.edit(WorkbookEdits.move(_, element.elementId, 1))),
       button(typ := "button", cls := "workbook-editor__button workbook-editor__button--danger", child.text <-- textOf("Remove"),
         onClick --> (_ => state.remove(element.elementId))))),
+    Option.when(!isSection)(htmlTag("details")(cls := "workbook-editor__id",
+      htmlTag("summary")(span(child.text <-- textOf("ElementId")), " ", code(element.elementId)),
+      idField(element))),
     Option.when(!isSection)(p(cls := "workbook-editor__note", child.text <-- textOf("SelectionHint")))
   )
+
+  private def idField(element: WorkbookElement): Element = div(cls := "workbook-editor__field",
+    span(cls := "workbook-editor__field-label", child.text <-- textOf("ElementId")),
+    fields.committedInput(Val(element.elementId), state.rename(element.elementId, _), cls := "workbook-editor__input--code"))
 
   /** The selected element, else the section, with whether it is the section. */
   private val inspected: Signal[Option[(WorkbookElement, Boolean)]] =

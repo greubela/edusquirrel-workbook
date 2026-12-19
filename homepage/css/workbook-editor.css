@@ -229,19 +229,27 @@
 .workbook-editor-page .workbook-editor__split {
     display: grid;
     grid-template-columns: minmax(18rem, 24rem) 1fr;
-    align-items: start;
-    min-height: 70vh;
+    min-height: 100%;
 }
 
+/* The settings column runs the preview's full height; its content stays in view while the preview scrolls. */
 .workbook-editor-page .workbook-editor__inspector {
+    border-right: 1px solid var(--color-border-soft);
+    background: var(--color-surface-base);
+}
+
+.workbook-editor-page .workbook-editor__inspector-content {
     position: sticky;
     top: 0;
     max-height: calc(100vh - 9rem);
     overflow: auto;
     padding: var(--space-md) var(--space-lg);
-    border-right: 1px solid var(--color-border-soft);
-    background: var(--color-surface-base);
 }
+
+/* An element's id, folded: most are generated (`…-auto-id-78`). */
+.workbook-editor-page .workbook-editor__id { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: 0.85em; }
+.workbook-editor-page .workbook-editor__id > summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workbook-editor-page .workbook-editor__id[open] > summary { margin-bottom: var(--space-sm); }
 
 .workbook-editor-page .workbook-editor__inspector h3 { margin: 0; }
 .workbook-editor-page .workbook-editor__type { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: 0.85em; }
@@ -277,8 +285,8 @@
     display: block;
     width: 100%;
     margin: var(--space-sm) 0;
-    padding: var(--space-md);
-    border: 2px dashed var(--color-container-border-inactive);
+    padding: var(--space-sm);
+    border: 1px dashed var(--color-container-border-inactive);
     border-radius: var(--radius-md);
     background: transparent;
     color: var(--color-accent-primary);
@@ -287,8 +295,28 @@
     cursor: pointer;
 }
 
-.workbook-editor-page .workbook-editor__add:hover { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
-.workbook-editor-page .workbook-editor__add--small { padding: 2px; margin: var(--space-xs) 0; font-size: 0.85em; border-width: 1px; }
+.workbook-editor-page .workbook-editor__add:is(:hover, :focus-visible) { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
+
+/* Between a box's elements: a quiet line with a "+" that only takes colour under the pointer. */
+.workbook-editor-page .workbook-editor__add--small {
+    height: 14px;
+    margin: 2px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 0.8em;
+    line-height: 14px;
+    color: var(--color-text-secondary);
+    background: linear-gradient(var(--color-border-soft), var(--color-border-soft)) center / 100% 1px no-repeat;
+}
+
+.workbook-editor-page .workbook-editor__add--small:is(:hover, :focus-visible) {
+    color: var(--color-accent-primary);
+    background: linear-gradient(var(--color-accent-primary), var(--color-accent-primary)) center / 100% 2px no-repeat;
+}
+
+/* A slide deck's navigation keeps its place below the slides instead of floating over the preview. */
+.workbook-editor-page .workbook-editor__preview .slide-deck-navigation { position: static; }
 
 /* Template dialog */
 .workbook-editor-page .workbook-editor__dialog {
@@ -339,6 +367,7 @@
 .workbook-editor-page .workbook-editor__tile:hover:not(:disabled),
 .workbook-editor-page .workbook-editor__tile:focus-visible { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
 .workbook-editor-page .workbook-editor__tile:disabled { opacity: 0.35; cursor: default; }
+.workbook-editor-page .workbook-editor__tile-caption { max-width: 100%; text-align: center; hyphens: auto; overflow-wrap: break-word; }
 
 .workbook-editor-page .workbook-editor__tile-icon {
     display: flex;
