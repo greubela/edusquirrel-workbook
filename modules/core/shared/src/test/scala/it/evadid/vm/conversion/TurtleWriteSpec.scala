@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.{drawing, python}
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
 import munit.FunSuite
 

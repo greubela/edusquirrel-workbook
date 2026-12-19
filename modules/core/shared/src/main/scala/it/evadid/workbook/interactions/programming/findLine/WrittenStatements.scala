@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.execution.ProgramExecution
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 
 /** A program as written in one language, as the code view shows it, with the place of the statement that drew each line

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.Playback
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
 import it.evadid.evacuation.evacuationGrid.configuration.ui.ShowMovementOption
-import it.evadid.evacuation.evacuationGrid.control.modes.ScenarioPlayerMode
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.modes.ScenarioPlayerMode
 import it.evadid.evacuation.evacuationGrid.model.EvaFloorMap
 import it.evadid.workbook.interactions.evacuation.*
 

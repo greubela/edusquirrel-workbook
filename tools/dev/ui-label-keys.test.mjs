@@ -39,8 +39,8 @@ test('workbook chrome labels exist in German, English and Danish, and every basi
 });
 
 // Core's texts are entries `Message-<Key>` (docs/messages.md#translations), named literally where they arise:
-// Messages("<Key>"), the ids of steps, patterns and behavior differences, the built-ins' meanings, the Snap blocks of
-// timed speech and the reasons of unsupported code (the enum's case names).
+// Messages("<Key>") or MessageText.entryId("<Key>"), the ids of steps, patterns and behavior differences, the built-ins'
+// meanings, the Snap blocks of timed speech and the reasons of unsupported code (the enum's case names).
 const matches = (code, pattern) => [...code.matchAll(pattern)].map(found => found[1]);
 function namedMessages(code) {
   const ids = [...matches(code, /PipelineStepInfo\("([\w-]+)"/g), ...matches(code, /\bstep(?:\[[^\n(]*\])?\("([\w-]+)"/g),
@@ -48,6 +48,7 @@ function namedMessages(code) {
     ...matches(code, /Messages\.(?:step|pattern)\("([\w-]+)"/g)];
   return [
     ...matches(code, /Messages\("([A-Za-z][\w-]*)"/g),
+    ...matches(code, /MessageText\.entryId\("([A-Za-z][\w-]*)"/g),
     ...ids.flatMap(id => [`Step-${id}`, `Pattern-${id}`]),
     ...[...matches(code, /BehaviorDifference\("([\w-]+)"/g), ...matches(code, /Messages\.difference\("([\w-]+)"/g)].map(id => `Difference-${id}`),
     ...matches(code, /\bat\(T\.\w+, "(\w+)"\)/g).map(key => `Intrinsic-${key}`),

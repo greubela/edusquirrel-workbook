@@ -23,7 +23,7 @@ import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
 import it.evadid.vm.execution.unittest.BeTestResult
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import upickle.default.{read, write}

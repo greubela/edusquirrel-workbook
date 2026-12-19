@@ -20,7 +20,8 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import scala.util.Try
 

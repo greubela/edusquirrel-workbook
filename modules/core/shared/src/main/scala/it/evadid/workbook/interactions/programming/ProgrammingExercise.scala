@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.turtle.TurtleGraphic
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.{ContentView, WorkbookContent}

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.vm.execution.turtle.TurtleGraphic
+
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgramRunAnnotator, ProgrammingTestGrader}
 import it.evadid.vm.execution.ProgramRunConfig
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator

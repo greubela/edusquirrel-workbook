@@ -7,7 +7,8 @@ import it.evadid.workbook.support.OfflineController
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.*
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.support.TestExecutionContext

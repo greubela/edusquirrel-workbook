@@ -100,7 +100,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   }
   test("a TurtleGraphic uses the shared JSXGraph panel, connects two programs to the same drawing and can be enlarged") {
     import it.evadid.vm.execution.turtle.TurtleCommand
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
     val drawing = WorkbookContent.DerivedContent(WorkbookContent(LanguageMapContentId("ui/drawing")), ContentView.Drawing(DrawingSource.Fixed(graphic)))
     val interaction = MatchingInteraction("drawing-match", None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))

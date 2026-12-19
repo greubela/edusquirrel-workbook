@@ -1,8 +1,8 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.TurtleGraphicProgram
+import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic.TurtleGraphicProgram
 
 import scala.collection.mutable.ListBuffer
 

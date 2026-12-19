@@ -2,7 +2,7 @@ package it.evadid.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.vm.worker.WorkerCommands.*
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.qr.QrCommands.*
 import it.evadid.workbook.registry.Commands

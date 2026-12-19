@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingExercise, ProgrammingPermissionsGrader}
 import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, FindLineAnswer, FindLineProgrammingExercise, WrittenStatements}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.elements.WorkbookContent

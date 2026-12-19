@@ -10,7 +10,8 @@ import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}

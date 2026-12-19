@@ -144,7 +144,7 @@ enum MessageArg derives ReadWriter {
 }
 ```
 
-Entries live in the `interactionEditor` maps under one editor key, `InteractionEditorLabel.Message`, named after the
+Entries live in the `interactionEditor` maps under one key, `Message` (`MessageText.entryId`), named after the
 literal ids that already exist, so no second naming scheme:
 
 | What | Entry | Example (`map-de.json`) |
@@ -159,9 +159,9 @@ literal ids that already exist, so no second naming scheme:
 ```scala
 // core, where reading finds an unsupported statement
 Diagnostic.unsupported(subject = "class Dog extends Animal", UnsupportedReason.Inheritance, location)
-// message = MessageText(InteractionEditorLabel.Message("Unsupported"),
+// message = MessageText(MessageText.entryId("Unsupported"),
 //   Vector(MessageArg.Code(subject), MessageArg.Text(UnsupportedReason.Inheritance.text)))
-// UnsupportedReason.text = MessageText(InteractionEditorLabel.Message(s"Reason$id")), entries named literally
+// UnsupportedReason.text = MessageText(MessageText.entryId(s"Reason$id")), entries named literally
 
 // client: the one resolver, used by every view (EvaEditorLabels.messages)
 texts.map(found => (message: MessageText) => message.in(found))   // fills the `_` places in order, recursively

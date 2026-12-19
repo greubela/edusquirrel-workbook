@@ -1,11 +1,11 @@
 # Engines for large interactions (design)
 
-**Status: design, agreed 2026-12-19.** Nothing of it is implemented. It answers the outlook in
-[package structure](package-structure.md#outlook-areas-for-one-interaction): which form areas take that are far larger
-than an ordinary interaction, and whether such an area becomes its own sbt module. Decisions are recorded below once
-agreed.
+**Status: design, agreed and implemented 2026-12-19.** It answered the former outlook of
+[package structure](package-structure.md): which form areas take that are far larger than an ordinary interaction, and
+whether such an area becomes its own sbt module. The rules now live in
+[package structure, engines](package-structure.md#engines); this document keeps the reasons.
 
-## Current state (December 2026)
+## State before the change (December 2026)
 
 | | Evacuation | Programming |
 | --- | --- | --- |
@@ -35,23 +35,24 @@ Two constraints shape the options:
 
 How cleanly the two parts separate, checked at every import against the direction:
 
-- **Evacuation: clean.** The engine needs nothing of workbooks. The one edge is the grid app taking its default sprite
-  map from `EvacuationFloorPlan`; the default belongs to the engine, the list of sprite maps the workbook ships stays
-  in the glue.
+- **Evacuation: clean.** The engine needs nothing of workbooks. The one edge was the grid app taking its default
+  sprite map from `EvacuationFloorPlan`; with the grid's browser parts in `editor.evacuation.grid` that is a client
+  import, which the direction allows.
 - **`vm`: clean after three fixes.**
   - *Saved answers* (the real seam): `ProgrammingState` is both the engine's program state and the saved answer. Its
-    codec falls back to the GdP reader, and `PseudoProgrammingState` holds `GdpDeployedData.DeployedAnswer`. The
-    deployed answer is a convertible program and moves to `vm.state`; reading the GdP JSON is persisted-data handling
-    and moves into the format's state codec, which owns it by the serialization rules. `PersistedHistorySnapshotSpec`
-    pins the result.
-  - *Message keys*: `PipelineResult` names its warnings by `InteractionEditorLabel.Message`. `vm` gets its own language
-    map id, as engines produce texts of their own.
-  - *Flowchart gutter*: `core…FlowchartGutter` draws programs and moves to `vm`.
-- **Grey zone in the other direction.** `workbook.interactions.programming` holds code that needs no workbook type
+    codec fell back to the GdP reader in `workbook`. Closed by moving the reading of deployed programs and runs to
+    `vm.state.GdpDeployedProgram` (PR 1090); records of other formats stay in `GdpDeployedData`.
+  - *Message keys*: `PipelineResult` named its warnings by `InteractionEditorLabel.Message`. The texts core names are
+    a core concept (`MessageText`), so their entry id is now `MessageText.entryId`, in the same `interactionEditor`
+    map (no language map changes).
+  - *Flowchart gutter*: `core…FlowchartGutter` draws programs and moved to `vm.analysis`.
+- **Grey zone in the other direction.** `workbook.interactions.programming` held code that needs no workbook type
   (`TurtleGraphic`, `SvgToTurtleProgram`, `AllowedChanges`, `findLine.SnapBlockMarks`, `findLine.WrittenStatements`).
   The compiler allows both places; the rule decides: code about programs that needs no workbook type and serves more
-  than one interaction goes to `vm`, code for one interaction stays with it. Graders stay glue even where their logic
-  needs only `GradingStatus`.
+  than one interaction goes to `vm`, code for one interaction stays with it. So `TurtleGraphic` (turtle exercises,
+  find-line, review, content views) and its `SvgToTurtleProgram` moved to `vm.execution.turtle`; `AllowedChanges`
+  (programming exercise) and the find-line parts stay. Graders stay glue even where their logic needs only
+  `GradingStatus`.
 - **Eva** (`editor.code`, 9,100 lines) is the browser part of `vm` and serves several interactions; it stays a shared
   editor part under `homepage.webElements.editor`.
 
@@ -118,12 +119,12 @@ the packages, if imports against the direction keep slipping through review.
    editor in `homepage.webElements.editor.<kind>`; the client keeps no engine root. Browser parts of an engine that
    serves several interactions are a shared editor part (`vm`: Eva in `editor.code`).
 
-Order of work, each a PR of its own:
+Implemented:
 
-1. Close the seams listed above (and the `SignedToken` exception in `distribution`); the saved-answer seam is a PR of its own.
-2. Move evacuation's browser parts (core/js `html`, `css`, `control` and the client's `it.evadid.evacuation`) to
-   `homepage.webElements.editor.evacuation`.
-3. Add the rules to [package structure](package-structure.md), drop the outlook and the fixed exceptions.
+1. The seams listed above (the saved-answer seam and `SignedToken` in PR 1090).
+2. Evacuation's browser parts (core/js `html`, `css`, `control` and the client's `it.evadid.evacuation.evacuationGrid`)
+   moved to `homepage.webElements.editor.evacuation` (`grid` for the grid app).
+3. The rules are in [package structure](package-structure.md#engines); the outlook is gone.
 
 ## Decisions
 

@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathParser
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorFlowchartGutter
 import it.evadid.core.datastructures.language.{AppLanguage}
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeFunctionCall

@@ -69,7 +69,7 @@ class MatchingInteractionSpec extends FunSuite {
     import it.evadid.vm.execution.turtle.TurtleCommand
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.vm.state.ProgrammingState
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    import it.evadid.vm.execution.turtle.TurtleGraphic
     import it.evadid.workbook.serialization.WorkbookElementFactory
     import upickle.default.*
     val program = ProgrammingState.fromRaw("forward(25)\n", Python, Set(KnownDependencies.turtle))

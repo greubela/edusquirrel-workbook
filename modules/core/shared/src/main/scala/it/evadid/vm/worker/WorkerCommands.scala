@@ -3,7 +3,7 @@ package it.evadid.vm.worker
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
 import upickle.default.*
@@ -78,6 +78,7 @@ object WorkerCommands {
           .flatMap(_.get("codeLength")).flatMap(_.numOpt).filter(n => n >= 0 && n <= Int.MaxValue && n % 1 == 0).map(_.toInt))
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
+
   /** Runs a Python program of one module on the supplied worker client, printing its stdout and stderr on the console;
     * another program fails, as the worker runs one Python text. Turtle operations print their calls; they do not create
     * a drawing window.

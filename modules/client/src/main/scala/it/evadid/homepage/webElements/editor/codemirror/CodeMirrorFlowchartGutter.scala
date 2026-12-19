@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
 
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.facades.CodeMirror
 import it.evadid.core.util.logging.Logger
 

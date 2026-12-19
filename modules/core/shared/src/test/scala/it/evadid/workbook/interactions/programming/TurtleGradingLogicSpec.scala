@@ -6,7 +6,8 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic, TurtleGradingLogic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
 import TurtleLineStatus.*

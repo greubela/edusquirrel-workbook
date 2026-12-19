@@ -13,7 +13,7 @@ import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.interactions.matching.{MatchingInteraction, MatchingInteractionState}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.GdpDeployedFixtures
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}

@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
-import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.project.ModuleId
@@ -207,13 +206,13 @@ object PipelineStepInfo {
   def apply(id: String, layer: PipelineLayer): PipelineStepInfo = PipelineStepInfo(PipelineStepId(id), layer, Messages.step(id))
 }
 
-/** The texts core names ([[MessageText]]): entries `Message-<key>` of the `interactionEditor` language maps, with the
+/** The texts core names ([[MessageText]]): entries `Message-<key>` ([[MessageText.entryId]]), with the
   * values of their places in order ([docs/messages.md](../../../../../../../../../../docs/messages.md#translations)).
   */
 object Messages {
   /** The entry `Message-<key>` with `args`, one for each place in order. */
   def apply(key: String, args: MessageArg*): MessageText =
-    MessageText.Entry(InteractionEditorLabel.Message(key), args.toVector)
+    MessageText.Entry(MessageText.entryId(key), args.toVector)
 
   /** A pipeline step's description, `Message-Step-<id>`. */
   def step(id: String): MessageText = apply(s"Step-$id")
@@ -238,7 +237,7 @@ object Messages {
 
   /** Whether `message` is a [[notSupported]] report. */
   def isNotSupported(message: MessageText): Boolean = message match {
-    case MessageText.Entry(id, _) => id == InteractionEditorLabel.Message("NotSupported")
+    case MessageText.Entry(id, _) => id == MessageText.entryId("NotSupported")
     case _ => false
   }
 

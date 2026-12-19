@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.vm.execution.turtle.TurtleGraphic
+
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.execution.turtle.SegmentArrangement
@@ -10,7 +12,7 @@ import it.evadid.vm.execution.turtle.TurtleDrawingComparison.Segment
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.state.snap.SnapBlockCatalog
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.{Angle, Movement}
+import it.evadid.vm.execution.turtle.TurtleGraphic.{Angle, Movement}
 
 import scala.util.Try
 

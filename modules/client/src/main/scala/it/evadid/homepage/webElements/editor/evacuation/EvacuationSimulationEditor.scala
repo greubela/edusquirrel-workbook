@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.basic.{LabelSelection, ParsedDraft}
 import it.evadid.workbook.interactions.evacuation.*
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
-import it.evadid.evacuation.evacuationGrid.control.traits.TileMapController
+import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 
 case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment)
   extends Editor[EvacuationExperiment] {

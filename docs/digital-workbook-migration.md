@@ -137,8 +137,8 @@ Important source corrections are retained in the lesson:
 
 ## Evacuation: reuse the existing simulator
 
-The evacuationGrid engine already exists in
-`modules/client/src/main/scala/it/evadid/evacuation/evacuationGrid/` and at
+The evacuationGrid engine already exists in `it.evadid.evacuation.evacuationGrid` (core), with its browser parts in
+`homepage.webElements.editor.evacuation.grid`, and at
 <https://evadid.it/eva2/>. Workbook editors reuse its construction and playback
 facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, player, strategies, movement rules) with injected local state; they must not change the standalone
 application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationGrid's scenario

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.codemirror
 
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.distribution.clients.WebWorkerExecutionClient
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}

@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.js
@@ -195,7 +195,9 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
 
   test("every object has its layer: the current step above the other lines, the turtle and its heading on top") {
     val graph = new Graph
+
     def line(x: Double, result: LineResult, jump: Boolean = false) = RenderedLine(Point(x, 0.0), Point(x + 10.0, 0.0), result, jump)
+
     val current = List(line(0, LineResult.Current), line(10, LineResult.Current, jump = true))
     val others = List(line(20, LineResult.Neutral), line(30, LineResult.Neutral, jump = true), line(40, LineResult.Correct),
       line(50, LineResult.Unexpected), line(60, LineResult.Duplicate), line(70, LineResult.Missing), line(80, LineResult.Upcoming))
@@ -205,6 +207,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     graph.renderScene(scene, "Turtle steps")
 
     def layerOf(obj: graph.Obj): Int = obj.attrs.layer.asInstanceOf[Int]
+
     def withClass(name: String): List[Int] =
       graph.objects.toList.filter(_.attrs.cssClass.asInstanceOf[String].split(" ").contains(name)).map(layerOf)
 

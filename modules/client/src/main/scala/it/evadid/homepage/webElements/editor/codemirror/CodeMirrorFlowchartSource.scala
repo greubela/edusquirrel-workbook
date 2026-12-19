@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.control.singletons.PageWorkers
