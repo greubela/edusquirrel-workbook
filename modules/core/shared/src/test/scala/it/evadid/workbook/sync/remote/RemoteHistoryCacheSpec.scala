@@ -75,9 +75,6 @@ class RemoteHistoryCacheSpec extends FunSuite {
           key -> history(selected(key, read.strategy) *).latestAnswerEvents.toSeq))
     }
 
-    /** The reads other than the start-up's [[HistoryQuery.Latest]] ones. */
-    def listings: List[Read] = reads.now().filterNot(_.queries.forall(_.isInstanceOf[HistoryQuery.Latest[?]]))
-
     val readOperation = State[Read => Future[HistoryResponse[SyncContext, TextInteractionFormat.type]]](read => Future.successful(answer(read)))
     /** Persists the writes and acknowledges each sent event the destination holds afterwards. */
     val writeOperation = State[Map[SyncContext, History] => Future[SyncSuccess[EventId]]](values => {
@@ -156,8 +153,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     destination.persisted.set(Map(key -> history(first)))
     val control = syncingEverything(destination)
     readNew(control, key, otherKey).flatMap { _ =>
-      assertEquals(destination.reads.now().take(2).map(_.queries),
-        List(Seq(HistoryQuery.Latest(Set(key, otherKey))), Seq(HistoryQuery.AllKnown(Set(key, otherKey)))), "keys never read ask for their latest answer first")
+      assertEquals(destination.reads.now().head.queries, Seq(HistoryQuery.AllKnown(Set(key, otherKey))))
       assertEquals(local(control, otherKey), empty, "an empty answer is an empty history")
       assert(reportOf(control, otherKey).lastKnownValues(destination).fullComparisonCompleted.nonEmpty)
       destination.persisted.set(Map(key -> history(first, tied, newer)))
@@ -189,6 +185,21 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
+  test("a start-up read asks only for the latest answers of keys never listed, and nothing once they are listed") {
+    val destination = new Destination
+    val latest = event(3, 3)
+    destination.persisted.set(Map(key -> history(event(1, 1), event(2, 2), latest)))
+    val control = cache(destination -> EventSyncStrategy.SYNC_EVERYTHING)
+    control.readLatest(Set(key)).flatMap { _ =>
+      assertEquals(destination.reads.now().map(_.queries), List(Seq(HistoryQuery.Latest(Set(key)))))
+      assertEquals(local(control).events.values, Set(latest))
+      readAll(control, key)
+    }.flatMap(_ => control.readLatest(Set(key))).map { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2), latest))
+      assertEquals(destination.reads.now().size, 2, "a listed key is not asked for its latest answer again")
+    }
+  }
+
   test("a read merges the latest answer with its feedback first, then the older events in chunks") {
     val destination = new Destination
     val older = (1 to 450).map(index => event(index, index))
@@ -207,9 +218,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording)
     readAll(control, key, otherKey).map { _ =>
       assertEquals(sizes.now().head, Map(key -> 1, otherKey -> 1), "the latest answers arrive at once")
-      assertEquals(sizes.now().map(_(key)), List(1, 1, 201, 401, 451), "the listing's others in chunks")
+      assertEquals(sizes.now().map(_(key)), List(1, 201, 401, 451), "the others in chunks")
       assertEquals(local(control).events.values, (older :+ latest).toSet)
-      assertEquals(destination.reads.now().size, 2, "the latest answers, then the listing; nothing is loaded again")
+      assertEquals(destination.reads.now().size, 1, "nothing is loaded again")
     }
   }
 
@@ -243,8 +254,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     // Both destinations only report their events when listing.
     Seq(first, second).foreach(destination => destination.readOperation.set(read => Future.successful {
       val answered = destination.answer(read)
-      if read.queries.forall(_.isInstanceOf[HistoryQuery.Latest[?]]) then HistoryResponse.empty
-      else if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then answered
+      if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then answered
       else answered.copy(full = Map.empty, metadataOnly = answered.full.map((key, events) => key -> events.map(EventMetadata.of)))
     }))
     val control = cache(first -> EventSyncStrategy.SYNC_EVERYTHING, second -> EventSyncStrategy.SYNC_EVERYTHING)
@@ -256,7 +266,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
 
       assertEquals(details(first), List(Map(key -> ids(shared))))
       assertEquals(details(second), List(Map(key -> ids(onlySecond))))
-      assertEquals(first.listings.head.request.latestFullyKnown(key), ids(mine), "the latest answer is named as known")
+      assertEquals(first.reads.now().head.request.latestFullyKnown(key), ids(mine), "the latest answer is named as known")
       assertEquals(reportOf(control).statuses(first), Map(shared.eventId -> EventSyncStatus.Synced,
         onlySecond.eventId -> EventSyncStatus.LocalOnly, mine.eventId -> EventSyncStatus.LocalOnly))
     }
@@ -363,8 +373,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val incomplete = List[Event](null, answer("2", null, UpdateImportance.MAJOR), answer(null, time, UpdateImportance.MAJOR),
       answer("2", time, null), answer("2", time, UpdateImportance.MAJOR, null))
     control.mergeLocal(Map(key -> history(event(1, 1))))
-    destination.readOperation.set(read => Future.successful(if read.queries.forall(_.isInstanceOf[HistoryQuery.Latest[?]]) then HistoryResponse.empty
-    else full(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
+    destination.readOperation.set(_ => Future.successful(full(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
     readAll(control, key).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), complete))
       assertEquals(local(control).cleanedHistory().latestAnswer.map(_.value), Some("2"))
@@ -387,7 +396,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assert(error eq failure)
       destination.readOperation.set(_ => Future.successful(full(key -> List(event(1, 1)))))
       readNew(control, key)
-    }.map(_ => assert(destination.listings.forall(_.queries == Seq(HistoryQuery.AllKnown(Set(key))))))
+    }.map(_ => assert(destination.reads.now().forall(_.queries == Seq(HistoryQuery.AllKnown(Set(key))))))
   }
 
   test("failed and lost writes remain pending and are sent again") {

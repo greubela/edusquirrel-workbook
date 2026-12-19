@@ -102,20 +102,27 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       loadDetails(keys, destinations.toList, forceFlush))
   }
 
-  /** Keys never read from `cache` (a page that starts) first ask it for their latest answers alone
-    * ([[HistoryQuery.Latest]]), which are merged before the listing reads the rest.
+  /** Asks every destination only for the latest answers with their feedback ([[HistoryQuery.Latest]]) of the keys
+    * never read from it (a page that starts), so that the page shows them before [[refresh]] lists the rest.
     */
+  def readLatest(keys: Set[K], forceFlush: Boolean = false): Future[Unit] = SyncPhases.attempt {
+    if forceFlush then flush(true)
+    SyncPhases.settled(destinations.map { cache =>
+      val current = state.now()
+      val unread = keys.filter(key => current.knownAt(cache, key).forall(_.lastRead.isEmpty))
+      fetch(cache, Option.when(unread.nonEmpty)(HistoryQuery.Latest(unread)).toSeq, forceFlush)
+    })
+  }
+
   private def refreshFrom(cache: RW, keys: Set[K], fullComparisonBefore: Instant, forceFlush: Boolean): Future[Unit] = SyncPhases.attempt {
     val current = state.now()
     val incremental = keys.flatMap(key => current.knownAt(cache, key)
       .filter(_.fullComparisonCompleted.exists(time => !time.isBefore(fullComparisonBefore)))
       .flatMap(_.cursor).map(key -> _)).toMap
     val all = keys -- incremental.keySet
-    val unread = all.filter(key => current.knownAt(cache, key).forall(_.lastRead.isEmpty))
     val queries = Seq(Option.when(all.nonEmpty)(HistoryQuery.AllKnown(all)),
       Option.when(incremental.nonEmpty)(HistoryQuery.StoredSince(incremental))).flatten
-    val latestFirst = if unread.isEmpty then Future.unit else fetch(cache, Seq(HistoryQuery.Latest(unread)), forceFlush)
-    SyncPhases.inOrder(latestFirst, fetch(cache, queries, forceFlush))
+    fetch(cache, queries, forceFlush)
   }
 
   /** Asks each destination in turn for the content of the events it reports and no destination before it delivered,
