@@ -7,8 +7,6 @@ import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
 import it.evadid.workbook.content.{SiteEditor, SiteRoute, SiteTool}
 import org.scalajs.dom
 
-import scala.concurrent.{Future, Promise}
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Starts the page the address names ([[SiteRoute]]) in `homepage/app.html`: what each page needs besides its content
   * (its stylesheets, a class on `body`, its tab title, whether it preloads Snap and JSXGraph) and its startup. An address
@@ -60,8 +58,8 @@ object SitePages {
       HomepageStartupLogic.preheat(shown.turtle)
       shown.bodyClass.foreach(dom.document.body.classList.add)
       showTitle(shown.title)
-      // The content mounts once its stylesheets are there, so that it never shows unstyled.
-      Future.sequence(shown.stylesheets.map(stylesheet)).foreach(_ => launch(route))
+      shown.stylesheets.foreach(stylesheet)
+      launch(route)
   }
 
   private def launch(route: SiteRoute): Unit = route match {
@@ -84,15 +82,15 @@ object SitePages {
     shown.foreach(dom.document.title = _)(using unsafeWindowOwner)
   }
 
-  /** Adds the stylesheet `href` (relative to the site's root) to the page; completes once it is loaded or failed. */
-  private def stylesheet(href: String): Future[Unit] = {
-    val loaded = Promise[Unit]()
+  /** Adds the stylesheet `href` (relative to the site's root) to the page. It blocks rendering until it is loaded, as a
+    * stylesheet of the document's own head does, so that the page never shows unstyled while it starts at once (where
+    * browsers know `blocking="render"`).
+    */
+  private def stylesheet(href: String): Unit = {
     val link = dom.document.createElement("link").asInstanceOf[dom.html.Link]
     link.rel = "stylesheet"
+    link.setAttribute("blocking", "render")
     link.href = url(href)
-    link.addEventListener("load", (_: dom.Event) => loaded.trySuccess(()))
-    link.addEventListener("error", (_: dom.Event) => loaded.trySuccess(()))
     dom.document.head.appendChild(link)
-    loaded.future
   }
 }
