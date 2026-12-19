@@ -61,6 +61,7 @@ object CodeComponentEvaTab {
         DebuggableEditor(debugger.shown, () => editor(binding, Seq(debugTab(selected = false, binding.context.run.map(_.runnable)))), () => {
           val modes = componentLanguage(binding.context).labels
           ProgramDebugger(debugger.steps, binding.context.analyzer, labels, binding.context.labels.execution,
+            binding.fractionalConfig.signal.map(_.showFlowchartGutter).distinct,
             EvaToolbarControls.tabs(modes.modes, FractionalEditorMode.values.toSeq.map(choice =>
               CodeComponentControls.modeTab(modes, choice, Val(false), Val(true), () => {
                 binding.fractionalConfig.modeVar.set(choice)

@@ -315,11 +315,11 @@ object CodeMirrorEditor {
       * on blur, before Ctrl+S or Ctrl+Shift+I, when the page is hidden and on unmount. `loadingLabel` stands above a
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
-    case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default))
+    case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig])
     /** `code` shown read-only and never written, as plain text until the native editor has loaded; with the flowchart
-      * gutter while `flowchart` holds (code previews follow the reader's setting for the editors).
+      * gutter while `flowchart` holds.
       */
-    case Shown(code: Signal[String], flowchart: Signal[Boolean] = Val(false))
+    case Shown(code: Signal[String], flowchart: Signal[Boolean])
   }
 
   /** A located diagnostic of the program analysis, with `message` as its explanation, shown in its severity: an error
