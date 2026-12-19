@@ -27,7 +27,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
@@ -39,13 +39,33 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = {
     workbook(
       "testWorkbook/WorkbookTitle",
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11),
       User.AndreGreubel
     )
   }
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
+
+  /** An exercise selection: draw at least two of six shapes, then an optional deepening with three more. */
+  lazy val section11: WorkbookSection = {
+    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+
+    def turns(corners: Int, step: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 * step / corners))).flatten)
+
+    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(key(name),
+      ProgrammingExercise.recreateTurtleShape(id, ProgrammingStateSnapStructured.mini.toBeExpression, graphic,
+        editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage))))
+
+    section("selection-demo", "testWorkbook/selectionSection", List(
+      ExerciseSelection("selection-shapes", key("selectionShapes"), 2, List(
+        shape("selection-triangle", "selectionTriangle", turns(3, 1)), shape("selection-square", "selectionSquare", turns(4, 1)),
+        shape("selection-pentagon", "selectionPentagon", turns(5, 1)), shape("selection-hexagon", "selectionHexagon", turns(6, 1)),
+        shape("selection-star", "selectionStar", turns(5, 2)), shape("selection-heptagram", "selectionHeptagram", turns(7, 3)))),
+      ExerciseSelection("selection-more", key("selectionMore"), 0, List(
+        shape("selection-octagon", "selectionOctagon", turns(8, 1)), shape("selection-octagram", "selectionOctagram", turns(8, 3)),
+        shape("selection-nonagram", "selectionNonagram", turns(9, 4))))))
+  }
 
   /** A drawing shown on its own, the answer of another section's exercise against its target, then a sorting exercise
     * whose items are a program, drawings and text.

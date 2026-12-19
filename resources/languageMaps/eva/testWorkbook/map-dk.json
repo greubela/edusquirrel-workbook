@@ -55,5 +55,17 @@
   "sortingWrongSquare": "Tæl hjørnerne: der er fire.",
   "sortingWrongTriangle": "Tæl hjørnerne: der er tre.",
   "sortingExampleDrawing": "Eksempel: en sekskant",
-  "derivedComparison": "Dit svar på den første turtle-opgave mod dens mål"
+  "derivedComparison": "Dit svar på den første turtle-opgave mod dens mål",
+  "selectionSection": "Opgaver at vælge imellem",
+  "selectionShapes": "Seks figurer",
+  "selectionMore": "Fordybelse: flere figurer",
+  "selectionTriangle": "Trekant",
+  "selectionSquare": "Kvadrat",
+  "selectionPentagon": "Femkant",
+  "selectionHexagon": "Sekskant",
+  "selectionStar": "Stjerne",
+  "selectionHeptagram": "Syvtakket stjerne",
+  "selectionOctagon": "Ottekant",
+  "selectionOctagram": "Ottetakket stjerne",
+  "selectionNonagram": "Nitakket stjerne"
 }

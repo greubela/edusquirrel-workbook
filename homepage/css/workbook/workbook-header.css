@@ -506,6 +506,15 @@ label.settings-page__row { cursor: pointer; }
     font-weight: 700;
 }
 
+/* An optional selection's point (SectionMenu.optional) is dashed: it never counts as open. */
+.rail-point.rail-point--optional,
+.section-path .section-task.section-task--optional[type]:is(button, :hover, :focus),
+.section-overview .section-task.section-task--optional[type]:is(button, :hover, :focus) {
+    background: transparent;
+    border: 1.5px dashed var(--progress-color, var(--color-progress-open));
+    box-sizing: border-box;
+}
+
 .section-tasks {
     display: flex;
     gap: var(--space-xs);

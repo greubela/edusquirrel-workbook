@@ -38,12 +38,13 @@ case class Workbook(
     */
   lazy val sectionNumbers: Map[String, Int] = sections.zipWithIndex.map((section, index) => section.sectionId -> index).toMap
 
-  /** The number of each numbered task, by its container's element id: "N.M", N its section's number, M counting the
-    * containers among its section's [[WorkbookSection.tasks]] from 1. Containers without interactions and interactions
-    * outside containers have none, so each number names exactly one task point of the section menu.
+  /** The number of each numbered task, by its container's or selection's element id: "N.M", N its section's number, M
+    * counting the containers and selections among its section's [[WorkbookSection.tasks]] from 1. Containers without
+    * interactions and interactions outside containers have none, so each number names exactly one task point of the
+    * section menu.
     */
   lazy val taskNumbers: Map[String, String] = sections.flatMap { section =>
-    section.tasks.collect { case container: ExerciseContainer => container }.zipWithIndex
+    section.tasks.filter(task => task.isInstanceOf[ExerciseContainer] || task.isInstanceOf[ExerciseSelection]).zipWithIndex
       .map((container, index) => container.elementId -> s"${sectionNumbers(section.sectionId)}.${index + 1}")
   }.toMap
 

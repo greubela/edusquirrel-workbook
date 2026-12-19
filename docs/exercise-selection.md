@@ -1,6 +1,6 @@
-# Exercise selection: "solve at least X of Y" (design, agreed)
+# Exercise selection: "solve at least X of Y"
 
-Status: design agreed with Andre on 19.12.2026. Proposed on 19.12.2026 in the project thread "Sammel-Interaktion „X von Y“ entwerfen"
+Status: design agreed with Andre on 19.12.2026 and implemented. Proposed on 19.12.2026 in the project thread "Sammel-Interaktion „X von Y“ entwerfen"
 (sketch `sammel-interaktion/skizze1-galerie.png` in the project files).
 
 ## Goal
@@ -12,16 +12,19 @@ these 10 turtle shapes", and, with X = 0, an optional deepening ("Vertiefung") t
 
 ### Model: a structure element, not an interaction
 
-`ExerciseSelection(elementId, title, required: Int, exercises: Seq[WorkbookInteractionElement[?]])`, a
-`WorkbookStructureElement` beside `ExerciseContainer` (persisted type literal `exercise-selection`).
+[`ExerciseSelection(elementId, title, required, choices)`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/ExerciseSelection.scala),
+a `WorkbookStructureElement` beside `ExerciseContainer` (persisted type `ExerciseSelection`); each `Choice` is a
+programming exercise with the title its card shows.
 
 It has **no answer and no history of its own**. Its state is derived from its exercises' reports, exactly like a task's
 progress today (`InteractionProgress.ofTask`):
 
-- `InteractionProgress.ofSelection(required, progresses)` in core `reports`: correct once at least `required` exercises
+- `InteractionProgress.of(task, progresses)` decides every task's progress; for a selection `ofSelection(required, progresses)`: correct once at least `required` exercises
   are correct (`CorrectByAi` if one of the counted ones is only that and fewer than `required` are `Correct`),
   interacted once any is answered, else not interacted.
-- A selection is one task (`WorkbookSection.tasks`): one point in the section menu and path, one box number `N.M`.
+- A selection is one task (`WorkbookSection.tasks`): one point in the section menu and path, one box number `N.M`
+  (`Workbook.taskNumbers`). An optional one is not among `WorkbookSection.requiredTasks`, which decide whether the
+  section graph shows a section as finished.
 
 Why not an interaction with an "at least X" grader: a grader judges the exact answer it is given and records its result
 with that answer. A selection has no answer; a grader reading other interactions' histories would change its verdict
@@ -50,13 +53,16 @@ persisted data). References to exercises in other places would show an exercise 
 
 - "Next open task" (`WorkbookJumpRail`) skips the remaining exercises of a selection once it is fulfilled, and always
   those of an optional one. Previous/next step through the cards.
-- A section's progress and the submission review read the selection's progress, not the single exercises': "3 of 10
-  solved, 3 required". `ReviewScheme` facts gain the selection.
+- "Next open task" reads `ExerciseSelection.needsMore`; `WorkbookSection.selectionOf` finds an exercise's selection.
+
+To do: the submission review still lists the exercises one by one; it should report the selection ("3 of 10 solved, 3
+required") once a review scheme needs it.
 
 ### Validation (`ContentReferences`-style, at load)
 
-`0 <= required <= exercises.size`; every exercise opens in an editor (it has a preview and a fullscreen editor, e.g.
-programming exercises). Others are rejected at load rather than shown in a gallery that does not fit them.
+At least one exercise, `0 <= required <= choices.size`, and every exercise opens in Eva (a programming exercise that is
+not read-only); a workbook breaking this fails to load. Other exercises are left out rather than shown in a gallery that
+does not fit them. A card previews the exercise's target shape, else its first overview preview (`Choice.preview`).
 
 ## Decisions
 

@@ -177,7 +177,8 @@ Feedback views derive everything from the history; nothing is stored separately:
 
 - [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, jumps to the first interaction in `Workbook.interactionsInReadingOrder` whose report
-  is not `finished` (answered, and all authored tests passed), switching section if needed. Its arrow buttons, and
+  is not `finished` (answered, and all authored tests passed) and not in an [exercise selection](exercise-selection.md)
+  that needs no more, switching section if needed. Its arrow buttons, and
   Alt+↑/Alt+↓ outside fields, editors and dialogs, step to the previous or following interaction in that order; the
   current one is the last jump's target while the page stays on that jump's way, else the last whose top has passed
   a line near the window's top. Every jump goes through `WorkbookJumpRail.show`; renderers mark jump targets with
@@ -213,6 +214,7 @@ Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected 
 | --- | --- |
 | [QR](qr-code-interaction.md) | Shared requirements, bound preview and standalone fullscreen editor |
 | [Turtle recreation](embroidery-preview-workbook.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
+| [Exercise selection](exercise-selection.md) | A structure element without answer: a gallery of programming exercises, solved once X of them are |
 | [Find the drawing statement](find-line-exercise.md) | Read-only `CodeView` with statement and Snap block picking beside a drawing; the click is the answer, graded through the shared interpreter's call origins |
 | Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
 

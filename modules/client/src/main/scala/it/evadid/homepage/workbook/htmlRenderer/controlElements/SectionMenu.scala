@@ -7,12 +7,12 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookLabel}
-import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseSelection, Workbook, WorkbookSection}
 
 
 /** The rail's section menu ([[RailMenu]]): its button shows the current section's number and task points, its flyout
   * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the
-  * progress of the task's interactions ([[InteractionProgress.ofTask]]). A row selects its section, a point jumps to its
+  * progress of the task's interactions ([[InteractionProgress.of]]). A row selects its section, a point jumps to its
   * task ([[WorkbookJumpRail.show]]). A workbook with one section has no menu.
   */
 private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Workbook) {
@@ -42,7 +42,8 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
   private val face: Modifier[Button] = child <-- current.map {
     case Some(section) => span(cls := "section-menu__face",
       span(cls := "section-menu__number", workbook.sectionNumbers(section.sectionId).toString),
-      span(cls := "rail-points", section.tasks.map(task => span(cls := "rail-point", cls <-- progressSignal(task).map(_.cssClass.toSeq)))))
+      span(cls := "rail-points", section.tasks.map(task => span(cls := "rail-point", cls("rail-point--optional") := SectionMenu.optional(task),
+        cls <-- progressSignal(task).map(_.cssClass.toSeq)))))
     case None => span(cls := "section-menu__face", span(cls := "section-menu__number", "–"))
   }
 
@@ -76,11 +77,16 @@ object SectionMenu {
       after
     )
 
-  /** A task's progress from its interactions' ([[InteractionProgress.ofTask]]). The menu's points and the section graph read it. */
-  private[controlElements] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
+  /** A task's progress from its interactions' ([[InteractionProgress.of]]). The menu's points, the section graph and
+    * an exercise selection's goal line read it.
+    */
+  private[htmlRenderer] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
+    interactionProgresses(fullInfo, task).map(InteractionProgress.of(task, _)).distinct
+
+  /** The progress of each of `task`'s interactions, in order. */
+  private[htmlRenderer] def interactionProgresses(fullInfo: FullInfo, task: WorkbookElement): Signal[Seq[InteractionProgress]] =
     Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
-        fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
-      .map(InteractionProgress.ofTask).distinct
+      fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
 
   /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
     * menu's rows and the header's section path ([[SectionPath]]) show them.
@@ -90,6 +96,12 @@ object SectionMenu {
     section.tasks.zipWithIndex.map((task, index) => taskPoint(fullInfo, workbook, section, sectionTitle, task, index))
   }
 
+  /** Whether `task` is an optional selection, whose point is dashed. */
+  private[controlElements] def optional(task: WorkbookElement): Boolean = task match {
+    case selection: ExerciseSelection => selection.optional
+    case _ => false
+  }
+
   /** A task's point, named by its container's number and title, or by its section's title and place without one. */
   private def taskPoint(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, sectionTitle: Signal[String],
       task: WorkbookElement, index: Int): Element = {
@@ -97,11 +109,16 @@ object SectionMenu {
       case container: ExerciseContainer =>
         val number = workbook.taskNumbers.get(container.elementId)
         fullInfo.signals.textSignal(container.containerTitle).map(text => (number.toSeq :+ text).mkString(" "))
+      case selection: ExerciseSelection =>
+        val number = workbook.taskNumbers.get(selection.elementId)
+        fullInfo.signals.textSignal(selection.title).map(text => (number.toSeq :+ text).mkString(" "))
       case _ => sectionTitle.map(text => s"$text ${index + 1}")
     }
     button(
       typ := "button",
       cls := "section-task",
+      // An optional selection's point is dashed: it never counts as open.
+      cls("section-task--optional") := optional(task),
       cls <-- progress(fullInfo, task).map(_.cssClass.toSeq),
       aria.label <-- name,
       title <-- name,

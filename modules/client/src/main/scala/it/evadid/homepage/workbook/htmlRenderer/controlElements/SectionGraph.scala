@@ -39,9 +39,9 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private def top(section: String): Int = places(section)._2 * (nodeHeight + rowGap)
 
-  /** Whether all of a section's tasks are correct; a section without tasks never is. */
+  /** Whether all of a section's required tasks are correct; a section without any never is. */
   private def finished(section: WorkbookSection): Signal[Boolean] =
-    Signal.combineSeq(section.tasks.map(SectionMenu.progress(fullInfo, _)))
+    Signal.combineSeq(section.requiredTasks.map(SectionMenu.progress(fullInfo, _)))
       .map(progresses => progresses.nonEmpty && progresses.forall(_.correct)).distinct
 
   private val finishedById: Map[String, Signal[Boolean]] = workbook.sections.map(section => section.sectionId -> finished(section)).toMap

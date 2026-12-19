@@ -39,11 +39,15 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  /** The first interaction that is not finished; derived from the shared grading reporters. */
+  /** The first interaction that is not finished and not in an exercise selection that needs no more
+    * ([[it.evadid.workbook.elements.structure.ExerciseSelection.needsMore]]); derived from the shared grading reporters.
+    */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
     Signal.combineSeq(workbook.interactionsInReadingOrder.flatMap { (section, interaction) =>
-      reporters.get(interaction).map(entry => entry.grading.report.map(report =>
-        Option.when(!report.finished)(Target(section, interaction))))
+      val selectionNeedsMore = section.selectionOf(interaction).fold[Signal[Boolean]](Val(true))(selection =>
+        SectionMenu.interactionProgresses(fullInfo, selection).map(selection.needsMore))
+      reporters.get(interaction).map(entry => entry.grading.report.combineWith(selectionNeedsMore).map((report, needsMore) =>
+        Option.when(!report.finished && needsMore)(Target(section, interaction))))
     }).map(_.flatten.headOption)
   }
 

@@ -92,5 +92,14 @@
   "Settings-BlobDatabase": "Base de données blob",
   "Settings-BlobDatabaseHint": "Tout l’historique sur le serveur, un bloc par exercice.",
   "Settings-OnlineOnly": "Seulement avec un compte en ligne.",
-  "Settings-NothingSaved": "Ta progression n’est enregistrée nulle part."
+  "Settings-NothingSaved": "Ta progression n’est enregistrée nulle part.",
+  "ExerciseSelection-Goal": {"template": "Résous au moins _ sur _"},
+  "ExerciseSelection-Progress": {"template": "_ sur _ réussis"},
+  "ExerciseSelection-Reached": {"template": "Réussi, _ résolus – les autres sont facultatifs"},
+  "ExerciseSelection-Optional": "Facultatif",
+  "ExerciseSelection-OptionalHint": "Entraîne-toi autant que tu veux",
+  "ExerciseSelection-Solved": {"template": "_ sur _ résolus"},
+  "ExerciseSelection-SolvedOne": "résolu",
+  "ExerciseSelection-Tried": "essayé",
+  "ExerciseSelection-Open": "Ouvrir dans l’éditeur"
 }

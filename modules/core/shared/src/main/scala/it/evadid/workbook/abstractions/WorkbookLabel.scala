@@ -13,6 +13,8 @@ enum WorkbookLabel {
   case GradingIcon, SyncIcon, InteractionInfo
   /** The flags choosing the human language. */
   case LanguageFlags
+  /** An exercise selection's goal line and cards. */
+  case ExerciseSelection
   /** The user's settings page. */
   case Settings
 

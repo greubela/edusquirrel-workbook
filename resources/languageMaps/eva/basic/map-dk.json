@@ -92,5 +92,14 @@
   "Settings-BlobDatabase": "Blob-database",
   "Settings-BlobDatabaseHint": "Hele historikken på serveren, én blok pr. opgave.",
   "Settings-OnlineOnly": "Kun med en onlinekonto.",
-  "Settings-NothingSaved": "Dit fremskridt gemmes ingen steder."
+  "Settings-NothingSaved": "Dit fremskridt gemmes ingen steder.",
+  "ExerciseSelection-Goal": {"template": "Løs mindst _ af _"},
+  "ExerciseSelection-Progress": {"template": "_ af _ klaret"},
+  "ExerciseSelection-Reached": {"template": "Klaret, _ løst – flere er frivillige"},
+  "ExerciseSelection-Optional": "Frivillig",
+  "ExerciseSelection-OptionalHint": "Øv dig videre, så meget du vil",
+  "ExerciseSelection-Solved": {"template": "_ af _ løst"},
+  "ExerciseSelection-SolvedOne": "løst",
+  "ExerciseSelection-Tried": "prøvet",
+  "ExerciseSelection-Open": "Åbn i editoren"
 }

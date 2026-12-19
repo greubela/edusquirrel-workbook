@@ -56,7 +56,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
   import LabeledWorkbookElement.{WorkbookLabel, HintLabel}
-  import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer}
+  import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer, ExerciseSelection}
   import it.evadid.workbook.interactions.slideshow.Slideshow
   import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
   import it.evadid.workbook.interactions.mailbox.*
@@ -109,6 +109,9 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         List(TeachingBlock("Anna → Lukas: 4 HP")))),
       workbook, section,
       ExerciseContainer("container", content("container/title"), List(input)),
+      ExerciseSelection("selection", content("selection/title"), 1, List(
+        ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape("selection-square", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)),
+        ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free("selection-free")))),
       LabeledWorkbookElement("labeled", input, WorkbookLabel(content("label/hint"), HintLabel)),
       TwoColumnPanel("columns", image, input),
       ExerciseGroup("group", List(image, input)),
