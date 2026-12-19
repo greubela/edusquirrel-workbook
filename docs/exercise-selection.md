@@ -1,7 +1,7 @@
-# Exercise selection: "solve at least X of Y" (design, open)
+# Exercise selection: "solve at least X of Y" (design, agreed)
 
-Status: design, not yet agreed. Proposed on 19.12.2026 in the project thread "Sammel-Interaktion „X von Y“ entwerfen"
-(sketch `sammel-interaktion/skizze1-galerie.png` in the project files). Nothing of it is implemented.
+Status: design agreed with Andre on 19.12.2026. Proposed on 19.12.2026 in the project thread "Sammel-Interaktion „X von Y“ entwerfen"
+(sketch `sammel-interaktion/skizze1-galerie.png` in the project files).
 
 ## Goal
 
@@ -62,9 +62,6 @@ programming exercises). Others are rejected at load rather than shown in a galle
 
 1. A structure element holding its own exercises, not an interaction with an "at least X of Y" grader and not links
    to exercises elsewhere (Andre, 19.12.2026).
-4. Only exercises that open in an editor may be members; others are rejected at load (Andre, 19.12.2026).
-5. Each card shows the exercise's own title (Andre, 19.12.2026).
-
-## Open decisions
-
-3. Optional deepening as X = 0 (proposed) or a separate "optional" flag on sections/boxes.
+2. An optional deepening is a selection with X = 0, no separate "optional" flag (Andre, 19.12.2026).
+3. Only exercises that open in an editor may be members; others are rejected at load (Andre, 19.12.2026).
+4. Each card shows the exercise's own title (Andre, 19.12.2026).
