@@ -16,8 +16,8 @@ severity rule it keeps: **an error stops running where it is reached, a warning 
 | Reading changes (`i++` → `i = i + 1`) | `ConversionAnalysis.reading` | gutter warning sign "Sprachwechsel: …", diagram notes |
 | Behavior differences, silent or not | `ConversionAnalysis.differences` | gutter warning sign; silent ones only with the setting (filtered in `UncommittedMarks`) |
 | Intrinsics | `ConversionAnalysis.intrinsics` | gutter info sign |
-| What switching to *L* does | `ConversionAnalysis.targets` | tab tooltip (disabled / warned), language dialog |
-| What a switch did | the switch's own `PipelineResult.notices` (a **second** computation) | red or yellow box in the toolbar's notices row |
+| What switching to *L* does | `ConversionAnalysis.targets` | tab badge and the box below the tab (disabled / warned), language dialog |
+| What a switch did | the switch's own `PipelineResult.notices` (a **second** computation) | red line or closed yellow chip in the footer's notices row, opening above it |
 | Switch failure | `EvaConversionFailure` | notices row **and** error underline |
 | What running converts | `Analysed.running` | warning icon and tooltip on Run and green flags |
 | Why it cannot run | `ProgramRunState.Blocked`, re-formatting `SourceWarning`s itself | disabled Run, tooltip |

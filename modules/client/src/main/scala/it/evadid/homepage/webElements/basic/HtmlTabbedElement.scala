@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 
@@ -13,8 +14,8 @@ import com.raquo.airstream.ownership.{Owner, Subscription}
   *
   * The owner decides what is selected: `selected` may follow authoritative state (Eva derives it from the answer) and
   * `select` may complete asynchronously. Each tab's [[HtmlTabbedElement.Availability]] comes from the owner: a disabled
-  * tab is marked so, cannot be selected and explains why; a warned one shows a warning icon beside its own and lists
-  * the warnings in its tooltip and accessible description. [[HtmlTabbedElement.selectable]] keeps the selection itself.
+  * tab is marked so, cannot be selected and explains why; a warned one shows a warning sign at its corner and lists
+  * the warnings in a box below it while hovered or focused (also its accessible description). [[HtmlTabbedElement.selectable]] keeps the selection itself.
   */
 final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     tabs: Signal[Seq[T]],
@@ -49,19 +50,32 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     val state = availability(tab)
     val reasonId = s"${tabId(tab)}-reason"
     val caption = tab.caption(context)
+    // Where the explanation box shows, below the tab's left edge, while the tab is hovered or focused.
+    val explainedAt = Var(Option.empty[(Double, Double)])
+
+    def explainBelow(target: dom.EventTarget): Unit = {
+      val rect = target.asInstanceOf[dom.Element].getBoundingClientRect()
+      explainedAt.set(Some(rect.left -> rect.bottom))
+    }
+
     button(
       typ := "button", role := "tab", cls := "html-tabs__tab", idAttr := tabId(tab),
       aria.label <-- caption,
-      title <-- state.combineWith(caption).map((value, text) => value.explanation.getOrElse(text)),
+      // An explanation has its own box instead of the browser's tooltip.
+      title <-- state.combineWith(caption).map((value, text) => if value.explanation.isEmpty then text else ""),
+      onMouseEnter --> (event => explainBelow(event.currentTarget)),
+      onFocus --> (event => explainBelow(event.currentTarget)),
+      onMouseLeave.mapTo(None) --> explainedAt,
+      onBlur.mapTo(None) --> explainedAt,
       aria.selected <-- current.map(_.exists(_.tabKey == tab.tabKey)),
       aria.controls := panelId,
       aria.disabled <-- state.map(_.disabled),
       aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
       tab.icon.element,
-      child.maybe <-- state.map(sign).distinct.map(_.map((icon, css) => icon.element.amend(cls := css))),
+      child.maybe <-- state.map(sign).distinct.map(_.map((icon, css) => span(cls := s"html-tabs__sign $css", icon.element))),
       span(cls := "html-tabs__caption", child.text <-- caption),
-      span(idAttr := reasonId, cls := "sr-only", child.text <-- state.map(_.explanation.getOrElse(""))),
+      explanation(reasonId, state, explainedAt.signal),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)
         event.key match {
@@ -75,8 +89,40 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       onClick.compose(_.sample(state).filterNot(_.disabled)) --> (_ => select(tab)))
   }
 
-  /** The sign beside a tab's caption: a tab that is warned about, waits or cannot be selected shows that it has an
-    * explanation (its tooltip), not only a greyed caption.
+  /** Why a tab is warned about, waits or cannot be selected: its accessible description, and a box below the tab while
+    * it is hovered or focused (`at`, in viewport coordinates), in the colors of its sign. The box is a popover in the
+    * top layer, so neither the tab list's scrolling edge nor the editor's containment clips or moves it.
+    */
+  private def explanation(id: String, state: Signal[HtmlTabbedElement.Availability], at: Signal[Option[(Double, Double)]]): Element = {
+    import HtmlTabbedElement.Availability.*
+    span(idAttr := id, cls := "html-tabs__explanation", htmlAttr("popover", StringAsIsCodec) := "manual",
+      cls <-- state.map {
+        case Pending(_) => "html-tabs__explanation--pending"
+        case Disabled(_) => "html-tabs__explanation--blocked"
+        case _ => ""
+      },
+      left <-- at.map(_.fold("")((x, _) => s"${x}px")),
+      top <-- at.map(_.fold("")((_, y) => s"${y}px")),
+      inContext(box => at.combineWith(state).map((place, value) => place.nonEmpty && value.explanation.nonEmpty).distinct --> {
+        shown => showPopover(box.ref, shown)
+      }),
+      child.text <-- state.map(_.explanation.getOrElse("")))
+  }
+
+  /** Shows or hides the popover `box` where the browser has popovers; elsewhere it stays the tab's description only. */
+  private def showPopover(box: dom.html.Element, shown: Boolean): Unit = {
+    val popover = box.asInstanceOf[scalajs.js.Dynamic]
+    if scalajs.js.typeOf(popover.showPopover) == "function" && box.isConnected then
+      try {
+        if shown then popover.showPopover() else popover.hidePopover()
+      }
+      catch {
+        case _: scalajs.js.JavaScriptException => ()
+      } // already in the requested state
+  }
+
+  /** The sign at a tab's corner: a tab that is warned about, waits or cannot be selected shows that it has an
+    * explanation (the box below it), not only a greyed caption.
     */
   private def sign(state: HtmlTabbedElement.Availability): Option[(UiIcon, String)] = {
     import HtmlTabbedElement.Availability.*
@@ -144,19 +190,21 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       modifiers,
       child <-- selectedContent.map(_.fold(placeholder())(_.getDomElement())))
 
-  /** The header line (tab list, then `header` controls) above the panel; `root` styles the whole element.
+  /** The header line (tab list, then `header` controls) above the panel and, if any, the `footer` controls below it;
+    * `root` styles the whole element.
     * `onlyWithChoice` omits the tab list while there is a single tab ([[tabListIfChoice]]).
     */
   def element(root: Seq[Modifier[HtmlElement]] = Nil, header: Seq[Modifier[HtmlElement]] = Nil,
-      panelModifiers: Seq[Modifier[HtmlElement]] = Nil, onlyWithChoice: Boolean = false): Element =
+      panelModifiers: Seq[Modifier[HtmlElement]] = Nil, onlyWithChoice: Boolean = false,
+      footer: Seq[Modifier[HtmlElement]] = Nil): Element =
     div(cls := "html-tabs", root, div(cls := "html-tabs__header", if onlyWithChoice then tabListIfChoice else tabList, header),
-      panel(panelModifiers *))
+      panel(panelModifiers *), Option.when(footer.nonEmpty)(div(cls := "html-tabs__footer", footer)))
 
   override def getDomElement(): Element = element()
 }
 
 object HtmlTabbedElement {
-  /** Whether a tab can be selected now, and what its tooltip and accessible description say instead of its caption. */
+  /** Whether a tab can be selected now, and what its explanation box and accessible description say instead of its caption. */
   enum Availability {
     case Available
     /** Selectable, with `warnings` about what selecting it does. */

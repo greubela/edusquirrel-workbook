@@ -56,40 +56,44 @@
     outline-offset: -2px;
 }
 
-/* Eva's tab header, in two fixed rows (EvaEditor): the language tabs at the left and the shown editor's view tabs
-   (modes, Debug) at the right; below them the answer's history and transfers at the left, the commit button at the
-   right and, between them, the notices: the only place they take, so nothing else moves when they come and go.
-   Where the rows are too narrow, the commit button and the mode tabs show only their icons (below); the language tabs
+/* Eva's tab header, one row (EvaEditor): the language tabs at the left and the shown editor's view tabs (modes, Debug)
+   at the right. Its footer below the editor: the answer's history and transfers at the left, the commit button at the
+   right and, between them, the notices: the only place they take, so nothing else moves when they come and go. Where
+   the rows are too narrow, the commit button and the mode tabs show only their icons (below); the language tabs
    compact themselves (HtmlTabbedElement). */
-.eva-editor__toolbar {
-    grid-column: 1 / -1;
+.eva-editor {
+    grid-template-rows: auto minmax(0, 1fr) auto;
     container: eva-toolbar / inline-size;
+}
+.eva-editor__toolbar,
+.eva-editor__footer {
+    grid-column: 1 / -1;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     column-gap: var(--space-sm);
+    min-width: 0;
 }
-/* The rows have fixed shares, independent of each other: the first one halves, the second one 1 : 2 : 1, each control
-   keeping at least its own width (the history's icons, the commit button). This empty line breaks them. */
-.eva-editor__toolbar::after { content: ""; order: 1; flex: 0 0 100%; }
-.eva-editor__toolbar > .html-tabs__list { order: 0; flex: 1 1 0; align-self: flex-end; }
-/* Compacted, the language tabs shorten the selected caption rather than wrap, so the first row keeps its height. */
+/* Both tab lists have equal shares of the header. */
+.eva-editor__toolbar > .html-tabs__list { flex: 1 1 0; align-self: flex-end; }
+/* Compacted, the language tabs shorten the selected caption rather than wrap, so the header keeps its height. */
 .eva-editor__toolbar > .html-tabs__list--compact[role] { flex-wrap: nowrap; }
 .eva-editor__view-controls,
 .eva-editor__controls { display: contents; }
-.eva-editor__view-controls .html-tabs__list { order: 0; flex: 1 1 0; align-self: flex-end; justify-content: flex-end; }
-.eva-editor__project,
-.eva-editor__notices,
-.eva-editor__view-controls .eva-editor__segments { order: 2; margin-top: var(--space-xs); }
-.eva-editor__view-controls .eva-editor__segments { order: 3; flex: 1 0 0; justify-content: flex-end; }
+.eva-editor__view-controls .html-tabs__list { flex: 1 1 0; align-self: flex-end; justify-content: flex-end; }
+/* The footer's shares are 1 : 2 : 1, each control keeping at least its own width (the history's icons, the commit
+   button). */
+.eva-editor__footer { margin-top: var(--space-xs); }
+.eva-editor__footer > .eva-editor__controls > .eva-editor__segments { flex: 1 0 0; justify-content: flex-end; }
 .eva-editor__notices {
     flex: 2 1 0;
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-xs);
     min-width: 0;
-    max-height: 10rem;
-    overflow-y: auto;
 }
+/* A question before converting may be long: it scrolls rather than push the editor away. */
+.eva-editor__notices > .eva-state-dialog { flex: 1 1 100%; max-height: 10rem; overflow-y: auto; }
 /* The answer's history and the project transfers (EvaProjectControls): quiet icons, named by their titles. */
 .eva-editor__project {
     flex: 1 0 0;
@@ -616,14 +620,36 @@
 .program-console__warning { color: var(--editor-console-warning); }
 .program-console__call { color: var(--editor-console-trace); }
 
-/* The outcome of a switch that changed code: one line, expanding to the changes (docs/messages.md, D4). */
+/* The outcome of a switch that changed code: a closed chip in the footer, its changes opening above the footer in a
+   box of the same colors (docs/messages.md, D4). */
+.eva-editor__error--warning:has(> .eva-editor__notice) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 2px var(--space-xs) 2px var(--space-sm);
+    border-radius: 999px;
+}
+.eva-editor__error--warning > .eva-editor__notice { order: -1; }
 .eva-editor__notice > summary {
     display: flex;
     align-items: center;
     gap: var(--space-xs);
+    font-weight: 600;
     cursor: pointer;
 }
 .eva-editor__notice > ul {
-    margin: var(--space-xs) 0 0;
-    padding-left: var(--space-lg);
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + var(--space-xs));
+    left: 0;
+    width: max-content;
+    max-width: min(40rem, 80vw);
+    max-height: 16rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-xl);
+    border: 1px solid var(--editor-warning-border);
+    border-radius: var(--radius-md);
+    background: var(--editor-warning-surface);
+    box-shadow: 0 10px 24px -12px var(--editor-shadow);
 }

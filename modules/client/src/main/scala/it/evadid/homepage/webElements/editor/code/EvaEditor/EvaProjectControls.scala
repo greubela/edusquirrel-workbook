@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.vm.state.ProgrammingState
 
-/** What Eva does with the answer as a whole, at the start of its toolbar's second row, below the language tabs: its
+/** What Eva does with the answer as a whole, at the start of its footer, below the editor: its
   * history (reset, back, forward, latest; [[it.evadid.homepage.webElements.editor.AnswerHistory]]) and the project upload and download ([[transfers]]),
   * all as icons named by their titles.
   */
