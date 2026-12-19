@@ -1,4 +1,4 @@
-/* Workbook editor (homepage/workbookEditor): WorkbookEditorPage, SectionEditorView, TemplateDialog. Hover and focus
+/* Workbook editor (homepage/editor/workbook): WorkbookEditorPage, SectionEditorView, TemplateDialog. Hover and focus
    only change backgrounds and border colours; selection frames are outlines that take no space. Rules start with
    `.workbook-editor` to outrank the page's general control rules (generic/colors.css, nested in `:root`). */
 .workbook-editor {

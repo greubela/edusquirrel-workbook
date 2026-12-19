@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.config
 
 import com.raquo.laminar.api.L.Var
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, ProgramRunner}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, ProgramRunner}
 
 /** Views of one part of a [[FractionalCodeEditorConfig]] Var; writing them updates the configuration. */
 object FractionalCodeEditorConfigVars {

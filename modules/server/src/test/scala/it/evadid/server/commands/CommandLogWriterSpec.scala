@@ -1,7 +1,7 @@
 package it.evadid.server.commands
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest

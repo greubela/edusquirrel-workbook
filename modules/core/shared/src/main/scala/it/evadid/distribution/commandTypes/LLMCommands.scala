@@ -1,8 +1,8 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.chat.*
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.interactions.gpt.chat.*
+import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.llm.LlmConfiguration

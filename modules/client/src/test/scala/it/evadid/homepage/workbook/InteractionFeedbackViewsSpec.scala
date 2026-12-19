@@ -182,7 +182,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
     import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
     import it.evadid.workbook.abstractions.FeedbackEntity
-    import it.evadid.core.datastructures.chat.MessengerModel
+    import it.evadid.workbook.interactions.gpt.chat.MessengerModel
     val exercise = TextInputWithScaffoldingAndGrading("hint-sidebar", LanguageMapContentId("test/task"),
       contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
     inOpenWorkbook(exercise) {

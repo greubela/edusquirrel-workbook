@@ -16,7 +16,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchRecreateShapeInteractionLegacy}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}

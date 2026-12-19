@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.editing.text.PythonMethodEditing
@@ -175,7 +175,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
   }
 
   test("a .jsh module's loose statements are its module code: a box Main of its methods, edited back as loose statements") {
-    import it.evadid.core.datastructures.uml.UmlEntityKey
+    import it.evadid.vm.uml.UmlEntityKey
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     import it.evadid.vm.editing.text.PythonMethodEditing
     val statements = ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)

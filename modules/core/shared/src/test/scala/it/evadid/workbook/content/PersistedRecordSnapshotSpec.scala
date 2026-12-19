@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig, User, UserConfig}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig, User, UserConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata

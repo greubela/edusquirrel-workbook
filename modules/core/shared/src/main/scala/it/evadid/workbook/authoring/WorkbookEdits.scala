@@ -3,7 +3,7 @@ package it.evadid.workbook.authoring
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContent, LanguageMapContentId, LanguageScope}
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata

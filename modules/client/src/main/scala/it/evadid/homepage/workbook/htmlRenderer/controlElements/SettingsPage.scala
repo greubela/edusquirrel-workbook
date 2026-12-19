@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.user.{ProgramRunner, UserConfig}
+import it.evadid.workbook.session.user.{ProgramRunner, UserConfig}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels

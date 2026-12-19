@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.geometry.Bounds
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockLook, BlockRenderingConfig, BlockRole, BlockView}
+import it.evadid.vm.blocks.{BlockElements, BlockLook, BlockRenderingConfig, BlockRole, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab

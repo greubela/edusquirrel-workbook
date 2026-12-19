@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.basic
 
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig, UserCredentials}
+import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.llm.LlmConfiguration

@@ -2,10 +2,10 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
+import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentNavigation.isFunction
-import it.evadid.core.datastructures.user.UmlDisplayConfig
+import it.evadid.workbook.session.user.UmlDisplayConfig
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 

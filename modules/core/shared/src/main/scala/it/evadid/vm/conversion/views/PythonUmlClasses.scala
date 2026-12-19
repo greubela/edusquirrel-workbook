@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}

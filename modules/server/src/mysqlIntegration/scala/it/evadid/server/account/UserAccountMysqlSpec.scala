@@ -1,13 +1,13 @@
 package it.evadid.server.account
 
-import it.evadid.core.datastructures.user.UserCredentials
+import it.evadid.workbook.session.user.UserCredentials
 import it.evadid.server.commands.{CommandAccess, CommandLogWriter}
 import it.evadid.server.database.{MysqlTestDatabase, SqlStatements}
 import it.evadid.server.events.llm.LlmCompletion
 import it.evadid.server.events.mail.MailSender
 
-import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
-import it.evadid.core.datastructures.user.User.{SingleAccessToken, UserInDatabase}
+import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig}
+import it.evadid.workbook.session.user.User.{SingleAccessToken, UserInDatabase}
 import it.evadid.distribution.commandTypes.UserCommands.*
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
 import it.evadid.core.util.logging.BasicLogger

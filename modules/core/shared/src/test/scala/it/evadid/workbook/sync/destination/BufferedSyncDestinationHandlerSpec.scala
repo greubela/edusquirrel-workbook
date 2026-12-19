@@ -6,7 +6,7 @@ import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.*
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId}

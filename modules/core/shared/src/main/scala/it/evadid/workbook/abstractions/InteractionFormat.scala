@@ -1,7 +1,7 @@
 package it.evadid.workbook.abstractions
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding

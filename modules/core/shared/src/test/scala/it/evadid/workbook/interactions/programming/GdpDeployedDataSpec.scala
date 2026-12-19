@@ -4,7 +4,7 @@ import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.user.UserConfig
+import it.evadid.workbook.session.user.UserConfig
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -323,7 +323,7 @@ class GdpDeployedDataSpec extends FunSuite {
 
   // That version wrote a message's author as its JSON text inside a string; its references hold no messages.
   test("deployed chats and LLM feedback transcripts keep their authors, written again as objects") {
-    import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+    import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
     import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
     val messages = ujson.Arr(ujson.Obj("text" -> "Hint",
       "author" -> """{"name":"AI Agent","personId":"turtle-stitch-helper","role":"AGENT","abbreviation":"AI"}""",

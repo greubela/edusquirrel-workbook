@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{IconGradingAndScaffolding, InteractionInfoPanel}
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
-import it.evadid.core.datastructures.chat.{MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{MessengerModel}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.abstractions.FeedbackEntity

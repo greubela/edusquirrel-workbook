@@ -16,7 +16,7 @@ class SystematicClientCodecSpec extends FunSuite {
   }
 
   test("session export records expose their default codec without eager initialization cycles") {
-    import it.evadid.core.datastructures.user.*
+    import it.evadid.workbook.session.user.*
     import it.evadid.core.datastructures.language.AppLanguage.English
     import it.evadid.core.datastructures.language.LanguageMapContentId
     import it.evadid.workbook.session.SessionData

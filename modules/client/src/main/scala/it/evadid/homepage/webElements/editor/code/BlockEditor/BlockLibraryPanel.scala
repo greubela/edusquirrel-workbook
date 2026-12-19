@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, BlockRenderingConfig}
+import it.evadid.vm.blocks.{BlockLook, BlockRenderingConfig}
 import it.evadid.vm.state.snap.SnapPalette
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.homepage.webElements.HtmlAppElement

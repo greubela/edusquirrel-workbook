@@ -1,8 +1,8 @@
 package it.evadid.workbook.interactions.gpt
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.chat
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import it.evadid.workbook.abstractions.FeedbackEntity

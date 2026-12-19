@@ -16,7 +16,7 @@ import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
 import java.io.{ByteArrayOutputStream, PrintStream}
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.llm.LlmConfiguration
@@ -80,7 +80,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
   test("online accounts sync to IndexedDB and both backend formats; local accounts only to IndexedDB") {
-    import it.evadid.core.datastructures.user.UserConfig
+    import it.evadid.workbook.session.user.UserConfig
     import it.evadid.workbook.sync.EventSyncStrategy.*
     import it.evadid.workbook.sync.SyncInformation
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
@@ -189,7 +189,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("LLM commands carry either one complete configuration or no configuration") {
     import it.evadid.llm.LlmConfiguration
-    import it.evadid.core.datastructures.chat.MessengerModel
+    import it.evadid.workbook.interactions.gpt.chat.MessengerModel
     for (configuration <- List(None, Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("api-key"))))) {
       val feedback = LLMCommands.FeedbackLlmRequest("prompt", "system", configuration)
       val chat = LLMCommands.MessengerChatCompletionRequest("system", MessengerModel.empty, configuration)
@@ -316,7 +316,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("submission diagnostics name only the number of histories, never answers or identities") {
     import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-    import it.evadid.core.datastructures.user.User
+    import it.evadid.workbook.session.user.User
     import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
     import it.evadid.workbook.elements.structure.Workbook
     import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata

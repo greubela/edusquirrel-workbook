@@ -20,7 +20,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName

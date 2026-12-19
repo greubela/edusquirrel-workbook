@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.display.TwoColumnPanel

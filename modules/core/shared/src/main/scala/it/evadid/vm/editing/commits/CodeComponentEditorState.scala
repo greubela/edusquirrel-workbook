@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
+import it.evadid.vm.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
 import it.evadid.vm.conversion.{AtomarModules, ProgrammingStateConverter}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.{FunctionDeclaration, PipelineResult, StructurePath}

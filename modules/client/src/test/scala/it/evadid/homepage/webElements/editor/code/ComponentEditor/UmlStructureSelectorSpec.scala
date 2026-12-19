@@ -9,7 +9,7 @@ import it.evadid.vm.state.ProgrammingState
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.layer.StructurePath
 import org.scalajs.dom

@@ -7,7 +7,7 @@ import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.CommandLog
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.workbook.history.events.EventId
 import upickle.default.*
 import scala.util.Try

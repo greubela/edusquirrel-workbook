@@ -7,7 +7,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.core.datastructures.user.AllUserInfo
+import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, SessionCredentialsEditor}

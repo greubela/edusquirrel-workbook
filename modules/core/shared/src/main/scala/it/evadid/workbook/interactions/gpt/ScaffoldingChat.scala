@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.gpt
 
-import it.evadid.core.datastructures.chat.{Message, MessengerModel, SenderRole}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel, SenderRole}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.distribution.commandTypes.LLMCommands.MessengerChatCompletionRequest

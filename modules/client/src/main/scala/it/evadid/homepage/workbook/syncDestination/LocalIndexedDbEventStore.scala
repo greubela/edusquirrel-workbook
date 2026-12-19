@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
-import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat

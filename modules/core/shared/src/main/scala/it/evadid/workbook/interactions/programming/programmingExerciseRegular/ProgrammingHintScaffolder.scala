@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts, WorkbookContent}
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess

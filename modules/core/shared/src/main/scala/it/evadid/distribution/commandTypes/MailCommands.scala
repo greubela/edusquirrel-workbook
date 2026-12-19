@@ -1,7 +1,7 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.core.datastructures.file.LoadedFile
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 
 import upickle.default.*

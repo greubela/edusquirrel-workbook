@@ -4,7 +4,7 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.user.AllUserInfo
+import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.structure.WorkbookSection
@@ -42,7 +42,7 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
 
-  /** Whether the reader shows the flowchart gutter ([[it.evadid.core.datastructures.user.FractionalCodeEditorConfig.showFlowchartGutter]]):
+  /** Whether the reader shows the flowchart gutter ([[it.evadid.workbook.session.user.FractionalCodeEditorConfig.showFlowchartGutter]]):
     * the editors' setting, which code previews follow.
     */
   lazy val flowchartShown: Signal[Boolean] = fullInfo.homepage.structureEditorConfig.signal.map(_.showFlowchartGutter).distinct

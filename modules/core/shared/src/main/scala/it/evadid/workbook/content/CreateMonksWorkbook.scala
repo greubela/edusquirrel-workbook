@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST

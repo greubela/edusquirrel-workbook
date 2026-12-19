@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
+import it.evadid.vm.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}

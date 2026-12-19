@@ -3,8 +3,8 @@ package it.evadid.workbook.interactions.gpt
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 
-import it.evadid.core.datastructures.chat.SenderRole.USER
-import it.evadid.core.datastructures.chat.{ChatParticipant, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.SenderRole.USER
+import it.evadid.workbook.interactions.gpt.chat.{ChatParticipant, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat

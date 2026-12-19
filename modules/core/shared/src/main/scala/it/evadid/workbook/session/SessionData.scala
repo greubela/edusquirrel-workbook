@@ -1,7 +1,7 @@
 package it.evadid.workbook.session
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.{User, UserConfig}
+import it.evadid.workbook.session.user.{User, UserConfig}
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.sync.SyncContext

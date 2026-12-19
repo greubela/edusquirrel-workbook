@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
+import it.evadid.vm.blocks.BlockRole
 
 /** A pointer press in client coordinates; it becomes a drag once it moved past the threshold.
   * `clicked` is the value or assignment target pressed, `overProgram` the pointer in the program drawing's

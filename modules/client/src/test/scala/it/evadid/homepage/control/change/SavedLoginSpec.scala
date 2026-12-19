@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, SavedUserPreferences, UserConfig, UserCredentials}
+import it.evadid.workbook.session.user.{AllUserInfo, SavedUserPreferences, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.control.RecordingLoggers

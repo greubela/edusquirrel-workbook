@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.gpt
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import munit.FunSuite
 
 import java.time.Instant

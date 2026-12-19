@@ -2,7 +2,7 @@ package it.evadid.distribution.clients
 
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.core.util.logging.Logger

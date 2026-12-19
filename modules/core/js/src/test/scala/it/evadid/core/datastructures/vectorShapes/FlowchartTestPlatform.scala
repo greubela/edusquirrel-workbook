@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.vectorShapes
 import scala.scalajs.js
 
 /** Deterministic canvas metrics for the shared layout tests in the Node test runner. */
-private[vectorShapes] object FlowchartTestPlatform {
+private[evadid] object FlowchartTestPlatform {
   private val globals = js.Dynamic.global.globalThis
   private var previousDocument: js.Dynamic = js.undefined.asInstanceOf[js.Dynamic]
 

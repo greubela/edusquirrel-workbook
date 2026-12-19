@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
 import com.raquo.laminar.api.L.{label as labelTag, *}
-import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
+import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}

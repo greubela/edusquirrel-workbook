@@ -1,6 +1,6 @@
 package it.evadid.workbook.control
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.logging.{BasicLogger, Logger}
@@ -18,7 +18,7 @@ import it.evadid.workbook.support.GatedHistoryStore
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHistoryHandler}
-import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
 

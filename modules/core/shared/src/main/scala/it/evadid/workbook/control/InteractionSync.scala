@@ -1,8 +1,8 @@
 package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.{CacheState, CacheStore}
+import it.evadid.workbook.sync.remote.RemoteHistoryCache
+import it.evadid.workbook.sync.remote.RemoteHistoryCache.{CacheState, CacheStore}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}

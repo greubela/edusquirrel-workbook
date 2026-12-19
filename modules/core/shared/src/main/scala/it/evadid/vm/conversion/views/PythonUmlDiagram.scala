@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}

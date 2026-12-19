@@ -44,7 +44,7 @@ content stays in the workbook's group.
 
 The texts on blocks themselves (the headers `if _`, `repeat _ times`, `set _ to _`, …) are templates in their own
 `blockKeywords` group, one entry per
-[BlockKeywords.Keyword](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/BlockKeywords.scala);
+[BlockKeywords.Keyword](../modules/core/shared/src/main/scala/it/evadid/vm/blocks/BlockKeywords.scala);
 each run of `_` marks where a value goes in that language's word order. `AuthoredLanguageMapsSpec` checks that every
 human language has every keyword with English's number of places.
 

@@ -1,13 +1,13 @@
 package it.evadid.workbook.sync.model
 
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.workbook.history.events.{EventId, EventMetadata}
 import it.evadid.workbook.sync.SyncContext
 import upickle.default.ReadWriter
 
 /** A destination's answer to a [[HistoryRequest]] as self-describing envelopes, the transport form of
-  * [[it.evadid.core.datastructures.storage.remote.HistoryResponse]]: what a handler and the backend's
+  * [[it.evadid.workbook.sync.remote.HistoryResponse]]: what a handler and the backend's
   * `fetch-history-information-request` answer.
   */
 final case class HistoryInformation(

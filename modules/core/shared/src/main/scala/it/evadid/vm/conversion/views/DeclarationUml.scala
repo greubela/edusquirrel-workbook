@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.uml.{UmlEntityKind, UmlVisibility}
+import it.evadid.vm.uml.{UmlEntityKind, UmlVisibility}
 import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.code.defining.BeVisibility
 

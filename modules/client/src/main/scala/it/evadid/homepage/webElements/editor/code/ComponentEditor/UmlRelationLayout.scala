@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
-import it.evadid.core.datastructures.uml.UmlRelation
+import it.evadid.vm.uml.UmlRelation
 
 /** Routes orthogonal relationships between the measured class boxes. */
 object UmlRelationLayout {

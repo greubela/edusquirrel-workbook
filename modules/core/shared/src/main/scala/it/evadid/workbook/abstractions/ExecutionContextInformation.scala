@@ -1,7 +1,7 @@
 package it.evadid.workbook.abstractions
 
 import it.evadid.llm.LlmConfiguration
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient

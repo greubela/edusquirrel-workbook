@@ -1,8 +1,8 @@
 package it.evadid.server.account
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.{User, UserConfig}
-import it.evadid.core.datastructures.user.User.*
+import it.evadid.workbook.session.user.{User, UserConfig}
+import it.evadid.workbook.session.user.User.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.core.util.logging.Logger

@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, UmlDisplayConfig}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, UmlDisplayConfig}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.dependencies.KnownDependencies

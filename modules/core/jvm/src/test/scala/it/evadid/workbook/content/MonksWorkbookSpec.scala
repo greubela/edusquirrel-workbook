@@ -366,7 +366,7 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("the grading scheme counts an editor task green by its drawing alone; its checks decide only whether it is solved as asked") {
-    import it.evadid.core.datastructures.user.User
+    import it.evadid.workbook.session.user.User
     import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
     import it.evadid.workbook.history.{InteractionHistory, InteractionState}
     import it.evadid.workbook.review.{ReviewFacts, ReviewedSubmission, Submission}

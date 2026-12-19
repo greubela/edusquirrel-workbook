@@ -9,18 +9,18 @@ import it.evadid.sql.DatabaseHistoryFormat.*
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.core.datastructures.user.{User, UserConfig, UserTokenInfo}
+import it.evadid.workbook.session.user.{User, UserConfig, UserTokenInfo}
 import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import java.io.ByteArrayOutputStream

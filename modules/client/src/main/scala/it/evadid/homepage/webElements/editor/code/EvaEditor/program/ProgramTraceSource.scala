@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.user.ProgramRunner
+import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.simulation.python.ProgramTrace

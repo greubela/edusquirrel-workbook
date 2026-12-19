@@ -2,7 +2,7 @@ package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}

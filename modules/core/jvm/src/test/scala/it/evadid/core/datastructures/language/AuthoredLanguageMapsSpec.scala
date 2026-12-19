@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.language
 
-import it.evadid.core.datastructures.vectorShapes.blocks.BlockKeywords
+import it.evadid.vm.blocks.BlockKeywords
 import munit.FunSuite
 
 import java.nio.file.{Files, Path}

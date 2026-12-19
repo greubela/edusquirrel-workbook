@@ -15,7 +15,7 @@ listed at the end.
 state, and outside changes reach it only through that Var. It may bring its own side tabs (`sideTabs`, e.g. Eva's
 console) and ask its owner to show one (`sideTabRequests`). `showsHistory` says it shows its answer's history itself.
 
-Settings that outlive the editor are the user's ([`UserConfig`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/user/UserConfig.scala)),
+Settings that outlive the editor are the user's ([`UserConfig`](../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/UserConfig.scala)),
 changed on the one settings page the user menu opens
 ([`SettingsPage`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SettingsPage.scala));
 editors observe them through Var views and have no settings tab (E3). Everything fixed for the editor's lifetime is a

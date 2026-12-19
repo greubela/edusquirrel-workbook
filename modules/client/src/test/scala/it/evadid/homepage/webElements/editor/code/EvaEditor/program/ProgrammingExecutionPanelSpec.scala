@@ -28,7 +28,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.history.events.AnnotationRequestedEvent
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
-import it.evadid.core.datastructures.user.ProgramRunner
+import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.vm.simulation.ProgramRun
 import it.evadid.vm.state.*

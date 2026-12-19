@@ -1,15 +1,15 @@
 package it.evadid.distribution.commandTypes
 
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.HistoryInformation
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.llm.LlmConfiguration

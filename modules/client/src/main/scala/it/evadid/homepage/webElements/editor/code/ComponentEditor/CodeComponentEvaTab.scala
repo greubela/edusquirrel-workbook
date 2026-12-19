@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.core.datastructures.user.FractionalEditorMode
+import it.evadid.workbook.session.user.FractionalEditorMode
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorTab, EvaToolbarControls, ProgrammingStateView}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.{DebuggableEditor, ProgramDebugger}

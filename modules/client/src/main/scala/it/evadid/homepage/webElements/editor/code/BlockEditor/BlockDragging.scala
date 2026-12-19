@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
-import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
+import it.evadid.vm.blocks.BlockRole
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence

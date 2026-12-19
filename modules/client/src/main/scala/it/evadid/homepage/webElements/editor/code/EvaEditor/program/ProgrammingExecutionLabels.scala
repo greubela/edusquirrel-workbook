@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.ProgramRunner
+import it.evadid.workbook.session.user.ProgramRunner
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
@@ -12,7 +12,7 @@ final case class ProgrammingExecutionLabels(
 
     run: Signal[String],
 
-    /** The setting choosing how Run runs ([[it.evadid.core.datastructures.user.ProgramRunner]]): its caption, its
+    /** The setting choosing how Run runs ([[it.evadid.workbook.session.user.ProgramRunner]]): its caption, its
       * options, and the link to it beside a failed run.
       */
     runner: Signal[String],

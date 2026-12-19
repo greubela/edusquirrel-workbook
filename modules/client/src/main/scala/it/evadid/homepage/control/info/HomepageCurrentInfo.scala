@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.info
 
 import it.evadid.workbook.session.AllWorkbookInfo
-import it.evadid.core.datastructures.user.AllUserInfo
+import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 

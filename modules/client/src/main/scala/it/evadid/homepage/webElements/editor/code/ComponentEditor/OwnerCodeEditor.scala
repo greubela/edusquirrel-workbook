@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.airstream.core.Transaction
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor, CodeMirrorFocusing}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig

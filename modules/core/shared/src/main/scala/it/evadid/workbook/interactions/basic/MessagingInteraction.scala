@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.basic
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.basic.MessagingInteraction.*
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoContentElementFactory

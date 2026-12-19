@@ -1,6 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ai
 
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.llm.LlmConfiguration
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.LLMCommands

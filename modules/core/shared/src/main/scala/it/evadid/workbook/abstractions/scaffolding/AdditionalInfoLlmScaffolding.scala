@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.scaffolding
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import upickle.default.*
 
 case class AdditionalInfoLlmScaffolding(

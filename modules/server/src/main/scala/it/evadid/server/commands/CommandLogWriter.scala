@@ -1,7 +1,7 @@
 package it.evadid.server.commands
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
 import it.evadid.distribution.commandTypes.SubmissionCommands.SubmitSessionEvent

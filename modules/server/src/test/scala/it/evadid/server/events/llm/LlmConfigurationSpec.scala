@@ -9,7 +9,7 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import scala.concurrent.Await
 import scala.concurrent.duration.*
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import java.util.concurrent.{LinkedBlockingQueue, TimeUnit}
 import java.nio.charset.StandardCharsets
 import it.evadid.distribution.command.ExecutionCommand

@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockPaths, BlockRenderingConfig, FlowDecorationPaths}
+import it.evadid.vm.blocks.{BlockPaths, BlockRenderingConfig, FlowDecorationPaths}
 
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.MoveAbs
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
