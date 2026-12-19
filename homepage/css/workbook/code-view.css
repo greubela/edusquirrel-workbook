@@ -38,6 +38,11 @@
     background-color: var(--color-code-statement-chosen);
 }
 
+/* The line of the call picked in the debugger's variables (CodeMirrorEditor.calledLine). */
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--called {
+    background-color: var(--color-code-statement-called);
+}
+
 /* The line a debugger is about to execute (CodeMirrorEditor.executedLine). */
 .cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--executed {
     background-color: var(--color-code-statement-executed);

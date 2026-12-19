@@ -64,33 +64,154 @@
     font-size: 0.875rem;
 }
 
-.program-debugger__frame + .program-debugger__frame {
-    margin-top: var(--space-xs);
-}
-
-.program-debugger__function {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--editor-muted, var(--color-text-muted-light));
-}
-
-.program-debugger__variables {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 2px var(--space-sm);
-    margin: 0;
+/* The variables as a tree table (StepScopes): the module on top, each call a bar indented under its caller, its
+   variables below it. Indentation and the tree's guides follow --program-debugger-level, set on each row's first cell. */
+.program-debugger__scopes {
+    --program-debugger-indent: 0.875rem;
+    width: 100%;
+    border-collapse: collapse;
     font-size: 0.875rem;
 }
 
-.program-debugger__variables dt { font-weight: 600; }
-.program-debugger__variables dd { margin: 0; overflow-wrap: anywhere; }
+.program-debugger__cell {
+    padding: 1px var(--space-xs) 1px calc(var(--program-debugger-level) * var(--program-debugger-indent));
+    background-image: repeating-linear-gradient(to right, var(--editor-border, var(--color-border-soft)) 0 1px,
+        transparent 1px var(--program-debugger-indent));
+    background-position: calc(var(--program-debugger-indent) / 2) 0;
+    background-size: calc(var(--program-debugger-level) * var(--program-debugger-indent)) 100%;
+    background-repeat: no-repeat;
+    vertical-align: top;
+}
 
-.program-debugger__empty,
+.program-debugger__call-bar {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    margin-top: 2px;
+    padding: 1px var(--space-xs) 1px 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--editor-muted, var(--color-text-muted-light)) 14%, transparent);
+    box-shadow: inset 3px 0 0 transparent;
+    color: var(--editor-muted, var(--color-text-muted-light));
+    font-weight: 600;
+    min-width: 0;
+}
+
+.program-debugger__call--running .program-debugger__call-bar {
+    box-shadow: inset 3px 0 0 var(--color-accent-success);
+    color: inherit;
+}
+
+.program-debugger__call--picked .program-debugger__call-bar {
+    box-shadow: inset 3px 0 0 var(--color-accent-primary);
+}
+
+/* Buttons as plain text inside the bars (more specific than the editor's generic button look). */
+.program-debugger .program-debugger__scopes button.program-debugger__toggle,
+.program-debugger .program-debugger__scopes button.program-debugger__call-name,
+.program-debugger .program-debugger__scopes button.program-debugger__calls {
+    min-width: 0;
+    min-height: 0;
+    box-shadow: none;
+    border-radius: 3px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.program-debugger .program-debugger__scopes button.program-debugger__toggle,
+.program-debugger__toggle-space {
+    display: inline-block;
+    width: 1rem;
+    flex: none;
+    text-align: center;
+    color: var(--editor-muted, var(--color-text-muted-light));
+}
+
+.program-debugger .program-debugger__scopes button.program-debugger__call-name:hover,
+.program-debugger .program-debugger__scopes button.program-debugger__toggle:hover,
+.program-debugger .program-debugger__scopes button.program-debugger__calls:hover {
+    background: color-mix(in srgb, var(--color-accent-primary) 18%, transparent);
+}
+
+.program-debugger__summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--font-code-family);
+    font-weight: 400;
+    font-size: 0.8125rem;
+}
+
+.program-debugger__line {
+    margin-left: auto;
+    flex: none;
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--editor-muted, var(--color-text-muted-light));
+}
+
+.program-debugger .program-debugger__scopes button.program-debugger__calls {
+    display: block;
+    width: 100%;
+    margin-top: 2px;
+    padding: 1px var(--space-xs);
+    border: 1px dashed var(--editor-border, var(--color-border-soft));
+    border-radius: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: left;
+    color: var(--editor-muted, var(--color-text-muted-light));
+}
+
+.program-debugger__name {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.program-debugger__value {
+    padding: 1px var(--space-xs);
+    overflow-wrap: anywhere;
+}
+
+.program-debugger__parameter {
+    margin-left: var(--space-xs);
+    padding: 0 3px;
+    border: 1px solid var(--editor-border, var(--color-border-soft));
+    border-radius: 3px;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--editor-muted, var(--color-text-muted-light));
+}
+
+/* A value new or changed since the step before: a dot beside its name, the row tinted. */
+.program-debugger__variable--changed {
+    background: var(--color-debugger-changed);
+}
+
+.program-debugger__changed {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: var(--space-xs);
+    border-radius: 50%;
+    background: var(--color-debugger-changed-mark);
+    vertical-align: middle;
+}
+
 .program-debugger__problem {
     margin: 0;
     font-size: 0.875rem;
 }
+
+.program-debugger__empty { color: var(--editor-muted, var(--color-text-muted-light)); }
 
 .program-debugger__problem { padding: var(--space-xs) var(--space-sm); }
 
