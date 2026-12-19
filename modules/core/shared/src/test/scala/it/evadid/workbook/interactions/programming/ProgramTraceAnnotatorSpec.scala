@@ -9,10 +9,10 @@ import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonProgramErrorSpec, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonProgramErrorSpec, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState, AnnotationStatus}
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite

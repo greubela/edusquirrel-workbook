@@ -1,7 +1,7 @@
 package it.evadid.vm.worker
 
 import it.evadid.vm.worker.WorkerCommands.*
-import it.evadid.vm.simulation.python.ProgramLogEvent
+import it.evadid.vm.execution.python.ProgramLogEvent
 import java.time.Instant
 import munit.FunSuite
 import upickle.default.*

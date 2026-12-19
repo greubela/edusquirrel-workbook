@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.P
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, RequestedAnnotation}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, StepFrame, StepVariable}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, StepFrame, StepVariable}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}

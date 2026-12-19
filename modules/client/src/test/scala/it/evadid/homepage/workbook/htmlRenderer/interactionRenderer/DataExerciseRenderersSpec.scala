@@ -34,7 +34,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Promise}
-import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
+import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
 
 class DataExerciseRenderersSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global

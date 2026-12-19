@@ -1,6 +1,6 @@
 package it.evadid.workbook.review
 
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic

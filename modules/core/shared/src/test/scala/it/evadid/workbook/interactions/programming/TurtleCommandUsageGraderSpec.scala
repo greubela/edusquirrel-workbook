@@ -11,7 +11,7 @@ import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Danish}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import it.evadid.vm.state.*

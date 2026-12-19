@@ -2,10 +2,11 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.core.datastructures.vectorShapes.svg.{SegmentArrangement, TurtleDrawingComparison}
-import it.evadid.vm.modules.turtle.TurtleCommand
-import it.evadid.core.datastructures.vectorShapes.svg.SegmentArrangement.Piece
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
+import it.evadid.vm.execution.turtle.SegmentArrangement
+import it.evadid.vm.execution.turtle.TurtleDrawingComparison
+import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.SegmentArrangement.Piece
+import it.evadid.vm.execution.turtle.TurtleDrawingComparison.Segment
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.state.snap.SnapBlockCatalog

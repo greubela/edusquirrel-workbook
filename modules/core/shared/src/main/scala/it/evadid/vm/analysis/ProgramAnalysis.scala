@@ -1,14 +1,14 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 

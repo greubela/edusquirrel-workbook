@@ -7,11 +7,11 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.BeFreeScripts
 import it.evadid.vm.modules.BeModules
-import it.evadid.vm.simulation.ProgramEntry
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.SnapScalaModel.Script
 import munit.FunSuite
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 
 /** A project built in the native Snap editor (`say-join-free-scripts.xml`): loops, a coordinate jump, `say`,
   * `say … for … secs` and `join` in a green-flag script, plus free scripts that never run. Through Python or

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.DeferredRendering
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest}

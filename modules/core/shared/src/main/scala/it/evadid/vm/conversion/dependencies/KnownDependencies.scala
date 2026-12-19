@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}

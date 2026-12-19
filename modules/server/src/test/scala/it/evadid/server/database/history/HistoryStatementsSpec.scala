@@ -25,7 +25,7 @@ import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.sql.{Connection, PreparedStatement}
 import java.time.{Instant, LocalDateTime, ZoneOffset}

@@ -14,7 +14,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.vm.execution.ProgramRunConfig
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.history.events.AnnotationGeneratedEvent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}

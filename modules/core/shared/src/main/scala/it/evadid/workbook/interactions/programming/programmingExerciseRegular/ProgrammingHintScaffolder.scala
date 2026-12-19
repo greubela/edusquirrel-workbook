@@ -19,15 +19,15 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGradingLogic, TurtleGraphic}
 import it.evadid.vm.state.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
-import it.evadid.vm.test.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
+import it.evadid.vm.execution.unittest.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
 
 final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exercise, publicTaskId: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {

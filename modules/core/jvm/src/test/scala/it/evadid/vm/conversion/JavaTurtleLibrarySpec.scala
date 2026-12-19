@@ -2,10 +2,10 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtlePathBuilder
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.*
 import munit.FunSuite
 import java.awt.Color
@@ -23,7 +23,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
 
   /** The simulation's arcs as their individual chords: an arc command is replayed step by step. */
   private def simulatedArcSegments(python: String): Vector[Vector[Double]] = {
-    import it.evadid.vm.modules.turtle.TurtleCommand.*
+    import it.evadid.vm.execution.turtle.TurtleCommand.*
     val commands = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
       case arc@(_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
         val (radius, extent, left, steps) = arc match {

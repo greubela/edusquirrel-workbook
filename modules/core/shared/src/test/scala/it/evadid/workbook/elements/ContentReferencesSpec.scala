@@ -11,7 +11,7 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingExercise}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingStateSnapStructured
 import munit.FunSuite
 

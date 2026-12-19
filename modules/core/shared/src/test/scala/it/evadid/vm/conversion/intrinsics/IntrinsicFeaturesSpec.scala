@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 
 class IntrinsicFeaturesSpec extends FunSuite {
   private def check(source: String, expected: String, snap: Boolean = true): Unit = {

@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 
 import scala.annotation.tailrec
 

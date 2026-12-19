@@ -2,7 +2,7 @@ package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}

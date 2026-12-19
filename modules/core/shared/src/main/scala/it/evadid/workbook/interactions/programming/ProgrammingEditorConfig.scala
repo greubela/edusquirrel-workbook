@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.modules.SystemFunctionality
 
-import it.evadid.vm.simulation.python.ProgramSteps
+import it.evadid.vm.execution.python.ProgramSteps
 import upickle.default.ReadWriter
 import upickle.implicits.key
 

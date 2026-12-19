@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.ProgrammingState
 
 
@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics, TurtleIntrinsics}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleStitchMode}
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}

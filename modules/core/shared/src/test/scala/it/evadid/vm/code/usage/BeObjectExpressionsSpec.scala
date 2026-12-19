@@ -17,7 +17,7 @@ import munit.FunSuite
 import upickle.default.*
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
-import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.vm.execution.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
 
 class BeObjectExpressionsSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromUniversalNameInParts(value)

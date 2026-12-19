@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.session.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramTraceSource, RequestedAnnotation}
-import it.evadid.vm.simulation.python.ProgramSteps
+import it.evadid.vm.execution.python.ProgramSteps
 import it.evadid.core.util.logging.Logger
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import it.evadid.vm.state.ProgrammingState

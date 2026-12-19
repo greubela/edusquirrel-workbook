@@ -3,14 +3,14 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.debug
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
-import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace, StepScopes}
+import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace, StepScopes}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
 import java.time.Instant
@@ -33,7 +33,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   private val recorded: Signal[Option[(AnnotationStatus, ProgramSteps)]] =
     steps.annotation.map(_.collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
   private val run: Signal[ProgramSteps] = recorded.map(_.fold(ProgramSteps.empty)(_._2))
-  /** The last position is the run's end: its final state ([[it.evadid.vm.simulation.python.ProgramStep.ended]]), else,
+  /** The last position is the run's end: its final state ([[it.evadid.vm.execution.python.ProgramStep.ended]]), else,
     * for a run stopped before it ended, the position after its last step.
     */
   private val navigator = StepNavigator(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size)

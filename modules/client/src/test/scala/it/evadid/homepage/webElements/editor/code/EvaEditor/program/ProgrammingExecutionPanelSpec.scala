@@ -18,7 +18,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
@@ -30,7 +30,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, PyodideTraceAnnotator}
 import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
-import it.evadid.vm.simulation.ProgramRun
+import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.state.*
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}

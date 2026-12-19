@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, RequestedAnnotation}
-import it.evadid.vm.simulation.python.ProgramSteps
+import it.evadid.vm.execution.python.ProgramSteps
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.state.ProgrammingState

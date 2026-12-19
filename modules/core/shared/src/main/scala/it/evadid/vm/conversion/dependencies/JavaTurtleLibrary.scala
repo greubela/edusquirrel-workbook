@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.dependencies
 
-import it.evadid.vm.modules.turtle.{TurtleMethod, TurtleOperations}
+import it.evadid.vm.execution.turtle.{TurtleMethod, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English

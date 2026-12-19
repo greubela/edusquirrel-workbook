@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.simulation.BeProgramInterpreter
+import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import munit.FunSuite
 

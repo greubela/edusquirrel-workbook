@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator

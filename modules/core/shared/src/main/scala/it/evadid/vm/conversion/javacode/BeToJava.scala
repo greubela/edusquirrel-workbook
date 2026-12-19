@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.BeProgram
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}

@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.test.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
+import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTest, ProgramTestRun, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState

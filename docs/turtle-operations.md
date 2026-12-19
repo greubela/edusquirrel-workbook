@@ -3,7 +3,7 @@
 Status: **approved and implemented** (architecture review finding D9). Decisions T1–T4 are recorded at the end.
 
 Everything about one turtle operation (`left`) is one `TurtleOperation` record in
-[`TurtleOperations.operations`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/turtle/TurtleOperations.scala).
+[`TurtleOperations.operations`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/turtle/TurtleOperations.scala).
 Before, it was spread over six tables keyed by their own strings (`TurtleFunctionality`, `TurtleIntrinsics`,
 `JavaTurtleLibrary`, the `ModuleCommand`/`TurtleCommand` matches, `SnapTurtleCatalog` and the client's arity table),
 and a forgotten row showed only at run time.
@@ -29,7 +29,7 @@ Python spelling, also the command name a unit test's recorded drawing shows (`[[
 `receiveGo`/`doWait`, the library blocks (`print`, `fetch_text`), the palette order and the custom-block spec helpers.
 Whether a command draws geometry is decided by its type in `TurtleGradingLogic` (D4), not by an arity table.
 
-[`TurtleOperationsSpec`](../modules/core/shared/src/test/scala/it/evadid/vm/modules/turtle/TurtleOperationsSpec.scala)
+[`TurtleOperationsSpec`](../modules/core/shared/src/test/scala/it/evadid/vm/execution/turtle/TurtleOperationsSpec.scala)
 checks the records: each spelling names one operation, each Snap name is a spelling of its operation, and each
 drawing command maps back to its operation, reads back from its recorded form and carries its persisted name as its
 `$type` tag.

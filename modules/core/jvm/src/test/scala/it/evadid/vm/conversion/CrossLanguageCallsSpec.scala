@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.test.CPythonRuntime
+import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
 

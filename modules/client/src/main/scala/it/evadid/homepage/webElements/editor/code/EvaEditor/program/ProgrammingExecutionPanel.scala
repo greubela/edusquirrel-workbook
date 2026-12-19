@@ -6,8 +6,8 @@ import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
-import it.evadid.vm.simulation.BeProgramInterpreter
-import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.BeProgramInterpreter
+import it.evadid.vm.execution.python.{ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
 /** Eva's console, shown in its program output side tab: a trace annotation of the current answer

@@ -39,7 +39,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** The UML diagram of a Java answer selects the class, focused on a function, that the class editor below it shows. */

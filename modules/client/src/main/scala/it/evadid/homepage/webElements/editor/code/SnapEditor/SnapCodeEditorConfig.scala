@@ -116,7 +116,7 @@ object SnapCodeEditorConfig:
   def forProgramming(config: ProgrammingEditorConfig): SnapCodeEditorConfig = {
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
-    import it.evadid.vm.modules.turtle.TurtleOperations
+    import it.evadid.vm.execution.turtle.TurtleOperations
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
     val functions = config.availableFunctions

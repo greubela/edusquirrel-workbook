@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 

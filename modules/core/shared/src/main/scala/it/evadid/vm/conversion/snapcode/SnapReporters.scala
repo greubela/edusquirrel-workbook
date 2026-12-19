@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
 import it.evadid.vm.state.snap.SnapNodes

@@ -66,7 +66,7 @@ class MatchingInteractionSpec extends FunSuite {
   }
   test("program and TurtleGraphic items round-trip while the answer format remains index based") {
     import it.evadid.core.datastructures.language.AppLanguage.Python
-    import it.evadid.vm.modules.turtle.TurtleCommand
+    import it.evadid.vm.execution.turtle.TurtleCommand
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic

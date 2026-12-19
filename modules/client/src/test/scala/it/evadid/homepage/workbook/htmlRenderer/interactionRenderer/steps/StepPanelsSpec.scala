@@ -1,9 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.vm.modules.turtle.TurtleCommand.*
+import it.evadid.vm.execution.turtle.TurtleCommand.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
-import it.evadid.vm.simulation.data.ListCommand
+import it.evadid.vm.execution.data.ListCommand
 import munit.FunSuite
 
 class StepPanelsSpec extends FunSuite {

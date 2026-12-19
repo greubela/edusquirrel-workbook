@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*

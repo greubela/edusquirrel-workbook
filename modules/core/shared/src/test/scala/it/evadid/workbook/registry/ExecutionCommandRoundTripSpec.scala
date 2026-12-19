@@ -27,7 +27,7 @@ import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{ProgrammingStateConverter}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig

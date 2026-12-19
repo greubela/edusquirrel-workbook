@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.test.{BeTestResult, ProgramTestRun}
+import it.evadid.vm.execution.unittest.{BeTestResult, ProgramTestRun}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTestRunFormat
@@ -9,7 +9,7 @@ import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** Runs a unit test on a program ([[it.evadid.vm.test.ProgramTest.run]]) and annotates it with the result
+/** Runs a unit test on a program ([[it.evadid.vm.execution.unittest.ProgramTest.run]]) and annotates it with the result
   * ([[ProgramTestRunFormat]]), one annotation per test, which runs only when a grader of that test asks for it
   * ([[it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader]]). A run that
   * could not produce a result (the runner reports an error) fails with its reason, so a forced grading runs it again;

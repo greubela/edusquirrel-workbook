@@ -5,7 +5,7 @@ import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
-import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
+import it.evadid.vm.execution.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
@@ -28,8 +28,8 @@ import upickle.implicits.key
 import scala.util.hashing.MurmurHash3
 import scala.util.Try
 import scala.collection.immutable.VectorMap
-import it.evadid.vm.simulation.python.PythonTurtleCalls
-import it.evadid.vm.simulation.{BeProgramInterpreter, ProgramEntry, ProgramExecution}
+import it.evadid.vm.execution.python.PythonTurtleCalls
+import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry, ProgramExecution}
 import it.evadid.vm.modules.{BeModule, BeModules}
 import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramEntryPoint, ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.editing.commits.CodeComponentEditorState

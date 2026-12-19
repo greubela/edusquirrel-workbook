@@ -14,9 +14,9 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
-import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.vm.execution.ProgramRunConfig
 import it.evadid.vm.BeProgram
-import it.evadid.vm.simulation.turtle.{TurtleCommandExecutionInfo, TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.vm.execution.turtle.{TurtleCommandExecutionInfo, TurtleExecutionStatus, TurtleProgramAnalysis}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import scala.concurrent.{ExecutionContext, Future}

@@ -6,8 +6,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.PreviewRuns
-import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
-import it.evadid.vm.simulation.data.ProgramArgument
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
+import it.evadid.vm.execution.data.ProgramArgument
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import org.scalajs.dom

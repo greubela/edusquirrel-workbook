@@ -5,7 +5,7 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -36,7 +36,7 @@ object WorkerCommands {
       dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
 
   /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A run with traced
-    * turtle calls and at most `steps` steps also logs each line it runs ([[it.evadid.vm.simulation.python.PythonConsoleProgram.wrap]]).
+    * turtle calls and at most `steps` steps also logs each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]).
     */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,

@@ -8,8 +8,8 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.Future
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.simulation.ProgramRunConfig
-import it.evadid.vm.test.ProgramTest
+import it.evadid.vm.execution.ProgramRunConfig
+import it.evadid.vm.execution.unittest.ProgramTest
 import upickle.implicits.key
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 
@@ -66,9 +66,9 @@ enum AnnotationRequest {
   case OfAnswer
   /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
   case RunMain(main: StructurePath)
-  /** A run of the unit test `test` ([[it.evadid.vm.test.ProgramTest]]), which a unit-test grader grades. */
+  /** A run of the unit test `test` ([[it.evadid.vm.execution.unittest.ProgramTest]]), which a unit-test grader grades. */
   case RunTest(test: ProgramTest)
-  /** A static run of the program as `run` configures it ([[it.evadid.vm.simulation.ProgramRunConfig]]), which graders
+  /** A static run of the program as `run` configures it ([[it.evadid.vm.execution.ProgramRunConfig]]), which graders
     * judging the program's behaviour read.
     */
   case RunProgram(run: ProgramRunConfig)

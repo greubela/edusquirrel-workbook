@@ -69,7 +69,7 @@ val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, req
 A Python program also runs line by line, on request only: [`PyodideStepsAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
 runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
 `RunPythonRequest.steps`, and annotates the answer with its
-[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
+[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramSteps.scala)
 (`ProgramStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
 as printed Python, whose lines are not the student's. Run never records steps: only the console's trace is recorded,
 and stepping (about four times slower than a traced run) happens only when the debugger asks for it.
@@ -124,14 +124,14 @@ of the answer as a forced commit writes it (`CommitPreview.written`), analysed b
 ## Console log
 
 - A run's result carries one ordered log of
-  [`ProgramLogEvent`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramLogEvent.scala)s
+  [`ProgramLogEvent`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramLogEvent.scala)s
   (`Output`, `Error`, `Call`); `RunPythonResult.stdout`/`stderr` derive from it. The worker's `PyodideCommandRuntime`
   is its one writer: stream text as it arrives, turtle calls (`Turtle -> forward(100)`) from
-  [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/PythonConsoleProgram.scala)'s
+  [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonConsoleProgram.scala)'s
   stub, and calls of the program's own functions (`square(100)`, `Box -> grow(3)`, `Box(2)`) up to `JobOutput.maxCalls`.
 - Entries stream while running as `ExecutionProgress`, sent as recorded (Python blocks the event loop) up to
   `JobOutput.reportsPerWindow` per window; the saved
-  [`ProgramTrace`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramTrace.scala) keeps the
+  [`ProgramTrace`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramTrace.scala) keeps the
   latest `ProgramTrace.maxEntries` and counts the rest.
 - A failed run's reason is the program's error (`ProgramTraceAnnotator.failed`): the innermost cause
   (`SerializedException.rootCauseOf`), of a Python traceback only the program's frames and the error

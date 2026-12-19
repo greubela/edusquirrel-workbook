@@ -6,13 +6,13 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.core.util.io.{JsonText, Snapshots, TestFiles}
-import it.evadid.vm.test.CPythonRuntime
+import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.model.InteractionEntry
@@ -23,8 +23,8 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.modules.BeModules
 import java.time.Instant
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.vm.simulation.ProgramExecution
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ProgramExecution
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
 class MonksWorkbookSpec extends FunSuite {

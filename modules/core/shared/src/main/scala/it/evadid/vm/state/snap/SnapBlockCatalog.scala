@@ -2,7 +2,7 @@ package it.evadid.vm.state.snap
 
 import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
 
-import it.evadid.vm.modules.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
+import it.evadid.vm.execution.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
 
 import upickle.default.ReadWriter
 import upickle.implicits.key

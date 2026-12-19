@@ -1,6 +1,6 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.TurtleGraphicProgram
 
