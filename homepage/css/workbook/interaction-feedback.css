@@ -287,9 +287,10 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
 .feedback-bar-control .feedback-icon { width: 16px; height: 16px; }
 .feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result),
 .feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result):is(:hover, :focus) {
-    border-color: var(--color-accent-primary);
+    border-color: color-mix(in srgb, var(--color-accent-primary) 40%, transparent);
     color: var(--color-accent-primary);
 }
+.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result):hover { border-color: var(--color-accent-primary); }
 .feedback-bar-control button.feedback-action.feedback-bar-result,
 .feedback-bar-control button.feedback-action.feedback-bar-result:is(:hover, :focus) {
     border-color: color-mix(in srgb, var(--tone, var(--feedback-neutral)) 45%, transparent);

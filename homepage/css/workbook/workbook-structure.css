@@ -501,7 +501,7 @@ dialog {
 }
 
 /* ProgrammingExerciseLine's program card: the preview, centred and framed at its own size, which opens the editor on a
-   click, above one compact bar: the project's downloads, upload and link at the left; editing (a plain accent button),
+   click, above one compact bar: the project's downloads, upload and link at the left; editing (a text link),
    hint (outlined) and check (the one filled button) at the right. Hover only recolours. */
 /* The card is as wide as the wider of preview and bar and centred in its cell, so the bar lines up under the preview. */
 .program-card {
@@ -613,14 +613,16 @@ dialog {
 .program-card__bar button.project-downloads__language.availability-marked { padding-inline-end: 0; }
 .program-card__bar button.project-downloads__language > .availability-sign { top: -6px; right: -6px; }
 
-.program-card__bar button.program-card__edit {
+/* Edit is a text link with the open arrow, not a button: no frame or fill in any state, underlined while hovered. */
+.program-card__bar button.program-card__edit,
+.program-card__bar button.program-card__edit:is(:hover, :focus) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
     height: 32px;
     margin: 0;
-    padding: 0 var(--space-sm);
-    border: 1px solid transparent;
+    padding: 0 var(--space-xs);
+    border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--color-accent-primary);
@@ -629,7 +631,7 @@ dialog {
     font-weight: 600;
     cursor: pointer;
 }
-.program-card__bar button.program-card__edit:hover { background: var(--color-surface-muted); }
+.program-card__bar button.program-card__edit:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 .program-card__bar button.program-card__edit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */

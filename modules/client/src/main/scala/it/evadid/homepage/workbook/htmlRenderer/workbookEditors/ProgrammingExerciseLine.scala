@@ -67,7 +67,7 @@ object ProgrammingExerciseLine {
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))),
         ExerciseLinkButton(fullInfo, exercise),
         span(cls := "program-card__spacer"),
-        button(typ := "button", cls := "program-card__edit", UiIcon.Edit.element,
+        button(typ := "button", cls := "program-card__edit", UiIcon.Open.element,
           span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())),
         InteractionFeedbackPanel.barControls(fullInfo, exercise, fullInfo.reporters.reportersFor(exercise).grading, open))))
   }
