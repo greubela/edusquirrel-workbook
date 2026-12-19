@@ -44,5 +44,5 @@ drawing command maps back to its operation, reads back from its recorded form an
   turtle by it, so a custom block `right` stays a custom block. The other spellings are now all accepted names of
   the block, so the Python console and unit-test turtle accept every alias (`width`, `setsize`, …).
 - **T3 – Java body in the record.** A method without a body cannot be built.
-- **T4 – `TurtleCommand` and `TurtleStitchMode` moved to `vm.modules.turtle`**, removing an import of `vm` from
+- **T4 – `TurtleCommand` and `TurtleStitchMode` moved to `vm.execution.turtle`**, removing an import of `vm` from
   `core.datastructures`.

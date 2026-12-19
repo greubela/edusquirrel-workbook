@@ -53,6 +53,8 @@ The root sbt project aggregates client, server and worker. Client and worker dep
 
 ## Finding the code
 
+Packages are layered (client → workbook → vm → core); the [package structure](docs/package-structure.md) says which root holds what and where new parts go.
+
 Start with [MainApp.scala](modules/client/src/main/scala/MainApp.scala) and [HomepageStartupLogic.scala](modules/client/src/main/scala/it/evadid/homepage/control/startup/HomepageStartupLogic.scala) for page mounting.
 
 Shared workbook code lives under `modules/core/shared/src/main/scala/it/evadid/workbook/`:
@@ -210,6 +212,7 @@ source for implementation details rather than listing classes and methods.
 - [Structure edits](docs/structure-edits.md) (design, approved): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
 - [Immediate verdicts as graders](docs/immediate-verdict-graders.md) (design, approved): interactions that judge an answer at once report it through a grader like every other task.
 - [Native dependency loading](docs/native-dependency-loading.md) (design, approved): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
+- [Package structure](docs/package-structure.md): package roots, dependency direction, where an interaction's parts and commands go, and the outlook for large per-interaction areas.
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
 - [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
