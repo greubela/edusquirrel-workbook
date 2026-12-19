@@ -70,6 +70,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
         response.copy(full = response.full ++ events, cursors = response.cursors ++ cursors.flatMap((key, from) => cursor(events(key), Some(from)).map(key -> _)))
       case (response, HistoryQuery.Details(wanted)) =>
         response.copy(full = response.full ++ wanted.map((key, ids) => key -> selected(key, read.strategy).filter(event => ids(event.eventId))))
+      case (response, HistoryQuery.Latest(keys)) =>
+        response.copy(historyOnlyLatest = response.historyOnlyLatest ++ keys.map(key =>
+          key -> history(selected(key, read.strategy) *).latestAnswerEvents.toSeq))
     }
 
     val readOperation = State[Read => Future[HistoryResponse[SyncContext, TextInteractionFormat.type]]](read => Future.successful(answer(read)))
@@ -179,6 +182,21 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assertEquals(latest.writes.now().last(key).events.values, Set(event(4, 4)))
       assertEquals(all.writes.now().last(key).events.values, Set(event(4, 4), event(5, 5, UpdateImportance.MINOR)))
       assertEquals(reportOf(control).syncedDestinations, Set(all))
+    }
+  }
+
+  test("a start-up read asks only for the latest answers of keys never listed, and nothing once they are listed") {
+    val destination = new Destination
+    val latest = event(3, 3)
+    destination.persisted.set(Map(key -> history(event(1, 1), event(2, 2), latest)))
+    val control = cache(destination -> EventSyncStrategy.SYNC_EVERYTHING)
+    control.readLatest(Set(key)).flatMap { _ =>
+      assertEquals(destination.reads.now().map(_.queries), List(Seq(HistoryQuery.Latest(Set(key)))))
+      assertEquals(local(control).events.values, Set(latest))
+      readAll(control, key)
+    }.flatMap(_ => control.readLatest(Set(key))).map { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2), latest))
+      assertEquals(destination.reads.now().size, 2, "a listed key is not asked for its latest answer again")
     }
   }
 

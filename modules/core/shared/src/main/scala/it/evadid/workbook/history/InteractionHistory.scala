@@ -333,13 +333,19 @@ object InteractionHistory {
   def isGiven(importance: UpdateImportance): Boolean = importance != UpdateImportance.DEFAULT
 
   /** The answers that count for the latest one: those the learner gave ([[isGiven]]); the default only while none is. */
-  def counted[E <: AnswerEvent[?]](answers: Set[E]): Set[E] = {
-    val givenAnswers = answers.filter(answer => isGiven(answer.updateImportance))
+  def counted[E <: AnswerEvent[?]](answers: Set[E]): Set[E] = countedBy(answers)(EventMetadata.of)
+
+  private def countedBy[E](answers: Set[E])(metadata: E => EventMetadata): Set[E] = {
+    val givenAnswers = answers.filter(answer => isGiven(metadata(answer).importance))
     if givenAnswers.nonEmpty then givenAnswers else answers
   }
 
   /** The latest of the [[counted]] `answers` by [[order]]: the one place that decides which answer is the latest. */
-  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = counted(answers.toSet).maxByOption(order)
+  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = latestBy(answers)(EventMetadata.of)
+
+  /** [[latest]] for answers known by their `metadata` alone, such as answers not yet decoded. */
+  def latestBy[E](answers: Iterable[E])(metadata: E => EventMetadata): Option[E] =
+    countedBy(answers.toSet)(metadata).maxByOption(answer => EventMetadata.order(metadata(answer)))
 
   /** The answer JSON of the latest answer, by [[order]], in a history's JSON that its format cannot read (such as data
     * of a withdrawn schema): answers are left as written, so reviewers still see what was answered

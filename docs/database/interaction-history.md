@@ -97,7 +97,9 @@ Decisions (architecture review D1, agreed with the user):
   else `StoredSince` its `RemoteCursor`. The `HistoryResponse` carries content (`historyOnlyLatest`, `full`), events
   known only by `metadataOnly`, and new cursors; the destination decides how much content it sends. Content of events
   that are only reported is then asked for with `Details`, once, from the first destination in configuration order
-  that reports them; a destination that fails leaves them to the next. Events the local history discarded (cleaned
+  that reports them; a destination that fails leaves them to the next. A read phase (`InteractionSync`) first asks, in one batch, only
+  for the latest answers with their feedback of keys never listed (`RemoteHistoryCache.readLatest`, `Latest`), which a
+  store of one row per event decodes alone; the listing follows in a second batch. Events the local history discarded (cleaned
   TEMPORARY or default answers) are not asked for again. A read's latest answers with their feedback are merged at
   once, so that the page shows them; its other events follow in later tasks (`NextTask`), 200 at a time. Events not yet
   merged are not held locally, so no write removes them. Read failures do not suppress healthy writes. A replaced
@@ -157,7 +159,7 @@ def storePair(backend: ExecutionClient, context: UsageContext,
 ```
 
 The sole read command is `fetch-history-information-request`: a `HistoryRequest` (`AllKnown`, `StoredSince` a cursor,
-`Details` by ID, plus the latest events the reader holds) and a strategy, answered by `HistoryInformation.answer`, the
+`Details` by ID, `Latest` answer with its feedback, plus the latest events the reader holds) and a strategy, answered by `HistoryInformation.answer`, the
 one rule of all destinations: listings send the latest answer with its feedback in full and the other events as
 metadata (local stores send everything in full), polls and details send their events in full. Buffered reads of one
 strategy share one request; each caller receives the part for its keys.

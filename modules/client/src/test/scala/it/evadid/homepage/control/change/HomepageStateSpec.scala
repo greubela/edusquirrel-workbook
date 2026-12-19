@@ -190,6 +190,9 @@ class HomepageStateSpec extends EditorDomSuite {
   /** Whether a read lists every stored event (start-up, full comparison) or only those stored since its cursor (poll). */
   private def lists(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.AllKnown[?]])
 
+  /** Whether a read asks only for the latest answers (start-up, before the listing). */
+  private def readsLatest(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.Latest[?]])
+
   private def polls(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.StoredSince[?]])
 
   private def usages(request: FetchHistoryInformationRequest): Set[UsageContext] = request.request.keys.map(_.toUsageContext)
@@ -202,9 +205,11 @@ class HomepageStateSpec extends EditorDomSuite {
     val fixture = new Fixture
     fixture.withHttp {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
-        val firstReads = fixture.fetchRequests
-        assertEquals(firstReads.size, 2)
-        assert(firstReads.forall(request => request.request.keys.size == 2 && lists(request)))
+        val (latest, listings) = fixture.fetchRequests.partition(readsLatest)
+        assertEquals(latest.size, 2, "the latest answers first, one request per destination")
+        assertEquals(listings.size, 2)
+        assert((latest ++ listings).forall(_.request.keys.size == 2))
+        assert(listings.forall(lists))
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("saved-0", "saved-1"))
         fixture.requests.set(Vector.empty)
         fixture.info.interactions.sync.ensureSynced()
@@ -728,7 +733,7 @@ class HomepageStateSpec extends EditorDomSuite {
         val sharedReporter = fixture.info.reporters.reportersFor(fixture.elements.head).sync
         val summary = sharedReporter.report.observe(using owner)
         switched.flatMap { _ =>
-          val reads = fixture.fetchRequests
+          val reads = fixture.fetchRequests.filterNot(readsLatest)
           val writes = fixture.storeRequests
           assertEquals(reads.size, 1)
           assertEquals(reads.head.databaseFormat, defaultDatabase.format)

@@ -102,6 +102,18 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       loadDetails(keys, destinations.toList, forceFlush))
   }
 
+  /** Asks every destination only for the latest answers with their feedback ([[HistoryQuery.Latest]]) of the keys
+    * never read from it (a page that starts), so that the page shows them before [[refresh]] lists the rest.
+    */
+  def readLatest(keys: Set[K], forceFlush: Boolean = false): Future[Unit] = SyncPhases.attempt {
+    if forceFlush then flush(true)
+    SyncPhases.settled(destinations.map { cache =>
+      val current = state.now()
+      val unread = keys.filter(key => current.knownAt(cache, key).forall(_.lastRead.isEmpty))
+      fetch(cache, Option.when(unread.nonEmpty)(HistoryQuery.Latest(unread)).toSeq, forceFlush)
+    })
+  }
+
   private def refreshFrom(cache: RW, keys: Set[K], fullComparisonBefore: Instant, forceFlush: Boolean): Future[Unit] = SyncPhases.attempt {
     val current = state.now()
     val incremental = keys.flatMap(key => current.knownAt(cache, key)
@@ -141,7 +153,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
         val listed = queries.flatMap {
           case HistoryQuery.AllKnown(all) => all.map(_ -> true)
           case HistoryQuery.StoredSince(cursors) => cursors.keySet.map(_ -> false)
-          case HistoryQuery.Details(_) => Nil
+          case HistoryQuery.Details(_) | HistoryQuery.Latest(_) => Nil
         }.toMap
         val cursors = Option(response.cursors).getOrElse(Map.empty[K, RemoteCursor]).filter((key, cursor) => listed.contains(key) && !InteractionEntry.isMissing(cursor))
         // The latest answers with their feedback are merged at once, the other events in later tasks, a chunk at a time,

@@ -59,8 +59,9 @@ object HistoryInformation {
 
   /** The one answer rule of the destinations. A listing (`AllKnown`) sends every event: in full where `inFull` (a
     * local store, where content costs nothing to send), otherwise the latest answer with its feedback in full
-    * (unless the request names it as known) and the others as metadata. `StoredSince` sends the events stored after
-    * the cursor in full, `Details` the requested ones. A key the store does not hold is left out.
+    * (unless the request names it as known) and the others as metadata. `Latest` sends only that latest answer with
+    * its feedback (unless known), as `historyOnlyLatest`. `StoredSince` sends the events stored after the cursor in
+    * full, `Details` the requested ones. A key the store does not hold is left out.
     */
   def answer(request: HistoryRequest[SyncContext], stored: Map[SyncContext, Stored], inFull: Boolean): HistoryInformation =
     request.queries.foldLeft(empty) { (response, query) =>
@@ -68,12 +69,14 @@ object HistoryInformation {
         case HistoryQuery.AllKnown(keys) => keys.toSeq.flatMap(key => stored.get(key).map(key -> _)).map { (key, record) =>
           val cursor = record.cursor.map(key -> _).toMap
           if inFull then HistoryInformation(Map.empty, Map(key -> record.history), Map.empty, cursor) else {
-            val latest = record.history.toTyped.latestAnswerEvents.map(_.eventId)
-            val known = request.latestFullyKnown.getOrElse(key, Set.empty)
-            val sent = if latest.nonEmpty && latest.subsetOf(known) then Set.empty[EventId] else latest
+            val sent = latestToSend(request, key, record)
             HistoryInformation(if sent.isEmpty then Map.empty else Map(key -> record.history.only(sent)), Map.empty,
               Map(key -> record.history.metadata.filterNot(event => sent(event.eventId))), cursor)
           }
+        }
+        case HistoryQuery.Latest(keys) => keys.toSeq.flatMap(key => stored.get(key).map(key -> _)).flatMap { (key, record) =>
+          Some(latestToSend(request, key, record)).filter(_.nonEmpty).map(sent =>
+            HistoryInformation(Map(key -> record.history.only(sent)), Map.empty, Map.empty, Map.empty))
         }
         case HistoryQuery.StoredSince(cursors) => cursors.toSeq.flatMap((key, from) => stored.get(key).map { record =>
           HistoryInformation(Map.empty, Map(key -> record.history.only(record.storedAfter(from))), Map.empty,
@@ -84,4 +87,11 @@ object HistoryInformation {
       }
       answered.foldLeft(response)(_.combine(_))
     }
+
+  /** The latest answer of `record` with its feedback, unless the request names them as known. */
+  private def latestToSend(request: HistoryRequest[SyncContext], key: SyncContext, record: Stored): Set[EventId] = {
+    val latest = record.history.toTyped.latestAnswerEvents.map(_.eventId)
+    val known = request.latestFullyKnown.getOrElse(key, Set.empty)
+    if latest.nonEmpty && latest.subsetOf(known) then Set.empty[EventId] else latest
+  }
 }

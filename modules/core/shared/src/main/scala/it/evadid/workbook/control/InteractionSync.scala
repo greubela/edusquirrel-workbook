@@ -78,6 +78,10 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
     onEntry(key, state)([F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) =>
       cache.refresh(Set(entry.syncContext), Instant.now().minus(Duration.ofMinutes(5)), forceFlush))
 
+  private def readLatestEntry(key: String, state: InteractionInfo): Future[Unit] =
+    onEntry(key, state)([F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) =>
+      cache.readLatest(Set(entry.syncContext)))
+
   /** Sends the buffered requests of every destination of the current connection; a destination that fails to send
     * them is reported ([[it.evadid.workbook.sync.SyncConnection.flush]]).
     */
@@ -92,14 +96,14 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
 
   def fetchAll(forceFlush: Boolean = false): Future[Unit] = {
     val state = info
-    batch(state, state.entries.keys.toSeq, forceFlush)(fetchEntry(_, state = state))
+    read(state, state.entries.keys.toSeq, forceFlush)
   }
 
   /** Reads, then writes, the state current at the start, even if another state is selected meanwhile. */
   def fetchAndStore(forceFlush: Boolean = false): Future[Unit] = {
     val state = info
     val keys = state.entries.keys.toSeq
-    SyncPhases.inOrder(batch(state, keys, forceFlush)(fetchEntry(_, state = state)), batch(state, keys, forceFlush)(storeEntry(_, state = state)))
+    SyncPhases.inOrder(read(state, keys, forceFlush), batch(state, keys, forceFlush)(storeEntry(_, state = state)))
   }
 
   /** Reads and writes everything with forced flushes. */
@@ -111,9 +115,14 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
   def synchronize(interaction: AnyInteraction): Future[Unit] = {
     val state = info
     val keys = Seq(interaction.keyForSerialization).filter(_ => state.contains(interaction))
-    SyncPhases.inOrder(batch(state, keys, forceFlush = true)(storeEntry(_, state = state)),
-      batch(state, keys, forceFlush = true)(fetchEntry(_, state = state)))
+    SyncPhases.inOrder(batch(state, keys, forceFlush = true)(storeEntry(_, state = state)), read(state, keys, forceFlush = true))
   }
+
+  /** Reads `keys` of `state` in two batches: first the latest answers of keys never read
+    * ([[RemoteHistoryCache.readLatest]]), so that the page shows them at once, then the listing ([[fetchEntry]]).
+    */
+  private def read(state: InteractionInfo, keys: Seq[String], forceFlush: Boolean): Future[Unit] =
+    SyncPhases.inOrder(batch(state, keys, forceFlush)(readLatestEntry(_, state)), batch(state, keys, forceFlush)(fetchEntry(_, state = state)))
 
   /** Runs `operation` for `keys` of `state`, then flushes if forced. Each entry registers its requests with the
     * shared buffers, so a forced phase sends one request per destination.
