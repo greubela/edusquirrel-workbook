@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInterac
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.*
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.elements.display.*

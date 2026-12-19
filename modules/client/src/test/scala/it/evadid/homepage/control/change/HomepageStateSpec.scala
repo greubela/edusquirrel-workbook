@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.storage.remote.HistoryQuery
+import it.evadid.workbook.sync.remote.HistoryQuery
 
 import it.evadid.core.datastructures.language.LanguageSelection
 
@@ -14,8 +14,8 @@ import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.core.datastructures.language.{LanguageMapContentId, AppLanguage}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig, UserCredentials, UserTokenInfo}
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials, UserTokenInfo}
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.SQLCommands.*

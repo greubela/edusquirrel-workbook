@@ -15,7 +15,7 @@ import it.evadid.workbook.sync.{SyncConnection, UsageContext}
 
 import it.evadid.workbook.control.InteractionController
 
-import it.evadid.core.datastructures.chat.{MessengerModel, SenderRole}
+import it.evadid.workbook.interactions.gpt.chat.{MessengerModel, SenderRole}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.support.TestLanguageMaps

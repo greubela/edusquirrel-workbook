@@ -9,7 +9,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
+import it.evadid.workbook.session.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.interactions.basic.TextInteraction

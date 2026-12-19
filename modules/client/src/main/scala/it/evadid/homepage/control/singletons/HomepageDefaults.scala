@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.singletons
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.clients.{ExecutionClient, RemoteExecutionConfig}
 import it.evadid.homepage.control.startup.ClientRuntimeConfig
 

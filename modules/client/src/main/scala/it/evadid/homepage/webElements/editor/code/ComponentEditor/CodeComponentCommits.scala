@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CommitPreview, EvaCommitControls}
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
-import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId

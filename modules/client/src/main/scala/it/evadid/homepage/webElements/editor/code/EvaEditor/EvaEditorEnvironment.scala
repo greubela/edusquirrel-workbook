@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
+import it.evadid.workbook.session.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramTraceSource, RequestedAnnotation}
 import it.evadid.vm.simulation.python.ProgramSteps
@@ -23,7 +23,7 @@ import it.evadid.vm.state.ProgrammingState
   * `commitRequests` (before grading or running). An opened Python answer whose module code sits on both sides of a
   * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered).
   * The structure editors observe and change `structureEditorConfig`: in the workbook a view of the user's configuration
-  * ([[it.evadid.core.datastructures.user.UserConfig]]), so their settings and view stay across exercises; standalone
+  * ([[it.evadid.workbook.session.user.UserConfig]]), so their settings and view stay across exercises; standalone
   * Eva's own. `openSettings` shows the user's settings page, to which a failed run links for how to run; without it
   * (standalone Eva) there is no link.
   */

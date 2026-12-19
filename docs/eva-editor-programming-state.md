@@ -104,7 +104,7 @@ each:
   function left keeps its unfolded state. The workspace heading offers «Alles aufklappen» / «Andere einklappen».
   `CodeMirrorFocusing` applies the focus to the native editor. Folding uses the vendored bundle's fold commands
   (`foldKeymap`): CodeMirror decides what of a function folds (`CodeMirrorFocus.fold`).
-- **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
+- **Diagram:** one UML model (`vm.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
   (`unknownUmlDiagram`).

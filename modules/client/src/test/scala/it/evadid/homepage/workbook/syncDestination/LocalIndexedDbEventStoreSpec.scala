@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.syncDestination
 
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger

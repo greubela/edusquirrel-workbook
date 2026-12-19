@@ -1,7 +1,7 @@
 package it.evadid.server.database.history
 
 import it.evadid.workbook.interactions.programming.GdpDeployedData
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
@@ -22,7 +22,7 @@ import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import java.nio.charset.StandardCharsets.UTF_8

@@ -9,7 +9,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentE
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased

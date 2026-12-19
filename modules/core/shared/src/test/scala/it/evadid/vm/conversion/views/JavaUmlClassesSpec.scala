@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.Pipelines

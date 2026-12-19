@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook
 
 import it.evadid.core.datastructures.language.WorkbookContent
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo

@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockHighlight, BlockRole}
+import it.evadid.vm.blocks.{BlockHighlight, BlockRole}
 import it.evadid.vm.BeProgram
 import org.scalajs.dom
 

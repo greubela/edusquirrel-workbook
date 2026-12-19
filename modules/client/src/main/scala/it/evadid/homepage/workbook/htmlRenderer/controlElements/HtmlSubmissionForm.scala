@@ -6,7 +6,7 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
-import it.evadid.core.datastructures.user.{AllUserInfo, User}
+import it.evadid.workbook.session.user.{AllUserInfo, User}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.core.util.logging.Logger

@@ -1,6 +1,6 @@
 package it.evadid.server.account
 
-import it.evadid.core.datastructures.user.User.SingleAccessToken
+import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 import java.time.{Duration, Instant}

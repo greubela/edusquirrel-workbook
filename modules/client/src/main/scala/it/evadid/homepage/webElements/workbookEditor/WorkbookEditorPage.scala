@@ -13,7 +13,7 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
 
-/** The workbook editor (`homepage/workbookEditor`, design in the project's `workbook-editor/design.md`): a page bar,
+/** The workbook editor (`homepage/editor/workbook`, design in the project's `workbook-editor/design.md`): a page bar,
   * the tabs "Workbook" (settings of the whole workbook) and "Section" (the chosen section's content), and the section
   * choice beside the tabs, shared by both.
   */

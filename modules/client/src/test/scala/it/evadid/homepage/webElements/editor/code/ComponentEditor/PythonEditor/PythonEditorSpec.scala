@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}

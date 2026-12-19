@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram}
+import it.evadid.vm.uml.{UmlClass, UmlClassDiagram}
 import it.evadid.vm.conversion.dependencies.LibraryStub
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeDependency

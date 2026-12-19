@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.AllUserInfo
+import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement

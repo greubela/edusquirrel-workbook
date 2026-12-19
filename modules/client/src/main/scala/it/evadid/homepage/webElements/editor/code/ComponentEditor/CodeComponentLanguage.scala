@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
+import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName

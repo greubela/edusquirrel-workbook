@@ -2,9 +2,9 @@ package it.evadid.homepage.control.change
 
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.file.LoadedFile
-import it.evadid.core.datastructures.user.*
-import it.evadid.core.datastructures.user.User.SingleAccessToken
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.*
+import it.evadid.workbook.session.user.User.SingleAccessToken
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.UserCommands

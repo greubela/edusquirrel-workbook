@@ -1,7 +1,7 @@
 package it.evadid.workbook.model
 
 
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.CacheState
+import it.evadid.workbook.sync.remote.RemoteHistoryCache.CacheState
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}

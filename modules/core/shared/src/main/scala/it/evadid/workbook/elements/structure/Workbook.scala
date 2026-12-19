@@ -2,7 +2,7 @@ package it.evadid.workbook.elements.structure
 
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.WorkbookStructuringType.WORKBOOK

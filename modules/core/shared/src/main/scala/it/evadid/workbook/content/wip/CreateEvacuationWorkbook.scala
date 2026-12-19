@@ -1,7 +1,7 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.evacuation.*

@@ -44,7 +44,7 @@ class AccountRowsSpec extends FunSuite {
   }
 
   test("invalid account preferences cannot prevent identity lookup and JDBC reads begin on the first row") {
-    import it.evadid.core.datastructures.user.UserConfig
+    import it.evadid.workbook.session.user.UserConfig
     val configured = UserConfig(Nil, isOnlineAccount = true)
     List(upickle.default.write(configured) -> configured, "invalid settings" -> UserConfig.defaults(isLocalAccount = false))
       .foreach { (stored, expected) =>

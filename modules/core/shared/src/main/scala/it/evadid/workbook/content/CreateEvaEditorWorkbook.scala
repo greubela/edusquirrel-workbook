@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}

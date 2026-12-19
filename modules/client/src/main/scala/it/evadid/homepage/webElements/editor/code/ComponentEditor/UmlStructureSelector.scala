@@ -13,7 +13,7 @@ import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.

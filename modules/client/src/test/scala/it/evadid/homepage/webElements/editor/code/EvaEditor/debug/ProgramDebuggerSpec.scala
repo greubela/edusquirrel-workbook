@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode}
+import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage

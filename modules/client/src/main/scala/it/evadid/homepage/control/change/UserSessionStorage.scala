@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.change
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.*
+import it.evadid.workbook.session.user.*
 import it.evadid.homepage.workbook.syncDestination.{LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.SyncLogger

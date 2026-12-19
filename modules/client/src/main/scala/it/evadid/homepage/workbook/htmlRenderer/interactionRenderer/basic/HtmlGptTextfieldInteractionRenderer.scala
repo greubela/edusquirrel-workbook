@@ -6,7 +6,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.chat.{ChatParticipant, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{ChatParticipant, MessengerModel}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.webElements.basic.{HtmlButtonElement, UiIcon}

@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.chat.ChatParticipant
+import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.util.crypto.ContentIdentity
@@ -30,7 +30,7 @@ import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
-import it.evadid.core.datastructures.user.{User, UserConfig}
+import it.evadid.workbook.session.user.{User, UserConfig}
 import it.evadid.workbook.sync.SyncContext
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import java.time.Instant

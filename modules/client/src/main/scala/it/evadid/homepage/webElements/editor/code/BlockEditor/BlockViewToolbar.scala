@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, BlockView, ControlFlowDisplay, SlotDisplay}
+import it.evadid.vm.blocks.{BlockLook, BlockView, ControlFlowDisplay, SlotDisplay}
 import it.evadid.homepage.webElements.HtmlAppElement
 
 /** The drawing options of the block editor: Snap's or Eva's look, and in Eva's look whether every drop slot is shown

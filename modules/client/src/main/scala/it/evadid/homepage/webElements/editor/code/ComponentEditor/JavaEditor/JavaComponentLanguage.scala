@@ -4,12 +4,12 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{OwnerCodeEditor, OwnerSources}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
+import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 

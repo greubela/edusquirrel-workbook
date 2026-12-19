@@ -1,8 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
-import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
+import it.evadid.vm.uml.{UmlClassDiagram, UmlEntityKey}
+import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 

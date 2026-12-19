@@ -10,7 +10,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
+import it.evadid.workbook.session.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.info.interaction.{GradingReporter, SyncReporter}
 import it.evadid.workbook.reports.InteractionReport
 import it.evadid.homepage.control.model.*
@@ -25,7 +25,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.util.error.SerializedException
 import java.time.{LocalDateTime, ZoneOffset}
 

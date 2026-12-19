@@ -1,6 +1,6 @@
 package it.evadid.server.commands
 
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.distribution.commandTypes.SubmissionCommands.submitSessionCommand
 import it.evadid.distribution.commandTypes.SqlEditorCommands
@@ -32,7 +32,7 @@ class CommandAccessSpec extends FunSuite {
   }
 
   test("history reads and deletions admit only the owner of every context they address, in any query") {
-    import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+    import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
     import it.evadid.distribution.commandTypes.SQLCommands.{DbRequest, DeleteHistoryEventsRequest, FetchHistoryInformationRequest}
     import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
     import it.evadid.workbook.history.events.EventId

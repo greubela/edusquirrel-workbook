@@ -27,7 +27,7 @@ object CodeMirrorFlowchartGutter {
     */
   def render(chart: FlowchartGutter.Chart, lineHeights: Seq[Double]): CodeMirror.Flowchart = {
     import it.evadid.facades.CodeMirror.{Flowchart, FlowchartRow, FlowchartSlice}
-    import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, FlowLayout, FlowLine, FlowShape}
+    import it.evadid.vm.blocks.{BlockElements, BlockRenderingConfig, FlowLayout, FlowLine, FlowShape}
     import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
     import org.scalajs.dom
     import scala.scalajs.js.URIUtils.encodeURIComponent

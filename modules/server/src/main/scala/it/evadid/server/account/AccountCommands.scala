@@ -1,8 +1,8 @@
 package it.evadid.server.account
 
-import it.evadid.core.datastructures.user.{AllUserInfo, User, UserCredentials}
-import it.evadid.core.datastructures.user.User.*
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.{AllUserInfo, User, UserCredentials}
+import it.evadid.workbook.session.user.User.*
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.commandTypes.MailCommands.SendMailResponse
 import it.evadid.distribution.commandTypes.UserCommands.*
 import it.evadid.server.BlockingExecution

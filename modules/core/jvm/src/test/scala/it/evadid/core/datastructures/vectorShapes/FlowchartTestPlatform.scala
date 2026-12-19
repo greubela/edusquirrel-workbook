@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes
 
-private[vectorShapes] object FlowchartTestPlatform {
+private[evadid] object FlowchartTestPlatform {
   def setup(): Unit = ()
 
   def cleanup(): Unit = ()

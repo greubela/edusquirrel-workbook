@@ -1,8 +1,8 @@
 package it.evadid.server.account
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.core.datastructures.user.{User, UserTokenInfo}
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.{User, UserTokenInfo}
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.logging.Logger
 import pdi.jwt.*

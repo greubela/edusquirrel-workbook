@@ -3,7 +3,7 @@ package it.evadid.workbook.sync.destination
 
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.*
-import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
 import it.evadid.workbook.history.events.EventId

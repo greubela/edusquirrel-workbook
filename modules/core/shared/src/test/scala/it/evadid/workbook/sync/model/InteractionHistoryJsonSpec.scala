@@ -2,7 +2,7 @@ package it.evadid.workbook.sync.model
 
 import it.evadid.core.datastructures.language.WorkbookContent
 
-import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.error.SerializedException.SimpleStackTraceElement

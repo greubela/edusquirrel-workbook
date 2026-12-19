@@ -16,7 +16,7 @@ import upickle.default.writeJs
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 
 /** A saved history keeps its events through later changes, its answers are fingerprinted and converted once, and a
   * record is written in the current format from the first store on.

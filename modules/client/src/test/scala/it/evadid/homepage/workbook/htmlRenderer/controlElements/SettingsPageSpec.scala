@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, Spanish}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId, LanguageSelection}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
+import it.evadid.workbook.session.user.{AllUserInfo, UserConfig}
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}

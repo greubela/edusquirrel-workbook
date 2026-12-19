@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
-import it.evadid.core.datastructures.vectorShapes.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
+import it.evadid.vm.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
@@ -20,7 +20,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.code.usage.BeAssignVariable
-import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
+import it.evadid.workbook.session.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.InteractionEditorTexts
 
 class BlockProgramEditorSpec extends EditorDomSuite {

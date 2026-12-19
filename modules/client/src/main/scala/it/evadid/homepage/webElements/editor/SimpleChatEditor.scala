@@ -7,7 +7,7 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.chat.*
+import it.evadid.workbook.interactions.gpt.chat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, UiIcon}

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaToolbarControls
-import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
+import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 
 
 import java.util.UUID

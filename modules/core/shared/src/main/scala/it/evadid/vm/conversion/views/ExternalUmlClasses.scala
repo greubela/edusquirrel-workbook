@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.uml.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.types.BeDataType

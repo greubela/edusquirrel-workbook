@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import upickle.default.*
 import upickle.implicits.key
 

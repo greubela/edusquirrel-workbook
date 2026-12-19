@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache
+import it.evadid.workbook.sync.remote.RemoteHistoryCache
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.core.util.logging.derived.SyncLogger

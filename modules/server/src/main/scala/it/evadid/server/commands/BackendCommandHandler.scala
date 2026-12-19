@@ -1,6 +1,6 @@
 package it.evadid.server.commands
 
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
+import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.clients.ExecutionClientPool
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.distribution.commandTypes.*

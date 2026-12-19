@@ -5,7 +5,7 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}

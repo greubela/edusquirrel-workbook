@@ -37,7 +37,7 @@ between blocks and drawing).
 `BlockRenderingConfig.look` chooses how blocks look; the toolbar switches it:
 
 - **Eva** (default): shapes per data type, with the control-flow options of `BlockView` and the flowchart.
-- **Snap**: Snap!'s shapes 1:1 ([`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
+- **Snap**: Snap!'s shapes 1:1 ([`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/vm/blocks/SnapBlockPaths.scala)
   follows Snap's `blocks.js`, scaled by font size), every script statement a command, category colours, a green-flag hat
   on `main`, no control-flow drawing or placeholder rows (`BlockView.in`). The library groups blocks behind Snap's
   category buttons, by [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapPalette.scala)

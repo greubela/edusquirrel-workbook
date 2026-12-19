@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.core.datastructures.user.ProgramRunner
+import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}

@@ -5,7 +5,7 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.SvgAttr
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
-import it.evadid.core.datastructures.vectorShapes.blocks.*
+import it.evadid.vm.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.BeProgram

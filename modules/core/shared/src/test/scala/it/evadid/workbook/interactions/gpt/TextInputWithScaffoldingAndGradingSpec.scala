@@ -14,7 +14,7 @@ import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus
 
 import it.evadid.workbook.support.TestExecutionContext
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.state.State
@@ -35,7 +35,7 @@ import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.llm.LlmConfiguration
 

@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{ContentView, LanguageConfig, LanguageMapContentId, ProgramSource, WorkbookContent}
 import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
-import it.evadid.core.datastructures.user.User
+import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel

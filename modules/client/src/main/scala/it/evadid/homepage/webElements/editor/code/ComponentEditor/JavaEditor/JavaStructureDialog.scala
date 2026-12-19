@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, Struct
 import it.evadid.vm.editing.text.{JavaStructureWriter, ProgramOwners, PythonMethodEditing, StructureEdits}
 import it.evadid.vm.editing.text.StructureEdits.{Attribute, Refusal, Request as Edit}
 import com.raquo.laminar.api.L.{label as labelTag, *}
-import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
+import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage

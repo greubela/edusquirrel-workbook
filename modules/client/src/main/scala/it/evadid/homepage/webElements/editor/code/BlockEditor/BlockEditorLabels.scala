@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockKeywords, BlockLook, ControlFlowDisplay}
+import it.evadid.vm.blocks.{BlockKeywords, BlockLook, ControlFlowDisplay}
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.editing.tree.BeValueInput.Kind
 

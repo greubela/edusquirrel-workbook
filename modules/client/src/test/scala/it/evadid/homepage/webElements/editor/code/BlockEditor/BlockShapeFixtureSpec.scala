@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 import it.evadid.vm.state.ProgramFixtures.pythonProgram
 
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
-import it.evadid.core.datastructures.vectorShapes.blocks.*
+import it.evadid.vm.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathParser
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite

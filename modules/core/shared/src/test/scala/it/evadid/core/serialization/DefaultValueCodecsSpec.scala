@@ -26,7 +26,7 @@ class DefaultValueCodecsSpec extends FunSuite {
   }
 
   test("chat value models and every sender role have default codecs") {
-    import it.evadid.core.datastructures.chat.*
+    import it.evadid.workbook.interactions.gpt.chat.*
     SenderRole.allRoles.foreach(assertRoundTrips(_))
     val basic = ChatParticipant.BasicPerson("Ada", "id", SenderRole.USER, Some("AD"))
     val serializable = ChatParticipant.BasicPerson("Agent", "agent", SenderRole.AGENT, Some("AI"))
