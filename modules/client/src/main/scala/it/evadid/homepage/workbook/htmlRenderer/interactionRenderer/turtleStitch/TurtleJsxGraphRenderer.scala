@@ -155,17 +155,33 @@ object TurtleJsxGraphRenderer:
   def template(graphic: TurtleGraphic): Seq[RenderedLine] =
     graphic.renderMovements.filterNot(_.jump).map(movement => RenderedLine(movement.start, movement.end, LineResult.Neutral, jump = false))
 
-  /** The layer a line is drawn in, from the bottom (after the grid and the template): pen-up travel, the drawing
-    * itself, its deviations from the target, later steps and the current step; the turtle comes last. One place
-    * decides it, so every view stacks its lines alike.
+  /** The JSXGraph layers of a drawing, from the bottom. JSXGraph stacks its objects by layer first (one SVG group per
+    * layer) and by creation only within a layer, and its default layers put every curve (the angle sectors, the head
+    * of the heading arrow) beneath every segment and every point above them. So each object names its layer here, and
+    * one place decides how every view stacks: above the grid and the axes the template, the angle sectors, the lines
+    * (see [[layer]]), the points labelled near the pointer, the turtle's texts, its heading arrow and its position, and
+    * on top the degrees of the angles. JSXGraph has 20 layers (0 to 19); the defaults use 0 to 9.
+    */
+  private[turtleStitch] object Layer:
+    val Template = 3
+    val Angles = 4
+    val Lines = 10
+    val Points = 15
+    val Texts = 16
+    val Heading = 17
+    val Marker = 18
+    val AngleLabels = 19
+
+  /** The layer a line is drawn in, from the bottom: pen-up travel, the drawing itself, its deviations from the target,
+    * later steps and, whatever kind of move it is, the current step.
     */
   private[turtleStitch] def layer(line: RenderedLine): Int =
-    if line.jump then 0
-    else line.result match
+    Layer.Lines + (line.result match
+      case LineResult.Current => 4
+      case _ if line.jump => 0
       case LineResult.Neutral | LineResult.Correct | LineResult.Missing => 1
       case LineResult.Unexpected | LineResult.Duplicate => 2
-      case LineResult.Upcoming => 3
-      case LineResult.Current => 4
+      case LineResult.Upcoming => 3)
 
   /** The turtle's heading arrow in JSXGraph coordinates: a shaft from the turtle to the base of a filled head. */
   private[turtleStitch] final case class HeadingArrow(shaft: (Point[Double], Point[Double]), head: List[Point[Double]])
@@ -337,7 +353,8 @@ object TurtleJsxGraphRenderer:
     val (width, height) = if dx / dy >= ratio then (dx, dx / ratio) else (dy * ratio, dy)
     Array(centreX - width / 2, centreY + height / 2, centreX + width / 2, centreY - height / 2)
 
-  private val hoverLabel = js.Dynamic.literal(display = "internal", cssClass = "turtle-hover-label", highlightCssClass = "turtle-hover-label")
+  private val hoverLabel = js.Dynamic.literal(display = "internal", layer = Layer.Points, cssClass = "turtle-hover-label",
+    highlightCssClass = "turtle-hover-label")
 
   /** Scene coordinates (positive y downwards) in JSXGraph's upward-positive coordinates. */
   private def toBoard(point: Point[Double]): Point[Double] = Point(point.x, -point.y)
@@ -373,7 +390,7 @@ object TurtleJsxGraphRenderer:
     val pointObjects: Map[Point[Double], js.Dynamic] =
       scene.lines.flatMap(line => List(line.start, line.end)).distinct.map { point =>
         point -> board.create("point", js.Array(point.x, -point.y), js.Dynamic.literal(
-          name = "", fixed = true, showInfobox = false, label = hoverLabel,
+          name = "", fixed = true, showInfobox = false, label = hoverLabel, layer = Layer.Points,
           cssClass = "turtle-point", highlightCssClass = "turtle-point is-emphasized"))
       }.toMap
 
@@ -381,14 +398,13 @@ object TurtleJsxGraphRenderer:
     scene.template.foreach { line =>
       board.create("segment", js.Array(js.Array(line.start.x, -line.start.y), js.Array(line.end.x, -line.end.y)), js.Dynamic.literal(
         cssClass = "turtle-line turtle-line--template", highlightCssClass = "turtle-line turtle-line--template", fixed = true,
-        withLabel = false, point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
+        layer = Layer.Template, withLabel = false, point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
     }
 
-    // Created layer by layer, as SVG stacks them; the scene's order stays the index of each line.
-    val segments: Map[Int, js.Dynamic] = scene.lines.zipWithIndex.sortBy((line, _) => layer(line)).map { (line, index) =>
+    val segments: Map[Int, js.Dynamic] = scene.lines.zipWithIndex.map { (line, index) =>
       val classes = lineClasses(line)
       index -> board.create("segment", js.Array(pointObjects(line.start), pointObjects(line.end)), js.Dynamic.literal(
-        cssClass = classes, highlightCssClass = classes, fixed = true))
+        cssClass = classes, highlightCssClass = classes, fixed = true, layer = layer(line)))
     }.toMap
 
     val sectors: Map[Int, (js.Dynamic, AngleSector, Double)] = visibleAngles(scene.angles).map { case (angle, index) =>
@@ -397,34 +413,35 @@ object TurtleJsxGraphRenderer:
       val outline = sectorOutline(toBoard(angle.vertex), sector, radius)
       index -> (board.create("curve", js.Array(outline.map(_.x).toJSArray, outline.map(_.y).toJSArray), js.Dynamic.literal(
         // Hovering anywhere inside the sector, not only on its outline.
-        cssClass = "turtle-angle", highlightCssClass = "turtle-angle", fixed = true, withLabel = false, hasInnerPoints = true)), sector, radius)
+        cssClass = "turtle-angle", highlightCssClass = "turtle-angle", fixed = true, withLabel = false, hasInnerPoints = true,
+        layer = Layer.Angles)), sector, radius)
     }.toMap
 
     for (position <- scene.marker; heading <- scene.heading) {
-      // Below the marker, which stays on top at the turtle's position.
       val arrow = headingArrow(toBoard(position), heading, (bounds(2) - bounds(0)) / 12.0)
       board.create("segment", js.Array(js.Array(arrow.shaft._1.x, arrow.shaft._1.y), js.Array(arrow.shaft._2.x, arrow.shaft._2.y)),
         js.Dynamic.literal(fixed = true, withLabel = false, cssClass = "turtle-heading", highlightCssClass = "turtle-heading",
-          point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
+          layer = Layer.Heading, point1 = js.Dynamic.literal(visible = false), point2 = js.Dynamic.literal(visible = false)))
       board.create("curve", js.Array(arrow.head.map(_.x).toJSArray, arrow.head.map(_.y).toJSArray), js.Dynamic.literal(
-        fixed = true, withLabel = false, cssClass = "turtle-heading-head", highlightCssClass = "turtle-heading-head"))
+        fixed = true, withLabel = false, cssClass = "turtle-heading-head", highlightCssClass = "turtle-heading-head",
+        layer = Layer.Heading))
     }
 
     scene.marker.foreach { position =>
       board.create("point", js.Array(position.x, -position.y), js.Dynamic.literal(
-        name = "", fixed = true, showInfobox = false, withLabel = false, size = 5,
+        name = "", fixed = true, showInfobox = false, withLabel = false, size = 5, layer = Layer.Marker,
         cssClass = "turtle-marker", highlightCssClass = "turtle-marker"))
     }
 
     scene.texts.foreach { text =>
       board.create("text", js.Array(text.position.x, -text.position.y, text.text), js.Dynamic.literal(
-        fixed = true, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
+        fixed = true, layer = Layer.Texts, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
     }
 
     def angleLabel(index: Int, sector: AngleSector, radius: Double, classes: String): js.Dynamic = {
       val position = sectorLabelPosition(toBoard(scene.angles(index).vertex), sector, radius)
       board.create("text", js.Array(position.x, position.y, s"${format(sector.degrees)}°"),
-        js.Dynamic.literal(fixed = true, display = "internal", anchorX = "middle", anchorY = "middle",
+        js.Dynamic.literal(fixed = true, display = "internal", anchorX = "middle", anchorY = "middle", layer = Layer.AngleLabels,
           cssClass = classes, highlightCssClass = classes))
     }
 
