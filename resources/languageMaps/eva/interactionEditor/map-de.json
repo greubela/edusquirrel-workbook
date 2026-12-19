@@ -256,7 +256,7 @@
   "ProgramExecution-Stop": "Stopp",
   "ProgramExecution-Debug": "Debuggen",
   "ProgramExecution-DebugUnavailable": "Debuggen gibt es bisher nur für Python.",
-  "ProgramDebugger-Tab": "Debug",
+  "ProgramDebugger-Tab": "Debug (Beta)",
   "ProgramDebugger-Recording": "Das Programm wird Zeile für Zeile ausgeführt …",
   "ProgramDebugger-Next": {"template": "Als Nächstes läuft Zeile _."},
   "ProgramDebugger-End": "Das Programm ist beendet.",
