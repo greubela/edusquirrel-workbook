@@ -1,7 +1,12 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGradingLogic, TurtleGraphic}
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
@@ -24,38 +29,54 @@ import scala.util.{Failure, Success, Try}
   */
 object TurtleJsxGraphRenderer:
 
-  def render[T: Fractional](program: Signal[Seq[TurtleCommand[T]]], graphic: TurtleGraphic): Modifier[HtmlElement] =
-    render(program.map(commands => buildScene(commands, graphic)), "Turtle drawing")
+  /** The label of a board's button that returns it to its initial view; each caller puts it into words. */
+  val ResetViewLabel: LanguageMapContentId = InteractionEditorLabel.Editor("ResetView")
+
+  def render[T: Fractional](program: Signal[Seq[TurtleCommand[T]]], graphic: TurtleGraphic, resetText: Signal[String]): Modifier[HtmlElement] =
+    render(program.map(commands => buildScene(commands, graphic)), "Turtle drawing", resetText)
 
   /** Stitch reproduction accepts any pen-up route between the drawn segments. */
-  def renderStrokes[T: Fractional](program: Signal[Seq[TurtleCommand[T]]], expected: TurtleGraphic): Modifier[HtmlElement] =
-    render(program.map(commands => buildScene(commands, expected, 1e-7, gradeJumps = false)), "Turtle drawing")
+  def renderStrokes[T: Fractional](program: Signal[Seq[TurtleCommand[T]]], expected: TurtleGraphic, resetText: Signal[String]): Modifier[HtmlElement] =
+    render(program.map(commands => buildScene(commands, expected, 1e-7, gradeJumps = false)), "Turtle drawing", resetText)
 
-  def render[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic): Element =
-    render(buildScene(program, expected), "Turtle drawing")
+  def render[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic, resetText: Signal[String]): Element =
+    render(buildScene(program, expected), "Turtle drawing", resetText)
 
-  def render[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]]): Element =
-    render(buildScene(program, expected), "Turtle drawing")
+  def render[T: Fractional](program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]], resetText: Signal[String]): Element =
+    render(buildScene(program, expected), "Turtle drawing", resetText)
 
   /** Inserts one panel per scene. Each new scene replaces the whole panel with a fresh board: a reused JSXGraph
     * board does not return to its default view (zoom, bounds). An unchanged scene keeps its panel.
     */
-  def render(scenes: Signal[Scene], title: String): Modifier[HtmlElement] =
-    child <-- scenes.distinct.map(scene => render(scene, title))
+  def render(scenes: Signal[Scene], title: String, resetText: Signal[String]): Modifier[HtmlElement] =
+    child <-- scenes.distinct.map(scene => render(scene, title, resetText))
 
-  /** A panel drawing `scene` on its own board, created once the library is loaded and released on unmount. */
-  def render(scene: Scene, title: String): Element = render(scene, Val(title))
+  /** A panel drawing `scene` on its own board, created once the library is loaded and released on unmount. Its button
+    * named `resetText` (in the content frame's corner row, left of its enlarge button) returns the board from
+    * zooming and panning to its initial view, as a double click does.
+    */
+  def render(scene: Scene, title: String, resetText: Signal[String]): Element = render(scene, Val(title), resetText)
 
   /** As above, with a title that may change (e.g. with the user's language): a new title only relabels the board,
     * which keeps its drawing, zoom and bounds.
     */
-  def render(scene: Scene, title: Signal[String]): Element = {
-    val board = Var(Option.empty[JSXGraph.Board])
+  def render(scene: Scene, title: Signal[String], resetText: Signal[String]): Element = {
+    val board = Var(Option.empty[Shown])
+    val reset = button(typ := "button", cls := "turtle-board__reset", aria.label <-- resetText, L.title <-- resetText,
+      UiIcon.ResetView.element,
+      // A press on the button must not start panning the board under it.
+      onMouseDown.stopPropagation --> (_ => ()), new EventProp[dom.PointerEvent]("pointerdown").stopPropagation --> (_ => ()),
+      onDblClick.stopPropagation --> (_ => ()),
+      onClick --> (_ => board.now().foreach(_.resetView())))
 
     def show(container: dom.html.Div, title: String): Unit =
       Try(render(container, scene, title)) match {
         case Success(created) =>
           board.set(Some(created))
+          // JSXGraph empties its container when it creates the board. The button then joins the corner row of the
+          // content frame around the board, left of its enlarge button, or else stands in the board's own corner.
+          Option(container.closest(".content-frame")).flatMap(frame => Option(frame.querySelector(s":scope > .${ContentFrame.ControlsClass}")))
+            .fold(container.appendChild(reset.ref))(controls => controls.insertBefore(reset.ref, controls.firstChild))
           container.classList.remove("turtle-gradig-panel--unavailable")
           container.setAttribute("aria-busy", "false")
         case Failure(error) => showError(container, error)
@@ -64,6 +85,7 @@ object TurtleJsxGraphRenderer:
     div(
       cls := "turtle-gradig-panel",
       aria.busy := true,
+      reset,
       onMountBind(context => libraryLoaded.combineWith(title.map(boardTitle).distinct) --> {
         case (Some(Success(_)), text) =>
           // JSXGraph shows the board's title only as the container's label.
@@ -72,7 +94,9 @@ object TurtleJsxGraphRenderer:
         case (None, _) => ()
       }),
       onUnmountCallback { _ =>
-        board.now().foreach(JSXGraph.free)
+        // The button may stand in the frame's corner row, outside the panel.
+        reset.ref.remove()
+        board.now().foreach(shown => JSXGraph.free(shown.board))
         board.set(None)
       }
     )
@@ -233,14 +257,17 @@ object TurtleJsxGraphRenderer:
   }
 
   /** Creates the JSXGraph board inside `container` and returns the board object. */
-  def render[T: Fractional](container: dom.html.Div, program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]]): JSXGraph.Board =
+  def render[T: Fractional](container: dom.html.Div, program: Seq[TurtleCommand[T]], expected: Seq[LineToRender[T]]): Shown =
     render(container, buildScene(program, expected), "Turtle drawing")
 
   /** Creates the JSXGraph board using the expected graphic for both comparison and angle overlays. */
-  def render[T: Fractional](container: dom.html.Div, program: Seq[TurtleCommand[T]], expected: TurtleGraphic): JSXGraph.Board =
+  def render[T: Fractional](container: dom.html.Div, program: Seq[TurtleCommand[T]], expected: TurtleGraphic): Shown =
     render(container, buildScene(program, expected), "Turtle drawing")
 
-  def render(container: dom.html.Div, scene: Scene, title: String): JSXGraph.Board = {
+  /** A board drawn on the page and how to return it to the view it was created with. */
+  final case class Shown(board: JSXGraph.Board, resetView: () => Unit)
+
+  def render(container: dom.html.Div, scene: Scene, title: String): Shown = {
     val bounds = fitToContainer(displayBounds(scene), container)
     container.classList.add("turtle-gradig-panel")
 
@@ -256,7 +283,7 @@ object TurtleJsxGraphRenderer:
       title = boardTitle(title),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions("x", js.Array(-14, 12)), y = axisOptions("y", js.Array(-16, 0))),
-      // No navigation bar: a drawing has gestures only, and its frame's enlarge button is the one control (ContentFrame).
+      // No navigation bar: a drawing has gestures and one button of its own, which resets its view (the panel's above).
       keepaspectratio = true, showCopyright = false, showNavigation = false,
       // The mouse wheel zooms and dragging the board pans, both without a modifier key (JSXGraph pans only with
       // Shift by default). Drawn objects are fixed, so a drag on them pans as well.
@@ -265,10 +292,13 @@ object TurtleJsxGraphRenderer:
     )).createLoadedInstance()
     try {
       draw(board, scene, bounds)
-      // A double click returns from zooming and panning to the initial view.
-      container.addEventListener("dblclick", (_: dom.MouseEvent) =>
-        board.setBoundingBox(js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), true))
-      board
+      val shown = Shown(board, () => {
+        board.setBoundingBox(js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), true);
+        ()
+      })
+      // A double click returns from zooming and panning to the initial view, as the reset button does.
+      container.addEventListener("dblclick", (_: dom.MouseEvent) => shown.resetView())
+      shown
     } catch
       case NonFatal(error) =>
         JSXGraph.free(board)

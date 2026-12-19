@@ -52,7 +52,8 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     div(cls := "turtle-preview",
       cls("turtle-preview--stale") <-- drawn.combineWith(failure).map((shown, message) => shown && message.isDefined),
       div(cls := "turtle-preview__drawing", display <-- drawn.map(shown => if shown then "" else "none"),
-        child.maybe <-- scenes.distinct.map(_.map(scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing"))),
+        child.maybe <-- scenes.distinct.map(_.map(scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing",
+          fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))),
         TurtleLegend(scenes.map(_.fold(Nil)(TurtleLegend.comparison)), id => fullInfo.signals.textSignal(id), single = false)),
       child.maybe <-- failure.map(_.map(message =>
         div(cls := "turtle-preview__error", role := "alert",

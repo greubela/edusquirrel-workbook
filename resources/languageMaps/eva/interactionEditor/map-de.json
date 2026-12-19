@@ -115,6 +115,7 @@
   "MatchingEditor-Hint": "Ziehe einen Eintrag zum passenden Eintrag auf der anderen Seite. Oder klicke erst einen Eintrag und dann den passenden auf der anderen Seite.",
   "MatchingEditor-Remove": "Verbindung lösen",
   "Editor-Enlarge": "Vergrößern",
+  "Editor-ResetView": "Ansicht zurücksetzen",
   "Editor-CloseEnlarged": "Schließen",
   "MatchingEditor-ConnectedTo": "verbunden mit",
   "MatchingEditor-GraderDescription": "Zuordnungen prüfen",

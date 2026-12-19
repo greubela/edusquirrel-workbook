@@ -103,5 +103,5 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
           section(labels.output, ProgrammingExecutionPanel.console(output, labels.output)),
           child.maybe <-- drawing.map(_.isDefined).distinct.map(Option.when(_)(section(labels.drawing,
             TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleStepPanel.scene(Nil, 0))((all, step) => TurtleStepPanel.scene(all, step))),
-              "Turtle")))))))
+              "Turtle", labels.text(TurtleJsxGraphRenderer.ResetViewLabel))))))))
 }

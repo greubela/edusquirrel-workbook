@@ -20,6 +20,9 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     assertEqualsDouble(actual.x, x, 1e-7)
     assertEqualsDouble(actual.y, y, 1e-7)
 
+  /** The reset button's label; its words are the language map's, which this spec does not load. */
+  private val reset = L.Val("Reset view")
+
   // Record every JSXGraph object and execute the actual renderer's hover callbacks.
   private class Graph(batchUpdates: Boolean = false):
     class Obj(val kind: String, val parents: js.Array[js.Dynamic], val attrs: js.Dynamic):
@@ -138,7 +141,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       finally host.remove()
     }
 
-  test("a double click on the board returns to its initial view") {
+  test("a double click on the board and its reset button return it to its initial view") {
     val graph = new Graph
     graph.renderScene(Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil), "Turtle")
     val initial = graph.bounds.toList
@@ -146,6 +149,16 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     assertEquals(doubleClicks.size, 1)
     doubleClicks.head(js.undefined)
     assertEquals(graph.boundingBoxes.map((box, keep) => (box.toList, keep)).toList, List((initial, true)))
+
+    val mountedGraph = new Graph
+    withHost(mountedGraph) { host =>
+      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Turtle", reset))
+      try
+        host.querySelector("button[aria-label='Reset view']").asInstanceOf[dom.html.Button].click()
+        assertEquals(mountedGraph.boundingBoxes.map((box, keep) => (box.toList, keep)).toList, List((mountedGraph.bounds.toList, true)))
+      finally mounted.unmount()
+    }
   }
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title; a new title keeps the board") {
@@ -161,7 +174,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val relabelled = new Graph
     withHost(relabelled) { host =>
       val title = Var("Zielfigur")
-      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, title.signal))
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, title.signal, reset))
       try
         assertEquals(relabelled.title, "Zielfigur")
         title.set("Target shape")
@@ -191,8 +204,8 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val graph = new Graph
     withHost(graph) { host =>
       val mounted = L.render(host, L.div(
-        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"),
-        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Your drawing")
+        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target", reset),
+        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Your drawing", reset)
       ))
       try
         assertEquals(graph.initialized.size, 2)
@@ -210,7 +223,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     withHost(graph) { host =>
       import L.*
       val shown = Var(true)
-      val scene = TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target")
+      val scene = TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target", reset)
       val mounted = L.render(host, div(child.maybe <-- shown.signal.map(value => Option.when(value)(scene))))
       try
         assertEquals(graph.initialized.size, 1)
@@ -231,7 +244,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       import L.*
       val commands = Var(List(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
       val expected = TurtleGraphic.TurtleGraphicProgram(commands.now())
-      val mounted = L.render(host, div(TurtleJsxGraphRenderer.renderStrokes(commands.signal, expected)))
+      val mounted = L.render(host, div(TurtleJsxGraphRenderer.renderStrokes(commands.signal, expected, reset)))
       try
         assertEquals(graph.initialized.size, 1)
         val firstPanel = host.querySelector(".turtle-gradig-panel")
@@ -252,7 +265,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     graph.rejectCreation = true
     withHost(graph) { host =>
       val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
-      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Target"))
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Target", reset))
       try
         assert(host.textContent.contains("drawing preview is unavailable"))
         assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
@@ -278,7 +291,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val graph = new Graph
     withHost(graph) { host =>
       val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(Double.NaN, 0.0), LineResult.Neutral, false)), Nil)
-      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Your drawing"))
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Your drawing", reset))
       try
         assert(host.textContent.contains("outside the supported display range"))
         assertEquals(graph.initialized.size, 0)

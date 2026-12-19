@@ -51,6 +51,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Data extends UiIcon("data")
   /** A magnifier with a plus: shows something enlarged, such as a matching task's drawing. */
   case Zoom extends UiIcon("zoom")
+  /** Four corners around a centre: a board back in its initial view, undoing zooming and panning. */
+  case ResetView extends UiIcon("reset-view")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
   /** A turning arrow around a function sign: one function back to the exercise's template. */

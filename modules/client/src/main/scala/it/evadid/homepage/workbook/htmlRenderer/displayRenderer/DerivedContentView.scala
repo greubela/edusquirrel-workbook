@@ -96,7 +96,7 @@ object DerivedContentView {
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
-        case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name)
+        case ResolvedDrawing.Graphic(graphic, _) => board(graphic, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel))
         case ResolvedDrawing.Image(image) => HtmlImageElement.content(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
       }
@@ -121,9 +121,9 @@ object DerivedContentView {
       fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage)
 
   /** A turtle graphic's board; one with `markedLine` highlights that line. A graphic that cannot be drawn leaves it empty. */
-  private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String]): Element =
+  private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String], resetText: Signal[String]): Element =
     div(cls := "derived-content__board", markedLine.fold(TurtleDrawingScenes.targetScene(graphic))(
-      TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name)))
+      TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name, resetText)))
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {
