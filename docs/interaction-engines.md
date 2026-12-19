@@ -125,7 +125,7 @@ Order of work, each a PR of its own:
    `homepage.webElements.editor.evacuation`.
 3. Add the rules to [package structure](package-structure.md), drop the outlook and the fixed exceptions.
 
-## Open decisions
+## Decisions
 
 1. ~~Option: A, B, or C.~~ Decided 2026-12-19: **A**, package convention. B stays possible later if imports against
    the direction keep slipping through review.
