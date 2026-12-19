@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
-import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace, StepFrame}
+import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace, StepScopes}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
 import java.time.Instant
@@ -18,7 +18,7 @@ import java.time.Instant
 /** Steps through the answer as the workbook ran it line by line, the answer's [[ProgramSteps]] annotation
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat]]): step k shows the state after k
   * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
-  * marked, the program's calls with their variables, innermost first, what it printed so far and, for a drawing program,
+  * marked, the program's calls with their variables as a tree table ([[StepScopes]]; picking a call marks its line), what it printed so far and, for a drawing program,
   * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with
   * its variables, at the line it ended on), with the reason a
   * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
@@ -73,12 +73,59 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
     Option.when(all.nonEmpty)(all -> value.turtleCommandsBefore(step).size)
   }
 
-  private def frame(found: StepFrame): Element =
-    div(cls := "program-debugger__frame",
-      h4(cls := "program-debugger__function", found.function.fold(child.text <-- labels.module)(name => s"$name()")),
-      if found.variables.isEmpty then p(cls := "program-debugger__empty", child.text <-- labels.noVariables)
-      else dl(cls := "program-debugger__variables", found.variables.flatMap(variable =>
-        Seq(dt(variable.name), dd(code(variable.value))))))
+  /** What the reader chose in the variables' tree table. */
+  private val view = Var(StepScopes.View())
+
+  /** The call whose line the reader marked in the code, by its depth among the step's frames. */
+  private val picked = Var(Option.empty[Int])
+
+  private val scopes: Signal[Vector[StepScopes.Row]] = position.combineWith(view.signal).map((value, step, chosen) =>
+    StepScopes.rows(value, step, chosen))
+
+  /** The line the picked call is at in the step shown. */
+  private val calledLine: Signal[Option[Int]] = position.combineWith(picked.signal).map((value, step, depth) =>
+    depth.flatMap(found => value.steps.lift(step).flatMap(_.frames.lift(found))).map(_.line)).distinct
+
+  /** A cell indented to `level`, the tree's guides drawn by its style. */
+  private def cell(level: Int, content: Modifier[HtmlElement]*): HtmlElement =
+    td(cls := "program-debugger__cell", styleAttr := s"--program-debugger-level: $level", content)
+
+  private def toggle(open: Boolean, name: String, flip: => Unit): Element =
+    button(typ := "button", cls := "program-debugger__toggle", aria.expanded := open, aria.label := name, onClick --> (_ => flip),
+      if open then "▾" else "▸")
+
+  private def row(found: StepScopes.Row): Element = found match {
+    case StepScopes.Row.Call(depth, level, frame, open, running) =>
+      val name: Signal[String] = StepScopes.title(frame).fold(labels.module)(Val(_))
+      tr(cls := "program-debugger__call", cls("program-debugger__call--running") := running,
+        cls("program-debugger__call--picked") <-- picked.signal.map(_.contains(depth)),
+        cell(level, colSpan := 2, div(cls := "program-debugger__call-bar",
+          button(typ := "button", cls := "program-debugger__toggle", aria.expanded := open, aria.label <-- name,
+            onClick --> (_ => view.update(_.toggleCall(depth))), if open then "▾" else "▸"),
+          button(typ := "button", cls := "program-debugger__call-name", title <-- labels.showLine,
+            aria.pressed <-- picked.signal.map(_.contains(depth).toString),
+            onClick --> (_ => picked.update(chosen => Option.unless(chosen.contains(depth))(depth))), child.text <-- name),
+          Option.when(!open && frame.variables.nonEmpty)(span(cls := "program-debugger__summary", StepScopes.summary(frame))),
+          span(cls := "program-debugger__line", child.text <-- labels.line.map(_.filledIn(Seq(frame.line.toString)))))))
+    case StepScopes.Row.Calls(level, calls, shown) =>
+      val path = StepScopes.path(calls)
+      tr(cell(level, colSpan := 2, button(typ := "button", cls := "program-debugger__calls", aria.expanded := shown,
+        onClick --> (_ => view.update(_.toggleCalls)), "⋯ ",
+        child.text <-- (if shown then labels.hideCalls
+        else if calls.size == 1 then labels.hiddenCall.map(_.filledIn(Seq(path)))
+        else labels.hiddenCalls.map(_.filledIn(Seq(calls.size.toString, path)))))))
+    case StepScopes.Row.Variable(path, level, variable, changed, unfolded) =>
+      tr(cls("program-debugger__variable--changed") := changed,
+        cell(level, cls := "program-debugger__name",
+          if variable.items.nonEmpty then toggle(unfolded, variable.name, view.update(_.toggleVariable(path)))
+          else span(cls := "program-debugger__toggle-space"),
+          variable.name,
+          Option.when(variable.parameter)(span(cls := "program-debugger__parameter", child.text <-- labels.parameter)),
+          Option.when(changed)(span(cls := "program-debugger__changed", role := "img", aria.label <-- labels.changed, title <-- labels.changed))),
+        td(cls := "program-debugger__value", code(variable.value)))
+    case StepScopes.Row.Empty(level) =>
+      tr(cell(level, colSpan := 2, cls := "program-debugger__empty", child.text <-- labels.noVariables))
+  }
 
   private def section(heading: Signal[String], content: Modifier[HtmlElement]*): Element =
     sectionTag(cls := "program-debugger__section", h3(cls := "program-debugger__heading", child.text <-- heading), content)
@@ -96,11 +143,11 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
             p(cls := "program-debugger__problem", child.text <-- labels.unavailable.map(prefix => s"$prefix $reason")))),
           CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse("")), flowchart), Python,
             dependencies = steps.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
-            executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct)).getDomElement()),
+            executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct),
+            calledLine = calledLine).getDomElement()),
         div(cls := "program-debugger__state",
           section(labels.variables,
-            children <-- position.map((value, step) => value.steps.lift(step).fold(Vector.empty[StepFrame])(_.frames.reverse)).distinct
-              .map(_.map(frame))),
+            table(cls := "program-debugger__scopes", aria.label <-- labels.variables, tbody(children <-- scopes.map(_.map(row))))),
           section(labels.output, ProgrammingExecutionPanel.console(output, labels.output)),
           child.maybe <-- drawing.map(_.isDefined).distinct.map(Option.when(_)(section(labels.drawing,
             TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleStepPanel.scene(Nil, 0))((all, step) => TurtleStepPanel.scene(all, step))),

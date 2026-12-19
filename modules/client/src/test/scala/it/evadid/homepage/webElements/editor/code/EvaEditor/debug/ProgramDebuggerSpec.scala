@@ -31,7 +31,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
   private val steps = ProgramSteps(Vector.empty, Vector(
     ProgramStep(1, Vector(StepFrame(None, 1, Vector.empty))),
     ProgramStep(4, Vector(StepFrame(None, 4, Vector.empty))),
-    ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3"))))),
+    ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
     ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
     ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
     ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)), None)
@@ -59,7 +59,9 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
     def status = root.querySelector("[role=status]").textContent
 
-    def variables = root.querySelectorAll("dl").toSeq.map(_.textContent)
+    // The rows of the variables' table that name a variable and its value.
+    def variables = root.querySelectorAll("table tr").toSeq.filter(_.children.length == 2)
+      .map(_.textContent.replace("▸", "").replace("▾", ""))
 
     def output = root.querySelector("[role=log]").textContent
 
@@ -71,7 +73,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
       next()
       next()
       assertEquals(status, label("Next").filledIn(Seq("2")))
-      assertEquals(variables, Seq("x3"), "the call of twice with its variable; the module has none yet")
+      assertEquals(variables, Seq(s"x${label("Parameter")}3"), "the call of twice with its parameter; the module has none yet")
       assertEquals(output, "")
       next()
       next()

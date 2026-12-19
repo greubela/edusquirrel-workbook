@@ -79,6 +79,9 @@ case class CodeMirrorEditor(
     /** The line a debugger is about to execute, if any: marked and scrolled into view. */
     executedLine: Option[Signal[Option[Int]]] = None,
 
+    /** With an executed line, the line of a call the reader picked in the debugger, if any: marked and scrolled into view. */
+    calledLine: Signal[Option[Int]] = Val(None),
+
     /** The function the code is focused on and the ranges folded around it ([[CodeMirrorFocusing.Focus]]). */
     focusing: Signal[Option[CodeMirrorFocusing.Focus]] = Val(None)
 ) extends HtmlAppElement with CodeEditorClicks {
@@ -166,11 +169,12 @@ case class CodeMirrorEditor(
 
   private val executed: Signal[Option[Int]] = executedLine.getOrElse(Val(None))
 
-  /** The picked statements and the executed line on their whole lines, as [[CodeMirrorHandle.setStatementMarks]] takes
+  /** The picked statements, the called and the executed line on their whole lines, as [[CodeMirrorHandle.setStatementMarks]] takes
     * them; none without picking or an executed line.
     */
-  private val statementMarks: Signal[Option[js.Array[js.Object]]] = pickedMarks.combineWith(executed).map((picked, line) =>
-    Option.when(picking.nonEmpty || executedLine.nonEmpty)(js.Array((picked ++ line.map(number => mark(number, number, "executed"))) *)))
+  private val statementMarks: Signal[Option[js.Array[js.Object]]] = pickedMarks.combineWith(executed, calledLine).map((picked, line, called) =>
+    Option.when(picking.nonEmpty || executedLine.nonEmpty)(js.Array((picked ++ called.map(number => mark(number, number, "called")) ++
+      line.map(number => mark(number, number, "executed"))) *)))
 
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
@@ -274,6 +278,7 @@ case class CodeMirrorEditor(
                 line.foreach(native.revealLine)
                 focused.show(focus)
               }(using ctx.owner)
+              calledLine.changes.foreach(_.foreach(native.revealLine))(using ctx.owner)
               foldRequests.events.withCurrentValueOf(focusing).foreach(focused.request)(using ctx.owner)
               // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
               // editable.
