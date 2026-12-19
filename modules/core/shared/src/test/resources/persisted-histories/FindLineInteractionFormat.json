@@ -16,13 +16,13 @@
           "$type": "GradingStartedEvent",
           "state": "StateReference(sha256:80eee8ccfa35f9d9f82f48cf2af4f3c9baa1ed1cb840ccfc4994053eb06fec09)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:b61f2c2d9dbcae1f4e3fdcf47e7ed93eada47ea60ffb9e53d2e203415b1761af)",
+          "grader": "GraderReference(sha256:b5dde6f5c999668acb476ea42511d581e111816013c8480cb11c20d2c9a97b9a)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:b61f2c2d9dbcae1f4e3fdcf47e7ed93eada47ea60ffb9e53d2e203415b1761af)",
+            "grader": "GraderReference(sha256:b5dde6f5c999668acb476ea42511d581e111816013c8480cb11c20d2c9a97b9a)",
             "state": "StateReference(sha256:80eee8ccfa35f9d9f82f48cf2af4f3c9baa1ed1cb840ccfc4994053eb06fec09)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
