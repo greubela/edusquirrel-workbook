@@ -5,7 +5,8 @@ import it.evadid.workbook.abstractions.{FeedbackRunningBehavior, InteractionForm
 import it.evadid.workbook.model.*
 
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.abstractions.{FeedbackEntity, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat

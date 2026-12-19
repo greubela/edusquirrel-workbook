@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.control.model.FullInfo

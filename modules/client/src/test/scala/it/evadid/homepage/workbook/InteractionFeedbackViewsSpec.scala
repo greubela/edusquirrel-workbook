@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.sync.{UpdateImportance}
 import scala.concurrent.ExecutionContext.Implicits.global
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}

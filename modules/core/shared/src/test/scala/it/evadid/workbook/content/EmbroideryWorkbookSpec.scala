@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.modules.turtle.TurtleCommand
@@ -111,14 +111,14 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   private def towerPrograms = {
-    import it.evadid.core.datastructures.language.WorkbookContent
+    import it.evadid.workbook.elements.WorkbookContent
     // Spacing shows programs 0, 1, 4 and rotation 2, 3, 5 of the original six; restore that order.
     val shown = towerMatchings.flatMap(_.left).collect { case WorkbookContent.DerivedContent(_, ContentView.Program(ProgramSource.Fixed(state))) => state }
     Seq(0, 1, 3, 4, 2, 5).map(shown)
   }
 
   test("two matching containers split spacing and rotation, with a half-overlapping spacing distractor") {
-    import it.evadid.core.datastructures.language.WorkbookContent
+    import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.vm.code.controlStructures.BeRepeatNr
     assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
     assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))

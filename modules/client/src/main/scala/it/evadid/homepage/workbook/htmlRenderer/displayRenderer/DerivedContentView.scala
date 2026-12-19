@@ -1,7 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, ProgramSource}
+import it.evadid.core.datastructures.language.LanguageMapContent
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlImageElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView

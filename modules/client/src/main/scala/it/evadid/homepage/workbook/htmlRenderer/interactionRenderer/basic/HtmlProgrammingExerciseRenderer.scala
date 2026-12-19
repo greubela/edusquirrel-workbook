@@ -2,8 +2,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
-import it.evadid.core.datastructures.language.WorkbookContent
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EvaEditorConfig}

@@ -1,7 +1,7 @@
 package it.evadid.workbook.elements.structure
 
-import it.evadid.core.datastructures.language.{DrawingSource, ProgramSource, WorkbookContent}
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.{DrawingSource, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader

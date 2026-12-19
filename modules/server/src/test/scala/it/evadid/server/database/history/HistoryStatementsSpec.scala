@@ -2,7 +2,8 @@ package it.evadid.server.database.history
 
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.commandTypes.SQLCommands.*

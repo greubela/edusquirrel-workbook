@@ -1,6 +1,6 @@
 package it.evadid.workbook.sync.model
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}

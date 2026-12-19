@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.core.datastructures.language.{ContentView, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, WorkbookContent}
 import org.scalajs.dom
 
 /** [[WorkbookContent]] as a preview inside an item that owns selection and dragging, such as a matching or sorting item.

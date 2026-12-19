@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.basic
 
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.serialization.WorkbookElementFactory

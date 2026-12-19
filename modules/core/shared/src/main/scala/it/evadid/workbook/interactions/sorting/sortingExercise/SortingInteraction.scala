@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.SortingInteractionForma
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import upickle.default.*
 
 /** Sorts items into fields one at a time. Fields and items hold any matching content (text, program or drawing). */
