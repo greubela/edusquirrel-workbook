@@ -223,7 +223,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
-  test("line notes of severity info share a neutral information sign; other notes the warning sign") {
+  test("line notes of severity info share a neutral information sign; other notes the warning sign; each kind its column") {
     withLibraries { _ =>
       val parent = host()
       val handle = editor(parent, "a = [1]\nb = a[0]\nc = 2")
@@ -239,6 +239,10 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
         assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
           "information alone shows no warning sign")
+        assertEquals(signs(".cm-edusquirrel-line-marker").map(_.children.toList.map(_.getAttribute("class"))), List(
+          List("cm-edusquirrel-line-slot", "cm-edusquirrel-line-sign cm-edusquirrel-line-info"),
+          List("cm-edusquirrel-line-sign cm-edusquirrel-line-note", "cm-edusquirrel-line-sign cm-edusquirrel-line-info")),
+          "a lone information sign stands in the information column, after the warning column")
         handle.destroy()
       }
     }

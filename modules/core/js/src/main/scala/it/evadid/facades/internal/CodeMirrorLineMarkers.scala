@@ -20,6 +20,9 @@ import scala.scalajs.js
   * flag's `warningIcon`), whose title lists them separated by blank lines. Notes of `severity` "info" (e.g. the shared
   * built-ins the line's code means) share a neutral sign instead, drawn alike: they are no warning and do not make the
   * warning sign appear. Every sign has the flag's box.
+  *
+  * Flags, warning signs and information signs keep a column each, so a lone sign stands where its kind stands on
+  * every other line: a line lacking a kind that another line of the document has holds an empty slot there.
   */
 private[evadid] final class CodeMirrorLineMarkers {
 
@@ -46,16 +49,35 @@ private[evadid] final class CodeMirrorLineMarkers {
   private val flags = byLine(flagsEffect, (kept, _) => kept.isEmpty)
   private val notes = byLine(notesEffect, (_, _) => true)
 
+  private def text(value: js.Dynamic, name: String) = value.selectDynamic(name).asInstanceOf[js.UndefOr[String]].getOrElse("")
+
+  /** `notes` with a message, split into information and warnings. */
+  private def informationAndWarnings(notes: Seq[js.Dynamic]): (Seq[js.Dynamic], Seq[js.Dynamic]) =
+    notes.filter(text(_, "message").nonEmpty).partition(text(_, "severity") == "info")
+
+  private var columnsOf: Option[(js.Dictionary[js.Array[js.Dynamic]], js.Dictionary[js.Array[js.Dynamic]], String)] = None
+
+  /** The columns the document's markers need, in order: "f" for flags, "w" for warning signs, "i" for information signs. */
+  private def columns(state: State): String = {
+    val (currentFlags, currentNotes) = (state.field(flags), state.field(notes))
+    columnsOf.collect { case (f, n, value) if (f eq currentFlags) && (n eq currentNotes) => value }.getOrElse {
+      val allFlags = currentFlags.values.flatMap(_.headOption).toSeq
+      val (information, warningNotes) = informationAndWarnings(currentNotes.values.flatMap(_.toSeq).toSeq)
+      val value = (if allFlags.nonEmpty then "f" else "") +
+        (if warningNotes.nonEmpty || allFlags.exists(text(_, "warning").nonEmpty) then "w" else "") +
+        (if information.nonEmpty then "i" else "")
+      columnsOf = Some((currentFlags, currentNotes, value))
+      value
+    }
+  }
+
   val extension: Extension = js.Array[Extension](flags, notes, Libraries.gutter(js.Dynamic.literal(
     `class` = "cm-edusquirrel-line-markers",
     lineMarker = ((view: View, line: js.Dynamic) => {
       val number = view.state.doc.lineAt(line.from.asInstanceOf[Int]).number.toString
 
-      def text(value: js.Dynamic, name: String) = value.selectDynamic(name).asInstanceOf[js.UndefOr[String]].getOrElse("")
-
       val flag = view.state.field(flags).get(number).flatMap(_.headOption)
-      val (information, warningNotes) = view.state.field(notes).get(number).toSeq.flatMap(_.toSeq).filter(text(_, "message").nonEmpty)
-        .partition(text(_, "severity") == "info")
+      val (information, warningNotes) = informationAndWarnings(view.state.field(notes).get(number).toSeq.flatMap(_.toSeq))
       val warned = flag.filter(text(_, "warning").nonEmpty)
       val messages = warned.map(text(_, "warning")).toSeq ++ warningNotes.map(text(_, "message"))
       val warningIcon = (warningNotes.map(text(_, "icon")) ++ warned.map(text(_, "warningIcon"))).find(_.nonEmpty).getOrElse("")
@@ -63,7 +85,8 @@ private[evadid] final class CodeMirrorLineMarkers {
       else new Marker(number, flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
         flag.fold("")(text(_, "description")), flag.exists(value => text(value, "warning").nonEmpty),
         flag.exists(_.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false)), flag.nonEmpty, messages.mkString("\n\n"),
-        warningIcon, information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")))
+        warningIcon, information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")),
+        columns(view.state))
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) =>
       event.transactions.exists(_.effects.exists(effect => effect.is(flagsEffect) || effect.is(notesEffect)))
@@ -80,23 +103,33 @@ private object CodeMirrorLineMarkers {
     */
   private class Marker(val line: String, val title: String, val label: String, val icon: String, val description: String,
       val warned: Boolean, val disabled: Boolean, val flagged: Boolean, val warnings: String, val warningIcon: String,
-      val information: String, val informationIcon: String) extends GutterMarker {
+      val information: String, val informationIcon: String, val columns: String) extends GutterMarker {
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: GutterMarker): Boolean = {
       val that = other.asInstanceOf[js.Dynamic]
       Seq[(String, Any)]("line" -> line, "title" -> title, "label" -> label, "icon" -> icon, "description" -> description,
         "warned" -> warned, "disabled" -> disabled, "flagged" -> flagged, "warnings" -> warnings, "warningIcon" -> warningIcon, "information" -> information,
-        "informationIcon" -> informationIcon)
+        "informationIcon" -> informationIcon, "columns" -> columns)
         .forall((name, value) => (that.selectDynamic(name): Any) == value)
     }
 
     override def toDOM(view: View): dom.Element = {
       val markers = dom.document.createElement("span")
       markers.setAttribute("class", "cm-edusquirrel-line-marker")
-      if flagged then markers.appendChild(flag())
-      if warnings.nonEmpty then markers.appendChild(sign("cm-edusquirrel-line-note", warnings, warningIcon))
-      if information.nonEmpty then markers.appendChild(sign("cm-edusquirrel-line-info", information, informationIcon))
+      columns.foreach {
+        case 'f' => markers.appendChild(if flagged then flag() else slot())
+        case 'w' => markers.appendChild(if warnings.nonEmpty then sign("cm-edusquirrel-line-note", warnings, warningIcon) else slot())
+        case _ => markers.appendChild(if information.nonEmpty then sign("cm-edusquirrel-line-info", information, informationIcon) else slot())
+      }
       markers
+    }
+
+    /** An empty column: as wide as a sign, so the line's other signs stand in their kind's column. */
+    private def slot(): dom.Element = {
+      val element = dom.document.createElement("span")
+      element.setAttribute("class", "cm-edusquirrel-line-slot")
+      element.setAttribute("aria-hidden", "true")
+      element
     }
 
     /** A sign of class `classes` in the flag's box, showing the single-colour icon at `iconUrl` (as UiIcon renders one: a
