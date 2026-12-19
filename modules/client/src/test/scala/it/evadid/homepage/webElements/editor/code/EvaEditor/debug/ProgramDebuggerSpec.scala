@@ -52,7 +52,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   test("the debugger shows each recorded step: the line that runs next, the calls' variables and the output so far, then the final state") {
     val recorded = Recorded()
-    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, div())
+    val debugger = ProgramDebugger(recorded.annotation, LocalWorker.analyzer(), labels.debugger, labels.execution, Val(false), div())
     val element = debugger.getDomElement()
     val close = mount(element)
     val root = element.ref

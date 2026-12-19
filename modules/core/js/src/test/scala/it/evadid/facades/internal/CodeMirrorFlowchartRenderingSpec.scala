@@ -96,19 +96,32 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
     }
   }
 
-  test("lines and the header grow to the heights the chart needs and keep them while lines move") {
+  test("lines and the header grow to the heights the chart needs, keep them while lines move and regain them for a document that comes back") {
     withEditor("a\nb\nc") { (view, parent, analysis) =>
       def minHeights = parent.querySelectorAll(".cm-line").toList.map(_.asInstanceOf[dom.html.Element].style.minHeight)
 
+      val grown = chart.copy(rows = chart.rows + (0 -> FlowchartRow(Nil, "Header")), minLineHeights = Map(0 -> 40.0, 2 -> 45.0))
+
+      def replace(text: String): Unit =
+        view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, to = view.state.doc.length, insert = text)))
+
       waitUntil(analysis.requests.length == 1).flatMap { _ =>
-        analysis.answer(0, chart.copy(rows = chart.rows + (0 -> FlowchartRow(Nil, "Header")), minLineHeights = Map(0 -> 40.0, 2 -> 45.0)))
+        analysis.answer(0, grown)
         waitUntil(minHeights.contains("45px"))
-      }.map { _ =>
+      }.flatMap { _ =>
         assertEquals(minHeights, List("", "45px", ""))
         assertEquals(parent.querySelector(".cm-flowchart-header").asInstanceOf[dom.html.Element].style.minHeight, "40px")
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "z\n")))
         assertEquals(minHeights, List("", "", "45px", ""), "until the next chart, the height follows its line")
-      }
+        // A document replaced and set again (the debugger's code is blank while its run is analysed) gets its
+        // chart's line heights back, though the chart itself is the one already shown.
+        replace("")
+        replace("a\nb\nc")
+        waitUntil(analysis.requests.length == 2)
+      }.flatMap { _ =>
+        analysis.answer(1, grown)
+        waitUntil(minHeights.contains("45px"))
+      }.map(_ => assertEquals(minHeights, List("", "45px", "")))
     }
   }
 

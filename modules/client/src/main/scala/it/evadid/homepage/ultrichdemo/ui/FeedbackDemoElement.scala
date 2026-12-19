@@ -1,5 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ui
 
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.control.model.FullInfo
@@ -268,6 +269,7 @@ object FeedbackDemoElement:
     if python == null || python.trim.isEmpty then Map.empty
     else
       def named(names: Iterator[String]): Seq[String] = names.filterNot(pythonKeywords.contains).toSeq
+
       val defRe = """def\s+([A-Za-z_]\w+)""".r
       val paramRe = """def\s+[A-Za-z_]\w*\s*\(([^)]*)\)""".r
       val assignRe = """^\s*([A-Za-z_]\w+)\s*=[^=]""".r
@@ -317,7 +319,8 @@ object FeedbackDemoElement:
     val showEditorVar = Var(true)
     val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
-      CodeMirrorEditor.Content.Edited(pythonCodeVar, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading"))),
+      CodeMirrorEditor.Content.Edited(pythonCodeVar, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+        fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar),
       Python,
       diagnostics = editorDiagnostics.signal
     )

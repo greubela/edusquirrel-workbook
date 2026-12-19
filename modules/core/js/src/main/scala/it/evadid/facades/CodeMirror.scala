@@ -185,6 +185,9 @@ object CodeMirror {
 
     @js.native trait DecorationSet extends js.Object {
       def map(changes: Changes): DecorationSet = js.native
+
+      /** The number of decorations in the set. */
+      def size: Int = js.native
     }
 
     @js.native trait Decoration extends js.Object {
