@@ -21,7 +21,8 @@ final class StaticTurtleDrawing(source: Signal[ProgrammingState], messages: Sign
       child <-- analyzer.statusOf(source).map {
         case Status.Ready(analysis) => analysis.drawing.fold(reason => unavailable(Val(reason)), commands =>
           TurtleDrawingScenes.drawingScene(commands).fold(problem => unavailable(messages.map(_(problem.text))),
-            scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing")))
+            scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing",
+              messages.map(_(MessageText.Entry(TurtleJsxGraphRenderer.ResetViewLabel))))))
         case Status.Failed(reason) => unavailable(Val(reason))
         case Status.Pending => div(cls := "static-turtle-drawing__pending")
       })

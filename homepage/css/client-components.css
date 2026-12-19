@@ -128,6 +128,38 @@
 .turtle-gradig-panel:focus-within path[id*="_ticks_"],
 .content-frame:popover-open .turtle-gradig-panel path[id*="_ticks_"] { opacity: 1; }
 
+/* The board's reset button (TurtleJsxGraphRenderer) returns it from zooming and panning to its initial view. It sits in
+   the bottom right corner, where JSXGraph's navigation bar was, and shows like the frame's enlarge button: while the
+   board is hovered or focused, faintly always without hover, and always while enlarged. */
+.turtle-gradig-panel { position: relative; }
+.turtle-board__reset {
+    position: absolute;
+    z-index: 5;
+    right: var(--space-xs);
+    bottom: var(--space-xs);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.turtle-gradig-panel:hover > .turtle-board__reset,
+.turtle-gradig-panel:focus-within > .turtle-board__reset,
+.content-frame:popover-open .turtle-board__reset { opacity: 1; }
+.turtle-board__reset:hover { background: var(--color-surface-muted); }
+.turtle-gradig-panel[aria-busy="true"] > .turtle-board__reset { display: none; }
+@media (hover: none) {
+    .turtle-board__reset { opacity: 0.8; }
+}
+
 /* Labels near the pointer (angle degrees, point coordinates). */
 .turtle-gradig-panel .turtle-hover-label {
     fill: var(--turtle-label);

@@ -50,7 +50,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
     rendering.status(text),
     // Each program and step gets a fresh board in its default view.
-    TurtleJsxGraphRenderer.render(scenes, "Turtle steps"),
+    TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel)),
     TurtleLegend(scenes.map(TurtleLegend.steps), text, single = true),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>

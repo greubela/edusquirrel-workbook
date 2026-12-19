@@ -20,7 +20,8 @@ import SnapProjectRuntime.customBlockDefinitions
   * In the live editor (`editable`) tiles fold and unfold by their toggles, `main` and the first [[OpenWhenShown]]
   * tiles open when a project is shown and a function added later opens at once. Snap's block editor dialog no longer
   * opens for a shown function: "edit…" and new blocks reveal its tile instead. Neither tiles nor `main` can be
-  * dragged; loose scripts move freely within the storage area. Previews show every tile open, without toggles.
+  * dragged; loose scripts move freely within the storage area. Previews show every tile open, without toggles, and
+  * every script in one column: `main`, the functions, then the loose scripts.
   */
 private[SnapEditor] object SnapDefinitionTiles:
   /** Tiles open when a project is shown in the live editor; later ones are folded. */
@@ -68,7 +69,7 @@ private[SnapEditor] object SnapDefinitionTiles:
     shownDefinitions(ide).zipWithIndex.foreach((definition, index) => addTile(scripts, definition, open = !editable || index < OpenWhenShown, editable))
     if editable then
       ide.asInstanceOf[js.Dynamic].updateDynamic(RevealKey)(((definition: js.Dynamic) => reveal(ide, definition)): js.Function1[js.Dynamic, Boolean])
-    arrange(ide, fromTop = true)
+    arrange(ide, fromTop = true, preview = !editable)
     tiles(scripts).filterNot(isFolded)
 
   /** Writes edited tiles into their definitions, gives added definitions open tiles, removes the tiles of deleted ones
@@ -203,7 +204,7 @@ private[SnapEditor] object SnapDefinitionTiles:
 
   /** Puts `main` and the tiles into the table and the loose scripts into the storage area below it. `fromTop`
     * (a newly shown project) also scrolls the scripting area to its top left and starts the storage area afresh. */
-  private def arrange(ide: IDEMorph, fromTop: Boolean): Unit =
+  private def arrange(ide: IDEMorph, fromTop: Boolean, preview: Boolean = false): Unit =
     val scripts = scriptsOf(ide)
     if fromTop then SnapJs.present(scripts.selectDynamic("parent")).foreach(frame => scripts.applyDynamic("setPosition")(frame.applyDynamic("topLeft")()))
     val origin = scripts.applyDynamic("topLeft")()
@@ -215,7 +216,8 @@ private[SnapEditor] object SnapDefinitionTiles:
     val definitions = shownDefinitions(ide)
     val cells = mains ++ tiles(scripts).sortBy(tile => definitions.indexWhere(_ eq definitionOf(tile)))
     val inset = (cell: js.Dynamic) => if toggles.exists(_.selectDynamic(ToggleKey) eq definitionOf(cell)) && isTile(cell) then ToggleWidth else 0.0
-    val table = SnapDefinitionTable.arranged(cells.map(cell => sizeOf(cell, inset(cell))))
+    val columns = if preview then SnapDefinitionTable.PreviewColumns else SnapDefinitionTable.Columns
+    val table = SnapDefinitionTable.arranged(cells.map(cell => sizeOf(cell, inset(cell))), columns)
     cells.zip(table.cells).foreach { (cell, place) =>
       moveTo(cell, origin, place.x + inset(cell), place.y)
       // A toggle stands left of its tile's prototype.
@@ -228,8 +230,12 @@ private[SnapEditor] object SnapDefinitionTiles:
     mains.foreach(pinned)
     val divider = all.find(isDivider)
     val previousTop = divider.filterNot(_ => fromTop).map(line => relative(line, origin).y + SnapDefinitionTable.StorageGap / 2)
-    loose.zip(SnapDefinitionTable.stored(loose.map(relative(_, origin)), previousTop, table.storageTop))
-      .foreach((script, place) => moveTo(script, origin, place.x, place.y))
+    // Nothing moves in a preview: its loose scripts follow the table under each other, top to bottom as they lay.
+    val placed = if preview then
+      val ordered = loose.sortBy(script => (relative(script, origin).y, relative(script, origin).x))
+      ordered.zip(SnapDefinitionTable.stacked(ordered.map(sizeOf(_, 0)), table.storageTop))
+    else loose.zip(SnapDefinitionTable.stored(loose.map(relative(_, origin)), previousTop, table.storageTop))
+    placed.foreach((script, place) => moveTo(script, origin, place.x, place.y))
     if isShowingTiles(ide) then
       val line = divider.getOrElse(newDivider(scripts))
       val width = math.max(scripts.selectDynamic("parent").applyDynamic("width")().asInstanceOf[Double],

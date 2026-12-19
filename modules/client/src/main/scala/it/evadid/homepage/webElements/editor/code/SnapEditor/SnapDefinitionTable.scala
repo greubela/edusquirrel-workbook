@@ -9,8 +9,10 @@ private[SnapEditor] object SnapDefinitionTable:
 
   final case class Place(x: Double, y: Double)
 
-  /** Cells per row: three fit the usual editor width without hiding the reading order. */
+  /** Cells per row in the editor: three fit the usual editor width without hiding the reading order. */
   val Columns = 3
+  /** Cells per row in a preview: one, so scripts lie under each other and a narrow preview is read top to bottom. */
+  val PreviewColumns = 1
   val Margin = 20.0
   val ColumnGap = 40.0
   val RowGap = 28.0
@@ -19,14 +21,20 @@ private[SnapEditor] object SnapDefinitionTable:
 
   final case class Arranged(cells: Vector[Place], storageTop: Double)
 
-  /** Each cell's top left corner, row by row; a column is as wide as its widest cell, a row as high as its highest. */
-  def arranged(cells: Vector[Size]): Arranged =
-    val columnWidths = (0 until Columns).map(column => cells.indices.filter(_ % Columns == column).map(cells(_).width).maxOption.getOrElse(0.0))
-    val rowHeights = cells.grouped(Columns).map(_.map(_.height).max).toVector
+  /** Each cell's top left corner, row by row in `columns` columns; a column is as wide as its widest cell, a row as high
+    * as its highest. */
+  def arranged(cells: Vector[Size], columns: Int = Columns): Arranged =
+    val perRow = math.max(1, columns)
+    val columnWidths = (0 until perRow).map(column => cells.indices.filter(_ % perRow == column).map(cells(_).width).maxOption.getOrElse(0.0))
+    val rowHeights = cells.grouped(perRow).map(_.map(_.height).max).toVector
     val lefts = columnWidths.scanLeft(Margin)((left, width) => left + width + ColumnGap)
     val tops = rowHeights.scanLeft(Margin)((top, height) => top + height + RowGap)
     val bottom = if cells.isEmpty then Margin else tops.last - RowGap
-    Arranged(cells.indices.toVector.map(index => Place(lefts(index % Columns), tops(index / Columns))), bottom + StorageGap)
+    Arranged(cells.indices.toVector.map(index => Place(lefts(index % perRow), tops(index / perRow))), bottom + StorageGap)
+
+  /** `cells` under each other in one column, the first at `top`: a preview's loose scripts, below its table. */
+  def stacked(cells: Vector[Size], top: Double): Vector[Place] =
+    arranged(cells, columns = 1).cells.map(place => Place(place.x, place.y - Margin + top))
 
   /** Where the loose scripts at `places` go when the storage area starts at `storageTop`. The area keeps its own
     * arrangement: it moves as a whole by how far its top moved since `previousTop`, or, without one (a newly opened

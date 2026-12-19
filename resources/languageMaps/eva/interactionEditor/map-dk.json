@@ -116,6 +116,7 @@
   "MatchingEditor-Hint": "Træk et element fra venstre til det matchende element til højre. Eller klik først på elementet til venstre og derefter på elementet til højre.",
   "MatchingEditor-Remove": "Fjern forbindelse",
   "Editor-Enlarge": "Forstør",
+  "Editor-ResetView": "Nulstil visning",
   "Editor-CloseEnlarged": "Luk",
   "MatchingEditor-ConnectedTo": "forbundet med",
   "MatchingEditor-GraderDescription": "Kontrollér forbindelserne",

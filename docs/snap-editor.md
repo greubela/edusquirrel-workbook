@@ -66,7 +66,8 @@ computes the layout (pure), [`SnapDefinitionTiles`](../modules/client/src/main/s
 owns the native tiles; the session only calls `show` and, before serializing, `settle`.
 
 - Row-wise table, three columns: green-flag scripts first, then definitions in definition order. The first six open,
-  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned.
+  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned. Previews show every tile open and
+  all scripts, loose ones included, in one column under each other.
 - Other loose scripts move freely in a storage area below the table and move with it.
 - A tile edit is written back through Snap's own `BlockEditorMorph.updateDefinition`, so serialization stays native;
   tiles are filtered out of the saved scripts. Opening a block editor (`edit...`, new block) reveals the tile instead.
