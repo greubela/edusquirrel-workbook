@@ -73,53 +73,66 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       graders = ProgrammingGraders(checks), instructionText = Some(instructionId))
   }
 
-  private lazy val towerMatchings: Seq[MatchingInteraction] = {
-    def label(key: String) = LanguageMapContentId("embroideryWorkbook/" + key)
+  /** A matching of Python `programs`, numbered 1, 2, 3 in display order, to the drawings of `drawings`, lettered A, B,
+    * C; `expected` gives each program's drawing.
+    */
+  private def matching(id: String, programs: Seq[String], drawings: Seq[String], expected: Seq[Int]): MatchingInteraction = {
+    def state(code: String) = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
-    val square = "for _ in range(4):\n    forward(25)\n    left(90)\n"
-
-    def tower(step: String): String =
-      "for _ in range(5):\n" + (square + step).linesIterator.map("    " + _).mkString("\n") + "\n"
-
-    def moveUp(distance: Double) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
-
-    val programs = Seq(
-      tower(moveUp(25)),
-      (square + moveUp(25)) * 5,
-      tower(moveUp(25) + "left(9)\n"),
-      tower("left(9)\n"),
-      tower(moveUp(50)),
-      tower("left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
-    ).map(code => ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle)))
-
-    def drawing(program: ProgrammingState) = TurtleGraphic(program.toBeExpression.turtleCommandExecutionInfo.completedCommands)
-
-    val overlap = ProgrammingState.fromRaw(tower(moveUp(12.5)), Python, Set(KnownDependencies.turtle))
-
-    // Each matching numbers its programs 1, 2, 3 and letters its drawings A, B, C in display order.
-    def matchingPrograms(indices: Seq[Int]) = indices.zipWithIndex.map { (index, position) =>
-      WorkbookContent.DerivedContent(WorkbookContent(label(s"towerProgram${position + 1}")), ContentView.Program(ProgramSource.Fixed(programs(index))))
+    val shownPrograms = programs.zipWithIndex.map { (code, position) =>
+      WorkbookContent.DerivedContent(WorkbookContent(key(s"matchingProgram${position + 1}")),
+        ContentView.Program(ProgramSource.Fixed(state(code))))
     }
-
-    def drawings(states: Seq[ProgrammingState]) = states.zip(Seq("A", "B", "C")).map { (state, letter) =>
-      WorkbookContent.DerivedContent(WorkbookContent(label("towerDrawing" + letter)), ContentView.Drawing(DrawingSource.Fixed(drawing(state))))
+    val shownDrawings = drawings.zip(Seq("A", "B", "C")).map { (code, letter) =>
+      WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
+        DrawingSource.Fixed(TurtleGraphic(state(code).toBeExpression.turtleCommandExecutionInfo.completedCommands))))
     }
-
-    Seq(
-      MatchingInteraction("embroidery-tower-spacing", Some(label("towerMatchingInstruction")),
-        matchingPrograms(Seq(0, 1, 4)), drawings(Seq(programs(0), programs(4), overlap)), Some(Seq(0, 0, 1))),
-      MatchingInteraction("embroidery-tower-rotation", Some(label("towerRotationInstruction")),
-        matchingPrograms(Seq(2, 3, 5)), drawings(Seq(programs(3), programs(5), programs(2))), Some(Seq(2, 0, 1))))
+    MatchingInteraction(id, Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
+
+  private def manualPolygon(corners: Int): String = s"forward(80)\nleft(${360 / corners})\n" * corners
+
+  /** Two programs draw the pentagon, the one without a loop beside the one with it; the square tells them apart. */
+  private def polygonMatching: MatchingInteraction =
+    matching("embroidery-polygon-loops",
+      Seq(manualPolygon(5), "for _ in range(5):\n    forward(80)\n    left(72)\n", manualPolygon(4)),
+      Seq(manualPolygon(4), manualPolygon(5)), Seq(1, 1, 0))
+
+  private val towerSquare = "for _ in range(4):\n    forward(25)\n    left(90)\n"
+
+  /** `count` squares of side 25, each followed by `step`. */
+  private def tower(count: Int, step: String): String =
+    s"for _ in range($count):\n" + (towerSquare + step).linesIterator.map("    " + _).mkString("\n") + "\n"
+
+  private def moveUp(distance: Double) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
+
+  /** Two squares stacked by a loop or without one, twice as far apart, and a half-overlapping distractor. */
+  private def spacingMatching: MatchingInteraction =
+    matching("embroidery-tower-spacing",
+      Seq(tower(2, moveUp(25)), (towerSquare + moveUp(25)) * 2, tower(2, moveUp(50))),
+      Seq(tower(2, moveUp(25)), tower(2, moveUp(50)), tower(2, moveUp(12.5))), Seq(0, 0, 1))
+
+  /** Five squares turned by 9 degrees each: as a curved tower, as a fan around one corner and as a straight tower. */
+  private def rotationMatching: MatchingInteraction = {
+    val curved = tower(5, moveUp(25) + "left(9)\n")
+    val fan = tower(5, "left(9)\n")
+    val parallel = tower(5, "left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
+    matching("embroidery-tower-rotation", Seq(curved, fan, parallel), Seq(fan, parallel, curved), Seq(2, 0, 1))
+  }
+
+  /** An M of four 100-step lines, standing on its left foot; its second line is the first that goes down. */
+  private def mFindLineExercise: FindLineProgrammingExercise =
+    FindLineProgrammingExercise("embroidery-find-line-m", pythonTurtle(
+      "left(90)\nforward(100)\nright(150)\nforward(100)\nleft(120)\nforward(100)\nright(150)\nforward(100)\n"), lineIndex = 1)
+
+  private def diagonalTowerRules(newCommands: Set[String]) = ProgrammingEditorConfig(
+    allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
+    allowedStructures = Set(ProgramStructure.Repeat),
+    allowedCommands = Some(moves.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+    newCommands = newCommands.map(BeCallableReference.turtle))
 
   private def diagonalTowerExercise: ProgrammingExercise = {
     // Moving to the next square needs only the pen and moves, so the palette offers no operators.
-    val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
-      allowedStructures = Set(ProgramStructure.Repeat),
-      allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown").map(BeCallableReference.turtle) ++
-        ProgrammingEditorConfig.consoleOutput),
-      newCommands = Set("right", "penup", "pendown").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
@@ -129,7 +142,19 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       TurtleCommand.Forward(25.0), TurtleCommand.Right(90.0), TurtleCommand.PenDown)
     val target = TurtleGraphic(Seq.fill(5)(square ++ toCentre).flatten)
     ProgrammingExercise.recreateTurtleShape("embroidery-diagonal-tower", start, target,
-      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/diagonalTowerInstruction")))
+      editorConfig = diagonalTowerRules(Set("right", "penup", "pendown")),
+      instructionText = Some(key("diagonalTowerInstruction")))
+  }
+
+  /** The outline of the diagonal tower: a staircase of 25-step stairs up its right side and down its left side. */
+  private def outlineExercise: ProgrammingExercise = {
+    val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
+    val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
+    val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    ProgrammingExercise.recreateTurtleShape("embroidery-tower-outline",
+      pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, target,
+      editorConfig = diagonalTowerRules(Set.empty), graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
+      instructionText = Some(key("outlineInstruction")))
   }
 
   private def squareFlowerExercise: ProgrammingExercise = {
@@ -157,20 +182,24 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       "Section1",
       "embroideryWorkbook/sec1Title",
       List(
-        container("embroideryWorkbook/introSquareTitle", List(
+        container("embroideryWorkbook/firstShapesTitle", List(
           contentDisplay("embroideryWorkbook/introSquareInstruction"),
           squareExercise("embroidery-square-commands", "introSquareInstruction", withRepeat = false),
+          contentDisplay("embroideryWorkbook/mFindLineInstruction"),
+          mFindLineExercise
+        )),
+        container("embroideryWorkbook/introSquareTitle", List(
           contentDisplay("embroideryWorkbook/introRepeatInstruction"),
           squareExercise("embroidery-square-repeat", "introRepeatInstruction", withRepeat = true),
-          contentChoice("embroidery-repeat-benefits", LanguageMapContentId("embroideryWorkbook/repeatBenefitsQuestion"),
-            Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitSpeed", "repeatBenefitCount")
-              .map(key => LanguageMapContentId("embroideryWorkbook/" + key)),
-            allowMultiple = true, expected = Some(Seq(0, 1, 3)))
+          polygonMatching,
+          contentChoice("embroidery-repeat-benefits", key("repeatBenefitsQuestion"),
+            Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitReadable", "repeatBenefitSpeed",
+              "repeatBenefitCount").map(key), allowMultiple = true, expected = Some(Seq(0, 1, 2, 4)))
         )),
-        container("embroideryWorkbook/towerMatchingTitle", List(towerMatchings(0))),
         container("embroideryWorkbook/diagonalTowerTitle", List(
-          contentDisplay("embroideryWorkbook/diagonalTowerInstruction"), diagonalTowerExercise)),
-        container("embroideryWorkbook/towerRotationTitle", List(towerMatchings(1))),
+          contentDisplay("embroideryWorkbook/diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),
+        container("embroideryWorkbook/outlineTitle", List(
+          contentDisplay("embroideryWorkbook/outlineInstruction"), outlineExercise, rotationMatching)),
         container("embroideryWorkbook/squareFlowerTitle", List(
           contentDisplay("embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
       )
