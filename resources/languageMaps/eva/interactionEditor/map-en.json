@@ -257,7 +257,7 @@
   "ProgramExecution-Stop": "Stop",
   "ProgramExecution-Debug": "Debug",
   "ProgramExecution-DebugUnavailable": "Debugging is only available for Python so far.",
-  "ProgramDebugger-Tab": "Debug",
+  "ProgramDebugger-Tab": "Debug (Beta)",
   "ProgramDebugger-Recording": "Running the program line by line …",
   "ProgramDebugger-Next": {"template": "Line _ runs next."},
   "ProgramDebugger-End": "The program has ended.",

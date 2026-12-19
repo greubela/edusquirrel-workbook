@@ -247,7 +247,7 @@
   "ProgramExecution-Stop": "Arrêter",
   "ProgramExecution-Debug": "Déboguer",
   "ProgramExecution-DebugUnavailable": "Le débogage n’existe pour l’instant que pour Python.",
-  "ProgramDebugger-Tab": "Débogage",
+  "ProgramDebugger-Tab": "Débogage (Beta)",
   "ProgramDebugger-Recording": "Le programme s’exécute ligne par ligne …",
   "ProgramDebugger-Next": {"template": "La ligne _ s’exécute ensuite."},
   "ProgramDebugger-End": "Le programme est terminé.",
