@@ -222,7 +222,7 @@
 }
 
 /* SECTION MENU (SectionMenu): its button shows the current section's number above its task points; the flyout lists
-   every section with number, title and task points, the current row framed. Points are coloured by their task's least
+   every section with number, title and task points, the current row framed. Points are coloured by their task's
    progress (--progress-color, workbook-structure.css). */
 
 .workbook-jump-rail .workbook-rail-menu--sections > .workbook-rail-menu__face[type]:is(button, :hover, :focus) {

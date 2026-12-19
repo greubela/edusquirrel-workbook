@@ -45,6 +45,8 @@ graph nor button (decision 3). The rule lives in core: `SectionDependencies`.
 3. No graph for linear workbooks (Andre, 18.12.2026).
 4. Section menu left, graph right, colours and styles reused from the rail and the progress path (Andre, 18.12.2026).
 5. Language settings on top; after a gap the navigation: section menu, then the jump buttons (Andre, 18.12.2026).
+6. A task's point shows partial progress: interacted once any of its interactions is answered, correct only once all are
+   (Andre, 19.12.2026: a task with one solved interaction looked untouched).
 
 ## To do
 

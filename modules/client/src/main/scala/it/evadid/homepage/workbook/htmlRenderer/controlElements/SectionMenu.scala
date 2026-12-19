@@ -11,8 +11,8 @@ import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, Workb
 
 
 /** The rail's section menu ([[RailMenu]]): its button shows the current section's number and task points, its flyout
-  * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the least
-  * progress of the task's interactions ([[InteractionProgress.least]]). A row selects its section, a point jumps to its
+  * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the
+  * progress of the task's interactions ([[InteractionProgress.ofTask]]). A row selects its section, a point jumps to its
   * task ([[WorkbookJumpRail.show]]). A workbook with one section has no menu.
   */
 private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Workbook) {
@@ -28,7 +28,7 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
   private val current: Signal[Option[WorkbookSection]] =
     fullInfo.signals.activeSection.map(_.flatMap(active => sections.find(_.sectionId == active.sectionId))).distinct
 
-  /** A task's progress: the least of its interactions'. */
+  /** A task's progress ([[InteractionProgress.ofTask]]). */
   private def progressSignal(task: WorkbookElement): Signal[InteractionProgress] =
     SectionMenu.progress(fullInfo, task)
 
@@ -92,9 +92,9 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
 }
 
 private[controlElements] object SectionMenu {
-  /** A task's progress: the least of its interactions'. The menu's points and the section graph read it. */
+  /** A task's progress from its interactions' ([[InteractionProgress.ofTask]]). The menu's points and the section graph read it. */
   def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
     Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
         fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
-      .map(InteractionProgress.least).distinct
+      .map(InteractionProgress.ofTask).distinct
 }

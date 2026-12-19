@@ -184,9 +184,9 @@ Feedback views derive everything from the history; nothing is stored separately:
   `data-element-id`.
 - [`SectionMenu`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SectionMenu.scala),
   the rail's section menu, lists every section with one point per task (`WorkbookSection.tasks`: outermost exercise
-  containers with interactions, and interactions outside containers). A point is coloured like the info strips by the
-  least [`InteractionProgress`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
-  of its task's interactions and jumps to the task. Where the sections' dependencies are not linear
+  containers with interactions, and interactions outside containers). A point is coloured like the info strips by its task's
+  [`InteractionProgress.ofTask`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
+  (correct once all its interactions are, interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
   `SectionGraph` draws them at the right edge. See [the navigation rail](workbook-navigation-rail.md).
 
