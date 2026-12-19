@@ -29,17 +29,35 @@ object HistoryQuery {
 
   /** The content of these events, each of which the destination reported before. */
   final case class Details[K](events: Map[K, Set[EventId]]) extends HistoryQuery[K]
+
+  /** Only the latest answer with its feedback for `keys`, asked for before [[AllKnown]] when a page starts, so that it
+    * shows each answer before the rest of its history is read. It lists nothing: no cursor, no metadata.
+    */
+  final case class Latest[K](keys: Set[K]) extends HistoryQuery[K]
 }
 
 /** `latestFullyKnown` names, per key, the latest answer and its feedback that the cache holds in full, so that the
   * destination need not send them again.
   */
 final case class HistoryRequest[K](queries: Seq[HistoryQuery[K]], latestFullyKnown: Map[K, Set[EventId]]) derives ReadWriter {
-  def keys: Set[K] = queries.flatMap {
+  def keys: Set[K] = queries.flatMap(HistoryRequest.keysOf).toSet
+
+  /** The keys a query other than [[HistoryQuery.Latest]] asks for: those whose store must read more than the latest
+    * answer.
+    */
+  def keysBeyondLatest: Set[K] = queries.filter {
+    case HistoryQuery.Latest(_) => false
+    case _ => true
+  }.flatMap(HistoryRequest.keysOf).toSet
+}
+
+object HistoryRequest {
+  private def keysOf[K](query: HistoryQuery[K]): Set[K] = query match {
     case HistoryQuery.AllKnown(keys) => keys
     case HistoryQuery.StoredSince(cursors) => cursors.keySet
     case HistoryQuery.Details(events) => events.keySet
-  }.toSet
+    case HistoryQuery.Latest(keys) => keys
+  }
 }
 
 /** A destination's answer. It decides what to send in full: it must send every event asked for by ID in full, may send

@@ -99,24 +99,29 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
     (using ExecutionContext): Future[HistoryInformation] = {
     val keys = request.keys.toSeq
+    // Keys asked only for their latest answer decode only that answer and its feedback, not the whole history.
+    val beyondLatest = request.keysBeyondLatest
     if keys.isEmpty then Future.successful(HistoryInformation.empty) else
       inTransaction(IDBTransactionMode.readonly, "IndexedDB event read aborted") { (_, store) =>
         Future.sequence(keys.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key)))(found => key -> readRows(found))))
       }.map { found =>
         val stored = found.filter(_._2.nonEmpty).toMap
-        HistoryInformation.answer(request, HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(stored)(history, strategy,
+        val reading = stored.map((key, rows) => key -> (rows, if beyondLatest(key) then InteractionHistoryJson.ofEvents else InteractionHistoryJson.latestOfEvents))
+        HistoryInformation.answer(request, HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(reading)({ case (rows, read) => history(rows, read) }, strategy,
           (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),
           inFull = true)
       }
   }
 
-  /** A context's history of its records; records of another format than the first are ignored with a warning. */
-  private def history(rows: Seq[Row]): InteractionHistoryJson = {
+  /** A context's history of its records, read by `read`; records of another format than the first are ignored with a
+    * warning.
+    */
+  private def history(rows: Seq[Row], read: (InteractionFormat, Iterable[String]) => InteractionHistoryJson): InteractionHistoryJson = {
     val format = rows.head.format
     val (same, other) = rows.partition(_.format == format)
     if other.nonEmpty then syncLogger.logExceptionWarn(s"Ignored ${other.size} stored events of another format",
       IllegalStateException(s"The context ${rows.head.context} holds events of $format and ${other.map(_.format).distinct.mkString(", ")}"))
-    InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), same.map(_.event))
+    read(InteractionFormat.fromName(format), same.map(_.event))
   }
 
   /** The records of `found`; one of another layout is left out with a warning, so that it cannot hide the others. */

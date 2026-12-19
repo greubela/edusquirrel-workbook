@@ -102,15 +102,20 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       loadDetails(keys, destinations.toList, forceFlush))
   }
 
+  /** Keys never read from `cache` (a page that starts) first ask it for their latest answers alone
+    * ([[HistoryQuery.Latest]]), which are merged before the listing reads the rest.
+    */
   private def refreshFrom(cache: RW, keys: Set[K], fullComparisonBefore: Instant, forceFlush: Boolean): Future[Unit] = SyncPhases.attempt {
     val current = state.now()
     val incremental = keys.flatMap(key => current.knownAt(cache, key)
       .filter(_.fullComparisonCompleted.exists(time => !time.isBefore(fullComparisonBefore)))
       .flatMap(_.cursor).map(key -> _)).toMap
     val all = keys -- incremental.keySet
+    val unread = all.filter(key => current.knownAt(cache, key).forall(_.lastRead.isEmpty))
     val queries = Seq(Option.when(all.nonEmpty)(HistoryQuery.AllKnown(all)),
       Option.when(incremental.nonEmpty)(HistoryQuery.StoredSince(incremental))).flatten
-    fetch(cache, queries, forceFlush)
+    val latestFirst = if unread.isEmpty then Future.unit else fetch(cache, Seq(HistoryQuery.Latest(unread)), forceFlush)
+    SyncPhases.inOrder(latestFirst, fetch(cache, queries, forceFlush))
   }
 
   /** Asks each destination in turn for the content of the events it reports and no destination before it delivered,
@@ -141,7 +146,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
         val listed = queries.flatMap {
           case HistoryQuery.AllKnown(all) => all.map(_ -> true)
           case HistoryQuery.StoredSince(cursors) => cursors.keySet.map(_ -> false)
-          case HistoryQuery.Details(_) => Nil
+          case HistoryQuery.Details(_) | HistoryQuery.Latest(_) => Nil
         }.toMap
         val cursors = Option(response.cursors).getOrElse(Map.empty[K, RemoteCursor]).filter((key, cursor) => listed.contains(key) && !InteractionEntry.isMissing(cursor))
         // The latest answers with their feedback are merged at once, the other events in later tasks, a chunk at a time,

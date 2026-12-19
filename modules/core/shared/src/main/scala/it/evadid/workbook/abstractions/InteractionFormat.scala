@@ -22,6 +22,8 @@ import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.sync.UpdateImportance
+import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.interactions.blockchain.TeachingChain
@@ -180,6 +182,14 @@ object InteractionFormat {
 
     /** The JSON of a history of the events written as `events`, the inverse of [[eventsOf]]. */
     def historyOf(events: Iterable[ujson.Value]): ujson.Value = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))
+
+    /** The metadata of an answer event written as `event` (one that holds `newState`), read without decoding its
+      * answer; None for a feedback event. Lets a store find the latest answer of a long history without decoding the
+      * others ([[it.evadid.workbook.sync.model.InteractionHistoryJson.latestOfEvents]]).
+      */
+    def answerMetadataOf(event: ujson.Value): Option[EventMetadata] =
+      Option.when(event.obj.contains("newState"))(EventMetadata(EventId(event("eventId").str), JsonText.read[Instant](event("timestamp")),
+        EventKind.Answer, JsonText.read[UpdateImportance](event("updateImportance"))))
 
     val stateSerializer: Serializer[State[F]] = Serializer.fromUpickleJson
     val gradingInfoSerializer: Serializer[Grading[F]] = Serializer.fromUpickleJson
