@@ -1,6 +1,6 @@
 package it.evadid.workbook.content.test
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -29,7 +29,7 @@ import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequir
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.vm.modules.turtle.TurtleCommand
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction}

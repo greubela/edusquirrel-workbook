@@ -2,7 +2,8 @@ package it.evadid.workbook.interactions.choice
 
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.workbook.abstractions.grading.*

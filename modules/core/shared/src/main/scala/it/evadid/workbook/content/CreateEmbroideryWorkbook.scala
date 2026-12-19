@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
@@ -9,7 +9,7 @@ import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.matching.MatchingInteraction
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.LanguageConfig

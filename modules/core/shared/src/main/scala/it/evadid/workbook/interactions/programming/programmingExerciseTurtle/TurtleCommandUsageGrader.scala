@@ -4,7 +4,8 @@ import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInf
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}

@@ -1,8 +1,9 @@
 package it.evadid.workbook.elements
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageConfig, LanguageMapContentId, ProgramSource, WorkbookContent}
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata

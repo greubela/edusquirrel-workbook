@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.vm.conversion.ProgrammingStateConverter

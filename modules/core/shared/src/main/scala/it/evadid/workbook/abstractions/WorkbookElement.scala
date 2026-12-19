@@ -7,7 +7,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 
 import it.evadid.workbook.serialization.SerializedWorkbook
 import upickle.default.ReadWriter
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import scala.reflect.ClassTag
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 

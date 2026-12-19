@@ -1,6 +1,6 @@
 package it.evadid.workbook.elements.display
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoRefsElementFactory

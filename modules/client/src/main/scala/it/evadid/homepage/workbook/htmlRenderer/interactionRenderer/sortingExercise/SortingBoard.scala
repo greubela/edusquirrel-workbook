@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.sorting.SortingAttempt
 import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 import org.scalajs.dom.DragEvent

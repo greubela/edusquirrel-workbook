@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.modules.turtle.TurtleCommand
@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.findLine.{ChosenStatement, Fi
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.code.controlStructures.BeRepeatNr
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}

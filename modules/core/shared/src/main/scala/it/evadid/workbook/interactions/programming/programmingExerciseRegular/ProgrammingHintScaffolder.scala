@@ -4,7 +4,8 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.commandTypes.LLMCommands

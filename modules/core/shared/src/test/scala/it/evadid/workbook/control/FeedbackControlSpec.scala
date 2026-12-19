@@ -8,7 +8,7 @@ import it.evadid.workbook.model.InteractionScope
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.UsageContext
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat

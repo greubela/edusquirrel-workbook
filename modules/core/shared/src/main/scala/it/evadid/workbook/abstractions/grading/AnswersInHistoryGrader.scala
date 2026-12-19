@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import java.time.Instant

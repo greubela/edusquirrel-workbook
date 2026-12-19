@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior

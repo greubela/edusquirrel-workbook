@@ -1,8 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, WorkbookContent}
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}

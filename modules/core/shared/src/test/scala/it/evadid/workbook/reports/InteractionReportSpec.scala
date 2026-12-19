@@ -1,6 +1,7 @@
 package it.evadid.workbook.reports
 
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}

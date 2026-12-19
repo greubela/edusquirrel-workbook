@@ -3,7 +3,8 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.{English, French, German, HumanLanguage}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}

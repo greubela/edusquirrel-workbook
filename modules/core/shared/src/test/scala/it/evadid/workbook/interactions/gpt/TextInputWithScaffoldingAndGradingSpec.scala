@@ -8,7 +8,7 @@ import it.evadid.workbook.sync.{SyncConnection, UpdateImportance}
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus
 
