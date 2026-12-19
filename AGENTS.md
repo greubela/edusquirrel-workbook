@@ -93,6 +93,15 @@ that take space, or transforms on hover (the generic `button:hover` once framed 
 the editor jump). Highlight a hovered element by changing its background colour; recolouring an existing border
 is fine.
 
+## CSS performance: avoid `:has()`
+
+Avoid `:has()` wherever a class can say the same: set the class where the DOM is rendered (the renderer knows whether
+it adds the child). Chrome re-checks a `:has()` rule on every DOM change below its subject and may then restyle the
+subject's whole subtree; above an editor that is every keystroke and cursor step
+(`.interaction-element-content:has(> .feedback-panel)` restyled the fullscreen editor, about 2,000 elements, per
+arrow key). Use `:has()` only on small subtrees that hold no editor, never on `html`, `body`, dialogs or containers of
+editors, and state the reason next to it.
+
 ## Code style
 
 Format before every commit: run `tools/dev/format-scala.sh`, which formats the Scala and sbt files changed against
