@@ -54,5 +54,17 @@
   "sortingWrongSquare": "Count the corners: there are four.",
   "sortingWrongTriangle": "Count the corners: there are three.",
   "sortingExampleDrawing": "Example: a hexagon",
-  "derivedComparison": "Your answer to the first turtle exercise against its target"
+  "derivedComparison": "Your answer to the first turtle exercise against its target",
+  "selectionSection": "Exercises to choose from",
+  "selectionShapes": "Six shapes",
+  "selectionMore": "Going further: more shapes",
+  "selectionTriangle": "Triangle",
+  "selectionSquare": "Square",
+  "selectionPentagon": "Pentagon",
+  "selectionHexagon": "Hexagon",
+  "selectionStar": "Star",
+  "selectionHeptagram": "Seven-pointed star",
+  "selectionOctagon": "Octagon",
+  "selectionOctagram": "Eight-pointed star",
+  "selectionNonagram": "Nine-pointed star"
 }

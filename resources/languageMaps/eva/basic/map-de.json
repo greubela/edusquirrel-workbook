@@ -92,5 +92,14 @@
   "Settings-BlobDatabase": "Blob-Datenbank",
   "Settings-BlobDatabaseHint": "Ganzer Verlauf auf dem Server, als ein Block je Aufgabe.",
   "Settings-OnlineOnly": "Nur mit Online-Konto.",
-  "Settings-NothingSaved": "Dein Fortschritt wird nirgends gespeichert."
+  "Settings-NothingSaved": "Dein Fortschritt wird nirgends gespeichert.",
+  "ExerciseSelection-Goal": {"template": "Löse mindestens _ von _"},
+  "ExerciseSelection-Progress": {"template": "_ von _ geschafft"},
+  "ExerciseSelection-Reached": {"template": "Geschafft, _ gelöst – weitere sind freiwillig"},
+  "ExerciseSelection-Optional": "Freiwillig",
+  "ExerciseSelection-OptionalHint": "Übe weiter, so viel du magst",
+  "ExerciseSelection-Solved": {"template": "_ von _ gelöst"},
+  "ExerciseSelection-SolvedOne": "gelöst",
+  "ExerciseSelection-Tried": "versucht",
+  "ExerciseSelection-Open": "Im Editor öffnen"
 }

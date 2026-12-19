@@ -44,7 +44,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.TextInputWithScaffoldingAndGradingRenderer
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
-import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection}
 import org.scalajs.dom.HTMLDivElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
@@ -109,6 +109,7 @@ object HtmlRenderFactory {
   def render[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T): HtmlWorkbookElement[WorkbookElement, HtmlAppElement] =
     try anyElement match {
       case c: ExerciseContainer => HtmlExerciseContainerRenderer.render(fullInfo, c)
+      case s: ExerciseSelection => HtmlExerciseSelectionRenderer.render(fullInfo, s)
       case other => renderWorkbookElement(fullInfo, other).asInstanceOf[HtmlWorkbookElement[WorkbookElement, HtmlAppElement]]
     } catch case NonFatal(e) =>
       createPlaceholderElement(fullInfo, anyElement, s"Cannot render Element ${anyElement.getClass.getSimpleName} because of exception: ${e.getMessage}")

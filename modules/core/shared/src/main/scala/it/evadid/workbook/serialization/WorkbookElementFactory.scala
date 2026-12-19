@@ -24,7 +24,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
-import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import upickle.default
 import upickle.default.*
@@ -164,6 +164,7 @@ object WorkbookElementFactory {
     "TextInputWithScaffoldingAndGrading" -> TextInputWithScaffoldingAndGrading.factory,
     "WorkbookSection" -> WorkbookSection.factory,
     "ExerciseContainer" -> ExerciseContainer.factory,
+    "ExerciseSelection" -> ExerciseSelection.factory,
     "Slideshow" -> Slideshow.factory,
     "TurtleStitchRecreateShapeInteractionLegacy" -> TurtleStitchRecreateShapeInteractionLegacy.factory,
     "SqlCommandExercise" -> SqlCommandExercise.factory,

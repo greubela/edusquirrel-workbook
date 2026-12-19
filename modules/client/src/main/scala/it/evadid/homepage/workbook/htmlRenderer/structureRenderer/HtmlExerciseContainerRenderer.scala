@@ -29,7 +29,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   val unframed: ChildFrame = _.map(_._2)
 
   private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer, frame: ChildFrame): Seq[Element] = try {
-    val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container).render
+    val title = AtomarLineRendering.taskTitleLine(fullInfo, container, container.containerTitle).render
     val rest = frame(container.childrenOfThisElement.map(child => child -> HtmlRenderFactory.render(fullInfo, child).getDomElement()))
     List(title) ++ rest
   } catch case NonFatal(err) => {

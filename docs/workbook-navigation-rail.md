@@ -63,4 +63,5 @@ graph nor button (decision 3). The rule lives in core: `SectionDependencies`.
 
 - A navigation element that places the section graph inside a row of the workbook's content instead of at the side
   (Andre, 18.12.2026).
-- Optional sections (dashed nodes) once the model can mark a section optional.
+- Optional sections (dashed nodes) once the model can mark a section optional. Optional exercise selections already show
+  a dashed point ([exercise selection](exercise-selection.md)).

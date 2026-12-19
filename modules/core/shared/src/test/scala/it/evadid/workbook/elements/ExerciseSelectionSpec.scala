@@ -1,0 +1,67 @@
+package it.evadid.workbook.elements
+
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.workbook.elements.DrawingSource.TargetOf
+import it.evadid.workbook.elements.structure.ExerciseSelection.Choice
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.workbook.reports.InteractionProgress
+import it.evadid.workbook.reports.InteractionProgress.*
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import munit.FunSuite
+
+class ExerciseSelectionSpec extends FunSuite {
+  private def title(id: String) = LanguageMapContentId(s"test/$id")
+
+  private def shape(id: String) = Choice(title(id),
+    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
+
+  private val shapes = ExerciseSelection("shapes", title("shapes"), 2, Seq(shape("a"), shape("b"), shape("c")))
+  private val deepening = ExerciseSelection("more", title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free("free"))))
+  private val box = ExerciseContainer("box", title("box"), Seq(TextInteraction("text")))
+  private val section = WorkbookSection("main", WorkbookSectionMetadata(title("main")), Seq(box, shapes, deepening))
+  private val workbook = Workbook("selection", WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
+
+  test("a selection is one numbered task of its section; an optional one is not required for the section") {
+    assertEquals(section.tasks.map(_.elementId), Seq("box", "shapes", "more"))
+    assertEquals(section.requiredTasks.map(_.elementId), Seq("box", "shapes"))
+    assertEquals(workbook.taskNumbers, Map("box" -> "0.1", "shapes" -> "0.2", "more" -> "0.3"))
+    assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some("shapes"))
+    assertEquals(section.selectionOf(box.containerContent.head), None)
+    assertEquals(workbook.interactionsInReadingOrder.map(_._2.elementId), Seq("text", "a", "b", "c", "d", "free"))
+  }
+
+  test("a selection is correct once `required` of its exercises are, an optional one once any is") {
+    assertEquals(InteractionProgress.of(shapes, Seq(NotInteracted, NotInteracted, NotInteracted)), NotInteracted)
+    assertEquals(InteractionProgress.of(shapes, Seq(Correct, Interacted, NotInteracted)), Interacted)
+    assertEquals(InteractionProgress.of(shapes, Seq(Correct, CorrectByAi, NotInteracted)), CorrectByAi)
+    assertEquals(InteractionProgress.of(shapes, Seq(Correct, CorrectByAi, Correct)), Correct)
+    assertEquals(InteractionProgress.of(deepening, Seq(NotInteracted, NotInteracted)), NotInteracted)
+    assertEquals(InteractionProgress.of(deepening, Seq(Interacted, Correct)), Correct)
+    assertEquals(InteractionProgress.of(box, Seq(Correct)), Correct)
+  }
+
+  test("a selection needs more until `required` exercises are correct; an optional one never") {
+    assert(shapes.needsMore(Seq(Correct, Interacted, NotInteracted)))
+    assert(!shapes.needsMore(Seq(Correct, CorrectByAi, NotInteracted)))
+    assert(!deepening.needsMore(Seq(NotInteracted, NotInteracted)))
+  }
+
+  test("a card previews the exercise's target shape, else its first overview preview") {
+    assertEquals(shapes.choices.head.preview.map(_.view), Some(ContentView.Drawing(TargetOf("a"))))
+    assertEquals(deepening.choices(1).preview, ProgrammingExercise.free("free").overviewPreviews.headOption)
+  }
+
+  test("a selection offers editable exercises and requires no more of them than it offers") {
+    intercept[IllegalArgumentException](ExerciseSelection("none", title("none"), 0, Seq.empty))
+    intercept[IllegalArgumentException](ExerciseSelection("too-many", title("x"), 2, Seq(shape("e"))))
+    intercept[IllegalArgumentException](ExerciseSelection("read-only", title("x"), 1,
+      Seq(Choice(title("explore"), ProgrammingExercise.exploreProject("explore", "x.xml")))))
+  }
+}

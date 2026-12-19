@@ -750,6 +750,122 @@ dialog {
     border-bottom-color: var(--color-background-neutral-accented);
 }
 
+/* EXERCISE SELECTION (HtmlExerciseSelectionRenderer, docs/exercise-selection.md): a goal line and a gallery of cards,
+   each opening its exercise. Solved cards take the progress colour as their frame; hovering changes only backgrounds. */
+.exercise-selection__goal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-background-colored-accented);
+    border-radius: var(--radius-md);
+    background: var(--color-background-workarea-interactible);
+}
+
+.exercise-selection__goal--reached {
+    border-color: var(--color-background-colored-correct);
+    background: var(--color-green-1);
+}
+
+.exercise-selection__goal--optional {
+    border-style: dashed;
+}
+
+.exercise-selection__rings {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.exercise-selection__ring {
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid var(--color-background-colored-accented-strong);
+}
+
+.exercise-selection__ring--done {
+    border-color: var(--color-background-colored-correct);
+    background: var(--color-background-colored-correct);
+}
+
+.exercise-selection__count {
+    margin-left: auto;
+    color: var(--textcolor-regular);
+}
+
+.exercise-selection__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--space-sm);
+}
+
+.exercise-selection__card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-background-colored-accented);
+    border-radius: var(--radius-md);
+    background: var(--color-background-workarea-interactible);
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.exercise-selection__card:hover {
+    background: var(--color-background-colored);
+}
+
+.exercise-selection__card.status-correct,
+.exercise-selection__card.status-correct-ai {
+    border-color: var(--progress-color);
+}
+
+/* The preview only shows: the card takes every click. */
+.exercise-selection__preview {
+    padding: var(--space-xs);
+    pointer-events: none;
+}
+
+.exercise-selection__open[type]:is(button, :hover, :focus) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    width: 100%;
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    border: 0;
+    border-top: 1px solid var(--color-background-colored);
+    border-radius: 0;
+    background: transparent;
+    color: var(--textcolor-regular);
+    font: inherit;
+    font-size: 0.875em;
+    text-align: left;
+}
+
+.exercise-selection__card.status-correct .exercise-selection__open,
+.exercise-selection__card.status-correct-ai .exercise-selection__open {
+    background: var(--color-green-1);
+}
+
+.exercise-selection__status {
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    color: var(--color-background-colored-correct);
+}
+
+.exercise-selection__status--tried {
+    width: auto;
+    height: auto;
+    padding: 0 var(--space-xs);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-colored-accented);
+    color: var(--textcolor-regular);
+    font-size: 0.8em;
+}
+
 /* FOOTER */
 .workbook-footer {
     position: sticky;

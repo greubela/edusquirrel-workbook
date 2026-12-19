@@ -55,5 +55,17 @@
   "sortingWrongSquare": "Zähle die Ecken: Es sind vier.",
   "sortingWrongTriangle": "Zähle die Ecken: Es sind drei.",
   "sortingExampleDrawing": "Beispiel: ein Sechseck",
-  "derivedComparison": "Deine Antwort auf die erste Turtle-Aufgabe gegen ihr Ziel"
+  "derivedComparison": "Deine Antwort auf die erste Turtle-Aufgabe gegen ihr Ziel",
+  "selectionSection": "Aufgaben zur Auswahl",
+  "selectionShapes": "Sechs Formen",
+  "selectionMore": "Vertiefung: noch mehr Formen",
+  "selectionTriangle": "Dreieck",
+  "selectionSquare": "Quadrat",
+  "selectionPentagon": "Fünfeck",
+  "selectionHexagon": "Sechseck",
+  "selectionStar": "Stern",
+  "selectionHeptagram": "Siebenstern",
+  "selectionOctagon": "Achteck",
+  "selectionOctagram": "Achtstern",
+  "selectionNonagram": "Neunstern"
 }

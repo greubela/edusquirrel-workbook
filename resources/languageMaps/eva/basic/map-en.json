@@ -92,5 +92,14 @@
   "Settings-BlobDatabase": "Blob database",
   "Settings-BlobDatabaseHint": "Whole history on the server, one block per exercise.",
   "Settings-OnlineOnly": "Only with an online account.",
-  "Settings-NothingSaved": "Your progress is saved nowhere."
+  "Settings-NothingSaved": "Your progress is saved nowhere.",
+  "ExerciseSelection-Goal": {"template": "Solve at least _ of _"},
+  "ExerciseSelection-Progress": {"template": "_ of _ done"},
+  "ExerciseSelection-Reached": {"template": "Done, _ solved – any more are optional"},
+  "ExerciseSelection-Optional": "Optional",
+  "ExerciseSelection-OptionalHint": "Keep practising as much as you like",
+  "ExerciseSelection-Solved": {"template": "_ of _ solved"},
+  "ExerciseSelection-SolvedOne": "solved",
+  "ExerciseSelection-Tried": "tried",
+  "ExerciseSelection-Open": "Open in the editor"
 }
