@@ -519,7 +519,7 @@ class EvaEditorSpec extends EditorDomSuite {
   test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language then converts") {
     val libraries = KnownDependencies.libraries
     val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
-    val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+    val deployed = PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Text(text, Python), libraries, "sha256:deployed"))
     // The workbook's language is Java, which a pseudo answer does not follow; converting it keeps Python.
     val workbook = Var[ProgrammingLanguage](Java)

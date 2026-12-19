@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.state.GdpDeployedProgram
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -205,7 +207,7 @@ final case class EvaEditor(
     */
   private def deployedConversions: EventStream[ProgrammingLanguage] =
     answer.signal.distinct.scanLeft(state => (state, state))((pair, next) => (pair._2, next)).changes.collect {
-      case (previous, next) if GdpDeployedData.isDeployed(previous) && !next.isInstanceOf[PseudoProgrammingState] &&
+      case (previous, next) if GdpDeployedProgram.isDeployed(previous) && !next.isInstanceOf[PseudoProgrammingState] &&
         tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
     }
 

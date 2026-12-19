@@ -143,7 +143,7 @@ class GdpDeployedDataSpec extends FunSuite {
       val (history, saved) = sample(format)
       answers.foreach { answer =>
         val (event, json) = saved(answer.name)
-        assertEquals(GdpDeployedData.fingerprint(json), Some(answer.fingerprint), s"${answer.name} fingerprint")
+        assertEquals(GdpDeployedProgram.fingerprint(json), Some(answer.fingerprint), s"${answer.name} fingerprint")
         // The answer is held unconverted, under the reference that version derived ([[PseudoProgrammingState.hash]]).
         assertEquals(InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, event.newState), answer.reference,
           s"$format ${answer.name}")

@@ -1,8 +1,9 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.vm.state.GdpDeployedProgram
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.GdpDeployedData
 import scala.util.Try
 import upickle.default.*
 
@@ -41,11 +42,11 @@ object ProgramTrace {
   def of(log: Seq[ProgramLogEvent], main: Option[StructurePath] = None): ProgramTrace = empty.copy(main = main).appended(log)
 
   /** Writes and reads the current schema, or else a run written by the version deployed for the GdP course
-    * ([[it.evadid.workbook.interactions.programming.GdpDeployedData.programTrace]]).
+    * ([[it.evadid.vm.state.GdpDeployedProgram.programTrace]]).
     */
   given ReadWriter[ProgramTrace] = {
     val current: ReadWriter[ProgramTrace] = macroRW
     readwriter[ujson.Value].bimap(writeJs(_)(using current), json => Try(JsonText.read[ProgramTrace](json)(using current)).fold(failure =>
-      GdpDeployedData.programTrace(json).getOrElse(throw failure), identity))
+      GdpDeployedProgram.programTrace(json).getOrElse(throw failure), identity))
   }
 }

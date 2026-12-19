@@ -1,5 +1,7 @@
 package it.evadid.workbook.review
 
+import it.evadid.vm.state.GdpDeployedProgram
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -38,10 +40,10 @@ final case class Submission(fileName: String, session: SessionData) {
     interaction(id).filter(_.interaction.interactionFormat == format).map(_.answer.asInstanceOf[InteractionFormat.State[F]])
 
   /** Whether the learner worked in the version deployed for the GdP course before the update: an answer of an
-    * interaction is held unconverted as that version wrote it ([[GdpDeployedData.isDeployed]]).
+    * interaction is held unconverted as that version wrote it ([[GdpDeployedProgram.isDeployed]]).
     */
   lazy val writtenBeforeUpdate: Boolean =
-    interactions.values.exists(_.history.toOption.exists(_.answerEvents.exists(event => GdpDeployedData.isDeployed(event.newState))))
+    interactions.values.exists(_.history.toOption.exists(_.answerEvents.exists(event => GdpDeployedProgram.isDeployed(event.newState))))
 }
 
 /** The submitted answer of one interaction as its history reports it ([[SubmittedInteraction.report]]): the latest
