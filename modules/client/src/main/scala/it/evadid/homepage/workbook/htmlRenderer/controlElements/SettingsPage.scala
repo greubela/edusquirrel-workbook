@@ -1,0 +1,113 @@
+package it.evadid.homepage.workbook.htmlRenderer.controlElements
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.user.{ProgramRunner, UserConfig}
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition
+
+/** The user's settings, all of their [[UserConfig]] in one page, opened from the user menu ([[DropdownMenuControl]])
+  * or from a failed run in Eva: the preferred languages, which apply where a workbook offers them; Eva's structure
+  * editors and how programs run; and where answers are saved ([[SyncDestinationDefinition.standard]]; the server ones
+  * only with an online account). Every change applies at once: the languages through [[HomepageState.updateConfig]],
+  * which reconnects the answers to changed destinations, the editors' settings through their view of the user
+  * ([[HomepageControl.structureEditorConfig]]). Choices look like the rail's language choices ([[LanguageSelectionLine]]),
+  * switches like a checkbox task.
+  */
+final case class SettingsPage(fullInfo: FullInfo) {
+  private def text(key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.Settings(key))
+
+  private val config: Signal[Option[UserConfig]] = fullInfo.signals.user.map(_.map(_.config))
+
+  private def update(transition: UserConfig => UserConfig): Unit = fullInfo.state.updateConfig(transition)
+
+  private val editors = fullInfo.homepage.structureEditorConfig
+
+  private def section(heading: Signal[String], scope: Option[Signal[String]], rows: Modifier[HtmlElement]*): Element =
+    sectionTag(cls := "settings-page__section",
+      h3(child.text <-- heading, scope.map(note => small(child.text <-- note))), rows)
+
+  private def row(title: Signal[String], hint: Option[Signal[String]], control: Modifier[HtmlElement]): Element =
+    div(cls := "settings-page__row",
+      div(cls := "settings-page__text", span(child.text <-- title), hint.map(note => small(child.text <-- note))), control)
+
+  /** A setting that is on or off, as a checkbox task's box; `enabled` false shows it unchangeable. */
+  private def switch(title: Signal[String], hint: Option[Signal[String]], on: Signal[Boolean], set: Boolean => Unit,
+      enabled: Signal[Boolean] = Val(true)): Element =
+    label(cls := "settings-page__row",
+      input(typ := "checkbox", cls := "simple-boolean-editor__checkbox", disabled <-- enabled.map(!_),
+        controlled(checked <-- on, onInput.mapToChecked --> (checked => set(checked)))),
+      div(cls := "settings-page__text", span(child.text <-- title), hint.map(note => small(child.text <-- note))))
+
+  private def none[L](preferred: Signal[Option[L]], choose: Option[L] => Unit): Element = {
+    val name = text("NoPreference")
+    LanguageSelectionLine.choice(name, preferred.map(_.isEmpty), () => choose(None), child.text <-- name)
+  }
+
+  private val languages: Element = {
+    val human = config.map(_.flatMap(_.preferredHumanLanguage))
+    val programming = config.map(_.flatMap(_.preferredProgrammingLanguage))
+
+    def preferHuman(language: Option[AppLanguage.HumanLanguage]): Unit = update(_.copy(preferredHumanLanguage = language))
+
+    def preferProgramming(language: Option[AppLanguage.ProgrammingLanguage]): Unit = update(_.copy(preferredProgrammingLanguage = language))
+
+    section(text("Language"), None,
+      row(text("PreferredLanguage"), Some(text("PreferredHint")), div(cls := "select-language-line",
+        none(human, preferHuman) +: AppLanguage.humanLanguages.map(language =>
+          LanguageSelectionLine.flagChoice(language, human.map(_.contains(language)), () => preferHuman(Some(language)))))),
+      row(text("PreferredProgrammingLanguage"), Some(text("PreferredHint")), div(cls := "select-programming-language-line",
+        none(programming, preferProgramming) +: CodeView.previewLanguages.map(language =>
+          ProgrammingLanguageSelectionLine.choice(language, programming.map(_.contains(language)), () => preferProgramming(Some(language)))))))
+  }
+
+  private val editorSettings: Element = {
+    def label(id: String) = fullInfo.signals.textSignal(InteractionEditorLabel.CodeComponentEditor(id))
+
+    def diagram(id: String) = fullInfo.signals.textSignal(InteractionEditorLabel.ClassDiagram(id))
+
+    def shown(title: Signal[String], hint: Option[Signal[String]], value: Var[Boolean]) = switch(title, hint, value.signal, value.set)
+
+    section(text("Editor"), Some(text("EditorScope")),
+      shown(label("FlowchartGutter"), Some(text("FlowchartHint")), editors.flowchartShownVar),
+      shown(label("SilentWarnings"), Some(text("SilentWarningsHint")), editors.silentWarningsShownVar),
+      shown(diagram("PrivateMembers"), None, editors.privateMembersShownVar),
+      shown(diagram("StructureButtons"), None, editors.structureButtonsShownVar))
+  }
+
+  private val running: Element = {
+    val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id))
+    val runner = editors.runnerVar
+    section(labels.runner, None,
+      row(text("Runner"), Some(text("RunnerHint")), div(cls := "select-programming-language-line",
+        ProgramRunner.values.toSeq.map(choice => LanguageSelectionLine.choice(labels.runnerOf(choice), runner.signal.map(_ == choice),
+          () => runner.set(choice), cls := "select-programming-language-line__choice", child.text <-- labels.runnerOf(choice))))))
+  }
+
+  private val saving: Element = {
+    def key(destination: SyncDestinationDefinition): String = destination match {
+      case SyncDestinationDefinition.defaultBrowserHistory => "BrowserHistory"
+      case SyncDestinationDefinition.defaultBrowserLatest => "BrowserLatest"
+      case SyncDestinationDefinition.defaultBlobDatabase => "BlobDatabase"
+      case _ => "Database"
+    }
+
+    val online = config.map(_.exists(_.isOnlineAccount))
+    section(text("Saving"), Some(text("SavingScope")),
+      SyncDestinationDefinition.standard.map { destination =>
+        val available = online.map(_ || !destination.isRemote)
+        switch(text(key(destination)), Some(available.flatMapSwitch(if _ then text(key(destination) + "Hint") else text("OnlineOnly"))),
+          config.map(_.exists(_.syncsTo(destination))), on => update(_.withSyncTo(destination, on)), available)
+      },
+      child.maybe <-- config.map(_.exists(_.syncDestinations.isEmpty)).distinct.map(nowhere =>
+        Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text("NothingSaved")))))
+  }
+
+  val element: Element = div(cls := "settings-page",
+    h2(cls := "settings-page__title", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Settings"))),
+    div(cls := "settings-page__sections", languages, editorSettings, running, saving))
+}

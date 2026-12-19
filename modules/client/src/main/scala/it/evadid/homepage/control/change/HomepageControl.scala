@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserCredentials}
+import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -65,8 +65,25 @@ object HomepageControl {
 
   def withWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = _.copy(workbookInfo = workbook)
 
-  /** Another workbook opens in its languages ([[LanguageConfig.selectionOpening]]). */
+  /** The user's configuration changed by `transition`; a newly preferred language the open workbook offers is
+    * selected at once, any other selection stays.
+    */
+  def withConfig(transition: UserConfig => UserConfig): HomepageInfo => HomepageInfo = info => info.userInfo.fold(info) { user =>
+    val config = transition(user.config)
+
+    def changed[L](preference: UserConfig => Option[L]): Option[L] = preference(config).filter(_ => preference(config) != preference(user.config))
+
+    val offered = info.workbookInfo.map(_.loadedWorkbook.metadata.languages)
+    val selection = info.languageSelection
+    info.copy(userInfo = Some(user.copy(config = config)), languageSelection = LanguageSelection(
+      changed(_.preferredHumanLanguage).filter(language => offered.exists(_.availableHumanLanguages.contains(language))).getOrElse(selection.human),
+      changed(_.preferredProgrammingLanguage).filter(language => offered.exists(_.availableProgrammingLanguages.contains(language)))
+        .getOrElse(selection.programming)))
+  }
+
+  /** Another workbook opens in its languages, preferring the user's ([[LanguageConfig.selectionOpening]]). */
   def openingWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = info =>
-    withWorkbook(workbook)(info).copy(languageSelection =
-      workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages.selectionOpening(info.languageSelection)))
+    withWorkbook(workbook)(info).copy(languageSelection = workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages
+      .selectionOpening(info.languageSelection, info.userInfo.flatMap(_.config.preferredHumanLanguage),
+        info.userInfo.flatMap(_.config.preferredProgrammingLanguage))))
 }

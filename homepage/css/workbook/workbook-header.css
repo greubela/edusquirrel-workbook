@@ -287,12 +287,45 @@
     gap: var(--space-md);
 }
 
-.select-language-line > div > .ui-icon { width: 30px; height: 22px; }
+.select-language-line > .framed-choice > .ui-icon { width: 30px; height: 22px; }
 
 /* A partly translated language stays selectable but is greyed out; its tooltip names the share. */
 .select-language-line__partly-translated {
     filter: grayscale(1);
     opacity: 0.55;
+}
+
+/* SETTINGS PAGE (SettingsPage): the sections of the user's settings one below the other, each a list of rows with
+   title, hint and control at the right; choices are the language lines' (above), switches a checkbox task's box. */
+.settings-page { display: flex; flex-direction: column; min-height: 100%; }
+.settings-page__title {
+    margin: 0;
+    padding: var(--space-md) var(--space-lg);
+    background: var(--color-background-colored-accented);
+    font-size: 1.15rem;
+}
+.settings-page__sections { width: min(100%, 52rem); margin: 0 auto; padding: var(--space-lg) var(--space-md); display: grid; gap: var(--space-md); }
+.settings-page__section { background: var(--color-surface-base); border-radius: var(--radius-lg); padding: var(--space-xs) var(--space-lg) var(--space-sm); }
+.settings-page__section h3 {
+    margin: var(--space-md) 0 var(--space-xs);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--textcolor-colored-strong);
+}
+.settings-page__section h3 small, .settings-page__text small { font-size: 0.85em; font-weight: normal; text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
+.settings-page__section h3 small { margin-left: var(--space-sm); }
+.settings-page__row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-surface-subtle); }
+.settings-page__section h3 + .settings-page__row { border-top: none; }
+.settings-page__text { flex: 1; display: grid; }
+.settings-page__row > :is(.select-language-line, .select-programming-language-line) { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+label.settings-page__row { cursor: pointer; }
+.settings-page__warning {
+    margin: var(--space-sm) 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    background: var(--feedback-partial-surface);
+    color: var(--feedback-partial);
 }
 
 /* RAIL MENUS (RailMenu, docs/workbook-navigation-rail.md): the rail's section, language and programming language
@@ -359,7 +392,7 @@
     padding: var(--space-xs) var(--space-sm);
 }
 
-.workbook-rail-menu__flyout .select-language-line > div > .ui-icon {
+.workbook-rail-menu__flyout .select-language-line > .framed-choice > .ui-icon {
     width: 28px;
     height: 18px;
 }

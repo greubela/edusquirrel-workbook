@@ -3,20 +3,19 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaToolbarControls}
-import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, silentWarningsShownVar, structureButtonsShownVar}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaToolbarControls
+import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 
 
 import java.util.UUID
 
 /** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs, followed by its owner's `viewTabs` (such as Debug), and
-  * the commit button on Eva's toolbar ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
+  * the commit button on Eva's toolbar ([[EvaToolbarControls]]); its settings are on the user's settings page. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
-    config: Var[FractionalCodeEditorConfig], viewTabs: Seq[Element] = Nil) {
+    viewTabs: Seq[Element] = Nil) {
 
   import CodeComponentControls.*
 
@@ -52,23 +51,6 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
           case _ => commits.save()
         }),
       span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
-
-  /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
-    * diagram's private members and adding buttons, the fragment editors' flowchart and whether their gutter warns of
-    * silent behavior differences too.
-    */
-  def settings: Element = {
-    def shownOrHidden(name: String, key: Key, value: Var[Boolean]) =
-      EvaConfigControls.switch(name, labels(key), value, labels(Key.Shown), labels(Key.Hidden))
-
-    div(
-      EvaConfigControls.choice("mode", labels.modes, mode, Mode.values.toSeq.map(choice => choice -> labels(modeLabel(choice))),
-        selection.switchTo, reachable),
-      shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
-      shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
-      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar),
-      shownOrHidden("silent-warnings", Key.SilentWarnings, config.silentWarningsShownVar))
-  }
 }
 
 object CodeComponentControls {

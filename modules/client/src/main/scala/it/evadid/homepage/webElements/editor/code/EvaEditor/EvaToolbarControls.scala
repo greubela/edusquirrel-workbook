@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 
 /** A language editor whose view tabs ([[tabs]], its modes) join the right end of Eva's language tab row, and whose
   * `eva-editor__segments` group ([[segments]], its commit button) ends the toolbar's second row ([[EvaEditor]]);
-  * settings belong in [[EvaConfigControls]] instead.
+  * settings belong on the user's settings page instead.
   */
 trait EvaToolbarControls {
   /** Created once per editor; Eva shows it while the editor is selected. */

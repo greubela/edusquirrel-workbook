@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EditorMode
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, CommitPreview, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaStateDialogTexts, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, CommitPreview, EvaCommitControls, EvaConversionController, EvaStateDialogTexts, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
@@ -101,7 +101,7 @@ final class CodeComponentEditor(
 
     /** Tabs of its owner's other views after the mode tabs, such as Debug ([[CodeComponentControls]]). */
     viewTabs: Seq[Element] = Nil
-) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaCommitControls {
+) extends HtmlAppElement with EvaToolbarControls with EvaCommitControls {
 
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -176,7 +176,7 @@ final class CodeComponentEditor(
   private val codeEditors: Seq[CodeEditorClicks] = Seq(classEditor)
 
   private val controls = CodeComponentControls(labels, navigation.mode, selection,
-    selection.reachable(structureReady), commits, config, viewTabs)
+    selection.reachable(structureReady), commits, viewTabs)
 
   /** The question about a module of another language; «Show in original language» commits, then asks the owner. */
   private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>
@@ -252,8 +252,6 @@ final class CodeComponentEditor(
         onClick.compose(_.sample(classEditor.folded)) --> (folded => if folded then classEditor.unfoldAll() else classEditor.foldAround()))))
 
   override lazy val toolbarControls: Element = controls.toolbar
-
-  override def configControls: Element = controls.settings
 
   /** The commits, the selection's focus, and the class editor following it: it opens the class it shows, and the
     * function the reader moves to in it becomes the selection.

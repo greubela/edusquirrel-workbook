@@ -12,8 +12,8 @@ trait Editor[T] extends HtmlAppElement {
 
   def answer: Var[T]
 
-  /** The editor's own side tabs, such as Eva's console; none by default. A configurable editor's settings tab is
-    * [[ConfigurableEditor.configTab]].
+  /** The editor's own side tabs, such as Eva's console; none by default. Settings that outlive the editor belong in
+    * the user's settings page (`SettingsPage`), not in a side tab.
     */
   def sideTabs: Seq[HtmlTabElement[Any]] = Nil
 
@@ -24,25 +24,4 @@ trait Editor[T] extends HtmlAppElement {
     * as Eva does in its toolbar; its owner then shows none.
     */
   def showsHistory: Boolean = false
-}
-
-/** An editor with settings the learner or teacher changes while it is open (E3); everything fixed for its lifetime is
-  * a constructor parameter instead. Its settings show in `configTab`.
-  */
-trait ConfigurableEditor[T, C] extends Editor[T] {
-
-  def config: Var[C]
-
-  def configTab: HtmlTabElement[Any]
-}
-
-object Editor {
-
-  /** All tabs `editor` brings to a side panel, in their order: a configurable editor's settings first, then its own
-    * [[Editor.sideTabs]].
-    */
-  def tabsOf(editor: Editor[?]): Seq[HtmlTabElement[Any]] = editor match {
-    case configurable: ConfigurableEditor[?, ?] => configurable.configTab +: configurable.sideTabs
-    case simple => simple.sideTabs
-  }
 }

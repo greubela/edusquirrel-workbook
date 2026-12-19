@@ -25,6 +25,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
       fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
       cls := "workbook-app-shell",
       dialogElement,
+      settingsDialog,
       mainTag(
         cls := "workbook-main", div(
           cls := "it/evadid/homepage/workbook",
@@ -139,20 +140,26 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   /** The fullscreen element in a modal dialog, mounted only while one is shown. Escape and the close button close it;
     * a click beside it only where the element allows ([[HtmlAppElement.dismissOnOutsideClick]]).
     */
-  private lazy val dialogElement: Modifier[HtmlElement] = child.maybe <-- fullscreenActiveElementSignal.map(_.map { element =>
+  private lazy val dialogElement: Modifier[HtmlElement] = child.maybe <-- fullscreenActiveElementSignal.map(_.map(element =>
+    fullscreenDialog(element.getDomElement(), () => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick)))
+
+  /** The user's settings page ([[SettingsPage]]) in the same kind of dialog, above a fullscreen element. */
+  private lazy val settingsDialog: Modifier[HtmlElement] = child.maybe <-- fullInfo.signals.display.map(_.settingsShown).distinct
+    .map(shown => Option.when(shown)(fullscreenDialog(SettingsPage(fullInfo).element, () => fullInfo.displayControl.showSettings(false))))
+
+  private def fullscreenDialog(content: Element, close: () => Unit, dismissOnOutsideClick: Boolean = false): Element =
     dialogTag(
       cls := "fullscreen-overlay-dialog",
-      ModalDialog.whileMounted(() => fullInfo.displayControl.closeFullscreen(), element.dismissOnOutsideClick),
-      div(cls("fullscreen-content-container"), element.getDomElement()),
+      ModalDialog.whileMounted(close, dismissOnOutsideClick),
+      div(cls("fullscreen-content-container"), content),
       button(
         typ := "button",
         cls := "fullscreen-close-button",
         aria.label := "Exit full screen",
         title := "Exit full screen",
         UiIcon.Close.element,
-        onClick --> (_ => fullInfo.displayControl.closeFullscreen())
+        onClick --> (_ => close())
       )
     )
-  })
 
 }

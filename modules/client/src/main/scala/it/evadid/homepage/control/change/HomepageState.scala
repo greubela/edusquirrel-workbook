@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.user.{AllUserInfo, UserCredentials}
+import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.HomepageInfo
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.model.InteractionScope
@@ -20,6 +20,14 @@ final class HomepageState(homepage: HomepageControl, interactions: InteractionCo
   def switchUser(user: Option[AllUserInfo]): Future[Unit] = change(HomepageControl.withUser(user), reconnect = true)
 
   def updateCredentials(credentials: UserCredentials): Future[Unit] = change(HomepageControl.withCredentials(credentials), reconnect = true)
+
+  /** A change of the user's settings ([[HomepageControl.withConfig]]); changed sync destinations connect the answers
+    * to them.
+    */
+  def updateConfig(transition: UserConfig => UserConfig): Future[Unit] = {
+    val destinations = homepage.now().userInfo.map(_.config).map(config => (config.syncDestinations, transition(config).syncDestinations))
+    change(HomepageControl.withConfig(transition), reconnect = destinations.exists(_ != _))
+  }
 
   /** Another workbook instance gets its own answers and language defaults; selecting the open instance again only
     * updates its settings.

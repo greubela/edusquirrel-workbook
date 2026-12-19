@@ -69,8 +69,8 @@ and subscriptions belong to that mount. Reopening starts from the saved answer.
 Fullscreen editors of a task open through `TaskEditorShell` as an
 [`EditorShell`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/EditorShell.scala): the editor beside
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
-`Editor.tabsOf` (a [`ConfigurableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala)'s settings, then its `sideTabs`). The shell knows no workbook: without task tabs it shows only the editor's, so an editor
-works standalone with its settings. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
+[`sideTabs`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala). The shell knows no workbook: without task tabs it shows only the editor's, so an editor
+works standalone; its settings are the user's, on the settings page. The side panel is an editor shell: in the dark editor theme `colors.css` maps the page's
 semantic tokens to the editor's, so task, previews and feedback follow it. Every task editor offers its answer's
 history (reset, back, forward, latest:
 [`AnswerHistory`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/AnswerHistory.scala) over

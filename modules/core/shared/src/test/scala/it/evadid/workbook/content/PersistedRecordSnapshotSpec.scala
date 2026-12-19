@@ -26,9 +26,12 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   private val directory = "modules/core/shared/src/test/resources/persisted-records"
   private val time = Instant.parse("2026-11-28T12:00:00Z")
 
-  /** Every part of the format written: the structure editors' configuration differs from its defaults. */
+  /** Every part of the format written: the structure editors' configuration and the preferred languages differ from
+    * their defaults.
+    */
   private val config = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
-    FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true), showFlowchartGutter = false))
+    FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true), showFlowchartGutter = false),
+    preferredHumanLanguage = Some(AppLanguage.German), preferredProgrammingLanguage = Some(AppLanguage.Java))
   private val session = {
     val answer = TextInteraction("answer")
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))

@@ -40,12 +40,6 @@ object CodeComponentLabels {
   enum Key(val entry: LanguageMapContentId) {
     case ClassDiagramHint extends Key(InteractionEditorLabel.ClassDiagram("Hint"))
     case TaskReference extends Key(InteractionEditorLabel.CodeComponentEditor("TaskReference"))
-    case PrivateMembers extends Key(InteractionEditorLabel.ClassDiagram("PrivateMembers"))
-    case StructureButtons extends Key(InteractionEditorLabel.ClassDiagram("StructureButtons"))
-    case Shown extends Key(InteractionEditorLabel.EvaEditor("Shown"))
-    case Hidden extends Key(InteractionEditorLabel.EvaEditor("Hidden"))
-    case FlowchartGutter extends Key(InteractionEditorLabel.CodeComponentEditor("FlowchartGutter"))
-    case SilentWarnings extends Key(InteractionEditorLabel.CodeComponentEditor("SilentWarnings"))
     case NoClasses extends Key(InteractionEditorLabel.CodeComponentEditor("NoClasses"))
     case NoClassesHint extends Key(InteractionEditorLabel.CodeComponentEditor("NoClassesHint"))
     case ModeClass extends Key(InteractionEditorLabel.CodeComponentEditor("ModeClass"))

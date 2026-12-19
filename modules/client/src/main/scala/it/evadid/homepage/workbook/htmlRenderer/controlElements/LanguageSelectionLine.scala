@@ -19,28 +19,12 @@ private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo, onChosen:
 
   private def createDomForLanguageSelectionFlag(language: HumanLanguage, coverage: TranslationCoverage): Element = {
     val partlyTranslated = coverage.status == TranslationStatus.Partial
-
-    def choose(): Unit = {
+    LanguageSelectionLine.flagChoice(language, fullInfo.signals.currentLanguage.map(_ == language), () => {
       fullInfo.displayControl.changeHumanLanguage(language)
       onChosen()
-    }
-
-    div(
-      role := "button",
-      tabIndex := 0,
-      aria.label := language.name,
-      cls := "framed-choice",
-      cls("framed-choice--chosen") <-- fullInfo.signals.currentLanguage.map(_ == language),
-      aria.pressed <-- fullInfo.signals.currentLanguage.map(current => (current == language).toString),
-      onClick --> (_ => choose()),
-      onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
-        event.preventDefault()
-        choose()
-      },
+    }).amend(
       cls("select-language-line__partly-translated") := partlyTranslated,
-      Option.when(partlyTranslated)(title <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("PartlyTranslated"), Seq(coverage.percent.toString))),
-      LanguageSelectionLine.flag(language).element
-    )
+      Option.when(partlyTranslated)(title <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("PartlyTranslated"), Seq(coverage.percent.toString))))
   }
 
   private val domElement = div(
@@ -57,6 +41,18 @@ private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo, onChosen:
 }
 
 object LanguageSelectionLine {
+
+  /** One choice among others in a line (`framed-choice`), framed while `chosen`; the language lines and the settings
+    * page ([[SettingsPage]]) build theirs with it.
+    */
+  def choice(name: Signal[String], chosen: Signal[Boolean], choose: () => Unit, content: Modifier[HtmlElement]*): HtmlElement =
+    button(typ := "button", cls := "framed-choice", aria.label <-- name,
+      cls("framed-choice--chosen") <-- chosen, aria.pressed <-- chosen.map(_.toString),
+      onClick --> (_ => choose()), content)
+
+  /** The choice of `language`, shown by its flag. */
+  def flagChoice(language: HumanLanguage, chosen: Signal[Boolean], choose: () => Unit): HtmlElement =
+    choice(Val(language.name), chosen, choose, flag(language).element)
 
   /** The flag that stands for each human language. */
   val flag: Map[HumanLanguage, UiIcon] = Map(

@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.homepage.webElements.editor.abstractions.Editor
 
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
@@ -71,8 +70,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference,
       commitDelay = commitDelay)
 
-  /** The editor below the toolbar controls Eva shows above it, with what Eva's settings tab shows. */
-  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  /** The editor below the toolbar controls Eva shows above it. */
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.getDomElement())
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 
@@ -414,37 +413,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the settings' radio groups write the configuration and follow it, one exclusive group per option") {
-    val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml))
-    mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, answer(), Val("Loading"), config = config))) { root =>
-      val settings = all(root, "fieldset.choice-interaction")
-
-      def radio(setting: Int, caption: String) = all(settings(setting), "label").find(_.textContent == caption)
-        .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
-
-      def pick(setting: Int, caption: String) = {
-        val input = radio(setting, caption);
-        input.checked = true;
-        dispatch(input, "change")
-      }
-
-      assert(radio(0, "Diagram").checked, "the buttons show the configuration")
-      pick(0, "Code")
-      assertEquals(config.now().mode, FractionalEditorMode.Class)
-      pick(1, "Shown")
-      pick(2, "Shown")
-      pick(3, "Hidden")
-      assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
-      assert(!config.now().showFlowchartGutter)
-      assert(radio(4, "Hidden").checked, "silent warnings are hidden by default")
-      pick(4, "Shown")
-      assert(config.now().showSilentWarnings)
-      config.update(_.copy(mode = FractionalEditorMode.Uml))
-      assert(radio(0, "Diagram").checked, "the buttons follow the configuration")
-      assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1, 1))
-    }
-  }
-
   /** The central answer as a renderer binds it: the editor writes `answer` as a MAJOR change and `partial` as a MINOR
     * one; `writes` records which.
     */
@@ -636,20 +604,18 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource.Run(
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
-    assertEquals(Editor.tabsOf(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))).size, 1,
+    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 0,
       "without a way to run the answer, Eva has no program output tab")
-    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
-      assert(dom.document.querySelector(".programming-execution") == null, "only the selected side tab exists")
       click(buttonNamed(toolbar, "Diagram"))
       assertEquals(all(dom.document.body, ".structure-editor__uml .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Turtle"))
       click(withText(dom.document.body, ".structure-editor__uml .uml-entry", "Main").head)
       assertEquals(one(dom.document.body, ".structure-editor__sync").textContent, "Code view", "choosing in the diagram opens the entry")
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
-      assert(dom.document.querySelector(".programming-execution") != null, "the output tab is created when selected")
-      assert(dom.document.querySelector("legend") == null, "the settings left with their tab")
+      assert(dom.document.querySelector(".programming-execution") != null, "the output tab shows the console")
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(45)"))
       eventually(state.now().toString.contains("forward(45)"), "edit published")
@@ -703,7 +669,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), _ => (), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
@@ -727,7 +693,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AnnotationFormat.PyodideTraceFormat, Val(None), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
-    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
@@ -797,7 +763,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val owner = ManualOwner()
     val sideTabs = Var(Vector.empty[String])
     eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)
-    val side = HtmlTabbedElement.selectable(Editor.tabsOf(eva), (), Val("Side panel"))
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
     def shown = one(dom.document.body, ".structure-editor__workspace-heading h3").textContent
