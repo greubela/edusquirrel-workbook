@@ -5,6 +5,7 @@ import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressi
 
 /** Public digital offerings only. Developer demos and PDF-only workbooks are excluded.
   * Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id).
+  * [[tools]] are the editor pages the catalogue offers beside the workbooks.
   */
 object DigitalWorkbookCatalog {
   case class NativeWorkbook(factory: () => WorkbookFactory)
@@ -44,6 +45,11 @@ object DigitalWorkbookCatalog {
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg", CreatePrimmPythonWorkbook.apply),
     Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "resources/programs/20260223MaxDrostePrimm/index.htm"),
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
+  )
+
+  /** Tools for teachers and authors, shown in a section of their own after the workbooks. */
+  val tools: Seq[Entry] = List(
+    Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", SiteRoute.Editor(SiteEditor.Workbook).href)
   )
 
   /** The native workbook of the entry `id`. */

@@ -17,7 +17,12 @@ import it.evadid.workbook.content.DigitalWorkbookCatalog
 case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(key))
 
-  private def card(entry: DigitalWorkbookCatalog.Entry): Element = {
+  private def statusKey(entry: DigitalWorkbookCatalog.Entry): String =
+    if (entry.inProgress) "workbookSelection/inProgress"
+    else if (entry.isExternal) "workbookSelection/external"
+    else "workbookSelection/standalone"
+
+  private def card(entry: DigitalWorkbookCatalog.Entry, status: String): Element = {
     val imageUrl = if (entry.image.startsWith("https://")) entry.image
     else fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString
     figure(
@@ -33,10 +38,7 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
           h3(text <-- textFor(entry.titleKey)),
           p(cls := "workbook-catalog-author", entry.author),
           p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
-          span(cls := "workbook-catalog-status", text <-- textFor(
-            if (entry.inProgress) "workbookSelection/inProgress"
-            else if (entry.isExternal) "workbookSelection/external"
-            else "workbookSelection/standalone"))
+          span(cls := "workbook-catalog-status", text <-- textFor(status))
         )
       )
     )
@@ -51,11 +53,15 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
     div(cls := "workbook-catalog-heading",
       h2(text <-- textFor("workbookSelection/digitalTitle")),
       p(text <-- textFor("workbookSelection/digitalDescription"))),
-    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).map(card)),
+    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).map(entry => card(entry, statusKey(entry)))),
     div(cls := "workbook-catalog-heading",
       h2(text <-- textFor("workbookSelection/standaloneTitle")),
       p(text <-- textFor("workbookSelection/standaloneDescription"))),
-    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.isEmpty).map(card)),
+    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.entries.filter(_.native.isEmpty).map(entry => card(entry, statusKey(entry)))),
+    div(cls := "workbook-catalog-heading",
+      h2(text <-- textFor("workbookSelection/toolsTitle")),
+      p(text <-- textFor("workbookSelection/toolsDescription"))),
+    div(cls := "workbook-catalog-grid", DigitalWorkbookCatalog.tools.map(card(_, "workbookSelection/tool"))),
     p(cls := "workbook-catalog-owner", text <-- textFor("workbookSelection/owner"))
   )
 

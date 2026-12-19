@@ -39,5 +39,10 @@
   "evacuationTitle": "Évacuation avec des automates cellulaires",
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
   "embroideryPreviewTitle": "Machine à broder : aperçus de tortue interactifs",
-  "embroideryPreviewDescription": "Programme des motifs directement dans l’éditeur, y compris des conditions et de la récursivité. Nouvelle édition en allemand et en anglais."
+  "embroideryPreviewDescription": "Programme des motifs directement dans l’éditeur, y compris des conditions et de la récursivité. Nouvelle édition en allemand et en anglais.",
+  "toolsTitle": "Outils",
+  "toolsDescription": "Pour les enseignant·e·s et les auteur·e·s : créer et modifier ses propres cahiers.",
+  "tool": "Outil · en développement",
+  "workbookEditorTitle": "Éditeur de cahiers",
+  "workbookEditorDescription": "Crée ton propre cahier ou modifie une copie d’un cahier existant, avec aperçu et téléchargement en ZIP."
 }

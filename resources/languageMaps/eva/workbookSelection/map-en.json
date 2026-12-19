@@ -39,5 +39,10 @@
   "evacuationTitle": "Evacuation with grid automata",
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "embroideryPreviewTitle": "Embroidery machine – interactive turtle previews",
-  "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English."
+  "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English.",
+  "toolsTitle": "Tools",
+  "toolsDescription": "For teachers and authors: create and edit workbooks of your own.",
+  "tool": "Tool · in development",
+  "workbookEditorTitle": "Workbook editor",
+  "workbookEditorDescription": "Create a workbook of your own or edit a copy of an existing one, with a preview and download as a ZIP."
 }
