@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.SharedWorkerCache

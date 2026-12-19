@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.sqlblocks.SqlBlocks
 
 import com.raquo.laminar.api.L.*
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.SqlEditorCommands
-import it.evadid.distribution.commandTypes.SqlEditorCommands.*
+import it.evadid.workbook.interactions.sql.SqlEditorCommands
+import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor

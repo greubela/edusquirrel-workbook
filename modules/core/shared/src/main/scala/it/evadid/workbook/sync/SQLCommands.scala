@@ -1,4 +1,4 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.sync
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.ExecutionCommandFactory

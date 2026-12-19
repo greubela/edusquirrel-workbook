@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.LLMCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}

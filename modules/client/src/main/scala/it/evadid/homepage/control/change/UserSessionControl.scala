@@ -7,8 +7,8 @@ import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.UserCommands
-import it.evadid.distribution.commandTypes.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, UpdateAccountRequest}
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.user.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, UpdateAccountRequest}
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.control.model.*
 

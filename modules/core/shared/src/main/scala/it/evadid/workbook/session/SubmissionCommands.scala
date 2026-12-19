@@ -1,4 +1,4 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.session
 
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.sql.CommandLog

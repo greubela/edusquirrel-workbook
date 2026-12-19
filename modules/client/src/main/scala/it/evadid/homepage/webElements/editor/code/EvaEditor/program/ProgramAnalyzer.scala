@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import com.raquo.laminar.api.L.*
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
 import it.evadid.vm.analysis.ProgramAnalysis

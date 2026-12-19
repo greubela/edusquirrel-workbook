@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.singletons
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.clients.WebWorkerExecutionClient
 import it.evadid.facades.Workers
 import it.evadid.homepage.control.startup.ClientRuntimeConfig

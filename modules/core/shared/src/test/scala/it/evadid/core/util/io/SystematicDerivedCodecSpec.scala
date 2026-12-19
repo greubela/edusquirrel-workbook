@@ -2,7 +2,7 @@ package it.evadid.core.util.io
 
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 
-import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
+import it.evadid.workbook.session.MailCommands.SendMailRequest
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.TwoColumnPanel
 import it.evadid.workbook.interactions.basic.TextInteraction

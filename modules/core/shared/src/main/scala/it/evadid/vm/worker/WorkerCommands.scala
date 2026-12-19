@@ -1,11 +1,10 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.vm.worker
 
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.vm.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
@@ -14,7 +13,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
 
-/** DOM-independent jobs supported by the workbook worker. */
+/** DOM-independent program jobs supported by the workbook worker. */
 object WorkerCommands {
   case class HealthRequest() derives ReadWriter
 
@@ -35,11 +34,6 @@ object WorkerCommands {
   /** A source to chart in a language, read as a program depending on `dependencies` ([[FlowchartGutter.of]]). */
   case class FlowchartRequest(language: AppLanguage.ProgrammingLanguage, source: String,
       dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
-
-  case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
-      version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
-
-  case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter
 
   /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A run with traced
     * turtle calls and at most `steps` steps also logs each line it runs ([[it.evadid.vm.simulation.python.PythonConsoleProgram.wrap]]).
@@ -72,7 +66,6 @@ object WorkerCommands {
     "worker.conversionAnalysis")
   /** The flowchart gutter of a source in a language ([[FlowchartGutter.of]]). */
   lazy val flowchart = ExecutionCommandFactory[FlowchartRequest, FlowchartGutter.Chart]("worker.flowchart")
-  lazy val calculateQrCode = ExecutionCommandFactory[CalculateQrCodeRequest, CalculateQrCodeResult]("worker.calculateQrCode")
   lazy val runPython = ExecutionCommandFactory[RunPythonRequest, RunPythonResult]("worker.runPython",
     privacyFilter = Some { payload =>
       val fields = payload.objOpt
@@ -81,6 +74,7 @@ object WorkerCommands {
           .flatMap(_.get("codeLength")).flatMap(_.numOpt).filter(n => n >= 0 && n <= Int.MaxValue && n % 1 == 0).map(_.toInt))
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
-  lazy val supportedCommands: Set[String] = Set(health.name, parseSnapXml.name, flowchart.name, programAnalysis.name,
-    conversionAnalysis.name, calculateQrCode.name, runPython.name)
+  /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
+  lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,
+    runPython)
 }

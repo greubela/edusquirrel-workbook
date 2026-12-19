@@ -1,5 +1,6 @@
 package it.evadid.distribution.clients
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.logging.{BasicLogger, Logger}

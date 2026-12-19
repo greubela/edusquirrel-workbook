@@ -2,8 +2,8 @@ package it.evadid.homepage.workbook.syncDestination
 
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
-import it.evadid.distribution.commandTypes.SQLCommands
-import it.evadid.distribution.commandTypes.SQLCommands.{DeleteInDbRequest, FetchHistoryInformationRequest}
+import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.sync.SQLCommands.{DeleteInDbRequest, FetchHistoryInformationRequest}
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.workbook.sync.{SyncContext, SyncSuccess}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}

@@ -2,8 +2,8 @@ package it.evadid.homepage.ultrichdemo.runtime
 
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.WebWorkerExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.control.singletons.PageWorkers
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue

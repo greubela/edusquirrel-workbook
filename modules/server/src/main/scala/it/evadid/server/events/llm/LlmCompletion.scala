@@ -1,7 +1,7 @@
 package it.evadid.server.events.llm
 
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
-import it.evadid.distribution.commandTypes.LLMCommands.{FeedbackLlmRequest, MessengerChatCompletionRequest}
+import it.evadid.workbook.interactions.gpt.LLMCommands.{FeedbackLlmRequest, MessengerChatCompletionRequest}
 import it.evadid.llm.LlmConfiguration
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
 import it.evadid.core.util.logging.derived.ConsoleLogger

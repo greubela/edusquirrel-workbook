@@ -6,7 +6,6 @@ import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.ExecutionInfo.*
 import it.evadid.core.util.logging.Logger
 import it.evadid.sql.CommandLog
-import it.evadid.distribution.commandTypes.*
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import upickle.default
 import upickle.default.*
@@ -14,17 +13,6 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.core.util.error.SerializedException
-
-object ExecutionCommandFactory {
-  lazy val knownCommands: Seq[ExecutionCommandFactory[?, ?]] = List(
-    UserCommands.loginCommand, UserCommands.updateAccountCommand, UserCommands.createAccountCommand, UserCommands.authMailCommand,
-    SQLCommands.StoreToDbCommand, SQLCommands.bulkStoreToDbCommand, SQLCommands.fetchHistoryInformationCommand, SQLCommands.deleteHistoryEventsCommand, SQLCommands.clearValuesDbCommand, SQLCommands.resetUserHistoriesDbCommand,
-    MailCommands.sendMailCommand, SubmissionCommands.submitSessionCommand, LLMCommands.completeLLMCommandFactory, LLMCommands.feedbackLlmCommandFactory,
-    SqlEditorCommands.execute, WorkerCommands.health, WorkerCommands.parseSnapXml, WorkerCommands.flowchart, WorkerCommands.programAnalysis,
-    WorkerCommands.conversionAnalysis, WorkerCommands.calculateQrCode, WorkerCommands.runPython)
-
-  def forName(name: String): Option[ExecutionCommandFactory[?, ?]] = knownCommands.find(_.name == name)
-}
 
 /** `requiresLogin`: the backend runs the command only for a verified signed token, so a remote client
   * without a valid token fails it locally instead of sending it.
@@ -41,12 +29,15 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
   given ec: ExecutionContext = ExecutionContext.global
 
+  /** This command alone: its own client needs no other command's policies. */
+  private lazy val ownRegistry: CommandRegistry = CommandRegistry(Seq(this), Nil)
+
   private def toCommand(data: I): ExecutionCommand = ExecutionCommand(name, upickle.writeJs(data))
 
-  private[distribution] def stripPrivacySensitiveInformation(command: ExecutionCommand): ExecutionCommand =
+  def stripPrivacySensitiveInformation(command: ExecutionCommand): ExecutionCommand =
     privacyFilter.fold(command)(filter => command.copy(json = filter(command.json)))
 
-  private[distribution] def forCommandLog(command: ExecutionCommand): ExecutionCommand =
+  def forCommandLog(command: ExecutionCommand): ExecutionCommand =
     commandLogFilter.fold(stripPrivacySensitiveInformation(command))(filter => command.copy(json = filter(command.json)))
 
   def toLocalExecutionClient(handler: (I, Logger) => Future[O], mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient =
@@ -54,17 +45,19 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
   /** A local client whose handler may report updates before its result ([[ExecutionProgress]]). */
   def toReportingLocalExecutionClient(handler: (I, Logger, ExecutionProgress) => Future[O],
-      mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = new LocalExecutionClient[I, O] {
+      mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = {
+    given CommandRegistry = ownRegistry
+    new LocalExecutionClient[I, O] {
 
-    override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = executionCommand.name == name
+      override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = executionCommand.name == name
 
-    override def rawExecution(logger: Logger, input: I, progress: ExecutionProgress): Future[O] = {
-      val mayExecute = mayExecuteCommand(input, logger)
-      if (!mayExecute) Future.failed(SerializedException(s"ExecutionCommandFactory(${name}) can or may not execute on input '${toCommand(input).stripPrivacySensitiveInformation().json}'!")) else {
-        handler.apply(input, logger, progress)
+      override def rawExecution(logger: Logger, input: I, progress: ExecutionProgress): Future[O] = {
+        val mayExecute = mayExecuteCommand(input, logger)
+        if (!mayExecute) Future.failed(SerializedException(s"ExecutionCommandFactory(${name}) can or may not execute on input '${stripPrivacySensitiveInformation(toCommand(input)).json}'!")) else {
+          handler.apply(input, logger, progress)
+        }
       }
     }
-
   }
 
 
@@ -93,7 +86,7 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
     val start: String = "Requested Execution of Command " + command.name + " by " + client.getClass.getSimpleName + " at " + useTimestamp + "!\n"
     val mid: String = if (setTimestampRequested.nonEmpty) "    Waited for missing data until: " + timestampRequestedLocal + "\n" else ""
-    val end: String = "    Execute command with the following data: " + JsonText.write(command.stripPrivacySensitiveInformation().json)
+    val end: String = "    Execute command with the following data: " + JsonText.write(stripPrivacySensitiveInformation(command).json)
 
     logger.logInfo(start + mid + end)
 

@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.gpt.chat
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
-import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction

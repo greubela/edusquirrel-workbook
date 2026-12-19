@@ -1,7 +1,7 @@
 package it.evadid.vm.test
 
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.vm.state.snap.SnapBlockCatalog

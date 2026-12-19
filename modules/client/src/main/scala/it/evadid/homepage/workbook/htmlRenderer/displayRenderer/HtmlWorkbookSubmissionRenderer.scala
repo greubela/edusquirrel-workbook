@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import it.evadid.homepage.control.model.FullInfo
 
-import it.evadid.distribution.commandTypes.SubmissionCommands
+import it.evadid.workbook.session.SubmissionCommands
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.HtmlSubmissionForm

@@ -3,8 +3,8 @@ package it.evadid.homepage.ultrichdemo.ai
 import it.evadid.workbook.session.user.User
 import it.evadid.llm.LlmConfiguration
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future

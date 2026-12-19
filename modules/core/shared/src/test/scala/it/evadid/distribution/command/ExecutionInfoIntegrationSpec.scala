@@ -1,7 +1,10 @@
 package it.evadid.distribution.command
 
+import it.evadid.workbook.registry.Commands.given
+import it.evadid.workbook.registry.Commands
+
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient, RoutedExecutionClient}
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import upickle.default.*
 import munit.FunSuite
@@ -37,7 +40,7 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
     val second = client(() => Future.successful("current credentials"))
     val router = RoutedExecutionClient { command =>
       selected.trySuccess(())
-      if WorkerCommands.supportedCommands.contains(command.name) then throw new Exception("worker unavailable")
+      if Commands.registry.runsOnWorker(command.name) then throw new Exception("worker unavailable")
       else if credentialsChanged.isCompleted then second else first
     }
     val command = ExecutionCommand("feedback", ujson.Obj())
@@ -67,7 +70,7 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
         else Future.failed(new Exception("worker failed"))
       })
       val router = RoutedExecutionClient { command =>
-        if WorkerCommands.supportedCommands.contains(command.name) then {
+        if Commands.registry.runsOnWorker(command.name) then {
           if mode == "unavailable" then throw new Exception("worker unavailable")
           worker
         } else backend
@@ -89,7 +92,7 @@ class ExecutionInfoIntegrationSpec extends FunSuite {
       Future.successful("backend result")
     })
     val router = RoutedExecutionClient(command =>
-      if WorkerCommands.supportedCommands.contains(command.name) then worker else backend)
+      if Commands.registry.runsOnWorker(command.name) then worker else backend)
     Future.traverse(List(WorkerCommands.flowchart.name, WorkerCommands.runPython.name)) { name =>
       val command = ExecutionCommand(name, ujson.Obj())
       router.handleCommand[String](BasicLogger(), command).map { reply =>

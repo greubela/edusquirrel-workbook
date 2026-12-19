@@ -7,8 +7,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
-import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}

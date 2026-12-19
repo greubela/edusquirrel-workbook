@@ -1,6 +1,6 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.vm.worker
 
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.vm.simulation.python.ProgramLogEvent
 import java.time.Instant
 import munit.FunSuite
@@ -18,7 +18,7 @@ class WorkerPythonCommandsSpec extends FunSuite {
     val response = RunPythonResult(ujson.Obj("answer" -> 42), ProgramLogEvent.printed(Instant.EPOCH, "hello\n", "warning\n"))
     assertEquals(read[RunPythonResult](write(response)), response)
     assertEquals(readBinary[RunPythonResult](writeBinary(response)), response)
-    assert(supportedCommands.contains(runPython.name))
+    assert(all.contains(runPython))
   }
 
 

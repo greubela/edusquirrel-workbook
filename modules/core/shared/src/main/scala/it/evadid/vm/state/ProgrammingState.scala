@@ -9,8 +9,8 @@ import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecu
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.RunPythonResult
 import it.evadid.core.util.logging.BasicLogger
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*

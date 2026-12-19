@@ -1,10 +1,11 @@
 package it.evadid.server.commands
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
 import it.evadid.llm.LlmConfiguration
 import it.evadid.server.database.JdbcFakes.{Rows, fake}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage

@@ -3,8 +3,8 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, ProgramTrace, PythonConsoleProgram, PythonTurtleCalls}

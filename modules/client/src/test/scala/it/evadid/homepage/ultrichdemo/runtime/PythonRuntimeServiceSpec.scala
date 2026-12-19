@@ -3,7 +3,7 @@ package it.evadid.homepage.ultrichdemo.runtime
 
 import com.raquo.airstream.state.Var
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}

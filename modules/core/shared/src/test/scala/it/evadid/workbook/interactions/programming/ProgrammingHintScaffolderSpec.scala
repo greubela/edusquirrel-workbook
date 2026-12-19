@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.vm.test.ProgrammingTestInvocation
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -13,7 +14,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
-import it.evadid.distribution.commandTypes.LLMCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}

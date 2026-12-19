@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.command.{CommandRegistry, ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.core.util.logging.Logger
 import org.scalajs.dom
@@ -12,7 +12,7 @@ import scala.util.Try
 /** A backend reached at `<backendDomain>:<port>/executeCommand`; a domain without a scheme uses HTTPS. */
 case class RemoteExecutionConfig(backendDomain: String, port: Int) {
 
-  def executor(token: Option[SignedToken]): ExecutionClient = {
+  def executor(token: Option[SignedToken])(using CommandRegistry): ExecutionClient = {
     JsRemoteExecutionClient(backendDomain, port, token)
   }
 
@@ -33,10 +33,10 @@ object RemoteExecutionConfig {
   /** A client for a backend known only once `config` completes, for example after the page's runtime configuration
     * has loaded. Each command waits for it; a failed configuration fails every command with its reason.
     */
-  def deferredExecutor(config: Future[RemoteExecutionConfig], token: Option[SignedToken]): ExecutionClient =
+  def deferredExecutor(config: Future[RemoteExecutionConfig], token: Option[SignedToken])(using CommandRegistry): ExecutionClient =
     DeferredExecutionClient(config.map(_.executor(token))(using ExecutionContext.global))
 
-  private case class DeferredExecutionClient(client: Future[ExecutionClient]) extends ExecutionClient {
+  private case class DeferredExecutionClient(client: Future[ExecutionClient])(using CommandRegistry) extends ExecutionClient {
     override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = RemoteExecutionClient.sendsToBackend(executionCommand)
 
     override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,

@@ -1,4 +1,4 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.session
 
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.workbook.session.user.User

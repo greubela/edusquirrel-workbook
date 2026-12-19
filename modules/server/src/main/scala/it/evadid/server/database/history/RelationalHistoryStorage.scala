@@ -1,6 +1,6 @@
 package it.evadid.server.database.history
 
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.server.database.SqlStatements
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat

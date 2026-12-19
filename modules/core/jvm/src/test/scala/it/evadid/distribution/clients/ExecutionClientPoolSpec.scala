@@ -1,8 +1,10 @@
 package it.evadid.distribution.clients
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.core.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 

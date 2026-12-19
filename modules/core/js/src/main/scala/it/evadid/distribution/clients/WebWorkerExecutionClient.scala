@@ -3,7 +3,7 @@ package it.evadid.distribution.clients
 import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.distribution.command.CommandRegistry
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
@@ -113,11 +113,12 @@ object WebWorkerExecutionClient {
   /** Creates a transport that delivers worker messages and failures to the given handlers. */
   type Connect = (Any => Unit, Throwable => Unit) => Transport
 
-  def apply(scriptPath: String, timeoutMilliseconds: Double = 120000): WebWorkerExecutionClient =
+  def apply(scriptPath: String, timeoutMilliseconds: Double = 120000)(using CommandRegistry): WebWorkerExecutionClient =
     fromWorker(Workers.module(scriptPath).createLoadedInstance(), timeoutMilliseconds)
 
-  def fromWorker(worker: dom.Worker, timeoutMilliseconds: Double = 120000): WebWorkerExecutionClient =
-    new WebWorkerExecutionClient(DomWorkerTransport(worker, _, _), WorkerCommands.supportedCommands, timeoutMilliseconds)
+  /** A worker running the registry's worker jobs. */
+  def fromWorker(worker: dom.Worker, timeoutMilliseconds: Double = 120000)(using registry: CommandRegistry): WebWorkerExecutionClient =
+    new WebWorkerExecutionClient(DomWorkerTransport(worker, _, _), registry.worker.map(_.name).toSet, timeoutMilliseconds)
 
   private class DomWorkerTransport(worker: dom.Worker, onMessage: Any => Unit, onFailure: Throwable => Unit) extends Transport {
     worker.onmessage = (event: dom.MessageEvent) => onMessage(event.data)

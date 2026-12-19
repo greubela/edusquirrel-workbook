@@ -1,10 +1,10 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.session.user
 
 import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.workbook.session.user.{AllUserInfo, User}
 import it.evadid.distribution.command.ExecutionCommandFactory
-import it.evadid.distribution.commandTypes.MailCommands.SendMailResponse
+import it.evadid.workbook.session.MailCommands.SendMailResponse
 import upickle.default.*
 
 object UserCommands {

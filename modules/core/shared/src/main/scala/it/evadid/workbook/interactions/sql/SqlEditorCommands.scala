@@ -1,4 +1,4 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.interactions.sql
 
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig

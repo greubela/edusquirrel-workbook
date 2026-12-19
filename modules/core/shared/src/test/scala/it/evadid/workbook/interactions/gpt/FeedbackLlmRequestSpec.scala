@@ -1,6 +1,6 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.interactions.gpt
 
-import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
 import munit.FunSuite
 import scala.util.Try
 import upickle.default.*

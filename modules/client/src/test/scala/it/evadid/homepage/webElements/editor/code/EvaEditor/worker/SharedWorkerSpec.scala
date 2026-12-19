@@ -3,8 +3,8 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 import com.raquo.airstream.core.Transaction
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.ProgrammingState
 

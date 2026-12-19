@@ -2,7 +2,7 @@ package it.evadid.vm.test
 
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
-import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult, runPython}
+import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult, runPython}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files

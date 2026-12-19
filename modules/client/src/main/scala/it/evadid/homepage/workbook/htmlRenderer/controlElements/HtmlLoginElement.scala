@@ -8,8 +8,8 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.User
-import it.evadid.distribution.commandTypes.UserCommands
-import it.evadid.distribution.commandTypes.UserCommands.AuthMailRequest
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.user.UserCommands.AuthMailRequest
 import it.evadid.homepage.control.change.AuthenticationFailure
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}

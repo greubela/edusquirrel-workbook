@@ -20,7 +20,7 @@ class ConfigurationCodecSpec extends FunSuite {
   }
 
   test("backend accepts the current browser sync wire format and rejects the removed partial format") {
-    import it.evadid.distribution.commandTypes.SQLCommands.FetchHistoryInformationRequest
+    import it.evadid.workbook.sync.SQLCommands.FetchHistoryInformationRequest
     val json = ujson.read(
       """{"request":{"queries":[],"latestFullyKnown":[]},
       "databaseConfig":"BackendDatabase","databaseFormat":"RelationalFormat","strategy":"SYNC_EVERYTHING"}""")

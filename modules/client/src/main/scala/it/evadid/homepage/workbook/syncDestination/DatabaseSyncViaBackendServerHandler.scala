@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
-import it.evadid.distribution.commandTypes.SQLCommands
+import it.evadid.workbook.sync.SQLCommands
 import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.*

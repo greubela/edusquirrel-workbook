@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
 import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.core.util.error.SerializedException
@@ -13,7 +14,7 @@ import upickle.default.*
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EvaEditor
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter

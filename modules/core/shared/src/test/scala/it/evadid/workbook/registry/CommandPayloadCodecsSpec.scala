@@ -1,4 +1,14 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.registry
+
+import it.evadid.workbook.registry.Commands
+import it.evadid.workbook.registry.Commands.given
+import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.sql.SqlEditorCommands
+import it.evadid.workbook.interactions.qr.QrCommands
+import it.evadid.vm.worker.WorkerCommands
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -43,7 +53,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
   test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.sql.CommandLog
     val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
-    val definitions = ExecutionCommandFactory.knownCommands
+    val definitions = Commands.registry.commands
     assertEquals(definitions.map(_.name).distinct.size, definitions.size)
     definitions.foreach { definition =>
       val expected = Some(
@@ -107,7 +117,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val request = SQLCommands.DeleteInDbRequest(UsageContext("program", "workbook", "user"), None,
       BackendDatabase, DatabaseHistoryFormat.RelationalFormat, allWorkbooks = true)
     assertEquals(read[SQLCommands.DeleteInDbRequest](write(request)), request)
-    assertEquals(ExecutionCommandFactory.forName("reset-user-histories-in-db-request"), Some(SQLCommands.resetUserHistoriesDbCommand))
+    assertEquals(Commands.registry.forName("reset-user-histories-in-db-request"), Some(SQLCommands.resetUserHistoriesDbCommand))
     intercept[IllegalArgumentException](request.copy(limitToKey = Some("one-variable")))
   }
 

@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.sql
 
 import com.raquo.laminar.api.L.*
-import it.evadid.distribution.commandTypes.SqlEditorCommands.Table
+import it.evadid.workbook.interactions.sql.SqlEditorCommands.Table
 
 object SqlDatabaseDiagram {
   def render(tables: Seq[Table]): Element = {

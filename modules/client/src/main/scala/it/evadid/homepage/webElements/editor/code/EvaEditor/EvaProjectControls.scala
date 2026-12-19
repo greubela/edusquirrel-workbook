@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
+import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer

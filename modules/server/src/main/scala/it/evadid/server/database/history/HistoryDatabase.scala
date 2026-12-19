@@ -1,6 +1,6 @@
 package it.evadid.server.database.history
 
-import it.evadid.distribution.commandTypes.SQLCommands.DbRequest
+import it.evadid.workbook.sync.SQLCommands.DbRequest
 import it.evadid.server.database.Database
 import it.evadid.server.database.schema.SchemaValidation
 import it.evadid.sql.{BackendDatabase, DatabaseConfig, DatabaseConfigWithCredentials, DatabaseConfiguration, DatabaseConnection, DatabaseHistoryFormat}

@@ -1,6 +1,6 @@
 package it.evadid.server.sqlEditor
 
-import it.evadid.distribution.commandTypes.SqlEditorCommands.*
+import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.server.database.MysqlTestDatabase
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 import munit.FunSuite

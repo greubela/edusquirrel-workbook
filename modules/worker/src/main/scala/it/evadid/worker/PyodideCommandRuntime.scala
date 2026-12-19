@@ -3,7 +3,7 @@ package it.evadid.worker
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.command.ExecutionProgress
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.core.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
 import it.evadid.vm.simulation.python.{ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}

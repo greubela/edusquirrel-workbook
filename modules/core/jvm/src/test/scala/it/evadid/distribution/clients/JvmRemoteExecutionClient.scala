@@ -12,6 +12,8 @@ import scala.util.control.NonFatal
 
 case class JvmRemoteExecutionClient(hostname: String, port: Int) extends RemoteExecutionClient {
 
+  override protected given registry: CommandRegistry = it.evadid.workbook.registry.Commands.registry
+
   private val httpClient = HttpClient.newHttpClient()
 
   override protected def sendTo(logger: Logger, hostname: String, port: Int, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] = Future {

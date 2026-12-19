@@ -1,5 +1,7 @@
 package it.evadid.distribution.clients
 
+import it.evadid.distribution.command.CommandRegistry
+
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
@@ -16,7 +18,8 @@ import scala.util.control.NonFatal
 import scala.util.Try
 import it.evadid.core.util.error.SerializedException
 
-private case class JsRemoteExecutionClient(hostname: String, port: Int, token: Option[SignedToken]) extends RemoteExecutionClient {
+private case class JsRemoteExecutionClient(hostname: String, port: Int, token: Option[SignedToken])(using
+    protected val registry: CommandRegistry) extends RemoteExecutionClient {
 
   def sendCommand(logger: Logger, executionCommand: ExecutionCommand, pDest: String, pBody: String): Future[Response] = {
     logger.logInfo("JsRemoteExecutionClient: sent request and waiting for a response")

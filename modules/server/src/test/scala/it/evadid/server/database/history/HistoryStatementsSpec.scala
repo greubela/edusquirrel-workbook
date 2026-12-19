@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.server.database.JdbcFakes.{Row, Rows, fake}
 import it.evadid.sql.BackendDatabase
 import it.evadid.sql.DatabaseHistoryFormat

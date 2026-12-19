@@ -1,9 +1,11 @@
 package it.evadid.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.workbook.interactions.qr.QrCode
+import it.evadid.workbook.interactions.qr.QrCommands.*
+import it.evadid.workbook.registry.Commands
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -13,7 +15,7 @@ object WorkerCommandHandler {
   private given ExecutionContext = ExecutionContext.global
 
   val executor: ExecutionClient = ExecutionClientPool(List(
-    health.toLocalExecutionClient((_, _) => Future.successful(HealthResult("edusquirrel-worker", supportedCommands.toList.sorted))),
+    health.toLocalExecutionClient((_, _) => Future.successful(HealthResult("edusquirrel-worker", Commands.worker.map(_.name).sorted))),
     parseSnapXml.toLocalExecutionClient((request, _) => Future {
       require(request.tag.matches("[A-Za-z_][A-Za-z0-9_.:-]*"), "Invalid Snap XML tag")
       // Every element with the tag, nested ones included, in document order.

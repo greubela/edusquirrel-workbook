@@ -1,6 +1,7 @@
 package it.evadid.distribution.clients
 
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.logging.BasicLogger
@@ -227,7 +228,8 @@ class JsRemoteExecutionClientSpec extends FunSuite {
   test("login-only commands without a valid token fail locally; other commands are still sent") {
     import it.evadid.workbook.session.user.{User, UserTokenInfo}
     import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-    import it.evadid.distribution.commandTypes.{SQLCommands, UserCommands}
+    import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.session.user.UserCommands
     import java.time.Instant
     def signed(expiresAt: Instant) = Some(SignedToken(UserTokenInfo(User.createNewUser("Ada", "ada@school.example"),
       Instant.now().minus(Duration.ofDays(1)), expiresAt), "signature"))

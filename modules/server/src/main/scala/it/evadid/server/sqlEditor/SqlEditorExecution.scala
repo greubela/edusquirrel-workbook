@@ -1,6 +1,6 @@
 package it.evadid.server.sqlEditor
 
-import it.evadid.distribution.commandTypes.SqlEditorCommands.*
+import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.server.ServerConfig
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.sql.DatabaseConfigWithCredentials

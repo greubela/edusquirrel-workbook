@@ -6,7 +6,7 @@ import it.evadid.server.database.schema.{DatabaseSchemaInspector, DatabaseSchema
 import it.evadid.server.{BackendServer, TestPlayServerConfig}
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
 import it.evadid.sql.DatabaseHistoryFormat.*
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.workbook.session.user.{User, UserConfig, UserTokenInfo}

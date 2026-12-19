@@ -18,7 +18,7 @@ import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.homepage.control.model.*

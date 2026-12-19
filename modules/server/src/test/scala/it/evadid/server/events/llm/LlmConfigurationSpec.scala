@@ -1,9 +1,10 @@
 package it.evadid.server.events.llm
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.server.{ServerConfig, TestServerConfig}
 
 import it.evadid.llm.LlmConfiguration
-import it.evadid.distribution.commandTypes.LLMCommands.*
+import it.evadid.workbook.interactions.gpt.LLMCommands.*
 import munit.FunSuite
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress

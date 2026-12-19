@@ -8,7 +8,7 @@ import it.evadid.server.events.mail.MailSender
 
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserConfig}
 import it.evadid.workbook.session.user.User.{SingleAccessToken, UserInDatabase}
-import it.evadid.distribution.commandTypes.UserCommands.*
+import it.evadid.workbook.session.user.UserCommands.*
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
 import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
@@ -16,8 +16,10 @@ import munit.FunSuite
 import java.sql.Connection
 import java.net.InetAddress
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.{SQLCommands, LLMCommands, MailCommands}
-import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, submitSessionCommand}
+import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.session.MailCommands
+import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, submitSessionCommand}
 import it.evadid.server.events.submission.SubmissionFixtures
 import it.evadid.workbook.session.SessionData
 import upickle.default.{read, writeJs}

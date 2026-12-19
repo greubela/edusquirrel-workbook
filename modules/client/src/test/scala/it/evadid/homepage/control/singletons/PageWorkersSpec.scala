@@ -2,7 +2,7 @@ package it.evadid.homepage.control.singletons
 
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.scalajs.js
 

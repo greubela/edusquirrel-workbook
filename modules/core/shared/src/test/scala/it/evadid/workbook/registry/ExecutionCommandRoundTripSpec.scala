@@ -1,4 +1,14 @@
-package it.evadid.distribution.commandTypes
+package it.evadid.workbook.registry
+
+import it.evadid.workbook.registry.Commands
+import it.evadid.workbook.registry.Commands.given
+import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.sql.SqlEditorCommands
+import it.evadid.workbook.interactions.qr.QrCommands
+import it.evadid.vm.worker.WorkerCommands
 
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.HistoryInformation
@@ -123,8 +133,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgramAnalysis.of(pythonProgram)),
     Sample(WorkerCommands.conversionAnalysis, WorkerCommands.ConversionAnalysisRequest(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python)),
       ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
-    Sample(WorkerCommands.calculateQrCode, WorkerCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
-      WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
+    Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
+      QrCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
@@ -132,9 +142,9 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {
-    assertEquals(samples.map(_.name).sorted, ExecutionCommandFactory.knownCommands.map(_.name).sorted)
-    samples.foreach(sample => assertEquals(ExecutionCommandFactory.forName(sample.name).map(_.name), Some(sample.name)))
-    assertEquals(ExecutionCommandFactory.forName("unknown-command"), None)
+    assertEquals(samples.map(_.name).sorted, Commands.registry.commands.map(_.name).sorted)
+    samples.foreach(sample => assertEquals(Commands.registry.forName(sample.name).map(_.name), Some(sample.name)))
+    assertEquals(Commands.registry.forName("unknown-command"), None)
   }
 
   samples.foreach { sample =>

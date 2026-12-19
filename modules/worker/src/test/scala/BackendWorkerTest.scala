@@ -1,7 +1,9 @@
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.worker.WebWorkerBackendServer
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
+import it.evadid.workbook.interactions.qr.QrCommands.*
+import it.evadid.workbook.registry.Commands
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.language.AppLanguage
@@ -26,7 +28,7 @@ class BackendWorkerTest extends FunSuite {
   test("health uses the framework response and preserves correlation and timestamps") {
     send("health", health.name, writeJs(HealthRequest())).map { reply =>
       assertEquals(reply.requestId, "health")
-      assertEquals(success[HealthResult](reply).commands.toSet, supportedCommands)
+      assertEquals(success[HealthResult](reply).commands.toSet, Commands.worker.map(_.name).toSet)
       assert(!reply.response.timestamps.timestampFinished.isBefore(reply.response.timestamps.timestampReceived))
     }
   }
