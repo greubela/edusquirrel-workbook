@@ -1,0 +1,106 @@
+# Engines for large interactions (design)
+
+**Status: design, not agreed.** Nothing of it is implemented. It answers the outlook in
+[package structure](package-structure.md#outlook-areas-for-one-interaction): which form areas take that are far larger
+than an ordinary interaction, and whether such an area becomes its own sbt module. Decisions are recorded below once
+agreed.
+
+## Current state (December 2026)
+
+| | Evacuation | Programming |
+| --- | --- | --- |
+| Engine | `it.evadid.evacuation`: 6,400 lines shared, 800 in core/js (DOM: `html`, `css`, `control`), 300 in core/jvm, 1,800 in the client (the evacuation grid app) | `it.evadid.vm`: 40,000 lines shared, 22,000 lines of tests |
+| Interaction | `workbook.interactions.evacuation` 470, `editor.evacuation` 760, renderer 95 | `workbook.interactions.programming` 3,800, `editor.code` 9,100 |
+| Used by others | `workbook.abstractions.annotation.Annotation` (flow strategy) | `TurtleProjectFormat`, find-line and reorder code, the worker (Pyodide), `editor.sql`, `codemirror`, downloads, review, `ultrichdemo` |
+| Imports against the direction | client `evacuationGrid.model.ProgramState` → `workbook.interactions.evacuation.EvacuationFloorPlan` | `vm.conversion.layer.PipelineResult` → `workbook.abstractions.InteractionEditorLabel`; `vm.state.ProgrammingState` and `vm.execution.python.ProgramTrace` → `workbook.interactions.programming.GdpDeployedData`; `core…vectorShapes.renderer.FlowchartGutter` → `vm` |
+
+Both areas consist of the same two parts:
+
+- an **engine**: a large domain model with its algorithms (simulation, program model, conversion, execution) that
+  needs nothing of workbooks, and
+- the **interaction glue**: format, element, graders, editor and renderer, a few hundred to a few thousand lines, which
+  needs the workbook layer and the client.
+
+The programming area is no longer one interaction: `vm` serves five interactions, the worker and several editors. So
+the useful unit is the engine, not "the area of one interaction".
+
+Two constraints shape the options:
+
+- `InteractionFormat` is sealed and lists every format; `workbook.registry` lists every command. A module above
+  `workbook` cannot add a format without giving up the sealing.
+- The client is one Scala.js application. Editors build on shared client parts (`EditorShell`, `codemirror`,
+  `commits`); a module holding an area's editor would have to sit above those, so the client would have to split.
+
+## Options
+
+### A. Package convention only
+
+Keep the one `core` sbt module. Write down the form: an engine has its own root `it.evadid.<engine>`; its glue lives in
+the three standard places with one `<kind>`; DOM parts of an engine move to the client (evacuation's core/js `html`,
+`css`, `control`).
+
+- For: no build change; fits "documented, not tested".
+- Against: nothing but review keeps engines free of workbook imports, and the five imports above show that review
+  alone lets them in. `core` stays one 75,000-line compile unit; a change in `workbook` recompiles next to `vm`, and
+  `vm`'s tests cannot run without the whole module.
+
+### B. Engine as its own sbt module (recommended)
+
+An engine becomes a cross project between the domain-free base and `workbook`. The glue stays in the three standard
+places; registration stays sealed and central. Modules follow roots:
+
+```
+core (it.evadid.core, facades, distribution)
+  ├─ vm (it.evadid.vm)
+  └─ evacuation (it.evadid.evacuation, no DOM)
+       workbook (it.evadid.workbook, incl. interactions.<kind> and registry) ← dependsOn vm, evacuation
+            client · worker · server
+```
+
+- For: the compiler enforces the direction, so an import against it fails to build; no architecture test is needed and
+  the structure doc stays the only description. Engines compile and test on their own (`vm/test`), and pipelining
+  compiles `vm` and `evacuation` in parallel. Clear ownership: an engine module is the place for a new simulation.
+- Against: four cross projects instead of one (settings, coverage gate per module). The imports against the direction
+  must go first, and tests that cross layers move up: 14 test files under `vm`, `core` and `evacuation` import
+  `workbook`, 11 under `core` and `evacuation` import `vm`. The shared fixtures (`src/fixtures`) split by root.
+
+### C. Vertical slice module with registration
+
+One sbt module per area holding engine, glue and browser parts; the area registers its format, element, renderer and
+commands with the application.
+
+- For: everything of an area in one place; an area can be left out of a build.
+- Against: `InteractionFormat` stops being sealed (no exhaustive matches, a format looked up by name at runtime); the
+  client splits into a framework and an application; ordinary interactions stay in `workbook`, so there would be two
+  ways to add an interaction until all of them move. For the programming area it does not fit at all, since `vm` has
+  many users.
+
+## Recommendation
+
+B, with these rules:
+
+1. **When an engine gets a module.** It is large (several thousand lines), has its own model and algorithms, and needs
+   nothing of workbooks. Below that it stays in `workbook.interactions.<kind>` (today every other interaction).
+2. **What the engine module holds.** Only DOM-free code (shared, plus js/jvm parts that only adapt platform APIs).
+   No formats, no elements, no graders, no commands that name workbook types.
+3. **Glue.** Unchanged: model, format and graders in `workbook.interactions.<kind>`, editor in
+   `homepage.webElements.editor.<kind>`, renderer in `…interactionRenderer.<kind>`; registered in
+   `InteractionFormat` and `workbook.registry` like any interaction.
+4. **Browser parts of an engine** that are not an interaction's editor (the evacuation grid app, its canvas and DOM
+   controls) live in the client under the engine's root, `it.evadid.<engine>`, as the grid app does today.
+
+Order of work, each a PR of its own:
+
+1. Remove the imports against the direction listed above (and the `SignedToken` exception in `distribution`).
+2. Move evacuation's core/js DOM code to the client.
+3. Split the sbt module: `core`, `evacuation`, `vm`, `workbook`; move crossing tests and fixtures up.
+4. Rewrite [package structure](package-structure.md) for modules, drop the outlook and the fixed exceptions.
+
+## Open decisions
+
+1. Option: B (recommended), A, or C.
+2. Module names: after their roots (`core`, `vm`, `evacuation`, `workbook`; recommended), or keep `core` as the name of
+   the module that holds `workbook`.
+3. Browser parts of an engine: in the client under the engine's root (recommended), or a js-only module per engine
+   (`evacuation-browser`) above the client's shared editor parts.
+4. Whether to measure clean and incremental compile times before step 3, to confirm the gain.
