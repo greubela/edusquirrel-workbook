@@ -13,7 +13,7 @@ case class LanguageMapStorage
     loadedSources: Set[LanguageMapInputSource]
 ) {
 
-  lazy val languageMaps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] = parsedTriples.createMapsFromTriples()
+  def languageMaps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] = parsedTriples.languageMaps
 
   private def languageCoverage(maps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]]): String = {
     val counts = maps.toList.map((id, map) => id -> map.entries.size)
@@ -24,13 +24,18 @@ case class LanguageMapStorage
     }
   }
 
+  /** Adds `additionalTriples` from `additionalSources`. Triples that change no entry (a refresh that loads what the
+    * cache held) keep the same [[parsedTriples]], so that their maps are not built again.
+    */
   def withLoadedTriples(logger: Logger, additionalSources: IterableOnce[LanguageMapInputSource], additionalTriples: ParsedTriples): LanguageMapStorage = {
     val unionTriples: ParsedTriples = parsedTriples.withOverrides(additionalTriples)
     val newStorage = LanguageMapStorage(unionTriples, loadedSources ++ additionalSources)
-    val stats = languageCoverage(newStorage.languageMaps)
-    logger.logInfo(s"Increased Language Map Storage from ${parsedTriples.size} to ${newStorage.parsedTriples.size} triples, (stats: ${stats})!")
-    if unionTriples.mixedKindIds.nonEmpty then
-      logger.logWarn(s"Language maps mixing text and code entries: ${unionTriples.mixedKindIds.map(_.fullId).toSeq.sorted.mkString(", ")}")
+    if !(unionTriples eq parsedTriples) then {
+      val stats = languageCoverage(newStorage.languageMaps)
+      logger.logInfo(s"Increased Language Map Storage from ${parsedTriples.size} to ${newStorage.parsedTriples.size} triples, (stats: ${stats})!")
+      if unionTriples.mixedKindIds.nonEmpty then
+        logger.logWarn(s"Language maps mixing text and code entries: ${unionTriples.mixedKindIds.map(_.fullId).toSeq.sorted.mkString(", ")}")
+    }
     newStorage
   }
 
