@@ -37,7 +37,7 @@ export async function openEditor(browser, {which = 'last', language, settings} =
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');
   if (settings) await changeSettings(page, settings);
-  await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i})[which]().click();
+  await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i})[which]().click();
   const editor = page.locator('dialog[open] .eva-editor');
   if (language) {
     // Tabs ignore clicks while the answer is analysed; the tab converts the answer to its language.

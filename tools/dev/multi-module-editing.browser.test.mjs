@@ -51,7 +51,7 @@ before(async () => {
   await chooseHumanLanguage(page, 'English');
   // The diagram's adding buttons are a user setting.
   await changeSettings(page, settings => settings.getByLabel('Buttons for adding and removing classes and members').check());
-  await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
+  await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
   editor = page.locator('dialog[open] .eva-editor');
   uml = editor.locator('.structure-editor__uml');
   dialog = page.locator('dialog.structure-editor__dialog[open]');

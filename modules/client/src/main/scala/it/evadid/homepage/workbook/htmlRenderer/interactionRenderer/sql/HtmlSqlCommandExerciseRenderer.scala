@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sql
 
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -16,6 +17,7 @@ case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[Sql
   override protected def createRendering(fullInfo: FullInfo, exercise: SqlCommandExercise): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)
     AtomarLineRendering.editorCardLine(fullInfo, exercise, InteractionEditorLabel.SqlEditor("Title"), pre(child.text <-- state.signal),
-      () => SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading"))))
+      () => SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+        fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar))
   }
 }

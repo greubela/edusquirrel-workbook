@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import java.util.UUID
 
 /** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs, followed by its owner's `viewTabs` (such as Debug), and
-  * the commit button on Eva's toolbar ([[EvaToolbarControls]]); its settings are on the user's settings page. Modes are switched through the
+  * the commit button in Eva's footer ([[EvaToolbarControls]]); its settings are on the user's settings page. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
   */
 final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
@@ -32,12 +32,15 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
   private val commitLabel: Signal[String] = labels.select(commits.status)(_.label)
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
-  /** The mode tabs (folder tabs like the language tabs, beside them) and the commit button, which says what committing does and is enabled while drafts change the
-    * program; a click while the drafts are analysed commits them as Ctrl+S does.
-    */
+  /** The mode tabs: folder tabs like the language tabs, beside them. */
   def toolbar: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.tabs(labels.modes, Mode.values.toSeq.map(choice =>
-      modeTab(labels, choice, mode.map(_ == choice), reachable(choice), () => selection.switchTo(choice))) ++ viewTabs),
+      modeTab(labels, choice, mode.map(_ == choice), reachable(choice), () => selection.switchTo(choice))) ++ viewTabs))
+
+  /** The commit button, ending Eva's footer, which says what committing does and is enabled while drafts change the
+    * program; a click while the drafts are analysed commits them as Ctrl+S does.
+    */
+  def commit: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
         child <-- commits.status.map(_.icon).distinct.map(_.element),

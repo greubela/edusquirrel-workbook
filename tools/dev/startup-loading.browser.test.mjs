@@ -22,7 +22,7 @@ describe('startup loading', {concurrency:true}, () => {
     const libraries=new Promise(resolve=>releaseLibraries=resolve);
     const languages=new Promise(resolve=>releaseLanguages=resolve);
     const config=new Promise(resolve=>releaseConfig=resolve);
-    const open=()=>page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first();
+    const open=()=>page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first();
     const preview=()=>page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
     // Pixel coverage, rather than DOM presence, proves that scripts were actually drawn.
     const hasBlocks=canvas=>canvas && canvas.width>1 && canvas.height>1 &&

@@ -4,12 +4,15 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 
 /** A language editor whose view tabs ([[tabs]], its modes) join the right end of Eva's language tab row, and whose
-  * `eva-editor__segments` group ([[segments]], its commit button) ends the toolbar's second row ([[EvaEditor]]);
-  * settings belong on the user's settings page instead.
+  * `eva-editor__segments` group ([[segments]], its commit button) ends Eva's footer ([[EvaEditor]]); settings belong on
+  * the user's settings page instead.
   */
 trait EvaToolbarControls {
-  /** Created once per editor; Eva shows it while the editor is selected. */
+  /** The view tabs, created once per editor; Eva shows them while the editor is selected. */
   def toolbarControls: Element
+
+  /** The controls ending Eva's footer (the commit button), if any, created once per editor like [[toolbarControls]]. */
+  def footerControls: Option[Element] = None
 }
 
 object EvaToolbarControls {

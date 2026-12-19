@@ -18,11 +18,11 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import scala.concurrent.Future
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages. Its toolbar
-  * above the editor has two fixed rows: the language tabs at the left and the editor's view tabs
-  * ([[EvaToolbarControls]]) at the right; below them the answer's history and project transfers
-  * ([[EvaProjectControls]]) at the left, the editor's commit button at the right and, between them, the only place
-  * for notices (a language switch's failure or warnings, [[EvaPseudoDialog]]). Beside it, Eva adds the console
-  * ([[EditorProgramOutputSideTab]]); its settings are the user's, on the settings page
+  * above the editor is one row: the language tabs at the left and the editor's view tabs ([[EvaToolbarControls]]) at
+  * the right. Its footer below the editor holds the answer's history and project transfers ([[EvaProjectControls]])
+  * at the left, the editor's commit button at the right and, between them, the only place for notices (a language
+  * switch's failure or warnings, [[EvaPseudoDialog]]): a change notice is a closed line that opens above the footer. Beside it, Eva adds the
+  * console ([[EditorProgramOutputSideTab]]); its settings are the user's, on the settings page
   * ([[EvaEditorEnvironment.openSettings]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
@@ -185,7 +185,7 @@ final case class EvaEditor(
       // An answer in a language the workbook does not offer (Eva's blocks) is a view the workbook does not choose.
       case (_, offered, answer, _, _, _) if !answer.associatedLanguages.forall(offered.contains) => None
       case (chosen, _, answer, current, _, analysis) => current.find(_.language == chosen).filterNot(tab => answer.associatedLanguages(tab.language))
-        .map(tab => tab -> conversion.targetOf(tab.language, analysis, answer.associatedLanguages))
+        .map(tab => tab -> EvaConversionController.targetOf(tab.language, analysis, answer.associatedLanguages))
     }).distinct
 
   /** Eva's question while the answer is in another language than the workbook's and converting it changes something:
@@ -242,7 +242,7 @@ final case class EvaEditor(
     * to them.
     */
   private def changed(listed: Seq[String], summary: Int => String): Option[Element] =
-    Some(div(cls := "eva-editor__error eva-editor__error--warning", role := "status", dismissButton,
+    Some(div(cls := "eva-editor__error eva-editor__error--warning eva-editor__error--changes", role := "status", dismissButton,
       detailsTag(cls := "eva-editor__notice", summaryTag(UiIcon.Warning.element, summary(listed.size)), ul(listed.map(li(_))))))
 
   private def dismissButton: Element = button(typ := "button", cls := "eva-editor__dismiss", title <-- environment.labels.dismissNotice,
@@ -267,16 +267,18 @@ final case class EvaEditor(
       selected.changes --> (_ => debugging.set(false)),
       language.map(workbook => deployedConversions --> (converted => workbook.choose(converted))),
       onMountCallback(context => appearance.watch(context.owner))),
-    // Two fixed rows: the language tabs and the shown editor's view tabs; then the answer's history and transfers,
-    // the notices between them and the editor's commit button.
+    // Above the editor the language tabs and the shown editor's view tabs; below it the answer's history and
+    // transfers, the notices between them and the editor's commit button.
     header = Seq(cls := "eva-editor__toolbar",
       div(cls := "eva-editor__view-controls",
-        child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls })),
+        child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }))),
+    footer = Seq(cls := "eva-editor__footer",
       // Downloads in the language Eva shows, which follows the workbook's language.
       EvaProjectControls(answer, selected.combineWith(answer.signal).map((tab, answer) =>
         tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal),
       div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element,
-        child.maybe <-- languageDialog)),
+        child.maybe <-- languageDialog),
+      child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.footerControls }.flatten)),
     panelModifiers = Seq(cls := "eva-editor__content"),
     // An editor for a single language offers no language choice.
     onlyWithChoice = true)

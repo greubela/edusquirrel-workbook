@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.homepage.webElements.editor.code.{ComponentEditor, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 
@@ -72,7 +73,7 @@ class PythonEditorSpec extends EditorDomSuite {
       promise.future.map(_ => native.handle)
     }
 
-    val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal) else CodeMirrorEditor.Content.Edited(text, Val("loading")), Python, diagnostics = diagnostics,
+    val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal, Val(true)) else CodeMirrorEditor.Content.Edited(text, Val("loading"), Var(CodeMirrorEditorConfig.Default)), Python, diagnostics = diagnostics,
       createEditor = create, sameSource = sameSource, runFlags = runFlags)
     val close = mount(editor.getDomElement())
 

@@ -1,0 +1,311 @@
+/* Workbook editor (homepage/workbookEditor): WorkbookEditorPage, SectionEditorView, TemplateDialog. Hover and focus
+   only change backgrounds and border colours; selection frames are outlines that take no space. Rules start with
+   `.workbook-editor` to outrank the page's general control rules (generic/colors.css, nested in `:root`). */
+.workbook-editor {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    color: var(--color-text-primary);
+    background: var(--color-background-neutral);
+}
+
+.workbook-editor .workbook-editor__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--color-surface-base);
+    border-bottom: 1px solid var(--color-border-soft);
+}
+
+.workbook-editor .workbook-editor__name { font-weight: bold; }
+.workbook-editor .workbook-editor__workbook { color: var(--color-text-secondary); }
+.workbook-editor .workbook-editor__spacer { flex: 1; }
+
+.workbook-editor .workbook-editor__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-button-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-button-background);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.workbook-editor .workbook-editor__button:hover:not(:disabled) { background: var(--color-button-hover); }
+.workbook-editor .workbook-editor__button:disabled { opacity: 0.45; cursor: default; }
+
+.workbook-editor .workbook-editor__button--primary {
+    background: var(--color-accent-primary);
+    border-color: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+}
+
+.workbook-editor .workbook-editor__button--primary:hover:not(:disabled) { background: var(--color-accent-strong); }
+.workbook-editor .workbook-editor__button--danger { color: var(--color-accent-error); }
+
+.workbook-editor .workbook-editor__copy {
+    max-width: 14rem;
+    padding: var(--space-xs);
+    border: 1px solid var(--color-button-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-button-background);
+    font: inherit;
+}
+
+.workbook-editor .workbook-editor__problem {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: var(--space-sm) var(--space-lg) 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-colored-incorrect);
+}
+
+.workbook-editor .workbook-editor__problem span:not(.ui-icon) { flex: 1; }
+
+/* Tabs: the shared tab list, then the section choice at the row's right end. */
+.workbook-editor .workbook-editor__tabs > .html-tabs__header {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-md);
+    padding: 0 var(--space-lg);
+    background: var(--color-surface-base);
+    border-bottom: 1px solid var(--color-border-soft);
+}
+
+.workbook-editor .workbook-editor__sections {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-left: auto;
+    padding-bottom: var(--space-xs);
+}
+
+.workbook-editor .workbook-editor__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 2px var(--space-sm);
+    border: 1px solid var(--color-button-border);
+    border-radius: 999px;
+    background: var(--color-button-background);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.workbook-editor .workbook-editor__chip:hover { background: var(--color-button-hover); }
+
+.workbook-editor .workbook-editor__chip--chosen,
+.workbook-editor .workbook-editor__chip--chosen:hover {
+    background: var(--color-accent-primary);
+    border-color: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+}
+
+.workbook-editor .workbook-editor__chip--add { border-style: dashed; color: var(--color-accent-primary); }
+.workbook-editor .workbook-editor__chip--small { padding: 0 var(--space-xs); min-width: 1.6rem; justify-content: center; }
+.workbook-editor .workbook-editor__default { font-size: 0.75em; font-weight: bold; }
+
+/* Tab "Workbook" */
+.workbook-editor .workbook-editor__settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+}
+
+.workbook-editor .workbook-editor__card {
+    padding: var(--space-md) var(--space-lg);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+}
+
+.workbook-editor .workbook-editor__card h3 { margin: 0 0 var(--space-sm); }
+
+.workbook-editor .workbook-editor__row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    gap: var(--space-md);
+    align-items: center;
+    padding: var(--space-xs) 0;
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.workbook-editor .workbook-editor__row:first-of-type { border-top: 0; }
+.workbook-editor .workbook-editor__row-label { color: var(--color-text-secondary); }
+
+.workbook-editor .workbook-editor__choices { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.workbook-editor .workbook-editor__choice { flex-direction: row; display: inline-flex; gap: var(--space-xs); align-items: center; margin-right: var(--space-sm); }
+
+.workbook-editor .workbook-editor__table { width: 100%; border-collapse: collapse; }
+.workbook-editor .workbook-editor__table th { text-align: left; color: var(--color-text-secondary); font-weight: 600; }
+.workbook-editor .workbook-editor__table td,
+.workbook-editor .workbook-editor__table th { padding: var(--space-xs) var(--space-sm); border-top: 1px solid var(--color-border-soft); }
+.workbook-editor .workbook-editor__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+
+.workbook-editor .workbook-editor__input,
+.workbook-editor .workbook-editor__area {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-button-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: inherit;
+    font: inherit;
+}
+
+.workbook-editor .workbook-editor__area { resize: vertical; }
+.workbook-editor .workbook-editor__input--code,
+.workbook-editor .workbook-editor__area--code,
+.workbook-editor .workbook-editor__text-id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
+.workbook-editor .workbook-editor__area--missing { border-color: var(--color-yellow-8); }
+
+.workbook-editor .workbook-editor__note { color: var(--color-text-secondary); font-size: 0.9em; }
+
+/* Tab "Section": settings column and preview */
+.workbook-editor .workbook-editor__split {
+    display: grid;
+    grid-template-columns: minmax(18rem, 24rem) 1fr;
+    align-items: start;
+    min-height: 70vh;
+}
+
+.workbook-editor .workbook-editor__inspector {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow: auto;
+    padding: var(--space-md) var(--space-lg);
+    border-right: 1px solid var(--color-border-soft);
+    background: var(--color-surface-base);
+}
+
+.workbook-editor .workbook-editor__inspector h3 { margin: 0; }
+.workbook-editor .workbook-editor__type { margin-bottom: var(--space-md); color: var(--color-text-secondary); font-size: 0.85em; }
+.workbook-editor .workbook-editor__field { display: flex; flex-direction: column; gap: var(--space-xs); margin-bottom: var(--space-md); }
+.workbook-editor .workbook-editor__field-label { font-weight: 600; font-size: 0.9em; }
+.workbook-editor .workbook-editor__text { display: flex; flex-direction: column; gap: var(--space-xs); }
+.workbook-editor .workbook-editor__text-id { display: flex; justify-content: space-between; gap: var(--space-sm); color: var(--color-text-secondary); }
+.workbook-editor .workbook-editor__kind { font: inherit; font-size: 0.85em; }
+
+.workbook-editor .workbook-editor__translation { display: grid; grid-template-columns: 1.8rem 1fr; gap: var(--space-sm); align-items: start; }
+.workbook-editor .workbook-editor__translation-flag { padding-top: var(--space-xs); }
+.workbook-editor .workbook-editor__program { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+.workbook-editor .workbook-editor__preview { padding: var(--space-lg) var(--space-xl); min-width: 0; }
+.workbook-editor .workbook-editor__section-head { margin-bottom: var(--space-md); }
+.workbook-editor .workbook-editor__section-number { font-size: 0.8em; letter-spacing: 0.08em; color: var(--color-text-secondary); text-transform: uppercase; }
+.workbook-editor .workbook-editor__section-head h2 { margin: 0; }
+
+.workbook-editor .workbook-editor__element {
+    position: relative;
+    border-radius: var(--radius-md);
+    outline: 2px dashed transparent;
+    outline-offset: 2px;
+    cursor: pointer;
+}
+
+.workbook-editor .workbook-editor__element:hover { outline-color: var(--color-container-border-inactive); }
+
+.workbook-editor .workbook-editor__element--selected,
+.workbook-editor .workbook-editor__element--selected:hover { outline: 3px solid var(--color-accent-primary); }
+
+.workbook-editor .workbook-editor__add {
+    display: block;
+    width: 100%;
+    margin: var(--space-sm) 0;
+    padding: var(--space-md);
+    border: 2px dashed var(--color-container-border-inactive);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-accent-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.workbook-editor .workbook-editor__add:hover { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
+.workbook-editor .workbook-editor__add--small { padding: 2px; margin: var(--space-xs) 0; font-size: 0.85em; border-width: 1px; }
+
+/* Template dialog */
+.workbook-editor .workbook-editor__dialog {
+    width: min(56rem, 92vw);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+}
+
+.workbook-editor .workbook-editor__dialog::backdrop { background: var(--color-backdrop); }
+
+.workbook-editor .workbook-editor__dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--color-border-soft);
+}
+
+.workbook-editor .workbook-editor__dialog-head h2 { margin: 0; font-size: 1.2em; }
+.workbook-editor .workbook-editor__search { display: block; width: calc(100% - 2 * var(--space-lg)); margin: var(--space-md) var(--space-lg) var(--space-sm); }
+.workbook-editor .workbook-editor__dialog-tabs > .html-tabs__header { padding: 0 var(--space-lg); border-bottom: 1px solid var(--color-border-soft); }
+
+.workbook-editor .workbook-editor__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+}
+
+.workbook-editor .workbook-editor__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 6.5rem;
+    padding: var(--space-md) var(--space-xs);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.workbook-editor .workbook-editor__tile:hover:not(:disabled),
+.workbook-editor .workbook-editor__tile:focus-visible { background: var(--color-surface-subtle); border-color: var(--color-accent-primary); }
+.workbook-editor .workbook-editor__tile:disabled { opacity: 0.35; cursor: default; }
+
+.workbook-editor .workbook-editor__tile-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-inverse);
+    background: var(--color-accent-primary);
+}
+
+.workbook-editor .workbook-editor__tile--display .workbook-editor__tile-icon { background: var(--color-blue-8); }
+.workbook-editor .workbook-editor__tile--interaction .workbook-editor__tile-icon { background: var(--color-green-9); }
+
+.workbook-editor .workbook-editor__dialog-info {
+    margin: 0 var(--space-lg) var(--space-lg);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-subtle);
+    min-height: 2.5em;
+}
+.workbook-editor .workbook-editor__field.workbook-editor__choice { flex-direction: row; align-items: center; }

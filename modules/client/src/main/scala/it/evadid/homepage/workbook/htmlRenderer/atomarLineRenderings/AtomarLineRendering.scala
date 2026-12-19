@@ -47,8 +47,11 @@ object AtomarLineRendering {
     )
   }
 
-  def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
-    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid")
+  /** A line of `cards`; an interaction's feedback panel follows them unless the cards hold their own hint and check
+    * controls (`ownFeedback`, a programming exercise's bar).
+    */
+  def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard], ownFeedback: Boolean = false): AtomarLineRendering =
+    basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid", ownFeedback)
 
   /** A card with `preview` on top and, below it, the button opening the fullscreen editor ([[openEditorButton]]). */
   def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
@@ -69,10 +72,11 @@ object AtomarLineRendering {
       preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
     cardLine(fullInfo, interaction, List(editorCard(fullInfo, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
 
-  def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
+  def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = "",
+      ownFeedback: Boolean = false): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)
     case s: WorkbookStructureElement[?] => RenderingStructureLine(s, content, additionalCssString)
-    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, i, content, additionalCssString)
+    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, i, content, additionalCssString, ownFeedback)
   }
 
 

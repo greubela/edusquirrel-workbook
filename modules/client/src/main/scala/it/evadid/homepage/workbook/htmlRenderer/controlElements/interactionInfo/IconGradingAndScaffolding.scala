@@ -53,7 +53,8 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
       }
       fullInfo.signals.textSignal(key, arguments)
     }, WorkbookLabel.GradingIcon("Label"), report => report.status != NotFinished && report.status != Correct,
-      () => onGradingRequested())
+      () => onGradingRequested(), Some(InteractionFeedbackPanel.railSummary(fullInfo, workbookInteractionElement, gradingReporter) ->
+        summary.map(report => report.entries.exists(_.executed) && !report.pending).distinct))
   }
 
   def onScaffoldingRequested(): Unit = {

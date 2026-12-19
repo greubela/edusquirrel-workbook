@@ -34,7 +34,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     // The viewer shows the project in the workbook's programming language, chosen in its navigation.
     await chooseProgrammingLanguage(page, 'Python');
     const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
-    await project.getByRole('button', {name:/Open editor/i}).click();
+    await project.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');
     await viewer.waitFor();
     const code = viewer.locator('.cm-content');

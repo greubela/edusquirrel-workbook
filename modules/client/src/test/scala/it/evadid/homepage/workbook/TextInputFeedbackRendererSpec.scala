@@ -24,6 +24,12 @@ import org.scalajs.dom.HTMLButtonElement
 
 
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
+  /** The result rows the panel shows, without those the rail's hover summary repeats. */
+  private def shownEntries(root: org.scalajs.dom.Element): Seq[org.scalajs.dom.Element] = {
+    val all = root.querySelectorAll(".feedback-entry")
+    (0 until all.length).map(all(_)).filter(_.closest(".hover-box") == null)
+  }
+
 
   private def hintExercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
     contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
@@ -48,7 +54,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         fullInfo.displayControl.changeHumanLanguage(German)
         assertEquals(panel.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
         assert(!details.hasAttribute("open"))
-        assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 0)
+        assertEquals(shownEntries(element.ref).length, 0)
       } finally {
         close();
         fullInfo.displayControl.changeHumanLanguage(previous)
@@ -106,7 +112,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()
       val close = mount(element)
       try {
-        val displayed = element.ref.querySelectorAll(".feedback-entry")
+        val displayed = shownEntries(element.ref)
         assertEquals(displayed.length, 2)
         assertEquals(displayed(0).querySelector(".feedback-text").textContent, "Feedback for criterion 0")
         assertEquals(displayed(1).querySelector(".feedback-text").textContent, "Feedback for criterion 1")
@@ -130,10 +136,10 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       try {
         // Use the correct event-based API - addGrading creates a GradingCompletedEvent
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongAnswer))
-        assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 1)
+        assertEquals(shownEntries(element.ref).length, 1)
         assert(!element.ref.textContent.contains("Wrong answer feedback"))
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(wrongLanguage))
-        assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 1)
+        assertEquals(shownEntries(element.ref).length, 1)
         assert(element.ref.textContent.contains("Wrong language feedback"))
       } finally close()
     }

@@ -106,7 +106,7 @@ test('clicking the code of a Java variant selects its option', async () => {
   assert(await program.locator('xpath=ancestor::label').locator('input').isChecked());
 });
 
-const openEditor = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
+const openEditor = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
 const dialog = () => page.locator('dialog[open]');
 const code = () => dialog().locator('.cm-content:visible');
 const codeText = () => code().evaluate(node => EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString());

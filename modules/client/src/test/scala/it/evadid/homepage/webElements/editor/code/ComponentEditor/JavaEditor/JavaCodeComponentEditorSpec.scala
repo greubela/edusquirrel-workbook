@@ -70,8 +70,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference,
       commitDelay = commitDelay)
 
-  /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.getDomElement())
+  /** The editor below the toolbar controls Eva shows above it, with its footer controls. */
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.footerControls, component.getDomElement())
 
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
 
@@ -676,7 +676,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
       typeInto(textarea, rewriting)
-      eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
+      eventually(python.querySelector(".availability-sign--warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
     }.flatMap { _ =>
       eva.setActiveTab(Python)
     }.map { _ =>

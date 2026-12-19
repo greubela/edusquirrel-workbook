@@ -93,6 +93,7 @@ into workbooks. See the
 | [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
 | [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 | [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
+| [workbookEditor](homepage/workbookEditor/index.html) | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`workbook.json` in the saved workbook format plus language maps) |
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

@@ -57,13 +57,17 @@ Both looks edit through the same roles (slots, statements, values, variables).
 
 ### Flowchart gutter
 
-`CodeMirrorFlowchartGutter` (shown by default; read-only code previews, `CodeView`, follow the editors' setting,
-Snap! previews have none) draws the same `FlowLayout` with row heights from CodeMirror's measured
+`CodeMirrorFlowchartGutter` (shown by default) draws the same `FlowLayout` with row heights from CodeMirror's measured
 lines (`CodeMirrorFlowchartRendering`): rows sharing a line split its height, a structure's closing row lies on its last
 line, and lines grow to `Flowchart.minLineHeights`. After a `return` the path is hidden; `else if` chains keep three
 columns (green after a true condition, red after a false one, yellow while inactive). CodeMirror line heights are whole
 pixels (`round()` in `editors.css`, `structure-editor.css`), since fractional heights left equal lines 23 or 24 px
 apart.
+
+The reader's one setting (`FractionalCodeEditorConfig.showFlowchartGutter`, in the workbook the user's
+`HomepageControl.structureEditorConfig`) decides it for every CodeMirror view: editors take it in
+`CodeMirrorEditor.Content.Edited`'s configuration, read-only views (code previews, the debugger) in
+`Content.Shown`; neither has a default. Snap! previews are Snap's own images and have no gutter.
 
 ## Interaction
 

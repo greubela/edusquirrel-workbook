@@ -425,7 +425,7 @@ dialog {
     justify-content: center;
 }
 
-/* ProgrammingExerciseLine's actions card: opening the editor, project upload and download, one below the other. */
+/* A card of actions one below the other (the evacuation flow's editor card). */
 .editor-actions {
     display: flex;
     flex-direction: column;
@@ -441,6 +441,109 @@ dialog {
     width: 100%;
     border-radius: var(--space-md);
 }
+
+/* ProgrammingExerciseLine's program card: the preview, which opens the editor on a click, above one bar with the
+   project's downloads and upload on the left and editing, hint and check on the right. Hover only recolours. */
+.program-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.program-card__preview {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-md);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    cursor: pointer;
+}
+.program-card__preview:hover { outline-color: var(--color-accent-primary); }
+
+.program-card__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--color-surface-base) 55%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+.program-card__preview:hover > .program-card__overlay { opacity: 1; }
+
+.program-card__overlay-label {
+    padding: var(--space-xs) var(--space-md);
+    border-radius: 999px;
+    background: var(--color-accent-primary);
+    color: var(--color-text-inverse);
+    font-weight: 600;
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 45%);
+}
+
+.program-card__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+.program-card__spacer { flex: 1; }
+
+/* One pill: the download sign, then a button per language; and the upload beside it as an icon. */
+.project-downloads {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 2px 2px var(--space-sm);
+    border: 1px solid var(--color-border-soft);
+    border-radius: 999px;
+    background: var(--color-surface-base);
+    color: var(--color-text-secondary);
+}
+.project-downloads__icon { display: inline-flex; margin-inline-end: var(--space-xs); }
+
+.program-card__bar :is(button.project-downloads__language, .eva-editor__import > button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0 var(--space-xs);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-primary);
+    box-shadow: none;
+    cursor: pointer;
+}
+.program-card__bar .eva-editor__import > button { border-color: var(--color-border-soft); background: var(--color-surface-base); }
+.program-card__bar .eva-editor__import > button > span:not(.ui-icon) { display: none; }
+.program-card__bar :is(button.project-downloads__language, .eva-editor__import > button):hover:not([aria-disabled="true"]) {
+    border-color: var(--color-border-soft);
+    background: var(--color-surface-muted);
+}
+.program-card__bar button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }
+/* The sign sits on the button's corner, so a small button needs no room for it beside its icon. */
+.program-card__bar button.project-downloads__language.availability-marked { padding-inline-end: var(--space-xs); }
+.program-card__bar button.project-downloads__language > .availability-sign { top: -5px; right: -5px; }
+
+.program-card__bar button.program-card__edit {
+    min-height: 36px;
+    margin: 0;
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    box-shadow: none;
+    font-weight: 600;
+}
+.program-card__bar button.program-card__edit:hover { background: var(--color-surface-muted); }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
 .editor-with-side-panel {

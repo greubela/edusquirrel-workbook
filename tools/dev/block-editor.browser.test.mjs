@@ -52,7 +52,7 @@ before(async () => {
   await chooseHumanLanguage(page, 'English');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
-  await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
+  await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
   dialog = page.locator('dialog[open]');
   const blocksTab = dialog.getByRole('tab', {name:'Blocks'});
   await blocksTab.waitFor();

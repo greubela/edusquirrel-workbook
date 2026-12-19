@@ -12,7 +12,8 @@ case class RenderingInteractionLine[F <: InteractionFormat](
     fullInfo: FullInfo,
     interactionElement: WorkbookInteractionElement[F],
     content: DomElementCollection,
-    additionalCssStr: String
+    additionalCssStr: String,
+    ownFeedback: Boolean = false
 ) extends AtomarLineRendering {
 
   lazy val gradingReporter: GradingReporter = fullInfo.reporters.reportersFor(interactionElement).grading
@@ -20,9 +21,11 @@ case class RenderingInteractionLine[F <: InteractionFormat](
 
   override lazy val elementsWithoutContainer: DomElementCollection = createElementsWithoutContainer
 
-  /** Every interaction with grading or hints shows the shared feedback panel below its content. */
+  /** Every interaction with grading or hints shows the shared feedback panel below its content, unless its content holds
+    * its own hint and check controls (`ownFeedback`).
+    */
   private lazy val feedbackPanel: Option[Element] =
-    Option.when(gradingReporter.isGradingSupported || gradingReporter.isScaffoldingSupported)(
+    Option.when(!ownFeedback && (gradingReporter.isGradingSupported || gradingReporter.isScaffoldingSupported))(
       InteractionFeedbackPanel(fullInfo, interactionElement, gradingReporter).getDomElement())
 
   override lazy val render: Element = {

@@ -23,6 +23,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
@@ -135,7 +137,12 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val element = HtmlSortListExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
-      assertEquals(element.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2)
+      assert(element.ref.querySelector(".program-card__bar .feedback-bar-control") != null, "the line's bar offers the check")
+      val side = ProgrammingExerciseLine.editor(fullInfo, sortExercise, Var(sortExercise.initProgram),
+        EvaEditorConfig(enabledLanguages = sortExercise.allowedLanguages), sortExercise.instructionText, Nil).sidePanel.getDomElement()
+      val closeSide = mount(side)
+      try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2, "one result row per test list")
+      finally closeSide()
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
       assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,

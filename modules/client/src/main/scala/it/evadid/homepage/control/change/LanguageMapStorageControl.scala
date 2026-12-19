@@ -92,6 +92,10 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
     ensureLanguageSourcesLoaded(snapFiles ++ defaultEvaFiles)
   }
 
+  /** Shows `triples` as the texts of `group`, without caching them: the workbook editor's texts while they are written. */
+  def showUnsavedGroup(group: String, triples: ParsedTriples): Unit =
+    fullInfo.homepage.updateLanguageMaps(_.withGroupReplaced(group, triples))
+
   def ensureLanguageSourceLoaded(source: LanguageMapInputSource): Future[?] = {
     ensureLanguageSourcesLoaded(List(source))
   }
