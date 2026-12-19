@@ -18,8 +18,9 @@ import it.evadid.vm.conversion.binding.TypeEvidence.{agreed, arithmetic, isNumbe
   *    An instance field assigned from such a parameter takes its type.
   *  - A function that returns a value without declaring a result takes the one type its returned values
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
-  *  - An untyped module variable or local takes, at its first assignment, the one type all values assigned to it in its
-  *    scope agree on ([[withVariableTypes]]).
+  *  - An untyped module variable or local takes, at its declaration or else its first assignment, the one type all values
+  *    assigned to it in its scope agree on ([[withVariableTypes]]).
+  *  - A starting value that is the default of the variable's type ([[NeutralExpression.TypeDefault]]) is no evidence.
   *
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
@@ -31,14 +32,14 @@ private[conversion] object ParsedTypeInference {
     withVariableTypes(round(settled.getOrElse(program), fallback = true))
   }
 
-  /** `program` with each untyped variable typed at its first assignment in its scope (the module, or a function or
+  /** `program` with each untyped variable typed at its untyped declaration, or else its first assignment, in its scope (the module, or a function or
     * method of which it is a local): it takes the one type all values assigned to it in that scope agree on, numbers of
     * both kinds widening to `Numeric`. A variable whose values disagree stays untyped, so binding reports the change of
     * its type. Runs once the signatures have settled, so the values' types are final.
     */
   private def withVariableTypes(program: NeutralProgram): NeutralProgram = {
     val functions = definitions(program.statements).map(definition => (definition.name, definition.parameters.size) -> definition).toMap
-    val moduleNames = declared(program.statements) ++ assignments(program.statements).map(_._1)
+    val moduleNames = declared(program.statements) ++ untypedDeclarations(program.statements) ++ assignments(program.statements).map(_._1)
     val globalAssignments = definitions(program.statements).flatMap { definition =>
       val globals = definition.body.collect { case S.Global(names) => names }.flatten.toSet
       assignments(definition.body).filter((name, _) => globals(name))
@@ -48,7 +49,8 @@ private[conversion] object ParsedTypeInference {
     def function(definition: S.FunctionDef): S.FunctionDef = {
       val parameters = definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
       val globals = definition.body.collect { case S.Global(names) => names }.flatten.toSet
-      val excluded = declared(definition.body) ++ definition.parameters.map(_.name) ++ globals ++ moduleNames
+      // A local declared here hides the module variable of its name.
+      val excluded = declared(definition.body) ++ definition.parameters.map(_.name) ++ globals ++ (moduleNames -- untypedDeclarations(definition.body))
       val locals = scopeTypes(assignments(definition.body), excluded, moduleTypes ++ parameters, functions)
       definition.copy(body = typedFirst(definition.body, locals, nested = true)._1)
     }
@@ -57,6 +59,7 @@ private[conversion] object ParsedTypeInference {
         typed: Set[String] = Set.empty): (Seq[NeutralStatement], Set[String]) =
       statements.foldLeft((Vector.empty[NeutralStatement], typed)) { case ((done, seen), statement) =>
         statement match {
+          case S.Declare(name, None, initial, origin) if !seen(name) => (done :+ S.Declare(name, types.get(name), initial, origin), seen + name)
           case S.Assign(name, None, value, origin) if !seen(name) && types.contains(name) =>
             (done :+ S.Assign(name, types.get(name), value, origin), seen + name)
           case definition: S.FunctionDef => (done :+ (if nested then definition else function(definition)), seen)
@@ -86,19 +89,29 @@ private[conversion] object ParsedTypeInference {
     Iterator.iterate(Map.empty[String, NeutralType])(step).sliding(2).collectFirst { case Seq(a, b) if a == b => a }.getOrElse(Map.empty)
   }
 
-  /** The untyped assignments of these statements, in source order, not counting nested definitions. */
+  /** The untyped assignments of these statements (untyped declarations' values included), in source order, not counting
+    * nested definitions.
+    */
   private def assignments(statements: Seq[NeutralStatement]): Seq[(String, NeutralExpression)] = statements.flatMap {
     case S.Assign(name, None, value, _) => Seq(name -> value)
+    case S.Declare(name, None, Some(value), _) => Seq(name -> value)
     case _: S.FunctionDef | _: S.ClassDef => Nil
     case other => bodies(other).flatMap(assignments)
   }
 
   /** The variables these statements declare with a type, not counting nested definitions. */
   private def declared(statements: Seq[NeutralStatement]): Set[String] = statements.flatMap {
-    case S.Declare(name, _, _, _) => Seq(name)
+    case S.Declare(name, Some(_), _, _) => Seq(name)
     case S.Assign(name, Some(_), _, _) => Seq(name)
     case _: S.FunctionDef | _: S.ClassDef => Nil
     case other => bodies(other).flatMap(declared)
+  }.toSet
+
+  /** The variables these statements declare without a type, not counting nested definitions. */
+  private def untypedDeclarations(statements: Seq[NeutralStatement]): Set[String] = statements.flatMap {
+    case S.Declare(name, None, _, _) => Seq(name)
+    case _: S.FunctionDef | _: S.ClassDef => Nil
+    case other => bodies(other).flatMap(untypedDeclarations)
   }.toSet
 
   private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
@@ -205,7 +218,7 @@ private[conversion] object ParsedTypeInference {
 
     statement match {
       case S.Assign(name, hint, value, _) => assigned(name, hint, Some(value))
-      case S.Declare(name, hint, value, _) => assigned(name, Some(hint), value)
+      case S.Declare(name, hint, value, _) => assigned(name, hint, value)
       case _: S.FunctionDef | _: S.ClassDef => known
       case other => bodies(other).foldLeft(known)((scope, body) => variableTypes(body, scope, functions))
     }

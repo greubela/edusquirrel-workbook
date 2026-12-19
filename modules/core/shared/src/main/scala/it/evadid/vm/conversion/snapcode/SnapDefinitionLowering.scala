@@ -1,9 +1,8 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.binding.TypeEvidence
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockLike, CustomBlockDefinition, Script}
-import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement}
+import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
@@ -12,8 +11,8 @@ import it.evadid.vm.state.snap.{SnapBlockCatalog, SnapVocabulary}
 
 /** A custom block definition as a function: its inputs are parameters (typed by their slots or the meta information),
   * a reporter or predicate returns its result, and the script variables it declares first are its locals, which hide
-  * project variables of their names. A local takes the type its header names, else the type of its first assignment;
-  * a local declared `int` takes only whole numbers.
+  * project variables of their names. A local takes the type its header names, else the inference types it; a local
+  * declared `int` takes only whole numbers.
   */
 private[vm] object SnapDefinitionLowering {
 
@@ -65,26 +64,26 @@ private[vm] object SnapDefinitionLowering {
   }
 
   /** The custom block `definition` as a function, its assignments that break a type constraint unsupported
-    * ([[SnapTypeConstraints]]).
+    * ([[SnapTypeConstraints]]). What the source does not type (inputs of any type, a reporter's result) is left to the
+    * inference.
     */
   def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): S.FunctionDef = {
     val parameters = this.parameters(definition, types)
-    val scope = valueTypes.withVariables(parameters)
-    val (body, locals) = definition.body.headOption.fold((Seq.empty[NeutralStatement], Seq.empty[(String, BeDataType)]))(
-      this.body(_, parameters, types.variables, blocks, scope))
+    val (declarations, commands) = definition.body.headOption.fold((None, Vector.empty[BlockLike]))(leading)
+    val names = (SnapUnsupported.scriptVariableNames(declarations.toSeq).fold(
+      reason => throw IllegalStateException(s"Unadjusted Snap declaration reached lowering: $reason"), identity) ++ declaredInPlace(commands)).distinct
+    // Locals hide project variables of their names: those the header does not type are untyped.
+    val locals = names.map(name => name -> types.variables.getOrElse(name, BeDataType.AnyType))
+    val scope = valueTypes.withVariables(parameters).withVariables(locals)
     val returnType = definition.blockType match {
-      case SnapVocabulary.BlockType.Reporter =>
-        // The header keeps the declared result type; without it, the type all reports share.
-        types.result.getOrElse(reports(body).map(scope.withVariables(locals).reported).distinct match {
-          case Seq(single) => single
-          case _ => BeDataType.AnyType
-        })
-      case SnapVocabulary.BlockType.Predicate => BeDataType.Boolean
-      case _ => BeDataType.Unit
+      case SnapVocabulary.BlockType.Reporter => types.result.map(TypeEvidence.neutral)
+      case SnapVocabulary.BlockType.Predicate => Some(NeutralType.Boolean)
+      case _ => Some(NeutralType.Unit)
     }
-    val function = S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(TypeEvidence.neutral(dataType)))),
-      Some(TypeEvidence.neutral(returnType)), body, NeutralFunctionKind.Function)
-    SnapTypeConstraints.checked(function, locals, types.variables, scope.withVariables(locals))
+    val function = S.FunctionDef(name(definition), parameters.map((name, dataType) =>
+      NeutralParameter(name, Option.when(dataType != BeDataType.AnyType)(TypeEvidence.neutral(dataType)))),
+      returnType, body(commands, declaredInPlace(commands).toSet, locals, blocks, scope), NeutralFunctionKind.Function)
+    SnapTypeConstraints.checked(function, locals.collect { case (name, BeDataType.Int) => key(name) }.toSet, scope)
   }
 
   private def slotType(slot: String): BeDataType = slot match {
@@ -93,51 +92,17 @@ private[vm] object SnapDefinitionLowering {
     case _ => BeDataType.AnyType
   }
 
-  /** The block's body, its script variables declared where they are first bound, and their types. */
-  private def body(script: Script, parameters: Seq[(String, BeDataType)], headerTypes: Map[String, BeDataType],
-      blocks: SnapBlockLowering, scope: SnapValueTypes): (Seq[NeutralStatement], Seq[(String, BeDataType)]) = {
-    val (declarations, commands) = leading(script)
-    val leadingNames = SnapUnsupported.scriptVariableNames(declarations.toSeq).fold(
-      reason => throw IllegalStateException(s"Unadjusted Snap declaration reached lowering: $reason"), identity)
-    // A local declared where it stands is declared there ([[SnapBlockLowering.statements]]), also when the leading block names it.
-    val inPlaceNames = declaredInPlace(commands)
-    val inPlace = inPlaceNames.toSet
-    val names = (leadingNames ++ inPlaceNames).distinct
-    val declaredTypes = names.map(name => name -> headerTypes.getOrElse(name, BeDataType.Numeric))
-
-    def read(locals: Seq[(String, BeDataType)]) = blocks.withTypes(scope.withVariables(locals)).statements(commands)
-
-    val first = read(declaredTypes)
-    // Each local is set by its first use (SnapScopes.setFirst), typed by its assignments, or else needs a starting value.
-    val bindings = declaredTypes.map { (name, dataType) =>
-      first.find(SnapScopes.mentions(_, key(name))) match {
-        case _ if inPlace(name) => (name, dataType, false)
-        case _ if !SnapScopes.setFirst(first, key(name)) => (name, dataType, true)
-        case Some(S.Assign(_, _, value, _)) =>
-          val localScope = scope.withVariables(declaredTypes)
-          val assignedTypes = first.flatMap(_.subtree.collect {
-            case S.Assign(target, _, assigned, _) if key(target) == key(name) => localScope.reported(assigned)
-          }).distinct
-          val inferred = if assignedTypes.nonEmpty && assignedTypes.forall(Set(BeDataType.Int, BeDataType.Numeric)) then
-            (if assignedTypes.contains(BeDataType.Numeric) then BeDataType.Numeric else BeDataType.Int)
-          else localScope.reported(value)
-          (name, if headerTypes.contains(name) then dataType else inferred, false)
-        case _ => (name, dataType, false)
-      }
-    }
-    val locals = bindings.map((name, dataType, _) => name -> dataType)
-    val typedBody = if locals == declaredTypes then first else read(locals)
-    val initialized = bindings.collect { case (name, dataType, true) =>
-      S.Declare(name, TypeEvidence.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType))))
-    }
-    // A local without a starting value is declared by its first binding; loops over other names count with project
-    // variables or with counters of their own.
-    val boundFirst = bindings.collect { case (name, _, false) if !inPlace(name) => key(name) }.toSet
-    (initialized ++ SnapScopes.typed(typedBody, boundFirst, scope.withVariables(locals).variable), locals)
-  }
-
-  /** The values this body reports, also from nested branches and loops. */
-  private def reports(body: Seq[NeutralStatement]): Seq[it.evadid.vm.conversion.neutral.NeutralExpression] = body.flatMap(_.subtree).collect {
-    case S.Return(Some(value), _) => value
+  /** The block's `commands` (read with the types `scope` declares), its script variables (`locals`) declared where they
+    * are first bound: those declared `inPlace` where they stand ([[SnapBlockLowering.statements]]), also when the
+    * leading block names them; each other one by its first use ([[SnapScopes.setFirst]]), or else at the top, starting
+    * with its type's default value.
+    */
+  private def body(commands: Seq[BlockLike], inPlace: Set[String], locals: Seq[(String, BeDataType)], blocks: SnapBlockLowering,
+      scope: SnapValueTypes): Seq[NeutralStatement] = {
+    val read = blocks.withTypes(scope).statements(commands)
+    val (boundFirst, started) = locals.map(_._1).filterNot(inPlace).partition(name => SnapScopes.setFirst(read, key(name)))
+    val initialized = started.map(name => S.Declare(name, scope.declared(name).map(TypeEvidence.neutral), Some(E.TypeDefault)))
+    // Loops over other names count with project variables or with counters of their own.
+    initialized ++ SnapScopes.typed(read, boundFirst.map(key).toSet, scope.declared)
   }
 }

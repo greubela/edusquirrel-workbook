@@ -39,7 +39,7 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(parse("pass\n# note\nx: float\ny: bool = True\nz = None\nx += 2\nself_less.value = 3\n"), Seq(
       S.Pass,
       S.Comment("note"),
-      S.Declare("x", NeutralType.Numeric),
+      S.Declare("x", Some(NeutralType.Numeric)),
       S.Assign("y", Some(NeutralType.Boolean), E.Literal("True")),
       S.Assign("z", None, E.NoneValue),
       S.Assign("x", None, E.Binary(NeutralOperator.Plus, E.Name("x"), E.Literal("2"))),
@@ -98,7 +98,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("type hints map named, union and unknown types") {
     val hints = parse("a: str\nb: None\nc: int | str\nd: date\ne: Turtle\nf: Any\ng: Number\nh: void\n").collect {
-      case S.Declare(_, hint, _, _) => hint
+      case S.Declare(_, Some(hint), _, _) => hint
     }
     assertEquals(hints, Seq(NeutralType.Text, NeutralType.Unit, NeutralType.Union(Seq(NeutralType.Integer, NeutralType.Text)),
       NeutralType.Date, NeutralType.Named("Turtle"), NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit))
@@ -183,7 +183,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("type hints accept common spellings from other languages") {
-    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint, _, _) => hint }
+    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, Some(hint), _, _) => hint }
     assertEquals(hints, Seq(NeutralType.Boolean, NeutralType.Text, NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit, NeutralType.Date))
   }
 

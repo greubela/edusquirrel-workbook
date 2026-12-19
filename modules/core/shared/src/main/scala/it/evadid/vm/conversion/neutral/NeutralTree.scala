@@ -39,7 +39,7 @@ private[conversion] object NeutralTree {
     case E.SetOf(items, _) => items
     case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
     case E.CollectionOperation(_, collection, arguments) => collection +: arguments
-    case _: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported => Nil
+    case _: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | _: E.Unsupported => Nil
   }
 
   /** `statement` with each nested statement body (of branches, loops and functions) replaced by `update` of it. */
@@ -100,7 +100,7 @@ private[conversion] object NeutralTree {
         case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
         case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
         case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-        case other@(_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
+        case other@(_: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
     }
@@ -163,7 +163,7 @@ private[conversion] object NeutralTree {
       case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
         types.map((key, value) => (typed(key), typed(value))))
       case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-      case other@(_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
+      case other@(_: E.Literal | E.NoneValue | E.TypeDefault | E.Self | _: E.Unsupported) => other
     }
 
     def function(definition: S.FunctionDef, isMember: Boolean = false): S.FunctionDef = definition.copy(
@@ -177,7 +177,7 @@ private[conversion] object NeutralTree {
         methods = definition.methods.map(function(_, isMember = true)))
       case definition: S.FunctionDef => function(definition)
       case S.Global(names) => S.Global(names.map(rename))
-      case declaration: S.Declare => declaration.copy(name = rename(declaration.name), typeHint = typed(declaration.typeHint),
+      case declaration: S.Declare => declaration.copy(name = rename(declaration.name), typeHint = declaration.typeHint.map(typed),
         initial = declaration.initial.map(expression))
       case assignment: S.Assign => assignment.copy(name = rename(assignment.name), typeHint = assignment.typeHint.map(typed),
         value = expression(assignment.value))

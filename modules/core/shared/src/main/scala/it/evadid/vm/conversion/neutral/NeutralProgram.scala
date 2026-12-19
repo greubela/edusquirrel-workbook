@@ -136,7 +136,10 @@ private[conversion] object NeutralStatement {
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends NeutralStatement
 
-  final case class Declare(name: String, typeHint: NeutralType, initial: Option[NeutralExpression] = None, origin: Option[SourceSpan] = None)
+  /** A variable declared in this scope, with its value if it has one; without a type where the source gives none (Snap's
+    * untyped variables), which [[it.evadid.vm.conversion.binding.ParsedTypeInference]] then gives it.
+    */
+  final case class Declare(name: String, typeHint: Option[NeutralType], initial: Option[NeutralExpression] = None, origin: Option[SourceSpan] = None)
     extends NeutralStatement
 
   final case class Assign(name: String, typeHint: Option[NeutralType], value: NeutralExpression, origin: Option[SourceSpan] = None)
@@ -271,6 +274,11 @@ private[conversion] object NeutralExpression {
 
   /** Recognised syntax the shared tree cannot represent; `reason` says why, when the front end knows. */
   final case class Unsupported(source: String, origin: Option[SourceSpan] = None, reason: String = "") extends NeutralExpression
+
+  /** The default value of the type of the variable it starts (`0`, `""`, `False`; [[it.evadid.vm.conversion.binding.TypeEvidence.defaultLiteral]]),
+    * resolved by binding once the variable's type is inferred: Snap's starting value of a variable read before it is set.
+    */
+  case object TypeDefault extends NeutralExpression
 
   /** A new list of `items`: Python `[a, b]`, Java `List.of(a, b)`, array initializers `{a, b}`. */
   final case class ListOf(items: Seq[NeutralExpression], element: Option[NeutralType] = None) extends NeutralExpression

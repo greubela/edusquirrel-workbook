@@ -88,11 +88,12 @@ private[vm] object SnapScopes {
   /** The functions `node` calls, by name. */
   def calls(node: NeutralElement): Set[String] = nodes(node).collect { case E.Call(path, _) => path.mkString(".") }.toSet
 
-  /** `statements` of one scope with the type of each variable on its first binding: the first assignment of a name
-    * that `declares` (by key) declares it with `typeOf` its name, and every counting loop counts with a variable of that
-    * type unless the scope has one. Nested scopes (functions) are not entered.
+  /** `statements` of one scope with each variable declared on its first binding: the first assignment of a name that
+    * `declares` (by key) declares it, with the type the source declares for its name (`declared`) or else untyped
+    * (typed by the inference), and every counting loop counts with a variable of its declared type unless the scope has
+    * one. Nested scopes (functions) are not entered.
     */
-  def typed(statements: Seq[NeutralStatement], declares: String => Boolean, typeOf: String => BeDataType): Seq[NeutralStatement] = {
+  def typed(statements: Seq[NeutralStatement], declares: String => Boolean, declared: String => Option[BeDataType]): Seq[NeutralStatement] = {
     def scope(statements: Seq[NeutralStatement], bound: Set[String]): (Seq[NeutralStatement], Set[String]) =
       statements.foldLeft((Vector.empty[NeutralStatement], bound)) { case ((done, bound), statement) =>
         val (typedStatement, after) = statementIn(statement, bound)
@@ -100,13 +101,14 @@ private[vm] object SnapScopes {
       }
 
     def statementIn(value: NeutralStatement, bound: Set[String]): (NeutralStatement, Set[String]) = value match {
-      case S.Assign(name, None, assigned, _) if !bound(key(name)) && declares(key(name)) =>
-        (S.Assign(name, Some(TypeEvidence.neutral(typeOf(name))), assigned), bound + key(name))
+      case S.Assign(name, None, assigned, origin) if !bound(key(name)) && declares(key(name)) =>
+        (declared(name).fold(S.Declare(name, None, Some(assigned), origin))(dataType =>
+          S.Assign(name, Some(TypeEvidence.neutral(dataType)), assigned, origin)), bound + key(name))
       case assignment: S.Assign => (assignment, bound + key(assignment.name))
       case declaration: S.Declare => (declaration, bound + key(declaration.name))
       case loop: S.For =>
         val (body, after) = scope(loop.body, bound + key(loop.variable))
-        (loop.copy(body = body, typeHint = loop.typeHint.orElse(Some(TypeEvidence.neutral(typeOf(loop.variable))))), after)
+        (loop.copy(body = body, typeHint = loop.typeHint.orElse(declared(loop.variable).map(TypeEvidence.neutral))), after)
       // The items give a loop's variable its type.
       case loop: S.ForEach =>
         val (body, after) = scope(loop.body, bound + key(loop.variable))

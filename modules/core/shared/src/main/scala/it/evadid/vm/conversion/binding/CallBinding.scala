@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
@@ -208,6 +208,9 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
       name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric ||
       name == "str" && language == Python && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.String =>
       builtinStep(name, arguments)(ParseStep.update(_.withSources(_.applying(ParsedProgramBuilder.sameTypeConversion))).map(_ => value))
+    // Snap's `join` converts each item with `str`: a text's is left out, unreported, as `join` writes back alike.
+    case List(value) if name == "str" && language == SnapLanguage && value.staticInformationExpression.staticType == BeDataType.String =>
+      builtinStep(name, arguments)(ParseStep.pure(value))
     case List(list, item) if name == "index_of" && language == Python =>
       builtin(name, arguments)(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)"))
     case List(text) if name == "len" && language == Python && text.staticInformationExpression.staticType == BeDataType.String =>

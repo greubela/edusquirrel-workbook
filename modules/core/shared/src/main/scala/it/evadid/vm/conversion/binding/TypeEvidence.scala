@@ -9,10 +9,9 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
 
-/** The rules every type inference on the neutral layer shares ([[ParsedTypeInference]] and Snap's
-  * [[it.evadid.vm.conversion.snapcode.SnapValueTypes]], see `docs/type-inference.md`): which operators compute numbers
-  * and truth values, the type of a literal and of a library function's result, how evidence agrees, and how a neutral
-  * type is the shared tree's type.
+/** The type rules of the neutral layer, which [[ParsedTypeInference]] and binding share (see `docs/type-inference.md`):
+  * which operators compute numbers and truth values, the type of a literal and of a library function's result, how
+  * evidence agrees, a variable's starting value, and how a neutral type is the shared tree's type.
   */
 private[conversion] object TypeEvidence {
   private val arithmeticOperators: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times,
@@ -49,6 +48,15 @@ private[conversion] object TypeEvidence {
     case Seq(single) => Some(single)
     case types if types.nonEmpty && types.forall(isNumber) => Some(NeutralType.Numeric)
     case _ => None
+  }
+
+  /** The literal of the value a variable of `dataType` starts with before its first assignment, as Snap starts every
+    * variable with a value: `False` for `bool`, `""` for `str`, else `0`.
+    */
+  def defaultLiteral(dataType: BeDataType): String = dataType match {
+    case BeDataType.Boolean => "False"
+    case BeDataType.String => "\"\""
+    case _ => "0"
   }
 
   /** A declared type of the neutral layer as the shared tree's type, as binding reads it. */

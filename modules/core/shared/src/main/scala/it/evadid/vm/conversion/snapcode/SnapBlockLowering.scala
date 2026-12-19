@@ -2,13 +2,13 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.core.datastructures.color.RGBColor
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec, SnapMetaHeader}
+import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.types.{BeDataType, StringLiteral}
+import it.evadid.vm.types.StringLiteral
 import it.evadid.vm.state.snap.SnapBlockCatalog
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
@@ -19,7 +19,8 @@ final case class SnapBlockSignature(path: Seq[String], numericSlots: Seq[Boolean
 /** Snap's blocks as neutral statements and values. Variables are names; Snap's operators, lists and library blocks
   * become their shared meaning: `+` of numbers, `join` of texts, `item (i) of` with its position counted from 0, and
   * Snap's spellings of `int(x)` and `math.fmod`. `signatures` knows the custom blocks by name and slot count; `types`
-  * gives `join` the texts it need not convert.
+  * the types variables are declared with. Snap's variables are lowered as written: those without a declared type are
+  * typed by the inference ([type inference](../../../../../../../../../docs/type-inference.md), step 4).
   */
 final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature], types: SnapValueTypes) {
 
@@ -32,16 +33,17 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 
   /** A script's commands, each after the lines of its block's comment; a reporter standing in it is an expression
     * statement, `script variables` declare their variables there, and hats only start scripts. Snap starts a script
-    * variable at 0: one that the script may read before setting it starts with its type's default value.
+    * variable at 0: one that the script may read before setting it starts with its type's default value
+    * ([[E.TypeDefault]]).
     */
   def statements(blocks: Seq[BlockLike]): Seq[NeutralStatement] = {
     val commands = blocks.filterNot(selector(_).contains("receiveGo")).flatMap(block => commentLines(block.comment) ++ (block match {
-      case ScriptVariables(names) => names.map(name => S.Declare(variableName(name), TypeEvidence.neutral(types.variable(name))))
+      case ScriptVariables(names) => names.map(name => S.Declare(variableName(name), types.declared(name).map(TypeEvidence.neutral)))
       case _ => Seq(lowered(block).fold(identity, S.Evaluate(_)))
     }))
     commands.zipWithIndex.map {
       case (declaration@S.Declare(name, _, None, _), index) if SnapScopes.mayReadUnset(commands.drop(index + 1), SnapValueTypes.key(name)) =>
-        declaration.copy(initial = Some(E.Literal(SnapMetaHeader.defaultLiteral(types.variable(name)))))
+        declaration.copy(initial = Some(E.TypeDefault))
       case (statement, _) => statement
     }
   }
@@ -250,9 +252,11 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }
   }
 
-  /** Snap's `join` as text concatenation: `+` of its items, values that are not text converted with `str`. */
+  /** Snap's `join` as text concatenation: `+` of its items, each converted with `str` (binding leaves out the conversion
+    * of a text).
+    */
   private def joined(items: List[NeutralExpression]): NeutralExpression =
-    items.map(item => if types.static(item) == BeDataType.String then item else E.Call(Seq("str"), Seq(item))) match {
+    items.map[NeutralExpression](item => E.Call(Seq("str"), Seq(item))) match {
       case Nil => E.Literal("\"\"")
       case first :: rest => rest.foldLeft(first)(E.Binary(NeutralOperator.Plus, _, _))
     }

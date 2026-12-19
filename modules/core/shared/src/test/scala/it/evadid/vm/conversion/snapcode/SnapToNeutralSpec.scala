@@ -50,7 +50,8 @@ class SnapToNeutralSpec extends FunSuite {
       """<variable name="total"><l>0</l></variable><variable name="size"><l>1</l></variable>""", block)).program
     val grow = program.statements.collectFirst { case function: S.FunctionDef if function.name == "grow" => function }.get
     assertEquals(grow.body.head, S.Global(Seq("total")))
-    assert(grow.body.contains(S.Assign("size", Some(NeutralType.Numeric), E.Name("by"))), grow.body)
-    assert(program.statements.contains(S.Assign("total", Some(NeutralType.Numeric), E.Literal("0"))), program)
+    // Snap's variables are lowered as written: the first binding declares them, the inference types them.
+    assert(grow.body.contains(S.Declare("size", None, Some(E.Name("by")))), grow.body)
+    assert(program.statements.contains(S.Declare("total", None, Some(E.Literal("0")))), program)
   }
 }

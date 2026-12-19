@@ -1,50 +1,32 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
-import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.vm.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
+import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.Phase
-import it.evadid.vm.types.BeDataType
 
 /** Snap's lowering to the neutral layer: a project (with its meta information) becomes a [[NeutralProgram]] and the
   * canvas layout of its scripts. Custom blocks become functions ([[SnapDefinitionLowering]]), blocks statements and
   * values ([[SnapBlockLowering]]), the scripts a program with an entry function ([[SnapProgramLayout]]), and members
-  * named `Owner.member` static classes ([[SnapStaticClasses]]). Snap's variables are untyped: types the meta information
-  * lacks come from the values the program assigns ([[SnapVariableTypes]]), in a few passes, as a value that reads a
-  * variable typed in one pass is typed in the next.
+  * named `Owner.member` static classes ([[SnapStaticClasses]]). Snap's variables are untyped: they are lowered as
+  * written, with the types the meta information declares, and the inference types the rest
+  * ([type inference](../../../../../../../../../docs/type-inference.md), step 4).
   */
 private[vm] object SnapToNeutral {
   final case class Lowered(program: NeutralProgram, canvasLayout: SnapCanvasLayout)
 
-  /** Passes that type the variables whose values became typed. */
-  private val TypingPasses = 4
-
   def apply(input: SnapProgram[Phase.Adjusted]): Lowered = {
-    val project = input.project
-
-    // The variables' types are the meta information's, with those the program's values give added pass by pass.
-    def typed(meta: SnapStateMetaInformation, passes: Int): (SnapStateMetaInformation, Lowered) = {
-      val (lowered, types) = once(project, meta)
-      val inferred = SnapVariableTypes.assigned(lowered.program, project, SnapMetaHeader.typedVariables(meta), types)
-      if inferred.isEmpty || passes == 0 then (meta, lowered)
-      else typed(meta.copy(variables = meta.variables ++ inferred.map((name, dataType) =>
-        name -> VariableConfig(BeEntityName.fromCodeString(name), dataType,
-          meta.variables.get(name).fold(VariablePosition.Program)(_.position)))), passes - 1)
-    }
-
-    val (typedMeta, lowered) = typed(input.meta, TypingPasses)
-    val types = SnapMetaHeader.typedVariables(typedMeta)
+    val lowered = this.lowered(input.project, input.meta)
+    val types = SnapMetaHeader.typedVariables(input.meta)
     // Snap shows no visibility; the project's meta information keeps it.
-    lowered.copy(program = NeutralTree.withVisibility(
-      SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, BeDataType.AnyType)))(
+    lowered.copy(program = NeutralTree.withVisibility(SnapStaticClasses(lowered.program, name => types.get(name.trim)))(
       BeVisibility.lookup(input.meta.visibilities)))
   }
 
-  private def once(project: Project, meta: SnapStateMetaInformation): (Lowered, SnapValueTypes) = {
+  private def lowered(project: Project, meta: SnapStateMetaInformation): Lowered = {
     val definitions = project.customDefinitions.toList
 
     def functionTypes(definition: CustomBlockDefinition) = SnapMetaHeader.blockTypes(meta, definition)
@@ -72,6 +54,6 @@ private[vm] object SnapToNeutral {
       Option.when(commands > 0)(SnapCanvasScript(script.x.map(_.round.toInt).getOrElse(156), script.y.map(_.round.toInt).getOrElse(66), commands,
         lowered.hasReceiveGo))
     })
-    (Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout), types)
+    Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout)
   }
 }
