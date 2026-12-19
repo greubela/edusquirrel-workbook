@@ -180,6 +180,37 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       point(arrow.shaft._1, 1.0, 2.0)
   }
 
+  test("every object has its layer: the current step above the other lines, the turtle and its heading on top") {
+    val graph = new Graph
+    def line(x: Double, result: LineResult, jump: Boolean = false) = RenderedLine(Point(x, 0.0), Point(x + 10.0, 0.0), result, jump)
+    val current = List(line(0, LineResult.Current), line(10, LineResult.Current, jump = true))
+    val others = List(line(20, LineResult.Neutral), line(30, LineResult.Neutral, jump = true), line(40, LineResult.Correct),
+      line(50, LineResult.Unexpected), line(60, LineResult.Duplicate), line(70, LineResult.Missing), line(80, LineResult.Upcoming))
+    // The current step comes first, so its strokes would lie beneath the others if creation decided.
+    val scene = Scene(current ++ others, Seq(RenderedAngle(Point(10.0, 0.0), 0.0, 90.0, 0, 1)), marker = Some(Point(20.0, 0.0)),
+      texts = Seq(TurtleGraphic.Label(Point(0.0, 0.0), "Start")), heading = Some(0.0), template = Seq(line(0, LineResult.Neutral)))
+    graph.renderScene(scene, "Turtle steps")
+
+    def layerOf(obj: graph.Obj): Int = obj.attrs.layer.asInstanceOf[Int]
+    def withClass(name: String): List[Int] =
+      graph.objects.toList.filter(_.attrs.cssClass.asInstanceOf[String].split(" ").contains(name)).map(layerOf)
+
+    // The heading arrow's shaft is a segment too, but no line of the drawing.
+    val drawn = graph.lines.filter(_.attrs.cssClass.asInstanceOf[String].split(" ").contains("turtle-line"))
+    val (currentLines, otherLines) = drawn.partition(_.attrs.cssClass.asInstanceOf[String].contains("turtle-line--current"))
+    assertEquals((currentLines.size, otherLines.size), (2, 7))
+    assert(currentLines.map(layerOf).min > otherLines.map(layerOf).max, "the current step above every other line")
+    val lineLayers = drawn.map(layerOf)
+    assert(withClass("turtle-line--template").forall(_ < withClass("turtle-angle").min))
+    assert(withClass("turtle-angle").forall(_ < lineLayers.min), "angles beneath the lines")
+    assert(withClass("turtle-point").forall(_ > lineLayers.max), "points near the pointer above the lines")
+    val heading = withClass("turtle-heading") ++ withClass("turtle-heading-head")
+    assertEquals(heading.size, 2)
+    assert(heading.forall(_ > (lineLayers ++ withClass("turtle-point") ++ withClass("turtle-text")).max), "the heading arrow above the drawing")
+    assert(withClass("turtle-marker").forall(_ > heading.max), "the turtle above its heading arrow")
+    assert((graph.objects.map(layerOf) :+ 0).max <= 19, "JSXGraph has 20 layers")
+  }
+
   test("texts the turtle wrote are shown where it wrote them") {
     val graph = new Graph
     val written = TurtleJsxGraphRenderer.buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)
