@@ -258,7 +258,7 @@
   "ProgramExecution-Stop": "Stop",
   "ProgramExecution-Debug": "Fejlfind",
   "ProgramExecution-DebugUnavailable": "Fejlfinding findes indtil videre kun for Python.",
-  "ProgramDebugger-Tab": "Debug",
+  "ProgramDebugger-Tab": "Debug (Beta)",
   "ProgramDebugger-Recording": "Programmet køres linje for linje …",
   "ProgramDebugger-Next": {"template": "Linje _ køres som den næste."},
   "ProgramDebugger-End": "Programmet er slut.",
