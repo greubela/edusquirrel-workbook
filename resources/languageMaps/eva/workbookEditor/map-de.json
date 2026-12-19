@@ -74,5 +74,6 @@
   "Field-Task": "Aufgabentext",
   "Field-StartProgram": "Startprogramm",
   "Field-Languages": "Sprachen im Editor",
-  "Field-ReadOnly": "Nur lesen"
+  "Field-ReadOnly": "Nur lesen",
+  "File": "Datei"
 }

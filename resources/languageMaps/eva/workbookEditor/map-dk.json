@@ -74,5 +74,6 @@
   "Field-Task": "Opgavetekst",
   "Field-StartProgram": "Startprogram",
   "Field-Languages": "Sprog i editoren",
-  "Field-ReadOnly": "Skrivebeskyttet"
+  "Field-ReadOnly": "Skrivebeskyttet",
+  "File": "Filer"
 }

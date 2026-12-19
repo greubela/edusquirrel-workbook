@@ -32,27 +32,11 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
   private def progressSignal(task: WorkbookElement): Signal[InteractionProgress] =
     SectionMenu.progress(fullInfo, task)
 
-  private def row(nr: Int, section: WorkbookSection, close: () => Unit): Element = {
-    val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
-    val active = isActive(section)
-    div(
-      cls := "section-row",
-      cls("section-row--current") <-- active,
-      button(
-        typ := "button",
-        cls := "section-block",
-        aria.current <-- active.map(isActive => if isActive then "step" else "false"),
-        aria.label <-- sectionTitle.map(text => s"$nr $text"),
-        span(cls := "section-block-number", nr.toString),
-        span(cls := "section-block-title", text <-- sectionTitle),
-        onClick --> { _ =>
-          selectSection(section)
-          close()
-        }
-      ),
-      div(cls := "section-tasks", SectionMenu.taskPoints(fullInfo, workbook, section))
-    )
-  }
+  private def row(nr: Int, section: WorkbookSection, close: () => Unit): Element =
+    SectionMenu.row(nr, fullInfo.signals.textSignal(section.metadata.sectionTitle), isActive(section), () => {
+      selectSection(section)
+      close()
+    }, div(cls := "section-tasks", SectionMenu.taskPoints(fullInfo, workbook, section)))
 
   /** The current section's number and its task points, as the menu's button shows them. */
   private val face: Modifier[Button] = child <-- current.map {
@@ -65,17 +49,35 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
   /** The menu, none with a single section. */
   val element: Option[Element] =
     Option.when(sections.length > 1)(RailMenu(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")), "sections", face) { close =>
-      navTag(
-        cls := "section-overview",
-        aria.label <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")),
-        sections.map(section => row(workbook.sectionNumbers(section.sectionId), section, close))
-      )
+      SectionMenu.overview(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")),
+        sections.map(section => row(workbook.sectionNumbers(section.sectionId), section, close)))
     })
 }
 
-private[controlElements] object SectionMenu {
+object SectionMenu {
+  /** The flyout's list of section rows; the workbook editor's rail lists its draft's sections in it as well. */
+  def overview(name: Signal[String], rows: Seq[Modifier[HtmlElement]]): Element =
+    navTag(cls := "section-overview", aria.label <-- name, rows)
+
+  /** A row of [[overview]]: number and title choose the section (`choose`), `after` follows them (the task points). */
+  def row(nr: Int, sectionTitle: Signal[String], active: Signal[Boolean], choose: () => Unit, after: Modifier[HtmlElement]): Element =
+    div(
+      cls := "section-row",
+      cls("section-row--current") <-- active,
+      button(
+        typ := "button",
+        cls := "section-block",
+        aria.current <-- active.map(isActive => if isActive then "step" else "false"),
+        aria.label <-- sectionTitle.map(text => s"$nr $text"),
+        span(cls := "section-block-number", nr.toString),
+        span(cls := "section-block-title", text <-- sectionTitle),
+        onClick --> (_ => choose())
+      ),
+      after
+    )
+
   /** A task's progress from its interactions' ([[InteractionProgress.ofTask]]). The menu's points and the section graph read it. */
-  def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
+  private[controlElements] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
     Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
         fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
       .map(InteractionProgress.ofTask).distinct
@@ -83,7 +85,7 @@ private[controlElements] object SectionMenu {
   /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
     * menu's rows and the header's section path ([[SectionPath]]) show them.
     */
-  def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection): Seq[Element] = {
+  private[controlElements] def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection): Seq[Element] = {
     val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
     section.tasks.zipWithIndex.map((task, index) => taskPoint(fullInfo, workbook, section, sectionTitle, task, index))
   }
