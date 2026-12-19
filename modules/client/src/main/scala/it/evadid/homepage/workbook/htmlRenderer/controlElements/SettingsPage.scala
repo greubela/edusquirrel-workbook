@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.user.{ProgramRunner, UserConfig}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
@@ -19,7 +19,7 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition
   * switches like a checkbox task.
   */
 final case class SettingsPage(fullInfo: FullInfo) {
-  private def text(key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.Settings(key))
+  private def text(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
   private val config: Signal[Option[UserConfig]] = fullInfo.signals.user.map(_.map(_.config))
 
@@ -44,7 +44,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
       div(cls := "settings-page__text", span(child.text <-- title), hint.map(note => small(child.text <-- note))))
 
   private def none[L](preferred: Signal[Option[L]], choose: Option[L] => Unit): Element = {
-    val name = text("NoPreference")
+    val name = text(WorkbookLabel.Settings("NoPreference"))
     LanguageSelectionLine.choice(name, preferred.map(_.isEmpty), () => choose(None), child.text <-- name)
   }
 
@@ -56,55 +56,54 @@ final case class SettingsPage(fullInfo: FullInfo) {
 
     def preferProgramming(language: Option[AppLanguage.ProgrammingLanguage]): Unit = update(_.copy(preferredProgrammingLanguage = language))
 
-    section(text("Language"), None,
-      row(text("PreferredLanguage"), Some(text("PreferredHint")), div(cls := "select-language-line",
+    section(text(WorkbookLabel.Settings("Language")), None,
+      row(text(WorkbookLabel.Settings("PreferredLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-language-line",
         none(human, preferHuman) +: AppLanguage.humanLanguages.map(language =>
           LanguageSelectionLine.flagChoice(language, human.map(_.contains(language)), () => preferHuman(Some(language)))))),
-      row(text("PreferredProgrammingLanguage"), Some(text("PreferredHint")), div(cls := "select-programming-language-line",
+      row(text(WorkbookLabel.Settings("PreferredProgrammingLanguage")), Some(text(WorkbookLabel.Settings("PreferredHint"))), div(cls := "select-programming-language-line",
         none(programming, preferProgramming) +: CodeView.previewLanguages.map(language =>
           ProgrammingLanguageSelectionLine.choice(language, programming.map(_.contains(language)), () => preferProgramming(Some(language)))))))
   }
 
   private val editorSettings: Element = {
-    def label(id: String) = fullInfo.signals.textSignal(InteractionEditorLabel.CodeComponentEditor(id))
-
-    def diagram(id: String) = fullInfo.signals.textSignal(InteractionEditorLabel.ClassDiagram(id))
 
     def shown(title: Signal[String], hint: Option[Signal[String]], value: Var[Boolean]) = switch(title, hint, value.signal, value.set)
 
-    section(text("Editor"), Some(text("EditorScope")),
-      shown(label("FlowchartGutter"), Some(text("FlowchartHint")), editors.flowchartShownVar),
-      shown(label("SilentWarnings"), Some(text("SilentWarningsHint")), editors.silentWarningsShownVar),
-      shown(diagram("PrivateMembers"), None, editors.privateMembersShownVar),
-      shown(diagram("StructureButtons"), None, editors.structureButtonsShownVar))
+    section(text(WorkbookLabel.Settings("Editor")), Some(text(WorkbookLabel.Settings("EditorScope"))),
+      shown(text(InteractionEditorLabel.CodeComponentEditor("FlowchartGutter")), Some(text(WorkbookLabel.Settings("FlowchartHint"))), editors.flowchartShownVar),
+      shown(text(InteractionEditorLabel.CodeComponentEditor("SilentWarnings")), Some(text(WorkbookLabel.Settings("SilentWarningsHint"))), editors.silentWarningsShownVar),
+      shown(text(InteractionEditorLabel.ClassDiagram("PrivateMembers")), None, editors.privateMembersShownVar),
+      shown(text(InteractionEditorLabel.ClassDiagram("StructureButtons")), None, editors.structureButtonsShownVar))
   }
 
   private val running: Element = {
     val labels = ProgrammingExecutionLabels.fromContent(id => fullInfo.signals.textSignal(id))
     val runner = editors.runnerVar
     section(labels.runner, None,
-      row(text("Runner"), Some(text("RunnerHint")), div(cls := "select-programming-language-line",
+      row(text(WorkbookLabel.Settings("Runner")), Some(text(WorkbookLabel.Settings("RunnerHint"))), div(cls := "select-programming-language-line",
         ProgramRunner.values.toSeq.map(choice => LanguageSelectionLine.choice(labels.runnerOf(choice), runner.signal.map(_ == choice),
           () => runner.set(choice), cls := "select-programming-language-line__choice", child.text <-- labels.runnerOf(choice))))))
   }
 
   private val saving: Element = {
-    def key(destination: SyncDestinationDefinition): String = destination match {
-      case SyncDestinationDefinition.defaultBrowserHistory => "BrowserHistory"
-      case SyncDestinationDefinition.defaultBrowserLatest => "BrowserLatest"
-      case SyncDestinationDefinition.defaultBlobDatabase => "BlobDatabase"
-      case _ => "Database"
+    /** The title and hint of `destination`. */
+    def texts(destination: SyncDestinationDefinition): (LanguageMapContentId, LanguageMapContentId) = destination match {
+      case SyncDestinationDefinition.defaultBrowserHistory => (WorkbookLabel.Settings("BrowserHistory"), WorkbookLabel.Settings("BrowserHistoryHint"))
+      case SyncDestinationDefinition.defaultBrowserLatest => (WorkbookLabel.Settings("BrowserLatest"), WorkbookLabel.Settings("BrowserLatestHint"))
+      case SyncDestinationDefinition.defaultBlobDatabase => (WorkbookLabel.Settings("BlobDatabase"), WorkbookLabel.Settings("BlobDatabaseHint"))
+      case _ => (WorkbookLabel.Settings("Database"), WorkbookLabel.Settings("DatabaseHint"))
     }
 
     val online = config.map(_.exists(_.isOnlineAccount))
-    section(text("Saving"), Some(text("SavingScope")),
+    section(text(WorkbookLabel.Settings("Saving")), Some(text(WorkbookLabel.Settings("SavingScope"))),
       SyncDestinationDefinition.standard.map { destination =>
         val available = online.map(_ || !destination.isRemote)
-        switch(text(key(destination)), Some(available.flatMapSwitch(if _ then text(key(destination) + "Hint") else text("OnlineOnly"))),
+        val (title, hint) = texts(destination)
+        switch(text(title), Some(available.flatMapSwitch(if _ then text(hint) else text(WorkbookLabel.Settings("OnlineOnly")))),
           config.map(_.exists(_.syncsTo(destination))), on => update(_.withSyncTo(destination, on)), available)
       },
       child.maybe <-- config.map(_.exists(_.syncDestinations.isEmpty)).distinct.map(nowhere =>
-        Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text("NothingSaved")))))
+        Option.when(nowhere)(p(cls := "settings-page__warning", role := "status", child.text <-- text(WorkbookLabel.Settings("NothingSaved"))))))
   }
 
   val element: Element = div(cls := "settings-page",
