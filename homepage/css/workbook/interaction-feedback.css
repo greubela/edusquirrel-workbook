@@ -21,14 +21,16 @@
     text-align: start;
 }
 
-/* Exercise content keeps its full-height layout; the panel follows it instead of overflowing. */
-.interaction-element-content:has(> .feedback-panel) {
+/* Exercise content keeps its full-height layout; the panel follows it instead of overflowing. A class, not
+   :has(> .feedback-panel): the fullscreen editor lies within the content, and the :has() rule restyled all of it on each
+   change of the editor's DOM (each cursor step). */
+.interaction-element-content.interaction-element-content--with-feedback {
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
 }
-.interaction-element-content:has(> .feedback-panel) > * { height: auto; }
-.interaction-element-content:has(> .feedback-panel) > :not(.feedback-panel) { flex: 1 1 auto; }
+.interaction-element-content.interaction-element-content--with-feedback > * { height: auto; }
+.interaction-element-content.interaction-element-content--with-feedback > :not(.feedback-panel) { flex: 1 1 auto; }
 
 .side-panel-interaction {
     display: grid;

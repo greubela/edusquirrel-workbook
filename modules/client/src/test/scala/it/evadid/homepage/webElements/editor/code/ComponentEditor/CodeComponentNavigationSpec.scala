@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingStateTextBased
 import com.raquo.laminar.api.L.Val
+import com.raquo.airstream.ownership.ManualOwner
 import munit.FunSuite
 import it.evadid.homepage.webElements.InteractionEditorTexts
 
@@ -35,7 +36,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   private def initial(state: ProgrammingStateTextBased, mode: Mode) =
     Position.initial(java.entryPoint(shown(state)), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
-  test("transitions change the configured mode and the selection together") {
+  test("transitions change the configured mode and the selection together; moving the focus writes no configuration") {
     val configured = Var(Mode.Class)
     val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateTextBased.empty(Java))), Val(diagram.editable))
     assertEquals(configured.now(), Mode.Uml, "the opening mode is written back")
@@ -43,6 +44,14 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(configured.now(), Mode.Class)
     navigation.switchTo(Mode.Uml)
     assertEquals(configured.now(), Mode.Uml)
+    navigation.choose.onNext(main)
+    val owner = new ManualOwner
+    val writes = Var(0)
+    configured.signal.changes.foreach(_ => writes.update(_ + 1))(using owner)
+    navigation.focusOn(key("Main", Some("static void draw() {}")))
+    assertEquals(navigation.position, Position(Mode.Class, Some(key("Main", Some("static void draw() {}")))))
+    assertEquals(writes.now(), 0, "the cursor moving between functions leaves the configuration as it is")
+    owner.killSubscriptions()
   }
 
   test("choosing an entry shows its class's code; a chosen function is its focus") {
