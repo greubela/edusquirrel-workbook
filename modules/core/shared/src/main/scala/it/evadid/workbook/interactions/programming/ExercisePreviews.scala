@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import upickle.default.*
 import upickle.implicits.key
 

@@ -7,8 +7,9 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
-import it.evadid.core.datastructures.language.{ContentView, LanguageMapContentId, ProgramSource, WorkbookContent}
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 

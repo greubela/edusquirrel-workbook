@@ -1,17 +1,38 @@
-package it.evadid.core.datastructures.language
+package it.evadid.workbook.elements
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.WorkbookContent.*
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId, LanguageTexts}
+import it.evadid.workbook.elements.WorkbookContent.*
 import upickle.default.*
 
 import upickle.implicits.key
 
 /** Anything a workbook shows as content: language-map text, code or images (by id, as a map or hard-coded), several
   * of those one after another, or content derived from programs and drawings under a name ([[WorkbookContent.DerivedContent]]). Content displays, choices,
-  * matching and sorting all hold it, and its texts come from [[LanguageTexts.content]]; the client shows it in one way (`WorkbookContentView`, framed as a preview
+  * matching and sorting all hold it, and its texts come from [[content]]; the client shows it in one way (`WorkbookContentView`, framed as a preview
   * by `WorkbookContentPreview`).
   */
-sealed trait WorkbookContent derives ReadWriter
+sealed trait WorkbookContent derives ReadWriter {
+
+  /** The content this shows in `texts`: an entry's, its own translations', a hard-coded text, the label of named
+    * content, or the parts of combined content one after another in their common format (Markdown where they differ).
+    */
+  def content(texts: LanguageTexts): LanguageMapContent = this match {
+    case IdBasedContent(id) => texts.content(id)
+    case named: NamedContent => named.label.content(texts)
+    case LanguageMapBasedContent(map) =>
+      map.resolve(texts.selection).getOrElse(LanguageMapContent.plain(map.resolveText(texts.selection)))
+    case HardcodedContent(text) => LanguageMapContent.plain(text)
+    case CombinedContent(parts) =>
+      val contents = parts.map(_.content(texts))
+      val formats = contents.map { case text: LanguageMapContent.Text => Some(text.format); case _ => None }.distinct
+      LanguageMapContent.Text(contents.map(_.asString).mkString(CombinedContent.separator),
+        formats match { case Seq(Some(format)) => format; case _ => LanguageMapContent.TextFormat.Markdown })
+  }
+
+  /** The text this shows in `texts`; see [[content]]. */
+  def text(texts: LanguageTexts): String = content(texts).asString
+}
 
 
 object WorkbookContent {

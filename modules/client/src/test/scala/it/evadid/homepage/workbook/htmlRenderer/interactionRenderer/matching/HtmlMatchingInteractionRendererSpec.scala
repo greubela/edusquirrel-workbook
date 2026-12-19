@@ -1,13 +1,13 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.workbook.interactions.matching.MatchingInteraction
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import org.scalajs.dom
 import scala.scalajs.js
 

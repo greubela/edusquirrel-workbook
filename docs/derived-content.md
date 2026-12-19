@@ -1,8 +1,8 @@
 # Derived content: sources and views
 
 Content a workbook derives from programs and drawings is one `WorkbookContent`,
-[`DerivedContent(label, view)`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/WorkbookContent.scala):
-a [`ContentView`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/ContentView.scala) says
+[`DerivedContent(label, view)`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/WorkbookContent.scala):
+a [`ContentView`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/ContentView.scala) says
 how it is shown, its sources where the data comes from. It stands wherever content does: a content display, a matching
 or sorting item, a choice option, a programming exercise's line or Eva's side panel.
 

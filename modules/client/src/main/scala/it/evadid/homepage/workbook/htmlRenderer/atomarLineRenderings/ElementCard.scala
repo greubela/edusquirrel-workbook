@@ -4,8 +4,8 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.{children, *}
-import it.evadid.core.datastructures.language.WorkbookContent
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{Collapsible, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection

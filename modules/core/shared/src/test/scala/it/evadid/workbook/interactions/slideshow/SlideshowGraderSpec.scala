@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.{GradingEvidence, GradingStatus}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.history.InteractionState

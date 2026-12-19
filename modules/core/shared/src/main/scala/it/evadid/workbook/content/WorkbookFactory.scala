@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.*
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
@@ -94,7 +94,7 @@ trait WorkbookFactory {
   protected def contentChoice(elementId: String, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty): WorkbookContentChoiceInteraction = {
-    import it.evadid.core.datastructures.language.WorkbookContent
+    import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
     import WorkbookContentChoiceInteraction.*
     import it.evadid.workbook.abstractions.grading.*

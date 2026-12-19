@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.interactions.matching.{MatchingGrader, MatchingInteraction, MatchingInteractionState}
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell, TableAnswer}
 import it.evadid.workbook.sync.UpdateImportance

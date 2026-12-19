@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
+import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.language.LanguageMap

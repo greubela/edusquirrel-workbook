@@ -3,7 +3,8 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, LanguageMapContent, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
 import it.evadid.core.util.text.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.HtmlImageElement

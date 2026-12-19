@@ -7,7 +7,8 @@ import java.time.Instant
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
 
-import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.serialization.WorkbookElementFactory

@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
-import it.evadid.core.datastructures.language.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.modules.turtle.TurtleCommand
 import it.evadid.workbook.control.InteractionSignals.*
@@ -11,7 +11,8 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, Python}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 

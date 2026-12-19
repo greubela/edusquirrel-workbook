@@ -2,7 +2,8 @@ package it.evadid.workbook.authoring
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, ContentDisplay}

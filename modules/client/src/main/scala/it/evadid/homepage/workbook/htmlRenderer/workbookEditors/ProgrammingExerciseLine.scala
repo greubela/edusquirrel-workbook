@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
 import it.evadid.homepage.webElements.editor.EditorShell
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId

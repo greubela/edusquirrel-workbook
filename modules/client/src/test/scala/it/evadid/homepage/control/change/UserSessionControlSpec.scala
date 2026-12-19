@@ -402,7 +402,8 @@ class UserSessionControlSpec extends EditorDomSuite {
   }
 
   test("a stored history of another format under a choice exercise's key is ignored with a warning; the choice keeps its default") {
-    import it.evadid.core.datastructures.language.{LanguageMap, WorkbookContent}
+    import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.workbook.elements.WorkbookContent
     import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
     import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
     import it.evadid.workbook.abstractions.FeedbackRunningBehavior

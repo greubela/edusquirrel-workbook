@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*

@@ -4,6 +4,7 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.session.user.AllUserInfo
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
@@ -79,7 +80,7 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   lazy val messages: Signal[MessageText => String] = texts.map(current => current.message)
 
   /** The content of workbook content ([[LanguageTexts.content]]). */
-  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = texts.map(_.content(content)).distinct
+  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = texts.map(content.content).distinct
 
   /** The text of workbook content; see [[contentSignal]]. */
   def textSignal(content: WorkbookContent): Signal[String] = contentSignal(content).map(_.asString)

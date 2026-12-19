@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.SortingReasonInteractio
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
-import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent
 import upickle.default.*
 
 /** Sorts items into fields after the student has given a reason for each. Fields and items hold any matching content. */

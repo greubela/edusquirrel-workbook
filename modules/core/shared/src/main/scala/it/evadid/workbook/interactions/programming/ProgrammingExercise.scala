@@ -1,10 +1,11 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.{ContentView, LanguageMapContentId, WorkbookContent}
-import it.evadid.core.datastructures.language.DrawingSource.{DrawnBy, TargetOf}
-import it.evadid.core.datastructures.language.ProgramSource.OwnAnswer
-import it.evadid.core.datastructures.language.WorkbookContent.DerivedContent
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.{ContentView, WorkbookContent}
+import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
+import it.evadid.workbook.elements.ProgramSource.OwnAnswer
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}

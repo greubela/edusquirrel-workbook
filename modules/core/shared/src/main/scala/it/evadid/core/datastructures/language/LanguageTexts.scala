@@ -36,23 +36,4 @@ final class LanguageTexts(maps: LanguageMapContentId => Option[LanguageMap[Human
   /** Every human language's content of `id` for the selected programming language; `None` while its map is not loaded. */
   def translations(id: LanguageMapContentId): Option[LanguageMap[HumanLanguage]] =
     maps(id).map(_.withSecond(selection.programming))
-
-  /** The content workbook content shows: an entry's, its own translations', a hard-coded text, the label of named
-    * content, or the parts of combined content one after another in their common format (Markdown where they differ).
-    */
-  def content(workbookContent: WorkbookContent): LanguageMapContent = workbookContent match {
-    case WorkbookContent.IdBasedContent(id) => content(id)
-    case named: WorkbookContent.NamedContent => content(named.label)
-    case WorkbookContent.LanguageMapBasedContent(map) =>
-      map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))
-    case WorkbookContent.HardcodedContent(text) => LanguageMapContent.plain(text)
-    case WorkbookContent.CombinedContent(parts) =>
-      val contents = parts.map(content)
-      val formats = contents.map { case text: LanguageMapContent.Text => Some(text.format); case _ => None }.distinct
-      LanguageMapContent.Text(contents.map(_.asString).mkString(WorkbookContent.CombinedContent.separator),
-        formats match { case Seq(Some(format)) => format; case _ => LanguageMapContent.TextFormat.Markdown })
-  }
-
-  /** The text of workbook content; see [[content]]. */
-  def text(workbookContent: WorkbookContent): String = content(workbookContent).asString
 }
