@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.vm.state.GdpDeployedProgram
+
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.GdpDeployedData
@@ -36,7 +38,7 @@ class GdpDeployedSessionSpec extends FunSuite {
         context.toString)
       // Programs are held unconverted under that version's reference.
       history.answerEvents.foreach((event: AnswerEvent[?]) => event.newState match {
-        case program: ProgrammingState => assert(GdpDeployedData.isDeployed(program), context.toString)
+        case program: ProgrammingState => assert(GdpDeployedProgram.isDeployed(program), context.toString)
         case _ => ()
       })
     }

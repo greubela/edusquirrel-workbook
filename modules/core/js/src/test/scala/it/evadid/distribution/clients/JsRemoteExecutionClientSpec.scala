@@ -237,7 +237,7 @@ import it.evadid.workbook.session.user.UserCommands
     val requests = ListBuffer.empty[String]
 
     def execute(token: Option[SignedToken], name: String) =
-      JsRemoteExecutionClient("localhost", 443, token).executeResponse(BasicLogger(), ExecutionCommand(name, ujson.Obj()))
+      JsRemoteExecutionClient("localhost", 443, token.map(_.authorization)).executeResponse(BasicLogger(), ExecutionCommand(name, ujson.Obj()))
         .transform(result => Success(result.failed.toOption.map(_.getMessage)))
 
     val store = SQLCommands.bulkStoreToDbCommand.name

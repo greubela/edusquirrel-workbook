@@ -2,6 +2,7 @@ package it.evadid.workbook.session.user
 
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.distribution.clients.Authorization
 import java.time.Instant
 
 import upickle.default.*
@@ -12,10 +13,13 @@ object UserTokenInfo {
 
   case class SignedToken(info: UserTokenInfo, tokenStringWithSignature: String) derives ReadWriter {
     lazy val toJson: String = JsonText.write(this)
+
+    /** The credential backend requests carry. */
+    def authorization: Authorization = Authorization(toJson, info.expiresAt)
   }
 
   object SignedToken {
-    val cookieKey: String = "Authorization"
+    val cookieKey: String = Authorization.headerName
   }
 
 }

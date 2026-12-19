@@ -101,7 +101,7 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   interaction the latest answer, whether it is finished (`GradingSummary.finished`, as the workbook page reports it), the
   failed checks before it passed (`CheckReport`) and the answer as text (programs as source, other answers as JSON). A
   submission was written before the update when an answer is still held as the deployed version wrote it
-  (`GdpDeployedData.isDeployed`).
+  (`GdpDeployedProgram.isDeployed`).
 - Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
   again with current graders, queued while further files are read (`ReviewScheme.regrade`); a check that ends in an
   error leaves its criterion open (`ReviewFacts.passedAgain`). An unreadable history's latest answer is shown as saved

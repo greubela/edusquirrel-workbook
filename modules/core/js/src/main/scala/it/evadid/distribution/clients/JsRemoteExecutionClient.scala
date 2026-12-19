@@ -4,7 +4,6 @@ import it.evadid.distribution.command.CommandRegistry
 
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.core.util.logging.Logger
@@ -18,7 +17,7 @@ import scala.util.control.NonFatal
 import scala.util.Try
 import it.evadid.core.util.error.SerializedException
 
-private case class JsRemoteExecutionClient(hostname: String, port: Int, token: Option[SignedToken])(using
+private case class JsRemoteExecutionClient(hostname: String, port: Int, authorization: Option[Authorization])(using
     protected val registry: CommandRegistry) extends RemoteExecutionClient {
 
   def sendCommand(logger: Logger, executionCommand: ExecutionCommand, pDest: String, pBody: String): Future[Response] = {
@@ -39,7 +38,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
     }.flatMap { (payload, gzip) =>
       val requestHeaders = List(
         "Content-Type" -> "application/json",
-        SignedToken.cookieKey -> token.map(_.toJson).getOrElse("")
+        Authorization.headerName -> authorization.map(_.value).getOrElse("")
       ) ++ Option.when(gzip)("Content-Encoding" -> "gzip")
       val init = new dom.RequestInit {
         method = dom.HttpMethod.POST
@@ -90,10 +89,10 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
   /** The backend refuses login-only commands without a valid token: fail them here, before serializing or sending. */
   override protected def sendTo(logger: Logger, ip: String, port: Int, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] =
     if !executionCommand.requiresLogin then send(logger, executionCommand)
-    else token match {
-      case Some(signed) if signed.info.expiresAt.isAfter(Instant.now()) => send(logger, executionCommand)
-      case Some(signed) => Future.failed(SerializedException(
-        s"Command ${executionCommand.name} requires a signed-in account, but the session expired at ${signed.info.expiresAt}; it was not sent."))
+    else authorization match {
+      case Some(granted) if granted.expiresAt.isAfter(Instant.now()) => send(logger, executionCommand)
+      case Some(granted) => Future.failed(SerializedException(
+        s"Command ${executionCommand.name} requires a signed-in account, but the session expired at ${granted.expiresAt}; it was not sent."))
       case None => Future.failed(SerializedException(
         s"Command ${executionCommand.name} requires a signed-in account; it was not sent."))
     }

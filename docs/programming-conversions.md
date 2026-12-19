@@ -35,7 +35,7 @@ States carry their `availableDependencies`; edits and all three converters keep 
 
 A `ProgrammingState` is `ProgrammingStateTextBased`, `ProgrammingStateSnapStructured`, `ProgrammingStateBeExpression` or
 `PseudoProgrammingState` ([persisted form](#persisted-form)). A `ConvertibleToProgrammingState`
-(raw text `TextBasedProgramModule`/`RawProgram`, `GdpDeployedData.DeployedAnswer`, `CodeComponentEditorState`) becomes
+(raw text `TextBasedProgramModule`/`RawProgram`, `GdpDeployedProgram.DeployedAnswer`, `CodeComponentEditorState`) becomes
 one only through `ProgrammingStateConverter.convert(convertible, language, dependencies)` (`ConvertibleReading`, cached):
 one step per kind (`convertible-raw-text`; `convertible-gdp-deployed` with a notice; `convertible-editor-commit`, the
 drafts committed as a forced commit, rewrites reported, uncommittable drafts reported as a loss), converters 2 and 3 for
