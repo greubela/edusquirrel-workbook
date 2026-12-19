@@ -188,7 +188,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   [`InteractionProgress.ofTask`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   (correct once all its interactions are, interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
-  `SectionGraph` draws them at the right edge. See [the navigation rail](workbook-navigation-rail.md).
+  `SectionGraph` draws them at the right edge. `SectionPath` repeats the sections with their points below the
+  header's title, collapsible to a chevron. See [the navigation rail](workbook-navigation-rail.md).
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)

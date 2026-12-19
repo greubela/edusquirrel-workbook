@@ -2,8 +2,8 @@
 
 Status: design agreed with Andre on 18.12.2026 (sketches 1–4 in the project thread "Navigation links neu gestalten").
 
-The workbook's navigation leaves the header and lives at the screen's edges, so the header holds only the title and
-the user menu and scrolls away with the page.
+The workbook's navigation lives at the screen's edges. The header holds the title, the user menu and, as an overview
+of the whole workbook, the section path (decision 7); it scrolls away with the page.
 
 ## Left rail (`WorkbookJumpRail`)
 
@@ -27,6 +27,15 @@ choice. The open menu is dark (`--color-text-primary`), like the hovered rail bu
 
 Login and workbook selection have no rail; their header keeps the flag line.
 
+## Section path (header)
+
+Below the title, the progress path shows every section at once, for teachers to keep an overview (decision 7): each
+section an oval with its task points (the same points as the section menu's, `SectionMenu.taskPoints`), below it the
+number, for the current section followed by as much of the title as fits; the whole title on hover or focus. Sections
+stand side by side in reading order, or in columns by their dependency rows where these are not linear. An oval or
+label selects its section, a point jumps to its task. A small chevron below the path collapses and expands it, with no
+text, so it takes little room; the page keeps that choice for the session (`sectionPathCollapsed`).
+
 ## Section graph (right edge)
 
 When the workbook's section dependencies (`requiredBefore`, `recommendedBefore`) differ from the plain reading order,
@@ -47,6 +56,8 @@ graph nor button (decision 3). The rule lives in core: `SectionDependencies`.
 5. Language settings on top; after a gap the navigation: section menu, then the jump buttons (Andre, 18.12.2026).
 6. A task's point shows partial progress: interacted once any of its interactions is answered, correct only once all are
    (Andre, 19.12.2026: a task with one solved interaction looked untouched).
+7. The section path returns below the title in addition to the rail, for teachers' overview; it collapses through a
+   small chevron icon instead of a labelled bar (Andre, 19.12.2026).
 
 ## To do
 
