@@ -9,13 +9,13 @@ import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, ProgramTrace, StepFrame, StepVariable}
-import it.evadid.vm.simulation.{ProgramEntry, ProgramRun, ProgramRunConfig}
-import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramStep, ProgramSteps, ProgramTrace, StepFrame, StepVariable}
+import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.data.{ListCommand, ProgramArgument}
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleStitchMode}
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction

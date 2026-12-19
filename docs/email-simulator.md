@@ -9,9 +9,9 @@ It follows the shared [interaction architecture](workbook-interaction-architectu
 One element, `MailboxInteraction(elementId, mails, account, allowCompose, imageDirectory)`,
 serves both sorting and local writing practice (`PhishingMailboxData.mailbox` and
 `practiceMailbox` configure the phishing edition). Core code lives under
-`modules/core/shared/src/main/scala/it/evadid/workbook/interactions/emailSimulator/`;
+`modules/core/shared/src/main/scala/it/evadid/workbook/interactions/mailbox/`;
 the editor under the client `webElements/editor/mailbox/` package and the renderer
-`HtmlMailboxRenderer` under `workbook/htmlRenderer/interactionRenderer/emailSimulator/`.
+`HtmlMailboxRenderer` under `workbook/htmlRenderer/interactionRenderer/mailbox/`.
 Styles belong in `homepage/css/workbook/email-simulator.css`. Labels are
 `MailEditor` entries of the [interaction-editor map](language-maps.md#interaction-editor-labels),
 named through typed `label`s on `MailFolder`, `MailDraftError` and `MailNotice`;

@@ -8,7 +8,8 @@ import munit.FunSuite
 
 import java.net.InetAddress
 import java.time.Instant
-import it.evadid.distribution.commandTypes.{LLMCommands, SQLCommands}
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.sync.SQLCommands
 import scala.concurrent.ExecutionContext
 import it.evadid.distribution.formats.ExecutionClientResponse
 

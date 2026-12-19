@@ -1,6 +1,6 @@
 package it.evadid.worker
 
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind}
 import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.*
 import munit.FunSuite

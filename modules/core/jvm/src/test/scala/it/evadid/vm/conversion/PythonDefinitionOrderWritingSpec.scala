@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.test.CPythonRuntime
+import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 

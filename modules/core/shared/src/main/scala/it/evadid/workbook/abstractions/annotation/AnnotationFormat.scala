@@ -1,8 +1,8 @@
 package it.evadid.workbook.abstractions.annotation
 
-import it.evadid.vm.simulation.python.{ProgramSteps, ProgramTrace}
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
-import it.evadid.vm.test.{ProgramTest, ProgramTestRun}
+import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}

@@ -2,7 +2,7 @@ package it.evadid.evacuation.evacuationFlow.model.evagraph
 
 import scala.language.implicitConversions
 
-import it.evadid.core.datastructures.graph._
+import it.evadid.evacuation.core.datastructures.graph._
 import it.evadid.core.datastructures.geometry.Point
 
 object EvaGraphTypes {

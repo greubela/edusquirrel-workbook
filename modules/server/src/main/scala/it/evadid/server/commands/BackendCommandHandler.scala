@@ -3,8 +3,13 @@ package it.evadid.server.commands
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.clients.ExecutionClientPool
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
-import it.evadid.distribution.commandTypes.*
-import it.evadid.distribution.commandTypes.SQLCommands.DbRequest
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.sql.SqlEditorCommands
+import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.sync.SQLCommands
+import it.evadid.workbook.registry.Commands.given
+import it.evadid.workbook.sync.SQLCommands.DbRequest
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.server.account.{AccountCommands, SignedTokens}
 import it.evadid.server.database.history.{HistoryDatabase, HistorySql}

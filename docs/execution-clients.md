@@ -1,8 +1,12 @@
 # Execution clients and backend selection
 
 `ExecutionClient` is the common command interface for local, HTTP server and browser-worker
-([worker backend](worker-execution-backend.md)) execution. Command types and `ExecutionCommandFactory` live in
-`modules/core/shared`; handlers live where their dependencies are available.
+([worker backend](worker-execution-backend.md)) execution. The transport (`ExecutionCommandFactory`, clients, formats)
+lives in `distribution`; each command is declared next to its domain (e.g. `WorkerCommands` in `vm.worker`,
+`SQLCommands` in `workbook.sync`), and [`Commands`](../modules/core/shared/src/main/scala/it/evadid/workbook/registry/Commands.scala)
+in `workbook.registry` lists them all. The transport reads a command's policies (privacy filter, audit log, login,
+worker or backend) from that list as a `given CommandRegistry`, so it never imports the commands' domains. Handlers live
+where their dependencies are available.
 
 ## Choose an executor explicitly
 
@@ -64,20 +68,19 @@ val local = counting.toReportingLocalExecutionClient((to, _, progress) => {
 counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](println)) // prints 1, 2, 3
 ```
 
-Declaring a factory registers no remote handler: add transport factories to `ExecutionCommandFactory.knownCommands`,
-server handlers to [`BackendCommandHandler`](../modules/server/src/main/scala/it/evadid/server/commands/BackendCommandHandler.scala)'s
-table (with their [access rule](backend-server.md#contracts)), worker handlers to `WorkerCommandHandler` and their names
-to `WorkerCommands.supportedCommands`.
+Declaring a factory registers no remote handler: add it to `Commands.backend` or `Commands.worker`, server handlers to
+[`BackendCommandHandler`](../modules/server/src/main/scala/it/evadid/server/commands/BackendCommandHandler.scala)'s
+table (with their [access rule](backend-server.md#contracts)) and worker handlers to `WorkerCommandHandler`.
 
 ## Call a backend command
 
 Server-only services use `fullInfo.defaults.backendExecutor`. Example: mail the
 logged-in user a generated file and an uploaded one (`SendMailRequest` in
-[`MailCommands`](../modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/MailCommands.scala)):
+[`MailCommands`](../modules/core/shared/src/main/scala/it/evadid/workbook/session/MailCommands.scala)):
 
 ```scala
 import it.evadid.core.datastructures.file.{CopyrightInfo, NamedDataFileDescription}
-import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse, sendMailCommand}
+import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailResponse, sendMailCommand}
 import it.evadid.homepage.control.model.FullInfo
 import org.scalajs.dom
 import scala.concurrent.Future

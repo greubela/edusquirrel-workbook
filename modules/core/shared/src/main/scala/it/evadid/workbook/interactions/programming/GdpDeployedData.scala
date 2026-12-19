@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramTrace}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramTrace}
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord

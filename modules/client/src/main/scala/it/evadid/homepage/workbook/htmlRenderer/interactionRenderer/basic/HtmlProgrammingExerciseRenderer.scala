@@ -6,8 +6,8 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EvaEditorConfig}
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig}
+import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView

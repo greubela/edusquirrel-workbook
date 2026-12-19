@@ -7,7 +7,7 @@ Programs are handled in two ways, independently of the editor language:
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
 | Provides | turtle run, called libraries, unknown dependencies, located unsupported source (`warnings`), the program's Python form | console log (output, errors, traced turtle and function calls), network access, real Python semantics |
 | Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, main)`, `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
-| Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | the answer's trace annotation (below) |
+| Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/control/analysis/ProgramAnalyzer.scala) | the answer's trace annotation (below) |
 
 - **Drawings are always static:** previews, step panels, graders, the run card and `StaticTurtleDrawing` read
   `ProgramAnalysis.turtle` (`completedCommands`, as graders compare them); no client component executes a program to
@@ -46,9 +46,9 @@ else can stop it.
   `ProgramAnalysisRequest.main` (`ProgrammingStateConverter.withEntry`); `ProgramTrace.main` records it and, with
   several mains, the log starts with a warning naming it.
 - The exercise's `FeedbackControl` owns the run; Eva's
-  [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala)
+  [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
-  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
+  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgramTraceSource.scala).
   One Run runs the kind the user's setting chooses (`FractionalCodeEditorConfig.runner`: statically or in Pyodide,
   on the user's settings page; it applies where the exercise offers both); the console shows that kind's trace, and a green flag runs
   that kind. Once both kinds have a result for the answer, each is a tab (`HtmlTabbedElement`): another tab shows
@@ -69,7 +69,7 @@ val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, req
 A Python program also runs line by line, on request only: [`PyodideStepsAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
 runs it as the Pyodide run does (`ProgramTraceAnnotator.runInPyodide`, one worker of its own) with
 `RunPythonRequest.steps`, and annotates the answer with its
-[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramSteps.scala)
+[`ProgramSteps`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramSteps.scala)
 (`ProgramStepsFormat`). Only Python as written runs so (`ProgramTraceAnnotator.runsAsWritten`): other languages run
 as printed Python, whose lines are not the student's. Run never records steps: only the console's trace is recorded,
 and stepping (about four times slower than a traced run) happens only when the debugger asks for it.
@@ -94,9 +94,9 @@ steps.turtleCommandsBefore(i)                                       // e.g. Vect
 ### Debugger
 
 Python's Eva tab shows Debug after its mode tabs (Function, Class, UML; the console's Debug opens it too). It switches
-the tab's [`DebuggableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/DebuggableEditor.scala)
+the tab's [`DebuggableEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/DebuggableEditor.scala)
 from the language editor to the
-[`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/debug/ProgramDebugger.scala),
+[`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/ProgramDebugger.scala),
 a unit of its own: only the shown one exists, Eva's toolbar and settings follow it, and leaving the editor commits its
 drafts as unmounting does. The debugger requests the answer's `ProgramStepsFormat` annotation
 (`RequestedAnnotation`, reused for an unchanged answer) and never runs anything itself: the recorded run is the only
@@ -109,7 +109,7 @@ supplies `EvaEditorEnvironment.steps` (exercises whose annotators record steps);
 ## Run state
 
 Run, the green flags and `EvaEditorContext.runMain` follow one
-[`ProgramRunState`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunState.scala)
+[`ProgramRunState`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgramRunState.scala)
 of the answer as a forced commit writes it (`CommitPreview.written`), analysed by `ProgramAnalyzer`:
 
 | State | When | Run and flags |
@@ -124,14 +124,14 @@ of the answer as a forced commit writes it (`CommitPreview.written`), analysed b
 ## Console log
 
 - A run's result carries one ordered log of
-  [`ProgramLogEvent`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramLogEvent.scala)s
+  [`ProgramLogEvent`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramLogEvent.scala)s
   (`Output`, `Error`, `Call`); `RunPythonResult.stdout`/`stderr` derive from it. The worker's `PyodideCommandRuntime`
   is its one writer: stream text as it arrives, turtle calls (`Turtle -> forward(100)`) from
-  [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/PythonConsoleProgram.scala)'s
+  [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonConsoleProgram.scala)'s
   stub, and calls of the program's own functions (`square(100)`, `Box -> grow(3)`, `Box(2)`) up to `JobOutput.maxCalls`.
 - Entries stream while running as `ExecutionProgress`, sent as recorded (Python blocks the event loop) up to
   `JobOutput.reportsPerWindow` per window; the saved
-  [`ProgramTrace`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramTrace.scala) keeps the
+  [`ProgramTrace`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramTrace.scala) keeps the
   latest `ProgramTrace.maxEntries` and counts the rest.
 - A failed run's reason is the program's error (`ProgramTraceAnnotator.failed`): the innermost cause
   (`SerializedException.rootCauseOf`), of a Python traceback only the program's frames and the error

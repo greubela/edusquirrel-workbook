@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.sql
 
 import it.evadid.workbook.serialization.WorkbookElementFactory
-import it.evadid.distribution.commandTypes.SqlEditorCommands.*
+import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import upickle.default.*
 
 class SqlCommandExerciseSpec extends munit.FunSuite {

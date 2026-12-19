@@ -1,7 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
-import it.evadid.vm.test.ProgrammingTestInvocation
+import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
@@ -13,8 +14,8 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
-import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -31,7 +32,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import java.util.UUID
 
 /** A hint request for a Java exercise reaches the LLM backend as one well-formed feedback command. */
@@ -427,7 +428,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   test("a matching drawing still allows a hint about a required method") {
-    import it.evadid.vm.modules.turtle.TurtleCommand
+    import it.evadid.vm.execution.turtle.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     val answer = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries)
     val shape = ProgrammingExercise.recreateTurtleShape("hint-same-drawing", answer, TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))

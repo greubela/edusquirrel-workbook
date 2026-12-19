@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
+import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom

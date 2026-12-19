@@ -3,8 +3,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
 import it.evadid.vm.state.ProgrammingState
 
 /** The drawing of the current program, from its static analysis: the shared BeExpression's turtle commands,

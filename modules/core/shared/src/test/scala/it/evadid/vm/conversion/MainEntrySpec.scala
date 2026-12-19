@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}

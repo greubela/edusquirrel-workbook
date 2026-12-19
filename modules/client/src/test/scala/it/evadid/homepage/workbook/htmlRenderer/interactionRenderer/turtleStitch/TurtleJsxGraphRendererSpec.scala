@@ -5,7 +5,7 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 
 import it.evadid.vm.state.{ProgrammingState}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
@@ -16,7 +16,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
+import it.evadid.homepage.control.analysis.LocalWorker
 import org.scalajs.dom
 import scala.concurrent.duration.*
 

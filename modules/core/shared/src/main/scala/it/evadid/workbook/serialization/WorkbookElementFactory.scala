@@ -25,7 +25,7 @@ import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, Matchin
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
+import it.evadid.workbook.interactions.mailbox.MailboxInteraction
 import upickle.default
 import upickle.default.*
 

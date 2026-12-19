@@ -3,7 +3,7 @@ package it.evadid.server.events.mail
 import it.evadid.server.ServerConfig
 
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile, NamedDataFileDescription}
-import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
+import it.evadid.workbook.session.MailCommands.SendMailRequest
 import jakarta.mail.{Message, Part, Session}
 import jakarta.mail.internet.{ContentType, MimeMessage, MimeMultipart}
 import it.evadid.core.util.logging.BasicLogger

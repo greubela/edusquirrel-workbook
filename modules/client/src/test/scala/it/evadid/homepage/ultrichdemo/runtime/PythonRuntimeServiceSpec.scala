@@ -3,7 +3,7 @@ package it.evadid.homepage.ultrichdemo.runtime
 
 import com.raquo.airstream.state.Var
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.distribution.commandTypes.WorkerCommands.*
+import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
@@ -14,7 +14,7 @@ import scala.scalajs.js.timers.setTimeout
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import java.time.{Instant}
 import upickle.default.*
-import it.evadid.vm.simulation.python.ProgramLogEvent
+import it.evadid.vm.execution.python.ProgramLogEvent
 import scala.concurrent.Future
 
 /** The demo runs its tests through the workbook's `runPython` command on a worker of its own. */

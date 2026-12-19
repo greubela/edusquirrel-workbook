@@ -3,10 +3,10 @@ package it.evadid.vm.conversion.binding
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 
 class PythonRangeRoundTripSpec extends FunSuite {
   test("dynamic exclusive bounds keep the same iterations when printed and parsed again") {

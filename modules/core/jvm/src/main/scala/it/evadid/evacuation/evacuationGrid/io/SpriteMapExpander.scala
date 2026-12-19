@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.io
 
-import it.evadid.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
+import it.evadid.evacuation.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapConfig
 import it.evadid.evacuation.core.io.instances.eva.config.{SpriteMapDefinitions, TopDownMetaConfig}
 import it.evadid.evacuation.core.io.util.LocalResourceReader

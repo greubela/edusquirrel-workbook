@@ -16,7 +16,7 @@ SqlCommandExercise(
 
 The editor ([`editor/sql`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/sql/SqlEditor.scala))
 works on the bound answer; its renderer `HtmlSqlCommandExerciseRenderer` (`interactionRenderer/sql`) binds it and
-places the editor fullscreen. Wire types are in [`SqlEditorCommands`](../modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/SqlEditorCommands.scala),
+places the editor fullscreen. Wire types are in [`SqlEditorCommands`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/sql/SqlEditorCommands.scala),
 the JDBC handler is the server's [`SqlEditorExecution`](../modules/server/src/main/scala/it/evadid/server/sqlEditor/SqlEditorExecution.scala).
 
 ## Editing and execution

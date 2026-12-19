@@ -1,8 +1,8 @@
 package it.evadid.evacuation.core.graphic.spritemap
 
 import scala.util.control.NonFatal
-import it.evadid.core.datastructures.matrix.Direction
-import it.evadid.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
+import it.evadid.evacuation.core.datastructures.matrix.Direction
+import it.evadid.evacuation.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapConfig.parseSpriteMapAnimLine
 import it.evadid.evacuation.core.graphic.sprites._
 import it.evadid.evacuation.core.graphic.sprites.traits.Sprite

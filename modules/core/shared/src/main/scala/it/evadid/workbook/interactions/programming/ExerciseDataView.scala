@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
-import it.evadid.vm.simulation.data.ProgramArgument
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
+import it.evadid.vm.execution.data.ProgramArgument
 import upickle.default.*
 import upickle.implicits.key
 

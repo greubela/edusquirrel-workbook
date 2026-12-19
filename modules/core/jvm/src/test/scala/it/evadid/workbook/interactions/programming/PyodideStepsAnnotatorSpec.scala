@@ -2,13 +2,13 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, StepFrame, StepVariable}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, StepFrame, StepVariable}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.test.CPythonRuntime
+import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest

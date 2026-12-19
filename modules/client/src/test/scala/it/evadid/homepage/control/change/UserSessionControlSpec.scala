@@ -11,8 +11,8 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.workbook.session.user.*
 import it.evadid.workbook.session.user.User.SingleAccessToken
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.commandTypes.UserCommands
-import it.evadid.distribution.commandTypes.UserCommands.*
+import it.evadid.workbook.session.user.UserCommands
+import it.evadid.workbook.session.user.UserCommands.*
 import it.evadid.homepage.control.{FakeBackend, RecordingLoggers}
 import it.evadid.homepage.control.RecordingLoggers.recovered
 import it.evadid.homepage.workbook.syncDestination.{InMemoryIndexedDb, LocalIndexedDbStorageSyncHandler}
@@ -25,7 +25,7 @@ import upickle.default.write
 import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import com.raquo.airstream.ownership.ManualOwner
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}

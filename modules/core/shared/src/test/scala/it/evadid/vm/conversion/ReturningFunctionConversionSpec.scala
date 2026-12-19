@@ -10,8 +10,8 @@ import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.SnapScalaModel.{BlockDefinition, Block}
 import it.evadid.vm.state.snap.SnapVocabulary.BlockType
-import it.evadid.vm.modules.turtle.TurtleCommand
-import it.evadid.vm.modules.turtle.TurtleCommand.{Forward, Left}
+import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand.{Forward, Left}
 import munit.FunSuite
 import it.evadid.vm.state.SnapStateMetaInformation
 

@@ -6,11 +6,11 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.server.database.JdbcFakes.{Row, Rows, fake}
-import it.evadid.sql.BackendDatabase
-import it.evadid.sql.DatabaseHistoryFormat
-import it.evadid.sql.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.{BlobFormat, RelationalFormat}
 import it.evadid.core.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat}
@@ -25,7 +25,7 @@ import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.sql.{Connection, PreparedStatement}
 import java.time.{Instant, LocalDateTime, ZoneOffset}

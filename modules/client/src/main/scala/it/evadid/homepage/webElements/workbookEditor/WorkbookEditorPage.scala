@@ -8,7 +8,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editorPage.EditorPage
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingLanguageTab
+import it.evadid.homepage.webElements.editor.code.eva.ProgrammingLanguageTab
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}

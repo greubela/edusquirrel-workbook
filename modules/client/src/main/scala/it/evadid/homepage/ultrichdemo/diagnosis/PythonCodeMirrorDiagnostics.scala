@@ -1,6 +1,6 @@
 package it.evadid.homepage.ultrichdemo.diagnosis
 
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 
 object PythonCodeMirrorDiagnostics:
 

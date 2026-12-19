@@ -2,10 +2,10 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.simulation.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus, WorkbookInteractionAnnotator}
-import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.grading.GradingEvidence
 import it.evadid.vm.state.ProgrammingState
@@ -18,7 +18,7 @@ import scala.concurrent.Future
   * [[ProgramRun.of]]) and annotates it with the run ([[ProgramRunFormat]]), one annotation per configuration: Eva's
   * static Run, which a programming exercise runs after each change ([[ProgramTraceAnnotator.all]]), and the runs graders
   * judge ([[ProgramRunAnnotator.read]]), which they request only. A run executes here, without a worker: the
-  * interpreter's limits ([[it.evadid.vm.simulation.ProgramRunConfig.limits]]) end every run, and stopping one ends it at
+  * interpreter's limits ([[it.evadid.vm.execution.ProgramRunConfig.limits]]) end every run, and stopping one ends it at
   * its next step. A program that cannot run, fails or exceeds those limits completes the annotation with the reason, as
   * that is the answer's result.
   */

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.download
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts
+import it.evadid.homepage.webElements.editor.code.eva.EvaStateDialogTexts
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -19,7 +19,7 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import it.evadid.homepage.webElements.InteractionEditorTexts
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts
+import it.evadid.homepage.webElements.editor.code.eva.EvaConversionTexts
 
 class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),

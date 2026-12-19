@@ -1,7 +1,7 @@
 package it.evadid.workbook.history
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.*

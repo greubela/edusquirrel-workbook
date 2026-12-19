@@ -9,7 +9,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.simulation.BeProgramInterpreter
+import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.types.BeChildRole.{ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeDataType.{BeDataTypeAtomic, BeUnionAllowedTypes}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}

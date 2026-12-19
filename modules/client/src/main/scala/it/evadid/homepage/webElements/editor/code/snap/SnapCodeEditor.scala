@@ -1,0 +1,137 @@
+package it.evadid.homepage.webElements.editor.code.snap
+
+import com.raquo.airstream.ownership.Owner
+import com.raquo.laminar.api.L
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
+import it.evadid.core.util.logging.Logger
+import it.evadid.vm.state.*
+import org.scalajs.dom
+import org.scalajs.dom.html.Canvas
+import scala.util.{Failure, Success}
+
+case class SnapCodeEditor(
+    logger: Logger,
+    state: Var[ProgrammingState],
+    config: SnapCodeEditorConfig,
+    impl: SnapCodeEditorImpl,
+    loadingLabel: Signal[String],
+    humanLanguage: Signal[HumanLanguage] = Val(English),
+    conversionMarked: Signal[Boolean] = Val(false),
+    newBlockLabel: Signal[String] = Val("new")
+) extends HtmlAppElement {
+
+  /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
+    * language switch, before Laminar unmounts this editor), and writes are then dropped.
+    */
+  private[snap] val project: Var[Option[ProgrammingStateSnapStructured]] =
+    state.zoomLazy(SnapCodeEditor.shown)((current, value) => value.filter(_ => SnapCodeEditor.shownAsSnap(current)).getOrElse(current))
+
+  private[snap] def mountEditorInto(canvas: Canvas, owner: Owner): Unit = {
+    newBlockLabel.foreach(impl.labelNewBlocks)(using owner)
+    impl.renderEditorInto(project, canvas, config)(using owner)
+  }
+
+  lazy val editorCanvas: Element = {
+    canvasTag(
+      cls := "be-program-snap-renderer__canvas",
+      aria.label := "Block program editor",
+      widthAttr := config.visuals.CanvasWidth,
+      heightAttr := config.visuals.CanvasHeight,
+      // Construct WorldMorph from the canvas' own mount callback. Besides
+      // avoiding an ambiguous descendant query, this guarantees that Snap
+      // installs its listeners only after this exact canvas is connected.
+      onMountCallback { ctx =>
+        val canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
+        // Only the language still requested is shown; unmounting drops all.
+        val requested = humanLanguage.observe(using ctx.owner)
+        humanLanguage.distinct.foreach { language =>
+          SnapCodeEditorImpl.whileMounted(impl.ready(language), ctx.owner) { outcome =>
+            if requested.now() == language then outcome match {
+              case Success(_) =>
+                renderingError.set(None)
+                impl.changeLanguage(language)
+                if !editorReady.now() then
+                  mountEditorInto(canvas, ctx.owner)
+                  editorReady.set(true)
+              case Failure(error) => renderingError.set(Some(s"Block editor unavailable: ${error.getMessage}"))
+            }
+          }
+        }(using ctx.owner)
+      }
+    )
+  }
+
+  lazy val editorDom: L.Element = {
+    div(
+      cls <-- conversionMarked.map(mark =>
+        "code-editor be-program-snap-renderer be-program-snap-renderer--editor" +
+          (if mark then " is-conversion-marked" else "")),
+      child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
+      child <-- editorReady.signal.combineWith(renderingError.signal, loadingLabel).map { (ready, error, label) =>
+        if !ready && error.isEmpty then p(cls := "code-editor__loading", role := "status", label) else emptyNode
+      },
+      editorCanvas,
+      // Snap edits come only from input here, so the heavy project comparison runs once the input pauses.
+      onPointerUp.useCapture.mapToUnit --> inputEnded.writer,
+      onKeyUp.useCapture.mapToUnit --> inputEnded.writer,
+      inputEnded.events.debounce(SnapCodeEditor.inputPauseMillis) --> { _ =>
+        if SnapCodeEditor.shownAsSnap(state.now()) then impl.publishProjectChanges()
+      },
+      // Morphic's shared textarea lives inside this element. Commit before an
+      // outside control (especially a language tab) reads the central answer.
+      onBlur.useCapture.filter(_.target == dom.document.getElementById("morphic_keyboard")) --> { _ =>
+        impl.flushPendingProjectChanges()
+      },
+      // A hidden page may be closed before the input pause ends (see InteractionController).
+      documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> { _ =>
+        if SnapCodeEditor.shownAsSnap(state.now()) then impl.flushPendingProjectChanges()
+      },
+      onUnmountCallback { _ =>
+        impl.flushPendingProjectChanges()
+        impl.destroy()
+      }
+    )
+  }
+
+  private val renderingError = Var(Option.empty[String])
+  private val editorReady = Var(false)
+  private val inputEnded = new EventBus[Unit]
+
+  lazy val domElement: L.Element =
+    div(
+      cls := "code-editor-container be-program-snap-fullscreen",
+      editorDom
+    )
+
+  override def getDomElement(): L.Element = domElement
+
+  override def dismissOnOutsideClick: Boolean = false
+}
+
+object SnapCodeEditor {
+  /** Input pause after which Snap edits become the bound answer. */
+  val inputPauseMillis: Int = 400
+
+  /** Snap projects, and expression answers whose Snap view the editor shows (e.g. in previews). */
+  private[snap] def shownAsSnap(state: ProgrammingState): Boolean =
+    state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
+
+  private def shown(state: ProgrammingState): Option[ProgrammingStateSnapStructured] = state match {
+    case model: ProgrammingStateSnapStructured => Some(model.persistent)
+    case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml))
+    case _ => None
+  }
+
+  def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
+    override val language = SnapLanguage
+
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
+        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined), context.labels.newBlock)
+    }
+  }
+}

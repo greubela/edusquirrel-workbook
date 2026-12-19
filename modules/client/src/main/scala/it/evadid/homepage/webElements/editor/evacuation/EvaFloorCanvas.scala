@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.matrix.PositionInMatrix
+import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.BasicOverlaySprite

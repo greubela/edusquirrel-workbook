@@ -1,6 +1,6 @@
 package it.evadid.server.database.schema
 
-import it.evadid.sql.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import munit.FunSuite
 import scala.io.Source
 import scala.util.Using
@@ -23,7 +23,7 @@ class DatabaseSqlScriptsSpec extends FunSuite {
   }
 
   test("every column of the authoritative SQL setup has a MySqlType, and typed history tables agree with it") {
-    import it.evadid.sql.MySqlType
+    import it.evadid.workbook.sync.destination.MySqlType
     import scala.jdk.CollectionConverters.*
     val definitions = DatabaseSqlScripts.tables.map(table => DatabaseSqlScripts.identifier(table.getTable.getName) -> table).toMap
 

@@ -4,7 +4,7 @@ package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCalculator
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
 import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
-import it.evadid.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
+import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
 import it.evadid.evacuation.evacuationGrid.model.*
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}

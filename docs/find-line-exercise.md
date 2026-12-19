@@ -61,13 +61,13 @@ numbers differ.
 
 [`HtmlFindLineRenderer`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/findLine/HtmlFindLineRenderer.scala)
 shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
-program in [`CodeView`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/CodeView.scala),
+program in [`CodeView`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/CodeView.scala),
 Eva's read-only view with its language tabs, which set the workbook's language. `CodeView` passes a `StatementPicking`
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line
 (`CodeMirrorHandle.lineAt`) gives the hovered statement, a click writes the answer to the bound answer Var, and hovered
 and chosen statements are line decorations (`setStatementMarks`, background only). Check button and feedback come from the shared interaction line.
 
-The Snap tab shows the marked project in a [`SnapBlockPicker`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapBlockPicker.scala)
+The Snap tab shows the marked project in a [`SnapBlockPicker`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
 instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds
 each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
 block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions

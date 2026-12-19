@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
+import it.evadid.homepage.webElements.editor.code.eva.EditorAppearance
 
 /** A fullscreen editor beside one column of side tabs from two sources ([[docs/editor-architecture.md]], E2): first
   * the task's (`taskTabs`, such as a workbook's grading tab with instruction, previews, hints and checks), then the

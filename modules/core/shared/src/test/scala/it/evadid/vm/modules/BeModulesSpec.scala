@@ -3,8 +3,8 @@ package it.evadid.vm.modules
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 

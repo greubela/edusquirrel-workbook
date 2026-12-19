@@ -14,8 +14,10 @@ import scala.util.{Failure, Success, Try}
 import scala.util.control.NonFatal
 import it.evadid.core.util.error.SerializedException
 
-/** Executes a typed local command and builds its transport response. */
-trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient {
+/** Executes a typed local command and builds its transport response; `registry` gives the privacy filter its logs and
+  * errors apply to the request.
+  */
+trait LocalExecutionClient[I: ReadWriter, O: ReadWriter](using registry: CommandRegistry) extends ExecutionClient {
   protected def rawExecution(logger: Logger, input: I, progress: ExecutionProgress): Future[O]
 
   private def decodeRequest(command: ExecutionCommand): Try[I] = Try {

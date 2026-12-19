@@ -4,8 +4,8 @@ package it.evadid.vm.conversion
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.modules.turtle.TurtleCommand
-import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
+import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*

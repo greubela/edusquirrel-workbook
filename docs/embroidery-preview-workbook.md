@@ -23,7 +23,7 @@ Recreation compares drawn strokes independently of pen-up travel: moving without
 drawing cannot satisfy a target. Source-image travel marks must not become
 stitches. Other renderer consumers can choose to compare travel as well.
 The `Segments` and `Strokes` policies compare canonical pieces
-([`SegmentArrangement`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/svg/SegmentArrangement.scala)):
+([`SegmentArrangement`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/turtle/SegmentArrangement.scala)):
 both drawings are split together at crossings, shared endpoints and collinear
 overlaps, so lines split or joined differently than in the target still match.
 Each target piece must be drawn once; drawing it again marks a duplicate, and

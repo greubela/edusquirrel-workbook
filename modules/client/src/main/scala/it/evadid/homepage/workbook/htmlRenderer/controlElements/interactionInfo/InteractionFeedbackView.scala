@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.matching.MatchingGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, Sha256PrefixGrader}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
-import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
+import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection

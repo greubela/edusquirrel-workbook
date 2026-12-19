@@ -3,12 +3,14 @@ package it.evadid.server.commands
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.session.user.User
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
-import it.evadid.distribution.commandTypes.SubmissionCommands.SubmitSessionEvent
+import it.evadid.workbook.registry.Commands.given
+import it.evadid.workbook.interactions.gpt.LLMCommands.FeedbackLlmRequest
+import it.evadid.workbook.session.SubmissionCommands.SubmitSessionEvent
 import it.evadid.server.BlockingExecution
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.server.events.llm.LlmCompletion.TokenUsage
-import it.evadid.sql.{CommandLog, DatabaseConfigWithCredentials}
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.distribution.command.CommandLog
 import it.evadid.core.util.logging.Logger
 
 import java.sql.Connection

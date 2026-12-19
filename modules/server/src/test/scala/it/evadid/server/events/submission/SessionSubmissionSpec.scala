@@ -1,8 +1,8 @@
 package it.evadid.server.events.submission
 
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
-import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse, submitSessionCommand}
+import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailResponse}
+import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse, submitSessionCommand}
 import it.evadid.server.commands.CommandLogWriter
 import it.evadid.server.events.mail.MailSender
 import it.evadid.core.util.logging.BasicLogger

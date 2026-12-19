@@ -6,7 +6,8 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.session.user.{User, UserConfig}
-import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior

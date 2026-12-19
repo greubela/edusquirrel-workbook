@@ -1,7 +1,7 @@
 package it.evadid.server.database.history
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.distribution.commandTypes.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
+import it.evadid.workbook.sync.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat

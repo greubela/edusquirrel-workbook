@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
-import it.evadid.vm.modules.turtle.{TurtleOperation, TurtleOperations}
+import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 
 /** Turtle commands ([[TurtleOperations.operations]]), the shared `turtle.<command>` (`turtle.pen_up`): Python's

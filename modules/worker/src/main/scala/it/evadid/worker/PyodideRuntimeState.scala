@@ -1,7 +1,7 @@
 package it.evadid.worker
 
 import it.evadid.facades.PyodideRuntime
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind}
 import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Success

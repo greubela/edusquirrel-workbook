@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEnt
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.simulation.ProgramRunConfig
+import it.evadid.vm.execution.ProgramRunConfig
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*

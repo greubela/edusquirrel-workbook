@@ -1,7 +1,7 @@
 package it.evadid.server.account
 
 import it.evadid.workbook.session.user.User.SingleAccessToken
-import it.evadid.distribution.commandTypes.MailCommands.SendMailRequest
+import it.evadid.workbook.session.MailCommands.SendMailRequest
 import it.evadid.core.util.time.InfoUtil
 import java.time.format.DateTimeFormatter
 

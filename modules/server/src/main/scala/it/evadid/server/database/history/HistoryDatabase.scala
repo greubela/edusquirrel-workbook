@@ -1,9 +1,11 @@
 package it.evadid.server.database.history
 
-import it.evadid.distribution.commandTypes.SQLCommands.DbRequest
+import it.evadid.workbook.sync.SQLCommands.DbRequest
 import it.evadid.server.database.Database
 import it.evadid.server.database.schema.SchemaValidation
-import it.evadid.sql.{BackendDatabase, DatabaseConfig, DatabaseConfigWithCredentials, DatabaseConfiguration, DatabaseConnection, DatabaseHistoryFormat}
+import it.evadid.workbook.sync.destination.{BackendDatabase, DatabaseConfig, DatabaseConfigWithCredentials, DatabaseConnection}
+import it.evadid.workbook.sync.destination.DatabaseConfiguration
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.core.util.logging.Logger
 import scala.util.Try
 

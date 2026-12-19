@@ -4,9 +4,10 @@ import it.evadid.server.account.{AccountRows, SignedTokens}
 import it.evadid.server.database.MysqlTestDatabase
 import it.evadid.server.database.schema.{DatabaseSchemaInspector, DatabaseSchemaSetup, SchemaValidation}
 import it.evadid.server.{BackendServer, TestPlayServerConfig}
-import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
-import it.evadid.sql.DatabaseHistoryFormat.*
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.destination.BackendDatabase
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.workbook.session.user.{User, UserConfig, UserTokenInfo}

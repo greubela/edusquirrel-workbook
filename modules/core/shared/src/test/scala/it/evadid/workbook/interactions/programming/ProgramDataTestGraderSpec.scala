@@ -5,9 +5,9 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
-import it.evadid.vm.simulation.ProgramEntry
-import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
-import it.evadid.vm.simulation.turtle.TurtleExecutionLimits
+import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
+import it.evadid.vm.execution.turtle.TurtleExecutionLimits
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*

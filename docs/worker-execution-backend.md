@@ -18,7 +18,7 @@ the GUI thread.
 [execution clients](execution-clients.md).
 
 ```scala
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.vm.state.snap.SnapScalaModel
 import scala.concurrent.{ExecutionContext, Future}

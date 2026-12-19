@@ -3,12 +3,12 @@ package it.evadid.server.account
 import it.evadid.workbook.session.user.{AllUserInfo, User, UserCredentials}
 import it.evadid.workbook.session.user.User.*
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.commandTypes.MailCommands.SendMailResponse
-import it.evadid.distribution.commandTypes.UserCommands.*
+import it.evadid.workbook.session.MailCommands.SendMailResponse
+import it.evadid.workbook.session.user.UserCommands.*
 import it.evadid.server.BlockingExecution
 import it.evadid.server.database.Database
 import it.evadid.server.events.mail.MailSender
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.core.util.logging.Logger
 
 import java.nio.charset.StandardCharsets.UTF_8

@@ -8,7 +8,7 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.ultrichdemo.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.ultrichdemo.ai.CommandLlmClient
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry

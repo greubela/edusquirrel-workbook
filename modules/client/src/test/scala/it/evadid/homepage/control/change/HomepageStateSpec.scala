@@ -18,14 +18,15 @@ import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.core.util.error.SerializedException
-import it.evadid.distribution.commandTypes.SQLCommands.*
+import it.evadid.workbook.sync.SQLCommands.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.syncDestination.InMemoryHistoryDatabase
-import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
-import it.evadid.sql.DatabaseHistoryFormat.BlobFormat
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat.BlobFormat
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -42,7 +43,7 @@ import scala.scalajs.js.JSConverters.*
 import upickle.default.*
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import org.scalajs.dom
-import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.interactions.gpt.LlmConfiguration
 import scala.util.{Success, Try}
 
 /** Page transitions with the real interaction control, shared buffers and HTTP adapter together. */

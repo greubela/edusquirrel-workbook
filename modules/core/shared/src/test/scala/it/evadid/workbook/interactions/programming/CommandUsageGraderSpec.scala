@@ -14,8 +14,8 @@ import munit.FunSuite
 import upickle.default.*
 import it.evadid.vm.modules.SystemFunctionality
 import scala.concurrent.Future
-import it.evadid.vm.simulation.data.ProgramArgument
-import it.evadid.vm.simulation.{BeProgramInterpreter, ProgramEntry}
+import it.evadid.vm.execution.data.ProgramArgument
+import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry}
 
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgrammingState.fromRaw(

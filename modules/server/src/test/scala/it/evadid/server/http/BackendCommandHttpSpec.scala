@@ -116,7 +116,7 @@ class BackendCommandHttpSpec extends FunSuite {
   }
 
   test("session submissions reach their handler without an account") {
-    import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, submitSessionCommand}
+    import it.evadid.workbook.session.SubmissionCommands.{SubmitSessionEvent, submitSessionCommand}
     val command = ExecutionCommand(submitSessionCommand.name, writeJs(SubmitSessionEvent(SubmissionFixtures.session())))
     val response = post(write(command))
     assertEquals(response.statusCode(), 200)

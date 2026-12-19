@@ -1,6 +1,6 @@
 package it.evadid.vm.modules
 
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtleStitchMode}
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDependency, BeIntrinsic}
@@ -18,7 +18,7 @@ object ModuleCommand {
   import TurtleCommand.*
 
   /** Saved compactly, as a run records up to thousands of them
-    * ([[it.evadid.vm.simulation.ProgramRun.recorded]]): an array of the command's persisted name and its arguments, e.g.
+    * ([[it.evadid.vm.execution.ProgramRun.recorded]]): an array of the command's persisted name and its arguments, e.g.
     * `["Forward", 100]`, `["Circle", 50, null, null]` or `["Out", "hello\n"]`. A turtle operation's form is in its
     * record ([[TurtleOperation.Command.Drawing]]).
     */

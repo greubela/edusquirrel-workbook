@@ -1,7 +1,7 @@
 package it.evadid.server.events.mail
 
 import it.evadid.core.datastructures.file.LoadedFile
-import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
+import it.evadid.workbook.session.MailCommands.{SendMailRequest, SendMailResponse}
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
 import it.evadid.core.util.logging.Logger
 import jakarta.mail.*

@@ -12,7 +12,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{
   AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,

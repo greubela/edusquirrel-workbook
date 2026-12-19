@@ -6,9 +6,9 @@ import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels, WorkbookLanguage}
+import it.evadid.homepage.webElements.editor.code.eva.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels, WorkbookLanguage}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramTraceSource, RequestedAnnotation}
+import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramTraceSource, RequestedAnnotation}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*

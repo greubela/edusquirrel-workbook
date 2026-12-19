@@ -1,8 +1,9 @@
 package it.evadid.server
 
 import it.evadid.server.account.SignedTokens
-import it.evadid.sql.{BackendDatabase, DatabaseConnection}
-import it.evadid.sql.{DatabaseConfiguration, DatabaseConfigWithCredentials}
+import it.evadid.workbook.sync.destination.{BackendDatabase, DatabaseConnection}
+import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+import it.evadid.workbook.sync.destination.DatabaseConfiguration
 import munit.FunSuite
 import scala.util.Try
 import upickle.default.*
@@ -20,7 +21,7 @@ class ConfigurationCodecSpec extends FunSuite {
   }
 
   test("backend accepts the current browser sync wire format and rejects the removed partial format") {
-    import it.evadid.distribution.commandTypes.SQLCommands.FetchHistoryInformationRequest
+    import it.evadid.workbook.sync.SQLCommands.FetchHistoryInformationRequest
     val json = ujson.read(
       """{"request":{"queries":[],"latestFullyKnown":[]},
       "databaseConfig":"BackendDatabase","databaseFormat":"RelationalFormat","strategy":"SYNC_EVERYTHING"}""")

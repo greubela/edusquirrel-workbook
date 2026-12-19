@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.mailbox
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 
 import java.time.Instant
 

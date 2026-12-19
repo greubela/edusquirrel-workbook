@@ -1,12 +1,12 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.test.{ProgrammingTestCommandComparison, ProgrammingTestInvocation}
+import it.evadid.vm.execution.unittest.{ProgrammingTestCommandComparison, ProgrammingTestInvocation}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
-import it.evadid.vm.test.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
+import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.*

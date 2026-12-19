@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
 import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
 import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHashAnswer}
 import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
-import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, MailboxState}
+import it.evadid.workbook.interactions.mailbox.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.findLine.FindLineAnswer

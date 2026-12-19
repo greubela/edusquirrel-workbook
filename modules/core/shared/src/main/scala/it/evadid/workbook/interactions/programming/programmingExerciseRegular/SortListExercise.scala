@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.simulation.data.ProgramArgument
+import it.evadid.vm.execution.data.ProgramArgument
 import it.evadid.workbook.abstractions.InteractionFormat.SortListExerciseFormat
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -17,7 +17,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
-import it.evadid.vm.simulation.{ProgramEntry, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
 import upickle.implicits.key
 
 /** How a sorting solution must work, beyond producing the sorted list. */

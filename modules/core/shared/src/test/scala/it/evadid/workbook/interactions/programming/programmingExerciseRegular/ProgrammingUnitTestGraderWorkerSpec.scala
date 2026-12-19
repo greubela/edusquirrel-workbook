@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
 
@@ -11,15 +12,16 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.modules.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
-import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
-import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
+import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.vm.worker.WorkerCommands
+import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationStatus}
-import it.evadid.vm.test.BeTestResult
+import it.evadid.vm.execution.unittest.BeTestResult
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.support.TestExecutionContext

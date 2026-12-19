@@ -5,7 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.modules.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 

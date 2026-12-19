@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies
 
-import it.evadid.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
+import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ThresholdAcceptanceStrategy.{TaSimInfo, TaStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStrategy, PersonOrderSelector, PersonRoutingOption}

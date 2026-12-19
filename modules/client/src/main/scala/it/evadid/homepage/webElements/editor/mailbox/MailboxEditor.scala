@@ -8,7 +8,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.elements.display.ResourceLocation
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 import java.util.UUID
 
 /** The simulated mailbox of a [[MailboxInteraction]], bound to its central answer state. Grading is not its concern:

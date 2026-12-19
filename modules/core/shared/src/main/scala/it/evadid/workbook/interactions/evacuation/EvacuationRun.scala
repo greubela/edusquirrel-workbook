@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.core.datastructures.matrix.Neighbourhood
+import it.evadid.evacuation.core.datastructures.matrix.Neighbourhood
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationStep, PersonOrderSelector}

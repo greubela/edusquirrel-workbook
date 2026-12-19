@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 import munit.FunSuite
-import it.evadid.vm.modules.turtle.TurtleCommand
-import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.vm.execution.turtle.TurtleExecutionStatus
 import it.evadid.vm.diagnostics.DiagnosticKind
 
 class ProgramAnalysisSpec extends FunSuite {
@@ -38,10 +38,10 @@ class ProgramAnalysisSpec extends FunSuite {
 
   test("the static run also goes up to source it cannot read, and stops there (D7)") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    forward(50);\n    int y = = ;\n    forward(20);\n  }\n}"
-    val run = it.evadid.vm.simulation.ProgramRun.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries),
-      it.evadid.vm.simulation.ProgramRunConfig())
+    val run = it.evadid.vm.execution.ProgramRun.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries),
+      it.evadid.vm.execution.ProgramRunConfig())
     assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))
-    assertEquals(run.failure, Some(it.evadid.vm.simulation.BeProgramInterpreter.stoppedAt + "int y = = ;"))
+    assertEquals(run.failure, Some(it.evadid.vm.execution.BeProgramInterpreter.stoppedAt + "int y = = ;"))
   }
 
   test("Python that cannot be read has no run, as it would not start; Python with unsupported parts runs as written") {

@@ -4,7 +4,7 @@ package it.evadid.workbook.session.user
 import munit.FunSuite
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import upickle.default.*
-import it.evadid.sql.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 import it.evadid.workbook.sync.SyncInformation
 
@@ -107,8 +107,8 @@ class UserPackageSpec extends FunSuite {
   }
 
   test("saved preferences exclude all session secrets and public database information has no credentials") {
-    import it.evadid.sql.DatabaseConfigWithCredentials
-    import it.evadid.llm.LlmConfiguration
+    import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
+    import it.evadid.workbook.interactions.gpt.LlmConfiguration
     val user = User("Ada", "id", "ada@example.org")
     val credentials = UserCredentials(
       singleAccessToken = Some(User.SingleAccessToken("login-secret")),

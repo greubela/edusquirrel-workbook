@@ -1,7 +1,6 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.distribution.command.{CommandRegistry, ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.core.util.logging.Logger
 
@@ -12,6 +11,9 @@ trait RemoteExecutionClient extends ExecutionClient {
   def hostname: String
 
   def port: Int
+
+  /** The commands' destinations and policies. */
+  protected given registry: CommandRegistry
 
   override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = RemoteExecutionClient.sendsToBackend(executionCommand)
 
@@ -30,5 +32,5 @@ object RemoteExecutionClient {
     * pool of worker and backend never sends a worker command, such as a learner's program, on to the backend when the
     * worker fails or has stopped.
     */
-  def sendsToBackend(command: ExecutionCommand): Boolean = !WorkerCommands.supportedCommands.contains(command.name)
+  def sendsToBackend(command: ExecutionCommand)(using registry: CommandRegistry): Boolean = !registry.runsOnWorker(command.name)
 }

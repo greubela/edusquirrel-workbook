@@ -1,6 +1,6 @@
 # Snap editor design
 
-The native adapter in `webElements/editor/code/SnapEditor` has three owners: `SnapMorphicSession` (mounted IDE/world,
+The native adapter in `webElements/editor/code/snap` has three owners: `SnapMorphicSession` (mounted IDE/world,
 asynchronous lifecycle), `SnapPaletteInstaller` (installs and releases exercise palettes) and `SnapPreviewRenderer`
 (temporary IDE/world instances, destroyed in `finally`). `SnapProjectRuntime` shares stateless project/bootstrap
 operations. Live handles and scheduling state belong to one `Var[SnapSessionResources]` per session.
@@ -38,7 +38,7 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 
 ## Student interactions
 
-`SnapCodeEditorConfig.interactions` ([`SnapInteractions`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapInteractions.scala))
+`SnapCodeEditorConfig.interactions` ([`SnapInteractions`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapInteractions.scala))
 allow-lists the right-click menu entries (`SnapMenuEntry`) and features (`SnapFeature`) a student may use. The
 default, `SnapInteractions.Building`, allows only building the program from blocks; running scripts in the editor,
 exports, code views and help stay closed (Eva's run panel is unaffected).
@@ -50,7 +50,7 @@ config.copy(interactions = SnapInteractions.Building.copy(
 
 Existing custom block definitions stay editable (`edit...`, `delete block definition...`) in every exercise, also where
 `ProgramStructure.Functions` is not allowed and the palette offers no Make-a-Block button
-([`SnapCustomBlockMenus`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCustomBlockMenus.scala)).
+([`SnapCustomBlockMenus`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapCustomBlockMenus.scala)).
 
 Menu entries no case names stay hidden, a menu left empty does not open, esc always stops scripts and keys no
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
@@ -61,8 +61,8 @@ switches for them, as the editor shows only what editing the program needs (no h
 ## Function tiles
 
 Editors and previews show custom block definitions as tiles in the scripting area instead of block-editor dialogs:
-[`SnapDefinitionTable`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTable.scala)
-computes the layout (pure), [`SnapDefinitionTiles`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapDefinitionTiles.scala)
+[`SnapDefinitionTable`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapDefinitionTable.scala)
+computes the layout (pure), [`SnapDefinitionTiles`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapDefinitionTiles.scala)
 owns the native tiles; the session only calls `show` and, before serializing, `settle`.
 
 - Row-wise table, three columns: green-flag scripts first, then definitions in definition order. The first six open,

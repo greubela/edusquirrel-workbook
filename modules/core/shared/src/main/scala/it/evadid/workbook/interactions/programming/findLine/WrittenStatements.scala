@@ -5,13 +5,13 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.modules.BeModules
-import it.evadid.vm.simulation.ProgramExecution
+import it.evadid.vm.execution.ProgramExecution
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 
 /** A program as written in one language, as the code view shows it, with the place of the statement that drew each line
   * the program draws ([[TurtleGraphic.renderLines]]): the innermost statement around the call that issued its command,
-  * run from the tree read from what is shown ([[it.evadid.vm.simulation.ProgramExecution.turtleCalls]]). It is the one
+  * run from the tree read from what is shown ([[it.evadid.vm.execution.ProgramExecution.turtleCalls]]). It is the one
   * place mapping a pointer to a statement and a drawn line to its statement, for the view and for [[FindLineGrader]]
   * alike. A statement's place is the line it starts on in a text and its block's number in Snap ([[SnapBlockMarks]]).
   */

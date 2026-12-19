@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
-import it.evadid.vm.modules.turtle.{TurtleCommand, TurtleOperations}
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 
 import it.evadid.vm.conversion.ReadText
 
@@ -12,7 +12,7 @@ import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.conversion.snapcode.SnapControlFlow
 import it.evadid.vm.state.snap.SnapBlockCatalog
-import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.vm.execution.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
 import munit.FunSuite
 
 class TurtleProgramAnalysisSpec extends FunSuite {

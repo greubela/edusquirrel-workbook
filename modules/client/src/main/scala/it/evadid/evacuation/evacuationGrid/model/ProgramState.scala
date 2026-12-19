@@ -6,7 +6,7 @@ import it.evadid.evacuation.evacuationGrid.configuration.{EvacuationGridConfig, 
 import it.evadid.evacuation.evacuationGrid.control.EvacuationGridControl
 import it.evadid.evacuation.evacuationGrid.io.{FloorMapTransformer, ScenarioCache}
 
-import it.evadid.core.datastructures.matrix.{Matrix, MatrixDimension}
+import it.evadid.evacuation.core.datastructures.matrix.{Matrix, MatrixDimension}
 import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
 
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}

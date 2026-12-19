@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 
-import it.evadid.core.datastructures.matrix.*
+import it.evadid.evacuation.core.datastructures.matrix.*
 import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCalculator
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.MultipleGoalStrategy
