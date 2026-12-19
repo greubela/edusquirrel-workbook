@@ -21,7 +21,7 @@ final case class TemplateDialog(fullInfo: FullInfo, state: WorkbookEditorState, 
     case ElementTemplate.BoxKey => UiIcon.Task
     case "Collapsible" => UiIcon.Chevron
     case "Text" => UiIcon.Outline
-    case "Image" => UiIcon.Zoom
+    case "Image" => UiIcon.Image
     case "Code" => UiIcon.Source
     case "Programming" => UiIcon.Run
     case _ => UiIcon.Info
@@ -36,7 +36,7 @@ final case class TemplateDialog(fullInfo: FullInfo, state: WorkbookEditorState, 
       typ := "button", cls := "workbook-editor__tile", cls := s"workbook-editor__tile--${template.category.toString.toLowerCase}",
       disabled := !allowed,
       span(cls := "workbook-editor__tile-icon", icon(template).element),
-      span(child.text <-- caption),
+      span(cls := "workbook-editor__tile-caption", child.text <-- caption),
       display <-- search.signal.combineWith(caption).map((query, text) => if text.toLowerCase.contains(query.trim.toLowerCase) then "" else "none"),
       onMouseEnter --> (_ => described.set(Some(template))),
       onFocus --> (_ => described.set(Some(template))),
