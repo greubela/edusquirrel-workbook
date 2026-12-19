@@ -31,6 +31,30 @@ Two constraints shape the options:
 - The client is one Scala.js application. Editors build on shared client parts (`EditorShell`, `codemirror`,
   `commits`); a module holding an area's editor would have to sit above those, so the client would have to split.
 
+## Seams between engine and glue
+
+How cleanly the two parts separate, checked at every import against the direction:
+
+- **Evacuation: clean.** The engine needs nothing of workbooks. The one edge is the grid app taking its default sprite
+  map from `EvacuationFloorPlan`; the default belongs to the engine, the list of sprite maps the workbook ships stays
+  in the glue.
+- **`vm`: clean after three fixes.**
+  - *Saved answers* (the real seam): `ProgrammingState` is both the engine's program state and the saved answer. Its
+    codec falls back to the GdP reader, and `PseudoProgrammingState` holds `GdpDeployedData.DeployedAnswer`. The
+    deployed answer is a convertible program and moves to `vm.state`; reading the GdP JSON is persisted-data handling
+    and moves into the format's state codec, which owns it by the serialization rules. `PersistedHistorySnapshotSpec`
+    pins the result.
+  - *Message keys*: `PipelineResult` names its warnings by `InteractionEditorLabel.Message`. `vm` gets its own language
+    map id, as engines produce texts of their own.
+  - *Flowchart gutter*: `core…FlowchartGutter` draws programs and moves to `vm`.
+- **Grey zone in the other direction.** `workbook.interactions.programming` holds code that needs no workbook type
+  (`TurtleGraphic`, `SvgToTurtleProgram`, `AllowedChanges`, `findLine.SnapBlockMarks`, `findLine.WrittenStatements`).
+  The compiler allows both places; the rule decides: code about programs that needs no workbook type and serves more
+  than one interaction goes to `vm`, code for one interaction stays with it. Graders stay glue even where their logic
+  needs only `GradingStatus`.
+- **Eva** (`editor.code`, 9,100 lines) is the browser part of `vm` and serves several interactions; it stays a shared
+  editor part under `homepage.webElements.editor`.
+
 ## Options
 
 ### A. Package convention only
@@ -91,7 +115,7 @@ B, with these rules:
 
 Order of work, each a PR of its own:
 
-1. Remove the imports against the direction listed above (and the `SignedToken` exception in `distribution`).
+1. Close the seams listed above (and the `SignedToken` exception in `distribution`); the saved-answer seam is a PR of its own.
 2. Move evacuation's core/js DOM code to the client.
 3. Split the sbt module: `core`, `evacuation`, `vm`, `workbook`; move crossing tests and fixtures up.
 4. Rewrite [package structure](package-structure.md) for modules, drop the outlook and the fixed exceptions.
