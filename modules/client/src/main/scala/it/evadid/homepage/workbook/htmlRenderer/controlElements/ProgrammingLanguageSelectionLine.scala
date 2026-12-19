@@ -16,16 +16,11 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 private[homepage] case class ProgrammingLanguageSelectionLine(fullInfo: FullInfo, onChosen: () => Unit = () => ()) extends HtmlAppElement {
   private val selected = fullInfo.homepage.programmingLanguage
 
-  private def choice(language: ProgrammingLanguage): Element = {
-    val chosen = selected.signal.map(_ == language)
-    button(typ := "button", cls := "select-programming-language-line__choice framed-choice",
-      cls("framed-choice--chosen") <-- chosen, aria.pressed <-- chosen.map(_.toString),
-      onClick --> { _ =>
-        selected.set(language)
-        onChosen()
-      },
-      ProgrammingLanguageTab.icon(language).element, span(ProgrammingLanguageTab.name(language)))
-  }
+  private def choice(language: ProgrammingLanguage): Element =
+    ProgrammingLanguageSelectionLine.choice(language, selected.signal.map(_ == language), () => {
+      selected.set(language)
+      onChosen()
+    })
 
   private val domElement = div(cls := "select-programming-language-line", role := "group",
     aria.label <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("ProgrammingLanguage")),
@@ -33,4 +28,12 @@ private[homepage] case class ProgrammingLanguageSelectionLine(fullInfo: FullInfo
     children <-- fullInfo.signals.availableProgrammingLanguages.map(_.map(choice)))
 
   override def getDomElement(): L.Element = domElement
+}
+
+object ProgrammingLanguageSelectionLine {
+  /** The choice of `language`, shown by its logo and name ([[LanguageSelectionLine.choice]]). */
+  def choice(language: ProgrammingLanguage, chosen: Signal[Boolean], choose: () => Unit): HtmlElement =
+    LanguageSelectionLine.choice(Val(ProgrammingLanguageTab.name(language)), chosen, choose,
+      cls := "select-programming-language-line__choice", ProgrammingLanguageTab.icon(language).element,
+      span(ProgrammingLanguageTab.name(language)))
 }

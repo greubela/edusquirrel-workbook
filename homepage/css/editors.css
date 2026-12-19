@@ -571,16 +571,14 @@
 .cm-flowchart-row { position: relative; height: 100%; min-height: 1px; }
 .cm-flowchart-row > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 
-/* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
+/* Eva's side tabs (console) share its shell; their groups and texts stack. */
 .eva-side-tab,
-.eva-side-tab :is(.programming-execution, .eva-settings > div) {
+.eva-side-tab .programming-execution {
     display: grid;
     gap: var(--space-sm);
     min-width: 0;
     margin: 0;
 }
-/* Settings are radio buttons in the single choice task's boxes (`choice-interaction` in digital-workbooks.css). */
-.eva-side-tab .eva-settings .choice-interaction { margin: 0; }
 /* UML Mode's class diagram fills the editor panel, which scrolls: the classes side by side, wrapping into rows, with
    their full height; relationships run between them. */
 .structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }

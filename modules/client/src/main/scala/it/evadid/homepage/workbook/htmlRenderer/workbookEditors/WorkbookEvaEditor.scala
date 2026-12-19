@@ -40,7 +40,8 @@ object WorkbookEvaEditor {
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
       commitRequests = fullInfo.interactions.commitRequests(exercise),
-      structureEditorConfig = fullInfo.homepage.structureEditorConfig)
+      structureEditorConfig = fullInfo.homepage.structureEditorConfig,
+      openSettings = Some(Observer(_ => fullInfo.displayControl.showSettings(true))))
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
                                    (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =

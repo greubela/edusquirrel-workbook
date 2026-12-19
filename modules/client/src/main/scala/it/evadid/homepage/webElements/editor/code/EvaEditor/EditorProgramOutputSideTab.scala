@@ -9,11 +9,11 @@ import it.evadid.vm.conversion.layer.StructurePath
   * unfinished token; running commits the editor's drafts first, and Run follows `run`, whether what that commit writes
   * can run ([[ProgramRunState]]). The run belongs to the answer, so leaving the tab keeps it. The executed main
   * method's class and method select their definition in the editor (`reveal`); a failed run links to the setting of
-  * how to run (`openSettings`). The answer's history and the project transfers sit in Eva's toolbar
+  * how to run ([[EvaEditorEnvironment.openSettings]]). The answer's history and the project transfers sit in Eva's toolbar
   * ([[EvaProjectControls]]).
   */
 final class EditorProgramOutputSideTab(environment: EvaEditorEnvironment, trace: ProgramTraceSource, run: Signal[ProgramRunState.Shown],
-    reveal: Observer[StructurePath], openSettings: Observer[Unit], debug: Option[ProgrammingExecutionPanel.Debug] = None)
+    reveal: Observer[StructurePath], debug: Option[ProgrammingExecutionPanel.Debug] = None)
   extends EvaSideTab {
   override val tabKey: String = EditorProgramOutputSideTab.key
 
@@ -22,7 +22,7 @@ final class EditorProgramOutputSideTab(environment: EvaEditorEnvironment, trace:
   override def icon: UiIcon = UiIcon.Console
 
   override protected def body: Modifier[HtmlElement] =
-    ProgrammingExecutionPanel(run, environment.labels.execution, trace, reveal = Some(reveal), openSettings = Some(openSettings),
+    ProgrammingExecutionPanel(run, environment.labels.execution, trace, reveal = Some(reveal), openSettings = environment.openSettings,
       debug = debug).getDomElement()
 }
 

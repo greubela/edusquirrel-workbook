@@ -87,6 +87,16 @@ class UserPackageSpec extends FunSuite {
     assertEquals(read[UserConfig](changed.toJson), changed)
   }
 
+  test("each standard destination is switched on and off on its own, compared without credentials") {
+    import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
+    val online = UserConfig.defaults(isLocalAccount = false)
+    val withLatest = online.withSyncTo(defaultBrowserLatest, enabled = true).withSyncTo(defaultBlobDatabase, enabled = false)
+    assertEquals(SyncDestinationDefinition.standard.filter(withLatest.syncsTo), Seq(defaultBrowserHistory, defaultBrowserLatest, defaultDatabase))
+    assertEquals(withLatest.withSyncTo(defaultBrowserLatest, enabled = true).syncDestinations.size, 3, "switching on twice adds it once")
+    assert(online.withoutCredentials.syncsTo(defaultDatabase))
+    assert(SyncDestinationDefinition.standard.forall(destination => !online.withSyncTo(destination, enabled = false).syncsTo(destination)))
+  }
+
   test("online defaults include both backend history layouts") {
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val remote = UserConfig.defaults(isLocalAccount = false).syncDestinations.map(_.syncDestination).collect {

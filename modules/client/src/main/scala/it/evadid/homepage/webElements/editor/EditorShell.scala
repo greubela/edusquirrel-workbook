@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
 
 /** A fullscreen editor beside one column of side tabs from two sources ([[docs/editor-architecture.md]], E2): first
   * the task's (`taskTabs`, such as a workbook's grading tab with instruction, previews, hints and checks), then the
-  * editor's own ([[Editor.tabsOf]]: a configurable editor's settings, then e.g. Eva's console). It knows no workbook:
+  * editor's own ([[Editor.sideTabs]], e.g. Eva's console). It knows no workbook:
   * without a task it shows only the editor's tabs, without any tab the editor alone. The first tab is selected
   * initially, the editor's `sideTabRequests` select others; only the selected tab's content exists. The panel is
   * an editor shell in the editor's light or dark theme, so the task, feedback and the editor's tabs look like part
@@ -17,7 +17,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
   */
 final case class EditorShell(editor: Editor[?], taskTabs: Seq[HtmlTabElement[Any]], tabsLabel: Signal[String],
     history: Option[Element]) extends HtmlAppElement {
-  private val tabs: Seq[HtmlTabElement[Any]] = taskTabs ++ Editor.tabsOf(editor)
+  private val tabs: Seq[HtmlTabElement[Any]] = taskTabs ++ editor.sideTabs
 
   private val chosen = Var(tabs.headOption)
 

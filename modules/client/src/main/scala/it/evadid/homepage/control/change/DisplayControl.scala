@@ -11,6 +11,9 @@ case class DisplayControl(fullInfo: FullInfo) {
   def setFullscreen(element: HtmlAppElement): Unit =
     updateDisplay(_.copy(fullscreenElement = Some(element)))
 
+  /** Opens or closes the user's settings page ([[AllDisplayInfo.settingsShown]]). */
+  def showSettings(shown: Boolean): Unit = updateDisplay(_.copy(settingsShown = shown))
+
   def updateDisplay(func: AllDisplayInfo => AllDisplayInfo): Unit =
     fullInfo.homepage.updateDisplay(func)
 

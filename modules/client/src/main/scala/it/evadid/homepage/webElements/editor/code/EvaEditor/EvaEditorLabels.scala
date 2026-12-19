@@ -19,8 +19,6 @@ final case class EvaEditorLabels(
     switchFailed: Signal[String],
     dismissNotice: Signal[String],
     loading: Signal[String],
-    configTab: Signal[String],
-    noSettings: Signal[String],
     outputTab: Signal[String],
     reset: Signal[String],
 
@@ -53,8 +51,6 @@ object EvaEditorLabels {
       switchFailed = text(InteractionEditorLabel.EvaEditor("SwitchFailed")),
       dismissNotice = text(InteractionEditorLabel.EvaEditor("DismissNotice")),
       loading = text(InteractionEditorLabel.EvaEditor("Loading")),
-      configTab = text(InteractionEditorLabel.EvaEditor("ConfigTab")),
-      noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
       outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
       reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
       newBlock = text(InteractionEditorLabel.EvaEditor("NewBlock")),

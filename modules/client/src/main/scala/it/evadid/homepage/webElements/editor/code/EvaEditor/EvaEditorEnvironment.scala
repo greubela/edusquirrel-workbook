@@ -24,7 +24,8 @@ import it.evadid.vm.state.ProgrammingState
   * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered).
   * The structure editors observe and change `structureEditorConfig`: in the workbook a view of the user's configuration
   * ([[it.evadid.core.datastructures.user.UserConfig]]), so their settings and view stay across exercises; standalone
-  * Eva's own.
+  * Eva's own. `openSettings` shows the user's settings page, to which a failed run links for how to run; without it
+  * (standalone Eva) there is no link.
   */
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
     mode: EditorMode = EditorMode.Standalone(),
@@ -35,4 +36,5 @@ final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, h
     partialAnswer: Option[Var[ProgrammingState]] = None,
     temporaryAnswer: Option[Var[ProgrammingState]] = None,
     commitRequests: EventStream[Unit] = EventStream.empty,
-    structureEditorConfig: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default))
+    structureEditorConfig: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
+    openSettings: Option[Observer[Unit]] = None)
