@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackPanel
 import org.scalajs.dom
@@ -58,7 +58,8 @@ object ProgrammingExerciseLine {
         WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
           () => programView(fullInfo, answer.signal, config)),
         span(cls := "program-card__overlay", aria.hidden := true,
-          span(cls := "program-card__overlay-label", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("ClickToEdit")))),
+          span(cls := "program-card__overlay-label", UiIcon.Edit.element,
+            span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("ClickToEdit"))))),
         // The preview's own controls (enlarging it) act as they are; a click anywhere else edits.
         onClick.filter(event => Option(event.target.asInstanceOf[dom.Element].closest("button, a, [role=button]")).isEmpty) --> (_ => open())),
       div(cls := "program-card__bar",
@@ -66,8 +67,8 @@ object ProgrammingExerciseLine {
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))),
         ExerciseLinkButton(fullInfo, exercise),
         span(cls := "program-card__spacer"),
-        HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("Edit"), _ => open(), Val(ButtonState()),
-          cls := "program-card__edit").getDomElement(),
+        button(typ := "button", cls := "program-card__edit", UiIcon.Edit.element,
+          span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())),
         InteractionFeedbackPanel.barControls(fullInfo, exercise, fullInfo.reporters.reportersFor(exercise).grading, open))))
   }
 

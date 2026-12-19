@@ -273,9 +273,23 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
     font-weight: 700;
 }
 
-/* A line's own bar (FeedbackPanels.barControls): hint and check, each turning into its result once there is one. The
-   result keeps the button's size; hovering shows the details in a box above, a click opens them in the editor. */
+/* A line's own bar (FeedbackPanels.barControls): hint and check, each turning into its result once there is one. They
+   take the bar's compact size: hint outlined in the accent, check the one filled button. The result keeps the button's
+   size; hovering shows the details in a box above, a click opens them in the editor. */
 .feedback-bar-control { display: inline-flex; }
+.feedback-bar-control button.feedback-action,
+.feedback-bar-control button.feedback-action:is(:hover, :focus) {
+    gap: var(--space-xs);
+    min-height: 32px;
+    padding: 0 var(--space-md);
+    font-size: inherit;
+}
+.feedback-bar-control .feedback-icon { width: 16px; height: 16px; }
+.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result),
+.feedback-bar-control button.feedback-action.scaffolding-info:not(.feedback-bar-result):is(:hover, :focus) {
+    border-color: var(--color-accent-primary);
+    color: var(--color-accent-primary);
+}
 .feedback-bar-control button.feedback-action.feedback-bar-result,
 .feedback-bar-control button.feedback-action.feedback-bar-result:is(:hover, :focus) {
     border-color: color-mix(in srgb, var(--tone, var(--feedback-neutral)) 45%, transparent);
@@ -291,15 +305,32 @@ details[open] > .feedback-summary { border-bottom: 1px solid var(--color-border-
     border-radius: 50%;
     background: var(--tone, var(--feedback-neutral));
 }
+
+/* The hover box: a compact list, one line per check; only what did not pass keeps its colour and its feedback. */
 .feedback-bar-box[popover] {
     display: grid;
     gap: var(--space-xs);
     width: max-content;
+    max-width: min(26rem, 90vw);
     max-height: min(24rem, 60vh);
     overflow: hidden;
+    font-size: 0.875rem;
     white-space: normal;
 }
 .feedback-bar-box[popover]:not(:popover-open) { display: none; }
 .feedback-bar-box > p { margin: 0; }
 .feedback-bar-box__title { font-weight: 600; }
-.feedback-bar-box__more { color: var(--color-text-secondary); font-size: 0.8125rem; }
+.feedback-bar-box__more {
+    padding-block-start: var(--space-xs);
+    border-block-start: 1px solid var(--color-border-soft);
+    color: var(--color-accent-primary);
+    font-size: 0.8125rem;
+}
+.feedback-bar-box .feedback-entries { gap: 2px; margin: 0; padding: 0; }
+.feedback-bar-box .feedback-entry { gap: var(--space-xs); padding: 3px var(--space-xs); border-inline-start: 0; }
+.feedback-bar-box .feedback-entry.feedback-status--correct { background: none; }
+.feedback-bar-box .feedback-entry.feedback-status--correct .feedback-text,
+.feedback-bar-box .feedback-entry__status { display: none; }
+.feedback-bar-box .feedback-test-description { font-weight: 500; }
+.feedback-bar-box .feedback-entry .feedback-icon { width: 16px; height: 16px; }
+.feedback-bar-box .feedback-text { color: var(--color-text-secondary); font-size: 0.8125rem; }
