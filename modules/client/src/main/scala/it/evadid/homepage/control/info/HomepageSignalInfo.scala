@@ -42,6 +42,11 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
 
+  /** Whether the reader shows the flowchart gutter ([[it.evadid.core.datastructures.user.FractionalCodeEditorConfig.showFlowchartGutter]]):
+    * the editors' setting, which code previews follow.
+    */
+  lazy val flowchartShown: Signal[Boolean] = fullInfo.homepage.structureEditorConfig.signal.map(_.showFlowchartGutter).distinct
+
   /** Changes only with the human language, not with the programming language. */
   lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
 

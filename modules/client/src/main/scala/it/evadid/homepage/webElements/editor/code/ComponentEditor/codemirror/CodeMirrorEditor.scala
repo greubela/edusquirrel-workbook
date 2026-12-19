@@ -42,10 +42,10 @@ case class CodeMirrorEditor(
     /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
     sameSource: (String, String) => Boolean = _ == _,
 
-    /** The flowchart gutter of each language, shown when an edited answer's configuration enables it. */
+    /** The flowchart gutter of each language, shown when the content enables it ([[CodeMirrorEditor.Content]]). */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
 
-    /** The libraries the edited program depends on, which the flowchart gutter reads it with. */
+    /** The libraries the program depends on, which the flowchart gutter reads it with. */
     dependencies: Signal[Set[BeDependency]] = Val(Set.empty),
 
     /** A document offset to move the cursor to (focusing the editor) once the editor exists; cleared when placed. */
@@ -90,12 +90,12 @@ case class CodeMirrorEditor(
   /** The answer typed text is written to: none for code only shown, which nothing writes. */
   private val answer: Option[Var[String]] = content match {
     case Content.Edited(answer, _, _) => Some(answer)
-    case Content.Shown(_) => None
+    case Content.Shown(_, _) => None
   }
 
   private val shownText: Signal[String] = content match {
     case Content.Edited(answer, _, _) => answer.signal
-    case Content.Shown(code) => code
+    case Content.Shown(code, _) => code
   }
 
   private val focusPlaces = new EventBus[(Int, String)]
@@ -195,9 +195,7 @@ case class CodeMirrorEditor(
       onKeyDown.filter(event => DraftCommits.isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
       DraftCommits.pageHiding --> (_ => writeTypedText()),
       child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
-        val flowchart = flowchartSource(language).filter(_ => showFlowchart)
-        nativeEditor(flowchart,
-          Option.when(flowchart.nonEmpty)(cls := "code-mirror-editor-flowchart"),
+        nativeEditor(charted(showFlowchart),
           styleAttr <-- config.signal.map(_.editorFont).map(font =>
             s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;"),
           p(cls := "code-mirror-editor__loading", role := "status",
@@ -209,15 +207,19 @@ case class CodeMirrorEditor(
             inContext(fallback => answer.signal --> (value => if !sameSource(fallback.ref.value, value) then fallback.ref.value = value)),
             onInput.mapToValue --> (typed => if !sameSource(answer.now(), typed) then answer.set(typed))))
       })
-    case Content.Shown(code) => div(
+    case Content.Shown(code, flowchartShown) => div(
       cls := "code-mirror-display",
       pre(cls := "code-mirror-display__fallback", hidden <-- handle.signal.map(_.nonEmpty), child.text <-- code),
-      nativeEditor(None))
+      child <-- flowchartShown.distinct.map(shown => nativeEditor(charted(shown))))
   }
+
+  /** The language's flowchart gutter if `shown`. */
+  private def charted(shown: Boolean): Option[CodeMirrorFlowchartSource] = flowchartSource(language).filter(_ => shown)
 
   /** The element the native editor is created in, with `modifiers` and the gutter charting `flowchart`. */
   private def nativeEditor(flowchart: Option[CodeMirrorFlowchartSource], modifiers: Modifier[HtmlElement]*): HtmlElement = div(
     cls := "code-editor code-mirror-editor",
+    Option.when(flowchart.nonEmpty)(cls := "code-mirror-editor-flowchart"),
     modifiers,
     picking.toSeq.flatMap(pickingModifiers),
     // The native gutter renders the flags; their clicks reach this element. A disabled flag runs nothing.
@@ -314,8 +316,10 @@ object CodeMirrorEditor {
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
     case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default))
-    /** `code` shown read-only and never written, as plain text until the native editor has loaded. */
-    case Shown(code: Signal[String])
+    /** `code` shown read-only and never written, as plain text until the native editor has loaded; with the flowchart
+      * gutter while `flowchart` holds (code previews follow the reader's setting for the editors).
+      */
+    case Shown(code: Signal[String], flowchart: Signal[Boolean] = Val(false))
   }
 
   /** A located diagnostic of the program analysis, with `message` as its explanation, shown in its severity: an error

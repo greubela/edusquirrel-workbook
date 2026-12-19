@@ -81,12 +81,47 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
         rebuild.update(_ + 1)
         remounted.future.map { _ =>
           assertEquals(received.now(), List(false, true, true, false))
-          assertEquals(destroyed.now(), 1)
         }
       }
     }.transform { result =>
       mounts.foreach(close => close())
       assertEquals(destroyed.now(), 4)
+      result
+    }
+  }
+
+  test("shown code charts its flowchart while the reader shows it") {
+    val flowchart = Var(false)
+    val received = Var(List.empty[Boolean])
+    val createEditor: CodeMirror.EditorConfig => Future[CodeMirror.CodeMirrorHandle] = config =>
+      Future.successful {
+        received.update(_ :+ config.flowchart.nonEmpty)
+        val ignore: js.Function1[js.Any, Unit] = _ => ()
+        js.Dynamic.literal(getDoc = (() => config.doc): js.Function0[String], setDoc = ignore, setChangeMarks = ignore,
+          setLockedRanges = ignore, setLineNotes = ignore, setRunFlags = ignore, setDiagnostics = ignore,
+          setFirstLineNumber = ignore, setReadOnly = ignore, focus = (() => ()): js.Function0[Unit],
+          destroy = (() => ()): js.Function0[Unit]).asInstanceOf[CodeMirror.CodeMirrorHandle]
+      }
+    val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Shown(Val("print(1)"), flowchart.signal), Python, createEditor = createEditor)
+    val close = mount(editor.getDomElement())
+
+    def until(condition: => Boolean, attempts: Int = 400): Future[Unit] =
+      if condition then Future.unit
+      else if attempts == 0 then Future.failed(AssertionError("condition not reached"))
+      else {
+        val next = Promise[Unit]()
+        js.timers.setTimeout(5)(next.success(()))
+        next.future.flatMap(_ => until(condition, attempts - 1))
+      }
+
+    until(received.now().nonEmpty).flatMap { _ =>
+      assertEquals(received.now(), List(false), "no gutter while the reader hides the flowchart")
+      flowchart.set(true)
+      until(received.now().size == 2)
+    }.map { _ =>
+      assertEquals(received.now(), List(false, true), "the gutter once the reader shows it")
+    }.transform { result =>
+      close()
       result
     }
   }

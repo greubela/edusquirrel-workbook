@@ -72,7 +72,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
         case Some(Left(error)) => p(role := "alert", title := Option(error.getMessage).getOrElse(""),
           child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoadError")))
         case Some(Right(state)) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage.signal,
-          Val(element.editorConfig.allowedLanguages), fullInfo.signals.currentLanguage, config(element).snapConfig,
+          Val(element.editorConfig.allowedLanguages), fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown,
+          config(element).snapConfig,
           fullProject = fullProject)
       })
 

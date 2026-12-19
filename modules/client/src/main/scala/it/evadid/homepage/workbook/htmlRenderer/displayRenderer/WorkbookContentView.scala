@@ -54,7 +54,7 @@ object WorkbookContentView {
         case Kind.Code => framed(CodeView(current.map {
           case code: LanguageMapContent.Code => Some(CodeView.authored(code))
           case _ => None
-        }, fullInfo.signals.currentLanguage, SnapCodeEditorConfig()))
+        }, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig()))
         // Until the kind switch replaces this element, other content is read as an image source.
         case Kind.Image => framed(HtmlImageElement.content(fullInfo, current.map {
           case image: LanguageMapContent.Image => image

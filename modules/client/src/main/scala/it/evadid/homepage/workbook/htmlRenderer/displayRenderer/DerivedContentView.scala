@@ -118,7 +118,8 @@ object DerivedContentView {
   /** A read-only program in the selected programming language. */
   def program(fullInfo: FullInfo, state: Signal[ProgrammingState]): Element =
     CodeView.selectedProgram(state, fullInfo.homepage.programmingLanguage.signal,
-      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage)
+      fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)), fullInfo.signals.currentLanguage,
+      fullInfo.signals.flowchartShown)
 
   /** A turtle graphic's board; one with `markedLine` highlights that line. A graphic that cannot be drawn leaves it empty. */
   private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String], resetText: Signal[String]): Element =

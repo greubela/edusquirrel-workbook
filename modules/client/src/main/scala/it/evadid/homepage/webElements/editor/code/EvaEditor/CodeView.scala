@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorEditor, StatementPicking}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
@@ -22,12 +23,14 @@ object CodeView {
     /** A program as Snap! blocks. */
     case Blocks(state: ProgrammingState)
 
-    /** Source text of one language other than Snap!, whose programs are always [[Blocks]]. */
-    case Source(sourceLanguage: ProgrammingLanguage, code: String)
+    /** Source text of one language other than Snap!, whose programs are always [[Blocks]], read as a program
+      * depending on `dependencies` (the flowchart gutter charts it so).
+      */
+    case Source(sourceLanguage: ProgrammingLanguage, code: String, dependencies: Set[BeDependency] = Set.empty)
 
     def language: ProgrammingLanguage = this match {
       case Blocks(_) => SnapLanguage
-      case Source(language, _) => language
+      case Source(language, _, _) => language
     }
   }
 
@@ -45,7 +48,7 @@ object CodeView {
   def project(state: ProgrammingState, language: ProgrammingLanguage): Shown =
     ProgrammingStateConverter.convertToLanguage(state, language).toOption match {
       case Some(snap: ProgrammingStateSnapStructured) => Shown.Blocks(snap)
-      case Some(source: ProgrammingStateTextBased) => Shown.Source(language, source.toString)
+      case Some(source: ProgrammingStateTextBased) => Shown.Source(language, source.toString, source.availableDependencies)
       case _ => Shown.Blocks(state)
     }
 
@@ -63,7 +66,8 @@ object CodeView {
     Option.when(language == Python || language == Java)(ProgrammingStateConverter.convertToLanguage(state, language).toOption).flatten.collect {
       case converted: ProgrammingStateTextBased =>
         Try(if language == Python then ProgramEntryPoint.pythonSource(converted) else ProgramEntryPoint.javaSource(converted))
-    }.flatMap(_.toOption).map(Shown.Source(language, _))
+          .map(Shown.Source(language, _, converted.availableDependencies))
+    }.flatMap(_.toOption)
 
   private def own(state: ProgrammingState): Shown =
     sourceIn(state, state.associatedLanguage).getOrElse(Shown.Blocks(greenFlag(state)))
@@ -73,12 +77,12 @@ object CodeView {
     * conversion runs asynchronously; the previous view stays until the next one is ready.
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Signal[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
-      humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(),
+      humanLanguage: Signal[HumanLanguage], flowchart: Signal[Boolean], snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(),
       fullProject: Boolean = false): Element = {
     val shown = state.combineWith(shownLanguage(choice, offered)).distinct.flatMapSwitch { (current, target) =>
       EventStream.fromFuture(Future(if fullProject then project(current, target) else program(current, target)))
     }.map(Option(_)).toSignal(None)
-    apply(shown, humanLanguage, snapConfig)
+    apply(shown, humanLanguage, flowchart, snapConfig)
   }
 
   /** The language [[selectedProgram]] shows for `choice` among `offered`: the chosen one when it is offered and
@@ -94,15 +98,16 @@ object CodeView {
 
   /** The view of `shown` (nothing until it is known), without a choice of language.
     * Its view is created once per language, so edits update it in place.
-    * Code follows the workbook's light style. Where `picking` gives a [[StatementPicking]] for a language, the reader
-    * chooses statements of its source by clicking them; with `blockPicking`, Snap's blocks and the custom blocks'
+    * Code follows the workbook's light style, with the flowchart gutter while `flowchart` holds (the reader's setting
+    * for the editors, [[it.evadid.homepage.control.info.HomepageSignalInfo.flowchartShown]]). Where `picking` gives a
+    * [[StatementPicking]] for a language, the reader chooses statements of its source by clicking them; with `blockPicking`, Snap's blocks and the custom blocks'
     * definitions are shown and chosen by clicking them ([[SnapBlockPicker]]).
     */
-  def apply(shown: Signal[Option[Shown]], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
+  def apply(shown: Signal[Option[Shown]], humanLanguage: Signal[HumanLanguage], flowchart: Signal[Boolean], snapConfig: SnapCodeEditorConfig,
       picking: ProgrammingLanguage => Option[StatementPicking] = _ => None, blockPicking: Option[BlockPicking] = None): Element = {
     // The mounted view, whose height a Snap view keeps while it draws (`Panel.height`).
     val mounted = Var(Option.empty[org.scalajs.dom.Element])
-    val panel = Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig, picking, blockPicking,
+    val panel = Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, flowchart, snapConfig, picking, blockPicking,
       () => mounted.now().map(_.getBoundingClientRect().height).filter(_ > 0))
     div(cls := "code-view editor-appearance", dataAttr("editor-theme") := "light",
       div(onMountUnmountCallback(ctx => mounted.set(Some(ctx.thisNode.ref)), _ => mounted.set(None)),
@@ -113,14 +118,14 @@ object CodeView {
     * is the view's height as the previous language left it: a Snap view keeps it until its image is drawn, so switching
     * a view to blocks does not shrink the page for a moment and scroll it.
     */
-  private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
+  private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], flowchart: Signal[Boolean], snapConfig: SnapCodeEditorConfig,
       picking: ProgrammingLanguage => Option[StatementPicking], blockPicking: Option[BlockPicking], height: () => Option[Double])
 
   private def view(language: ProgrammingLanguage, panel: Panel): HtmlAppElement =
     if language == SnapLanguage then {
       val state = panel.shown.map {
         case Shown.Blocks(state) => state
-        case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
+        case Shown.Source(language, code, _) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
       }
       val reserved = panel.height()
       panel.blockPicking.fold[HtmlAppElement](SnapPreviewEditor(state, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage, reserved))(
@@ -128,7 +133,10 @@ object CodeView {
           panel.humanLanguage, reserved))
     }
     else CodeMirrorEditor(CodeMirrorEditor.Content.Shown(panel.shown.map {
-      case Shown.Source(_, code) => code
+      case Shown.Source(_, code, _) => code
       case Shown.Blocks(_) => ""
-    }), language, picking = panel.picking(language))
+    }, panel.flowchart), language, picking = panel.picking(language), dependencies = panel.shown.map {
+      case Shown.Source(_, _, dependencies) => dependencies
+      case Shown.Blocks(_) => Set.empty
+    }.distinct)
 }
