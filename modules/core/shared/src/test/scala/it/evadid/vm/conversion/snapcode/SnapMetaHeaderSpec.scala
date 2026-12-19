@@ -1,11 +1,10 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.ProgramFixtures.distances
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.state.*
 import munit.FunSuite

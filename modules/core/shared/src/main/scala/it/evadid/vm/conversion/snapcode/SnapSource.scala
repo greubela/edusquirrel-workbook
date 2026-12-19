@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.state.snap.SnapScalaModel
 import scala.util.Try

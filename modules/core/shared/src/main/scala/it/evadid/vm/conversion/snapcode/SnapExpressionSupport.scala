@@ -1,9 +1,7 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapCanvasLayout
 import it.evadid.vm.state.snap.SnapBlockCatalog
-import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}

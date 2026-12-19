@@ -142,7 +142,7 @@ private[conversion] object ProjectLayout {
     PipelineDiagnostic(Messages("NoWriter", Messages.code(kind.persistedName)))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
-    * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), Eva's state in its JSON.
+    * ([[it.evadid.vm.conversion.snapcode.SnapMetaHeader]]), Eva's state in its JSON.
     */
   private val keepsDependencies = Set(SourceKind.SnapProject, SourceKind.EvaExpression)
 

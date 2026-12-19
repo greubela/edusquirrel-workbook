@@ -4,8 +4,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
+import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.state.*
 import it.evadid.vm.state.snap.{SnapGeneratedImages, SnapScalaModel}
 import it.evadid.vm.state.snap.SnapScalaModel.*

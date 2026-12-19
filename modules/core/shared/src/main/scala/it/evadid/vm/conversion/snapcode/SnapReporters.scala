@@ -8,10 +8,6 @@ import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
 
-import it.evadid.vm.conversion.snapexpression.SnapControlFlow
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
-import it.evadid.vm.conversion.snapexpression.SnapInputCodec
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
@@ -130,7 +126,7 @@ private[snapcode] object SnapRendering {
       AppLanguage.English,
 
       /** The declarations without a value written as `script variables` where they stand
-        * ([[it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.declaredInPlace]]).
+        * ([[it.evadid.vm.conversion.snapcode.SnapExpressionSupport.declaredInPlace]]).
         */
       declaredInPlace: Seq[BeDefineVariable] = Vector.empty
   ) {

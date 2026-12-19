@@ -10,8 +10,8 @@ import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
+import it.evadid.vm.conversion.snapcode.SnapMetaHeader
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramTrace}
 import it.evadid.vm.types.BeDataType

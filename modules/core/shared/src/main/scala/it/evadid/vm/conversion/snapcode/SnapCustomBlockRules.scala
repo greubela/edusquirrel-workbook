@@ -1,7 +1,6 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.snap.SnapBlockCatalog
-import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapScalaModel
 
 /**

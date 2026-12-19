@@ -1,6 +1,6 @@
 package it.evadid.vm.state.snap
 
-import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
+import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
 
 import it.evadid.vm.modules.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
 
@@ -143,7 +143,7 @@ object SnapBlockCatalog {
 
   /**
     * Python function name for a Snap block spec: every label word joined by `_`. A dot inside a word stays: `Main.main`
-    * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]).
+    * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapcode.SnapStaticMembers]]).
     *
     * All words are needed, not just the first: `draw square %size` and
     * `draw circle %radius` would otherwise both become `draw` and collapse into one

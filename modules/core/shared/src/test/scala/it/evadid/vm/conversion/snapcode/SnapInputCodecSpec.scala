@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -7,7 +7,7 @@ import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import munit.FunSuite
 
 class SnapInputCodecSpec extends FunSuite {

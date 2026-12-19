@@ -10,7 +10,7 @@ import it.evadid.vm.types.BeDataType
 
 /** Snap has no classes, but keeps a class of static members only (Java's `Main` read as a class): each static field is
   * a project variable and each static method a custom block, named `Owner.member` (`Main.count`, `Main.main`), as the
-  * writer flattens them ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]). This step restores the classes
+  * writer flattens them ([[it.evadid.vm.conversion.snapcode.SnapStaticMembers]]). This step restores the classes
   * from those names: the members' first values at the top of startup are their initializers, and an entry function that
   * only initializes the class's fields and calls its static `main` is that call itself, as Java's and Python's
   * `Main.main()`.

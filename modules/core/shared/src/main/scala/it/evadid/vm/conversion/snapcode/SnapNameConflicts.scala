@@ -1,7 +1,5 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper
-import it.evadid.vm.conversion.snapcode.SnapDefinitionLowering
 import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.state.snap.{SnapScalaModel, SnapBlockCatalog}
 

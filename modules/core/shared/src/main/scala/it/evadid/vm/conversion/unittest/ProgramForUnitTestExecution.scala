@@ -6,7 +6,7 @@ import it.evadid.vm.state.ProgrammingStateSnapStructured
 import it.evadid.vm.state.ProgrammingStateTextBased
 
 import it.evadid.vm.conversion.{ProgrammingStateConverter, WritingSteps}
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence

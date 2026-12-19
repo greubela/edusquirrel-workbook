@@ -10,7 +10,7 @@ import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionSta
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
 import munit.FunSuite
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.workbook.abstractions.InteractionFormat

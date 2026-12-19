@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.turtlestitchexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.state.snap.SnapVocabulary

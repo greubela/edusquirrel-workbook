@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.RunPythonResult
@@ -33,7 +33,7 @@ import it.evadid.vm.simulation.{BeProgramInterpreter, ProgramEntry, ProgramExecu
 import it.evadid.vm.modules.{BeModule, BeModules}
 import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramEntryPoint, ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
-import it.evadid.vm.conversion.snapexpression.{SnapMetaHeader, SnapNameConflicts}
+import it.evadid.vm.conversion.snapcode.{SnapMetaHeader, SnapNameConflicts}
 
 /** Something that can be converted into a [[ProgrammingState]] but is not one: raw text and modules
   * ([[ConvertibleToProgrammingState.RawText]]), an answer written by the version deployed for the GdP course
@@ -356,7 +356,7 @@ object ProgrammingStateBeExpression {
 /** Full Snap project state. Converting representations preserves native project XML.
   * Executing or translating it reads it to the shared tree (converter 2, [[toBeExpression]]). Its meta information is an
   * attribute; its project XML ([[projectXml]]) also holds it in the scene header
-  * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), so the native editor keeps it.
+  * ([[it.evadid.vm.conversion.snapcode.SnapMetaHeader]]), so the native editor keeps it.
   */
 @key("SnapStructured")
 final case class ProgrammingStateSnapStructured(
@@ -377,7 +377,7 @@ final case class ProgrammingStateSnapStructured(
     Try(SnapMetaHeader.kept(edited, metaInformation)).toOption
       .fold(copy(model = edited))(kept => ProgrammingStateSnapStructured(edited, kept).resolved)
 
-  /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]). */
+  /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapcode.SnapNameConflicts]]). */
   private def resolved: ProgrammingStateSnapStructured = {
     // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
     val (model, meta) = Try(SnapNameConflicts.resolved(this.model, metaInformation))

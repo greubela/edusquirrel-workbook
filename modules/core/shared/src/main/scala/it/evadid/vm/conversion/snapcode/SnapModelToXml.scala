@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.snapmodelxml
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.state.snap.SnapScalaModel.*
 

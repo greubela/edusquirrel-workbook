@@ -1,10 +1,9 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.state.*
-import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapDetachedRoundTripSpec extends FunSuite {

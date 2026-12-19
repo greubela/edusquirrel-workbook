@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.state.snap.SnapNodes.*
 import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
 
@@ -101,7 +100,7 @@ private[snapcode] object SnapIntrinsicBlocks {
         block("reportLetter")(variable("first"), variable("text"))))), increment("first", "1")),
     report(variable("result"))))
   private val pi = Reporter("pi", Nil, false, Vector(report(literal(math.Pi.toString))))
-  /** A decimal shown as text ([[it.evadid.vm.conversion.snapexpression.SnapControlFlow.shownWidening]]); Snap's numbers
+  /** A decimal shown as text ([[it.evadid.vm.conversion.snapcode.SnapControlFlow.shownWidening]]); Snap's numbers
     * are the same.
     */
   private val float = Reporter("float %'value'", Seq("value"), false, Vector(report(variable("value"))))

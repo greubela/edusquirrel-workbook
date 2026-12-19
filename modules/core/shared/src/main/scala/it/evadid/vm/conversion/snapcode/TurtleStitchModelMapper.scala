@@ -1,9 +1,9 @@
-package it.evadid.vm.conversion.turtlestitchexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.state.snap.{SnapColor, SnapScalaModel}
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Scene, Script, Sound, Sprite, Stage, Variable}
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Scene, Script, Sound, Sprite, Stage, Variable}
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import scala.util.Try
 

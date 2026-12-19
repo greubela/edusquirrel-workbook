@@ -1,11 +1,9 @@
-package it.evadid.vm.conversion.snapexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
-import it.evadid.vm.conversion.snapcode.{SnapTestReading, SourceParsing}
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.types.BeDataValueLiteral
 import munit.FunSuite
 

@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
+import it.evadid.vm.conversion.snapcode.SnapMetaHeader
 import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.vm.naming.BeEntityName

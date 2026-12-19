@@ -1,8 +1,7 @@
-package it.evadid.vm.conversion.turtlestitchexpression
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.snapcode.SourceParsing
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import munit.FunSuite
 
 class SnapSourceProjectSpec extends FunSuite {

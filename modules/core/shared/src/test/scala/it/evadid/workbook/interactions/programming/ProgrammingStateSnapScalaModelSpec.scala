@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
-import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
+import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import munit.FunSuite
 import upickle.default.*
