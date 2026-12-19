@@ -110,7 +110,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   /** Starts a new, empty workbook (the current one can be undone only by opening it again). */
   def startNew(): Unit = replace(WorkbookDraft.create(WorkbookEditorState.NewWorkbookId))
 
-  /** Opens a downloaded archive or a bare `workbook.json`. */
+  /** Opens a downloaded archive or a bare `.evaworkbook` file. */
   def open(file: LoadedFile): Unit = WorkbookArchive.read(file.data).onComplete {
     case Success(Right(opened)) => replace(opened)
     case Success(Left(reason)) => problem.set(Some(reason))
@@ -128,7 +128,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
     }
   }
 
-  /** Offers the draft as a ZIP: `workbook.json` and its language maps (design W5). */
+  /** Offers the draft as a ZIP: its `.evaworkbook` file and its language maps (design W5). */
   def download(): Unit = {
     val name = InfoUtil.downloadName("workbook " + present.workbook.elementId) + ".zip"
     fullInfo.contentControl.downloadToDisc.downloadFile(name, WorkbookArchive.write(present, Instant.now()), "application/zip")

@@ -93,7 +93,7 @@ policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusq
 | `workbook/design/` | Test workbook and interaction examples, including local evacuationGrid floor construction |
 | `editor/eva/` | Eva on its own, without workbook, task or login: one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook; `?workbook=<id>&exercise=…` opens one programming exercise of a workbook on its own (`SingleExercise`) |
 | `editor/evacuation/` | The evacuation workbook's simulation editor on its own (`CreateEvacuationEditorWorkbook`): build a floor, simulate and record runs |
-| `editor/workbook/` | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`workbook.json` in the saved workbook format plus language maps) |
+| `editor/workbook/` | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`<id>.evaworkbook` in the saved workbook format plus language maps) |
 | `tool/review/` | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
 | `tool/feedback-demo/` | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 
