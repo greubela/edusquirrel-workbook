@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.emailSimulator
+package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import upickle.default.*

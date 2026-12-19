@@ -59,7 +59,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer}
   import it.evadid.workbook.interactions.slideshow.Slideshow
   import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-  import it.evadid.workbook.interactions.emailSimulator.*
+  import it.evadid.workbook.interactions.mailbox.*
   import it.evadid.workbook.interactions.qr.*
   import it.evadid.workbook.interactions.qr.QrCode
   import it.evadid.vm.conversion.dependencies.KnownDependencies

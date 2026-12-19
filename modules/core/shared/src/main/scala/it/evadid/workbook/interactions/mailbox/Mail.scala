@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.emailSimulator
+package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel

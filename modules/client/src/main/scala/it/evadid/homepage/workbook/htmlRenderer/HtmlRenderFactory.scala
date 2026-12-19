@@ -31,8 +31,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExerc
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
-import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator.HtmlMailboxRenderer
+import it.evadid.workbook.interactions.mailbox.MailboxInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox.HtmlMailboxRenderer
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrCodeInteractionRenderer
 import it.evadid.workbook.abstractions.WorkbookElement

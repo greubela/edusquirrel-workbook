@@ -1,4 +1,4 @@
-package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator
+package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -6,7 +6,7 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 
 import scala.concurrent.{ExecutionContext, Future}
 

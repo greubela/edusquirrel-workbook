@@ -1,4 +1,4 @@
-package it.evadid.workbook.interactions.emailSimulator
+package it.evadid.workbook.interactions.mailbox
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity}

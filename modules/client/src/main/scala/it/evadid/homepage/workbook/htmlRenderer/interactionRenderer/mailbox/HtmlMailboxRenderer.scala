@@ -1,4 +1,4 @@
-package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator
+package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.mailbox
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
@@ -7,7 +7,7 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 import it.evadid.workbook.sync.UpdateImportance
 
 /** A folder summary of the mailbox and the button opening it fullscreen beside the task's hints and checks. */

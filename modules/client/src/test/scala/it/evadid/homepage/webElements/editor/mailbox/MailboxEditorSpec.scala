@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.editor.mailbox.MailboxEditor.Label
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 import org.scalajs.dom
 
 import java.time.Instant

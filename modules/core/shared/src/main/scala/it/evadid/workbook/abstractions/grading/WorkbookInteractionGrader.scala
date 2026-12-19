@@ -20,7 +20,7 @@ import it.evadid.workbook.interactions.reorderExercise.{ReorderCodeGrader, Reord
 import it.evadid.workbook.interactions.table.TableCellGrader
 import it.evadid.workbook.interactions.matching.MatchingGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
-import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader}
+import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.annotation.{AnnotationReader, WorkbookInteractionAnnotator}
 import upickle.default.*

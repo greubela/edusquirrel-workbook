@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.mailbox
 
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
-import it.evadid.workbook.interactions.emailSimulator.*
+import it.evadid.workbook.interactions.mailbox.*
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import munit.FunSuite
