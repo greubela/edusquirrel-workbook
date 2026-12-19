@@ -231,7 +231,10 @@ dialog {
 
 }
 
+/* Each card gets an equal share of the line however wide its content is: a wide program scrolls inside its card
+   instead of pushing the other cards aside. */
 .element-card-line.content-line {
+    grid-auto-columns: minmax(0, 1fr);
     place-items: center;
 }
 
