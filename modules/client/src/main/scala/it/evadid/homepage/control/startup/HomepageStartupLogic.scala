@@ -26,7 +26,8 @@ object HomepageStartupLogic {
       val count = config.get("EDUSQUIRREL_BACKEND_MODULE_WORKERS").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(1)
       Workers.preheat(count, ClientRuntimeConfig.workerUrl)
     }
-    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks", SubmissionReviewStartup.Root, EvaEditorPageStartup.Root)
+    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks", SubmissionReviewStartup.Root,
+      EvaEditorPageStartup.Root, WorkbookEditorStartup.Root)
     if turtlePages.exists(id => dom.document.getElementById(id) != null) then {
       Snap.preload().failed.foreach(_ => ())
       JSXGraph.preload().failed.foreach(_ => ())
@@ -34,7 +35,7 @@ object HomepageStartupLogic {
   }
 
   private val tryToLoad: Seq[String] =
-    Seq("landingPage", "loginPage", "workbookTest", SubmissionReviewStartup.Root, EvaEditorPageStartup.Root) ++
+    Seq("landingPage", "loginPage", "workbookTest", SubmissionReviewStartup.Root, EvaEditorPageStartup.Root, WorkbookEditorStartup.Root) ++
       DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.containerId))
 
   /** Known container ids present on the current page. */

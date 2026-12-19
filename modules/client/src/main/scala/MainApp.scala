@@ -1,5 +1,9 @@
 
+<<<<<<< HEAD
 import it.evadid.homepage.control.startup.{EvaEditorPageStartup, HomepageStartupLogic, SubmissionReviewStartup}
+=======
+import it.evadid.homepage.control.startup.{HomepageStartupLogic, SubmissionReviewStartup, WorkbookEditorStartup}
+>>>>>>> origin/main
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
 
 import org.scalajs.dom
@@ -24,6 +28,8 @@ private def startBrowserApp(): Unit = {
     EvaEditorPageStartup.init()
   } else if (SubmissionReviewStartup.isThisPage) {
     SubmissionReviewStartup.init()
+  } else if (WorkbookEditorStartup.isThisPage) {
+    WorkbookEditorStartup.init()
   } else {
     HomepageStartupLogic.initHomepage()
   }

@@ -6,6 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.{HtmlRenderFactory, HtmlWorkbookElement}
+import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import scala.util.control.NonFatal
 
@@ -20,9 +21,16 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   private val clsStringContainer = if (isMainContainer) s"container-exercise style-vbox container-level-$normalizedLevel" else s"container-sub container-level-$normalizedLevel"
 
 
-  private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer): Seq[Element] = try {
+  /** How a box shows its rendered children: as they are, or framed by the workbook editor (selectable, with "add"
+    * fields between them).
+    */
+  type ChildFrame = Seq[(WorkbookElement, Element)] => Seq[Element]
+
+  val unframed: ChildFrame = _.map(_._2)
+
+  private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer, frame: ChildFrame): Seq[Element] = try {
     val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container).render
-    val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
+    val rest = frame(container.childrenOfThisElement.map(child => child -> HtmlRenderFactory.render(fullInfo, child).getDomElement()))
     List(title) ++ rest
   } catch case NonFatal(err) => {
     fullInfo.loggerSystemInfo.workbookElementLogger.logExceptionWarn(s"Could not draw the exercise container ${container.elementId}", err)
@@ -30,14 +38,14 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   }
 
 
-  protected def createDomElement(fullInfo: FullInfo, workbookElement: ExerciseContainer): Element = div(
+  protected def createDomElement(fullInfo: FullInfo, workbookElement: ExerciseContainer, frame: ChildFrame = unframed): Element = div(
     //L.cls := "container-exercise style-vbox",
     // L.cls := s"container-level-$normalizedLevel",
     cls := clsStringContainer,
     // A container without interactions is reading matter: no number, no point in the section menu, a quieter title.
     cls("container-exercise--reading") := workbookElement.allInteractionsInThisInstance.isEmpty,
     dataAttr("element-id") := workbookElement.elementId,
-    children <-- Var(renderAllChildren(fullInfo, workbookElement)).signal
+    children <-- Var(renderAllChildren(fullInfo, workbookElement, frame)).signal
   )
 
 
@@ -47,6 +55,10 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     L.cls := s"container-level-$normalizedLevel",
     L.children <-- children.map(_.map(_.getDomElement()))
   )*/
+
+  /** The box with its children shown through `frame`, for the workbook editor's preview. */
+  def renderFramed(fullInfo: FullInfo, workbookElement: ExerciseContainer, frame: ChildFrame): Element =
+    createDomElement(fullInfo, workbookElement, frame)
 
   override def renderAppElement(fullInfo: FullInfo, workbookElement: ExerciseContainer): HtmlWorkbookElement[ExerciseContainer, HtmlAppElement] = {
 

@@ -94,6 +94,7 @@ into workbooks. See the
 | [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 | [evaEditor](homepage/evaEditor/index.html) | Eva on its own, without workbook, task or login (`EvaEditorPageStartup`): one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook; `?workbook=…&exercise=…` opens one programming exercise of a workbook on its own (`SingleExercise`) |
 | [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
+| [workbookEditor](homepage/workbookEditor/index.html) | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`workbook.json` in the saved workbook format plus language maps) |
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

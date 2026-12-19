@@ -25,7 +25,7 @@ import java.time.Instant
   * an unchanged answer; it never runs the program itself. Its toolbar line is `toolbar` ([[EvaToolbarControls]]).
   */
 final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: ProgramAnalyzer, labels: ProgramDebuggerLabels,
-    execution: ProgrammingExecutionLabels, toolbar: => Element) extends HtmlAppElement with EvaToolbarControls {
+    execution: ProgrammingExecutionLabels, flowchart: Signal[Boolean], toolbar: => Element) extends HtmlAppElement with EvaToolbarControls {
 
   override lazy val toolbarControls: Element = toolbar
 
@@ -141,7 +141,8 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
         sectionTag(cls := "program-debugger__code", aria.label <-- labels.code,
           child.maybe <-- source.map(_.left.toOption).distinct.map(_.map(reason =>
             p(cls := "program-debugger__problem", child.text <-- labels.unavailable.map(prefix => s"$prefix $reason")))),
-          CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse(""))), Python,
+          CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse("")), flowchart), Python,
+            dependencies = steps.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
             executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct),
             calledLine = calledLine).getDomElement()),
         div(cls := "program-debugger__state",

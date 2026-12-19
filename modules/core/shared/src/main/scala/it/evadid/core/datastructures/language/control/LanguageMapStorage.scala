@@ -33,6 +33,13 @@ case class LanguageMapStorage
       logger.logWarn(s"Language maps mixing text and code entries: ${unionTriples.mixedKindIds.map(_.fullId).toSeq.sorted.mkString(", ")}")
     newStorage
   }
+
+  /** The entries of language-map group `group` replaced by `triples` (the workbook editor's texts, which an author may
+    * also remove); other groups and the loaded sources stay.
+    */
+  def withGroupReplaced(group: String, triples: ParsedTriples): LanguageMapStorage =
+    copy(parsedTriples = ParsedTriples(parsedTriples.entries.filterNot(_.contentId.languageMapId.equalsIgnoreCase(group)) ++
+      triples.entries.filter(_.contentId.languageMapId.equalsIgnoreCase(group))))
 }
 
 object LanguageMapStorage {

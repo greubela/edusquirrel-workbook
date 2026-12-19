@@ -112,6 +112,15 @@ private[evadid] object CodeMirrorFlowchartRendering {
       update = ((current: Flowchart, transaction: Transaction) =>
         transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart]).getOrElse(current)
         ): js.Function2[Flowchart, Transaction, Flowchart]))
+    // Until the next chart, the decorations follow the edited lines.
+    val lineField = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
+      create = (() => Libraries.Decoration.none): js.Function0[DecorationSet],
+      update = ((current: DecorationSet, transaction: Transaction) =>
+        transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart])
+          .fold(current.map(transaction.changes))(decorations(_, transaction.state,
+            transaction.effects.find(_.is(normal)).fold(0.0)(_.value.asInstanceOf[Double])))
+        ): js.Function2[DecorationSet, Transaction, DecorationSet],
+      provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]))
     val analysis = Libraries.ViewPlugin.define((view: View) => {
       val timer = Var(Option.empty[SetTimeoutHandle])
       val generation = Var(0)
@@ -128,8 +137,11 @@ private[evadid] object CodeMirrorFlowchartRendering {
         editedLine.now().contains(line.number) && state.doc.sliceString(line.from, line.to).trim.nonEmpty
       }
 
+      // The same chart is shown again only if its line heights were dropped: a document replaced in between (the
+      // debugger's code is blank while its run is analysed) loses them.
       def show(source: String, next: Flowchart): Unit =
-        if !destroyed.now() && view.state.doc.toString() == source && next != view.state.field(field) then
+        if !destroyed.now() && view.state.doc.toString() == source && (next != view.state.field(field) ||
+          view.state.field(lineField).size < decorations(next, view.state, view.defaultLineHeight).size) then
           view.dispatch(js.Dynamic.literal(effects = js.Array(ready.of(next), normal.of(view.defaultLineHeight))))
 
       def inputs(): (String, Seq[Double]) = {
@@ -162,6 +174,8 @@ private[evadid] object CodeMirrorFlowchartRendering {
         def update(event: ViewUpdate): Unit =
           if event.docChanged then {
             held.set(None)
+            // Also a document that comes back is charted again: the one replaced in between dropped its line heights.
+            requested.set(None)
             // Only typing holds the chart back; a document set from outside (restoration, conversion) shows it at once.
             val typed = event.transactions.exists(tr => tr.isUserEvent("input") || tr.isUserEvent("delete"))
             editedLine.set(Option.when(typed)(event.state.doc.lineAt(event.state.selection.main.head).number))
@@ -185,15 +199,6 @@ private[evadid] object CodeMirrorFlowchartRendering {
         }
       }
     }, js.Dynamic.literal())
-    // Until the next chart, the decorations follow the edited lines.
-    val lineField = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
-      create = (() => Libraries.Decoration.none): js.Function0[DecorationSet],
-      update = ((current: DecorationSet, transaction: Transaction) =>
-        transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart])
-          .fold(current.map(transaction.changes))(decorations(_, transaction.state,
-            transaction.effects.find(_.is(normal)).fold(0.0)(_.value.asInstanceOf[Double])))
-        ): js.Function2[DecorationSet, Transaction, DecorationSet],
-      provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]))
     js.Array[Extension](field, lineField, analysis, Libraries.gutter(js.Dynamic.literal(
       `class` = "cm-flowchart-gutter", renderEmptyElements = true,
       lineMarker = ((view: View, line: js.Dynamic) => {
