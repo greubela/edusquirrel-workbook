@@ -29,7 +29,8 @@ import scala.util.control.NonFatal
   * ([[ProgrammingExercise.overviewPreviews]], [[ProgrammingExercise.sidePreviews]]) of the answer.
   */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
-  private def config(element: ProgrammingExercise): EvaEditorConfig =
+  /** Eva's configuration for `element`: its languages, Snap palette and project transfers. */
+  private[homepage] def config(element: ProgrammingExercise): EvaEditorConfig =
     EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
       snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
       projectDownload = element.editorConfig.projectDownload)

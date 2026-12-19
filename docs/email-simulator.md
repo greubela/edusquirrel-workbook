@@ -1,7 +1,7 @@
 # Email simulator
 
-The mailbox is available at `homepage/phishingWorkbook/`. The test workbook at
-`homepage/workbookDesign/` showcases the same messages with composing enabled.
+The mailbox is available at `homepage/workbook/phishing/`. The test workbook at
+`homepage/workbook/design/` showcases the same messages with composing enabled.
 It follows the shared [interaction architecture](workbook-interaction-architecture.md).
 
 ## Models and state

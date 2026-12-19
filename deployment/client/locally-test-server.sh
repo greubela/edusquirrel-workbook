@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
-require_cmd node npx
+require_cmd node
 
 for name in client.js worker.js; do
   [[ -f "$REPO_ROOT/artifacts/newest/$name" ]] || die "missing artifacts/newest/$name; run 'npm run build' first"
@@ -116,4 +116,4 @@ fi
 
 log "pages: http://localhost:$port/homepage/  (Ctrl-C stops everything)"
 cd "$REPO_ROOT"
-npx --yes http-server . -a 127.0.0.1 -p "$port" -c-1 --silent
+node "$REPO_ROOT/tools/dev/serve-site.mjs" "$REPO_ROOT" --port "$port"

@@ -8,7 +8,6 @@ import it.evadid.homepage.control.change.HomepageContentControl.HomepageFileFact
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.browser.{DownloadToDisc, FetchFromRemote, FileFactory}
-import org.scalajs.dom
 import org.scalajs.dom.URL
 
 import scala.concurrent.*
@@ -30,15 +29,8 @@ object HomepageContentControl {
 
   case class HomepageFileFactory(fullInfo: FullInfo, ffr: FetchFromRemote) extends FileFactory(ffr) {
 
-    def relativeToLocalDir(localDir: String, pathRelativeToIt: String, copyrightInfo: CopyrightInfo = unknownCopyrightInfo): FileDescription = {
-      val str = if (pathRelativeToIt.startsWith("/")) pathRelativeToIt.substring(1) else pathRelativeToIt
-      val url = new URL(localDir + str, dom.window.location.href)
-      fromUrl(url, copyrightInfo)
-    }
-
-    def relativeToTechnicalResources(pathRelativeToResourceFolder: String, copyrightInfo: CopyrightInfo = unknownCopyrightInfo): FileDescription = {
-      relativeToLocalDir("../../resources/", pathRelativeToResourceFolder, copyrightInfo)
-    }
+    def relativeToTechnicalResources(pathRelativeToResourceFolder: String, copyrightInfo: CopyrightInfo = unknownCopyrightInfo): FileDescription =
+      fromUrl(new URL(FetchFromRemote.resourceUrl(pathRelativeToResourceFolder.stripPrefix("/"))), copyrightInfo)
 
     def resolve(location: ResourceLocation, path: String): FileDescription = location match {
       case ResourceLocation.TechnicalResources => relativeToTechnicalResources(path)

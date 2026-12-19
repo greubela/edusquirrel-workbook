@@ -1,7 +1,7 @@
 # Mons Komputarius scene artwork
 
 The workbook is built by `CreateMonksWorkbook`, launched at
-`homepage/monksWorkbook/index.html`, and localized through
+`homepage/workbook/monks/`, and localized through
 `resources/languageMaps/eva/monksWorkbook/`.
 
 Source: Andre Greubel, **Rekursion mit den Mönchen von Mons Komputarius**,

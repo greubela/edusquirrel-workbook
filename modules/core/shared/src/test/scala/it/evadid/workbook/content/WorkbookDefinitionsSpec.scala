@@ -11,14 +11,9 @@ class WorkbookDefinitionsSpec extends FunSuite {
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
     ("design" -> (() => CreateTestWorkbook()))
 
-  test("catalogue identifiers and native entry points are unique") {
+  test("catalogue identifiers are unique") {
     val entries = DigitalWorkbookCatalog.entries
     assertEquals(entries.map(_.id).distinct.size, entries.size)
-    val native = entries.flatMap(_.native)
-    assertEquals(native.map(_.containerId).distinct.size, native.size)
-    assertEquals(native.map(_.page).distinct.size, native.size)
-    native.foreach(entry => assertEquals(DigitalWorkbookCatalog.nativeWorkbook(entry.containerId), Some(entry)))
-    assertEquals(DigitalWorkbookCatalog.nativeWorkbook("unknown"), None)
   }
 
   test("no two workbooks store exercises under the same key") {

@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {resolve, extname, sep} from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {siteFile} from './site-files.mjs';
 
 // Serves the repository on an ephemeral port, with a browser for the tests.
 async function serve() {
@@ -14,7 +15,7 @@ async function serve() {
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      const name = resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
+      const name = siteFile(root, pathname.slice(1)) ?? resolve(root, 'missing');
       if (!name.startsWith(root + sep)) throw new Error('Outside repository');
       response.setHeader('Content-Type', mime[extname(name)] || 'application/octet-stream');
       response.end(await readFile(name));
@@ -38,7 +39,7 @@ before(async () => {
   page = await server.browser.newPage({viewport: {width: 900, height: 600}});
   page.on('pageerror', error => errors.push(error.message));
   await routeCodeMirrorBundle(page);
-  await page.goto(server.base + '/homepage/workbookDesign/');
+  await page.goto(server.base + '/homepage/workbook/design/');
   await page.waitForFunction(() => typeof globalThis.EduSquirrelCodeMirror?.createEditor === 'function');
 });
 after(() => server?.close());

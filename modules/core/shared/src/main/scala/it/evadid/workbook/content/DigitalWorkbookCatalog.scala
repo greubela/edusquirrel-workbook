@@ -4,11 +4,12 @@ import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
 import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook}
 
 /** Public digital offerings only. Developer demos and PDF-only workbooks are excluded.
-  * Native entries also supply the factories used by direct workbook entry pages.
+  * Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id).
   */
 object DigitalWorkbookCatalog {
-  case class NativeWorkbook(containerId: String, page: String, factory: () => WorkbookFactory)
+  case class NativeWorkbook(factory: () => WorkbookFactory)
 
+  /** `target` is the card's link: an `https://` address, or a path relative to the site's root. */
   case class Entry(id: String, author: String, image: String, target: String,
       native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
     /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
@@ -24,32 +25,33 @@ object DigitalWorkbookCatalog {
     def isExternal: Boolean = target.startsWith("https://")
   }
 
-  private def workbook(id: String, author: String, image: String, container: String,
-      page: String, factory: () => WorkbookFactory): Entry =
-    Entry(id, author, "img/art/mockup/" + image, "../" + page + "/",
-      Some(NativeWorkbook(container, page, factory)), inProgress = true)
+  private def workbook(id: String, author: String, image: String, factory: () => WorkbookFactory): Entry =
+    Entry(id, author, image, SiteRoute.Workbook(id).href, Some(NativeWorkbook(factory)), inProgress = true)
 
   val entries: Seq[Entry] = List(
-    workbook("evacuation", "André Greubel", "Evakuierung.jpg", "workbookEvacuation", "evacuationWorkbook", CreateEvacuationWorkbook.apply),
-    workbook("plant", "Yanneck Dimitrov", "pflanzengiessen.jpg", "workbookPlantWorkshop", "plantWorkshopWorkbook", () => CreatePlantworkshopWorkbook()),
-    workbook("blockchain", "Till Favier", "Bitcoin.png", "workbookBlockchain", "blockchainWorkbook", CreateBlockchainWorkbook.apply),
-    workbook("images", "Dominic Schattka", "Bilderkennung.png", "workbookImageRecognition", "imageRecognitionWorkbook", CreateImageRecognitionWorkbook.apply),
-    workbook("monks", "André Greubel", "monks-workbook.png", "workbookMonks", "monksWorkbook", CreateMonksWorkbook.apply),
-    workbook("embroidery", "André Greubel", "Stickmaschine.png", "workbookEmbroidery", "embroideryWorkbook", CreateEmbroideryWorkbook.apply),
-    workbook("embroidery-preview", "André Greubel", "Stickmaschine.png", "workbookEmbroideryPreview", "embroideryPreviewWorkbook", CreateEmbroideryPreviewWorkbook.apply),
-    workbook("compression", "Yanneck Dimitrov", "compression-chatgpt.png", "workbookCompression", "compressionWorkbook", CreateCompressionWorkbook.apply),
-    workbook("phishing", "Marvin Kretschmer", "Phishing.png", "workbookPhishing", "phishingWorkbook", CreatePhishingWorkbook.apply),
+    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply),
+    workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook()),
+    workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply),
+    workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply),
+    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply),
+    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply),
+    workbook("embroidery-preview", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryPreviewWorkbook.apply),
+    workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply),
+    workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply),
     Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif", "https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"),
-    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "../../resources/programs/20260223MaxDrostePrimm/examples.htm"),
+    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "resources/programs/20260223MaxDrostePrimm/examples.htm"),
     Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", "https://evadid.it/LucasQR/"),
-    Entry("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg", "../primmPythonWorkbook/",
-      Some(NativeWorkbook("workbookPrimmPython", "primmPythonWorkbook", CreatePrimmPythonWorkbook.apply)), inProgress = true),
-    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "../../resources/programs/20260223MaxDrostePrimm/index.htm"),
-    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "../../resources/programs/20260907Datenkompression/index.html")
+    workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg", CreatePrimmPythonWorkbook.apply),
+    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "resources/programs/20260223MaxDrostePrimm/index.htm"),
+    Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "resources/programs/20260907Datenkompression/index.html")
   )
 
-  def nativeWorkbook(containerId: String): Option[NativeWorkbook] =
-    entries.flatMap(_.native).find(_.containerId == containerId)
+  /** The native workbook of the entry `id`. */
+  def nativeWorkbook(id: String): Option[NativeWorkbook] = entries.find(_.id == id).flatMap(_.native)
+
+  /** The entry whose workbook is `workbookId`. */
+  def entryOf(workbookId: String): Option[Entry] =
+    entries.find(_.native.exists(_.factory().workbookId == workbookId))
 
   /** The factory of the native workbook `workbookId`, which gives its current definition. */
   def factory(workbookId: String): Option[WorkbookFactory] =

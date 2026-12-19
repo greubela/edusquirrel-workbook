@@ -1,0 +1,96 @@
+package it.evadid.homepage.control.startup
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
+import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
+import it.evadid.workbook.content.{SiteEditor, SiteRoute, SiteTool}
+import org.scalajs.dom
+
+
+/** Starts the page the address names ([[SiteRoute]]) in `homepage/app.html`: what each page needs besides its content
+  * (its stylesheets, a class on `body`, its tab title, whether it preloads Snap and JSXGraph) and its startup. An address
+  * that names no page goes on to the page a former folder now has, or to the start page.
+  */
+object SitePages {
+  /** The stylesheets every workbook page and editor uses, relative to the site's root. */
+  private val Workbook = "homepage/css/workbook/workbook.css"
+  private val JsxGraph = "resources/programs/20261004JSXGraph/jsxgraph.css"
+
+  /** What a page needs besides its content; `title` is the tab's title (workbook pages show their workbook's). */
+  private final case class Page(stylesheets: Seq[String], title: Option[String] = None, bodyClass: Option[String] = None,
+      turtle: Boolean = false)
+
+  private val turtleWorkbooks = Set("monks", "embroidery", "embroidery-preview", "primm-python", SiteRoute.DesignWorkbook)
+
+  private def page(route: SiteRoute): Page = route match {
+    case SiteRoute.Catalogue => Page(Seq(Workbook), title = Some("Digital workbooks · EduSquirrel"))
+    case SiteRoute.Workbook("monks") =>
+      Page(Seq(Workbook, "homepage/css/workbook/monks-workbook.css", JsxGraph), bodyClass = Some("monks-workbook"), turtle = true)
+    case SiteRoute.Workbook(id) =>
+      if turtleWorkbooks(id) then Page(Seq(Workbook, JsxGraph), turtle = true) else Page(Seq(Workbook))
+    case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.Evacuation) =>
+      Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
+    case SiteRoute.Editor(SiteEditor.Workbook) =>
+      Page(Seq(Workbook, "homepage/css/workbook-editor.css", JsxGraph), title = Some("Workbook-Editor · EduSquirrel"), turtle = true)
+    case SiteRoute.Tool(SiteTool.Review) =>
+      Page(Seq(Workbook, "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"), turtle = true)
+    case SiteRoute.Tool(SiteTool.FeedbackDemo) =>
+      Page(Seq("homepage/css/ultrichdemo.css", "homepage/css/structure-editor.css"), title = Some("Feedback Demo"))
+  }
+
+  /** The full address of `href`, a path relative to the site's root (such as [[SiteRoute.href]]). */
+  def url(href: String): String = new dom.URL(href, FetchFromRemote.siteRoot).href
+
+  /** The current address's path below `homepage/`. */
+  private def currentPath: String = {
+    val folder = new dom.URL(url(SiteRoute.Folder)).pathname
+    val path = dom.window.location.pathname
+    if path.startsWith(folder) then path.substring(folder.length) else ""
+  }
+
+  def start(): Unit = SiteRoute.resolve(currentPath) match {
+    case Left(target) =>
+      val location = dom.window.location
+      location.replace(url(SiteRoute.Folder + target) + location.search + location.hash)
+    case Right(route) =>
+      val shown = page(route)
+      HomepageStartupLogic.preheat(shown.turtle)
+      shown.bodyClass.foreach(dom.document.body.classList.add)
+      showTitle(shown.title)
+      shown.stylesheets.foreach(stylesheet)
+      launch(route)
+  }
+
+  private def launch(route: SiteRoute): Unit = route match {
+    case SiteRoute.Catalogue => HomepageStartupLogic.initHomepage(None)
+    case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(SiteRoute.workbookFactory(id).map(_.createEverything))
+    case SiteRoute.Editor(SiteEditor.Eva) => EvaEditorPageStartup.init()
+    case SiteRoute.Editor(SiteEditor.Evacuation) => EvacuationEditorPageStartup.init()
+    case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
+    case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
+    case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
+  }
+
+  /** The tab shows `title`, or else the open workbook's title. */
+  private def showTitle(title: Option[String]): Unit = {
+    val signals = HtmlFullWorkbookApp.fullInfo.signals
+    val shown: Signal[String] = title.fold(signals.workbook.flatMapSwitch {
+      case Some(info) => signals.textSignal(info.loadedWorkbook.metadata.workbookTitle)
+      case None => Val("EduSquirrel")
+    })(Val(_))
+    shown.foreach(dom.document.title = _)(using unsafeWindowOwner)
+  }
+
+  /** Adds the stylesheet `href` (relative to the site's root) to the page. It blocks rendering until it is loaded, as a
+    * stylesheet of the document's own head does, so that the page never shows unstyled while it starts at once (where
+    * browsers know `blocking="render"`).
+    */
+  private def stylesheet(href: String): Unit = {
+    val link = dom.document.createElement("link").asInstanceOf[dom.html.Link]
+    link.rel = "stylesheet"
+    link.setAttribute("blocking", "render")
+    link.href = url(href)
+    dom.document.head.appendChild(link)
+  }
+}

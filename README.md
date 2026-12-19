@@ -35,7 +35,7 @@ Site assembly excludes `tmp/`.
 | Platform-specific code, worker execution or backend behavior | The corresponding core JS/JVM, worker or server module |
 | Files tests read (fixtures, saved snapshots) | The tested module's `src/test/resources/` (never published); not `resources/`, which the site publishes |
 | Test helper code shared by the JVM and Scala.js tests and the client tests (shape fixtures, `SvgPathParser`) | `modules/core/shared/src/fixtures/scala/` (Test sources of both core platforms; the client sees it through `test->test`) |
-| Workbook entry pages and presentation | `homepage/<workbook>/index.html`, `homepage/css/` and catalogue presentation in `homepage/js/` |
+| Pages and presentation | Addresses in `SiteRoute` and `SitePages` (one document, `homepage/app.html`), `homepage/css/` and catalogue presentation in `homepage/js/` |
 | Presentation styles and shared color/dimension tokens | Dedicated files in `homepage/css/`; static styles belong here rather than in Laminar |
 | Translated workbook text | `resources/languageMaps/eva/<workbook-group>/` |
 | Published classic PDF/ZIP editions | `resources/workbookpdfs/`; keep public catalogue links available during migration |
@@ -74,26 +74,31 @@ into workbooks. See the
 
 [HtmlRenderFactory.scala](modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlRenderFactory.scala) maps shared elements to browser renderers. [CreateTestWorkbook.scala](modules/core/shared/src/main/scala/it/evadid/workbook/content/test/CreateTestWorkbook.scala) provides small authoring examples, including QR and email interactions. Factories are organized under `content/`, `content/test/` and `content/wip/`; a package name alone does not establish which components are implemented. Runtime context and language/storage controls live under `modules/client/src/main/scala/it/evadid/homepage/control/`.
 
-## Workbook entry pages
+## Pages and addresses
 
-| Page | Content |
+Every page of the client is the one document [homepage/app.html](homepage/app.html): the servers deliver it for any
+address below `homepage/` without a file extension that names no file (webspace: [homepage.htaccess](deployment/client/homepage.htaccess);
+GitHub Pages: `404.html`; locally: [serve-site.mjs](tools/dev/serve-site.mjs) with [site-files.mjs](tools/dev/site-files.mjs)).
+[SiteRoute](modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala) turns the address into a
+page and a page into its address, in one place; [SitePages](modules/client/src/main/scala/it/evadid/homepage/control/startup/SitePages.scala)
+loads the page's stylesheets and starts it. The former page folders (`homepage/monksWorkbook/` and so on) lead to their
+page; any other address to the static start page. The document finds the site's root itself (an inline script the
+policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusquirrel-workbook/` alike.
+
+| Address below `homepage/` | Content |
 | --- | --- |
-| [homepage/index.html](homepage/index.html) | Classic catalogue, including PDF/ZIP editions |
-| [workbooks](homepage/workbooks/index.html) | Laminar catalogue of available digital workbooks; browsing is public |
-| [evacuationWorkbook](homepage/evacuationWorkbook/index.html) | Partial evacuation adaptation with local evacuationGrid playback, locker/door comparisons with saved graphs, a budget plan and model critique |
-| [workbookDesign](homepage/workbookDesign/index.html) | Test workbook and interaction examples, including local evacuationGrid floor construction |
-| [monksWorkbook](homepage/monksWorkbook/index.html) | Mons Komputarius stories, sorting, towers and Koch recursion practice (DE/EN); live for the GdP course |
-| [embroideryWorkbook](homepage/embroideryWorkbook/index.html) | Embroidery workbook |
-| [primmPythonWorkbook](homepage/primmPythonWorkbook/index.html) | Max Droste's PRIMM Python course with the embedded editor (DE/EN/DK, in migration) |
-| [embroideryPreviewWorkbook](homepage/embroideryPreviewWorkbook/index.html) | Separate embroidery edition with geometric turtle previews, conditionals and recursion (DE/EN) |
-| [compressionWorkbook](homepage/compressionWorkbook/index.html) | Data compression workbook |
-| [plantWorkshopWorkbook](homepage/plantWorkshopWorkbook/index.html) | Plant workshop on the workbook architecture |
-| [blockchainWorkbook](homepage/blockchainWorkbook/index.html) | Blockchain learner activities, mining simulator and energy/final assessment; equivalence review pending |
-| [imageRecognitionWorkbook](homepage/imageRecognitionWorkbook/index.html) | Partial image-recognition workbook with neuron/pixel experiments, robustness and school-chatbot assessment |
-| [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
-| [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
-| [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
-| [workbookEditor](homepage/workbookEditor/index.html) | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`workbook.json` in the saved workbook format plus language maps) |
+| [index.html](homepage/index.html) | Classic static catalogue, including PDF/ZIP editions |
+| `workbook/` | Laminar catalogue of available digital workbooks; browsing is public |
+| `workbook/<id>/` | A native workbook of [DigitalWorkbookCatalog](modules/core/shared/src/main/scala/it/evadid/workbook/content/DigitalWorkbookCatalog.scala), by its entry id: `evacuation`, `monks` (live for the GdP course), `embroidery`, `embroidery-preview`, `primm-python`, `compression`, `plant`, `blockchain`, `images`, `phishing` |
+| `workbook/design/` | Test workbook and interaction examples, including local evacuationGrid floor construction |
+| `editor/eva/` | Eva on its own, without workbook, task or login: one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook; `?workbook=<id>&exercise=…` opens one programming exercise of a workbook on its own (`SingleExercise`) |
+| `editor/evacuation/` | The evacuation workbook's simulation editor on its own (`CreateEvacuationEditorWorkbook`): build a floor, simulate and record runs |
+| `editor/workbook/` | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`workbook.json` in the saved workbook format plus language maps) |
+| `tool/review/` | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
+| `tool/feedback-demo/` | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
+
+A new page is a `SiteRoute` case and its entry in `SitePages`; a new editor page uses the frame of
+[EditorPage](modules/client/src/main/scala/it/evadid/homepage/webElements/editorPage/EditorPage.scala).
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 
@@ -101,7 +106,7 @@ See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) fo
 
 Default language maps live under `resources/languageMaps/eva/<group>/map-<language>.json`, with `map-universal.json` for language-independent entries. IDs such as `PlantWorkshop/workbookTitle` are resolved through the language sources; each entry declares whether it is plain text, Markdown, HTML, a template or code per programming language (see the [language-map guide](docs/language-maps.md)). [LanguageMapStorageControl.scala](modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala) registers the default EVA directories and Snap locale sources. Add a new default group there; adding translations to an existing group uses its existing source registration.
 
-Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every workbook entry page links `workbook/workbook.css`, which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate files. Workbook-specific sheets such as `monks-workbook.css` follow the entry. Canvas rendering reads styles at the DOM boundary; computed drawing geometry and self-contained SVG/image exports still require values in code. UML classes have square corners; rounded corners are for object cards only.
+Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every workbook page and editor page loads `workbook/workbook.css` (`SitePages`), which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate files. Workbook-specific sheets such as `monks-workbook.css` follow it. Canvas rendering reads styles at the DOM boundary; computed drawing geometry and self-contained SVG/image exports still require values in code. UML classes have square corners; rounded corners are for object cards only.
 
 ## Build and local preview
 
@@ -114,7 +119,7 @@ npm run assemble
 npm run preview
 ```
 
-This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/browser-startup-loading.md#ownership)).
+This builds `artifacts/newest/client.js` and `worker.js`, assembles `_site/` as for GitHub Pages ([assemble-pages.mjs](tools/dev/assemble-pages.mjs)), and serves it at `http://localhost:4173/homepage/`. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261211CodeMirror/codemirror.js`, which no build regenerates ([update procedure](docs/browser-startup-loading.md#ownership)).
 
 Useful artifact tasks:
 

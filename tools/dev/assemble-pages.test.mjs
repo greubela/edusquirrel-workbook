@@ -16,6 +16,7 @@ function fixture(t) {
   put("homepage/index.html", '<head></head><a href="../resources/programs/20260907MathworldMain/dist/index.html">MathWorld</a>');
   put("homepage/ultrichdemo/index.html", '<head><script type="module" data-eva-client src="../../artifacts/newest/client.js"></script></head>');
   put("homepage/tools/nested/index.html", "nested page");
+  put("homepage/app.html", '<head><script type="module" data-eva-client src="artifacts/newest/client.js"></script></head>');
   put("homepage/css/main.css", '@font-face { src: url("../../resources/font.woff2"); }');
   put("resources/font.woff2", "font");
   put("resources/programs/20260907MathworldMain/dist/index.html", '<script src="./assets/app.js"></script>');
@@ -63,6 +64,13 @@ test("old entry URLs redirect inside the project and preserve query and fragment
   }
 });
 
+test("page addresses get the page document through GitHub Pages' 404.html, without a redirect of their own", t => {
+  const { root } = fixture(t);
+  const out = assemblePages(root);
+  assert.deepEqual(readFileSync(join(out, "404.html")), readFileSync(join(root, "homepage/app.html")));
+  assert.equal(existsSync(join(out, "app.html")), false);
+});
+
 test("native module script resolves to the published client under both site prefixes", t => {
   const { root } = fixture(t);
   const out = assemblePages(root);
@@ -78,7 +86,7 @@ test("native module script resolves to the published client under both site pref
   }
 });
 
-for (const file of ["artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html",
+for (const file of ["homepage/app.html", "artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html",
   "resources/programs/20260223MaxDrostePrimm/examples.htm"]) {
   test(`missing input preserves the previous export: ${file}`, t => {
     const { root, put } = fixture(t);

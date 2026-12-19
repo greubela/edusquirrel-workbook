@@ -45,16 +45,16 @@ test('stages the webspace in the repository layout without history, server build
   try {
     const repo = join(root, 'repo'), out = join(root, 'out');
     const put = (file, content = 'x') => { mkdirSync(join(repo, file, '..'), {recursive: true}); writeFileSync(join(repo, file), content); };
-    for (const file of ['homepage/index.html', 'homepage/workbooks/index.html', 'homepage/.env', 'resources/languageMaps/map-de.json',
+    for (const file of ['homepage/index.html', 'homepage/app.html', 'homepage/.env', 'resources/languageMaps/map-de.json',
       'resources/programs/20261211CodeMirror/codemirror.js', 'resources/programs/app/node_modules/lib.js', 'resources/programs/app/.git/HEAD', 'favicon.ico',
       'artifacts/newest/client.js', 'artifacts/newest/worker.js', 'artifacts/newest/codemirror.mjs', 'artifacts/newest/server.jar',
       'artifacts/stable/client.js', 'artifacts/stable/server.jar', 'artifacts/history/client/2026-client.js',
-      'deployment/client/artifacts.htaccess']) put(file);
+      'deployment/client/artifacts.htaccess', 'deployment/client/homepage.htaccess']) put(file);
     put('client.env', 'EDUSQUIRREL_BACKEND_MODULE_WORKERS=1\n');
     const warnings = stageWebspace(repo, out, join(repo, 'client.env'));
     assert.deepEqual(listFiles(out).sort(), ['artifacts/.htaccess', 'artifacts/newest/client.js', 'artifacts/newest/worker.js',
-      'artifacts/stable/client.js', 'deployment/client/.env', 'favicon.ico', 'homepage/index.html',
-      'homepage/workbooks/index.html', 'resources/languageMaps/map-de.json', 'resources/programs/20261211CodeMirror/codemirror.js']);
+      'artifacts/stable/client.js', 'deployment/client/.env', 'favicon.ico', 'homepage/.htaccess', 'homepage/app.html',
+      'homepage/index.html', 'resources/languageMaps/map-de.json', 'resources/programs/20261211CodeMirror/codemirror.js']);
     assert.deepEqual(warnings, ['artifacts/stable/worker.js is missing and is not uploaded']);
     rmSync(join(repo, 'artifacts/newest/worker.js'));
     assert.throws(() => stageWebspace(repo, out, join(repo, 'client.env')), /Missing build output: artifacts\/newest\/worker.js/);

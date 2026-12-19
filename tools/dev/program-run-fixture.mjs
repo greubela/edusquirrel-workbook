@@ -3,6 +3,7 @@ import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
 // runtime, the console shows its output and native CodeMirror's gutter its green flags. Used by main-flags and
@@ -27,12 +28,12 @@ export async function openEditor(browser, {which = 'last', language, settings} =
     if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();
-    const file = path.resolve(root, relative + (relative.endsWith('/') ? 'index.html' : ''));
+    const file = siteFile(root, relative) ?? path.join(root, 'missing');
     try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
     catch { await route.fulfill({status: 404, body: 'Not found'}); }
   });
   await routeCodeMirrorBundle(page);
-  await page.goto(origin + prefix + 'homepage/workbookDesign/');
+  await page.goto(origin + prefix + 'homepage/workbook/design/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');

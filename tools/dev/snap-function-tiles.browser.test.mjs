@@ -5,6 +5,7 @@ import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
@@ -36,7 +37,7 @@ before(async () => {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
       let body = await fs.readFile(file);
@@ -53,7 +54,7 @@ before(async () => {
     } catch {await route.fulfill({status:404,body:'Not found'});}
   });
   await routeCodeMirrorBundle(page);
-  await page.goto(origin + '/homepage/workbookDesign/index.html');
+  await page.goto(origin + '/homepage/workbook/design/');
   await chooseHumanLanguage(page, 'English');
   // Start local usage explicitly: there is no default user.
   await page.locator('.section-register .login-area').nth(1).locator('button').click();

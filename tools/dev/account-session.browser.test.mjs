@@ -7,6 +7,7 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {siteFile} from './site-files.mjs';
 
 // What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
 // session download on logout. Login states, saved and malformed cached logins, the credentials form and the commands
@@ -51,7 +52,7 @@ async function openPage({execute, onMissing = () => {}} = {}) {
     }
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/seed') return route.fulfill({contentType:'text/html',body:'<html></html>'});
-    const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+    const file = siteFile(root, decodeURIComponent(url.pathname).slice(1)) ?? path.join(root, 'missing');
     if (!file.startsWith(root + path.sep)) return route.abort();
     try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
     catch { onMissing(url.pathname); await route.fulfill({status:404,body:'Not found'}); }
@@ -138,7 +139,7 @@ describe('account session', {concurrency:true}, () => {
         }
       }));
       page.on('console', msg => { if (process.env.LOGIN_TEST_DEBUG) console.error(msg.text()); });
-      await page.goto(origin + '/homepage/workbookDesign/index.html');
+      await page.goto(origin + '/homepage/workbook/design/');
       login = page.locator('.section-continue .login-area').first();
       connections = page.getByRole('dialog', {name:'Session connections'});
       await page.waitForFunction(() => [...document.querySelectorAll('.container-login input[placeholder]')].every(input => input.placeholder && !input.placeholder.startsWith('[')));
@@ -267,7 +268,7 @@ describe('account session', {concurrency:true}, () => {
     after(() => close?.());
 
     test('the cached login signs in, and an edited answer survives a reload', async () => {
-      await page.goto(origin + '/homepage/workbookDesign/');
+      await page.goto(origin + '/homepage/workbook/design/');
       await openFeedbackSection();
       await input().fill(edited);
       for (const deadline = Date.now() + 10000; !(await storedValues()).some(value => value.includes(edited));) {
@@ -306,7 +307,7 @@ describe('account session', {concurrency:true}, () => {
     };
     before(async () => {
       ({page, errors, close} = await openPage());
-      await page.goto(origin + '/homepage/workbookDesign/');
+      await page.goto(origin + '/homepage/workbook/design/');
       // Start local usage explicitly: there is no default user.
       await page.locator('.section-register .login-area').nth(1).locator('button').click();
       await openFeedbackSection();
@@ -323,7 +324,7 @@ describe('account session', {concurrency:true}, () => {
       // Like closing the tab: the page is hidden and left, as a tab is.
       await page.close({runBeforeUnload:true});
       page = await context.newPage();
-      await page.goto(origin + '/homepage/workbookDesign/');
+      await page.goto(origin + '/homepage/workbook/design/');
       await openFeedbackSection();
       await page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, 'Typed right before closing.');
       assert.deepEqual(errors, []);

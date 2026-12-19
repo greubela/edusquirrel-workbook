@@ -1,0 +1,9 @@
+# Uploaded as homepage/.htaccess (webspace-sync.mjs). Every page of the client is homepage/app.html, which starts the
+# page its address names (SiteRoute): an address below homepage/ without a file extension that names no file or folder
+# gets app.html, as tools/dev/site-files.mjs does locally and 404.html on GitHub Pages.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^[^.]*$ app.html [L]
+</IfModule>

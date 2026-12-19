@@ -22,7 +22,8 @@ import it.evadid.vm.state.ProgrammingState
   * The overview line starts with the program card: the whole answer in the configured languages
   * ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
   * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so); below it
-  * the line's bar: the answer's download per language and upload ([[EvaProjectControls.lineTransfers]]) at the left, at
+  * the line's bar: the answer's download per language and upload ([[EvaProjectControls.lineTransfers]]) and, where the
+  * workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) at the left, at
   * the right the button opening the editor and the hint and check controls
   * ([[InteractionFeedbackPanel.barControls]]), which take the place of the feedback panel below the line. The
   * `overviewCards` (such as the turtle preview) follow. Eva shows the answer beside the [[GradingSidePanel]]: the task,
@@ -63,6 +64,7 @@ object ProgrammingExerciseLine {
       div(cls := "program-card__bar",
         EvaProjectControls.lineTransfers(answer, languages, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))),
+        ExerciseLinkButton(fullInfo, exercise),
         span(cls := "program-card__spacer"),
         HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("Edit"), _ => open(), Val(ButtonState()),
           cls := "program-card__edit").getDomElement(),
