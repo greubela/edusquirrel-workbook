@@ -40,3 +40,12 @@ export async function chooseProgrammingLanguage(page, name) {
 export async function currentSectionTitle(page) {
   return page.locator('.section-row--current .section-block-title').textContent();
 }
+
+/** Changes the user's settings: opens the settings page from the user menu, lets `change` act on it, and closes it. */
+export async function changeSettings(page, change) {
+  await page.locator('.workbook-user-menu-button').click();
+  await page.getByRole('menuitem', {name: 'Settings', exact: true}).click();
+  await change(page.locator('dialog[open] .settings-page'));
+  await page.keyboard.press('Escape');
+  await page.locator('.settings-page').waitFor({state: 'detached'});
+}

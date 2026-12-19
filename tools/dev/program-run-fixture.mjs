@@ -2,7 +2,7 @@ import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 
 // Running a program of the workbook design page's editor in a real browser: the worker runs it on the pinned Pyodide
 // runtime, the console shows its output and native CodeMirror's gutter its green flags. Used by main-flags and
@@ -15,7 +15,7 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 
 /** The workbook design page in English, on a page of its own in `browser`, with the editor of its `which` ('first' or
   * 'last') program open in Class Mode, in the editor's `language` tab when one is named. */
-export async function openEditor(browser, {which = 'last', language} = {}) {
+export async function openEditor(browser, {which = 'last', language, settings} = {}) {
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
   page.setDefaultTimeout(60000);
   const errors = [];
@@ -36,6 +36,7 @@ export async function openEditor(browser, {which = 'last', language} = {}) {
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');
+  if (settings) await changeSettings(page, settings);
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i})[which]().click();
   const editor = page.locator('dialog[open] .eva-editor');
   if (language) {
