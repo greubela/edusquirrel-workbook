@@ -38,9 +38,6 @@
     --control-muted: var(--editor-muted, var(--color-text-secondary));
     --control-accent: var(--editor-accent, var(--color-accent-strong));
     --control-focus: var(--editor-focus, var(--color-focus));
-    --control-warning-surface: var(--editor-warning-surface, var(--color-yellow-0));
-    --control-warning-border: var(--editor-warning-border, var(--color-yellow-4));
-    --control-warning-ink: var(--editor-warning-ink, var(--color-yellow-12));
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-end;
@@ -92,25 +89,24 @@
     cursor: not-allowed;
 }
 
-/* A language tab has four states, each told apart by its sign at the tab's upper right corner
-   (HtmlTabbedElement.sign), the same badge that marks warned downloads:
-   - selectable: the plain tab;
-   - selectable with changes: a warning sign on the warning colour, the box below the tab listing the changes;
-   - analysed (not selectable yet): the whole tab greyed out, its sign an hourglass turning while the analysis runs;
-   - blocked (analysed, not selectable): icon and caption greyed out, but the warning sign stays on the error colour
-     and the pointer asks for help, so the student sees the box explains why.
-   Fading applies to the tab's parts, not the tab, so that the blocked sign keeps its colour. */
-.html-tabs__list[role] button[aria-disabled="true"] > :not(.html-tabs__blocked, .html-tabs__explanation) {
+/* A control's availability (AvailabilityMarks), alike on Eva's language tabs and the download buttons:
+   - available: the plain control;
+   - warned (selectable with changes): a warning sign on the warning colour, the box below it listing the changes;
+   - waiting (not selectable yet): the whole control greyed out, its sign an hourglass turning while it is analysed;
+   - blocked (not selectable): icon and caption greyed out, but the sign stays on the error colour and the pointer
+     asks for help, so the student sees the box explains why.
+   The sign sits at the control's upper right corner, beside its caption. Fading applies to the control's parts, not
+   the control, so that the blocked sign keeps its colour. */
+.html-tabs__list[role] button[aria-disabled="true"] > :not(.availability-sign--blocked, .hover-box) {
     opacity: 0.4;
     filter: grayscale(1);
 }
-
 .html-tabs__list[role] button[aria-disabled="true"] { cursor: not-allowed; }
-.html-tabs__list[role] button:has(> .html-tabs__pending) { cursor: progress; }
-.html-tabs__list[role] button:has(> .html-tabs__blocked) { cursor: help; }
+.availability-marked--pending { cursor: progress; }
+.availability-marked--blocked { cursor: help; }
 
-.html-tabs__list[role] button { position: relative; }
-.html-tabs__list[role] .html-tabs__sign {
+.availability-marked { position: relative; padding-inline-end: 22px; }
+.availability-sign {
     position: absolute;
     top: 3px;
     right: 3px;
@@ -120,48 +116,44 @@
     height: 17px;
     border-radius: 50%;
 }
-.html-tabs__sign > .ui-icon { width: 11px; height: 11px; }
-/* Room for the sign beside the caption, so that it covers nothing. */
-.html-tabs__list[role] button:has(> .html-tabs__sign) { padding-inline-end: 22px; }
-.html-tabs__list[role] .html-tabs__warning {
-    background: var(--control-warning-border);
-    color: var(--control-warning-ink);
+.availability-sign > .ui-icon { width: 11px; height: 11px; }
+.availability-sign--warning {
+    background: var(--editor-warning-border, var(--color-yellow-4));
+    color: var(--editor-warning-ink, var(--color-yellow-12));
 }
-
-.html-tabs__list[role] .html-tabs__blocked {
+.availability-sign--blocked {
     background: var(--color-accent-error);
     color: var(--color-surface-base);
 }
+.availability-sign--pending { animation: html-tabs-analysing 1.6s ease-in-out infinite; }
 
-/* Why a tab is warned about, waits or is blocked: a box below the tab while it is hovered or focused, in the colors of
-   the warnings (blocked: their ink in the error colour; waiting: the tab's own colors); otherwise only its accessible
-   description. A popover in the top layer (HtmlTabbedElement places it), so the scrolling tab list does not clip it. */
-.html-tabs__explanation[popover] {
+/* What a control explains or summarizes while hovered or focused (HoverBox): a popover in the top layer, placed by the
+   control in viewport coordinates, in the colors of the warnings unless a modifier says otherwise. */
+.hover-box[popover] {
     inset: auto;
     max-width: min(28rem, 90vw);
-    margin: var(--space-xs) 0 0;
+    margin: 0;
     padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--control-warning-border);
+    border: 1px solid var(--editor-warning-border, var(--color-yellow-4));
     border-radius: var(--radius-md);
-    background: var(--control-warning-surface);
-    box-shadow: 0 10px 24px -12px var(--editor-shadow, rgba(0, 0, 0, 0.35));
-    color: var(--control-warning-ink);
-    font-weight: 400;
-    line-height: 1.45;
+    background: var(--editor-warning-surface, var(--color-yellow-0));
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
+    color: var(--editor-warning-ink, var(--color-yellow-12));
+    font: 400 14px/1.45 Inter, "Segoe UI", system-ui, sans-serif;
     white-space: pre-line;
     overflow-wrap: anywhere;
     text-align: start;
     pointer-events: none;
 }
-.html-tabs__explanation--blocked { color: var(--color-accent-error); }
-.html-tabs__explanation--pending {
-    border-color: var(--control-border);
-    background: var(--control-selected);
-    color: var(--control-ink);
-}
-
-.html-tabs__list[role] .html-tabs__pending {
-    animation: html-tabs-analysing 1.6s ease-in-out infinite;
+.hover-box--below { translate: 0 var(--space-xs); }
+.hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
+.hover-box--beside { translate: var(--space-xs) 0; }
+.availability-explanation--blocked { color: var(--color-accent-error); }
+/* Neutral: a box that explains without warning (a control waiting, a summary). */
+:is(.availability-explanation--pending, .hover-box--neutral)[popover] {
+    border-color: var(--editor-border, var(--color-border-soft));
+    background: var(--editor-code-surface, var(--color-surface-base));
+    color: var(--editor-ink, var(--color-text-primary));
 }
 
 @keyframes html-tabs-analysing {
@@ -171,7 +163,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .html-tabs__list[role] .html-tabs__pending { animation: none; }
+    .availability-sign--pending { animation: none; }
 }
 
 /* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */

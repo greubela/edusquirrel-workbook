@@ -184,7 +184,7 @@ final case class EvaEditor(
       // An answer in a language the workbook does not offer (Eva's blocks) is a view the workbook does not choose.
       case (_, offered, answer, _, _, _) if !answer.associatedLanguages.forall(offered.contains) => None
       case (chosen, _, answer, current, _, analysis) => current.find(_.language == chosen).filterNot(tab => answer.associatedLanguages(tab.language))
-        .map(tab => tab -> conversion.targetOf(tab.language, analysis, answer.associatedLanguages))
+        .map(tab => tab -> EvaConversionController.targetOf(tab.language, analysis, answer.associatedLanguages))
     }).distinct
 
   /** Eva's question while the answer is in another language than the workbook's and converting it changes something:
@@ -248,7 +248,7 @@ final case class EvaEditor(
     * to them.
     */
   private def changed(listed: Seq[String], summary: Int => String): Option[Element] =
-    Some(div(cls := "eva-editor__error eva-editor__error--warning", role := "status", dismissButton,
+    Some(div(cls := "eva-editor__error eva-editor__error--warning eva-editor__error--changes", role := "status", dismissButton,
       detailsTag(cls := "eva-editor__notice", summaryTag(UiIcon.Warning.element, summary(listed.size)), ul(listed.map(li(_))))))
 
   private def dismissButton: Element = button(typ := "button", cls := "eva-editor__dismiss", title <-- environment.labels.dismissNotice,

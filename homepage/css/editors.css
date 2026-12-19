@@ -622,7 +622,7 @@
 
 /* The outcome of a switch that changed code: a closed chip in the footer, its changes opening above the footer in a
    box of the same colors (docs/messages.md, D4). */
-.eva-editor__error--warning:has(> .eva-editor__notice) {
+.eva-editor__error--changes {
     position: relative;
     display: flex;
     align-items: center;

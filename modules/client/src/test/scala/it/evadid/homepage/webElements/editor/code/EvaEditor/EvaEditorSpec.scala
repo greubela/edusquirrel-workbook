@@ -324,7 +324,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   /** What a tab's explanation box says (empty without one). */
   private def explanation(tab: dom.Element): String =
-    Option(tab.querySelector(".html-tabs__explanation")).fold("")(_.textContent)
+    Option(tab.querySelector(".availability-explanation")).fold("")(_.textContent)
 
   test("other tabs stay disabled until the analysis arrives; a blocked tab then names its reason and cannot be chosen") {
     val source = ProgrammingState.fromRaw("class Unfinished {", Java)
@@ -354,10 +354,10 @@ class EvaEditorSpec extends EditorDomSuite {
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       val python = tab("Python")
-      assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
-      val description = python.querySelector(".html-tabs__explanation").textContent
+      assert(python.querySelector(".availability-sign--warning") != null, "a warning icon beside the language icon")
+      val description = python.querySelector(".availability-explanation").textContent
       assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
-      assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
+      assertEquals(tab("Java").querySelector(".availability-sign--warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
     }.andThen { case _ => f.close() }
@@ -457,7 +457,7 @@ class EvaEditorSpec extends EditorDomSuite {
     eventually(explanation(tab("Python")).contains("Überladung"), "the analysis blocks Python", attempts = 1000).map { _ =>
       val python = tab("Python")
       assertEquals(python.getAttribute("aria-disabled"), "true")
-      val description = python.querySelector(".html-tabs__explanation").textContent
+      val description = python.querySelector(".availability-explanation").textContent
       assert(description.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern"), description)
     }.andThen { case _ => f.close() }
   }

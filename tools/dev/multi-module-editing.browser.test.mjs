@@ -49,7 +49,7 @@ before(async () => {
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');
-  await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
+  await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
   editor = page.locator('dialog[open] .eva-editor');
   uml = editor.locator('.structure-editor__uml');
   dialog = page.locator('dialog.structure-editor__dialog[open]');

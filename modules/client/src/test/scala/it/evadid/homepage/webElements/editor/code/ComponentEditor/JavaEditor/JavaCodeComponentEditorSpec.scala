@@ -710,7 +710,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
       typeInto(textarea, rewriting)
-      eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
+      eventually(python.querySelector(".availability-sign--warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
     }.flatMap { _ =>
       eva.setActiveTab(Python)
     }.map { _ =>

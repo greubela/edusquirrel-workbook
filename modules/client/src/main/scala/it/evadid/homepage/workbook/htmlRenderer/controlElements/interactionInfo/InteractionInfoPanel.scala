@@ -8,7 +8,8 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.{child, div, *}
 import org.scalajs.dom.HTMLDivElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{HoverBox, UiIcon}
+import java.util.UUID
 import com.raquo.laminar.nodes.{ReactiveHtmlElement, ReactiveSvgElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -65,15 +66,19 @@ object InteractionInfoPanel {
     * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
     * `icon` names the icon for a report, so it is rebuilt only when that changes. The icon looks clickable
     * (pointer, hover background) only while `actionable` holds, that is while a click would start something; it still
-    * reacts to every click, since the press itself can make the report actionable.
+    * reacts to every click, since the press itself can make the report actionable. Where `summary` gives a box and
+    * while it is shown, the box ([[HoverBox]], beside the icon) replaces the tooltip.
     */
   def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => UiIcon,
       tooltip: R => Signal[String], label: LanguageMapContentId, actionable: R => Boolean,
-      onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
+      onActivate: () => Unit, summary: Option[(HtmlElement, Signal[Boolean])] = None): ReactiveHtmlElement[HTMLDivElement] = {
     val helper = LaminarRenderHelper(fullInfo)
     val tooltipText = report.flatMapSwitch(tooltip)
+    val summarized = summary.fold(Val(false): Signal[Boolean])(_._2)
     div(cls := s"info-svg-container $cssClass", cls("clickable") <-- report.map(actionable), role := "button", tabIndex := 0,
-      helper.createTooltip(tooltipText), aria.label <-- tooltipText,
+      helper.createTooltip(tooltipText.combineWith(summarized).map((text, boxed) => if boxed then "" else text)),
+      aria.label <-- tooltipText,
+      summary.map((box, shown) => HoverBox(s"$cssClass-${UUID.randomUUID()}", box, shown, HoverBox.Placement.Beside)),
       child <-- report.map(icon).distinct.map(_.element.amend(cls := s"info-svg $cssClass-svg")),
       span(aria.hidden := true, child.text <-- fullInfo.signals.textSignal(label)),
       onClick --> (_ => onActivate()),

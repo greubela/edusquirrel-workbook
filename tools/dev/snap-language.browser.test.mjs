@@ -134,7 +134,7 @@ test('Snap! previews follow the shared programming language and show their block
 });
 
 test('the Snap! editor opens with its blocks in the display language', async () => {
-  await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
+  await page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
   await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();
   await editorShows('gehe %n Schritte', null).catch(async error => {
     console.error({errors, state:await page.evaluate(() => ({language:SnapTranslator.language,
@@ -228,7 +228,7 @@ test('a language switch keeps a numeric input still being edited, also after clo
   await editorShows('move %n steps', 91);
   await page.locator('.fullscreen-close-button').click();
   await chooseHumanLanguage(page, 'German');
-  await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
+  await page.getByRole('button',{name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).first().click();
   await editorShows('gehe %n Schritte', 91);
 });
 

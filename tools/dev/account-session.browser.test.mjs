@@ -332,7 +332,7 @@ describe('account session', {concurrency:true}, () => {
     test('keeps the line typed last in the code editor when the page is reloaded at once', async () => {
       const openCodeEditor = async () => {
         await chooseSection(page, sections => sections.first());
-        await page.getByRole('button', {name:/Open editor/i}).last().click();
+        await page.getByRole('button', {name:/Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
         const code = page.locator('dialog[open] .eva-editor .cm-content');
         await code.waitFor();
         return code;
