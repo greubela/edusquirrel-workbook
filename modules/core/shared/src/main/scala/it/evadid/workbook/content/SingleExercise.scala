@@ -21,6 +21,9 @@ object SingleExercise {
   final case class Address(workbookId: String, exerciseId: String) {
     /** The Eva page's query for this exercise; ids consist of letters, digits and `-`, so they need no escaping. */
     def query: String = s"?$WorkbookParameter=$workbookId&$ExerciseParameter=$exerciseId"
+
+    /** The Eva page with this exercise, relative to `homepage/`: the one place that builds the link to it. */
+    def path: String = "evaEditor/" + query
   }
 
   object Address {

@@ -442,6 +442,64 @@ dialog {
     border-radius: var(--space-md);
 }
 
+/* The link to the exercise alone (ExerciseLinkButton): the note below it confirms the copy with the link. */
+.exercise-link {
+    position: relative;
+    display: flex;
+}
+
+.exercise-link__note {
+    position: absolute;
+    top: calc(100% + var(--space-xs));
+    left: 0;
+    z-index: 5;
+    width: 22rem;
+    max-width: 80vw;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    box-shadow: var(--shadow-medium);
+    color: var(--color-text-primary);
+    text-align: start;
+}
+
+.exercise-link__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+}
+
+.editor-actions .exercise-link__close {
+    width: auto;
+    border: none;
+    background: transparent;
+    padding: var(--space-xs);
+}
+
+.editor-actions .exercise-link__close:hover { background: var(--color-background-colored); }
+
+.exercise-link__url {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-neutral);
+    font-family: monospace;
+    font-size: 0.8rem;
+}
+
+.exercise-link__explanation {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
 .editor-with-side-panel {
     display: grid;
