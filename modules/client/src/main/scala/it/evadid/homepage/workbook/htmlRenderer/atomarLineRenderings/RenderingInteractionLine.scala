@@ -36,6 +36,7 @@ case class RenderingInteractionLine[F <: InteractionFormat](
 
   private def createElementsWithoutContainer: Element = div(
     cls := interactionContentCssString + " " + additionalCssStr, //
+    cls("interaction-element-content--with-feedback") := feedbackPanel.nonEmpty,
     children <-- content.allElementsSignal.map(_ ++ feedbackPanel.toList)
   )
 
