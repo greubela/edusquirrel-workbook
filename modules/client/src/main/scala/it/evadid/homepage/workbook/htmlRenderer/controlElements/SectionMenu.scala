@@ -11,8 +11,8 @@ import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, Workb
 
 
 /** The rail's section menu ([[RailMenu]]): its button shows the current section's number and task points, its flyout
-  * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the least
-  * progress of the task's interactions ([[InteractionProgress.least]]). A row selects its section, a point jumps to its
+  * lists every section with number, title and one point per task ([[WorkbookSection.tasks]]), coloured by the
+  * progress of the task's interactions ([[InteractionProgress.ofTask]]). A row selects its section, a point jumps to its
   * task ([[WorkbookJumpRail.show]]). A workbook with one section has no menu.
   */
 private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Workbook) {
@@ -28,27 +28,9 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
   private val current: Signal[Option[WorkbookSection]] =
     fullInfo.signals.activeSection.map(_.flatMap(active => sections.find(_.sectionId == active.sectionId))).distinct
 
-  /** A task's progress: the least of its interactions'. */
+  /** A task's progress ([[InteractionProgress.ofTask]]). */
   private def progressSignal(task: WorkbookElement): Signal[InteractionProgress] =
     SectionMenu.progress(fullInfo, task)
-
-  /** A task's point, named by its container's number and title, or by its section's title and place without one. */
-  private def taskPoint(section: WorkbookSection, sectionTitle: Signal[String], task: WorkbookElement, index: Int): Element = {
-    val name = task match {
-      case container: ExerciseContainer =>
-        val number = workbook.taskNumbers.get(container.elementId)
-        fullInfo.signals.textSignal(container.containerTitle).map(text => (number.toSeq :+ text).mkString(" "))
-      case _ => sectionTitle.map(text => s"$text ${index + 1}")
-    }
-    button(
-      typ := "button",
-      cls := "section-task",
-      cls <-- progressSignal(task).map(_.cssClass.toSeq),
-      aria.label <-- name,
-      title <-- name,
-      onClick --> (_ => WorkbookJumpRail.show(fullInfo, Target(section, task))())
-    )
-  }
 
   private def row(nr: Int, section: WorkbookSection, close: () => Unit): Element = {
     val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
@@ -68,7 +50,7 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
           close()
         }
       ),
-      div(cls := "section-tasks", section.tasks.zipWithIndex.map((task, index) => taskPoint(section, sectionTitle, task, index)))
+      div(cls := "section-tasks", SectionMenu.taskPoints(fullInfo, workbook, section))
     )
   }
 
@@ -92,9 +74,36 @@ private[controlElements] case class SectionMenu(fullInfo: FullInfo, workbook: Wo
 }
 
 private[controlElements] object SectionMenu {
-  /** A task's progress: the least of its interactions'. The menu's points and the section graph read it. */
+  /** A task's progress from its interactions' ([[InteractionProgress.ofTask]]). The menu's points and the section graph read it. */
   def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
     Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
         fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
-      .map(InteractionProgress.least).distinct
+      .map(InteractionProgress.ofTask).distinct
+
+  /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
+    * menu's rows and the header's section path ([[SectionPath]]) show them.
+    */
+  def taskPoints(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection): Seq[Element] = {
+    val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
+    section.tasks.zipWithIndex.map((task, index) => taskPoint(fullInfo, workbook, section, sectionTitle, task, index))
+  }
+
+  /** A task's point, named by its container's number and title, or by its section's title and place without one. */
+  private def taskPoint(fullInfo: FullInfo, workbook: Workbook, section: WorkbookSection, sectionTitle: Signal[String],
+      task: WorkbookElement, index: Int): Element = {
+    val name = task match {
+      case container: ExerciseContainer =>
+        val number = workbook.taskNumbers.get(container.elementId)
+        fullInfo.signals.textSignal(container.containerTitle).map(text => (number.toSeq :+ text).mkString(" "))
+      case _ => sectionTitle.map(text => s"$text ${index + 1}")
+    }
+    button(
+      typ := "button",
+      cls := "section-task",
+      cls <-- progress(fullInfo, task).map(_.cssClass.toSeq),
+      aria.label <-- name,
+      title <-- name,
+      onClick --> (_ => WorkbookJumpRail.show(fullInfo, Target(section, task))())
+    )
+  }
 }

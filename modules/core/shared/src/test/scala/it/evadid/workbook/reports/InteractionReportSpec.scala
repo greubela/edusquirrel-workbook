@@ -54,12 +54,13 @@ class InteractionReportSpec extends FunSuite {
     assert(!unreadable.interacted)
   }
 
-  test("a task shows the least progress of its interactions: none without them, correct only when all are") {
+  test("a task is correct only when all its interactions are, and interacted once any is answered") {
     import InteractionProgress.*
-    assertEquals(least(Seq.empty), NotInteracted)
-    assertEquals(least(Seq(Correct, NotInteracted, Interacted)), NotInteracted)
-    assertEquals(least(Seq(Correct, Interacted, CorrectByAi)), Interacted)
-    assertEquals(least(Seq(Correct, CorrectByAi)), CorrectByAi)
-    assertEquals(least(Seq(Correct, Correct)), Correct)
+    assertEquals(ofTask(Seq.empty), NotInteracted)
+    assertEquals(ofTask(Seq(NotInteracted, NotInteracted)), NotInteracted)
+    assertEquals(ofTask(Seq(Correct, NotInteracted, NotInteracted)), Interacted)
+    assertEquals(ofTask(Seq(Correct, Interacted, CorrectByAi)), Interacted)
+    assertEquals(ofTask(Seq(Correct, CorrectByAi)), CorrectByAi)
+    assertEquals(ofTask(Seq(Correct, Correct)), Correct)
   }
 }

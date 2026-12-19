@@ -43,4 +43,30 @@ class SectionMenuSpec extends UiDomSuite {
     }
     finally control.changeWorkbook(None)
   }
+
+  test("the header's path makes a section current and collapses through its toggle, which the page remembers") {
+    val control = fullInfo.workbookNavigationControl
+    control.changeWorkbook(Some(workbook))
+    try mounted(SectionPath(fullInfo, workbook.loadedWorkbook).element.get) { root =>
+      val buttons = all(root, "button[aria-current]")
+
+      def current = buttons.map(_.getAttribute("aria-current"))
+
+      assertEquals(current, List("step", "false"))
+      click(buttons(1))
+      assertEquals(current, List("false", "step"))
+
+      val toggle = one(root, "button[aria-expanded]")
+
+      def path = one(root, "nav")
+
+      assert(!path.hasAttribute("hidden"))
+      click(toggle)
+      assert(path.hasAttribute("hidden"))
+      assert(fullInfo.homepageInfoNow().displayInfo.sectionPathCollapsed)
+      click(toggle)
+      assert(!path.hasAttribute("hidden"))
+    }
+    finally control.changeWorkbook(None)
+  }
 }

@@ -1,7 +1,7 @@
 package it.evadid.workbook.reports
 
 /** How far a learner has got with an interaction ([[InteractionReport.progress]]), ordered from least to most; a task
-  * shows the least progress of its interactions.
+  * shows [[InteractionProgress.ofTask]] of its interactions.
   */
 enum InteractionProgress {
   case NotInteracted, Interacted, CorrectByAi, Correct
@@ -11,7 +11,11 @@ enum InteractionProgress {
 }
 
 object InteractionProgress {
-  /** The least progress of several interactions; a group without interactions has none. */
-  def least(progresses: Seq[InteractionProgress]): InteractionProgress =
-    progresses.minByOption(_.ordinal).getOrElse(NotInteracted)
+  /** A task's progress from its interactions': correct (by an AI where one of them is only that) once all are, else
+    * interacted once any is answered, so that a partly solved task does not look untouched; without interactions none.
+    */
+  def ofTask(progresses: Seq[InteractionProgress]): InteractionProgress = {
+    val least = progresses.minByOption(_.ordinal).getOrElse(NotInteracted)
+    if least == NotInteracted && progresses.exists(_ != NotInteracted) then Interacted else least
+  }
 }

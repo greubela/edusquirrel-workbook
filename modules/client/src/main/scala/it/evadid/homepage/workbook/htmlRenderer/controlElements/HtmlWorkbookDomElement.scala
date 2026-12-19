@@ -97,14 +97,17 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   )
 
 
-  /** The title and the user menu; outside a workbook also the flags, which a workbook shows in its rail
-    * ([[WorkbookJumpRail]]).
+  /** The title and the user menu; in a workbook the section path below ([[SectionPath]]), outside one the flags, which a
+    * workbook shows in its rail ([[WorkbookJumpRail]]).
     */
   lazy val headerChildren: Signal[Seq[Element]] = {
     fullInfo.signals.workbook.combineWith(fullInfo.signals.user).map(
       (workbook, user) => {
-        val flags = Option.when(workbook.isEmpty || user.isEmpty)(LanguageSelectionLine(fullInfo).getDomElement())
-        List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement()) ++ flags
+        val below = (workbook, user) match {
+          case (Some(workbookInfo), Some(_)) => SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
+          case _ => List(LanguageSelectionLine(fullInfo).getDomElement())
+        }
+        List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement()) ++ below
       })
   }
 
