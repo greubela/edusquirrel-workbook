@@ -1,6 +1,6 @@
 # Engines for large interactions (design)
 
-**Status: design, not agreed.** Nothing of it is implemented. It answers the outlook in
+**Status: design.** Option A is agreed (2026-12-19); one decision is open. Nothing of it is implemented. It answers the outlook in
 [package structure](package-structure.md#outlook-areas-for-one-interaction): which form areas take that are far larger
 than an ordinary interaction, and whether such an area becomes its own sbt module. Decisions are recorded below once
 agreed.
@@ -125,6 +125,7 @@ Order of work, each a PR of its own:
 
 ## Open decisions
 
-1. Option: A (recommended), B, or C.
+1. ~~Option: A, B, or C.~~ Decided 2026-12-19: **A**, package convention. B stays possible later if imports against
+   the direction keep slipping through review.
 2. Browser parts of an engine: in the client under the engine's root (recommended), or under
    `homepage.webElements.editor.<kind>` with the interaction's editor.
