@@ -49,11 +49,18 @@ object SyncDestinationDefinition {
 
   val defaultBrowserHistory: LocalIndexedDbSyncDefinition = LocalIndexedDbSyncDefinition()
 
+  /** The browser's `localStorage`, which keeps only the latest answer of each history. */
+  val defaultBrowserLatest: LocalStorageSyncDefinition = LocalStorageSyncDefinition(50000)
+
   val defaultDatabase: SyncDestinationBasedOnHistoryDatabase =
     SyncDestinationBasedOnHistoryDatabase(BackendDatabase, DatabaseHistoryFormat.RelationalFormat, true)
 
   val defaultBlobDatabase: SyncDestinationBasedOnHistoryDatabase =
     SyncDestinationBasedOnHistoryDatabase(BackendDatabase, DatabaseHistoryFormat.BlobFormat, true)
 
-}
+  /** The destinations a user can switch on and off in the settings, in their order there; the server ones only with
+    * an online account ([[isRemote]]).
+    */
+  val standard: Seq[SyncDestinationDefinition] = Seq(defaultBrowserHistory, defaultBrowserLatest, defaultDatabase, defaultBlobDatabase)
 
+}

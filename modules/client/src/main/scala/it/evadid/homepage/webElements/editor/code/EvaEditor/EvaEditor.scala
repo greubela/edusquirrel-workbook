@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editor.abstractions.ConfigurableEditor
+import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.EvaEditor.debug.DebuggableEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgrammingExecutionPanel}
@@ -21,8 +21,9 @@ import scala.concurrent.Future
   * above the editor is one row: the language tabs at the left and the editor's view tabs ([[EvaToolbarControls]]) at
   * the right. Its footer below the editor holds the answer's history and project transfers ([[EvaProjectControls]])
   * at the left, the editor's commit button at the right and, between them, the only place for notices (a language
-  * switch's failure or warnings, [[EvaPseudoDialog]]): a change notice is a closed line that opens above the footer. Beside it, Eva adds its settings
-  * ([[EditorConfigSideTab]]) and the console ([[EditorProgramOutputSideTab]]).
+  * switch's failure or warnings, [[EvaPseudoDialog]]): a change notice is a closed line that opens above the footer. Beside it, Eva adds the
+  * console ([[EditorProgramOutputSideTab]]); its settings are the user's, on the settings page
+  * ([[EvaEditorEnvironment.openSettings]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
   * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
@@ -55,7 +56,7 @@ final case class EvaEditor(
       */
     language: Option[WorkbookLanguage] = None,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
-) extends ConfigurableEditor[ProgrammingState, EvaEditorConfig] {
+) extends Editor[ProgrammingState] {
 
   override def showsHistory: Boolean = environment.history.isDefined
 
@@ -207,19 +208,12 @@ final case class EvaEditor(
         tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
     }
 
-  /** Requests from the console to show the setting of how to run. */
-  private val settingsRequests = new EventBus[Unit]
-
-  /** Running a main method shows the program output; the console's link to the runner setting shows the settings. */
-  override def sideTabRequests: EventStream[String] =
-    mainRuns.events.mapTo(EditorProgramOutputSideTab.key).mergeWith(settingsRequests.events.mapTo(EditorConfigSideTab.key))
-
-  override def configTab: HtmlTabElement[Any] =
-    EditorConfigSideTab(editor, environment.labels, environment.trace.filter(_.choosable).map(_.runner))
+  /** Running a main method shows the program output. */
+  override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     environment.trace.toSeq.map(EditorProgramOutputSideTab(environment, _, run,
-      Observer(path => selectedLanguage.foreach(showLanguage(_, path))), settingsRequests.writer,
+      Observer(path => selectedLanguage.foreach(showLanguage(_, path))),
       Option.when(environment.steps.isDefined)(debug)))
 
   /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes

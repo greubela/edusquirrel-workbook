@@ -13,7 +13,7 @@ import scala.util.{Failure, Success}
 
 object LocalStorageSyncHandler {
 
-  val instance: LocalStorageSyncHandler = LocalStorageSyncHandler(LocalStorageSyncDefinition(50000))
+  val instance: LocalStorageSyncHandler = LocalStorageSyncHandler(SyncDestinationDefinition.defaultBrowserLatest)
 
   def fetchAllRawSync(): Map[String, String] = {
     val storage: Storage = dom.window.localStorage

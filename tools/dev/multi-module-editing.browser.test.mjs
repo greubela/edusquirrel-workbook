@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
-import {chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
+import {changeSettings, chooseHumanLanguage, chooseSection} from './workbook-navigation.mjs';
 import {siteFile} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -50,16 +50,14 @@ before(async () => {
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await chooseSection(page, sections => sections.first());
   await chooseHumanLanguage(page, 'English');
+  // The diagram's adding buttons are a user setting.
+  await changeSettings(page, settings => settings.getByLabel('Buttons for adding and removing classes and members').check());
   await page.getByRole('button', {name: /Editor.*öffnen|Open editor|^Bearbeiten$|^Edit$/i}).last().click();
   editor = page.locator('dialog[open] .eva-editor');
   uml = editor.locator('.structure-editor__uml');
   dialog = page.locator('dialog.structure-editor__dialog[open]');
   await editor.locator('.cm-content').waitFor();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
-  // The diagram's adding buttons are a setting.
-  const panel = page.locator('dialog[open] .editor-side-panel');
-  await panel.getByRole('tab', {name: 'Settings', exact: true}).click();
-  await panel.locator('input[name="structure-buttons"]').first().check();
 });
 after(async () => {
   await browser?.close();

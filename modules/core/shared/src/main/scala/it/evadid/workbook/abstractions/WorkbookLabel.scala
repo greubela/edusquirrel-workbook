@@ -13,6 +13,8 @@ enum WorkbookLabel {
   case GradingIcon, SyncIcon, InteractionInfo
   /** The flags choosing the human language. */
   case LanguageFlags
+  /** The user's settings page. */
+  case Settings
 
   /** This component's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(WorkbookLabel.languageMapId, s"$this-$key")

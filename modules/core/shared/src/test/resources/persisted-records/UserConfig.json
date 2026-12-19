@@ -29,5 +29,7 @@
       "shouldShowPrivateMembers": true
     },
     "showFlowchartGutter": false
-  }
+  },
+  "preferredHumanLanguage": "German",
+  "preferredProgrammingLanguage": "Java"
 }
