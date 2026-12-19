@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.core.datastructures.matrix.MatrixPosition
+import it.evadid.evacuation.core.datastructures.matrix.MatrixPosition
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
 import munit.FunSuite

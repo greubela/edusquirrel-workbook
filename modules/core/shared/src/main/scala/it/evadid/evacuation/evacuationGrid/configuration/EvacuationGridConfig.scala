@@ -2,7 +2,7 @@ package it.evadid.evacuation.evacuationGrid.configuration
 
 import it.evadid.evacuation.config.property.DiscreteConfigProperty
 import it.evadid.evacuation.config.value.ConfigValue
-import it.evadid.core.datastructures.matrix.Neighbourhood
+import it.evadid.evacuation.core.datastructures.matrix.Neighbourhood
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.{ClosestGoalStrategy, MultipleGoalStrategy, ThresholdAcceptanceStrategy}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStrategy, PersonOrderSelector}
 import it.evadid.evacuation.evacuationGrid.configuration.ui.ShowMovementOption

@@ -1,7 +1,7 @@
 package it.evadid.evacuation.core.io.instances.eva.evacuationFlow
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.datastructures.graph.{PositionableEdge}
+import it.evadid.evacuation.core.datastructures.graph.{PositionableEdge}
 import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import upickle.default.{ReadWriter => RW, _}

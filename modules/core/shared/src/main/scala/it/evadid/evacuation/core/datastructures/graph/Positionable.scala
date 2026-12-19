@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.graph
+package it.evadid.evacuation.core.datastructures.graph
 
 import it.evadid.core.datastructures.geometry.Point
 

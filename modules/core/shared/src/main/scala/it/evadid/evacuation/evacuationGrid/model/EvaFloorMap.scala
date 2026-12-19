@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.model
 
-import it.evadid.core.datastructures.matrix.*
+import it.evadid.evacuation.core.datastructures.matrix.*
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, PersonSprite}
 
 import scala.collection.immutable.HashSet

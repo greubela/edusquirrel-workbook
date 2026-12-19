@@ -1,6 +1,6 @@
 package it.evadid.evacuation.core.graphic
 
-import it.evadid.core.datastructures.matrix.{Direction, MatrixPosition}
+import it.evadid.evacuation.core.datastructures.matrix.{Direction, MatrixPosition}
 import it.evadid.evacuation.core.graphic.sprites.*
 import it.evadid.evacuation.core.graphic.model.*
 import it.evadid.evacuation.core.graphic.spritemap.*

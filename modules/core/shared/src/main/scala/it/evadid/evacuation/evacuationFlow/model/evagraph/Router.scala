@@ -1,7 +1,7 @@
 package it.evadid.evacuation.evacuationFlow.model.evagraph
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.graph.Positionable
+import it.evadid.evacuation.core.datastructures.graph.Positionable
 import upickle.default.{ReadWriter, readwriter}
 
 case class Router(pos: Point[Double], initCapacity: Int, maxCapacity: Int, isExit: Boolean) extends Positionable {

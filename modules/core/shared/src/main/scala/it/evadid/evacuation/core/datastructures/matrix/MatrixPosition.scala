@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.matrix
+package it.evadid.evacuation.core.datastructures.matrix
 
 import upickle.default.*
 

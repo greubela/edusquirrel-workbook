@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 
-import it.evadid.core.datastructures.matrix.*
+import it.evadid.evacuation.core.datastructures.matrix.*
 import it.evadid.evacuation.evacuationGrid.model.*
 
 /** A simulated grid evacuation: every micro state and the indices where a macro step begins. */

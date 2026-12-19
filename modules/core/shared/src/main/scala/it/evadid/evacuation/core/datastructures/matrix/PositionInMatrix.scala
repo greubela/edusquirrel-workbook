@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.matrix
+package it.evadid.evacuation.core.datastructures.matrix
 
 case class PositionInMatrix(cPos: MatrixPosition, dim: MatrixDimension, unused: Boolean) {
 

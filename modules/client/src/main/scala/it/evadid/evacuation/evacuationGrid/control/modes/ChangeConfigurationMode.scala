@@ -1,6 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.control.modes
 
-import it.evadid.core.datastructures.matrix.PositionInMatrix
+import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapResourceIdentifier
 import it.evadid.evacuation.core.graphic.sprites.traits.OverlaySprite
 import it.evadid.evacuation.evacuationGrid.control.EvacuationGridControlMode

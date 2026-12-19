@@ -1,7 +1,7 @@
 package it.evadid.evacuation.evacuationGrid.model
 
-import it.evadid.core.datastructures.graph.{Edge, WeightedNeighbourStructure}
-import it.evadid.core.datastructures.matrix.*
+import it.evadid.evacuation.core.datastructures.graph.{Edge, WeightedNeighbourStructure}
+import it.evadid.evacuation.core.datastructures.matrix.*
 import it.evadid.evacuation.core.algorithm.routing.Dijkstra.DijkstraInformation
 import it.evadid.evacuation.core.algorithm.routing.model.SearchNode
 import it.evadid.evacuation.core.algorithm.routing.{Dijkstra, GraphAccess}

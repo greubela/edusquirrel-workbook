@@ -1,7 +1,7 @@
 package it.evadid.evacuation.evacuationFlow.model.evagraph
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.graph.{ImmutableGraphListImpl, Positionable, PositionableEdge, WeightedNeighbourStructure}
+import it.evadid.evacuation.core.datastructures.graph.{ImmutableGraphListImpl, Positionable, PositionableEdge, WeightedNeighbourStructure}
 import upickle.default.ReadWriter
 
 case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEdge[Router, ConnectionInfo]]) extends ImmutableGraphListImpl[Router, ConnectionInfo, PositionableEdge[Router, ConnectionInfo]](nodesList, edgesList) with WeightedNeighbourStructure[Router, ConnectionInfo, PositionableEdge[Router, ConnectionInfo]] derives ReadWriter {

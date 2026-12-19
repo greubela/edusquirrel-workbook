@@ -1,6 +1,6 @@
 package it.evadid.evacuation.core.graphic.spritemap
 
-import it.evadid.core.datastructures.matrix.{Direction, MatrixDimension}
+import it.evadid.evacuation.core.datastructures.matrix.{Direction, MatrixDimension}
 import it.evadid.evacuation.core.io.instances.eva.config.{DefaultMetaConfig, TopDownMetaConfig}
 import it.evadid.evacuation.core.graphic.sprites.*
 import munit.FunSuite

@@ -2,7 +2,7 @@ package it.evadid.evacuation.evacuationFlow.algorithm.routing
 
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphTypes._
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
-import it.evadid.core.datastructures.graph.Edge
+import it.evadid.evacuation.core.datastructures.graph.Edge
 import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
 import it.evadid.evacuation.evacuationFlow.algorithm.events.eventtypes.{PersonFinishedEvent, PersonInsertedEvent, PersonReceivedEvent, PersonSentEvent}
 import it.evadid.evacuation.evacuationFlow.algorithm.events.traits.PersonEvent

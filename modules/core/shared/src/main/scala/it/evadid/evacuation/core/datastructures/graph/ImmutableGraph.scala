@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.graph
+package it.evadid.evacuation.core.datastructures.graph
 
 trait ImmutableGraph[N, A, E <: Edge[N, A]] extends Graph[N, A, E] {
 
