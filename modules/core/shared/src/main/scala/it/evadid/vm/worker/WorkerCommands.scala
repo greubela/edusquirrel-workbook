@@ -9,7 +9,11 @@ import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonCon
 import upickle.default.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
 
@@ -74,6 +78,21 @@ object WorkerCommands {
           .flatMap(_.get("codeLength")).flatMap(_.numOpt).filter(n => n >= 0 && n <= Int.MaxValue && n % 1 == 0).map(_.toInt))
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
+  /** Runs a Python program of one module on the supplied worker client, printing its stdout and stderr on the console;
+    * another program fails, as the worker runs one Python text. Turtle operations print their calls; they do not create
+    * a drawing window.
+    */
+  def runProgram(state: ProgrammingStateTextBased)(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] =
+    state.singleModules match {
+      case Vector(only) if only.associatedLanguage == Python =>
+        runPython.sendCommandTo(client, RunPythonRequest(only.text, turtleCalls = PythonTurtleCalls.Logged), Some(BasicLogger())).map { reply =>
+          print(reply.result.stdout)
+          Console.err.print(reply.result.stderr)
+          reply.result
+        }
+      case _ => Future.failed(UnsupportedOperationException("Only a Python program of one module runs directly."))
+    }
+
   /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
   lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,
     runPython)

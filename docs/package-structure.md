@@ -38,12 +38,17 @@ documented and reviewed, not checked by tests.
   class keeps saved answers and histories readable. `PersistedRecordSnapshotSpec` and `PersistedHistorySnapshotSpec`
   check the saved formats, not the packages.
 
-## Known exceptions
+## Decisions and exceptions
 
-- `distribution` imports `workbook.session.user.UserTokenInfo.SignedToken` for authenticated calls.
-- `vm.state.ProgrammingState` imports `vm.worker` and `distribution`; splitting state, analysis and execution is open.
-- `workbook.abstractions.InteractionFormat` lists about 20 concrete interaction packages. The list belongs in
-  `workbook.registry`, next to `Commands`, together with the element factory.
+- Interaction formats stay one sealed family in `workbook.abstractions.InteractionFormat`, which therefore names every
+  interaction's state type. Sealed formats keep saved histories self-describing and their codec complete; this is a
+  deliberate exception to "declare it next to its domain", unlike commands.
+- Data written by the version deployed for the GdP course is read where its records belong: programs and runs in
+  `vm.state.GdpDeployedProgram`, records of other formats and sessions in `workbook.interactions.programming.GdpDeployedData`.
+- The transport carries an opaque `distribution.clients.Authorization`; the session layer fills it from its signed
+  token.
+- Open: `vm.conversion.layer.PipelineResult` names its messages by `workbook.abstractions.InteractionEditorLabel`, the
+  language-map key of editor texts.
 
 ## Outlook: areas for one interaction
 

@@ -43,7 +43,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   private def ready(css: String): Boolean = button(css).exists(!_.disabled)
 
   test("a deployed GdP answer is converted only when the student clicks Convert") {
-    val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+    val deployed = PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed"))
     val state = Var[ProgrammingState](deployed)
     val editor = eva(state, List(Java, Python))
@@ -63,7 +63,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   }
 
   test("a converted deployed Java answer stays Java when the editor is opened again, whatever the workbook's language") {
-    val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+    val deployed = PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed"))
     val state = Var[ProgrammingState](deployed)
     val workbookLanguage = Var[ProgrammingLanguage](Python)
@@ -90,7 +90,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
 
   test("a deployed block program's tree opens and converts in Java") {
     val tree = ProgrammingStateConverter.toBeExpression(ProgrammingState.fromRaw(javaMain, Java, turtle)).orThrow.expression
-    val state = Var[ProgrammingState](PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+    val state = Var[ProgrammingState](PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Tree(tree), turtle, "sha256:tree")))
     val editor = eva(state, List(Java, Python))
     val close = mount(editor.getDomElement())

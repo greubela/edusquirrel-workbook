@@ -13,5 +13,5 @@ case class HomepageDefaults() {
 
   /** Commands wait for the runtime configuration, which may name another backend (see `ClientRuntimeConfig.backend`). */
   def backendExecutorWithCredentials(signedToken: Option[SignedToken]): ExecutionClient =
-    RemoteExecutionConfig.deferredExecutor(ClientRuntimeConfig.backend, signedToken)
+    RemoteExecutionConfig.deferredExecutor(ClientRuntimeConfig.backend, signedToken.map(_.authorization))
 }

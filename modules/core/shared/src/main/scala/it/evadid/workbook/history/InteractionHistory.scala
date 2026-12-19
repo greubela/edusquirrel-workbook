@@ -1,5 +1,7 @@
 package it.evadid.workbook.history
 
+import it.evadid.vm.state.GdpDeployedProgram
+
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.GradingRecord
@@ -45,7 +47,7 @@ case class InteractionHistory[F <: InteractionFormat](
 
   /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
   private lazy val deployedPrograms: Map[StateReference, AnswerEvent[F]] =
-    answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => stateOf(event) -> event).toMap
+    answerEvents.filter(event => GdpDeployedProgram.isDeployed(event.newState)).map(event => stateOf(event) -> event).toMap
 
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. Only the answers
     * asked for are fingerprinted, never all of them: histories are derived anew on every change.

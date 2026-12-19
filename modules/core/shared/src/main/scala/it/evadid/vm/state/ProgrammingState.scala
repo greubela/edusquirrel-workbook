@@ -1,6 +1,5 @@
 package it.evadid.vm.state
 
-import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
@@ -8,11 +7,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Py
 import it.evadid.vm.execution.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
-import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.vm.worker.WorkerCommands
-import it.evadid.vm.worker.WorkerCommands.RunPythonResult
-import it.evadid.core.util.logging.BasicLogger
-import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
@@ -28,7 +22,6 @@ import upickle.implicits.key
 import scala.util.hashing.MurmurHash3
 import scala.util.Try
 import scala.collection.immutable.VectorMap
-import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry, ProgramExecution}
 import it.evadid.vm.modules.{BeModule, BeModules}
 import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramEntryPoint, ProgramOwners, PythonMethodEditing}
@@ -75,7 +68,7 @@ object ConvertibleToProgrammingState {
   }
 
   /** An answer in a format written by the version deployed for the GdP course (`DEPLOYED_FOR_GDP_DO_NOT_CHANGE`), the
-    * only exception to the persisted-data policy ([[GdpDeployedData.DeployedAnswer]]): what it holds as plain text or as
+    * only exception to the persisted-data policy ([[GdpDeployedProgram.DeployedAnswer]]): what it holds as plain text or as
     * a tree, which the conversion reads ([[LegacySource]]).
     */
   trait LegacyProgrammingState extends ConvertibleToProgrammingState {
@@ -237,7 +230,7 @@ object ProgrammingState {
   }
 
   /** Writes the current schema; reads it, or else an answer written by the version deployed for the GdP course as a
-    * [[PseudoProgrammingState]] ([[GdpDeployedData.programmingState]], the persisted-data policy's single exception).
+    * [[PseudoProgrammingState]] ([[GdpDeployedProgram.programmingState]], the persisted-data policy's single exception).
     */
   given ReadWriter[ProgrammingState] =
   readwriter[ujson.Value].bimap(state => writeJs(state match {
@@ -245,7 +238,7 @@ object ProgrammingState {
     case value: ProgrammingStateTextBased => Payload.TextBased(value)
     case value: ProgrammingStateBeExpression => Payload.Expression(value)
     case value: PseudoProgrammingState => Payload.Pseudo(value)
-  }), json => Try(JsonText.read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
+  }), json => Try(JsonText.read[Payload](json)).fold(failure => GdpDeployedProgram.programmingState(json).getOrElse(throw failure), {
     case Payload.SnapStructured(value) => value
     case Payload.TextBased(value) => value
     case Payload.Expression(value) => value
@@ -286,7 +279,7 @@ object PseudoProgrammingState {
   // Only a deployed answer and an editor's state are persisted as pseudo states; raw text becomes a state first.
   private enum Saved derives ReadWriter {
     @key("GdpDeployedAnswer")
-    case Deployed(value: GdpDeployedData.DeployedAnswer)
+    case Deployed(value: GdpDeployedProgram.DeployedAnswer)
     @key("CodeComponentEditorState")
     case Editor(value: CodeComponentEditorState)
   }
@@ -295,7 +288,7 @@ object PseudoProgrammingState {
 
   given ReadWriter[PseudoProgrammingState] = readwriter[SavedPseudo].bimap(
     pseudo => SavedPseudo(pseudo.hash, pseudo.convertible match {
-      case deployed: GdpDeployedData.DeployedAnswer => Saved.Deployed(deployed)
+      case deployed: GdpDeployedProgram.DeployedAnswer => Saved.Deployed(deployed)
       case editor: CodeComponentEditorState => Saved.Editor(editor)
       case other => throw IllegalArgumentException(s"${other.getClass.getSimpleName} is not persisted as a pseudo state.")
     }),
@@ -614,21 +607,6 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
           (mainScript.substring(0, offset).stripTrailing + "\n\n" + draft + "\n\n" + mainScript.substring(offset)).trim + "\n")
     }
     withModule(target.withOwners(target.definedClasses.toVector :+ (PythonMethodEditing.module -> script)))
-  }
-
-  /** Execute this Python program of one module on the supplied worker client, preserving stdout/stderr on the console;
-    * another program fails, as the worker runs one Python text. Turtle operations print their calls; they do not create
-    * a drawing window.
-    */
-  def startExecution()(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] = singleModules match {
-    case Vector(only) if only.associatedLanguage == Python =>
-      val request = WorkerCommands.RunPythonRequest(only.text, turtleCalls = PythonTurtleCalls.Logged)
-      WorkerCommands.runPython.sendCommandTo(client, request, Some(BasicLogger())).map { reply =>
-        print(reply.result.stdout)
-        Console.err.print(reply.result.stderr)
-        reply.result
-      }
-    case _ => Future.failed(UnsupportedOperationException("Only a Python program of one module runs directly."))
   }
 
   /** Its module texts, separated by a blank line. */

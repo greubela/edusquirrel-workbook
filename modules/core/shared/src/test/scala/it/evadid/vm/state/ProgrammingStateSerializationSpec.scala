@@ -87,7 +87,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val java = serializer.deserialize(s"""{"$$type": "JavaStructured", "value": {"$$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, ${ujson.Str(source).render()}]], "usesDependencies": ["Turtle"]}}""")
     java match {
       // Held unconverted: the conversion reads its text, which the current construction structures.
-      case pseudo@PseudoProgrammingState(_: GdpDeployedData.DeployedAnswer, _) =>
+      case pseudo@PseudoProgrammingState(_: GdpDeployedProgram.DeployedAnswer, _) =>
         val written = serializer.serialize(pseudo)
         assert(written.startsWith("{\"$type\":\"Pseudo\"") && !written.contains("usesDependencies"), written)
         assertEquals(serializer.deserialize(written), pseudo)

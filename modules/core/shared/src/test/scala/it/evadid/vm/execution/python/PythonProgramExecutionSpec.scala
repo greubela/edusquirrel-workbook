@@ -23,14 +23,14 @@ class PythonProgramExecutionSpec extends FunSuite {
       Future.successful(expected)
     })
 
-    state.startExecution().map(result => assertEquals(result, expected))
+    runProgram(state).map(result => assertEquals(result, expected))
   }
 
   test("Python execution failures remain failed futures") {
     given ExecutionClient = runPython.toLocalExecutionClient((_, _) =>
       Future.failed(IllegalArgumentException("Python execution failed")))
 
-    ProgrammingStateTextBased.fromRaw("raise ValueError('bad')", Python).startExecution().transform {
+    runProgram(ProgrammingStateTextBased.fromRaw("raise ValueError('bad')", Python)).transform {
       case Failure(error) => Try(assert(error.getMessage.contains("Python execution failed")))
       case Success(_) => Failure(new AssertionError("The failed execution must not succeed."))
     }
