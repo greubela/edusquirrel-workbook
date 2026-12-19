@@ -57,5 +57,5 @@ object ProgrammingExerciseLine {
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */
   def programView(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig): Element =
     CodeView.selectedProgram(answer, fullInfo.homepage.programmingLanguage.signal, Val(config.enabledLanguages),
-      fullInfo.signals.currentLanguage, config.snapConfig, fullProject = true)
+      fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, config.snapConfig, fullProject = true)
 }

@@ -59,13 +59,14 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
     val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage))
 
     val shown = written.map(_.map {
-      case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text)
+      case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text, e.program.availableDependencies)
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
 
     // Built anew for the overview line and for the fullscreen editor, which show it at the same time.
     def program(inEditor: Boolean): Element = div(cls := "find-line-program",
-      CodeView(shown, fullInfo.signals.currentLanguage, SnapCodeEditorConfig(), picking, Some(blockPicking)),
+      CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig(), picking,
+        Some(blockPicking)),
       p(cls := "find-line-choice", aria.live := "polite",
         text <-- answer.signal.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
           label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {

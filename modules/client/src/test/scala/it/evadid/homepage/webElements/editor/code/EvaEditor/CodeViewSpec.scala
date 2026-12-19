@@ -16,7 +16,7 @@ class CodeViewSpec extends EditorDomSuite {
 
   test("programs are converted to the requested language and shown as blocks in Snap!") {
     CodeView.program(python, Java) match {
-      case Shown.Source(Java, code) => assert(code.contains("x"), code)
+      case Shown.Source(Java, code, _) => assert(code.contains("x"), code)
       case other => fail(s"expected Java source, got $other")
     }
     CodeView.program(python, SnapLanguage) match {
@@ -30,7 +30,7 @@ class CodeViewSpec extends EditorDomSuite {
     val program = ProgrammingState.fromRaw("class Helper {\n  static void square() {}\n}\n\npublic class Main {\n" +
       "  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}\n", Java)
     CodeView.program(program, Java) match {
-      case Shown.Source(Java, code) =>
+      case Shown.Source(Java, code, _) =>
         assert(code.startsWith("public static void main"), code)
         assert(!code.contains("Helper"), code)
       case other => fail(s"expected Java source, got $other")
@@ -50,7 +50,7 @@ class CodeViewSpec extends EditorDomSuite {
 
   test("the chosen language is shown when offered, otherwise the first offered one, without a choice in the view") {
     val choice = Var[ProgrammingLanguage](Java)
-    val view = CodeView.selectedProgram(Val(python), choice.signal, Val(Seq[ProgrammingLanguage](Python, Java)), Val(English))
+    val view = CodeView.selectedProgram(Val(python), choice.signal, Val(Seq[ProgrammingLanguage](Python, Java)), Val(English), Val(false))
     val close = mount(view)
 
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
@@ -66,7 +66,7 @@ class CodeViewSpec extends EditorDomSuite {
   test("read-only project views retain helper definitions and detached scripts") {
     val project = ProgrammingState.fromRaw("def helper(n):\n    print(n)\n\ndef main():\n    helper(3)\n\nmain()\n", Python)
     CodeView.project(project, Python) match {
-      case Shown.Source(Python, code) =>
+      case Shown.Source(Python, code, _) =>
         assert(code.contains("def helper(n)"), code)
         assert(code.contains("def main()"), code)
       case other => fail(s"expected complete Python source, got $other")
