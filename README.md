@@ -197,6 +197,7 @@ source for implementation details rather than listing classes and methods.
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
 - [Messages: diagnostics and consequences](docs/messages.md) (design): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
 - [Type inference on the neutral layer](docs/type-inference.md) (design): one inference with one rule set for untyped Python and Snap, and how what it cannot decide is reported.
+- [Eva as a page of its own](docs/eva-editor-page.md) (design): Eva fullscreen without workbook, exercise or login, and how it still runs, debugs and keeps the program.
 - [Turtle operations](docs/turtle-operations.md): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
 - [Language-map texts](docs/language-map-texts.md) (design, approved): one way to resolve a text and one argument syntax for all language-map entries.
 - [Shared editor building blocks](docs/editor-building-blocks.md) (design, approved): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
