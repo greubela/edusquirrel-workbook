@@ -56,17 +56,19 @@ object ProgramTraceSource {
   }
 
   /** The runs of `exercise`, one per kind of run it has an annotator of, in the feedback control of `interactions`'
-    * current session, chosen by `runner` (the user's setting).
+    * current session, chosen by `runner` (the user's setting); none for an exercise that offers no run (an upload done
+    * elsewhere).
     */
   def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger,
       runner: Var[ProgramRunner])
-    (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
+    (using programs: InteractionFormat.State[F] =:= ProgrammingState): Option[ProgramTraceSource] = {
     val offered: Set[AnnotationFormat[?, ?]] = exercise.annotators.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
-    ProgramTraceSource(AnnotationFormat.programRuns.filter(kind => offered.contains(kind)).map {
+    val kinds = AnnotationFormat.programRuns.filter(kind => offered.contains(kind))
+    Option.when(kinds.nonEmpty)(ProgramTraceSource(kinds.map {
       case AnnotationFormat.ProgramRunFormat => runOf(interactions, exercise, AnnotationFormat.ProgramRunFormat, logger)(ProgramRunAnnotator.console)
       case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) => trace)
       case other => throw IllegalArgumentException(s"${other.name} is not a kind of run")
-    }, runner)
+    }, runner))
   }
 
   /** The run of `kind`, whose annotations the console shows as `shown` makes them traces. */

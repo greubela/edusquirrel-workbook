@@ -390,12 +390,9 @@
     "markdown": "Reproduis la figure avec un programme !"
   },
   "TurtleStitch-ProvidedProject": "Projet fourni",
-  "TurtleStitch-UploadedProject": "Projet téléversé (aperçu du code)",
   "TurtleStitch-Expected": "Résultat attendu",
-  "TurtleStitch-UploadTitle": "Téléverser le projet",
-  "TurtleStitch-UploadButton": "Téléverser le projet TurtleStitch (XML)",
+  "TurtleStitch-NothingUploaded": "Rien n’a encore été téléversé",
   "TurtleStitch-DownloadButton": "Télécharger le projet affiché",
-  "TurtleStitch-RedownloadProgram": "Télécharger ta soumission",
   "TurtleStitch-DrawingFailed": "Impossible d’afficher le dessin de la tortue :",
   "ClassDiagram-ExpandClass": "Développer la classe",
   "ClassDiagram-CollapseClass": "Réduire la classe",

@@ -397,12 +397,9 @@
     "markdown": "Recreate the shape with a program!"
   },
   "TurtleStitch-ProvidedProject": "Prepared Project",
-  "TurtleStitch-UploadedProject": "Uploaded Project (Code Preview)",
   "TurtleStitch-Expected": "Desired Output",
-  "TurtleStitch-UploadTitle": "Your Submission",
-  "TurtleStitch-UploadButton": "Upload (XML)",
+  "TurtleStitch-NothingUploaded": "Nothing uploaded yet",
   "TurtleStitch-DownloadButton": "Download Shown Project",
-  "TurtleStitch-RedownloadProgram": "Download your submission",
   "TurtleStitch-LegendCorrect": "correct",
   "TurtleStitch-LegendUnexpected": "not in the target",
   "TurtleStitch-LegendDuplicate": "drawn twice",
