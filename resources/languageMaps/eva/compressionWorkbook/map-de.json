@@ -1,10 +1,10 @@
 {
   "workbookTitle": "Datenkompression und gesellschaftliche Verantwortung",
   "section0Title": "Einstieg",
-  "section1Title": "Sektion 1: Verlustfreie Kompression",
-  "section2Title": "Sektion 2: Verlustbehaftete Kompression",
-  "section3Title": "Sektion 3: Dateiformate und Metadaten",
-  "section4Title": "Sektion 4: Datenmanagement",
+  "section1Title": "Verlustfreie Kompression",
+  "section2Title": "Verlustbehaftete Kompression",
+  "section3Title": "Dateiformate und Metadaten",
+  "section4Title": "Datenmanagement",
   "experimentText": "Text (maximal 2.000 Zeichen)",
   "resetExperiment": "Experiment zurücksetzen",
   "bitrate": "Bitrate (Mbit/s)",
@@ -74,7 +74,7 @@
   "sourceIntroAnswerTask": {
     "html": "Schreibe deine Empfehlung auf."
   },
-  "sourceSection0Heading": "Sektion 0: Vom Problem zur Technik",
+  "sourceSection0Heading": "Vom Problem zur Technik",
   "sourceSection0SectionOpener": {
     "html": "Du hast im Einstieg über das Dilemma deines Freundes nachgedacht. Jetzt schauen wir uns an, warum Dateigröße und Dateityp in seiner Situation überhaupt eine Rolle spielen."
   },
@@ -163,9 +163,9 @@
   "sourceSection0PhotoRatesRaw": {
     "html": "RAW/unkomprimiert: ca. 20 bis 50 MB"
   },
-  "sourceLosslessHeading": "Sektion 1: Verlustfreie Kompression",
+  "sourceLosslessHeading": "Verlustfreie Kompression",
   "sourceLosslessSectionOpener": {
-    "html": "In Sektion 0 hast du gesehen, wie schnell Speicher voll wird. Jetzt lernst du Verfahren kennen, die Dateien kleiner machen, ohne Informationen zu verlieren."
+    "html": "Im Abschnitt „Vom Problem zur Technik“ hast du gesehen, wie schnell Speicher voll wird. Jetzt lernst du Verfahren kennen, die Dateien kleiner machen, ohne Informationen zu verlieren."
   },
   "sourceLosslessEinstiegPattern": {
     "html": "Ente Ente Ente Ente Ente Ente Ente Ente Ente Ente Fuchs Dachs Dachs Dachs Dachs"
@@ -215,7 +215,7 @@
     "html": "Du hast gerade gemerkt, dass RLE bei normalem Fließtext oft nicht gut funktioniert. Schau dir jetzt im Detail an, wie ein anderes Verfahren damit umgeht."
   },
   "sourceLosslessTask3AText": {
-    "html": "a) Hier wird das RLE-Verfahren auf den bereitgestellten Beispieltext angewendet. Beschreibe das Problem, das sich hierbei im Vergleich zur Kompression der Zeichenkette aus Aufgabe 2 ergibt."
+    "html": "a) Hier wird das RLE-Verfahren auf den bereitgestellten Beispieltext angewendet. Beschreibe das Problem, das sich hierbei im Vergleich zur Kompression der Zeichenkette aus der RLE-Aufgabe ergibt."
   },
   "sourceLosslessTask3BText": {
     "html": "b) Formuliere eine erste Vermutung: Wie müsste ein neuer Kompressionsalgorithmus im Gegensatz zu RLE vorgehen, um die typischen Strukturen und Wiederholungen eines normalen Fließtextes effektiver ausnutzen zu können?"
@@ -253,7 +253,7 @@
     "html": "Muster in den Daten"
   },
   "sourceLosslessOptionalTask1Intro": {
-    "html": "Erinnere dich an RLE und das Wörterbuchverfahren aus Sektion 1."
+    "html": "Erinnere dich an RLE und das Wörterbuchverfahren aus dem Abschnitt zur verlustfreien Kompression."
   },
   "sourceLosslessOptionalTask1AText": {
     "html": "a) Beschreibe getrennt für RLE und für das Wörterbuchverfahren, worauf das jeweilige Verfahren angewiesen ist, damit es Daten verkleinern kann."
@@ -261,7 +261,7 @@
   "sourceLosslessOptionalTask1BText": {
     "html": "b) Formuliere daraus die gemeinsame Voraussetzung beider Verfahren. Begründe, warum beide scheitern, wenn diese Voraussetzung in den Daten fehlt."
   },
-  "sourceLosslessOptionalTask1Hint": "Denk an die Ente-Fuchs-Dachs-Zeichenkette und an den Fließtext aus Sektion 1. Was wurde dort jeweils ausgenutzt, und was haben beide Fälle gemeinsam?",
+  "sourceLosslessOptionalTask1Hint": "Denk an die Ente-Fuchs-Dachs-Zeichenkette und an den Fließtext aus dem Abschnitt zur verlustfreien Kompression. Was wurde dort jeweils ausgenutzt, und was haben beide Fälle gemeinsam?",
   "sourceLosslessOptionalTask2Title": {
     "html": "Verschlüsselung und Strukturen"
   },
@@ -294,9 +294,9 @@
     "html": "b) Die Datei liegt noch unverschlüsselt vor. Wäre es besser, zuerst zu komprimieren und danach zu verschlüsseln? Begründe deine Einschätzung."
   },
   "sourceLosslessOptionalClosingHint": "Überlege, in welchem Schritt die Muster in den Daten noch vorhanden sind und wann sie verloren gehen.",
-  "sourceLossyHeading": "Sektion 2: Verlustbehaftete Kompression",
+  "sourceLossyHeading": "Verlustbehaftete Kompression",
   "sourceLossySectionOpener": {
-    "html": "In Sektion 1 ging es darum, Dateien exakt zu verkleinern. Manchmal reicht das nicht, oder die Daten enthalten gar keine einfachen Wiederholungen. Dann kommen andere Werkzeuge ins Spiel."
+    "html": "Im Abschnitt zur verlustfreien Kompression ging es darum, Dateien exakt zu verkleinern. Manchmal reicht das nicht, oder die Daten enthalten gar keine einfachen Wiederholungen. Dann kommen andere Werkzeuge ins Spiel."
   },
   "sourceLossyTask1Title": {
     "html": "Bitfehler in Passwort und Bild"
@@ -356,7 +356,7 @@
     "html": "a) Erhöhe die Blockgröße schrittweise von 1×1 auf 64×64 und beobachte die verhältnismäßige Größenanzeige. Bestimme, wo der größte Sprung in der Ersparnis auftritt."
   },
   "sourceLossyTask4BText": {
-    "html": "b) Dein Freund schlägt vor, ein Beweisfoto so lange zu komprimieren, bis Details gerade noch erkennbar sind, da er so am meisten Speicher spare. Beurteile diesen Vorschlag anhand deiner Erkenntnisse aus Aufgabe 4a."
+    "html": "b) Dein Freund schlägt vor, ein Beweisfoto so lange zu komprimieren, bis Details gerade noch erkennbar sind, da er so am meisten Speicher spare. Beurteile diesen Vorschlag anhand deiner Erkenntnisse aus Teil a)."
   },
   "sourceLossyTask5Title": {
     "html": "Verlustbehaftete Kompression bei Texten"
@@ -365,7 +365,7 @@
     "html": "Bisher hast du verlustbehaftete Verfahren am Bild kennengelernt: Sie entfernen Informationen, die das Auge kaum wahrnimmt. Ob dasselbe bei Textdokumenten sinnvoll ist, hängt von einer anderen Frage ab: Was passiert, wenn einzelne Bits verändert werden?"
   },
   "sourceLossyTask5AText": {
-    "html": "a) In Aufgabe 1 dieser Sektion hast du gesehen, was passiert, wenn genau ein Bit in einem Passwort oder Bild verändert wird. Stelle dir nun vor, ein <span class=\"gloss\" title=\"Verfahren, die Daten verkleinern, indem sie Informationen absichtlich entfernen oder verändern, wie bei den Bildreglern in Aufgabe 3 und 4.\">verlustbehaftetes Verfahren</span> würde dasselbe mit einem Text tun und einzelne Bits verändern oder entfernen.<br><br>Was würde bei einem <span class=\"gloss\" title=\"Ein normaler Fließtext, den du mit einem Textprogramm lesen kannst, wie z. B. eine .txt-Datei mit einem Bericht.\">lesbaren Text</span> passieren? Und was bei einer <span class=\"gloss\" title=\"Eine Tabelle mit strukturierten Einträgen wie Namen, Telefonnummern oder Adressen, z. B. als .csv-Datei. Jeder Wert muss exakt stimmen, sonst ist der Eintrag unbrauchbar.\">Kontakttabelle</span>? Beschreibe den Unterschied."
+    "html": "a) Bei den Bitfehlern in Passwort und Bild hast du gesehen, was passiert, wenn genau ein Bit in einem Passwort oder Bild verändert wird. Stelle dir nun vor, ein <span class=\"gloss\" title=\"Verfahren, die Daten verkleinern, indem sie Informationen absichtlich entfernen oder verändern, wie bei den Bildreglern in den vorherigen Aufgaben.\">verlustbehaftetes Verfahren</span> würde dasselbe mit einem Text tun und einzelne Bits verändern oder entfernen.<br><br>Was würde bei einem <span class=\"gloss\" title=\"Ein normaler Fließtext, den du mit einem Textprogramm lesen kannst, wie z. B. eine .txt-Datei mit einem Bericht.\">lesbaren Text</span> passieren? Und was bei einer <span class=\"gloss\" title=\"Eine Tabelle mit strukturierten Einträgen wie Namen, Telefonnummern oder Adressen, z. B. als .csv-Datei. Jeder Wert muss exakt stimmen, sonst ist der Eintrag unbrauchbar.\">Kontakttabelle</span>? Beschreibe den Unterschied."
   },
   "sourceLossyTask5AHint": "Orientiere dich an deinen Beobachtungen aus der Aufgabe zu Bitfehlern: Bei welchem Dateityp war ein einzelner Bitfehler sofort sichtbar bzw. fatal? Bei lesbarem Text hängt jeder Buchstabe von exakt den richtigen Bits ab, was passiert, wenn eines davon verändert wird?Beispiel: Aus dem Satz \"Die Überwachung wurde fortgesetzt\" könnte \"Die Üxerwachung wurde fortgesetzt\" werden – der Text bleibt oft noch verständlich.Bei einer Kontakttabelle kann ein einzelner Bitfehler eine Telefonnummer oder Adresse verfälschen. Überlege, ob der Eintrag dann noch brauchbar ist – ähnlich wie beim Passwort in der Aufgabe zu Bitfehlern.",
   "sourceLossyTask5BText": {
@@ -393,7 +393,7 @@
   "sourceLossyClosingBS3": {
     "html": "In der Situation meines Freundes würde ich deshalb …"
   },
-  "sourceFiletypesHeading": "Sektion 3: Dateiformate und Metadaten",
+  "sourceFiletypesHeading": "Dateiformate und Metadaten",
   "sourceFiletypesSectionOpener": {
     "html": "Du weißt jetzt, wie man Dateien kleiner macht. Aber welches Format du wählst, entscheidet mit darüber, welche Zusatzinformationen mitgeschickt werden."
   },
@@ -432,18 +432,14 @@
     "html": "c) Dein Freund will die gefährlichen Einträge einzeln von Hand löschen. Beurteile diesen Ansatz und benenne eine grundlegendere Lösung."
   },
   "sourceFiletypesTask2CHint": "Eine .txt-Datei speichert nur den lesbaren Text als Zeichenfolge. Autor, Bearbeitungsverlauf und andere Metadaten aus der .docx werden beim Export in .txt nicht mit übernommen. Die Originaldatei bleibt dabei unverändert.",
-  "sourceFiletypesTask3Title": {
-    "html": "Offene vs. <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietäre</span> Formate"
-  },
+  "sourceFiletypesTask3Title": "Offene vs. proprietäre Formate",
   "sourceFiletypesTask3Intro": {
     "html": "Im Material-Ordner liegen <code>kontakte.csv</code> und <code>kontakte.accdb</code> mit denselben Daten. Öffne beide mit einem Texteditor und vergleiche."
   },
   "sourceFiletypesTask3AText": {
     "html": "a) Was passiert, wenn die empfangende Person die Software für .accdb nicht hat?"
   },
-  "sourceFiletypesTask3optionalTitle": {
-    "html": "Optional: <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">Proprietäre</span> Formate vertiefen"
-  },
+  "sourceFiletypesTask3optionalTitle": "Optional: Proprietäre Formate vertiefen",
   "sourceFiletypesTask3optionalIntro": {
     "html": "Dieser Abschnitt ist optional. Er vertieft den Unterschied zwischen offenen und <span class=\"gloss\" title=\"Proprietär bedeutet „im (alleinigen) Eigentum befindlich“ oder „herstellerspezifisch“. Es beschreibt Produkte, Technologien, Formate oder Systeme, die rechtlich geschützt sind und deren Kontrolle ausschließlich beim jeweiligen Entwickler oder Unternehmen liegt.\">proprietären</span> Formaten anhand konkreter Dateitypen."
   },
@@ -525,7 +521,7 @@
   "sourceFiletypesClosingBT3": {
     "html": "Wenn du viele Dateien auf eine kleine Speicherkarte packen musst, dann …"
   },
-  "sourceFinalHeading": "Sektion 4: Datenmanagement als Abschlussaufgabe",
+  "sourceFinalHeading": "Datenmanagement als Abschlussaufgabe",
   "sourceFinalSectionOpener": {
     "html": "Du kennst jetzt die Werkzeuge. In dieser Sektion geht es darum, sie auf ein echtes Dateipaket anzuwenden."
   },
