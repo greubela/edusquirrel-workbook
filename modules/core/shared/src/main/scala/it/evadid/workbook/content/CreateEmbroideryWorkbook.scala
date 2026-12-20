@@ -20,7 +20,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
@@ -178,6 +178,48 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
   }
 
+  /** Ten shapes after the flower as an optional deepening: each needs only what the section taught (moves, the pen,
+    * `goto` and nested repetitions with whole-degree turns). Most come from the 365 daily turtle shapes.
+    */
+  private def flowerDeepening: ExerciseSelection = {
+    def block(lines: String*): String = lines.map(_ + "\n").mkString
+
+    def indent(code: String): String = code.linesIterator.map("    " + _ + "\n").mkString
+
+    def repeat(times: Int, body: String): String = s"for _ in range($times):\n" + indent(body)
+
+    def polygon(corners: Int, side: Int): String = repeat(corners, block(s"forward($side)", s"left(${360 / corners})"))
+
+    def star(points: Int, angle: Int): String = repeat(points, block("forward(200)", s"right($angle)"))
+
+    val tooth = block("left(90)", "forward(20)", "right(90)", "forward(20)", "right(90)", "forward(20)", "left(90)", "forward(20)")
+    val twig = block("left(45)", "forward(30)", "forward(-30)", "right(90)", "forward(30)", "forward(-30)", "left(45)")
+    val crystal = repeat(6, repeat(3, "forward(40)\n" + twig) + block("forward(30)", "forward(-150)", "left(60)"))
+    // A Greek key between two border lines: each key is a 50-step base and a hook; the pen is up whenever it goes back.
+    val borders = block("penup()", "goto(0, -10)", "pendown()", "goto(350, -10)", "penup()", "goto(0, 60)", "pendown()",
+      "goto(350, 60)", "penup()", "goto(0, 0)", "pendown()")
+    val greekKey = block("forward(50)", "penup()", "forward(-40)", "pendown()", "left(90)", "forward(40)", "right(90)",
+      "forward(30)", "right(90)", "forward(20)", "right(90)", "forward(10)", "right(90)", "forward(10)", "penup()",
+      "right(90)", "forward(20)", "right(90)", "forward(30)", "left(90)", "pendown()")
+
+    def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(key(name + "Title"),
+      recreateFromSolution("embroidery-deepening-" + name, name + "Task", start, solution, Set(ProgramStructure.Repeat),
+        moves ++ Set("goto", "setheading")))
+
+    ExerciseSelection("embroidery-flower-deepening", key("flowerDeepeningTitle"), 0, List(
+      shape("pentagram", "forward(200)\n", star(5, 144)),
+      shape("octagram", "forward(200)\n", star(8, 135)),
+      shape("triangleRosette", polygon(3, 150), repeat(9, polygon(3, 150) + "left(40)\n")),
+      shape("hexagonRosette", polygon(6, 60), repeat(12, polygon(6, 60) + "left(30)\n")),
+      shape("pentagonRosette", polygon(5, 70), repeat(10, polygon(5, 70) + "left(36)\n")),
+      shape("octagonRosette", polygon(8, 45), repeat(8, polygon(8, 45) + "left(45)\n")),
+      shape("gear", tooth, repeat(10, tooth + "left(36)\n")),
+      shape("meander", borders, borders + repeat(7, greekKey)),
+      shape("starWreath", star(5, 144).replace("200", "70"),
+        repeat(10, star(5, 144).replace("200", "70") + block("penup()", "forward(70)", "pendown()", "right(36)"))),
+      shape("iceCrystal", "forward(40)\n", crystal)))
+  }
+
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -203,6 +245,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           contentDisplay("embroideryWorkbook/outlineInstruction"), outlineExercise, rotationMatching)),
         container("embroideryWorkbook/squareFlowerTitle", List(
           contentDisplay("embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
+        flowerDeepening
       )
     )
   }

@@ -7,7 +7,7 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseSelection}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.matching.MatchingInteraction
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingExercise, ProgrammingPermissionsGrader}
@@ -239,7 +239,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
-  test("the flower closes the section and matches the pictured Snap directions and dimensions") {
+  test("the flower closes the section's tasks and matches the pictured Snap directions and dimensions") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     val task = workbook.allChildrenFullSubtree.collectFirst {
       case task: ProgrammingExercise if task.elementId == "embroidery-square-flower" => task
@@ -353,6 +353,58 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
+
+  /** A solution for each shape of the optional deepening after the flower, written with repetitions only. */
+  private val deepeningSolutions = {
+    def loop(times: Int, body: String*) = s"for _ in range($times):\n" + body.flatMap(_.linesIterator).map("    " + _ + "\n").mkString
+    def polygon(corners: Int, side: Int) = loop(corners, s"forward($side)", s"left(${360 / corners})")
+    val tooth = "left(90)\nforward(20)\nright(90)\nforward(20)\nright(90)\nforward(20)\nleft(90)\nforward(20)"
+    // The meander's border lines drawn last and right to left, its keys with the pen lifted back to the base.
+    val key = Seq("forward(50)", "penup()", "forward(-40)", "pendown()", "left(90)", "forward(40)", "right(90)", "forward(30)",
+      "right(90)", "forward(20)", "right(90)", "forward(10)", "right(90)", "forward(10)", "penup()", "right(90)",
+      "forward(20)", "right(90)", "forward(30)", "left(90)", "pendown()")
+    val borders = "penup()\ngoto(350, 60)\npendown()\ngoto(0, 60)\npenup()\ngoto(350, -10)\npendown()\ngoto(0, -10)\n"
+    val twig = Seq("left(45)", "forward(30)", "forward(-30)", "right(90)", "forward(30)", "forward(-30)", "left(45)")
+    Seq(
+      "pentagram" -> loop(5, "forward(200)", "right(144)"),
+      "octagram" -> loop(8, "forward(200)", "left(-135)"),
+      "triangleRosette" -> loop(9, polygon(3, 150), "left(40)"),
+      "hexagonRosette" -> loop(12, polygon(6, 60), "left(30)"),
+      "pentagonRosette" -> loop(10, polygon(5, 70), "left(36)"),
+      "octagonRosette" -> loop(8, polygon(8, 45), "left(45)"),
+      "gear" -> loop(10, tooth, "left(36)"),
+      "meander" -> (loop(7, key*) + borders),
+      "starWreath" -> loop(10, loop(5, "forward(70)", "right(144)"), "penup()", "forward(70)", "pendown()", "right(36)"),
+      "iceCrystal" -> loop(6, loop(3, ("forward(40)" +: twig)*), "forward(30)", "forward(-150)", "left(60)"))
+  }
+
+  test("an optional deepening of ten shapes follows the flower and allows only what the section taught") {
+    val selection = workbook.sections(1).groupElements.last match {
+      case selection: ExerciseSelection => selection
+      case other => fail(s"unexpected element after the flower: $other")
+    }
+    assert(selection.optional)
+    assertEquals(selection.groupElements.map(_.elementId), deepeningSolutions.map("embroidery-deepening-" + _._1))
+    selection.groupElements.foreach { exercise =>
+      assertEquals(exercise.editorConfig.allowedStructures, Set(ProgramStructure.Repeat), exercise.elementId)
+    }
+  }
+
+  deepeningSolutions.foreach { (name, solution) =>
+    test(s"the deepening shape $name accepts a solution in Python, Snap and Java and rejects its starting program") {
+      val exercise = task("embroidery-deepening-" + name)
+      val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
+      for {
+        correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
+          Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+            ExecutionContextInformation.default)))
+        initial <- initialGrades(exercise)
+      } yield {
+        correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
+        assert(initial.exists(!_.isCorrect), clues(initial))
+      }
+    }
+  }
 
   test("the outline task follows the diagonal tower and accepts its staircase outline in any traversal, without inner lines") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
