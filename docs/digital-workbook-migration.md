@@ -9,6 +9,9 @@ the digital catalogue (`homepage/workbook/`) under **Digitale Workbooks (In Arbe
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
 `DigitalWorkbookCatalog` marks every native entry `inProgress`: a content-review label, not an implementation status.
+That label is the only place a learner sees the review status: workbook texts name neither the source edition, its pages,
+its modules nor what is still missing, and say nothing about whether an answer is graded automatically (Stickmaschine
+and Mönche excepted).
 Mons Komputarius has no classic edition in this repository, so none is linked.
 
 `workbook-migration-links.test.mjs` protects the classic downloads, the catalogue link and native registrations;

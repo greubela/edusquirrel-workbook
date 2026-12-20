@@ -17,7 +17,6 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
     section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
       container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
-        contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
         contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
         PhishingMailboxData.mailbox("phishing-original-mailbox")
       )),
