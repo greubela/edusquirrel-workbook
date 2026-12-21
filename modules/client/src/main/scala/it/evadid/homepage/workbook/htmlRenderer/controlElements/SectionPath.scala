@@ -32,12 +32,15 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
     val nr = workbook.sectionNumbers(section.sectionId)
     val sectionTitle = fullInfo.signals.textSignal(section.metadata.sectionTitle)
     val active = isActive(section)
+    // The number selects the section just as the oval does, so hovering it highlights the oval too.
+    val labelHovered = Var(false)
     div(
       cls := "section-path__slot",
       // Clicking the oval beside its points selects the section too; keyboards reach it through the button below.
       div(
         cls := "section-path__oval framed-choice",
         cls("framed-choice--chosen") <-- active,
+        cls("section-path__oval--hovered") <-- labelHovered.signal,
         inContext(oval => onClick.filter(_.target == oval.ref) --> (_ => selectSection(section))),
         SectionMenu.taskPoints(fullInfo, workbook, section)
       ),
@@ -51,7 +54,9 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
           span(cls := "section-path__number", nr.toString),
           span(cls := "section-path__title", text <-- sectionTitle.map(text => s" · $text"))),
         span(cls := "section-path__description", text <-- sectionTitle),
-        onClick --> (_ => selectSection(section))
+        onClick --> (_ => selectSection(section)),
+        onMouseEnter.mapTo(true) --> labelHovered,
+        onMouseLeave.mapTo(false) --> labelHovered
       )
     )
   }

@@ -86,10 +86,9 @@
     background: var(--color-surface-base);
 }
 
-/* The number below selects the section just as the oval does, so hovering it highlights the oval as well. No class can
-   say "its label is hovered", and the oval precedes the label; :has() here looks only into one slot (its oval's
-   points and its label), with no editor. */
-.section-path__slot:has(> .section-path__label:hover) > .section-path__oval {
+/* Hovering the number below highlights the oval as well, since it selects the section just as the oval does (the
+   selectors outrank the framed choice's own background, generic/controls.css). */
+.section-path .section-path__slot > .section-path__oval.section-path__oval--hovered {
     background: var(--color-choice-hover);
 }
 
