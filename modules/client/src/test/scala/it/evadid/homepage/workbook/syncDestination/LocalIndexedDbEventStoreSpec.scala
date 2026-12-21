@@ -21,7 +21,7 @@ import scala.scalajs.js
 
 /** The browser's answer store keeps one record per event: it stores and removes the events it is told, keeps a
   * context's format and its events unchanged, takes over the histories of the store of earlier versions and writes
-  * the events of a write that leaving the page cut off when it is next opened.
+  * the events of a write that leaving the page cut off when the next page opens it.
   */
 class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -147,12 +147,53 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
       }
       // A new page: the write never reached the database, only what was kept synchronously remains.
       reopened <- InMemoryIndexedDb.installedDuring { _ =>
-        left.foreach(dom.window.localStorage.setItem)
-        stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key)
+        asEarlierPage(left).foreach(dom.window.localStorage.setItem)
+        val reading = stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key)
+        assertEquals(keptBy(localItems()), Set(LocalIndexedDbEventStore.page),
+          "the opening marks the events it takes over as its page's, so that openings meanwhile leave them to it")
+        reading
       }
     } yield {
       assertEquals(values(reopened(key)), Seq("a", "b"))
       assertEquals(localItems(), Map.empty, "the written events are no longer kept")
     }
   }
+
+  test("openings on the page of a write under way leave its events to it") {
+    dom.window.localStorage.clear()
+    val logger = SyncLogger(BasicLogger())
+    val key = usage.toSyncContext("answer")
+    // Each write of kept events removes them once it has committed: a reading that wrote them as well would remove them twice.
+    val prototype = js.Object.getPrototypeOf(dom.window.localStorage.asInstanceOf[js.Object]).asInstanceOf[js.Dynamic]
+    val removeItem = prototype.removeItem
+    val removed = js.Array[String]()
+    prototype.removeItem = ({ (storage: js.Dynamic, key: String) =>
+      removed.push(key)
+      removeItem.call(storage, key)
+    }: js.ThisFunction1[js.Dynamic, String, js.Any])
+    InMemoryIndexedDb.installedDuring { _ =>
+      val writing = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger).storeHistories(Map(key -> json(answer("a", 1))), Map.empty)
+      val kept = localItems()
+      val reading = stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key)
+      for {
+        _ <- writing
+        _ <- reading
+        after <- stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key)
+      } yield {
+        assertEquals(values(after(key)), Seq("a"))
+        assertEquals(localItems(), Map.empty)
+        assertEquals(removed.toSeq, kept.keys.toSeq, "only the write removes its events: the readings did not write them again")
+      }
+    }.andThen(_ => prototype.removeItem = removeItem)
+  }
+
+  /** `items` as an earlier page kept them. */
+  private def asEarlierPage(items: Map[String, String]): Map[String, String] = items.map((key, item) => key -> {
+    val parsed = js.JSON.parse(item)
+    parsed.updateDynamic("page")("earlier page")
+    js.JSON.stringify(parsed)
+  })
+
+  /** The pages that keep `items`. */
+  private def keptBy(items: Map[String, String]): Set[String] = items.values.map(item => js.JSON.parse(item).page.asInstanceOf[String]).toSet
 }
