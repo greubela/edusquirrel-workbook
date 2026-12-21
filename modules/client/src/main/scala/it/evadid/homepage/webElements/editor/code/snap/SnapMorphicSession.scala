@@ -13,7 +13,7 @@ import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
 import scala.util.control.{NonFatal}
-import scala.concurrent.{Future, Promise}
+import scala.concurrent.Future
 
 /** A retained Snap/Morphic session for the interactive editor and exact previews. */
 final class SnapMorphicSession() extends SnapCodeEditorImpl:
@@ -38,18 +38,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
   override def ready(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.preloadLanguage(language)
 
-  /** Previews wait for their turn: each draws in a browser task of its own after the previous one, so a page of
-    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts. A preview
-    * waits passively, so a slow runtime does not end it: it draws once the runtime has loaded and fails only when
-    * loading fails.
-    */
-  override def readyToPreview(language: AppLanguage.HumanLanguage): Future[Unit] =
-    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val turn = SnapMorphicSession.previewTurn.now()
-      .transformWith(_ => Snap.loadedLanguage(language))
-      .flatMap(_ => SnapMorphicSession.nextBrowserTask())
-    SnapMorphicSession.previewTurn.set(turn)
-    turn
+  override protected def loaded(language: AppLanguage.HumanLanguage): Future[Unit] = Snap.loadedLanguage(language)
 
   private val humanLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val renderedLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
@@ -247,13 +236,3 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
             languageRefresh.set(None)
             throw error
       }
-
-object SnapMorphicSession:
-  /** Completes (or fails) when the last requested preview may draw; see `readyToPreview`. */
-  private val previewTurn = Var(Future.unit)
-
-  /** Completes in a later browser task, after the browser could paint and handle input. */
-  private def nextBrowserTask(): Future[Unit] =
-    val next = Promise[Unit]()
-    dom.window.setTimeout(() => next.success(()), 0)
-    next.future

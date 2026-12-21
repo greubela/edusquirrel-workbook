@@ -61,7 +61,7 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
     cls := "be-program-snap-renderer__canvas", aria.label := "Block program preview", widthAttr := 1, heightAttr := 1,
     onMountCallback { ctx =>
       regions.set(Vector.empty)
-      SnapCodeEditorImpl.whileMounted(session.readyToPreview(language), ctx.owner) {
+      SnapCodeEditorImpl.whileMounted(session.readyToPreview(language, ctx.thisNode.ref, ctx.owner), ctx.owner) {
         case Success(_) =>
           renderingError.set(None)
           session.changeLanguage(language)

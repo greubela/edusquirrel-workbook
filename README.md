@@ -211,7 +211,7 @@ source for implementation details rather than listing classes and methods.
 - [Editor architecture](docs/editor-architecture.md): one editor contract with a configurable tier, and one shell with task and editor tabs and the answer's history.
 - [Structure edits](docs/structure-edits.md) (design, approved): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
 - [Immediate verdicts as graders](docs/immediate-verdict-graders.md) (design, approved): interactions that judge an answer at once report it through a grader like every other task.
-- [Deferred previews](docs/deferred-previews.md) (design): previews of a section draw near the view, one per browser task, through one scheduler.
+- [Deferred previews](docs/deferred-previews.md) (design, approved): previews of a section draw near the view, one per browser task, through one scheduler.
 - [Native dependency loading](docs/native-dependency-loading.md) (design, approved): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
 - [Package structure](docs/package-structure.md): package roots, dependency direction, where an interaction's parts and commands go, and the outlook for large per-interaction areas.
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.

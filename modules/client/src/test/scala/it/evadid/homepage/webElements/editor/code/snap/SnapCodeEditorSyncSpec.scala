@@ -203,9 +203,13 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
   }
 
   /** Completes once readiness already granted has reached the mounted elements. */
+
+  /** Waits until ready previews had their turns to draw ([[it.evadid.homepage.webElements.basic.PreviewTurns]]), each a
+    * few browser tasks later.
+    */
   private def settle(): Future[Unit] = {
     val done = Promise[Unit]()
-    js.timers.setTimeout(0)(done.success(()))
+    js.timers.setTimeout(20)(done.success(()))
     done.future
   }
 
