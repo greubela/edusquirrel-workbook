@@ -88,6 +88,10 @@ for(const e of formattedLetter.querySelectorAll('[style]'))e.removeAttribute('st
 map.inspectorFormattedLetter=formattedLetter.innerHTML;
 // The workbook numbers its tasks itself (Workbook.taskNumbers), so task titles drop the source's own "Aufgabe N".
 for(const k of Object.keys(map))if(/^source.*Title$/.test(k)&&typeof map[k]==='string')map[k]=map[k].replace(/^Aufgabe\s*\d+\s*(?:[-–:]\s*)?/,'');
+// Task titles are plain text, so their glosses go (the task's own text explains the term).
+for(const b of sections.flatMap(s=>s.blocks))if(typeof map[key(b.title)]==='string')map[key(b.title)]=map[key(b.title)].replace(/<[^>]+>/g,'');
+// Sections are numbered by the workbook as well, so headings drop the source's "Sektion N:".
+for(const k of Object.keys(map))if(/^source.*Heading$/.test(k)&&typeof map[k]==='string')map[k]=map[k].replace(/^Sektion\s*\d+:\s*/,'');
 Object.assign(map,JSON.parse(fs.readFileSync(path.join(root,'resources/workbookresources/compression/source-corrections.json'),'utf8')));
 for(const mode of ['efficiency','lossyClosing'])widgets[mode].files.forEach((f,i)=>map[key(`widget.${mode}.files.${i}.nativeLabel`)]=f.label+' — '+f.desc);
 for(const hint of inventory.hints)map[key(hint)]=new JSDOM(map[key(hint)]).window.document.body.textContent;

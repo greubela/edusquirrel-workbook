@@ -190,10 +190,10 @@ textarea.workbook-interaction {
 }
 
 .reorder-item-hint {
+    /* Below the item, inside its width: to the right of a full-width item it lay outside the page and widened it. */
     position: absolute;
-    left: calc(100% + 8px);
-    top: 50%;
-    transform: translateY(-50%);
+    right: 0;
+    top: calc(100% + 4px);
     min-width: 220px;
     max-width: 300px;
     background: var(--color-tooltip-background);

@@ -18,7 +18,6 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook("blockchainWorkbook/title", List(
     section("blockchain-introduction", "blockchainWorkbook/introTitle", List(container("blockchainWorkbook/introTitle", List(
-      contentDisplay("blockchainWorkbook/scope"),
       contentDisplay("blockchainWorkbook/videoTask"), createTextInput("blockchain-video-summary"),
       contentDisplay("blockchainWorkbook/videoOpinion"), createTextInput("blockchain-video-opinion"),
       contentDisplay("blockchainWorkbook/claimsTask"), CreateBlockchainWorkbook.claimsTable
