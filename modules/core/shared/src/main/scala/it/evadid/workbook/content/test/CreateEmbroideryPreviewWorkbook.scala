@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.content.{EmbroideryExplorations, WorkbookFactory}
 import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
@@ -39,6 +39,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
         fourthSection,
         fifthSection,
         sixthSection,
+        stitchSection,
         finalSection
       ),
       User.AndreGreubel
@@ -57,6 +58,16 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   private def createRecreateShapeInteraction(shape: String): WorkbookElement =
     recreate(nextId("embroidery-preview-" + shape), EmbroideryPreviewTargets.shape(shape))
 
+  private def key(name: String) = LanguageMapContentId("embroideryPreviewWorkbook/" + name)
+
+  /** A change to an explored program: the task, the recreation from `code` to what `changed` draws, and the question
+    * `describe` with its answer.
+    */
+  private def change(id: String, code: String, changed: String, describe: String): List[WorkbookElement] =
+    List(contentDisplay("embroideryPreviewWorkbook/changeProgramTask"),
+      EmbroideryExplorations.change("embroidery-preview-change-" + id, code, changed, key("changeProgramTask")),
+      contentDisplay("embroideryPreviewWorkbook/" + describe), createTextInput())
+
   private lazy val firstSection: WorkbookSection = {
 
     val textInputGpt1 = createTextInput()
@@ -67,35 +78,20 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
       List(
         container("embroideryPreviewWorkbook/sec1Ex1Title", List(
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr1"),
-          createExploreExerciseDownloadInteraction("simple_forward"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr2"),
           textInputGpt1,
           GptInteractionElement("preview-gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr3"),
+          contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-preview-explore-forward", EmbroideryExplorations.forwardOnly, 0),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Compare"),
           checklist("embroideryPreviewWorkbook/confirmTaskDone"),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr4"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr5"),
-          createTextInput(),
-        )),
-        container("embroideryPreviewWorkbook/sec1Ex2Title", List(
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr1"),
-          createExploreExerciseDownloadInteraction("reset_forward"),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr3"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr4"),
-          createTextInput(),
         )),
         container("embroideryPreviewWorkbook/sec1Ex3Title", List(
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex3Instr1"),
-          createExploreExerciseDownloadInteraction("updown_forward"),
+          contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-preview-explore-pen", EmbroideryExplorations.penUpAndDown(), 1),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex3Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec1Ex3Instr3"),
           createTextInput()
-        )),
+        ) ++ change("goto", EmbroideryExplorations.penUpAndDown(), EmbroideryExplorations.penUpAndDown(0, 50), "sec1Ex3Instr3")),
       )
     )
   }
@@ -116,31 +112,24 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
           gptText1,
           GptInteractionElement("preview-gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
 
-          contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("simple_repeat"),
+          contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-preview-explore-repeat", EmbroideryExplorations.repeatedTurn(), 1),
 
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr1"),
           createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr3"),
-          createTextInput(),
+        ) ++ change("repeat-3", EmbroideryExplorations.repeatedTurn(), EmbroideryExplorations.repeatedTurn(3), "sec2Ex1Instr2") ++
+          change("repeat-6", EmbroideryExplorations.repeatedTurn(), EmbroideryExplorations.repeatedTurn(6), "sec2Ex1Instr3") ++ List(
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr4"),
           createTextInput(),
         )),
         container("embroideryPreviewWorkbook/sec2Ex2Title", List(
-          contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("complex_repeat"),
-
+          contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-preview-explore-nested", EmbroideryExplorations.shapesInARow(), 5),
           contentDisplay("embroideryPreviewWorkbook/sec2Ex2Instr1"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec2Ex2Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec2Ex2Instr3"),
-          createTextInput(),
-          contentDisplay("embroideryPreviewWorkbook/sec2Ex2Instr4"),
-          createTextInput(),
-        )),
+        ) ++ change("nested-outer", EmbroideryExplorations.shapesInARow(), EmbroideryExplorations.shapesInARow(squares = 4), "sec2Ex2Instr2") ++
+          change("nested-inner", EmbroideryExplorations.shapesInARow(), EmbroideryExplorations.shapesInARow(corners = 3), "sec2Ex2Instr3") ++
+          change("nested-six", EmbroideryExplorations.shapesInARow(corners = 6), EmbroideryExplorations.shapesInARow(corners = 6, turn = 60),
+            "sec2Ex2Instr4")),
         container("embroideryPreviewWorkbook/sec2Ex3Title", List(
           contentDisplay("embroideryPreviewWorkbook/recreateShapeTask"),
           createRecreateShapeInteraction("two_squares"),
@@ -217,8 +206,8 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
 
           contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr1"),
 
-          contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("parameter_error"),
+          contentDisplay("embroideryPreviewWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-preview-explore-counting", EmbroideryExplorations.countedSquares(fixed = false), 9),
 
           contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr2"),
           createTextInput(),
@@ -227,10 +216,8 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
           createTextInput(),
 
           contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr4"),
-          checklist("embroideryPreviewWorkbook/confirmTaskDone"),
-
-          contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr5"),
-          createTextInput(),
+          EmbroideryExplorations.change("embroidery-preview-change-counting-fix", EmbroideryExplorations.countedSquares(fixed = false),
+            EmbroideryExplorations.countedSquares(fixed = true), key("sec4Ex1Instr4")),
 
           contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr6"),
           createTextInput(),
@@ -302,6 +289,40 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
       prompt("sec6Branches"), recreate("embroidery-preview-branches", EmbroideryPreviewTargets.branches),
       prompt("sec6Termination"), answer("recursion-termination")))
   ))
+
+  /** Stitching needs TurtleStitch: its programs keep their stitch blocks and are downloaded and run there. */
+  private lazy val stitchSection: WorkbookSection =
+    section(
+      "SectionStitches",
+      "embroideryPreviewWorkbook/stitchSectionTitle",
+      List(
+        container("embroideryPreviewWorkbook/stitchFirstTitle", List(
+          contentDisplay("embroideryPreviewWorkbook/stitchIntro"),
+          createExploreExerciseDownloadInteraction("simple_forward"),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr3"),
+          checklist("embroideryPreviewWorkbook/confirmTaskDone"),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr4"),
+          createTextInput(),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr5"),
+          createTextInput(),
+        )),
+        container("embroideryPreviewWorkbook/sec1Ex2Title", List(
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr1"),
+          createExploreExerciseDownloadInteraction("reset_forward"),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr2"),
+          createTextInput(),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr3"),
+          createTextInput(),
+          contentDisplay("embroideryPreviewWorkbook/sec1Ex2Instr4"),
+          createTextInput(),
+        )),
+        container("embroideryPreviewWorkbook/stitchTatamiTitle", List(
+          contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
+          createExploreExerciseDownloadInteraction("parameter_error"),
+          contentDisplay("embroideryPreviewWorkbook/sec4Ex1Instr5"),
+          createTextInput(),
+        ))
+      ))
 
   private lazy val finalSection: WorkbookSection =
     section(

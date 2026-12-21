@@ -119,7 +119,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       image, Slideshow("slideshow", List(image)),
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       ProgrammingExercise.exploreProject("turtle-explore", special),
-      TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
+      TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy"),
       ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
       ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
       FindLineProgrammingExercise("find-line",

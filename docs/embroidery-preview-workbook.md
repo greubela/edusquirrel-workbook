@@ -1,8 +1,9 @@
 # Embroidery workbook with geometric previews
 
 `homepage/workbook/embroidery-preview/` is a separate edition with its own workbook
-ID, language namespace and saved answers. The original raster-based edition,
-translations and downloads remain available. Both support German and English.
+ID, language namespace and saved answers. Both editions explore programs as
+find-line tasks and keep TurtleStitch downloads for the chapter on stitching
+([TurtleStitch tasks](embroidery-turtlestitch-tasks.md)). Both support German and English.
 
 ## Content and ownership
 

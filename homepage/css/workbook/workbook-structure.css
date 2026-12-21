@@ -535,12 +535,6 @@ dialog {
 .program-card__preview--static:hover { outline-color: transparent; }
 .program-card__empty { margin: 0; padding: var(--space-lg) var(--space-xl); border: 1px dashed var(--color-border-soft); border-radius: var(--radius-md); color: var(--color-text-secondary); }
 
-/* An uploaded drawing beside a target that is only an image, each captioned. */
-.shape-side-by-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--space-md); }
-.shape-side-by-side__figure { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); min-width: 0; }
-.shape-side-by-side__figure > img { max-width: 100%; }
-.shape-side-by-side__caption { font-size: 0.875rem; color: var(--color-text-secondary); }
-
 .program-card__overlay {
     position: absolute;
     inset: 0;

@@ -45,7 +45,7 @@ Bold questions need a stitch or an edited, rerun program.
   stay TurtleStitch downloads (`exploreProject`), since only TurtleStitch shows stitches.
 - **Masterpiece (E5).** The final upload stays a TurtleStitch upload, stitches included. It has no target, so the line
   shows the program card and only the uploaded drawing (no "Output vs. Expected"); the element loses its image field.
-- **Clean-up.** PNG targets and language keys nothing uses any more go.
+- **Clean-up.** The PNG targets (`desiredShapes/`) and language keys nothing uses any more go.
 
 Answers saved for the replaced tasks are dropped (no legacy data; the new exercises have new ids).
 
