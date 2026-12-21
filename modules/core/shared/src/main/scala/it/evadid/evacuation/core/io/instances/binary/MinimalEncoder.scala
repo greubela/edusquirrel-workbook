@@ -23,18 +23,14 @@ class MinimalEncoder extends Converter[Array[Byte]] {
   )
 
   override def convert(in: Array[Byte]): Array[Byte] = {
-    println("\n/* encoding of (" + in.length + ") bytes ---")
     val options = encodingShemes.map(tup => {
       val id = tup._1
       val encoder = tup._2
 
       val contentRes: Array[Byte] = encoder.foldLeft(in)((bytes, conv) => conv.convert(bytes))
-      println("Size of Encoding " + id + ": " + contentRes.length)
       (List(id.toByte) ++ contentRes).toArray
     }).toList
-    val res = options.minBy(_.length)
-    println("--- chosen encoding " + BinaryUtility.byteToUInt(res(0)) + " (" + res.length + " bytes) */\n")
-    res
+    options.minBy(_.length)
   }
 
   override def reconstruct(out: Array[Byte]): Array[Byte] = {

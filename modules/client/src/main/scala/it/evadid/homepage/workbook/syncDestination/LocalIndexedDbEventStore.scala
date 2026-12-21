@@ -14,6 +14,8 @@ import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransact
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
+import java.util.UUID
+import scala.util.chaining.scalaUtilChainingOps
 import scala.util.{Failure, Success, Try}
 
 /** The browser's store of the answers ([[LocalIndexedDbSyncDefinition]]): one record per event, so that a write adds
@@ -47,7 +49,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         None
       }, texts => Some(key -> (history -> texts))))
       val database = openDatabase()
-      // Opening read the unconfirmed events of earlier writes; these join them only now, so that it does not write them twice.
+      // Openings write only earlier pages' unconfirmed events; this write keeps its own only now and removes them once committed.
       val unconfirmed = sent.toSeq.flatMap((key, written) => written._2.map((id, text) => Row(key, id, written._1.format.name, text)))
       Unconfirmed.add(unconfirmed, syncLogger)
       writeAll(database, keys, sent, removed).andThen { case Success(_) => Unconfirmed.remove(unconfirmed) }
@@ -153,11 +155,13 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
     IndexedDbAccess.inTransaction(openDatabase(), storeName, mode, abortMessage)(start)
 
-  /** Opens the database once the [[Unconfirmed]] events of earlier writes are written, so that every read and write
-    * sees them. A write of them that fails is reported and retried at the next opening.
+  /** Opens the database once the [[Unconfirmed]] events of earlier pages are written, so that every read and write
+    * sees them. This page's own unconfirmed events belong to writes still under way and are left to them. The first
+    * opening that finds an earlier page's events marks them as this page's before it writes them, so that openings
+    * meanwhile do not write them again; a write of them that fails is reported and retried by the next page.
     */
   private def openDatabase()(using ExecutionContext): Future[IDBDatabase] = {
-    val unconfirmed = Unconfirmed.all(syncLogger)
+    val unconfirmed = Unconfirmed.takeOverEarlier(syncLogger)
     if unconfirmed.isEmpty then openConnection() else {
       val sent = unconfirmed.groupBy(row => (row.context, row.format)).toSeq.flatMap { case ((context, format), rows) =>
         Try {
@@ -170,7 +174,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         }, (key, history) => Some(key -> (history -> rows.map(row => row.eventId -> row.event))))
       }.toMap[SyncContext, (InteractionHistoryJson, Seq[(EventId, String)])]
       writeAll(openConnection(), sent.keySet, sent, Map.empty).transformWith { outcome =>
-        outcome.fold(syncLogger.logExceptionWarn("Could not write the unconfirmed events of an earlier page; they are kept", _),
+        outcome.fold(syncLogger.logExceptionWarn("Could not write the unconfirmed events of an earlier page; they are kept for the next page", _),
           _ => Unconfirmed.remove(unconfirmed))
         openConnection()
       }
@@ -232,29 +236,39 @@ object LocalIndexedDbEventStore {
     else throw new IllegalArgumentException(s"IndexedDB record field '$name' is ${js.typeOf(value)}, not a string")
 
   /** The events of writes not yet committed, kept in the browser's `localStorage` (one item per record, under
-    * [[unconfirmedPrefix]]): it is written synchronously, so it holds the last events when the page is closed while
-    * their write is still under way (opening the database and the transaction take several tasks, which a closed page
-    * no longer runs). The next opening writes them ([[openDatabase]]); a committed write removes its own.
+    * [[unconfirmedPrefix]], with the [[page]] that keeps it): it is written synchronously, so it holds the last events
+    * when the page is closed while their write is still under way (opening the database and the transaction take
+    * several tasks, which a closed page no longer runs). The next page writes them ([[openDatabase]]); a committed
+    * write removes its own.
     */
   private object Unconfirmed {
     private def storage: Option[dom.Storage] = Try(Option(dom.window.localStorage)).toOption.flatten
 
+    private def keep(storage: dom.Storage, row: Row): Unit =
+      storage.setItem(unconfirmedPrefix + row.id, js.JSON.stringify(js.Object.assign(row.toJs.asInstanceOf[js.Object],
+        js.Dynamic.literal(page = page).asInstanceOf[js.Object])))
+
     def add(rows: Seq[Row], logger: SyncLogger): Unit = storage.foreach(storage => rows.foreach(row =>
-      Try(storage.setItem(unconfirmedPrefix + row.id, js.JSON.stringify(row.toJs))).failed
-        .foreach(logger.logExceptionWarn("Could not keep an event until its write has committed", _))))
+      Try(keep(storage, row)).failed.foreach(logger.logExceptionWarn("Could not keep an event until its write has committed", _))))
 
     def remove(rows: Seq[Row]): Unit = storage.foreach(storage => rows.foreach(row => Try(storage.removeItem(unconfirmedPrefix + row.id))))
 
-    /** The kept events; an unreadable item is removed with a warning. */
-    def all(logger: SyncLogger): Seq[Row] = storage.toSeq.flatMap { storage =>
+    /** The kept events of earlier pages, from now on kept as this page's; an unreadable item is removed with a warning. */
+    def takeOverEarlier(logger: SyncLogger): Seq[Row] = storage.toSeq.flatMap { storage =>
       val keys = (0 until storage.length).flatMap(index => Option(storage.key(index))).filter(_.startsWith(unconfirmedPrefix))
-      keys.flatMap(key => Try(Row.of(js.JSON.parse(storage.getItem(key)))).flatten.fold(error => {
+      keys.flatMap(key => Try {
+        val item = fields(js.JSON.parse(storage.getItem(key)))
+        (text(item.page, "page"), Row.of(item).get)
+      }.fold(error => {
         logger.logExceptionWarn("Dropped an unreadable unconfirmed event", error)
         Try(storage.removeItem(key))
         None
-      }, Some(_)))
-    }
+      }, (keptBy, row) => Option.when(keptBy != page)(row)))
+    }.tap(rows => storage.foreach(storage => rows.foreach(row => Try(keep(storage, row)))))
   }
+
+  /** This page's mark on the [[Unconfirmed]] events it keeps. */
+  private[syncDestination] val page: String = UUID.randomUUID().toString
 
   private val unconfirmedPrefix = s"$dbName.unconfirmed$separator"
 

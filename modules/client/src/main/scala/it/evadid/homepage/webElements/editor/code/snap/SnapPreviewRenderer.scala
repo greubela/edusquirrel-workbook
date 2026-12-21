@@ -1,11 +1,14 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import org.scalajs.dom
 import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
+import scala.concurrent.ExecutionContext
 import scala.scalajs.js
 
 import SnapProjectRuntime.*
@@ -15,11 +18,23 @@ import scala.util.Try
 private[snap] object SnapPreviewRenderer:
   def render(xml: String, canvas: Canvas, config: SnapCodeEditorConfig,
       language: AppLanguage.HumanLanguage): Unit =
-    withPreviewEditor(xml, config, language) { ide =>
+    val image = images.tryLoadingSync((xml, config.visuals, language))(using ExecutionContext.global).get
+    canvas.width = image.width
+    canvas.height = image.height
+    canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(image, 0, 0)
+    CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
+
+  /** The images [[render]] draws, per project, editor size and language: building a world and an editor for one takes
+    * about 70 ms, and a section's previews are drawn anew each time it is shown. Only the image depends on them; each
+    * preview gets its own copy.
+    */
+  private val images = EvaDataCache[(String, SnapEditorVisuals, AppLanguage.HumanLanguage), Canvas](ConsoleLogger("SnapPreviewRenderer"),
+    SyncCacheFunction((xml, visuals, language) => withPreviewEditor(xml, SnapCodeEditorConfig(visuals = visuals), language) { ide =>
       SnapDefinitionTiles.show(ide, editable = false)
-      drawScripts(ide, canvas)
-      CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
-    }
+      val image = dom.document.createElement("canvas").asInstanceOf[Canvas]
+      drawScripts(ide, image)
+      image
+    }), capacity = Some(64))
 
   /** Renders `xml`'s scripts and its custom blocks' definitions (as tiles, [[SnapDefinitionTiles]]) into `canvas`, and
     * answers where each block whose comment's last line `numberIn` names lies in the image. Those lines are not drawn (`withoutNumber` gives the rest of a comment); comments in definitions are
