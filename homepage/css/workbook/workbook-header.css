@@ -86,6 +86,13 @@
     background: var(--color-surface-base);
 }
 
+/* The number below selects the section just as the oval does, so hovering it highlights the oval as well. No class can
+   say "its label is hovered", and the oval precedes the label; :has() here looks only into one slot (its oval's
+   points and its label), with no editor. */
+.section-path__slot:has(> .section-path__label:hover) > .section-path__oval {
+    background: var(--color-choice-hover);
+}
+
 .section-path .section-task[type]:is(button, :hover, :focus) {
     box-sizing: border-box;
     width: 10px;
