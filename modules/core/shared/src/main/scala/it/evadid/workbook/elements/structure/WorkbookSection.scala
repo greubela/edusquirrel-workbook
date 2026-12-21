@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.WorkbookStructuringType.SECTION
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -30,7 +31,8 @@ case class WorkbookSection
   lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
 
   /** The section's tasks in reading order, as the section menu shows them: each outermost exercise container
-    * holding interactions, each exercise selection and each interaction outside any container. A task's progress is
+    * holding interactions, each exercise selection and each interaction or programming exercise stage outside any
+    * container. A task's progress is
     * that of its interactions (`InteractionProgress.of`).
     */
   lazy val tasks: Seq[WorkbookElement] = WorkbookSection.tasksIn(sectionContent)
@@ -55,6 +57,7 @@ object WorkbookSection {
   private def tasksIn(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
     case container: ExerciseContainer => Seq(container).filter(_.allInteractionsInThisInstance.nonEmpty)
     case selection: ExerciseSelection => Seq(selection)
+    case stage: ProgrammingExerciseStage => Seq(stage)
     case interaction: WorkbookInteractionElement[?] => Seq(interaction)
     case other => tasksIn(other.childrenOfThisElement)
   }

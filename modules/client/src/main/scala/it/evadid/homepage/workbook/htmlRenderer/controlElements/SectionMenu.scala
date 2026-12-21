@@ -8,6 +8,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.WorkbookJumpRail.Target
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookLabel}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.reports.GradedPart
 
 
 /** The rail's section menu ([[RailMenu]]): its button shows the current section's number and task points, its flyout
@@ -77,16 +78,15 @@ object SectionMenu {
       after
     )
 
-  /** A task's progress from its interactions' ([[InteractionProgress.of]]). The menu's points, the section graph and
+  /** A task's progress from its graded parts' ([[InteractionProgress.of]]). The menu's points, the section graph and
     * an exercise selection's goal line read it.
     */
   private[htmlRenderer] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
-    interactionProgresses(fullInfo, task).map(InteractionProgress.of(task, _)).distinct
+    partProgresses(fullInfo, task).map(InteractionProgress.of(task, _)).distinct
 
-  /** The progress of each of `task`'s interactions, in order. */
-  private[htmlRenderer] def interactionProgresses(fullInfo: FullInfo, task: WorkbookElement): Signal[Seq[InteractionProgress]] =
-    Signal.combineSeq(task.allInteractionsInThisInstance.map(interaction =>
-      fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
+  /** The progress of each of `task`'s graded parts ([[GradedPart.in]]: its interactions and stages), in order. */
+  private[htmlRenderer] def partProgresses(fullInfo: FullInfo, task: WorkbookElement): Signal[Seq[InteractionProgress]] =
+    Signal.combineSeq(GradedPart.in(task).map(part => fullInfo.reporters.gradingFor(part).report.map(_.progress)))
 
   /** A section's task points, each coloured by its [[progress]] and jumping to its task ([[WorkbookJumpRail.show]]); the
     * menu's rows and the header's section path ([[SectionPath]]) show them.

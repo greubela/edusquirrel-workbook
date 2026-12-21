@@ -66,5 +66,14 @@
   "selectionHeptagram": "Seven-pointed star",
   "selectionOctagon": "Octagon",
   "selectionOctagram": "Eight-pointed star",
-  "selectionNonagram": "Nine-pointed star"
+  "selectionNonagram": "Nine-pointed star",
+  "limitsTitle1": "Limits 1: minimum and maximum",
+  "limitsTask1": {"markdown": "### Minimum and maximum\n\nComplete the methods `minimum(int a, int b)` and `maximum(int a, int b)`: `minimum` returns the smaller of the two numbers, `maximum` the larger. Keep the method signatures unchanged."},
+  "limitsBetween": {"markdown": "With `minimum` and `maximum` you can now fit a number into a range. In the next task you continue the same program for that."},
+  "limitsTitle2": "Limits 2: clamping",
+  "limitsTask2": {"markdown": "### Clamping a number\n\nIn your program from the previous task, complete the method `clamp(int value, int low, int high)`: it returns `value` if it lies between `low` and `high`, otherwise the nearest limit. Use `minimum` and `maximum` for it."},
+  "limitsTestMinimum": "minimum returns the smaller number.",
+  "limitsTestMaximum": "maximum returns the larger number.",
+  "limitsTestClampInside": "clamp keeps a number within the range unchanged.",
+  "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit."
 }

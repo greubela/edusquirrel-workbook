@@ -15,6 +15,7 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.reports.GradedPart
 
 /** The one rendering of programming exercises; renderers supply only what differs: Eva's configuration (languages
   * and Snap palette), the task text and their extra cards.
@@ -31,26 +32,29 @@ import it.evadid.vm.state.ProgrammingState
   * current answer and are released when fullscreen closes.
   */
 object ProgrammingExerciseLine {
-  def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
+  def apply[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
                                        sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
-    AtomarLineRendering.cardLine(fullInfo, exercise, programCard(fullInfo, exercise, answer, config,
-      () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: overviewCards, ownFeedback = true)
+    AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, part, answer, config,
+      () => editor(fullInfo, part, answer, config, task, sideCards())) +: overviewCards, ownFeedback = true)
 
-  /** Eva on `answer` beside the grading side panel with `task` and `sideCards`; editing the answer shows the first card
-    * again (the comparison rather than the replay of the previous program).
+  /** Eva on `answer` beside the grading side panel of `part` (an exercise, or a stage of a shared one) with `task` and
+    * `sideCards`; editing the answer shows the first card again (the comparison rather than the replay of the previous
+    * program).
     */
-  def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
+  def editor[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorShell = {
+    val exercise = part.interaction
     val eva = WorkbookEvaEditor(fullInfo, exercise, answer, config)
-    TaskEditorShell(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
-      fullInfo.reporters.reportersFor(exercise).grading, sideCards,
+    TaskEditorShell(eva, GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(part.element.elementId, _)),
+      fullInfo.reporters.gradingFor(part), sideCards,
       modulesReset = answer.signal.changes.mapToUnit))
   }
 
   /** The preview of `answer`, opening `editor` when clicked, above the line's bar. */
-  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
+  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard = {
+    val exercise = part.interaction
     val open = () => fullInfo.displayControl.setFullscreen(editor())
     val languages = config.enabledLanguages.filter(CodeView.previewLanguages.contains)
     ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")), div(cls := "program-card",
@@ -69,7 +73,7 @@ object ProgrammingExerciseLine {
         span(cls := "program-card__spacer"),
         button(typ := "button", cls := "program-card__edit", UiIcon.Open.element,
           span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("Edit"))), onClick --> (_ => open())),
-        InteractionFeedbackPanel.barControls(fullInfo, exercise, fullInfo.reporters.reportersFor(exercise).grading, open))))
+        InteractionFeedbackPanel.barControls(fullInfo, exercise, fullInfo.reporters.gradingFor(part), open))))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

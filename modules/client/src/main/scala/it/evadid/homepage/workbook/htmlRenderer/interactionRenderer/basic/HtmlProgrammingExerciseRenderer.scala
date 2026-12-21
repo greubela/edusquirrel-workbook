@@ -18,12 +18,15 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingExerciseStage}
 import it.evadid.workbook.sync.UpdateImportance
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.control.NonFatal
+import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.core.datastructures.language.LanguageMapContentId
 
 /** All programming exercises share the same answer-bound editor and feedback; their previews are derived content
   * ([[ProgrammingExercise.overviewPreviews]], [[ProgrammingExercise.sidePreviews]]) of the answer.
@@ -52,7 +55,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       previewCards(fullInfo, element, answer, element.overviewPreviews).map(_.getDomElement())
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorShell =
-    ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element),
+    ProgrammingExerciseLine.editor(fullInfo, GradedPart.whole(element), answer, config(element), task(element),
       previewCards(fullInfo, element, answer.signal, element.sidePreviews))
 
   /** Resource loading and parsing run asynchronously. Read-only projects never write into the answer history. */
@@ -96,10 +99,22 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
 
   override protected def createRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering =
     if element.editorConfig.readOnly then readOnlyRendering(fullInfo, element)
-    else {
-      val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-      ProgrammingExerciseLine(fullInfo, element, answer, config(element), task(element),
-        overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
-        sideCards = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews))
-    }
+    else line(fullInfo, element, GradedPart.whole(element), task(element))
+
+  /** The line of the editable `element` reporting on `part` (the whole exercise, or a stage of it), with `task` as its text. */
+  private def line(fullInfo: FullInfo, element: ProgrammingExercise, part: GradedPart[TurtleRecreateShapeInteractionFormat.type],
+      task: Option[LanguageMapContentId]): AtomarLineRendering = {
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
+    ProgrammingExerciseLine(fullInfo, part, answer, config(element), task,
+      overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
+      sideCards = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews))
+  }
+
+  /** A stage of a shared exercise (docs/programming-exercise-stages.md): the exercise's line with the stage's text,
+    * checking the stage's tests; every stage edits the one shared answer.
+    */
+  object Stage extends LineBasedRenderingFactory[ProgrammingExerciseStage] {
+    override protected def createRendering(fullInfo: FullInfo, stage: ProgrammingExerciseStage): AtomarLineRendering =
+      line(fullInfo, stage.exercise, stage.part, Some(stage.instructionText))
+  }
 }

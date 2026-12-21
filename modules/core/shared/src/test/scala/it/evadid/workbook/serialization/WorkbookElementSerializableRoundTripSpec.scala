@@ -2,7 +2,7 @@ package it.evadid.workbook.serialization
 
 import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
-import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.elements.display.{ResourceLocation, TwoColumnPanel}
@@ -125,6 +125,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       FindLineProgrammingExercise("find-line",
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
       ProgrammingExercise.java("java", graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
+      ProgrammingExerciseStage("java-stage", ProgrammingExercise.java("staged", graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None)), content("exercise/stage"), Seq(ProgrammingUnitTestGrader.SampleTestId)),
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Set(KnownDependencies.fetchText)),

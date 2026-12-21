@@ -31,6 +31,7 @@ import it.evadid.workbook.history.InteractionState
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionFeedbackView}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.time.LocalZone
+import it.evadid.workbook.reports.GradedPart
 
 class InteractionFeedbackViewsSpec extends EditorDomSuite {
   // Shown in local time, so the fixture is a local wall time.
@@ -71,7 +72,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val publicResult = GradingResult(public, source, GradingStatus.Correct, Some(WorkbookContent(feedback)), None, date)
       val hiddenResult = GradingResult(hidden, source, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("SECRET-HIDDEN-FEEDBACK"))), None, Instant.parse("1999-01-01T01:02:03Z"))
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(List(publicResult, hiddenResult)))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val previous = fullInfo.signals.languageSelection.now().human
       fullInfo.displayControl.changeHumanLanguage(German)
       val close = mount(sidebar)
@@ -110,7 +111,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     permissions.gradeStateSafe(program, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
       inOpenWorkbook(exercise) {
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(result))
-        val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+        val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
         val close = mount(sidebar)
         try {
           val shown = sidebar.ref.textContent.toLowerCase
@@ -137,7 +138,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val tests = List(grader("first"), grader("second"), grader("secret", true))
     val exercise = ProgrammingExercise.free("feedback-shared-source", graders = ProgrammingGraders(tests))
     inOpenWorkbook(exercise) {
-      val reporter = GradingReporter(exercise, fullInfo.interactions)
+      val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
       val overview = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
       val sidebar = InteractionInfoSidebar(fullInfo, exercise, reporter).getDomElement()
       val close = mount(div(overview, sidebar))
@@ -164,7 +165,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val exercise = ProgrammingExercise.free("feedback-current-answer", graders = ProgrammingGraders(List(test)))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(_.addGrading(GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("FEEDBACK-FOR-OLD-ANSWER"))), None, Instant.now())))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {
         assert(sidebar.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))
@@ -189,7 +190,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val saved = ScaffoldingResult[String, MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(
         LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT")), FeedbackEntity.TestEntity, None, date)
       fullInfo.interactions.updateHistory(exercise)(_.addScaffolding(saved))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {
         assert(sidebar.ref.querySelector(".side-panel-hints .feedback-hint-text").textContent.contains("PUBLIC-HINT"))

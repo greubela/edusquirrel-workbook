@@ -8,6 +8,8 @@ enum WorkbookStructuringType derives ReadWriter {
   case EXERCISE_CONTAINER
   @key("EXERCISE_SELECTION")
   case EXERCISE_SELECTION
+  @key("PROGRAMMING_EXERCISE_STAGE")
+  case PROGRAMMING_EXERCISE_STAGE
   @key("SECTION")
   case SECTION
   @key("WORKBOOK")

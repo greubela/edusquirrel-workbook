@@ -34,7 +34,7 @@ object FeedbackPanels {
 
   /** The sidebar's hint part: the request, the hint's state and the hint itself; `None` without a scaffolder. */
   private[interactionInfo] def sidebarHints[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Seq[Element]] =
-    Option.when(view.interaction.scaffoldingElement.nonEmpty)(Seq(
+    Option.when(view.scaffoldingSupported)(Seq(
       div(cls := barCss, div(cls := "feedback-actions", hintButton(view)),
         div(cls := "feedback-status-line", role := "status", aria.live := "polite", hintChip(view),
           sourceBadge(view))),
@@ -43,13 +43,13 @@ object FeedbackPanels {
 
   /** The sidebar's check bar: the request and the overall result; `None` without graders. */
   private[interactionInfo] def sidebarCheckBar[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
-    Option.when(view.interaction.gradingElements.nonEmpty)(
+    Option.when(view.gradingSupported)(
       div(cls := barCss, div(cls := "feedback-actions", gradingButton(view)),
         div(cls := "feedback-status-line", role := "status", aria.live := "polite", scoreChip(view), groupChips(view))))
 
   /** The sidebar's checks, each with its result; `None` without graders. */
   private[interactionInfo] def sidebarChecks[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
-    Option.when(view.interaction.gradingElements.nonEmpty)(gradingEntries(view))
+    Option.when(view.gradingSupported)(gradingEntries(view))
 
   /** A line's own hint and check controls (a programming exercise's bar below its preview), for an interaction with a
     * scaffolder or graders. Each is a request button until its answer is there for the current answer; then it turns
@@ -58,8 +58,8 @@ object FeedbackPanels {
     * turns it back into the request.
     */
   private[interactionInfo] def barControls[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Seq[Element] =
-    Option.when(view.interaction.scaffoldingElement.nonEmpty)(barHint(view, open)).toSeq ++
-      Option.when(view.interaction.gradingElements.nonEmpty)(barCheck(view, open)).toSeq
+    Option.when(view.scaffoldingSupported)(barHint(view, open)).toSeq ++
+      Option.when(view.gradingSupported)(barCheck(view, open)).toSeq
 
   private def barHint[F <: InteractionFormat](view: InteractionFeedbackView[F], open: () => Unit): Element =
     div(cls := "feedback-bar-control", child <-- view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct.map {
@@ -112,7 +112,7 @@ object FeedbackPanels {
 
   /** Action bar, grading results and hint card for one interaction. */
   private[interactionInfo] def panel[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Seq[Element] =
-    if placement == Placement.Overview && view.interaction.gradingElements.nonEmpty then collapsedOverview(view)
+    if placement == Placement.Overview && view.gradingSupported then collapsedOverview(view)
     else Seq(div(cls := barCss, actions(view, None), statusLine(view))) ++ gradingCard(view, placement).toSeq ++ hintCard(view, placement).toSeq
 
   private val barCss = "interaction-feedback feedback-bar grading-info-line"
@@ -152,8 +152,8 @@ object FeedbackPanels {
   private def actions[F <: InteractionFormat](view: InteractionFeedbackView[F], toggle: Option[Element],
       onGrading: () => Unit = () => ()): Element =
     div(cls := "feedback-actions",
-      Option.when(view.interaction.gradingElements.nonEmpty)(gradingButton(view, onGrading)),
-      Option.when(view.interaction.scaffoldingElement.nonEmpty)(hintButton(view)),
+      Option.when(view.gradingSupported)(gradingButton(view, onGrading)),
+      Option.when(view.scaffoldingSupported)(hintButton(view)),
       toggle)
 
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
@@ -190,8 +190,8 @@ object FeedbackPanels {
 
   /** Overall result with progress, and the hint state. */
   private def statusLine[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
-    val canGrade = view.interaction.gradingElements.nonEmpty
-    val canHint = view.interaction.scaffoldingElement.nonEmpty
+    val canGrade = view.gradingSupported
+    val canHint = view.scaffoldingSupported
     div(cls := "feedback-status-line", role := "status", aria.live := "polite",
       Option.when(canGrade)(scoreChip(view)),
       Option.when(canGrade)(unavailableChip(view)),
@@ -267,7 +267,7 @@ object FeedbackPanels {
 
   /** Expanded in the sidebar; in the overview a plain section, as the details toggle already discloses it. */
   private def gradingCard[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Option[Element] =
-    Option.when(view.interaction.gradingElements.nonEmpty) {
+    Option.when(view.gradingSupported) {
       val sectionCss = s"feedback-section feedback-grading feedback-section--${placement.css}"
       val header = Seq(
         span(cls := "feedback-summary__icon", createFeedbackIcon(UiIcon.FeedbackGrading)),
@@ -285,7 +285,7 @@ object FeedbackPanels {
     * sidebar it always explains the hint state. It opens automatically whenever content arrives.
     */
   private def hintCard[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Option[Element] =
-    Option.when(view.interaction.scaffoldingElement.nonEmpty) {
+    Option.when(view.scaffoldingSupported) {
       val ready = view.scaffolding.map(_.status == ScaffoldingReport.Status.Ready).distinct
       val requested = view.scaffolding.map(_.status != ScaffoldingReport.Status.NotRequested).distinct
       detailsTag(tone(view.scaffolding.map(_.status.tone), s"feedback-section interaction-hint-panel feedback-section--${placement.css}"),

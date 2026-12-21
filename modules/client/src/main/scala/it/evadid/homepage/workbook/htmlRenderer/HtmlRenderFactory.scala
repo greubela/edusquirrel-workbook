@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingExerciseStage}
 
 import scala.util.control.NonFatal
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
@@ -161,6 +161,7 @@ object HtmlRenderFactory {
       case s: Slideshow => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s)
       case s: SqlCommandExercise => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s)
       case p: ProgrammingExercise => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p)
+      case s: ProgrammingExerciseStage => HtmlProgrammingExerciseRenderer.Stage.renderWorkbookElement(fullInfo, s)
       case s: SortListExercise => HtmlSortListExerciseRenderer.renderWorkbookElement(fullInfo, s)
       case f: FindLineProgrammingExercise => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f)
       case other => createPlaceholderElement(fullInfo, other, "HtmlRenderFactory::renderWorkbookElement cannot yet render objects of type '" + other.getClass.getName + "'!")

@@ -24,6 +24,7 @@ import it.evadid.core.util.error.SerializedException
 import scala.scalajs.js.Dynamic
 import org.scalajs.dom.Event
 import it.evadid.homepage.control.info.interaction.GradingReporter
+import it.evadid.workbook.reports.GradedPart
 
 class InteractionInfoPanelSpec extends EditorDomSuite {
   private def exercise = TextInputWithScaffoldingAndGrading("info-icons", LanguageMapContentId("test/task"),
@@ -37,7 +38,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("grading icons count statuses and never expose private grading details") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val cases = List(
       (List(GradingStatus.Correct, GradingStatus.Correct), UiIcon.GradingCorrect),
       (List(GradingStatus.Correct, GradingStatus.Incorrect), UiIcon.GradingPartial),
@@ -58,7 +59,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("grading icons show errors and explicitly unrequested checks") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val current: Map[WorkbookInteractionGrader[String, MessengerModel], GradingResult[String, MessengerModel]] =
       interaction.gradingElements.map(grader => grader -> GradingResult(grader, "", GradingStatus.Correct)).toMap
     val grader = interaction.gradingElements.head
@@ -78,7 +79,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
   test("completed scaffolding remains available when the display language changes") {
     val interaction = exercise
     val icons = IconGradingAndScaffolding(fullInfo, interaction,
-      GradingReporter(interaction, fullInfo.interactions))
+      GradingReporter(GradedPart.whole(interaction), fullInfo.interactions))
     val feedback = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Hinweis", English -> "Hint"))
     val saved = ScaffoldingResult[String, MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(feedback), FeedbackEntity.TestEntity, None)
     val element = icons.scaffoldingIcon(Val(ScaffoldingReport(Some(saved))))

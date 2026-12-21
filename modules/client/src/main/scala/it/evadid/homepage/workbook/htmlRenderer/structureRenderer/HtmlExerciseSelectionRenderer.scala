@@ -21,7 +21,7 @@ import it.evadid.workbook.sync.UpdateImportance
   * line and a gallery of cards, one per exercise. A card shows the exercise's preview
   * ([[ExerciseSelection.Choice.preview]]), its title and its progress; a click opens the exercise in Eva beside its
   * task and checks, as its own Edit button would. The goal line counts solved exercises against the required ones,
-  * from the same progresses as the section menu's point ([[SectionMenu.interactionProgresses]]).
+  * from the same progresses as the section menu's point ([[SectionMenu.partProgresses]]).
   */
 object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection] {
 
@@ -73,7 +73,7 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
   }
 
   private def createDomElement(fullInfo: FullInfo, selection: ExerciseSelection): Element = {
-    val progresses = SectionMenu.interactionProgresses(fullInfo, selection)
+    val progresses = SectionMenu.partProgresses(fullInfo, selection)
     div(cls := "container-exercise style-vbox container-level-1 exercise-selection",
       cls("exercise-selection--optional") := selection.optional,
       dataAttr("element-id") := selection.elementId,

@@ -115,6 +115,20 @@ class FeedbackControlSpec extends FunSuite {
       }
     }
 
+  test("a request for some graders grades only those and keeps the others' results") {
+    val stage = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+    val later = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+    val value = variable(List(stage, later))
+    value.control.getOrCalculateGradingOf(Seq(stage), forceGrading = true).flatMap { graded =>
+      assertEquals(graded.graderResultMap(stage).gradingStatus, GradingStatus.Correct)
+      assertEquals(graded.graderResultMap(later).gradingStatus, GradingStatus.NotRequested)
+      value.control.getOrCalculateGrading(forceGrading = true)
+    }.map { all =>
+      assertEquals(all.graderResultMap(later).gradingStatus, GradingStatus.Correct)
+      assertEquals((stage.calls.now(), later.calls.now()), (1, 1))
+    }
+  }
+
   test("unrequested grading follows each grader's behaviour for the answer's importance; a request always grades") {
     val onEveryChange = new CountingGrader()
     val onMinor = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)

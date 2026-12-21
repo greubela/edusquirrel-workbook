@@ -1,0 +1,66 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookStructureElement, WorkbookStructuringType}
+import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.WorkbookStructuringType.PROGRAMMING_EXERCISE_STAGE
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
+import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
+
+/** A task that is a stage of a programming exercise shared with other stages: its own line with its own task text,
+  * solved once the tests it checks pass. It has no answer of its own: every stage of `exercise` shows and edits the
+  * exercise's one program, so a later stage continues what an earlier one started. To the learner each stage is an
+  * ordinary task. See [the design](docs/programming-exercise-stages.md).
+  *
+  * The shared exercise holds the tests of all its stages and is not placed in the workbook itself; it carries no task
+  * text and no hints of its own (the stages carry the texts).
+  *
+  * @param checkedTests the test IDs of the exercise's tests this stage checks, usually including an earlier stage's
+  */
+final case class ProgrammingExerciseStage(override val elementId: String, exercise: ProgrammingExercise,
+    instructionText: LanguageMapContentId, checkedTests: Seq[String]) extends WorkbookStructureElement[ProgrammingExercise] {
+  require(checkedTests.nonEmpty, s"Programming exercise stage $elementId checks no tests.")
+  private val testIds = exercise.graders.availableGraders.map(_.testId).toSet
+  checkedTests.foreach(test => require(testIds(test),
+    s"Programming exercise stage $elementId checks the test $test, which ${exercise.elementId} does not have."))
+  require(!exercise.editorConfig.readOnly, s"Programming exercise stage $elementId shares the read-only exercise ${exercise.elementId}.")
+  require(exercise.instructionText.isEmpty && exercise.graders.hintTask.isEmpty,
+    s"The exercise ${exercise.elementId} shared by stage $elementId has a task text of its own; its stages carry the texts.")
+
+  override val associatedFactory = ProgrammingExerciseStage.factory
+
+  override lazy val structureType: WorkbookStructuringType = PROGRAMMING_EXERCISE_STAGE
+
+  override def groupElements: Seq[ProgrammingExercise] = Seq(exercise)
+
+  override def shownContents: Seq[WorkbookContent] = Seq(WorkbookContent(instructionText))
+
+  /** What the stage checks: the tests it names and the exercise's checks that hold in every stage (permissions,
+    * protected functions, usage limits). The one place deciding a stage's graders.
+    */
+  lazy val part: GradedPart[TurtleRecreateShapeInteractionFormat.type] = GradedPart(this, exercise, exercise.gradingElements.filter {
+    case test if exercise.graders.availableGraders.contains(test) => checkedTests.contains(test.testId)
+    case _ => true
+  })
+}
+
+object ProgrammingExerciseStage {
+  val factory: WorkbookElementFactory[ProgrammingExerciseStage] = new WorkbookElementFactory[ProgrammingExerciseStage] {
+    override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "exercise", "instructionText", "checkedTests")
+
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =
+      Set(element.getElementAs[WorkbookElementReference]("exercise").referencedId)
+
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ProgrammingExerciseStage =
+      ProgrammingExerciseStage(element.elementId, element.getAndResolveWorkbookElement[ProgrammingExercise]("exercise", parsedElements),
+        element.getElementAs[LanguageMapContentId]("instructionText"), element.getElementsAs[String]("checkedTests"))
+
+    override def toSerializableElement(element: ProgrammingExerciseStage): WorkbookElementSerializable =
+      toFactoryBase(element)
+        .withElementAddedAs[WorkbookElementReference]("exercise", element.exercise.asRef)
+        .withElementAddedAs("instructionText", element.instructionText)
+        .withElementsAddedAs("checkedTests", element.checkedTests)
+  }
+}

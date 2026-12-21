@@ -139,6 +139,9 @@ own. The exercise's previews follow. Framed content in an overview line is at mo
 `projectDownload` (both on by default) let a teacher ban uploading or downloading, in that bar and in Eva's footer.
 A download that would change the program carries a warning sign and lists the changes on hover, like Eva's language tabs.
 
+Several tasks can share one exercise's program as [stages](programming-exercise-stages.md), each with its own text and
+the tests it checks.
+
 Reading a program rather than writing one is a separate interaction: [find the statement that draws a line](find-line-exercise.md).
 
 ## Saved format

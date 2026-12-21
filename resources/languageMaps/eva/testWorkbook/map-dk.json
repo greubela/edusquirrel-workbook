@@ -67,5 +67,14 @@
   "selectionHeptagram": "Syvtakket stjerne",
   "selectionOctagon": "Ottekant",
   "selectionOctagram": "Ottetakket stjerne",
-  "selectionNonagram": "Nitakket stjerne"
+  "selectionNonagram": "Nitakket stjerne",
+  "limitsTitle1": "Grænser 1: minimum og maksimum",
+  "limitsTask1": {"markdown": "### Minimum og maksimum\n\nUdfyld metoderne `minimum(int a, int b)` og `maximum(int a, int b)`: `minimum` returnerer det mindste af de to tal, `maximum` det største. Lad metodesignaturerne være uændrede."},
+  "limitsBetween": {"markdown": "Med `minimum` og `maximum` kan du nu tilpasse et tal til et interval. I den næste opgave arbejder du videre på det samme program."},
+  "limitsTitle2": "Grænser 2: begrænsning",
+  "limitsTask2": {"markdown": "### Begræns et tal\n\nUdfyld i dit program fra den forrige opgave metoden `clamp(int value, int low, int high)`: den returnerer `value`, hvis det ligger mellem `low` og `high`, ellers den nærmeste grænse. Brug `minimum` og `maximum` til det."},
+  "limitsTestMinimum": "minimum returnerer det mindste tal.",
+  "limitsTestMaximum": "maximum returnerer det største tal.",
+  "limitsTestClampInside": "clamp lader et tal inden for intervallet være uændret.",
+  "limitsTestClampOutside": "clamp flytter et tal uden for intervallet til den nærmeste grænse."
 }

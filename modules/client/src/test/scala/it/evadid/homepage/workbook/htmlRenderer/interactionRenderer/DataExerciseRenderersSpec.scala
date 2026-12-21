@@ -35,6 +35,7 @@ import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Promise}
 import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
+import it.evadid.workbook.reports.GradedPart
 
 class DataExerciseRenderersSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -139,7 +140,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".program-card__bar .feedback-bar-control") != null, "the line's bar offers the check")
-      val side = ProgrammingExerciseLine.editor(fullInfo, sortExercise, Var(sortExercise.initProgram),
+      val side = ProgrammingExerciseLine.editor(fullInfo, GradedPart.whole(sortExercise), Var(sortExercise.initProgram),
         EvaEditorConfig(enabledLanguages = sortExercise.allowedLanguages), sortExercise.instructionText, Nil).sidePanel.getDomElement()
       val closeSide = mount(side)
       try assertEquals(side.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2, "one result row per test list")

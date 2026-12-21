@@ -67,5 +67,14 @@
   "selectionHeptagram": "Siebenstern",
   "selectionOctagon": "Achteck",
   "selectionOctagram": "Achtstern",
-  "selectionNonagram": "Neunstern"
+  "selectionNonagram": "Neunstern",
+  "limitsTitle1": "Grenzen 1: Minimum und Maximum",
+  "limitsTask1": {"markdown": "### Minimum und Maximum\n\nErgänze die Methoden `minimum(int a, int b)` und `maximum(int a, int b)`: `minimum` gibt die kleinere der beiden Zahlen zurück, `maximum` die größere. Lass die Methodensignaturen unverändert."},
+  "limitsBetween": {"markdown": "Mit `minimum` und `maximum` kannst du nun eine Zahl in einen Bereich einpassen. Dafür arbeitest du in der nächsten Aufgabe an demselben Programm weiter."},
+  "limitsTitle2": "Grenzen 2: Begrenzen",
+  "limitsTask2": {"markdown": "### Eine Zahl begrenzen\n\nErgänze in deinem Programm aus der vorigen Aufgabe die Methode `clamp(int value, int low, int high)`: Sie gibt `value` zurück, wenn es zwischen `low` und `high` liegt, sonst die nächstgelegene Grenze. Verwende dafür `minimum` und `maximum`."},
+  "limitsTestMinimum": "minimum gibt die kleinere Zahl zurück.",
+  "limitsTestMaximum": "maximum gibt die größere Zahl zurück.",
+  "limitsTestClampInside": "clamp lässt eine Zahl im Bereich unverändert.",
+  "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze."
 }

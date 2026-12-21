@@ -3,6 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.session.AllWorkbookInfo
 
 /** Programming exercises that open on their own on the Eva page ([[SiteEditor.Eva]]), so that a link can hand out a
@@ -56,8 +57,8 @@ object SingleExercise {
     if !workbooks(address.workbook) then None
     else SiteRoute.workbookFactory(address.workbook).flatMap { factory =>
       val info = factory.createEverything
-      info.loadedWorkbook.interactionsInReadingOrder.collectFirst {
-        case (section, exercise: ProgrammingExercise) if exercise.elementId == address.exerciseId && opensOnItsOwn(exercise) =>
+      info.loadedWorkbook.partsInReadingOrder.collectFirst {
+        case (section, GradedPart(exercise: ProgrammingExercise, _, _)) if exercise.elementId == address.exerciseId && opensOnItsOwn(exercise) =>
           Found(info, SiteRoute.Workbook(address.workbook), section, exercise)
       }
     }

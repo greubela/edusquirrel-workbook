@@ -27,7 +27,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   import WorkbookJumpRail.*
 
-  private val tasks: Seq[Target] = workbook.interactionsInReadingOrder.map(Target(_, _))
+  private val tasks: Seq[Target] = workbook.partsInReadingOrder.map((section, part) => Target(section, part.element))
 
   private def sectionIndex(section: WorkbookSection): Int = workbook.sections.indexWhere(_.elementId == section.elementId)
 
@@ -39,15 +39,15 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  /** The first interaction that is not finished and not in an exercise selection that needs no more
-    * ([[it.evadid.workbook.elements.structure.ExerciseSelection.needsMore]]); derived from the shared grading reporters.
+  /** The first graded part (an interaction or a stage) that is not finished and not in an exercise selection that needs no
+    * more ([[it.evadid.workbook.elements.structure.ExerciseSelection.needsMore]]); derived from the shared grading reporters.
     */
-  private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
-    Signal.combineSeq(workbook.interactionsInReadingOrder.flatMap { (section, interaction) =>
-      val selectionNeedsMore = section.selectionOf(interaction).fold[Signal[Boolean]](Val(true))(selection =>
-        SectionMenu.interactionProgresses(fullInfo, selection).map(selection.needsMore))
-      reporters.get(interaction).map(entry => entry.grading.report.combineWith(selectionNeedsMore).map((report, needsMore) =>
-        Option.when(!report.finished && needsMore)(Target(section, interaction))))
+  private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { _ =>
+    Signal.combineSeq(workbook.partsInReadingOrder.map { (section, part) =>
+      val selectionNeedsMore = section.selectionOf(part.element).fold[Signal[Boolean]](Val(true))(selection =>
+        SectionMenu.partProgresses(fullInfo, selection).map(selection.needsMore))
+      fullInfo.reporters.gradingFor(part).report.combineWith(selectionNeedsMore).map((report, needsMore) =>
+        Option.when(!report.finished && needsMore)(Target(section, part.element)))
     }).map(_.flatten.headOption)
   }
 

@@ -34,7 +34,7 @@ class ExerciseSelectionSpec extends FunSuite {
     assertEquals(workbook.taskNumbers, Map("box" -> "0.1", "shapes" -> "0.2", "more" -> "0.3"))
     assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some("shapes"))
     assertEquals(section.selectionOf(box.containerContent.head), None)
-    assertEquals(workbook.interactionsInReadingOrder.map(_._2.elementId), Seq("text", "a", "b", "c", "d", "free"))
+    assertEquals(workbook.partsInReadingOrder.map(_._2.element.elementId), Seq("text", "a", "b", "c", "d", "free"))
   }
 
   test("a selection is correct once `required` of its exercises are, an optional one once any is") {

@@ -38,6 +38,10 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 ) {
   private given ExecutionContext = ExecutionContext.global
 
+  /** Whether the part checks anything ([[GradingReporter.graders]]) and offers hints. */
+  val gradingSupported: Boolean = reporter.isGradingSupported
+  val scaffoldingSupported: Boolean = reporter.isScaffoldingSupported
+
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
   val gradingRequestable: Signal[Boolean] = reporter.report.map(_.gradingRequestable).distinct
@@ -72,7 +76,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     case _ => label(WorkbookLabel.FeedbackPanel("TestNumber")).map(_.filledIn(Seq(entry.index.toString)))
   }
 
-  private lazy val aiCriteria = interaction.gradingElements.count(_.gradingEntity == FeedbackEntity.LlmEntity)
+  private lazy val aiCriteria = reporter.graders.count(_.gradingEntity == FeedbackEntity.LlmEntity)
 
   /** Hidden tests reveal only their status; their description and feedback stay private. */
   def title(entry: GradingSummary.Entry): Signal[String] =
@@ -135,7 +139,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   }
 
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
-  def requestGrading(): Unit = request(fullInfo.interactions.requestGrading(interaction))
+  def requestGrading(): Unit = request(reporter.requestGrading())
 
   def requestScaffolding(): Unit = request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(retryErrors = true))
 }

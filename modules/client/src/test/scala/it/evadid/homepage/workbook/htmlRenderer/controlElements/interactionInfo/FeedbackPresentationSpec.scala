@@ -10,6 +10,7 @@ import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, Grad
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.reports.GradingSummary
+import it.evadid.workbook.reports.GradedPart
 
 class FeedbackPresentationSpec extends EditorDomSuite {
   private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(s"criteria-$count", LanguageMapContentId("test/task"),
@@ -44,7 +45,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
       contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
     def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {
-      val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(exercise, pageInfo.interactions)).getDomElement()
+      val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(GradedPart.whole(exercise), pageInfo.interactions)).getDomElement()
       val close = mount(panel)
       try (panel.ref.querySelectorAll("button.feedback-action--primary").length,
         panel.ref.querySelectorAll("button.scaffolding-info").length, panel.ref.querySelectorAll(".feedback-grading").length)
