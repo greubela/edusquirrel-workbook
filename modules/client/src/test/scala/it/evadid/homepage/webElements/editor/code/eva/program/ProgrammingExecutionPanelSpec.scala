@@ -92,7 +92,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     /** The user's setting of how to run; an exercise without its kind runs its first one. */
     val runner: Var[ProgramRunner] = Var(ProgramRunner.Static)
-    lazy val trace: ProgramTraceSource = ProgramTraceSource.of(interactions, interaction, BasicLogger(), runner)
+    lazy val trace: ProgramTraceSource = ProgramTraceSource.of(interactions, interaction, BasicLogger(), runner).getOrElse(fail("the exercise runs"))
 
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
 

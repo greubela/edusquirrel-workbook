@@ -86,7 +86,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
           child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state), fullInfo.signals.messages).getDomElement()))))
     }
 
-    val projectCard = AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
+    val projectCard = AtomarLineRendering.editorCard(fullInfo, element, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
       program(fullProject = false), () => viewer)
     val download = element.providedProject.toSeq.map(path => ElementCard(fullInfo,
       WorkbookContent(InteractionEditorLabel.TurtleStitch("DownloadButton")),

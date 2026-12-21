@@ -31,7 +31,8 @@ test('provided embroidery projects open read-only, calculate their output and re
     await page.goto(origin + '/homepage/workbook/embroidery-preview/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await chooseHumanLanguage(page, 'English');
-    await chooseSection(page, sections => sections.nth(1));
+    // Provided TurtleStitch projects are only in the chapter on stitching, the one before the last.
+    await chooseSection(page, sections => sections.nth(-2));
     // The viewer shows the project in the workbook's programming language, chosen in its navigation.
     await chooseProgrammingLanguage(page, 'Python');
     const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();

@@ -8,8 +8,9 @@ import it.evadid.workbook.session.AllWorkbookInfo
 /** Programming exercises that open on their own on the Eva page ([[SiteEditor.Eva]]), so that a link can hand out a
   * single exercise: addressed by their workbook's page (its catalogue id, as in [[SiteRoute.Workbook]]) and their element
   * id, which together stay valid once workbooks come from the server. This is the one place that resolves such an address
-  * (from the catalogue's workbook factories today, from the server later) and decides which exercises offer one; only the
-  * workbooks in [[workbooks]] do.
+  * (from the catalogue's workbook factories today, from the server later) and decides which exercises offer one: the
+  * programming exercises with an editor ([[opensOnItsOwn]]) of the workbooks in [[workbooks]]. Every line asks
+  * [[addressOf]] whether to offer the link.
   */
 object SingleExercise {
   /** The catalogue ids of the workbooks whose programming exercises open on their own. */
@@ -39,10 +40,13 @@ object SingleExercise {
   /** An exercise found for an address: its workbook, opened as on its page (`page`), and the section holding it. */
   final case class Found(workbook: AllWorkbookInfo, page: SiteRoute, section: WorkbookSection, exercise: ProgrammingExercise)
 
+  /** Whether `exercise` opens on its own: a programming exercise that is edited (a read-only project is only shown). */
+  private def opensOnItsOwn(exercise: ProgrammingExercise): Boolean = !exercise.editorConfig.readOnly
+
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own. */
   def addressOf(workbookId: String, exercise: WorkbookInteractionElement[? <: InteractionFormat]): Option[Address] =
     exercise match {
-      case programming: ProgrammingExercise =>
+      case programming: ProgrammingExercise if opensOnItsOwn(programming) =>
         DigitalWorkbookCatalog.entryOf(workbookId).map(_.id).filter(workbooks).map(Address(_, programming.elementId))
       case _ => None
     }
@@ -53,7 +57,7 @@ object SingleExercise {
     else SiteRoute.workbookFactory(address.workbook).flatMap { factory =>
       val info = factory.createEverything
       info.loadedWorkbook.interactionsInReadingOrder.collectFirst {
-        case (section, exercise: ProgrammingExercise) if exercise.elementId == address.exerciseId =>
+        case (section, exercise: ProgrammingExercise) if exercise.elementId == address.exerciseId && opensOnItsOwn(exercise) =>
           Found(info, SiteRoute.Workbook(address.workbook), section, exercise)
       }
     }

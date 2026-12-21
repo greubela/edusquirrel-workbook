@@ -31,8 +31,8 @@ object WorkbookEvaEditor {
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages),
       fullInfo.signals.currentLanguage,
       EditorMode.InExercise(exercise),
-      Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
-        fullInfo.homepage.structureEditorConfig.runnerVar)),
+      ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
+        fullInfo.homepage.structureEditorConfig.runnerVar),
       Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramStepsFormat))(
         RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramStepsFormat, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),

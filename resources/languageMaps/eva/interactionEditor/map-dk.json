@@ -397,12 +397,9 @@
     "markdown": "Genskab figuren med et program!"
   },
   "TurtleStitch-ProvidedProject": "Forberedt projekt",
-  "TurtleStitch-UploadedProject": "Uploadet projekt (kodeforhåndsvisning)",
   "TurtleStitch-Expected": "Forventet resultat",
-  "TurtleStitch-UploadTitle": "Upload projekt",
-  "TurtleStitch-UploadButton": "Upload TurtleStitch-projekt (XML)",
+  "TurtleStitch-NothingUploaded": "Intet uploadet endnu",
   "TurtleStitch-DownloadButton": "Download det viste projekt",
-  "TurtleStitch-RedownloadProgram": "Download din afgift",
   "TurtleStitch-LegendCorrect": "korrekt",
   "TurtleStitch-LegendUnexpected": "ikke i forlægget",
   "TurtleStitch-LegendDuplicate": "tegnet to gange",

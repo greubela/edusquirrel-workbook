@@ -10,7 +10,8 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 
-/** A shape to recreate in TurtleStitch, outside the workbook: the answer is the uploaded project, a Snap state read by the
+/** A design made in TurtleStitch, outside the workbook, with stitches (the embroidery workbook's masterpiece): the answer
+  * is the uploaded project, a Snap state read by the
   * convert pipeline ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]) with every library an exercise can
   * give ([[dependencies]]); nothing grades it.
   */
@@ -24,23 +25,17 @@ object TurtleStitchRecreateShapeInteractionLegacy {
   lazy val noUpload: ProgrammingState = ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ dependencies)
 
   val factory = new SimpleWorkbookElementFactory[TurtleStitchRecreateShapeInteractionLegacy]() {
-    override protected val constructorFieldOrder = List("elementId", "filenameRelToResources")
+    override protected val constructorFieldOrder = List("elementId")
 
+    override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: TurtleStitchRecreateShapeInteractionLegacy): WorkbookElementSerializable =
+      baseElement
 
-    override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: TurtleStitchRecreateShapeInteractionLegacy): WorkbookElementSerializable = {
-      baseElement.withElementAdded("filenameRelToResources", infoElement.filenameRelToResources)
-    }
-
-    override def finishDeserialization(serialized: WorkbookElementSerializable): TurtleStitchRecreateShapeInteractionLegacy = {
-      TurtleStitchRecreateShapeInteractionLegacy(serialized.elementId, serialized.getElementAs("filenameRelToResources"))
-    }
+    override def finishDeserialization(serialized: WorkbookElementSerializable): TurtleStitchRecreateShapeInteractionLegacy =
+      TurtleStitchRecreateShapeInteractionLegacy(serialized.elementId)
   }
 }
 
-case class TurtleStitchRecreateShapeInteractionLegacy(
-    override val elementId: String,
-    val filenameRelToResources: String
-) extends WorkbookInteractionElement[TurtleProjectFormat.type] {
+case class TurtleStitchRecreateShapeInteractionLegacy(override val elementId: String) extends WorkbookInteractionElement[TurtleProjectFormat.type] {
   override val associatedFactory = TurtleStitchRecreateShapeInteractionLegacy.factory
 
   /** Until a project is uploaded, the empty Snap project, which renderers show as no upload. */
