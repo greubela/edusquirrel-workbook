@@ -103,10 +103,11 @@ Why not the alternatives:
 | `FeedbackControl`, `InteractionController.requestGrading` | grade a requested grader subset |
 | client: `ProgrammingExerciseLine`, `TaskEditorShell`, Eva task/feedback panels | stage text and stage tests |
 
-## Open decisions
+## Open design questions
 
-1. **Hint at the shared program**: none, so the tasks look fully separate, or a small note in a later task's line
-   ("dein Programm aus Aufgabe 3.1") so the learner is not surprised that a change shows in both tasks.
+- **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
+  until there is a subtle design for it (no obvious design option). Until then the author says in the stage's text that
+  it continues the program.
 
 ## Decisions
 
@@ -117,3 +118,5 @@ Why not the alternatives:
 4. No per-stage editor rules (Andre, 21.12.2026).
 5. Each stage is an individual interaction with its own line, so normal content can stand between stages and an author
    may place only some stages of an exercise (Andre, 21.12.2026).
+6. No hint at the shared program for now: a stage looks like any task; its text says that it continues the program
+   (Andre, 21.12.2026).
