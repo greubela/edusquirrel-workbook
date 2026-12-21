@@ -13,7 +13,7 @@ import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapCodeEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{GradingSidePanel, TaskEditorShell}
@@ -25,7 +25,8 @@ import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
-/** The drawing with its highlighted line beside the read-only program ([[CodeView]]) whose
+/** The drawing with its highlighted line beside the read-only program ([[CodeView]], in the line previewed at most the
+  * preview height like every program there) whose
   * statements are chosen by clicking their lines, or in Snap their blocks: the statement under the pointer is marked, a
   * click saves it as the answer, and the check button grades it
   * ([[it.evadid.workbook.interactions.programming.findLine.FindLineGrader]]).
@@ -63,10 +64,14 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
 
-    // Built anew for the overview line and for the fullscreen editor, which show it at the same time.
+    def code(): Element = CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig(),
+      picking, Some(blockPicking))
+
+    // Built anew for the overview line and for the fullscreen editor, which show it at the same time. The line previews it
+    // as every program in an overview line ([[WorkbookContentPreview.program]]): at most the preview height, whole when
+    // enlarged or in the editor.
     def program(inEditor: Boolean): Element = div(cls := "find-line-program",
-      CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig(), picking,
-        Some(blockPicking)),
+      if inEditor then code() else WorkbookContentPreview.program(fullInfo, label(InteractionEditorLabel.FindLineEditor("Program")), code),
       p(cls := "find-line-choice", aria.live := "polite",
         text <-- answer.signal.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
           label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {
