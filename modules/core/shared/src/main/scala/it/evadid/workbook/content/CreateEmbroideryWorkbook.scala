@@ -313,7 +313,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(60) + "        octagon(10)\n" + skip(60) +
       "        left(60)\n"
-    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(100, 1)).mkString
+    // The triangle to the hexagon on one shared base side, each inside the next.
+    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 50)\n").mkString
     section(
       "Section2",
       "embroideryWorkbook/sec2Title",
@@ -364,7 +365,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         taskContainer("polygonsTitle", "yourTurnIntro", "polygonsTask", recreateFromSolution(
           "embroidery-polygons", "polygonsTask",
           program("def polygon(corners: int, length: int) -> None:\n    pass\n")(
-            Seq(3, 4).map(corners => s"    polygon($corners, 30)\n" + skip(50, 1)).mkString),
+            Seq(3, 4).map(corners => s"    polygon($corners, 50)\n").mkString),
           program(polygon("int"))(fourPolygons), functionStructures, moves))
       )
     )
@@ -372,7 +373,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val thirdSection: WorkbookSection = {
     def countedPolygons(until: Int, corners: String) =
-      s"    for i in range(1, $until):\n        polygon($corners, 30)\n" + skip(100)
+      s"    for i in range(1, $until):\n        polygon($corners, 50)\n"
 
     def magicPolygons(start: Int, count: Int, step: String) =
       s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 300 / magic)\n" +

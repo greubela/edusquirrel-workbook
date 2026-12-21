@@ -315,10 +315,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
         "        octagon(10)\n" + jump(60, "        ") + "        left(60)\n\nmain()\n"),
     "embroidery-polygons" ->
       (polygon("int") + "\ndef main() -> None:\n" +
-        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(100, "    ")).mkString + "\nmain()\n"),
+        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 50)\n").mkString + "\nmain()\n"),
     "embroidery-counted-polygons" ->
-      (polygon("int") + "\ndef main() -> None:\n    for n in range(3, 11):\n        polygon(n, 30)\n" + jump(100, "        ") +
-        "\nmain()\n"),
+      (polygon("int") + "\ndef main() -> None:\n    for n in range(3, 11):\n        polygon(n, 50)\n\nmain()\n"),
     "embroidery-magic-polygons" ->
       (polygon("float") + "\ndef main() -> None:\n    magic: int = 3\n    for _ in range(5):\n        polygon(magic, 300 / magic)\n" +
         "        magic = magic * 2\n" + jump(130, "        ") + "\nmain()\n"),
