@@ -177,9 +177,8 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     ))
 
     // Comprehension: the statement drawing the highlighted line (the roof's left side) is clicked in the program.
-    section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](
-      cont1, cont2
-    ) ++ stagedLimits)
+    // The staged exercise stands between the containers: browser tests open the first and the last editor of this section.
+    section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](cont1) ++ stagedLimits :+ cont2)
 
   }
 
