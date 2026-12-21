@@ -79,7 +79,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
           case (Some(chosen), line, _, _) => line.filledIn(Seq(chosen.place.toString, chosen.language.name))
           case (None, _, _, none) => none
         }),
-      Option.unless(inEditor)(div(cls := "editor-card__actions", AtomarLineRendering.openEditorButton(fullInfo, () => editor()))))
+      Option.unless(inEditor)(AtomarLineRendering.editorActions(fullInfo, e, () => editor())))
 
     // The drawing is a view; choosing the statement in the program is the interaction.
     def drawingCard(): ElementCard = ElementCard.derived(DerivedContentView.Sources(fullInfo),

@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{ExerciseLinkButton, WorkbookEvaEditor}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
@@ -51,7 +51,8 @@ object HtmlTurtleStitchRecreateShapeRendererLegacy extends LineBasedRenderingFac
         }),
       div(cls := "program-card__bar",
         EvaProjectControls.lineTransfers(answer, config.enabledLanguages, WorkbookEvaEditor.environment(fullInfo, element), Val(config),
-          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))))))
+          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs"))),
+        ExerciseLinkButton(fullInfo, element))))
   }
 
   /** The target image and, once a project is uploaded, its drawing beside it. */

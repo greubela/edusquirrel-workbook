@@ -1,6 +1,6 @@
 # Embroidery workbooks without TurtleStitch tasks before the end (design)
 
-Status: **design, waiting for approval.** Decisions are marked **(E?)** and listed at the end.
+Status: **design approved (21.12.2026), being implemented.** Decisions are marked **(E?)** and listed at the end.
 
 Andre (21.12.2026): every "recreate shape" task uses the programming exercise with a turtle target
 (`ProgrammingExercise.recreateTurtleShape`: program card and "Output vs. Expected", no image); every "explore program"
@@ -32,31 +32,28 @@ Bold questions need a stitch or an edited, rerun program.
 - **Explore → find-line.** Each explored program becomes a `FindLineProgrammingExercise` in plain turtle commands
   (written with the workbook's `pythonTurtle` helper, shown in the workbook's language), with its drawing and one
   highlighted line (E4). "Download and run it in TurtleStitch" (`analyzeProgramTask`) becomes "Look at the program and
-  its drawing". Questions about stitches are removed (E2).
-- **Change-and-describe questions (E1).** A find-line program is read-only. The questions that change a number and
-  describe the result get one free programming exercise after the find-line task, starting from the same program, whose
-  drawing shows the change at once (no grading). The questions stay below it.
-- **Fix the error (E3).** Embroidery 4.1 and preview 4.1: "Fix the error" becomes a recreate-shape exercise that starts
-  from the faulty program; its target is the intended drawing (10 squares, each `Quadrat` using its length).
+  its drawing".
+- **Change and describe (E1).** Each "change the number … and describe" question becomes a recreate-shape exercise:
+  it starts from the explored program, its target is the drawing after the change. The question asking to describe
+  the change stays below it.
+- **Fix the error (E3).** "Fix the error" (4.1) becomes a recreate-shape exercise that starts from the faulty program;
+  its target is the intended drawing (each `Quadrat` turning 90° and using its length).
 - **Recreate shapes.** `houses_larger` and `circles_larger` become `recreateTurtleShape` exercises with targets written
-  as turtle programs that draw what the images show (4 houses growing; nested circles growing), checked for a loop
-  (`ProgramStructureRequirement.UsesLoop`) and a defined block (`DefinesFunction`).
-- **Masterpiece (E5).** The final upload stays a TurtleStitch upload, stitches included: it is the stitching part.
-  It has no target, so the line shows the program card and only the uploaded drawing (no "Output vs. Expected").
-  The element loses its image field.
-- **Clean-up.** `exploreProject` with its read-only rendering, the XML projects and PNG targets that nothing uses any
-  more, and the language keys of removed questions go.
+  as turtle programs that draw what the images show, checked for a loop (`ProgramStructureRequirement.UsesLoop`).
+- **Stitches (E2).** Everything about stitches (stitch count and space, running, cross and zigzag stitch, tatami, "the
+  green part") moves to a chapter of its own before the masterpiece. There the programs keep their stitch blocks and
+  stay TurtleStitch downloads (`exploreProject`), since only TurtleStitch shows stitches.
+- **Masterpiece (E5).** The final upload stays a TurtleStitch upload, stitches included. It has no target, so the line
+  shows the program card and only the uploaded drawing (no "Output vs. Expected"); the element loses its image field.
+- **Clean-up.** PNG targets and language keys nothing uses any more go.
 
 Answers saved for the replaced tasks are dropped (no legacy data; the new exercises have new ids).
 
-## Open decisions
+## Decisions
 
-- **(E1)** Change-and-describe questions: a free exercise with the program after the find-line task (recommended), or
-  drop these questions.
-- **(E2)** Stitch questions (preview 1.1 "stitches and space", 1.2 running/cross stitch, 4.1 "green part"): drop
-  (recommended), or move them to the final part.
-- **(E3)** "Fix the error": recreate-shape exercise from the faulty program (recommended), or drop it.
-- **(E4)** Highlighted lines: I pick one line per program that draws a visible, distinct part (for example the turn
-  in a repeat), and list them in the pull request.
-- **(E5)** Masterpiece: TurtleStitch upload with only the drawing (recommended), or also a free programming exercise
-  in Eva.
+- **(E1)** Change-and-describe questions become recreate-shape exercises: start = the given project, target = the
+  drawing after the change (Andre).
+- **(E2)** Everything about stitches goes to a chapter of its own (Andre).
+- **(E3)** "Fix the error" becomes a recreate-shape exercise from the faulty program (Andre).
+- **(E4)** Highlighted lines: one line per program that draws a visible, distinct part; listed in the pull request.
+- **(E5)** Masterpiece: TurtleStitch upload showing only the drawing (Andre).
