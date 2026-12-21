@@ -530,6 +530,11 @@ dialog {
 }
 .program-card__preview:hover { outline-color: var(--color-accent-primary); }
 
+/* A program card without an editor (an upload done elsewhere, HtmlTurtleStitchRecreateShapeRendererLegacy) only shows. */
+.program-card__preview--static { cursor: auto; }
+.program-card__preview--static:hover { outline-color: transparent; }
+.program-card__empty { margin: 0; padding: var(--space-lg) var(--space-xl); border: 1px dashed var(--color-border-soft); border-radius: var(--radius-md); color: var(--color-text-secondary); }
+
 .program-card__overlay {
     position: absolute;
     inset: 0;

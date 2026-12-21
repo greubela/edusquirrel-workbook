@@ -29,7 +29,7 @@ case object EvacuationFlowRenderer extends LineBasedRenderingFactory[EvacuationF
       EvacuationFlowCanvas(state.signal, identity, (canvas, scenario) => EvacuationFlowCanvas.drawGraph(canvas, scenario.graph)),
       p(role := "status", text <-- state.signal.map(_.graph).combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowSummary"))).map((graph, template) =>
         template.filledIn(Seq(graph.nodesList.size.toString, graph.peopleCount.toString, graph.exitCount.toString)))))
-    val editor = AtomarLineRendering.editorCard(fullInfo, DigitalWorkbooks("evacuationFlowPreview"), preview,
+    val editor = AtomarLineRendering.editorCard(fullInfo, e, DigitalWorkbooks("evacuationFlowPreview"), preview,
       () => TaskEditorShell.of(fullInfo, e, EvacuationFlowEditor(fullInfo, state, AnswerReset.of(fullInfo.interactions, e))))
     // The player replays the scenario; it changes no answer, so it opens without the task beside it.
     val player = ElementCard(fullInfo, WorkbookContent(key("evacuationFlowActions")), div(cls := "editor-actions",

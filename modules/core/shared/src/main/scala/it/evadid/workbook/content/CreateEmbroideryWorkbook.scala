@@ -21,6 +21,7 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.content.wip.EmbroideryPreviewTargets
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
@@ -41,6 +42,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         thirdSection,
         fourthSection,
         fifthSection,
+        stitchSection,
         finalSection
       ),
       User.AndreGreubel
@@ -52,10 +54,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     ProgrammingExercise.exploreProject(nextId("exploreProject"), fileRelToResources)
   }
 
-  private def createRecreateShapeUploadInteraction(imageName: String): WorkbookElement = {
-    val nameRelToResources = "workbookresources/embroidery/desiredShapes/" + imageName + ".png"
-    TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape"), nameRelToResources)
-  }
+  /** The pattern `shape` ([[EmbroideryPreviewTargets.shape]]) to program with own blocks and counting loops. */
+  private def countingPattern(id: String, shape: String): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape(id, pythonTurtle("").toSnapStructured, EmbroideryPreviewTargets.shape(shape),
+      editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
+        ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
+      instructionText = Some(key("recreateShapeWithCountingTask")))
 
   private def squareExercise(id: String, instruction: String, withRepeat: Boolean): ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
@@ -415,8 +419,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
           contentDisplay("embroideryWorkbook/sec4Ex1Instr1"),
 
-          contentDisplay("embroideryWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("parameter_error"),
+          contentDisplay("embroideryWorkbook/exploreFindLineTask"),
+          EmbroideryExplorations.explore("embroidery-explore-counting", EmbroideryExplorations.countedSquares(fixed = false), 9),
 
           contentDisplay("embroideryWorkbook/sec4Ex1Instr2"),
           createTextInput(),
@@ -425,21 +429,18 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           createTextInput(),
 
           contentDisplay("embroideryWorkbook/sec4Ex1Instr4"),
-          checklist("embroideryWorkbook/confirmTaskDone"),
-
-          contentDisplay("embroideryWorkbook/sec4Ex1Instr5"),
-          createTextInput(),
+          EmbroideryExplorations.change("embroidery-change-counting-fix", EmbroideryExplorations.countedSquares(fixed = false),
+            EmbroideryExplorations.countedSquares(fixed = true), key("sec4Ex1Instr4")),
 
           contentDisplay("embroideryWorkbook/sec4Ex1Instr6"),
           createTextInput(),
         )),
         container("embroideryWorkbook/sec4Ex2Title", List(
+          contentDisplay("embroideryWorkbook/recreateShapeWithCountingTask"),
+          countingPattern("embroidery-houses-larger", "houses_larger"),
 
           contentDisplay("embroideryWorkbook/recreateShapeWithCountingTask"),
-          createRecreateShapeUploadInteraction("houses_larger"),
-
-          contentDisplay("embroideryWorkbook/recreateShapeWithCountingTask"),
-          createRecreateShapeUploadInteraction("circles_larger"),
+          countingPattern("embroidery-circles-larger", "circles_larger"),
         ))
       )
     )
@@ -466,6 +467,21 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         ))
       ))
 
+  /** Stitching needs TurtleStitch: the program keeps its stitch blocks and is downloaded and run there. */
+  private lazy val stitchSection: WorkbookSection =
+    section(
+      "SectionStitches",
+      "embroideryWorkbook/stitchSectionTitle",
+      List(
+        container("embroideryWorkbook/stitchTatamiTitle", List(
+          contentDisplay("embroideryWorkbook/stitchIntro"),
+          contentDisplay("embroideryWorkbook/analyzeProgramTask"),
+          createExploreExerciseDownloadInteraction("parameter_error"),
+          contentDisplay("embroideryWorkbook/sec4Ex1Instr5"),
+          createTextInput(),
+        ))
+      ))
+
   private lazy val finalSection: WorkbookSection =
     section(
       "Section7",
@@ -477,7 +493,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
             contentDisplay("embroideryWorkbook/sec7Ex1Instr2"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr3"),
             contentDisplay("embroideryWorkbook/sec7Ex1Instr4"),
-            createRecreateShapeUploadInteraction("empty"),
+            TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape")),
           ))
       ))
 

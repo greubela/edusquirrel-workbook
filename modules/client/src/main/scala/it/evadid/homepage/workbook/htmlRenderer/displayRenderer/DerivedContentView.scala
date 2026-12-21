@@ -134,8 +134,7 @@ object DerivedContentView {
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages)
     val run = ProgramRunState.shown(ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(Consequence.Unchanged), analyzer), labels)
     // Eva's colours, without its shell.
-    div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
-      ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
-        fullInfo.homepage.structureEditorConfig.runnerVar)).getDomElement())
+    div(cls := "editor-appearance", ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
+      fullInfo.homepage.structureEditorConfig.runnerVar).map(ProgrammingExecutionPanel(run, labels.execution, _).getDomElement()))
   }
 }

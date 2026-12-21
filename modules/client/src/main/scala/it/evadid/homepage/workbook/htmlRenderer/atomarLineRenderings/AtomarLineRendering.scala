@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings
 
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ExerciseLinkButton
 import it.evadid.workbook.elements.WorkbookContent
 
 import com.raquo.laminar.api.L.*
@@ -53,10 +54,18 @@ object AtomarLineRendering {
   def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard], ownFeedback: Boolean = false): AtomarLineRendering =
     basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid", ownFeedback)
 
-  /** A card with `preview` on top and, below it, the button opening the fullscreen editor ([[openEditorButton]]). */
-  def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
+  /** A card with `preview` on top of `interaction`'s [[editorActions]]. */
+  def editorCard(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], headline: LanguageMapContentId,
+      preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
     ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview),
-      div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor))))
+      editorActions(fullInfo, interaction, openEditor)))
+
+  /** What a line does with `interaction`, below its preview: the button opening the fullscreen editor
+    * ([[openEditorButton]]) and, where the exercise opens on its own, the link to it ([[ExerciseLinkButton]], as in a
+    * programming exercise's bar).
+    */
+  def editorActions(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], openEditor: () => HtmlAppElement): Element =
+    div(cls := "editor-card__actions", openEditorButton(fullInfo, openEditor), ExerciseLinkButton(fullInfo, interaction))
 
   /** The button opening the fullscreen editor. The editor is created on opening (`openEditor`), so it starts from the
     * current answer and is released when fullscreen closes.
@@ -70,7 +79,7 @@ object AtomarLineRendering {
     */
   def editorCardLine[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], headline: LanguageMapContentId,
       preview: DomElementCollection, openEditor: () => Editor[?]): AtomarLineRendering =
-    cardLine(fullInfo, interaction, List(editorCard(fullInfo, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
+    cardLine(fullInfo, interaction, List(editorCard(fullInfo, interaction, headline, preview, () => TaskEditorShell.of(fullInfo, interaction, openEditor()))))
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = "",
       ownFeedback: Boolean = false): AtomarLineRendering = workbookElement match {

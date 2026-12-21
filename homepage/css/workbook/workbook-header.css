@@ -86,6 +86,12 @@
     background: var(--color-surface-base);
 }
 
+/* Hovering the number below highlights the oval as well, since it selects the section just as the oval does (the
+   selectors outrank the framed choice's own background, generic/controls.css). */
+.section-path .section-path__slot > .section-path__oval.section-path__oval--hovered {
+    background: var(--color-choice-hover);
+}
+
 .section-path .section-task[type]:is(button, :hover, :focus) {
     box-sizing: border-box;
     width: 10px;

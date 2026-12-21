@@ -396,12 +396,9 @@
     "markdown": "Programmiere die Figur nach!"
   },
   "TurtleStitch-ProvidedProject": "Vorgegebenes Projekt",
-  "TurtleStitch-UploadedProject": "Vorschau: Hochgeladenes Programm",
   "TurtleStitch-Expected": "Ziel",
-  "TurtleStitch-UploadTitle": "Deine Abgabe",
-  "TurtleStitch-UploadButton": "Hochladen (XML)",
+  "TurtleStitch-NothingUploaded": "Noch nichts hochgeladen",
   "TurtleStitch-DownloadButton": "Gezeigtes Projekt Herunterladen",
-  "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
   "TurtleStitch-LegendCorrect": "richtig",
   "TurtleStitch-LegendUnexpected": "nicht in der Vorlage",
   "TurtleStitch-LegendDuplicate": "doppelt gezeichnet",
