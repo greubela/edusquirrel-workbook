@@ -50,7 +50,7 @@ case class SnapPreviewEditor(
       heightAttr := 1,
       onMountCallback { ctx =>
         val canvas: Canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
-        SnapCodeEditorImpl.whileMounted(impl.readyToPreview(language), ctx.owner) {
+        SnapCodeEditorImpl.whileMounted(impl.readyToPreview(language, ctx.thisNode.ref, ctx.owner), ctx.owner) {
           case Success(_) =>
             renderingError.set(None)
             impl.changeLanguage(language)

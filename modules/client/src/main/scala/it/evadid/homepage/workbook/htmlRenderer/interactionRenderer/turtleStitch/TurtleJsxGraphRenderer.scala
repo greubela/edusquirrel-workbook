@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{PreviewTurns, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -16,6 +16,7 @@ import it.evadid.facades.JSXGraph
 import org.scalajs.dom
 import upickle.default.*
 
+import scala.scalajs.concurrent.JSExecutionContext
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 import scala.util.control.NonFatal
@@ -70,8 +71,8 @@ object TurtleJsxGraphRenderer:
       onDblClick.stopPropagation --> (_ => ()),
       onClick --> (_ => board.now().foreach(_.resetView())))
 
-    def show(container: dom.html.Div, title: String): Unit =
-      Try(render(container, scene, title)) match {
+    def show(container: dom.html.Div, title: String, size: PreviewTurns.Size): Unit =
+      Try(render(container, scene, title, Some(size).filter(_.width > 0))) match {
         case Success(created) =>
           board.set(Some(created))
           // JSXGraph empties its container when it creates the board. The button then joins the corner row of the
@@ -87,12 +88,15 @@ object TurtleJsxGraphRenderer:
       cls := "turtle-gradig-panel",
       aria.busy := true,
       reset,
-      onMountBind(context => libraryLoaded.combineWith(title.map(boardTitle).distinct) --> {
-        case (Some(Success(_)), text) =>
+      // A section's boards draw one per browser task, those near the visible area first ([[PreviewTurns]]).
+      onMountBind(context => libraryLoaded.combineWith(title.map(boardTitle).distinct,
+        Signal.fromFuture(PreviewTurns.turnFor(context.thisNode.ref, context.owner))(using JSExecutionContext.queue)) --> {
+        case (Some(Success(_)), text, turn) =>
           // JSXGraph shows the board's title only as the container's label.
-          if board.now().isEmpty then show(context.thisNode.ref, text) else context.thisNode.ref.setAttribute("aria-label", text)
-        case (Some(Failure(error)), _) => showError(context.thisNode.ref, error)
-        case (None, _) => ()
+          if board.now().nonEmpty then context.thisNode.ref.setAttribute("aria-label", text)
+          else turn.foreach(show(context.thisNode.ref, text, _))
+        case (Some(Failure(error)), _, _) => showError(context.thisNode.ref, error)
+        case (None, _, _) => ()
       }),
       onUnmountCallback { _ =>
         // The button may stand in the frame's corner row, outside the panel.
@@ -284,8 +288,9 @@ object TurtleJsxGraphRenderer:
   /** A board drawn on the page and how to return it to the view it was created with. */
   final case class Shown(board: JSXGraph.Board, resetView: () => Unit)
 
-  def render(container: dom.html.Div, scene: Scene, title: String): Shown = {
-    val bounds = fitToContainer(displayBounds(scene), container)
+  /** `size` is the container's, where its caller already knows it (else it is measured). */
+  def render(container: dom.html.Div, scene: Scene, title: String, size: Option[PreviewTurns.Size] = None): Shown = {
+    val bounds = fitToRatio(displayBounds(scene), size.fold(containerRatio(container))(ratio))
     container.classList.add("turtle-gradig-panel")
 
     // SVG tick labels avoid a forced HTML layout for each label on every board update. Their class lets the page show
@@ -336,16 +341,20 @@ object TurtleJsxGraphRenderer:
 
   /** With `keepaspectratio`, JSXGraph fits only one axis of the bounding box to the board; a drawing whose shape
     * differs from the board's (e.g. wide on a square board) is cut off and looks zoomed in. Widening the box to the
-    * board's aspect ratio, around the same centre, shows the whole drawing. An unmeasured board counts as square.
+    * board's aspect ratio, around the same centre, shows the whole drawing ([[fitToRatio]]). An unmeasured board counts
+    * as square.
     */
-  private[turtleStitch] def fitToContainer(bounds: Array[Double], container: dom.html.Div): Array[Double] =
+  private def ratio(size: PreviewTurns.Size): Double =
+    if size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0 then size.width / size.height else 1.0
+
+  /** The aspect ratio of `container`, measured (which lays out the page if it changed since). */
+  private def containerRatio(container: dom.html.Div): Double = {
     def dimension(name: String): Double = container.asInstanceOf[js.Dynamic].selectDynamic(name).asInstanceOf[Any] match
-      case value: Double if value.isFinite && value > 0 => value
+      case value: Double => value
       case _ => 0.0
 
-    val (width, height) = (dimension("clientWidth"), dimension("clientHeight"))
-    val ratio = if width > 0 && height > 0 then width / height else 1.0
-    fitToRatio(bounds, ratio)
+    ratio(PreviewTurns.Size(dimension("clientWidth"), dimension("clientHeight")))
+  }
 
   /** `bounds` (left, top, right, bottom) widened along one axis so that width / height equals `ratio`. */
   private[turtleStitch] def fitToRatio(bounds: Array[Double], ratio: Double): Array[Double] =

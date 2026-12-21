@@ -4,6 +4,8 @@ import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.state.*
+import it.evadid.homepage.webElements.basic.PreviewTurns
+import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import com.raquo.airstream.ownership.Subscription
 import scala.concurrent.Future
@@ -17,8 +19,14 @@ trait SnapCodeEditorImpl {
     */
   def ready(language: HumanLanguage): Future[Unit] = Future.unit
 
-  /** Like `ready`, for a preview: the native session lets the page respond between previews. */
-  def readyToPreview(language: HumanLanguage): Future[Unit] = ready(language)
+  /** Like `ready`, for a preview mounted as `element` until `owner` ends: it then waits for its turn among the page's
+    * previews ([[PreviewTurns]]), so the page responds between them and those near the visible area draw first.
+    */
+  final def readyToPreview(language: HumanLanguage, element: dom.Element, owner: Owner): Future[Unit] =
+    loaded(language).flatMap(_ => PreviewTurns.turnFor(element, owner)).map(_ => ())
+
+  /** Like `ready`, but waiting passively: a slow runtime does not end a preview, which fails only when loading fails. */
+  protected def loaded(language: HumanLanguage): Future[Unit] = ready(language)
 
   def changeLanguage(humanLanguage: HumanLanguage): Unit
 
