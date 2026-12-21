@@ -118,5 +118,3 @@ Why not the alternatives:
 4. No per-stage editor rules (Andre, 21.12.2026).
 5. Each stage is an individual interaction with its own line, so normal content can stand between stages and an author
    may place only some stages of an exercise (Andre, 21.12.2026).
-6. No hint at the shared program for now: a stage looks like any task; its text says that it continues the program
-   (Andre, 21.12.2026).
