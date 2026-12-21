@@ -43,6 +43,13 @@
     margin-top: 0;
 }
 
+/* Images never widen their box. */
+.instruction-content img,
+.workbook-image img {
+    max-width: 100%;
+    height: auto;
+}
+
 /* --- Slide deck styling --- */
 .slide-deck-navigation {
     position: sticky;
@@ -79,6 +86,7 @@
 }
 
 .slide-deck-image {
+    box-sizing: border-box;
     width: 100%;
     display: flex;
     justify-content: center;

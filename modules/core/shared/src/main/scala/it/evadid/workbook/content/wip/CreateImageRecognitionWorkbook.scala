@@ -19,7 +19,6 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
     section("image-introduction", "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
-      contentDisplay("digitalWorkbooks/adaptationScope"),
       contentDisplay("digitalWorkbooks/introText"),
       contentChoice("image-prior-opinion", id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
       createTextInput("image-opinion-reason")
@@ -35,7 +34,6 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
       contentDisplay("digitalWorkbooks/reflection"), createTextInput("image-neuron-reflection")
     )))),
     section("image-binary-pixels", "digitalWorkbooks/pixelChapter", List(container("digitalWorkbooks/pixelChapter", List(
-      contentDisplay("digitalWorkbooks/pixelScope"),
       contentDisplay("digitalWorkbooks/pixelRecreateTask"),
       CreateImageRecognitionWorkbook.pixelRecreation,
       contentDisplay("digitalWorkbooks/pixelProbeTask"),

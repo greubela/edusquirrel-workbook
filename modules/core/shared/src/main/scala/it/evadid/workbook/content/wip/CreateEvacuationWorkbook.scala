@@ -25,7 +25,6 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/evacuationWorkbookTitle", List(
     section("evacuation-introduction", "digitalWorkbooks/evacuationIntroduction", List(
       container("digitalWorkbooks/evacuationIntroduction", List(
-        contentDisplay("digitalWorkbooks/evacuationScope"),
         contentDisplay("digitalWorkbooks/evacuationPrediction"), createTextInput("evacuation-prediction"))))),
     section("evacuation-experiment", "digitalWorkbooks/evacuationSimulationTitle", List(
       container("digitalWorkbooks/evacuationSimulationTitle", List(
