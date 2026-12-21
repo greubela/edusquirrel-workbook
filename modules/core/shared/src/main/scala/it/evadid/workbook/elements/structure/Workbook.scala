@@ -9,6 +9,7 @@ import it.evadid.workbook.abstractions.WorkbookStructuringType.WORKBOOK
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.*
+import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import ujson.Value
 import upickle.default
@@ -29,9 +30,11 @@ case class Workbook(
   lazy val allContainedInteractionsById: Map[String, WorkbookInteractionElement[? <: InteractionFormat]] =
     allInteractionsInThisInstance.map(interaction => interaction.elementId -> interaction).toMap
 
-  /** Every interaction with its section, in reading order across all sections. */
-  lazy val interactionsInReadingOrder: Seq[(WorkbookSection, WorkbookInteractionElement[? <: InteractionFormat])] =
-    sections.flatMap(section => section.allInteractionsInThisInstance.map(section -> _))
+  /** Every graded part (an interaction, or a stage of a shared exercise) with its section, in reading order across all
+    * sections.
+    */
+  lazy val partsInReadingOrder: Seq[(WorkbookSection, GradedPart[? <: InteractionFormat])] =
+    sections.flatMap(section => GradedPart.in(section).map(section -> _))
 
   /** The number the section menu and the page show for each section, by section id: its place in reading order,
     * counted from 0.

@@ -1,6 +1,7 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 
 import scala.util.Try
@@ -37,22 +38,27 @@ final case class InteractionReport[F <: InteractionFormat] private(interaction: 
 }
 
 object InteractionReport {
-  /** The report of `history`; where it, or an answer in it, cannot be read, that of the default answer, with the
-    * failure ([[InteractionReport.unreadable]]).
+  /** The report of `history` on `graders` (by default all of the interaction's; a stage's, [[GradedPart]]); where it, or
+    * an answer in it, cannot be read, that of the default answer, with the failure ([[InteractionReport.unreadable]]).
     */
+  def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: Try[InteractionHistory[F]],
+      graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]]): InteractionReport[F] =
+    history.flatMap(readable => Try(read(interaction, readable, graders, None))).fold(
+      error => read(interaction, InteractionHistory.empty(interaction.interactionFormat), graders, Some(error)), identity)
+
   def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: Try[InteractionHistory[F]]): InteractionReport[F] =
-    history.flatMap(readable => Try(read(interaction, readable, None))).fold(
-      error => read(interaction, InteractionHistory.empty(interaction.interactionFormat), Some(error)), identity)
+    of(interaction, history, interaction.gradingElements)
 
   def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): InteractionReport[F] =
     of(interaction, Try(history))
 
   private def read[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F],
+                                              graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]],
                                               unreadable: Option[Throwable]): InteractionReport[F] = {
     val latestGiven = history.latestGiven
     val answer = latestGiven.fold(interaction.defaultValue)(_.value)
     InteractionReport(interaction, latestGiven,
-      GradingSummary(interaction.gradingElements, history.gradingForState(interaction.gradingElements, answer)),
+      GradingSummary(graders, history.gradingForState(graders, answer)),
       ScaffoldingReport(history.scaffoldingForState(answer)),
       CheckReport(interaction, history), unreadable)
   }

@@ -10,6 +10,7 @@ import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, Programmin
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.*
+import it.evadid.workbook.content.test.CreateTestWorkbook
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -45,6 +46,42 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct), answers.map(_.associatedLanguage).toString)
     }
+  }
+
+  test("a staged Java exercise's tests call its methods by name: the start fails them, a solution passes every stage") {
+    val stages = CreateTestWorkbook().createWorkbook.partsInReadingOrder.map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
+    val exercise = stages.head.exercise
+    val solution = ProgrammingState.fromRaw(
+      """public class Limits {
+        |  static int minimum(int a, int b) {
+        |    if (a < b) {
+        |      return a;
+        |    }
+        |    return b;
+        |  }
+        |
+        |  static int maximum(int a, int b) {
+        |    if (a > b) {
+        |      return a;
+        |    }
+        |    return b;
+        |  }
+        |
+        |  static int clamp(int value, int low, int high) {
+        |    return maximum(low, minimum(value, high));
+        |  }
+        |
+        |  public static void main(String[] args) {
+        |    System.out.println(clamp(15, 0, 10));
+        |  }
+        |}
+        |""".stripMargin, Java)
+    val tests = exercise.graders.availableGraders.collect { case test: ProgrammingUnitTestGrader => test }
+    assertEquals(stages.map(_.elementId), Seq("limits-minimum-maximum", "limits-clamp"))
+    Future.traverse(tests)(test => test.gradeState(exercise.initProgram, python).map(_.gradingStatus)).flatMap { start =>
+      assertEquals(start, List.fill(tests.size)(GradingStatus.Incorrect))
+      Future.traverse(tests)(test => test.gradeState(solution, python).map(_.gradingStatus))
+    }.map(solved => assertEquals(solved, List.fill(tests.size)(GradingStatus.Correct)))
   }
 
   test("answers importing the turtle library run against the same recorded commands") {

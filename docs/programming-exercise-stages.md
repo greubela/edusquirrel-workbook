@@ -1,7 +1,8 @@
 # Programming exercise stages: one program, several tasks
 
-Status: **design, not agreed**. Proposed on 21.12.2026 in the project thread "Zwischenschritte in Programmier-Aufgaben
-entwerfen"; revised the same day after Andre's answers (see [Decisions](#decisions)). Nothing of it is implemented.
+Status: design agreed with Andre on 21.12.2026 (PR #1104) and implemented. Proposed on 21.12.2026 in the project thread
+"Zwischenschritte in Programmier-Aufgaben entwerfen" (see [Decisions](#decisions)). Example: the first section of the
+test workbook (`CreateTestWorkbook.stagedLimits`): `minimum` and `maximum`, then, after a text, `clamp`.
 
 ## Goal
 
@@ -17,94 +18,91 @@ place only some of an exercise's stages in a workbook.
 Related: the [exercise selection](exercise-selection.md) also derives a task's progress from what exercises report
 instead of keeping an answer of its own.
 
-## Proposal
+## Design
 
 ### Model: stages share one exercise
 
-```scala
-final case class ProgrammingExerciseStage(override val elementId: String, exercise: ProgrammingExercise,
-    instructionText: LanguageMapContentId, checkedTests: Seq[String]) // test IDs of the exercise
-```
+[`ProgrammingExerciseStage(elementId, exercise, instructionText, checkedTests)`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingExerciseStage.scala)
+(persisted type `ProgrammingExerciseStage`) is a structure element holding the shared exercise as its child, as an
+exercise selection holds its exercises.
 
 - The **shared exercise** is a normal `ProgrammingExercise`: starting program, `editorConfig` and the tests of all its
   stages (`graders.availableGraders`). It owns the one answer, the one history and the one persisted format
-  (`TurtleRecreateShapeInteractionFormat`, unchanged): no new persisted history data. It is not placed in the
-  workbook's content itself; it is defined once and referenced by its stages (the element factory resolves every
-  reference to the same instance, `getAndResolveWorkbookElement`).
-- A **stage** (persisted element type literal `ProgrammingExerciseStage`) is placed in a section like any interaction
-  and has a line of its own. It has no answer, history or graders of its own: it is a view of the shared exercise with
-  its own task text and the tests it checks.
-- `ProgrammingExerciseStage.graders` is the one place deciding what a stage checks: its `checkedTests` plus the
-  exercise's always-on graders (permissions, protected functions, usage limits). The author lists the tests explicitly,
-  usually including those of earlier stages, so a stage does not count as solved while it breaks what came before.
-  There is no implicit order between stages: a stage means the same with or without the others in the workbook.
+  (`TurtleRecreateShapeInteractionFormat`, unchanged): no new persisted history data. It is not placed in the workbook
+  itself; every stage refers to it, and a saved workbook restores one instance for all of them.
+- A **stage** is placed like any interaction, with a line of its own. It has no answer, history or graders of its own:
+  its own task text, and the tests it checks.
+- `ProgrammingExerciseStage.part` is the one place deciding what a stage checks: its `checkedTests` plus the exercise's
+  checks that hold in every stage (permissions, protected functions, usage limits). The author lists the tests
+  explicitly, usually including those of earlier stages, so a stage does not count as solved while it breaks what came
+  before; a stage means the same with or without the others in the workbook.
 - Validation at load: `checkedTests` nonempty and each names a test of the exercise; the exercise is not read-only and
-  has no `instructionText` of its own (the stages carry the texts: one place per text); an exercise referenced by stages
-  is not also placed as an interaction itself.
-
-### One answer for several elements
-
-Today `InteractionInfo` keys each entry by `keyForSerialization` and the interaction instance, and every interaction
-element is its own entry. A stage therefore does not extend `WorkbookInteractionElement`; it is an **interaction view**:
-a `WorkbookElement` with `interaction: ProgrammingExercise` (the shared exercise) and the grader subset it reports on.
-
-- The controller registers the shared exercise once (found through the stages, deduplicated by instance); all lines of
-  its stages bind to that one entry and its one answer Var. Editing in one stage's line or editor shows at once in
-  every other stage of the same exercise.
-- Sync, persistence, restore and history navigation see only the shared exercise; nothing changes there.
+  has no task text or hint task of its own (the stages carry the texts).
+- A workbook element's subtree lists each instance once (`WorkbookElement.allInteractionsInThisInstance`,
+  `allChildrenFullSubtree`), so the shared exercise is one interaction with one answer entry, however many stages show
+  it.
+- A Java answer runs as its shared program, so tests call its methods through `run_function("minimum", [3, 8])["value"]`
+  (`sharedProgram = true`, see `ProgrammingUnitTestGrader`).
 
 Why not the alternatives:
 
 - *Each stage its own exercise, the next starting from the previous answer*: two states that diverge as soon as the
   learner goes back; against the single-state requirement.
-- *Stages as real interactions sharing a serialization key*: two entries under one key would break the instance
-  identity `InteractionInfo` relies on, and every reader of histories would have to know which entry is the real one.
+- *Stages as interactions sharing a serialization key*: two entries under one key would break the instance identity
+  `InteractionInfo` relies on.
 - *An "at least these tests" grader per stage*: a grader judges an answer and records its result with it; a stage
   grader would only aggregate other graders' results and be a second place deciding "solved".
 
-### Progress and tasks
+### Graded parts, progress and tasks
 
-- Each placed stage is one task (`WorkbookSection.tasks` yields it like an interaction): its own box number `N.M`,
-  its own point in the section menu and path, its own entry for "next open task". The shared exercise is no task.
-- A stage's progress is the shared exercise's report restricted to the stage's graders: `InteractionReport.of` gains
-  the grader subset it summarises (today always `interaction.gradingElements`). Info strips, submission review and the
-  server summary read that report, so they agree on a stage.
-- Like every report, it is of the **latest given answer**: if the learner breaks a function of an earlier stage while
-  working on a later one, the earlier task turns back to "versucht".
+A [`GradedPart`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradedPart.scala) is what is graded on
+its own: an interaction with all its graders, or a stage with its exercise and the stage's graders (`GradedPart.in`).
+
+- Each placed stage is one task (`WorkbookSection.tasks`), like an interaction: inside an exercise container the
+  container is the task and has the number, outside one it has none. The shared exercise is no task.
+- A part reports on its graders only (`InteractionReport.of(interaction, history, graders)`); a task's progress is
+  `InteractionProgress.of` its parts' progresses (`SectionMenu.partProgresses`). The rail steps through
+  `Workbook.partsInReadingOrder`.
+- Like every report, a stage's is of the **latest given answer**: if the learner breaks a function of an earlier stage
+  while working on a later one, the earlier task turns back to "versucht".
 - Every stage is open from the start; stages can be worked on in any order.
 
 ### Checking and feedback
 
-- `FeedbackControl` grades a requested subset: `getOrCalculateGrading(forceGrading, forState, graders)`, defaulting to
-  `interaction.gradingElements`; `InteractionController.requestGrading(interaction, graders)` passes it through. Results
-  are recorded per grader and answer in the one history, so a stage reuses results another stage already recorded for
-  the same answer and adds only the missing ones. Tests no placed stage checks never run.
-- A stage's check button, feedback and hint read the stage's report. The hint scaffolder is derived per stage:
-  `ProgrammingGraders.scaffolderFor` with the stage's graders and its text as `hintTask`.
+- `InteractionController.requestGrading(interaction, graders)` and `FeedbackControl.getOrCalculateGradingOf` grade only
+  the requested graders; gradings running for the same answer and graders are shared. Results are recorded per grader
+  and answer in the one history, so a stage reuses results another stage recorded for the same answer.
+- The client keeps one `GradingReporter` per part (`InteractionReporterRegistry.gradingFor`): a stage's line, strip,
+  check button and editor side panel read its report and request its graders.
+- Stages offer **no hints**: the history keeps one hint per answer, not one per stage, so a hint asked in one stage
+  would show in the others.
+- The attempts counter on a solved strip counts the checks of the shared answer, from every stage.
 
 ### Look and editor
 
 - A stage's line is the programming line (`ProgrammingExerciseLine`) with the stage's text, the shared program card and
-  the stage's check and hint; it looks like any programming task.
-- Edit opens the one editor for the shared exercise (`TaskEditorShell`) **for that stage**: Eva's task panel shows the
-  stage's text and the feedback panel only the stage's tests. The stage is part of how the editor was opened, not state
-  of the editor.
-- `editorConfig` (allowed dependencies, structures, allowed changes, usage limits) and the starting program belong to
-  the shared exercise; there are no per-stage editor rules.
+  the stage's check; it looks like any programming task.
+- Edit opens the one editor for the shared exercise for that stage: the side panel shows the stage's text and only its
+  checks.
+- `editorConfig` and the starting program belong to the shared exercise; there are no per-stage editor rules.
 
 ## Code locations
 
-| Where | Change |
+| Where | What |
 | --- | --- |
-| `workbook/interactions/programming/ProgrammingExerciseStage.scala` (new) | stage element, `graders`, factory, validation |
-| `InteractionController`, `InteractionInfo` | register a shared exercise once, bind stages to its entry |
-| `WorkbookSection.tasks` | stages as tasks, shared exercises not |
-| `InteractionReport.of` | report for a grader subset |
-| `FeedbackControl`, `InteractionController.requestGrading` | grade a requested grader subset |
-| client: `ProgrammingExerciseLine`, `TaskEditorShell`, Eva task/feedback panels | stage text and stage tests |
+| `interactions/programming/ProgrammingExerciseStage.scala` | stage element, its graded part, factory, validation |
+| `reports/GradedPart.scala`, `InteractionReport.of` | graded parts and their reports |
+| `WorkbookSection.tasks`, `Workbook.partsInReadingOrder` | stages as tasks and rail steps |
+| `FeedbackControl.getOrCalculateGradingOf`, `InteractionController.requestGrading` | grading a grader subset |
+| client: `InteractionReporterRegistry.gradingFor`, `GradingReporter`, `HtmlProgrammingExerciseRenderer.Stage` | stage reporters, line and editor |
 
 ## Open design questions
 
+- **Hints in stages**: left out, as the history keeps one hint per answer (no obvious design option without hints per
+  stage in the history).
+- **Submission review**: it lists the shared exercise once with all its tests, not per stage; to do once a review scheme
+  needs stages.
+- **Single-exercise links** (`SingleExercise`) are not offered for stages.
 - **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
   until there is a subtle design for it (no obvious design option). Until then the author says in the stage's text that
   it continues the program.

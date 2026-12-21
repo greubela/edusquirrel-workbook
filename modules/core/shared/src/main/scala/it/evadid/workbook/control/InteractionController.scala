@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.SyncLogger
+import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.{SyncConnection, SyncContext, SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -186,11 +187,16 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
     * pending grading would not run the graders that run only on request.
     */
-  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Future[?] = {
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Future[?] =
+    requestGrading(interaction, interaction.gradingElements)
+
+  /** [[requestGrading]] forcing only `graders` of the interaction (a stage's, [[it.evadid.workbook.reports.GradedPart]]). */
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
+      graders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]]): Future[?] = {
     val control = feedback(interaction)
     if requestCommit(interaction) then
-      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using ExecutionContext.parasitic)
-    else control.getOrCalculateGrading(forceGrading = true)
+      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGradingOf(graders, forceGrading = true))(using ExecutionContext.parasitic)
+    else control.getOrCalculateGradingOf(graders, forceGrading = true)
   }
 
   /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it; a program held as an

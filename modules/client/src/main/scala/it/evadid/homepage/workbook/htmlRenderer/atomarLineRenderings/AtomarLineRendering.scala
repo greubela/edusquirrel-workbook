@@ -12,6 +12,7 @@ import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.workbook.abstractions.*
+import it.evadid.workbook.reports.GradedPart
 
 trait AtomarLineRendering extends HtmlAppElement {
 
@@ -75,8 +76,12 @@ object AtomarLineRendering {
       ownFeedback: Boolean = false): AtomarLineRendering = workbookElement match {
     case d: WorkbookDisplayElement => RenderingDisplayLine(d, content, additionalCssString)
     case s: WorkbookStructureElement[?] => RenderingStructureLine(s, content, additionalCssString)
-    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, i, content, additionalCssString, ownFeedback)
+    case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, GradedPart.whole(i), content, additionalCssString, ownFeedback)
   }
+
+  /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise); see [[cardLine]]. */
+  def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard], ownFeedback: Boolean = false): AtomarLineRendering =
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), "element-card-grid", ownFeedback)
 
 
 }

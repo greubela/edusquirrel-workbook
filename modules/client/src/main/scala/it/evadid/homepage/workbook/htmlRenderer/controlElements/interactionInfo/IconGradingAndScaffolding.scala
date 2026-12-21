@@ -62,6 +62,6 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
   }
 
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
-  def onGradingRequested(): Unit = fullInfo.interactions.requestGrading(workbookInteractionElement)
+  def onGradingRequested(): Unit = gradingReporter.requestGrading()
 
 }

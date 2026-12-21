@@ -63,8 +63,12 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   private def graders: Seq[Grader] = target.interaction.gradingElements
 
-  /** Per answer: the running grading, which requests share, and the results computed in this session. */
-  private val gradings = feedbackCache[InteractionStateType, Graded]("gradings")(grading)
+  /** Per answer and requested graders (by key): the running grading, which requests share, and the results computed
+    * in this session.
+    */
+  private val gradings = feedbackCache[(InteractionStateType, Seq[String]), Graded]("gradings") { case ((forState, requested), request) =>
+    grading(forState, requested.toSet, request)
+  }
   /** Per answer: the running hint, which requests share, and the hint computed in this session. */
   private val hints = feedbackCache[InteractionStateType, Hint]("hints")(hint)
 
@@ -80,21 +84,31 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   def getOrCalculateGrading(forceGrading: Boolean = false): Future[Graded] = currentAnswer.fold(noAnswer)(getOrCalculateGrading(forceGrading, _))
 
+  /** [[getOrCalculateGrading]] of the current answer, running only `requested` of the interaction's graders (a stage's,
+    * [[it.evadid.workbook.reports.GradedPart]]); the results of the others are kept.
+    */
+  def getOrCalculateGradingOf(requested: Seq[Grader], forceGrading: Boolean): Future[Graded] =
+    currentAnswer.fold(noAnswer)(getOrCalculateGrading(forceGrading, _, requested))
+
   /** Joins a pending grading of `forState`. Otherwise grades the graders without a completed result that run for
     * this request, and, when forced, also retries those whose result asks for it; the other results are kept. Graders
     * that read the history ([[WorkbookInteractionGrader.readsHistory]]) grade again whenever they run for the request:
     * their result holds for the history they read, which may have grown since (a slideshow returning to a slide).
     */
   def getOrCalculateGrading(forceGrading: Boolean, forState: InteractionStateType): Future[Graded] =
-    shared(gradings, forState)(FeedbackControl.Request(forceGrading, _))
+    getOrCalculateGrading(forceGrading, forState, graders)
+
+  /** [[getOrCalculateGrading]] of `forState` for `requested` of the interaction's graders only. */
+  def getOrCalculateGrading(forceGrading: Boolean, forState: InteractionStateType, requested: Seq[Grader]): Future[Graded] =
+    shared(gradings, (forState, requested.map(_.key).distinct.sorted))(FeedbackControl.Request(forceGrading, _))
 
   /** Grades `forState` for `request`, reusing what was computed before ([[getOrCalculateGrading]]). */
-  private def grading(forState: InteractionStateType, request: FeedbackControl.Request[Graded]): Future[Graded] = {
+  private def grading(forState: InteractionStateType, requested: Set[String], request: FeedbackControl.Request[Graded]): Future[Graded] = {
     val forceGrading = request.force
     val computed = request.computed
     val importance = importanceOf(forState)
     val completed = completedGrading(forState, computed)
-    val selected = graders.filter(grader => completed.graderResultMap.get(grader) match {
+    val selected = graders.filter(grader => requested(grader.key)).filter(grader => completed.graderResultMap.get(grader) match {
       case None => grader.shouldRunGrader(forceGrading, importance)
       case Some(result) => grader.readsHistory && grader.shouldRunGrader(forceGrading, importance) ||
         forceGrading && result.gradingStatus.shouldRetryExecution

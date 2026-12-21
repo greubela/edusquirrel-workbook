@@ -176,7 +176,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   instructions are never displayed.
 
 - [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
-  fixed at the page's left edge, jumps to the first interaction in `Workbook.interactionsInReadingOrder` whose report
+  fixed at the page's left edge, jumps to the first graded part (an interaction or a
+  [stage](programming-exercise-stages.md)) in `Workbook.partsInReadingOrder` whose report
   is not `finished` (answered, and all authored tests passed) and not in an [exercise selection](exercise-selection.md)
   that needs no more, switching section if needed. Its arrow buttons, and
   Alt+↑/Alt+↓ outside fields, editors and dialogs, step to the previous or following interaction in that order; the

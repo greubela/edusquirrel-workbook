@@ -6,20 +6,30 @@ import upickle.default.*
 
 object Model {
   case class Module(name: String, text: String) derives ReadWriter
+
   sealed trait Answer derives ReadWriter
+
   case class TextBased(modules: List[Module], language: String, dependencies: List[String]) extends Answer
+
   case class Blocks(xml: String) extends Answer
+
   sealed trait Event derives ReadWriter
+
   case class AnswerChangedEvent(newState: Answer, timestamp: String, updateImportance: String, eventId: String) extends Event
+
   case class GradingEvent(state: String, points: Int, comment: Option[String], timestamp: String, eventId: String) extends Event
+
   case class Events(values: List[Event]) derives ReadWriter
+
   case class Record(format: String, events: Events) derives ReadWriter
 
   given JsonValueCodec[Record] = JsonCodecMaker.make(CodecMakerConfig.withDiscriminatorFieldName(Some("$type")).withTransientNone(false))
 }
 
 object Data {
+
   import Model.*
+
   def record(n: Int): Record = Record("TurtleRecreateShapeInteractionFormat", Events((0 until n).toList.map { i =>
     if i % 5 == 4 then GradingEvent(f"ref-$i%08d", i % 7, Option.when(i % 2 == 0)(s"Gut gemacht → Versuch $i"), s"2026-01-01T08:00:${i % 60}.000000000Z", f"30000000-0000-4000-8000-$i%012d")
     else AnswerChangedEvent(TextBased(List(Module("main.py", "from turtle import *\n" + (0 until 10 + i % 40).map(k => s"x$k = $i*$k  # Zeile $k Version $i \"ä\"").mkString("\n"))),
@@ -28,16 +38,28 @@ object Data {
 }
 
 class SerializationBenchSpec extends munit.FunSuite {
+
   import Model.{*, given}
   import scala.scalajs.js
   import it.evadid.core.util.io.JsonText
+
   override val munitTimeout = scala.concurrent.duration.Duration(600, "s")
-  private def time[A](f: => A): (A, Double) = { val t = js.Date.now(); val a = f; (a, js.Date.now() - t) }
+
+  private def time[A](f: => A): (A, Double) = {
+    val t = js.Date.now();
+    val a = f; (a, js.Date.now() - t)
+  }
+
   private def texts(r: Record): Seq[String] = r.events.values.collect { case AnswerChangedEvent(TextBased(ms, _, _), _, _, _) => ms.head.text }
+
   test("bench") {
     val rec = Data.record(5000)
     val text = write(rec)
-    val jt = writeToString(rec); val d = jt.zip(text).indexWhere(_ != _); if d >= 0 then { println("UP: " + text.slice(d - 150, d + 80)); println("JI: " + jt.slice(d - 150, d + 80)) }
+    val jt = writeToString(rec);
+    val d = jt.zip(text).indexWhere(_ != _);
+    if d >= 0 then {
+      println("UP: " + text.slice(d - 150, d + 80)); println("JI: " + jt.slice(d - 150, d + 80))
+    }
     assertEquals(jt, text, "jsoniter writes the same text")
     println(s"record ${text.length / 1024} KB")
     val variants: Seq[(String, String => Record, Record => String)] = Seq(
@@ -55,7 +77,9 @@ class SerializationBenchSpec extends munit.FunSuite {
         val (_, copyMs) = time(js.JSON.stringify(out).length)
         (readMs, touchMs, writeMs, copyMs)
       }.drop(2)
+
       def med(f: ((Double, Double, Double, Double)) => Double) = runs.map(f).sorted.apply(runs.size / 2)
+
       f"$name%-16s read ${med(_._1)}%6.0f ms  first touch of strings ${med(_._2)}%5.0f ms  write ${med(_._3)}%6.0f ms  copy of written text ${med(_._4)}%5.0f ms"
     }
     results.foreach(println)

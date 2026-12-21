@@ -2,7 +2,9 @@ package it.evadid.workbook.content.test
 
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
-import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.code.defining.BeCallableReference
@@ -177,8 +179,61 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     // Comprehension: the statement drawing the highlighted line (the roof's left side) is clicked in the program.
     section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](
       cont1, cont2
-    ))
+    ) ++ stagedLimits)
 
+  }
+
+  /** One Java program written in two stages (docs/programming-exercise-stages.md), each a task of its own: first `minimum`
+    * and `maximum`, then, after a text leading over, `clamp`, which builds on them; the second stage checks the first
+    * one's tests too.
+    */
+  private lazy val stagedLimits: Seq[WorkbookElement] = {
+    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+
+    def test(id: String, code: String) = ProgrammingUnitTestGrader(s"limits-$id", code, publicDescription = Some(key(s"limitsTest${id.capitalize}")),
+      sharedProgram = true)
+
+    val startingProgram =
+      """public class Limits {
+        |  static int minimum(int a, int b) {
+        |    return 0;
+        |  }
+        |
+        |  static int maximum(int a, int b) {
+        |    return 0;
+        |  }
+        |
+        |  static int clamp(int value, int low, int high) {
+        |    return 0;
+        |  }
+        |
+        |  public static void main(String[] args) {
+        |    System.out.println(minimum(3, 8));
+        |  }
+        |}
+        |""".stripMargin
+
+    // A Java answer runs as its shared program: tests call its methods through `run_function` (ProgrammingUnitTestGrader).
+    def returns(method: String, cases: (String, Int)*) =
+      s"assert [run_function(\"$method\", arguments)[\"value\"] for arguments in [${cases.map(_._1).mkString(", ")}]] == " +
+        cases.map(_._2).mkString("[", ", ", "]")
+
+    val firstTests = Seq(test("minimum", returns("minimum", "[3, 8]" -> 3, "[8, 3]" -> 3, "[-2, -5]" -> -5)),
+      test("maximum", returns("maximum", "[3, 8]" -> 8, "[8, 3]" -> 8, "[-2, -5]" -> -2)))
+    val clampTests = Seq(test("clampInside", returns("clamp", "[5, 0, 10]" -> 5)),
+      test("clampOutside", returns("clamp", "[-3, 0, 10]" -> 0, "[15, 0, 10]" -> 10)))
+    // The program prints rather than draws: its line and editor show the console.
+    val console = Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")), ContentView.Console(ProgramSource.OwnAnswer)))
+    val limits = ProgrammingExercise("limits", ProgrammingState.fromRaw(startingProgram, Java), ProgrammingEditorConfig.java,
+      ProgrammingGraders(firstTests ++ clampTests), previews = ExercisePreviews.Listed(console, console))
+    Seq(
+      container("testWorkbook/limitsTitle1", List(
+        ContentDisplay("limits-task-1", WorkbookContent(key("limitsTask1"))),
+        ProgrammingExerciseStage("limits-minimum-maximum", limits, key("limitsTask1"), firstTests.map(_.testId)))),
+      container("testWorkbook/limitsTitle2", List(
+        ContentDisplay("limits-between", WorkbookContent(key("limitsBetween"))),
+        ContentDisplay("limits-task-2", WorkbookContent(key("limitsTask2"))),
+        ProgrammingExerciseStage("limits-clamp", limits, key("limitsTask2"), (firstTests ++ clampTests).map(_.testId)))))
   }
 
   lazy val section2: WorkbookSection = {

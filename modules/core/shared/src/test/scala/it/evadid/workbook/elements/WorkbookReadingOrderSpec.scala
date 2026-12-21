@@ -35,8 +35,8 @@ class WorkbookReadingOrderSpec extends FunSuite {
     assertEquals(main.containerOf(intro), None)
   }
 
-  test("interactions follow the reading order across sections") {
-    assertEquals(workbook.interactionsInReadingOrder.map((section, interaction) => section.elementId -> interaction.elementId),
+  test("graded parts follow the reading order across sections") {
+    assertEquals(workbook.partsInReadingOrder.map((section, part) => section.elementId -> part.element.elementId),
       Seq("main" -> "intro", "main" -> "left", "main" -> "right", "main" -> "nested-answer", "later" -> "later"))
   }
 

@@ -1,7 +1,7 @@
 package it.evadid.workbook.serialization
 
 import it.evadid.core.util.io.JsonText
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingExerciseStage}
 
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction
@@ -169,6 +169,7 @@ object WorkbookElementFactory {
     "TurtleStitchRecreateShapeInteractionLegacy" -> TurtleStitchRecreateShapeInteractionLegacy.factory,
     "SqlCommandExercise" -> SqlCommandExercise.factory,
     "ProgrammingExercise" -> ProgrammingExercise.factory,
+    "ProgrammingExerciseStage" -> ProgrammingExerciseStage.factory,
     "SortListExercise" -> SortListExercise.factory,
     "FindLineProgrammingExercise" -> FindLineProgrammingExercise.factory,
     //  "FileBasedImageElement" -> ImageElement.FileBasedImageElement.factory,

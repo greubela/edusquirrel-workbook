@@ -21,6 +21,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.core.util.error.SerializedException
 import org.scalajs.dom.HTMLButtonElement
+import it.evadid.workbook.reports.GradedPart
 
 
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
@@ -66,7 +67,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     val exercise = hintExercise("renderer-current-hint")
     inOpenWorkbook(exercise) {
       val context = fullInfo.workbookContextInformation
-      val reporter = GradingReporter(exercise, fullInfo.interactions)
+      val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
       val element = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
       val close = mount(element)
       val time = Instant.now()

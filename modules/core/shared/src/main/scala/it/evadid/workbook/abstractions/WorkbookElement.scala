@@ -15,6 +15,12 @@ object WorkbookElement {
   given ReadWriter[WorkbookElement] =
     upickle.default.readwriter[SerializedWorkbook].bimap(SerializedWorkbook.fromElement, _.toElement)
 
+  /** `elements` without repeats of the same instance, in order: an element shared by several others, such as the exercise
+    * of several stages, is one element.
+    */
+  private def once[E <: WorkbookElement](elements: Seq[E]): Seq[E] =
+    elements.foldLeft(Vector.empty[E])((found, element) => if found.exists(_ eq element) then found else found :+ element)
+
   private[workbook] def subtypeCodec[T <: WorkbookElement : ClassTag]: ReadWriter[T] =
     upickle.default.readwriter[WorkbookElement].bimap(element => element,
       element => summon[ClassTag[T]].unapply(element)
@@ -26,10 +32,15 @@ sealed trait WorkbookElement {
   lazy val asRef = WorkbookElementReference(elementId, Some(WorkbookElementFactory.persistedTypeOf(this)))
 
   lazy val childrenOfThisElement: Seq[WorkbookElement]
+  /** The interactions in this element's subtree, each once: several stages share one exercise
+    * ([[it.evadid.workbook.interactions.programming.ProgrammingExerciseStage]]).
+    */
   lazy val allInteractionsInThisInstance: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
-    childrenOfThisElement.flatMap(_.allInteractionsInThisInstance)
+    WorkbookElement.once(childrenOfThisElement.flatMap(_.allInteractionsInThisInstance))
 
-  lazy val allChildrenFullSubtree: Seq[WorkbookElement] = childrenOfThisElement ++ childrenOfThisElement.flatMap(_.allChildrenFullSubtree)
+  /** The elements in this element's subtree, each once (like [[allInteractionsInThisInstance]]). */
+  lazy val allChildrenFullSubtree: Seq[WorkbookElement] =
+    WorkbookElement.once(childrenOfThisElement ++ childrenOfThisElement.flatMap(_.allChildrenFullSubtree))
 
   val associatedFactory: WorkbookElementFactory[? <: WorkbookElement]
 

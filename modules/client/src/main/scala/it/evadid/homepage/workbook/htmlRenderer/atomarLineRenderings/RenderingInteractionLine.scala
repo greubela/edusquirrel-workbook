@@ -7,16 +7,22 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionFeedbackPanel, InteractionInfoPanel}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.control.info.interaction.GradingReporter
+import it.evadid.workbook.reports.GradedPart
 
+/** The line of a graded part: an interaction, or a stage of a shared exercise ([[GradedPart]]), whose strip and feedback
+  * report on the part's graders.
+  */
 case class RenderingInteractionLine[F <: InteractionFormat](
     fullInfo: FullInfo,
-    interactionElement: WorkbookInteractionElement[F],
+    part: GradedPart[F],
     content: DomElementCollection,
     additionalCssStr: String,
     ownFeedback: Boolean = false
 ) extends AtomarLineRendering {
 
-  lazy val gradingReporter: GradingReporter = fullInfo.reporters.reportersFor(interactionElement).grading
+  private def interactionElement: WorkbookInteractionElement[F] = part.interaction
+
+  lazy val gradingReporter: GradingReporter = fullInfo.reporters.gradingFor(part)
   lazy val interactionInfoPanel: InteractionInfoPanel[F] = InteractionInfoPanel(fullInfo, interactionElement, gradingReporter)
 
   override lazy val elementsWithoutContainer: DomElementCollection = createElementsWithoutContainer
@@ -31,7 +37,7 @@ case class RenderingInteractionLine[F <: InteractionFormat](
   override lazy val render: Element = {
     div(
       cls := elementCssString + " " + interactionCssString,
-      dataAttr("element-id") := interactionElement.elementId,
+      dataAttr("element-id") := part.element.elementId,
       interactionInfoPanel.getDomElement(),
       createElementsWithoutContainer
     )
