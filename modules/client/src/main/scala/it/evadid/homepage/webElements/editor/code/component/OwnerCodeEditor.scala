@@ -158,6 +158,9 @@ final class OwnerCodeEditor(
     case (offset, doc, Some((_, text, functions))) if doc == text => OwnerCodeEditor.at(text, functions, offset)
   }.collect { case Some(key) => key }
 
+  /** Whether typed text waits for the typing pause before it reaches `local` ([[CodeMirrorEditor.typing]]). */
+  def typing: Boolean = editor.typing
+
   /** Whether any function is folded. */
   val folded: Signal[Boolean] = editor.folded
 

@@ -27,6 +27,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
   * `temporaryAnswer` where that changes it ([[definitionOrder]]), only with one.
   *
+  * `typing` tells whether the code editor still holds typed text it writes after a typing pause.
+  *
   * How committing behaves is one [[CommitPreview]] ([[commitPreview]]): the automatic commits, the commit button
   * ([[status]]) and Eva ([[EvaCommitControls]]) read it. Its [[binders]] bind the commits to the editor's element.
   *
@@ -47,7 +49,8 @@ final class CodeComponentCommits(
     commitDelay: Int,
     central: Option[CodeComponentEditor.Central] = None,
     normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None),
-    normalized: (ProgrammingState, Normalization) => Unit = (_, _) => ()
+    normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
+    typing: () => Boolean = () => false
 ) extends EvaCommitControls {
 
   import CodeComponentCommits.*
@@ -192,12 +195,16 @@ final class CodeComponentCommits(
     }
   }
 
-  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
+  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it, and
+    * so does text the reader typed meanwhile that the code editor has not written yet (`typing`): written, it changes the
+    * drafts and commits after its own pause. Written anyway, the commit would replace the editor's text with the
+    * committed one and drop what was typed since, with the cursor.
+    */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
     drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
       val from = state.now()
       EventStream.fromFuture(Future(from -> from.automaticCommit))
-    }
+    }.filter(_ => !typing())
 
   /** When the drafts are committed ([[DraftCommits]]): unmounting commits, then releases the drafts once the code editors
     * have written what they buffer, unless the editor is mounted again.

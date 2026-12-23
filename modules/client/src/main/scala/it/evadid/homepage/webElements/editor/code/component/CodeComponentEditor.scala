@@ -152,7 +152,8 @@ final class CodeComponentEditor(
   private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
-    central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct, normalized)
+    central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct, normalized,
+    typing = () => classEditor.typing)
 
   override def commitPreview: Signal[CommitPreview] = commits.commitPreview
 

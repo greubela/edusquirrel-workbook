@@ -186,6 +186,9 @@ case class CodeMirrorEditor(
     */
   private val unwrittenText = Var(Option.empty[String])
 
+  /** Whether typed text waits for the typing pause before it reaches the answer. */
+  def typing: Boolean = unwrittenText.now().nonEmpty
+
   private def writeTypedText(): Unit = unwrittenText.now().foreach { typed =>
     unwrittenText.set(None)
     answer.foreach(target => if !sameSource(target.now(), typed) then target.set(typed))

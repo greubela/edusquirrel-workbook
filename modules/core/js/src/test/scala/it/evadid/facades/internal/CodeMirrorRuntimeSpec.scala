@@ -443,4 +443,19 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       }
     }
   }
+  test("a document set from outside changes only what differs, so the cursor keeps its place in text that stays") {
+    withLibraries { libs =>
+      Seq("python", "java").foreach { language =>
+        val parent = host()
+        val handle = editor(parent, "a=1\nb=2", language)
+        val view = viewIn(libs, parent)
+        select(view, 7, 7)
+        handle.setDoc("a = 1\nb=2")
+        assertEquals(handle.getDoc(), "a = 1\nb=2", language)
+        assertEquals(view.state.selection.main.head.asInstanceOf[Int], 9, s"$language: the cursor stays at the end of b=2")
+        handle.destroy()
+      }
+      Future.unit
+    }
+  }
 }
