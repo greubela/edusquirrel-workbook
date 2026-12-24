@@ -19,7 +19,8 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The commits of a [[CodeComponentEditor]]'s drafts ([[ProgramCommits]]) into the central `answer`, independent of its
-  * views: automatically `commitDelay` after the drafts last changed, for what reads completely (as typed: what reading it
+  * views: automatically once the drafts change (typed text reaches them only after the code editor's typing pause, the
+  * one pause before a commit), for what reads completely (as typed: what reading it
   * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S
   * (and before formatting on Ctrl+Shift+I, [[format]]), the commit button, `commitRequests` (running,
   * grading, switching languages), hiding the page and unmounting. A commit is written as `answer` (MAJOR) when no drafts
@@ -27,7 +28,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
   * `temporaryAnswer` where that changes it ([[definitionOrder]]), only with one.
   *
-  * `typing` tells whether the code editor still holds typed text it writes after a typing pause.
+  * `typing` tells whether the code editor holds typed text it has not written yet: the screen then shows other text than
+  * the drafts.
   *
   * How committing behaves is one [[CommitPreview]] ([[commitPreview]]): the automatic commits, the commit button
   * ([[status]]) and Eva ([[EvaCommitControls]]) read it. Its [[binders]] bind the commits to the editor's element.
@@ -46,7 +48,6 @@ final class CodeComponentCommits(
     partialAnswer: Option[Var[ProgrammingStateTextBased]],
     temporaryAnswer: Option[Var[ProgrammingStateTextBased]],
     commitRequests: EventStream[Unit],
-    commitDelay: Int,
     central: Option[CodeComponentEditor.Central] = None,
     normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None),
     normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
@@ -195,13 +196,13 @@ final class CodeComponentCommits(
     }
   }
 
-  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it, and
-    * so does text the reader typed meanwhile that the code editor has not written yet (`typing`): written, it changes the
-    * drafts and commits after its own pause. Written anyway, the commit would replace the editor's text with the
-    * committed one and drop what was typed since, with the cursor.
+  /** The automatic commits: once the drafts change, computed in a Future. A commit is written only for the text it was
+    * computed from: a newer change of the drafts drops it, and so does text typed during the computation that the code
+    * editor has not written yet (`typing`), which commits after its own pause. Written anyway, it would replace what
+    * the editor shows and drop what was typed since, moving the cursor.
     */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
-    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
+    drafted.changes.filter(_.drafts.nonEmpty).flatMapSwitch { _ =>
       val from = state.now()
       EventStream.fromFuture(Future(from -> from.automaticCommit))
     }.filter(_ => !typing())

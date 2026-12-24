@@ -238,7 +238,8 @@ class PythonEditorSpec extends EditorDomSuite {
         assert(!hidden(fallback))
         assert(!fallback.readOnly)
         typeInFallback("print(3)")
-        assertEquals(fixture.text.now(), "print(3)")
+      }.flatMap(_ => pause(CodeMirrorEditor.typingWriteDelayMillis + 100)).map { _ =>
+        assertEquals(fixture.text.now(), "print(3)", "written after the typing pause")
       }
     }
   }

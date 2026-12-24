@@ -77,7 +77,9 @@ final class CodeComponentEditor(
     /** Told the answer the commit button normalized and how ([[CodeComponentCommits.normalize]]), e.g. Eva's notices row. */
     normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
 
-    /** The pause in typing after which readable drafts commit; tests shorten it. */
+    /** The pause in typing after which typed code is written and readable drafts commit: the one pause, kept by the
+      * code editor ([[CodeMirrorEditor]]'s `typingPause`); tests shorten it.
+      */
     commitDelay: Int = DraftCommits.commitDelayMillis,
 
     /** How the editor is used: its exercise, and its owner's language switches, which «Show in original language»
@@ -149,9 +151,9 @@ final class CodeComponentEditor(
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar
-  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus)
+  private val classEditor = OwnerCodeEditor(logger, state, loadingLabel, editorConfig, overlays, navigation.focus, commitDelay)
 
-  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
+  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests,
     central, conversion.map(_.flatMap(found => found.analysis.normalization.map(found.state -> _))).distinct, normalized,
     typing = () => classEditor.typing)
 
