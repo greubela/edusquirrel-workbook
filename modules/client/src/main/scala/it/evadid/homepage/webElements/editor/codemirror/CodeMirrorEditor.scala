@@ -42,6 +42,11 @@ case class CodeMirrorEditor(
     /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
     sameSource: (String, String) => Boolean = _ == _,
 
+    /** The pause in typing after which typed text is written to the answer: the one pause before anything follows
+      * typing (commits, history, sync, grading).
+      */
+    typingPause: Int = CodeMirrorEditor.typingWriteDelayMillis,
+
     /** The flowchart gutter of each language, shown when the content enables it ([[CodeMirrorEditor.Content]]). */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
 
@@ -186,6 +191,9 @@ case class CodeMirrorEditor(
     */
   private val unwrittenText = Var(Option.empty[String])
 
+  /** Whether typed text waits for the typing pause before it reaches the answer. */
+  def typing: Boolean = unwrittenText.now().nonEmpty
+
   private def writeTypedText(): Unit = unwrittenText.now().foreach { typed =>
     unwrittenText.set(None)
     answer.foreach(target => if !sameSource(target.now(), typed) then target.set(typed))
@@ -198,6 +206,8 @@ case class CodeMirrorEditor(
       // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
       onKeyDown.filter(event => DraftCommits.isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
       DraftCommits.pageHiding --> (_ => writeTypedText()),
+      unwrittenText.signal.changes.collect { case Some(_) => () }.debounce(typingPause) --> (_ => writeTypedText()),
+      onUnmountCallback(_ => writeTypedText()),
       child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
         nativeEditor(charted(showFlowchart),
           styleAttr <-- config.signal.map(_.editorFont).map(font =>
@@ -208,8 +218,12 @@ case class CodeMirrorEditor(
           // Read-only while the native editor loads, so nothing is typed that the native editor then replaces; editable
           // once loading failed.
           textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
-            inContext(fallback => answer.signal --> (value => if !sameSource(fallback.ref.value, value) then fallback.ref.value = value)),
-            onInput.mapToValue --> (typed => if !sameSource(answer.now(), typed) then answer.set(typed))))
+            // Typed text waits for the typing pause here too; an outside change replaces it, as in the native editor.
+            inContext(fallback => answer.signal --> (value => if !sameSource(fallback.ref.value, value) then {
+              unwrittenText.set(None)
+              fallback.ref.value = value
+            })),
+            onInput.mapToValue --> (typed => unwrittenText.set(Option.when(!sameSource(answer.now(), typed))(typed)))))
       })
     case Content.Shown(code, flowchartShown) => div(
       cls := "code-mirror-display",
@@ -260,8 +274,6 @@ case class CodeMirrorEditor(
           created.foreach { native =>
             if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
             else {
-              unwrittenText.signal.changes.collect { case Some(_) => () }.debounce(typingWriteDelayMillis)
-                .foreach(_ => writeTypedText())(using ctx.owner)
               new Subscription(ctx.owner, () => {
                 writeTypedText()
                 native.destroy()
@@ -305,7 +317,8 @@ case class CodeMirrorEditor(
 }
 
 object CodeMirrorEditor {
-  val typingWriteDelayMillis: Int = 400
+  /** The pause in typing after which typed text is written, by default ([[DraftCommits.commitDelayMillis]]). */
+  val typingWriteDelayMillis: Int = DraftCommits.commitDelayMillis
 
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */

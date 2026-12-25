@@ -34,7 +34,8 @@ final class OwnerCodeEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none,
-    focus: Signal[Option[UmlEntityKey]] = Val(None)
+    focus: Signal[Option[UmlEntityKey]] = Val(None),
+    typingPause: Int = CodeMirrorEditor.typingWriteDelayMillis
 )(using sources: OwnerSources) extends HtmlAppElement with CodeEditorClicks {
 
   import OwnerCodeEditor.Shown
@@ -138,7 +139,7 @@ final class OwnerCodeEditor(
     }).distinct
 
   private val editor: CodeMirrorEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(local, loadingLabel, editorConfig), sources.language,
-    caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
+    typingPause = typingPause, caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
     diagnostics = localized(overlays.diagnostics),
     firstLineNumber = state.signal.combineWith(shown.signal)
       .map((source, current) => current.flatMap(_.at).fold(1)(_.firstLineNumber(source))).distinct,
@@ -157,6 +158,9 @@ final class OwnerCodeEditor(
   val focusMoves: EventStream[UmlEntityKey] = editor.focusMoves.withCurrentValueOf(shownFunctions).collect {
     case (offset, doc, Some((_, text, functions))) if doc == text => OwnerCodeEditor.at(text, functions, offset)
   }.collect { case Some(key) => key }
+
+  /** Whether typed text waits for the typing pause before it reaches `local` ([[CodeMirrorEditor.typing]]). */
+  def typing: Boolean = editor.typing
 
   /** Whether any function is folded. */
   val folded: Signal[Boolean] = editor.folded

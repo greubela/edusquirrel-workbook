@@ -336,6 +336,18 @@ private[evadid] object CodeMirrorRuntime {
         attributeFilter = js.Array("style", "class")
       })
 
+    /** The change from `current` to `next` that replaces only what differs between their common start and end, so the
+      * cursor and the selection keep their place in text that stays (replacing the whole document moved them).
+      */
+    private def replacing(current: String, next: String): js.Dynamic = {
+      val shorter = math.min(current.length, next.length)
+      var start = 0
+      while start < shorter && current.charAt(start) == next.charAt(start) do start += 1
+      var end = 0
+      while end < shorter - start && current.charAt(current.length - 1 - end) == next.charAt(next.length - 1 - end) do end += 1
+      js.Dynamic.literal(from = start, to = current.length - end, insert = next.substring(start, next.length - end))
+    }
+
     def setDoc(value: String): Unit = {
       val next = prepare(value.asInstanceOf[js.UndefOr[String]].toOption.filter(_ != null).getOrElse(""))
       if getDoc() == next then return
@@ -344,7 +356,7 @@ private[evadid] object CodeMirrorRuntime {
         if isJava then {
           val withoutHistory = view.state.update(js.Dynamic.literal(effects = undoHistory.reconfigure(js.Array[Extension]())))
           val restored = withoutHistory.state.update(js.Dynamic.literal(
-            changes = js.Dynamic.literal(from = 0, to = withoutHistory.state.doc.length, insert = CodeMirrorJavaLineEndings.text(next)),
+            changes = replacing(withoutHistory.state.doc.toString(), next.split("\r\n|\r|\n", -1).mkString("\n")),
             effects = js.Array[js.Object](CodeMirrorJavaLineEndings.reset.of(CodeMirrorJavaLineEndings.parse(next)),
               diagnostics.effect.of(js.Array[js.Object]()), undoHistory.reconfigure(Libraries.history())),
             annotations = Libraries.Transaction.addToHistory.of(false)))
@@ -355,7 +367,7 @@ private[evadid] object CodeMirrorRuntime {
           // so undo never brings back text the answer has replaced.
           val withoutHistory = view.state.update(js.Dynamic.literal(effects = undoHistory.reconfigure(js.Array[Extension]())))
           val restored = withoutHistory.state.update(js.Dynamic.literal(
-            changes = js.Dynamic.literal(from = 0, to = withoutHistory.state.doc.length, insert = next),
+            changes = replacing(withoutHistory.state.doc.toString(), next),
             effects = js.Array[js.Object](diagnostics.effect.of(js.Array[js.Object]()), undoHistory.reconfigure(Libraries.history())),
             annotations = Libraries.Transaction.addToHistory.of(false)))
           view.dispatch(js.Array(withoutHistory, restored))

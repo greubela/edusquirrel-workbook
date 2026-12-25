@@ -448,7 +448,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   /** A method of `Main` that reads with a replacement pattern (a compound assignment). */
   private val rewriting = mainClass.replace("    forward(10);", "    int x = 1;\n    x += 2;\n    forward(x);")
 
-  test("a keystroke changes only the drafts; after a pause the readable ones commit, MINOR while others are left") {
+  test("typed text waits for the typing pause; then the readable drafts commit at once, MINOR while others are left") {
     val central = Central()
     val component = central.editor()
     mountedAsync(view(component)) { root =>
@@ -457,12 +457,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(isDisabled(commitButton(root)), "nothing to commit")
       val edited = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "int y = = ;\n    return x * 2;")
       typeInto(field(root), edited)
-      eventually(component.state.now().uncommittedChanges.size == 2, "both methods are drafts").flatMap { _ =>
-        assertEquals(central.main, mainClass, "the central answer stays until a commit")
-        assertEquals(central.writes.now(), Vector.empty)
+      assertEquals(central.main, mainClass, "the central answer stays during the typing pause")
+      assertEquals(component.state.now().uncommittedChanges, Map.empty, "so do the drafts")
+      eventually(central.main.contains("forward(20)"), "after the pause the readable method commits").flatMap { _ =>
         assert(!isDisabled(commitButton(root)))
-        eventually(central.main.contains("forward(20)"), "the readable method commits after a pause")
-      }.flatMap { _ =>
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "the unreadable method is left as a draft")
         assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("twice"))
         assert(!central.main.contains("int y"))
@@ -513,7 +511,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a field and a method typed right before a method in the class view are marked, then commit after a pause") {
+  test("a field and a method typed right before a method in the class view are marked, and commit after the pause") {
     val central = Central()
     val component = central.editor()
     val members = "static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n  "
@@ -521,9 +519,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       click(entry(root, "Main"))
       assertEquals(status(root), "Code view")
+      // The drafts once the typed text is written after the pause, before they commit.
+      var drafted = Option.empty[CodeComponentEditorState]
+      val owner = ManualOwner()
+      component.state.signal.foreach(state => if drafted.isEmpty && state.uncommittedChanges.nonEmpty then drafted = Some(state))(
+        using owner)
       typeInto(field(root), edited)
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
-        val current = component.state.now()
+      eventually(drafted.nonEmpty, "the class is a draft").flatMap { _ =>
+        val current = drafted.get
         assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramOwners.path(main) -> CommitSize.Easy),
           "an addition to the class, not an impossible draft of the next method")
         val marked = UncommittedChanges.of(Java, current.focused.text, current.definedClasses.toSeq, current.written).spans
@@ -535,7 +538,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
         assertEquals(valueOf(field(root)), edited)
-      }
+      }.transform { outcome => owner.killSubscriptions(); outcome }
     }
   }
 
@@ -578,18 +581,21 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = central.editor(requests.events)
     val shown = Var(true)
     mountedAsync(div(child.maybe <-- shown.signal.map(Option.when(_)(view(component))))) { root =>
-      typeInto(field(root), rewriting)
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
+      // A method with an unreadable statement stays a draft after the typing pause; the other one commits.
+      val unreadable = rewriting.replace("return x * 2;", "int y = = ;\n    return x * 2;")
+      typeInto(field(root), unreadable)
+      eventually(central.main.contains("x += 2;"), "the readable part commits after the pause").flatMap { _ =>
+        assert(component.state.now().uncommittedChanges.nonEmpty, "the unreadable statement is a draft")
         requests.emit(())
-        assert(central.main.contains("x += 2;"), central.main)
-        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
-        typeInto(field(root), rewriting.replace("x += 2;", "x += 3;"))
+        assert(central.main.contains("int y = = ;"), central.main)
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR))
+        typeInto(field(root), unreadable.replace("int y = = ;", "int z = = ;"))
         eventually(component.state.now().uncommittedChanges.nonEmpty, "the next draft")
       }.flatMap { _ =>
         shown.set(false)
-        eventually(central.main.contains("x += 3;"), "unmounting commits the drafts")
+        eventually(central.main.contains("int z = = ;"), "unmounting commits the drafts")
       }.map { _ =>
-        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR, UpdateImportance.MAJOR))
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR, UpdateImportance.MAJOR))
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
       }
     }
