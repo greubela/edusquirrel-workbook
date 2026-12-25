@@ -1,6 +1,0 @@
-{"round":0,"chars":107,"typeMsPerChar":25.3,"taskMs":2422,"scriptMs":675,"wallMs":14153,"longTasks":0,"longMax":0,"heapMB":115,"idbKB":65.6,"maxRecKB":6.5,"events":177}
-{"round":1,"chars":107,"typeMsPerChar":27.5,"taskMs":3416,"scriptMs":643,"wallMs":13967,"longTasks":1,"longMax":107,"heapMB":129.7,"idbKB":71.2,"maxRecKB":6.5,"events":201}
-{"round":2,"chars":103,"typeMsPerChar":27.3,"taskMs":2587,"scriptMs":718,"wallMs":13827,"longTasks":0,"longMax":0,"heapMB":172.4,"idbKB":77.8,"maxRecKB":6.9,"events":232}
-{"round":3,"chars":106,"typeMsPerChar":28.2,"taskMs":3554,"scriptMs":785,"wallMs":14004,"longTasks":0,"longMax":0,"heapMB":132,"idbKB":82.7,"maxRecKB":6.9,"events":256}
-{"round":4,"chars":103,"typeMsPerChar":28,"taskMs":2692,"scriptMs":817,"wallMs":13904,"longTasks":0,"longMax":0,"heapMB":132,"idbKB":92.3,"maxRecKB":16,"events":286}
-{"round":5,"chars":99,"typeMsPerChar":27.3,"taskMs":3320,"scriptMs":868,"wallMs":14209,"longTasks":0,"longMax":0,"heapMB":105.8,"idbKB":101.6,"maxRecKB":16,"events":315}
