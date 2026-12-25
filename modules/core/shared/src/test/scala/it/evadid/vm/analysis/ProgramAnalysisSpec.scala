@@ -1,12 +1,14 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest}
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.diagnostics.DiagnosticKind
 
 class ProgramAnalysisSpec extends FunSuite {
@@ -39,7 +41,7 @@ class ProgramAnalysisSpec extends FunSuite {
   test("the static run also goes up to source it cannot read, and stops there (D7)") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    forward(50);\n    int y = = ;\n    forward(20);\n  }\n}"
     val run = it.evadid.vm.execution.ProgramRun.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries),
-      it.evadid.vm.execution.ProgramRunConfig())
+      it.evadid.vm.execution.ProgramRunRequest())
     assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))
     assertEquals(run.failure, Some(it.evadid.vm.execution.BeProgramInterpreter.stoppedAt + "int y = = ;"))
   }
@@ -92,7 +94,7 @@ class ProgramAnalysisSpec extends FunSuite {
   test("the turtle run keeps the commands of an early stop with its status") {
     val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries))
     val run = analysis.turtle.toOption.get
-    assertEquals(run.status, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(run.outcome, ExecutionOutcome.LimitExceeded)
     assertEquals(run.commands.head, TurtleCommand.Forward(10.0))
     assert(analysis.completedCommands.isLeft)
     assertEquals(upickle.default.read[ProgramAnalysis](upickle.default.write(analysis)), analysis)

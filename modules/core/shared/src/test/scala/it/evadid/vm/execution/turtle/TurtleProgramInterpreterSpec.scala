@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.turtle
 
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -10,7 +11,7 @@ import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class TurtleProgramInterpreterSpec extends FunSuite {
-  private def run(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
+  private def run(code: String, limits: ExecutionLimits = ExecutionLimits()) =
     TurtleProgramAnalysis(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression, limits)
 
   private def distances(code: String): List[Double] = run(code).completedCommands.map(_.args.head)
@@ -34,8 +35,8 @@ class TurtleProgramInterpreterSpec extends FunSuite {
   test("division or remainder by zero fails the run but keeps the commands drawn before") {
     val divided = run("forward(1)\nforward(1 / 0)\nforward(2)")
     assertEquals(divided.executedTurtleCommandsInOrder, List(TurtleCommand.Forward(1.0)))
-    assertEquals(divided.executionStatus, TurtleExecutionStatus.Failed("Division by zero."))
-    assertEquals(run("forward(5 % 0)").executionStatus, TurtleExecutionStatus.Failed("Remainder by zero."))
+    assertEquals(divided.executionStatus, ExecutionOutcome.Failed("Division by zero."))
+    assertEquals(run("forward(5 % 0)").executionStatus, ExecutionOutcome.Failed("Remainder by zero."))
   }
 
   test("counting loops bind their variable and unknown names default to zero") {
@@ -44,27 +45,27 @@ class TurtleProgramInterpreterSpec extends FunSuite {
   }
 
   test("while loops, recursion and command counts stop at their limits") {
-    val endless = run("x = 0\nwhile x < 1:\n    forward(1)", TurtleExecutionLimits(maxLoopIterations = 3))
-    assertEquals(endless.executionStatus, TurtleExecutionStatus.LimitExceeded)
+    val endless = run("x = 0\nwhile x < 1:\n    forward(1)", ExecutionLimits(maxLoopIterations = 3))
+    assertEquals(endless.executionStatus, ExecutionOutcome.LimitExceeded)
     assertEquals(endless.executedTurtleCommandsInOrder.size, 3)
-    val recursive = run("def spiral(n):\n    forward(n)\n    spiral(n + 1)\nspiral(1)", TurtleExecutionLimits(maxCallDepth = 4))
+    val recursive = run("def spiral(n):\n    forward(n)\n    spiral(n + 1)\nspiral(1)", ExecutionLimits(maxCallDepth = 4))
     assertEquals(recursive.executedTurtleCommandsInOrder.map(_.args.head), List(1.0, 2.0, 3.0, 4.0))
-    assertEquals(recursive.executionStatus, TurtleExecutionStatus.LimitExceeded)
-    val many = run("for _ in range(10):\n    forward(1)", TurtleExecutionLimits(maxCommands = 4))
-    assertEquals((many.executedTurtleCommandsInOrder.size, many.executionStatus), (4, TurtleExecutionStatus.LimitExceeded))
-    val steps = run("for _ in range(10):\n    forward(1)", TurtleExecutionLimits(maxSteps = 5))
-    assertEquals(steps.executionStatus, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(recursive.executionStatus, ExecutionOutcome.LimitExceeded)
+    val many = run("for _ in range(10):\n    forward(1)", ExecutionLimits(maxCommands = 4))
+    assertEquals((many.executedTurtleCommandsInOrder.size, many.executionStatus), (4, ExecutionOutcome.LimitExceeded))
+    val steps = run("for _ in range(10):\n    forward(1)", ExecutionLimits(maxSteps = 5))
+    assertEquals(steps.executionStatus, ExecutionOutcome.LimitExceeded)
     val cancelled = TurtleProgramAnalysis(ProgrammingState.fromRaw("forward(1)", Python, KnownDependencies.libraries).toBeExpression.expression, isCancelled = () => true)
-    assertEquals((cancelled.executedTurtleCommandsInOrder, cancelled.executionStatus), (Nil, TurtleExecutionStatus.Cancelled))
+    assertEquals((cancelled.executedTurtleCommandsInOrder, cancelled.executionStatus), (Nil, ExecutionOutcome.Cancelled))
   }
 
   test("empty programs, empty conditions and non-finite arguments are handled explicitly") {
     assertEquals(TurtleProgramAnalysis(BeStartProgram(None)).completedCommands, Nil)
     val emptyIf = BeIfElse(BeSequence.conditionalBody(Nil), BeSequence.optionalBody(Nil), BeSequence.optionalBody(Nil))
-    assertEquals(TurtleProgramAnalysis(emptyIf).executionStatus, TurtleExecutionStatus.Completed)
+    assertEquals(TurtleProgramAnalysis(emptyIf).executionStatus, ExecutionOutcome.Completed)
     val emptyWhile = BeWhile(BeSequence.conditionalBody(Nil), BeSequence.optionalBody(Nil))
-    assertEquals(TurtleProgramAnalysis(emptyWhile).executionStatus, TurtleExecutionStatus.Completed)
-    assertEquals(run("forward(1e308 * 10)").executionStatus, TurtleExecutionStatus.Failed("A drawing command needs finite numbers."))
+    assertEquals(TurtleProgramAnalysis(emptyWhile).executionStatus, ExecutionOutcome.Completed)
+    assertEquals(run("forward(1e308 * 10)").executionStatus, ExecutionOutcome.Failed("A drawing command needs finite numbers."))
     val path = TurtleProgramAnalysis.toPathBuilder(ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries).toBeExpression.expression)
     assertEquals(path.turtleCommands, List(TurtleCommand.Forward(10.0)))
   }
@@ -72,7 +73,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
   test("object operations are rejected by the drawing simulator") {
     val code = "class Box:\n    def __init__(self):\n        self.size = 1\nbox = Box()\nforward(box.size)"
     run(code).executionStatus match {
-      case TurtleExecutionStatus.Failed(message) => assert(message.contains("object operations"), message)
+      case ExecutionOutcome.Failed(message) => assert(message.contains("object operations"), message)
       case other => fail(s"Unexpected $other")
     }
   }
@@ -82,9 +83,9 @@ class TurtleProgramInterpreterSpec extends FunSuite {
       "abs(-2) + max(1, 4) + min(3, 5)" -> 9.0, "int(str(12))" -> 12.0, "float(str(2.5))" -> 2.5)
     val results = cases.map((call, _) => call -> run(s"forward($call)").executedTurtleCommandsInOrder.map(_.args))
     assertEquals(results.toList, cases.map((call, value) => call -> List(List(value))).toList)
-    assertEquals(run("forward(7 // 0)").executionStatus, TurtleExecutionStatus.Failed("Division by zero."))
+    assertEquals(run("forward(7 // 0)").executionStatus, ExecutionOutcome.Failed("Division by zero."))
     run("forward(int(\"ten\"))").executionStatus match {
-      case TurtleExecutionStatus.Failed(message) => assert(message.contains("is not a number"), message)
+      case ExecutionOutcome.Failed(message) => assert(message.contains("is not a number"), message)
       case other => fail(s"Unexpected $other")
     }
   }

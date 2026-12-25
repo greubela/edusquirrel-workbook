@@ -119,9 +119,9 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   Parts never enter the history. `getCurrentStateOfAnnotation` and `InteractionSignals.annotationSignal` show the
   buffer while running in this session, otherwise the history; `stopAnnotation` stops a run. Runs of an earlier answer
   are recorded for that answer; runs of a previous session record nothing into the new one.
-- An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `RunMain(path)`, `RunTest(test)` or `RunProgram(run)`. Requests are not saved;
-  `AnnotationFormat.answers` decides whether a record answers one (a `ProgramTrace` records the main method it ran,
-  `None` only for programs without one: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test, a `ProgramRun` that of its configuration), and
+- An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `Run(run: ProgramRunRequest)`, `RunTest(test)` or `SimulateFlow(strategy)`. Requests are not saved;
+  `AnnotationFormat.answers` decides whether a record answers one (a `ProgramTrace` records the entry it ran, `Startup(None)`
+  only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test, a `ProgramRun` its request), and
   the latest record that answers it is reused. An unanswered request generates anew and stops a running annotation of
   the same answer for another request, unless the format's requests run side by side (`concurrentRequests`: the
   unit-test runs of different tests, static runs of different configurations; `AnnotationFormat.canonical` makes requests

@@ -12,7 +12,8 @@ import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.conversion.snapcode.SnapControlFlow
 import it.evadid.vm.state.snap.SnapBlockCatalog
-import it.evadid.vm.execution.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
+import it.evadid.vm.execution.ExecutionOutcome
 import munit.FunSuite
 
 class TurtleProgramAnalysisSpec extends FunSuite {
@@ -145,7 +146,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   test("a function's return value feeds the calling statement, and its own drawing comes first") {
     import TurtleCommand.{Forward, Left}
     val (status, commands) = drawn("def step(n: float) -> float:\n    left(10)\n    return n * 2\n\nforward(step(3))\n")
-    assertEquals(status, TurtleExecutionStatus.Completed)
+    assertEquals(status, ExecutionOutcome.Completed)
     assertEquals(commands, List[TurtleCommand[Double]](Left(10.0), Forward(6.0)))
   }
 

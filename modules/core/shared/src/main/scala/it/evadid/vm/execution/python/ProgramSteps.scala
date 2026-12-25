@@ -4,7 +4,7 @@ import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramExecutionRecord}
 import upickle.default.ReadWriter
 
 /** A variable of a [[StepFrame]] and its value as Python's `repr` shows it, shortened to
@@ -30,11 +30,14 @@ final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[P
     ended: Boolean = false) derives ReadWriter
 
 /** A program run line by line as an annotation: its first steps (by default [[ProgramSteps.defaultMaxSteps]]), after `start`, what was logged
-  * before the first line ran (e.g. which of several main methods ran). `main` is the main method it started at, as for a
-  * [[ProgramTrace]]. Everything a run logged belongs to exactly one place, so the state before a step derives from the
-  * steps before it ([[logBefore]], [[turtleCommandsBefore]]).
+  * before the first line ran (e.g. which of several main methods ran). `entry` and `outcome` are where it started and
+  * how it ended, as for a [[ProgramTrace]]. Everything a run logged belongs to exactly one place, so the state before a
+  * step derives from the steps before it ([[logBefore]], [[turtleCommandsBefore]]).
   */
-final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[ProgramStep], main: Option[StructurePath]) derives ReadWriter {
+final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[ProgramStep], entry: ProgramEntry,
+    outcome: ExecutionOutcome = ExecutionOutcome.Cancelled) extends ProgramExecutionRecord derives ReadWriter {
+  def log: Vector[ProgramLogEvent] = logBefore(steps.size)
+
   /** What the run logged before step `index` ran. */
   def logBefore(index: Int): Vector[ProgramLogEvent] = start ++ steps.take(index).flatMap(_.log)
 
@@ -48,12 +51,12 @@ final case class ProgramSteps(start: Vector[ProgramLogEvent], steps: Vector[Prog
   }
 
   /** These steps followed by `part`, a later part of the same run: what the part logged before its first step belongs to
-    * this run's last step. The part names the run's main method when these steps (the empty start) do not.
+    * this run's last step. The part says where the run started and how it ended so far.
     */
   def followedBy(part: ProgramSteps): ProgramSteps = {
     val joined = steps.lastOption.fold(copy(start = start ++ part.start))(last =>
       copy(steps = steps.init :+ last.copy(log = last.log ++ part.start)))
-    joined.copy(steps = joined.steps ++ part.steps, main = part.main.orElse(main))
+    joined.copy(steps = joined.steps ++ part.steps, entry = part.entry, outcome = part.outcome)
   }
 }
 
@@ -65,7 +68,7 @@ object ProgramSteps {
   val maxValueLength = 200
   val maxItems = 50
   val maxItemDepth = 3
-  val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, None)
+  val empty: ProgramSteps = ProgramSteps(Vector.empty, Vector.empty, ProgramEntry.start)
 
   private val tracedCall = """(?s)(\w+)\((.*)\)""".r
   private val keyword = """(?s)\w+=.*""".r
@@ -107,14 +110,15 @@ object ProgramSteps {
       case other => other
     }))
 
-  /** The steps of a stepped run's log, started at `main`: each [[ProgramLogKind.Step]] entry starts a step, which the
-    * entries after it belong to.
+  /** The steps of a stepped run's log, which started at `entry` and ended with `outcome`: each [[ProgramLogKind.Step]]
+    * entry starts a step, which the entries after it belong to.
     */
-  def of(log: Seq[ProgramLogEvent], main: Option[StructurePath] = None): ProgramSteps = {
+  def of(log: Seq[ProgramLogEvent], entry: ProgramEntry = ProgramEntry.start,
+      outcome: ExecutionOutcome = ExecutionOutcome.Completed): ProgramSteps = {
     val (start, steps) = log.foldLeft((Vector.empty[ProgramLogEvent], Vector.empty[ProgramStep])) {
       case ((start, steps), ProgramLogEvent(_, ProgramLogKind.Step, message)) => (start, steps :+ JsonText.read[ProgramStep](message))
       case ((start, steps), entry) => steps.lastOption.fold((start :+ entry, steps))(last => (start, steps.init :+ last.copy(log = last.log :+ entry)))
     }
-    ProgramSteps(start, steps, main)
+    ProgramSteps(start, steps, entry, outcome)
   }
 }

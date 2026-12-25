@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
@@ -37,7 +37,7 @@ class BeModulesSpec extends FunSuite {
 
   test("a run yields each module's executed calls as that module's typed commands, keeping their order") {
     val run = mixed.execute()
-    assertEquals(run.status, TurtleExecutionStatus.Completed)
+    assertEquals(run.status, ExecutionOutcome.Completed)
     assertEquals(run.moduleCommands(BeModules.Turtle).map(_.name.universalInterpretation()), List("forward", "right"))
     assertEquals(run.recorded, List(ModuleCommand.Turtle(TurtleCommand.Forward(10.0)), ModuleCommand.System(SystemCommand.PrintToOut("1\n")),
       ModuleCommand.Turtle(TurtleCommand.Right(90.0))))

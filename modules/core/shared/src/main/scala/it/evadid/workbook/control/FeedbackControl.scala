@@ -9,8 +9,8 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingEvidence, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.annotation.{
-  AnnotationFormat, AnnotationReader, AnnotationRecord, AnnotationRequest, AnnotationState, AnnotationStatus,
-  WorkbookInteractionAnnotator
+  AnnotationFormat, AnnotationReader, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState,
+  AnnotationStatus, WorkbookInteractionAnnotator
 }
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
@@ -337,6 +337,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
                   IllegalStateException("The annotator completed without a result"))
                 finish(AnnotationStatus.Failed("The annotator completed without a result"), identity)
               case Success(value) => finish(AnnotationStatus.Completed, _ => value)
+              case Failure(AnnotationRun.Ended(part)) => finish(AnnotationStatus.Completed, format.append(_, part.asInstanceOf[A]))
               case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
             }(using ExecutionContext.parasitic)
         }

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.vm.execution.ProgramValue
+
 import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingEditorConfig, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -34,7 +36,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Promise}
-import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
+import it.evadid.vm.execution.data.SudokuGrid
 import it.evadid.workbook.reports.GradedPart
 
 class DataExerciseRenderersSpec extends EditorDomSuite {
@@ -62,9 +64,9 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   private def java(main: String, methods: String = "") =
     ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
 
-  private def numbers(values: Int*) = ProgramArgument.NumberList(values)
+  private def numbers(values: Int*) = ProgramValue.NumberList(values)
 
-  private def number(value: Int) = ProgramArgument.Number(value)
+  private def number(value: Int) = ProgramValue.Number(value)
 
   private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
     "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
@@ -80,7 +82,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the sudoku preview distinguishes givens, placed numbers and empty cells") {
     val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
-    val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramArgument.NumberList(
+    val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramValue.NumberList(
       SudokuGrid.default.cells)))
     val preview = new ProgramDataPreview(state.signal, sudoku, runs, text).getDomElement()
     val close = mount(preview)
@@ -148,7 +150,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
       val answer = fullInfo.interactions.answerSignal(sortExercise).now()
       assert(fullInfo.interactions.feedback(sortExercise).getCurrentStateOfAnnotation(AnnotationFormat.ProgramRunFormat, answer,
-        AnnotationRequest.RunProgram(sortExercise.exampleRun)).exists(_.isInstanceOf[AnnotationState.Generated[?]]),
+        AnnotationRequest.Run(sortExercise.exampleRun)).exists(_.isInstanceOf[AnnotationState.Generated[?]]),
         "the replay is the answer's recorded run of the example call")
     }.andThen(_ => close())
   }

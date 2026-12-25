@@ -1,0 +1,107 @@
+package it.evadid.vm.execution
+
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.analysis.ReadingDiagnostics
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter, UnitTestModule}
+import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
+
+import scala.util.control.NonFatal
+
+/** A program prepared to run from `entry`, for every engine: the one place that decides what runs. A startup run starts
+  * at the main method the entry names, by default the program's first one when the program does not call it
+  * ([[MainEntry.called]]), which the run then calls. Each form is a `Left` with the reason where it is unavailable.
+  *
+  *   - [[expression]]: the shared tree the static interpreter runs ([[ProgrammingStateConverter.withEntry]]).
+  *   - [[python]]: the Python a console run in Pyodide executes: Python as written (calling its main method after the
+  *     module code when that does not, [[MainEntry.calledAfter]]), other programs as the Python their tree prints, each
+  *     part Python cannot run raising where a run reaches it. Its calls are the program's own, which the console traces.
+  *   - [[testModule]]: the Python a unit test runs against: Python as written, or with `shared` the module printed from
+  *     the tree with its functions at module level and its startup as a function of its own
+  *     ([[TestModule.startup]]), so that a test calls functions by the names they have there.
+  */
+final case class RunnableProgram private(state: ProgrammingState, entry: ProgramEntry, main: Option[StructurePath]) {
+  /** The program's one text, if it has exactly one. */
+  private def single: Option[ProgrammingStateTextBased.SingleModule] = state match {
+    case value: ProgrammingStateTextBased => value.singleModules match {
+      case Vector(only) => Some(only)
+      case _ => None
+    }
+    case _ => None
+  }
+
+  private def writtenPython: Option[String] = single.filter(_.associatedLanguage == Python).map(_.text)
+
+  lazy val expression: Either[String, ProgrammingStateBeExpression] = {
+    val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(RunnableProgram.reason)
+    main.fold(read)(path => read.flatMap(_ => state match {
+      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(RunnableProgram.reason)
+      case _ => Left(s"The program has no main method ${path.label}.")
+    }))
+  }
+
+  lazy val python: Either[String, String] = entry match {
+    case _: ProgramEntry.Call => Left("A console run starts at the program's start, not at a call.")
+    case _: ProgramEntry.Startup => (single, writtenPython) match {
+      // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
+      case (Some(only), Some(_)) if ReadingDiagnostics.of(only, Set.empty).exists(_.kind == DiagnosticKind.Unreadable) =>
+        Left("Python that cannot be read does not run.")
+      case (Some(only), Some(text)) => main.fold(Right(text)) { path =>
+        ProgrammingStateConverter.mainEntries(only.state).toEither.left.map(RunnableProgram.reason).flatMap(mains =>
+          mains.find(_.path == path).map(_.calledAfter(text)).toRight(s"The program has no main method ${path.label}."))
+      }
+      case _ => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+    }
+  }
+
+  /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
+  private lazy val read: Either[String, BeExpression] =
+    ProgrammingStateConverter.toBeExpression(state).toEither.left.map(RunnableProgram.reason).map(_.expression)
+
+  /** The module a unit test runs against ([[RunnableProgram]]): Python of one module as written, unless `shared`; Java
+    * and programs of several modules in the shared layout, the shared semantics of every language; Snap and trees
+    * printed as they are, within the subset tests run.
+    */
+  def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] =
+    try (state, writtenPython) match {
+      case (_, _) if shared => read.flatMap(RunnableProgram.sharedModule)
+      case (_, Some(text)) => Right(RunnableProgram.TestModule(text))
+      case (_: ProgrammingStateTextBased, None) => read.flatMap(RunnableProgram.sharedModule)
+      case _ => read.flatMap(RunnableProgram.printed)
+    } catch {
+      case NonFatal(_) => Left(RunnableProgram.notConvertible)
+    }
+}
+
+object RunnableProgram {
+  /** `state` (a pseudo answer's conversion) prepared to run from `entry`. */
+  def of(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): RunnableProgram = {
+    val readable = ProgrammingState.readable(state)
+    // A call runs in the program as its start makes it, without running the startup code.
+    val first = ProgramAnalysis.mainsOf(readable).headOption.filterNot(_.called).map(_.path)
+    val main = entry match {
+      case ProgramEntry.Startup(requested) => requested.orElse(first)
+      case _: ProgramEntry.Call => first
+    }
+    RunnableProgram(readable, entry, main)
+  }
+
+  /** The Python a unit test runs against ([[RunnableProgram.testModule]]): `source`, and for the shared module its
+    * startup function and the Python names of its functions, which a test calls.
+    */
+  final case class TestModule(source: String, shared: Option[SharedModule] = None)
+
+  final case class SharedModule(startup: String, functions: Set[String])
+
+  private val notConvertible = "This program cannot be converted for unit-test execution."
+
+  private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
+
+  private def printed(expression: BeExpression): Either[String, TestModule] = UnitTestModule.printed(expression).map(TestModule(_))
+
+  private def sharedModule(expression: BeExpression): Either[String, TestModule] = UnitTestModule.shared(expression)
+    .map((source, startup, functions) => TestModule(source, Some(SharedModule(startup, functions))))
+}

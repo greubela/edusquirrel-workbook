@@ -4,7 +4,8 @@ import it.evadid.core.util.io.{JsonText, Serializer}
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
-import it.evadid.vm.execution.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo, TurtleExecutionLimits}
+import it.evadid.vm.execution.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
+import it.evadid.vm.execution.ExecutionLimits
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import upickle.default.*
@@ -326,8 +327,8 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** The commands `module`'s functions executed in the startup run, e.g. `moduleCommands(BeModules.Turtle)`. */
   def moduleCommands[C](module: BeModule[C]): List[C] = programExecution.moduleCommands(module)
 
-  def execute(entry: ProgramEntry = ProgramEntry.Startup,
-      limits: TurtleExecutionLimits = TurtleExecutionLimits()
+  def execute(entry: ProgramEntry = ProgramEntry.start,
+      limits: ExecutionLimits = ExecutionLimits()
   ): ProgramExecution =
     BeProgramInterpreter.run(expression, entry, limits)
 
@@ -338,7 +339,6 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   override lazy val hashCode: Int = MurmurHash3.caseClassHash(this)
 
 }
-
 
 object ProgrammingStateBeExpression {
   /** `expression` with the dependencies it calls into ([[KnownDependencies.requiredBy]]) and `dependencies`. */

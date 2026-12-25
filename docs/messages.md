@@ -23,7 +23,7 @@ severity rule it keeps: **an error stops running where it is reached, a warning 
 | Why it cannot run | `ProgramRunState.Blocked`, re-formatting `SourceWarning`s itself | disabled Run, tooltip |
 | Normalization | `ConversionAnalysis.normalization` | commit button "Normalisieren" with warning icon, tooltip |
 | Unsupported parts of an import | `UnsupportedPart` | import dialog, `line: label` without reason |
-| Preview cannot run | `ProgramRun.unrunnable` or the failed annotation (`PreviewRuns.outcome`) | preview |
+| Preview cannot run | `ExecutionOutcome.Unrunnable` or the failed annotation (`PreviewRuns.outcome`) | preview |
 
 Problems: the same fact (an unsupported statement) comes from three sources with three wordings
 (`SourceWarning`, `UnsupportedPart`, `TargetConversion.Blocked`); severities are chosen by the views and contradict the

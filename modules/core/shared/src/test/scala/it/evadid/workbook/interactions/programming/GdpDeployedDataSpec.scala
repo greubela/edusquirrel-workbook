@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.*
@@ -188,7 +190,7 @@ class GdpDeployedDataSpec extends FunSuite {
     given ExecutionContext = ExecutionContext.global
 
     feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat).zip(
-      feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat, force = true, AnnotationRequest.RunMain(main))).map { (plain, chosen) =>
+      feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)))))).map { (plain, chosen) =>
       assertEquals(runs.now(), 0, "the deployed run is reused")
       assertEquals(plain.value.main, Some(main))
       assert(plain.value.entries.nonEmpty, "the deployed run's log")
@@ -204,7 +206,7 @@ class GdpDeployedDataSpec extends FunSuite {
     val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
 
     def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.PyodideTraceFormat,
-      AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, main), time)
+      AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, ProgramEntry.Startup(main)), time)
 
     // That version did not record the main method; its run started at the program's start.
     val started = stopped(ProgramAnalysis.startMain(event.newState))

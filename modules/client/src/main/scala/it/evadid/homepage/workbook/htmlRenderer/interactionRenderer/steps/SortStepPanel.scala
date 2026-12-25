@@ -9,9 +9,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest}
 import it.evadid.vm.execution.data.ListCommand
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
@@ -22,7 +22,7 @@ import scala.concurrent.ExecutionContext
   * be included. Highlighted bars show the positions the current step read or changed. The call is a preview run of the
   * answer ([[PreviewRuns]]), started once the answer has rested.
   */
-final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig, example: Seq[Int], runs: PreviewRuns,
+final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunRequest, example: Seq[Int], runs: PreviewRuns,
     text: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
@@ -80,9 +80,9 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunConfig
       })),
     child.maybe <-- executions.map {
       case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, text)))
-      case Some(Right(execution)) => execution.status match {
-        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
-        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
+      case Some(Right(execution)) => execution.outcome match {
+        case ExecutionOutcome.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
+        case ExecutionOutcome.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }
       case None => None

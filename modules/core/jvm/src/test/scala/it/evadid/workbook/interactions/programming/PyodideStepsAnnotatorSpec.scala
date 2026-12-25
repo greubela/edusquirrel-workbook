@@ -11,7 +11,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat
-import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationRun}
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
@@ -31,11 +31,19 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
     override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(IsolatedExecution(client, () => ()))
   }
 
-  /** The steps of `program`, joined from its parts as an answer's annotation joins them, and the reason it failed. */
+  /** The steps of `program`, joined from its parts as an answer's annotation joins them (also when it ends as the
+    * answer's result, [[AnnotationRun.Ended]]), and the reason it did not complete.
+    */
   private def steps(program: ProgrammingState, maxSteps: Int = ProgramSteps.defaultMaxSteps): Future[(ProgramSteps, Option[String])] = {
     val parts = State(ProgramStepsFormat.empty(program, AnnotationRequest.OfAnswer))
     PyodideStepsAnnotator(maxSteps).annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
-      .result.transform(outcome => scala.util.Success(outcome.fold(failure => (parts.now(), Some(failure.getMessage)), steps => (steps, None))))
+      .result.transform(outcome => scala.util.Success(outcome match {
+        case scala.util.Success(steps) => (steps, steps.failure)
+        case scala.util.Failure(AnnotationRun.Ended(part: ProgramSteps)) =>
+          val joined = ProgramStepsFormat.append(parts.now(), part)
+          (joined, joined.failure)
+        case scala.util.Failure(failure) => (parts.now(), Some(failure.getMessage))
+      }))
   }
 
   private def variable(name: String, value: String, parameter: Boolean = false, items: Vector[StepVariable] = Vector.empty) =

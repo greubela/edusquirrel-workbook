@@ -17,7 +17,7 @@ Programs are handled in two ways, independently of the editor language:
   (`PyodideTraceFormat`, persisted as `ProgramTrace`). A `ProgramRun` logs what the program printed and its calls of
   predefined modules, compactly as `["Forward", 100]` (`ModuleCommand`'s codec), since a drawing may hold thousands
   (`ProgramRunAnnotator.console`). The static run is also the run graders judge: Run, a green flag and graders asking
-  for the startup run request one `ProgramRunConfig` (`ProgramRunFormat.canonical`) and share its record. In the
+  for the startup run request one `ProgramRunRequest` (`ProgramRunFormat.canonical`, [execution interface](program-execution-interface.md)) and share its record. In the
   dynamic run Python runs as written, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`PageWorkers.analysis`](../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala)),
@@ -33,17 +33,18 @@ run (programming exercises have both, `ProgramTraceAnnotator.all`):
 runs it statically on the page, where the interpreter's limits end it, and
 [`PyodideTraceAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)
 runs it on an isolated worker (`ExecutionContextInformation.isolatedExecution(timeout)`), which
-Stop or the `timeout` (default two minutes, recorded as a failure) terminates — Pyodide blocks its worker, so nothing
+Stop or the `timeout` (default two minutes, recorded as `ExecutionOutcome.TimedOut`) terminates — Pyodide blocks its worker, so nothing
 else can stop it.
 
 - Programs run on request and after every change of at least MINOR importance; runs of earlier answers continue and
-  are recorded for them. A completed run is recorded once per answer and main; Run reruns only after a stop or failure.
+  are recorded for them. A completed run is recorded once per answer and main; Run reruns only after a stop or a failure of the execution itself; a program error, a time-out or an unrunnable
+  program is the answer's result and completes the run ([failures](program-execution-interface.md#failures)).
   At most `maxConcurrentRuns` (3) Pyodide runs run at once; another stops the oldest. Static runs of different
   configurations run side by side; one that cannot run, fails or exceeds the interpreter's limits is recorded as
   completed with the reason (`ProgramRun.failure`), which the console shows as a failure.
 - A run starts at a [main method](programming-conversions.md#main-methods): the requested one
-  (`AnnotationRequest.RunMain`), else the first (`ProgramTraceAnnotator.mainToRun`), passed as
-  `ProgramAnalysisRequest.main` (`ProgrammingStateConverter.withEntry`); `ProgramTrace.main` records it and, with
+  (`AnnotationRequest.Run` with `ProgramEntry.Startup(main)`), else the first (`ProgramTraceAnnotator.entryOf`), passed as
+  `ProgramAnalysisRequest.main` (`ProgrammingStateConverter.withEntry`); `ProgramTrace.entry` records it and, with
   several mains, the log starts with a warning naming it.
 - The exercise's `FeedbackControl` owns the run; Eva's
   [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgrammingExecutionPanel.scala)
@@ -59,7 +60,7 @@ else can stop it.
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)
 feedback.getOrCalculateAnnotation(PyodideTraceFormat, force = true) // Run in Pyodide: reuses a completed run of the same answer
-feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.RunMain(entry.path)) // a chosen main, statically
+feedback.getOrCalculateAnnotation(ProgramRunFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(entry.path))))) // a chosen main, statically
 feedback.stopAnnotation(PyodideTraceFormat)                         // Stop
 val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, request) // the run of that request, running or recorded
 ```

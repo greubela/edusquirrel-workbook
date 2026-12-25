@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
+
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -34,7 +36,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     ProgramStep(2, Vector(StepFrame(None, 4, Vector.empty), StepFrame(Some("twice"), 2, Vector(StepVariable("x", "3", parameter = true))))),
     ProgramStep(5, Vector(StepFrame(None, 5, Vector(StepVariable("y", "6")))), Vector(ProgramLogEvent(at, ProgramLogKind.Output, "6\n"))),
     ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6"))))),
-    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)), None)
+    ProgramStep(6, Vector(StepFrame(None, 6, Vector(StepVariable("y", "6")))), ended = true)), ProgramEntry.start, ExecutionOutcome.Completed)
 
   /** The recorded steps as Eva receives them, and the requests for them. */
   private final class Recorded {

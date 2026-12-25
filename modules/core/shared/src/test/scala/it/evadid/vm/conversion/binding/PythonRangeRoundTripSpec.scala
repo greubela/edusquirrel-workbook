@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 
 class PythonRangeRoundTripSpec extends FunSuite {
   test("dynamic exclusive bounds keep the same iterations when printed and parsed again") {
@@ -25,7 +25,7 @@ class PythonRangeRoundTripSpec extends FunSuite {
       val restored = ProgrammingState.fromRaw(rendered, Python, KnownDependencies.libraries).toBeExpression
       Seq(original, restored).foreach { state =>
         val run = state.turtleCommandExecutionInfo
-        assertEquals(run.executionStatus, TurtleExecutionStatus.Completed, s"$range\n$rendered")
+        assertEquals(run.executionStatus, ExecutionOutcome.Completed, s"$range\n$rendered")
         val distances = run.completedCommands.collect { case TurtleCommand.Forward(distance) => distance }
         assertEquals(distances, expected, s"$range\n$rendered")
       }

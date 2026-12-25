@@ -1,11 +1,10 @@
 package it.evadid.vm.conversion
 
-
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
@@ -44,7 +43,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state))
 
   /** The run of `state` through the one pipeline, its BeExpression. */
-  private def executed(state: ProgrammingState, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
+  private def executed(state: ProgrammingState, limits: ExecutionLimits = ExecutionLimits()) =
     state.toBeExpression.execute(limits = limits)
 
   private def drawn(state: ProgrammingState) = executed(state).moduleCommands(BeModules.Turtle)
@@ -118,17 +117,17 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     def status(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.executionStatus
 
     assertEquals(placeholders(stored).toList, List(array))
-    assertNotEquals(status(stored), TurtleExecutionStatus.Completed)
+    assertNotEquals(status(stored), ExecutionOutcome.Completed)
     // The Java tab converts it: the placeholder is written as its text, which the current reading reads.
     val java = stored.toJavaState
     assert(java.moduleTexts.head.contains(array), java.moduleTexts.head)
     assertEquals(placeholders(java).toList, Nil)
-    assertEquals(status(java), TurtleExecutionStatus.Completed)
+    assertEquals(status(java), ExecutionOutcome.Completed)
     // An edit is text, read again.
     val moved = ProgrammingStateTextBased.fromRaw(java.moduleTexts.head.replace(array, "").replace("Turtle.forward(60);", s"Turtle.forward(60);\n        $array"),
       Java, java.availableDependencies)
     assertEquals(placeholders(moved).toList, Nil)
-    assertEquals(status(moved), TurtleExecutionStatus.Completed)
+    assertEquals(status(moved), ExecutionOutcome.Completed)
   }
 
   test("unsupported program arguments cannot disappear during conversion") {
@@ -267,7 +266,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   test("full Java classes run through the shared expression and draw a parameterized square") {
     val state = ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)
     val execution = executed(state)
-    assertEquals(execution.status, TurtleExecutionStatus.Completed)
+    assertEquals(execution.status, ExecutionOutcome.Completed)
     assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeDefineFunction =>
@@ -352,8 +351,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   test("full Java state programs enforce execution limits on endless loops") {
     val source = "class Main { public static void main(String[] args) { while (true) {} } }"
-    val execution = executed(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), TurtleExecutionLimits(maxSteps = 20))
-    assertEquals(execution.status, TurtleExecutionStatus.LimitExceeded)
+    val execution = executed(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), ExecutionLimits(maxSteps = 20))
+    assertEquals(execution.status, ExecutionOutcome.LimitExceeded)
     assertEquals(execution.moduleCommands(BeModules.Turtle), Nil)
   }
 

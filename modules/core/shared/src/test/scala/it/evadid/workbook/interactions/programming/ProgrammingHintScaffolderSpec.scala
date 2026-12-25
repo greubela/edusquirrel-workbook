@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
+
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
@@ -252,7 +254,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val answer = exercise.element.defaultValue
 
     def result(grader: ProgrammingUnitTestGrader, status: GradingStatus, argument: String) = {
-      val call = ProgrammingTestInvocation(Some("sum"), Vector(ProgrammingTestInvocation.Scalar.Integer(argument)))
+      val call = ProgrammingTestInvocation(ProgramEntry.call("sum", ProgramValue.Integer(BigInt(argument))))
       GradingResult(grader, answer, status).copy(additionalData = Some(AdditionalProgrammingTestInfo(
         LanguageMap.mapBasedLanguageMap(Map.empty[HumanLanguage, String]), testInvocation = Some(call))))
     }
@@ -275,8 +277,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val older = ProgrammingState.fromRaw(source + "\n// another answer", Java, KnownDependencies.libraries)
     val privateInfo = AdditionalProgrammingTestInfo(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](
-      English -> "Internal grading note")), testInvocation = Some(ProgrammingTestInvocation(Some("sum"),
-      Vector(ProgrammingTestInvocation.Scalar.Integer("8021")))))
+      English -> "Internal grading note")), testInvocation = Some(ProgrammingTestInvocation(ProgramEntry.call("sum",
+      ProgramValue.Integer(8021)))))
     val failing = GradingResult(hiddenCheck, answer, GradingStatus.Incorrect, None, Some(privateInfo), Instant.now())
     val cases = List(None -> false, Some(failing) -> false, Some(GradingResult(hiddenCheck, older, GradingStatus.Correct)) -> false,
       Some(GradingResult(hiddenCheck, answer, GradingStatus.Correct)) -> true)

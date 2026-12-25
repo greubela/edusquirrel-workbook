@@ -110,7 +110,7 @@ each:
   (`unknownUmlDiagram`).
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
-  force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.RunMain`), following Run's
+  force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.Run` from `ProgramEntry.Startup(main)`), following Run's
   [state](program-analysis-and-execution.md#run-state).
 - **Function reset:** a function the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`) defines
   differently at the same path has a reset button in its diagram row (`UmlStructureSelector.Resets`); it restores the

@@ -13,6 +13,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepN
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace, StepScopes}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 
 import java.time.Instant
 
@@ -32,7 +33,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
 
   /** The recorded run, none while it is recorded. */
   private val recorded: Signal[Option[(AnnotationStatus, ProgramSteps)]] =
-    steps.annotation.map(_.collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
+    steps.annotation.map(_.map(ProgramTraceAnnotator.shown).collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
   private val run: Signal[ProgramSteps] = recorded.map(_.fold(ProgramSteps.empty)(_._2))
   /** The last position is the run's end: its final state ([[it.evadid.vm.execution.python.ProgramStep.ended]]), else,
     * for a run stopped before it ended, the position after its last step.
@@ -65,7 +66,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   private val output: Signal[Option[AnnotationState[ProgramTrace]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
     val end = ends(value, step)
     AnnotationState.Generated(if end then status else AnnotationStatus.Completed,
-      ProgramTrace.of(value.logBefore(if end then value.steps.size else step), value.main), Instant.EPOCH)
+      ProgramTrace.of(value.logBefore(if end then value.steps.size else step), value.entry), Instant.EPOCH)
   })
 
   /** The drawing commands of the whole run and how many of them ran so far; none for a run that does not draw. */

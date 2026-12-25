@@ -1,5 +1,7 @@
 package it.evadid.workbook.control
 
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
@@ -164,7 +166,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
 
-    def ran(main: StructurePath, messages: String*) = ProgramTrace.of(messages.map(entry), Some(main))
+    def ran(main: StructurePath, messages: String*) = ProgramTrace.of(messages.map(entry), ProgramEntry.Startup(Some(main)))
 
     val annotator = DrivenTrace()
     val value = exercise(annotator)
@@ -174,16 +176,16 @@ class FeedbackAnnotationSpec extends FunSuite {
     val first = annotator.last
     assertEquals(first.request, AnnotationRequest.OfAnswer)
     first.partial(ran(main("First"), "1"))
-    val chosen = value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.RunMain(main("Second")))
+    val chosen = value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     assert(first.cancelled.now(), "the answer shows one run")
-    assertEquals(annotator.last.request, AnnotationRequest.RunMain(main("Second")))
+    assertEquals(annotator.last.request, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     annotator.last.result.success(ran(main("Second"), "2"))
     pending.zip(chosen).flatMap { (stopped, completed) =>
       assertEquals((stopped.status, stopped.value.main), (AnnotationStatus.Stopped, Some(main("First"))))
       assertEquals((completed.status, completed.value.main), (AnnotationStatus.Completed, Some(main("Second"))))
       assertEquals(value.history.annotationEvents.count(_.isInstanceOf[AnnotationGeneratedEvent[?]]), 2,
         "the completed run of Second supersedes no run of First")
-      value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.RunMain(main("Second")))
+      value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     }.flatMap { reused =>
       assertEquals(annotator.runs.now().size, 2, "the recorded run of the requested main is reused")
       assertEquals(reused.value, ran(main("Second"), "2"))
@@ -216,13 +218,13 @@ class FeedbackAnnotationSpec extends FunSuite {
       val saved = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, value.history).serialized)
         .typedAs(ProgrammingExerciseFormat)
       assertEquals(saved.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(Some(main("First"))), "saved with its main")
-      value.control.getOrCalculateAnnotation(PyodideTraceFormat, request = AnnotationRequest.RunMain(main("First")))
+      value.control.getOrCalculateAnnotation(PyodideTraceFormat, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("First"))))))
         .zip(value.control.getOrCalculateAnnotation(PyodideTraceFormat))
     }.flatMap { (chosen, again) =>
       assertEquals(annotator.runs.now().size, 1, "a Run of the main it ran, and a plain Run, find the recorded run")
       assertEquals((chosen, again), (value.history.completedAnnotation(PyodideTraceFormat, program).get,
         value.history.completedAnnotation(PyodideTraceFormat, program).get))
-      val other = value.control.getOrCalculateAnnotation(PyodideTraceFormat, request = AnnotationRequest.RunMain(main("Second")))
+      val other = value.control.getOrCalculateAnnotation(PyodideTraceFormat, request = AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
       assertEquals(annotator.runs.now().size, 2, "another main method runs")
       // Failed before its first part.
       annotator.last.result.failure(RuntimeException("no worker"))

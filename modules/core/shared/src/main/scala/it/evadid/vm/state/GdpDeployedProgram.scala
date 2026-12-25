@@ -11,6 +11,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramTrace}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.snap.{SnapBlockCatalog, SnapScalaModel}
@@ -83,11 +84,13 @@ object GdpDeployedProgram {
       }, saved.dependencies, saved.hash))
   }
 
-  /** A deployed run `json`: its log, without the main method it ran, which that version did not record ([[it.evadid.workbook.interactions.programming.GdpDeployedData.annotation]]
-    * names it); `None` for any other JSON.
+  /** A deployed run `json`: its log, from the program's start without the main method it ran, which that version did not
+    * record ([[it.evadid.workbook.interactions.programming.GdpDeployedData.annotation]] names it), and as completed,
+    * since that version recorded how a run ended only in the annotation's status; `None` for any other JSON.
     */
   def programTrace(json: ujson.Value): Option[ProgramTrace] =
-    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
+    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace =>
+      ProgramTrace(trace.entries, trace.omitted, ProgramEntry.start, ExecutionOutcome.Completed))
 
   private final case class DeployedTrace(entries: Vector[ProgramLogEvent], omitted: Int) derives ReadWriter
 

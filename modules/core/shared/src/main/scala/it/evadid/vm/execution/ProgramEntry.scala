@@ -1,0 +1,92 @@
+package it.evadid.vm.execution
+
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.state.ProgrammingState
+import upickle.default.{ReadWriter, readwriter}
+import upickle.implicits.key
+
+/** Where a run of a program starts, whatever engine runs it: the static interpreter, Pyodide, or a unit test's
+  * `run_program()` and `run_function(name, arguments)`, which the test harness reports as entries.
+  */
+enum ProgramEntry derives ReadWriter {
+  /** The program from its start: at its main method `main`, by default its first ([[ProgramAnalysis.startMain]]). */
+  @key("Startup")
+  case Startup(main: Option[StructurePath] = None)
+  /** A call of the program's function `function` with `arguments`, after the program's definitions; the startup code
+    * does not run.
+    */
+  @key("Call")
+  case Call(function: FunctionReference, arguments: Seq[ProgramValue] = Nil)
+}
+
+object ProgramEntry {
+  /** The program's own start. */
+  val start: ProgramEntry = Startup()
+
+  /** A call of the function named `function`. */
+  def call(function: String, arguments: ProgramValue*): Call = Call(FunctionReference(function), arguments)
+}
+
+/** A function of a program by the name the program gives it. Of overloads, a call runs the one taking as many
+  * parameters as it passes values; a static method of the entry class (Java's `Main`) is the program's function, as it
+  * is in the program's Python form.
+  */
+final case class FunctionReference(name: String) {
+  require(name != null && name.nonEmpty && name.length <= 256 && name == name.trim, "Invalid function name.")
+
+  /** The name as the shared BeExpression compares names ([[BeEntityName.universalInterpretation]]). */
+  def universalName: String = BeEntityName.fromCodeString(name).universalInterpretation()
+}
+
+object FunctionReference {
+  /** Saved as its name. */
+  given ReadWriter[FunctionReference] = readwriter[String].bimap(_.name, FunctionReference(_))
+}
+
+/** A value a run passes to the function it calls ([[ProgramEntry.Call]]). Each engine supports what it can represent
+  * and refuses the rest with a reason: the interpreter takes numbers (booleans as 1 and 0) and number lists.
+  */
+enum ProgramValue derives ReadWriter {
+  @key("Bool")
+  case Bool(value: Boolean)
+  /** A whole number of at most 256 bits. */
+  @key("Integer")
+  case Integer(value: BigInt)
+  /** A finite number. */
+  @key("Number")
+  case Number(value: Double)
+  /** A list of whole numbers the call receives as a new list, which it may change (a sudoku is the list of its 81
+    * cells, row by row).
+    */
+  @key("NumberList")
+  case NumberList(values: Seq[Int])
+}
+
+object ProgramValue {
+  /** Whether `value` is one a run can pass: an integer of at most 256 bits, a finite number. */
+  def valid(value: ProgramValue): Boolean = value match {
+    case Integer(number) => number != null && number.abs.bitLength <= 256
+    case Number(number) => number.isFinite
+    case NumberList(values) => values != null
+    case Bool(_) => true
+    case null => false
+  }
+}
+
+/** What a run of a program asks for, whatever engine runs it: where it starts and, for the static interpreter, within
+  * which limits. The engine is the annotation format that runs it
+  * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]), so that all that ask for the same run share
+  * it.
+  */
+final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits())
+  derives ReadWriter {
+  /** This request as a run of `state` records it: a startup run names its main method only when it is not the
+    * program's first, so equal runs have equal requests.
+    */
+  def normalized(state: ProgrammingState): ProgramRunRequest = entry match {
+    case ProgramEntry.Startup(main) => copy(entry = ProgramEntry.Startup(main.filterNot(ProgramAnalysis.startMain(state).contains)))
+    case _: ProgramEntry.Call => this
+  }
+}

@@ -1,13 +1,11 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.{English, French, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.vm.execution.data.{ListCommand, ProgramArgument, SudokuGrid}
-import it.evadid.vm.execution.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -71,10 +69,10 @@ case class ProgramDataTestGrader(
     testId: String,
     publicDescription: LanguageMapContentId,
     function: String,
-    arguments: Seq[ProgramArgument],
+    arguments: Seq[ProgramValue],
     expectations: Seq[DataExpectation],
     importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-    limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
+    limits: ExecutionLimits = ProgramDataTestGrader.defaultLimits,
 
     /** Values for the places of the description, in the order of their names, e.g. the list a generated test sorts
       * ([[descriptionValues]]). Saved by name, as saved results hold it.
@@ -92,7 +90,7 @@ case class ProgramDataTestGrader(
   override val gradingEntity = FeedbackEntity.TestEntity
 
   /** The call this test makes, run statically as an annotation of the answer ([[ProgramRunAnnotator]]). */
-  lazy val run: ProgramRunConfig = ProgramRunConfig(ProgramEntry.Call(function, arguments), limits)
+  lazy val run: ProgramRunRequest = ProgramRunRequest(ProgramEntry.Call(FunctionReference(function), arguments), limits)
 
   override val annotators: Seq[WorkbookInteractionAnnotator[ProgrammingState, ?]] = List(ProgramRunAnnotator())
 
@@ -114,24 +112,22 @@ case class ProgramDataTestGrader(
   /** Status plus an optional explanation of this test's run `recorded`. */
   def evaluate(recorded: ProgramRun): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    recorded.unrunnable match {
-      case Some(problem) =>
+    recorded.outcome match {
+      case ExecutionOutcome.Unrunnable(problem) =>
         (GradingStatus.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
           s"The program cannot be run yet: $problem", s"Le programme ne peut pas encore être exécuté : $problem")))
-      case None => recorded.status match {
-        case TurtleExecutionStatus.Completed =>
-          expectations.iterator.flatMap(check(recorded, _)).nextOption() match {
-            case Some(problem) => (GradingStatus.Incorrect, Some(problem))
-            case None => (GradingStatus.Correct, None)
-          }
-        case TurtleExecutionStatus.Failed(problem) =>
-          (GradingStatus.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem", s"L’exécution du programme a échoué : $problem")))
-        case TurtleExecutionStatus.LimitExceeded =>
-          (GradingStatus.Incorrect, Some(text(
-            "Das Programm wurde nach zu vielen Schritten angehalten. Gibt es eine Endlosschleife oder eine Rekursion ohne Abbruch?",
-            "The program was stopped after too many steps. Is there an endless loop or a recursion without a base case?", "Le programme a été arrêté après trop d’étapes. Y a-t-il une boucle infinie ou une récursion sans cas de base ?")))
-        case TurtleExecutionStatus.Cancelled => (GradingStatus.NotFinished, None)
-      }
+      case ExecutionOutcome.Completed =>
+        expectations.iterator.flatMap(check(recorded, _)).nextOption() match {
+          case Some(problem) => (GradingStatus.Incorrect, Some(problem))
+          case None => (GradingStatus.Correct, None)
+        }
+      case ExecutionOutcome.Failed(problem) =>
+        (GradingStatus.Incorrect, Some(text(s"Beim Ausführen trat ein Fehler auf: $problem", s"Running the program failed: $problem", s"L’exécution du programme a échoué : $problem")))
+      case ExecutionOutcome.LimitExceeded | ExecutionOutcome.TimedOut(_) =>
+        (GradingStatus.Incorrect, Some(text(
+          "Das Programm wurde nach zu vielen Schritten angehalten. Gibt es eine Endlosschleife oder eine Rekursion ohne Abbruch?",
+          "The program was stopped after too many steps. Is there an endless loop or a recursion without a base case?", "Le programme a été arrêté après trop d’étapes. Y a-t-il une boucle infinie ou une récursion sans cas de base ?")))
+      case ExecutionOutcome.Cancelled => (GradingStatus.NotFinished, None)
     }
   }
 
@@ -140,7 +136,7 @@ case class ProgramDataTestGrader(
     import ProgramDataTestGrader.text
     def list(values: Seq[Int]) = values.mkString("[", ", ", "]")
 
-    val initial = arguments.collectFirst { case ProgramArgument.NumberList(values) => values }.getOrElse(Nil)
+    val initial = arguments.collectFirst { case ProgramValue.NumberList(values) => values }.getOrElse(Nil)
     val after = run.argumentLists.headOption.getOrElse(Vector.empty).map(value => if value.isWhole then value.toInt else Int.MinValue)
     val commands = ListCommand.withSwaps(initial, run.listCommands)
     val swaps = commands.collect { case swap: ListCommand.Swap => swap }
@@ -186,7 +182,7 @@ case class ProgramDataTestGrader(
 object ProgramDataTestGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[ProgramDataTestGrader] = WorkbookInteractionGrader.codec("ProgramDataTestGrader")
   /** Room for a naive backtracking solver on the workbook's puzzles. */
-  val defaultLimits: TurtleExecutionLimits = TurtleExecutionLimits(maxSteps = 2000000, maxCallDepth = 128, maxDataCommands = 2000000)
+  val defaultLimits: ExecutionLimits = ExecutionLimits(maxSteps = 2000000, maxCallDepth = 128, maxDataCommands = 2000000)
 
   private def text(german: String, english: String, french: String): LanguageMap[HumanLanguage] =
     LanguageMap.mapBasedLanguageMapWithFallback[HumanLanguage](Map(German -> german, English -> english, French -> french), english)

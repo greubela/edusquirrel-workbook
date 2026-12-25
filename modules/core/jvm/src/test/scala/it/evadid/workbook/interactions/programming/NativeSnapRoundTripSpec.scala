@@ -33,7 +33,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
   /** What the startup run and a call of each free script, by its name in the state's language, print and draw. */
   private def behaviour(state: ProgrammingState): Seq[(String, List[Any], String)] = {
     val scripts = if state.associatedLanguage == Java then Seq("unusedCode", "unusedCode2") else freeScripts(native)
-    (ProgramEntry.Startup +: scripts.map(ProgramEntry.Call(_))).map { entry =>
+    (ProgramEntry.start +: scripts.map(ProgramEntry.call(_))).map { entry =>
       val run = state.toBeExpression.execute(entry)
       (run.stdout, run.moduleCommands(BeModules.Turtle), run.status.toString)
     }

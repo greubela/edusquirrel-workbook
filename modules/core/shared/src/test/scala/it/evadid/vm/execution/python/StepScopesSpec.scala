@@ -1,5 +1,7 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.vm.execution.ProgramEntry
+
 import it.evadid.vm.execution.python.StepScopes.{Row, View}
 import munit.FunSuite
 
@@ -17,7 +19,7 @@ class StepScopesSpec extends FunSuite {
   /** Lines 5 and 6 of square(50), in its second and third turn. */
   private val run = ProgramSteps(Vector.empty, Vector(
     ProgramStep(5, Vector(module, main, four, square("1"))),
-    ProgramStep(5, Vector(module, main, four, square("2")))), None)
+    ProgramStep(5, Vector(module, main, four, square("2")))), ProgramEntry.start)
 
   /** What a row shows: a call by title (the module as `module`), the hidden calls as their path. */
   private def shown(rows: Vector[Row]): Vector[String] = rows.map {
@@ -45,7 +47,7 @@ class StepScopesSpec extends FunSuite {
 
   test("deep calls stay at the deepest indentation; more than three hidden calls show the first and the last") {
     val calls = (6 to 1 by -1).map(n => StepFrame(Some("fak"), 4, Vector(variable("n", n.toString, parameter = true)))).toVector
-    val deep = ProgramSteps(Vector.empty, Vector(ProgramStep(2, StepFrame(None, 6, Vector.empty) +: calls)), None)
+    val deep = ProgramSteps(Vector.empty, Vector(ProgramStep(2, StepFrame(None, 6, Vector.empty) +: calls)), ProgramEntry.start)
     assertEquals(shown(StepScopes.rows(deep, 0, View())), Vector("0 ▾ module", "1 -", "1 show fak(6) › … › fak(2)", "1 ▾ fak(1)", "2 n=1"))
     assertEquals(shown(StepScopes.rows(deep, 0, View().toggleCalls)).collect { case row if row.contains("▸") || row.contains("▾") => row.take(1) },
       Vector("0", "1", "2", "3", "3", "3", "3"))

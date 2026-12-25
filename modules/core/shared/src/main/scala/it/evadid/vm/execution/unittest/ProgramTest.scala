@@ -2,7 +2,7 @@ package it.evadid.vm.execution.unittest
 
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
+import it.evadid.vm.execution.RunnableProgram
 import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
@@ -21,12 +21,12 @@ final case class ProgramTest(code: String, sharedProgram: Boolean = false, obser
 
   /** Runs the test on `state` with `executor`, which runs it where Python runs. */
   def run(state: ProgrammingState, executor: ExecutionClient)(using ExecutionContext): Future[ProgrammingTestRunner.Result] =
-    Future(if sharedProgram then ProgramForUnitTestExecution.fromSharedExpression(state) else ProgramForUnitTestExecution.fromState(state))
+    Future(RunnableProgram.of(state).testModule(sharedProgram))
       .flatMap {
         case Right(program) => ProgrammingTestRunner.execute(program, code, executor, observeProgram = observeProgram,
           observeInvocation = observeInvocation, observeComparison = observeComparison, collectDrawing = collectDrawing,
           checkDrawingUsesRecursion = checkDrawingUsesRecursion, drawingOwner = drawingOwner)
-        case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error.message)))
+        case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error)))
       }
 }
 

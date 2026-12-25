@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.turtle
 
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
@@ -24,7 +25,7 @@ case class TurtleCommandSite[T](
 case class TurtleCommandExecutionInfo[T](
     executedTurtleCommandsInOrder: List[TurtleCommand[T]],
     turtleCommandSitesInCodeOrder: List[TurtleCommandSite[T]],
-    executionStatus: TurtleExecutionStatus) {
+    executionStatus: ExecutionOutcome) {
 
   def nrOfCommandExecuted(command: TurtleCommand[T]): Int =
     executedTurtleCommandsInOrder.count(_ == command)
@@ -52,25 +53,7 @@ case class TurtleCommandExecutionInfo[T](
 
   /** Drawing/grading callers must not silently accept a partial execution. */
   def completedCommands: List[TurtleCommand[T]] = {
-    require(executionStatus == TurtleExecutionStatus.Completed, s"Turtle execution did not complete: $executionStatus.")
+    require(executionStatus == ExecutionOutcome.Completed, s"Turtle execution did not complete: $executionStatus.")
     executedTurtleCommandsInOrder
   }
-}
-
-enum TurtleExecutionStatus derives ReadWriter {
-  @key("Completed") case Completed
-  @key("LimitExceeded") case LimitExceeded
-  @key("Cancelled") case Cancelled
-  @key("Failed")
-  case Failed(message: String)
-}
-
-case class TurtleExecutionLimits(
-    maxSteps: Int = 100000,
-    maxCommands: Int = 10000,
-    maxCallDepth: Int = 64,
-    maxLoopIterations: Int = 10000,
-    maxDataCommands: Int = 200000) derives ReadWriter {
-  require(maxSteps > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0,
-    "Execution limits must be positive (the command limits may be zero).")
 }

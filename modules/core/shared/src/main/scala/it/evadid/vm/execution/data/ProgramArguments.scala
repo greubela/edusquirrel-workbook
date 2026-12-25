@@ -4,17 +4,7 @@ import scala.annotation.tailrec
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** A value a test passes to the function it calls: a number, or a list of whole numbers the call receives as a new
-  * list (a sudoku is the list of its 81 cells, row by row).
-  */
-enum ProgramArgument derives ReadWriter {
-  @key("Number")
-  case Number(value: Double)
-  @key("NumberList")
-  case NumberList(values: Seq[Int])
-}
-
-/** One operation on the list a call receives ([[ProgramArgument.NumberList]]); indices start at 0. Reads record the
+/** One operation on the list a call receives ([[it.evadid.vm.execution.ProgramValue.NumberList]]); indices start at 0. Reads record the
   * value they returned. The interpreter records reads, changes and counts; a `Swap` is two changes that exchange the
   * values of two positions ([[ListCommand.withSwaps]]).
   */

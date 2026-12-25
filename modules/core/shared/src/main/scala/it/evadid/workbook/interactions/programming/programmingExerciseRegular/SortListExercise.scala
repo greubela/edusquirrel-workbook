@@ -6,7 +6,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.execution.data.ProgramArgument
 import it.evadid.workbook.abstractions.InteractionFormat.SortListExerciseFormat
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -17,7 +16,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
-import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
+import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramRunRequest, ProgramValue}
 import upickle.implicits.key
 
 /** How a sorting solution must work, beyond producing the sorted list. */
@@ -60,8 +59,8 @@ case class SortListExercise(
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 
   /** The call the editor replays, as a static run. */
-  def exampleRun: ProgramRunConfig =
-    ProgramRunConfig(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList))))
+  def exampleRun: ProgramRunRequest =
+    ProgramRunRequest(ProgramEntry.Call(FunctionReference(sortFunction), Seq(ProgramValue.NumberList(exampleList))))
 
   /** The checks every sort test applies besides the sorted result. */
   def methodExpectations(list: Seq[Int]): Seq[DataExpectation] = method match {
@@ -72,7 +71,7 @@ case class SortListExercise(
 
   val sortTests: Seq[ProgramDataTestGrader] = testLists.zipWithIndex.map { (list, index) =>
     ProgramDataTestGrader(s"$elementId-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction,
-      Seq(ProgramArgument.NumberList(list)), DataExpectation.ListEquals(list.sorted) +: methodExpectations(list),
+      Seq(ProgramValue.NumberList(list)), DataExpectation.ListEquals(list.sorted) +: methodExpectations(list),
       publicDescriptionArguments = Map("list" -> list.mkString("[", ", ", "]")))
   }
 

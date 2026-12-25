@@ -1,79 +1,72 @@
 package it.evadid.vm.execution.unittest
 
-import scala.util.Try
-import upickle.default.{ReadWriter, readwriter}
+import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramValue}
 
-case class ProgrammingTestInvocation(target: Option[String], arguments: Vector[ProgrammingTestInvocation.Scalar],
-    commandComparison: Option[ProgrammingTestCommandComparison] = None) derives ReadWriter {
-  require(target != null && target.forall(ProgrammingTestInvocation.validTarget), "Invalid invocation target.")
-  require(arguments != null && arguments.size <= 8 && arguments.forall(ProgrammingTestInvocation.validScalar),
-    "Invalid invocation arguments.")
-  require(target.nonEmpty || arguments.isEmpty, "A whole-program invocation has no arguments.")
+import scala.util.Try
+import upickle.default.ReadWriter
+
+/** Where a unit test entered the program when its assertion failed (or its drawing passed): `run_program()` as the
+  * program's start, `run_function(name, arguments)` as a call of the function the test named (by its Python name in
+  * the module the test runs against) with at most eight values; with a published comparison, how its commands compare
+  * with the expected ones.
+  */
+case class ProgrammingTestInvocation(entry: ProgramEntry, commandComparison: Option[ProgrammingTestCommandComparison] = None)
+  derives ReadWriter {
+  require(entry match {
+    case ProgramEntry.Startup(main) => main.isEmpty
+    case ProgramEntry.Call(_, arguments) => arguments != null && arguments.size <= 8 && arguments.forall(ProgrammingTestInvocation.validValue)
+    case null => false
+  }, "Invalid invocation.")
   require(commandComparison != null && commandComparison.forall(_ != null), "Invalid command comparison.")
 }
 
 object ProgrammingTestInvocation {
-  enum Scalar {
-    case Bool(value: Boolean)
-    case Integer(value: String)
-    case Float64(bits: String)
-  }
+  /** A value a test passes that the harness reports: a boolean, an integer or a finite double. */
+  private def validValue(value: ProgramValue): Boolean = ProgramValue.valid(value) && (value match {
+    case _: ProgramValue.NumberList => false
+    case _ => true
+  })
 
-  object Scalar {
-    given ReadWriter[Scalar] = readwriter[ujson.Value].bimap(
-      value => {
-        require(validScalar(value), "Invalid invocation scalar.")
-        value match {
-          case Scalar.Bool(flag) => ujson.Obj("kind" -> "bool", "value" -> flag)
-          case Scalar.Integer(text) => ujson.Obj("kind" -> "int", "value" -> text)
-          case Scalar.Float64(bits) => ujson.Obj("kind" -> "double", "value" -> bits)
-        }
-      },
-      value => scalar(value).getOrElse(throw IllegalArgumentException("Invalid invocation scalar.")))
-  }
-
-  private def validTarget(value: String): Boolean =
-    value != null && value.nonEmpty && value.length <= 256 && value == value.trim
-
-  private def validScalar(value: Scalar): Boolean = value match {
-    case Scalar.Bool(_) => true
-    case Scalar.Integer(text) => text != null && text.length <= 79 &&
-      text.matches("0|-?[1-9][0-9]*") && BigInt(text).abs.bitLength <= 256
-    case Scalar.Float64(bits) => bits != null && bits.matches("[0-9a-f]{16}") &&
-      java.lang.Double.longBitsToDouble(java.lang.Long.parseUnsignedLong(bits, 16)).isFinite
-    case null => false
-  }
-
-  private def scalar(value: ujson.Value): Option[Scalar] = for {
-    fields <- Option(value).flatMap(_.objOpt).filter(fields => fields != null && fields.keySet.toSet == Set("kind", "value"))
+  /** A reported value, `{"kind": "bool" | "int" | "double", "value": …}`; a double comes as the hexadecimal bits of its
+    * IEEE 754 form, so it arrives exactly.
+    */
+  private def value(report: ujson.Value): Option[ProgramValue] = for {
+    fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null && fields.keySet.toSet == Set("kind", "value"))
     parsed <- (fields("kind"), fields("value")) match {
-      case (ujson.Str("bool"), ujson.Bool(value)) => Some(Scalar.Bool(value))
-      case (ujson.Str("int"), ujson.Str(value)) => Some(Scalar.Integer(value))
-      case (ujson.Str("double"), ujson.Str(value)) => Some(Scalar.Float64(value))
+      case (ujson.Str("bool"), ujson.Bool(value)) => Some(ProgramValue.Bool(value))
+      case (ujson.Str("int"), ujson.Str(text)) if text.length <= 79 && text.matches("0|-?[1-9][0-9]*") =>
+        Some(ProgramValue.Integer(BigInt(text)))
+      case (ujson.Str("double"), ujson.Str(bits)) if bits.matches("[0-9a-f]{16}") =>
+        Some(ProgramValue.Number(java.lang.Double.longBitsToDouble(java.lang.Long.parseUnsignedLong(bits, 16))))
       case _ => None
     }
-    valid <- Option.when(validScalar(parsed))(parsed)
+    valid <- Option.when(validValue(parsed))(parsed)
   } yield valid
 
   private[evadid] def fromReport(value: ujson.Value): Option[ProgrammingTestInvocation] = fromReport(value, false)
 
-  private[evadid] def fromReport(value: ujson.Value, includeCommandComparison: Boolean): Option[ProgrammingTestInvocation] = Try {
+  /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`: none for a malformed report. */
+  private[evadid] def fromReport(report: ujson.Value, includeCommandComparison: Boolean): Option[ProgrammingTestInvocation] = Try {
     for {
-      fields <- Option(value).flatMap(_.objOpt).filter(fields => fields != null &&
+      fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null &&
         fields.keySet.toSet - "commandComparison" == Set("target", "arguments"))
       target <- fields("target") match {
         case ujson.Null => Some(None)
-        case ujson.Str(name) if validTarget(name) => Some(Some(name))
+        case ujson.Str(name) if Try(FunctionReference(name)).isSuccess => Some(Some(FunctionReference(name)))
         case _ => None
       }
       values <- Option(fields("arguments")).flatMap(_.arrOpt).filter(values => values != null && values.size <= 8)
-      arguments <- values.foldLeft(Option(Vector.empty[Scalar])) { (previous, value) =>
-        for {accumulated <- previous; next <- scalar(value)} yield accumulated :+ next
+      arguments <- values.foldLeft(Option(Vector.empty[ProgramValue])) { (previous, next) =>
+        for {accumulated <- previous; parsed <- value(next)} yield accumulated :+ parsed
+      }
+      entry <- target match {
+        case None => Option.when(arguments.isEmpty)(ProgramEntry.start)
+        case Some(function) => Some(ProgramEntry.Call(function, arguments))
       }
       comparison = Option.when(includeCommandComparison)(fields.get("commandComparison")
         .flatMap(ProgrammingTestCommandComparison.fromReport)).flatten
-      invocation <- Try(ProgrammingTestInvocation(target, arguments, comparison)).toOption
-      bounded <- Option.when(value.render().length <= 4096)(invocation)
+      invocation <- Try(ProgrammingTestInvocation(entry, comparison)).toOption
+      bounded <- Option.when(report.render().length <= 4096)(invocation)
     } yield bounded
   }.toOption.flatten
 }
