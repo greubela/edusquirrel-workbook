@@ -61,7 +61,7 @@ the student's request. `ConvertibleReadingSpec`.
 ### Persisted form
 
 Literal `$type` tags; libraries of the registry (`KnownDependencies`) are written by name, others (teacher-defined) in
-full; an unknown name is malformed data, discarded at the storage boundary. Only `GdpDeployedAnswer` and
+full; a name the registry no longer holds is left out on reading (the exercise supplies the libraries). Only `GdpDeployedAnswer` and
 `CodeComponentEditorState` are stored inside a Pseudo state, never raw text.
 
 ```json
