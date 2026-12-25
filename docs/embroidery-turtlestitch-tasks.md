@@ -1,15 +1,15 @@
 # Embroidery workbooks without TurtleStitch tasks before the end (design)
 
-Status: **design approved (21.12.2026), being implemented.** Decisions are marked **(E?)** and listed at the end.
+Status: **design, approved, being implemented.** Decisions are marked **(E?)** and listed at the end.
 
-Andre (21.12.2026): every "recreate shape" task uses the programming exercise with a turtle target
+Every "recreate shape" task uses the programming exercise with a turtle target
 (`ProgrammingExercise.recreateTurtleShape`: program card and "Output vs. Expected", no image); every "explore program"
 task becomes a find-line exercise ([find-line](find-line-exercise.md)); stitch blocks (running, cross, zigzag, tatami
 stitch) leave the tasks, as stitching only comes in the last part of the workbook.
 
-## Today
+## Tasks to convert
 
-Both editions still have TurtleStitch tasks: download a project (`ProgrammingExercise.exploreProject`, read-only, XML in
+Both editions have TurtleStitch tasks: download a project (`ProgrammingExercise.exploreProject`, read-only, XML in
 `resources/workbookresources/embroidery/existingProjects/`) or upload one against a raster target
 (`TurtleStitchRecreateShapeInteractionLegacy`, PNG in `desiredShapes/`).
 
@@ -52,8 +52,8 @@ Answers saved for the replaced tasks are dropped (no legacy data; the new exerci
 ## Decisions
 
 - **(E1)** Change-and-describe questions become recreate-shape exercises: start = the given project, target = the
-  drawing after the change (Andre).
-- **(E2)** Everything about stitches goes to a chapter of its own (Andre).
-- **(E3)** "Fix the error" becomes a recreate-shape exercise from the faulty program (Andre).
+  drawing after the change.
+- **(E2)** Everything about stitches goes to a chapter of its own.
+- **(E3)** "Fix the error" becomes a recreate-shape exercise from the faulty program.
 - **(E4)** Highlighted lines: one line per program that draws a visible, distinct part; listed in the pull request.
-- **(E5)** Masterpiece: TurtleStitch upload showing only the drawing (Andre).
+- **(E5)** Masterpiece: TurtleStitch upload showing only the drawing.

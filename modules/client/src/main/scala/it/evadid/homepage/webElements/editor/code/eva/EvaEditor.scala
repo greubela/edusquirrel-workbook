@@ -220,7 +220,7 @@ final case class EvaEditor(
       Option.when(environment.steps.isDefined)(debug)))
 
   /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
-    * it ([messages](../../../../../../../../../../docs/messages.md#notices-row-after-an-action-d4)): a failure says why
+    * it ([messages](../../../../../../../../../../docs/messages.md#notices-row-after-an-action)): a failure says why
     * and where; a switch or normalization that changed code names the changes, which the line expands to, each as the
     * action listed it before.
     */

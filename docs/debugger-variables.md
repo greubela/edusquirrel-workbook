@@ -1,6 +1,4 @@
-# Debugger variables by scope (design, agreed)
-
-Status: design agreed with Andre on 19.12.2026 (sketches in the project thread "Debugger-Variablen nach Scope entwerfen").
+# Debugger variables by scope
 
 The debugger ([`ProgramDebugger`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/ProgramDebugger.scala))
 shows a step's variables as one **hierarchical tree table** (name | value), built by
@@ -20,5 +18,5 @@ shows a step's variables as one **hierarchical tree table** (name | value), buil
    ([`StepVariable.items`](../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/ProgramSteps.scala),
    at most 50 per value and three levels deep, a value inside itself not again), so the debugger still never runs anything.
 
-Rejected: a call stack with a table of the selected call only (one call at a time) and nested boxes (too narrow for
-recursion).
+Not a call stack with a table of the selected call only (it shows one call at a time), and not nested boxes (too
+narrow for recursion).

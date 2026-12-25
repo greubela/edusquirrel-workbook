@@ -8,9 +8,9 @@ loops, collections) is read once, from its parsed tree, through
 
 The Python feedback demo (`it.evadid.homepage.ultrichdemo`: its static rules, ML router and feedback orchestration) is
 stand-alone and stays in the client; it may use core and workbook code, never the reverse, so it is no extraction
-candidate. Turtle assessment has moved to core:
+candidate.
 
-## Done: turtle assessment in core
+## Turtle assessment in core
 
 [`TurtleGradingLogic`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)
 holds the limits (comparable command types, tracing and comparison work, display range), the coverage
@@ -20,6 +20,6 @@ incorrect). Problems are `Message-TurtleDrawing*` language-map entries ([message
 The client's [`TurtleDrawingScenes`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/TurtleDrawingScenes.scala)
 only builds the boards' scenes from core's results; the scene records stay in the client.
 
-## Exclusions
+## Not for shared core
 
 Compression algorithms and experiment models already live in shared `workbook.interactions.compression`; moving `CompressionActivitiesEditor` would mostly move DOM events and Laminar bindings. `WorkbookUserDataAnalyzer` primarily reads client session/control state and triggers downloads. Those are poor whole-file candidates. Snap's native runtime, Pyodide loading and CodeMirror lifecycle belong outside shared core: their browser adapters should remain in the client or workers.

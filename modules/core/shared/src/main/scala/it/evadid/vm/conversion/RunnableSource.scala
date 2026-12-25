@@ -5,7 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSourcePlaceholder}
 import it.evadid.vm.types.BeDataType
 
-/** A program made runnable as far as it goes (decision D7 of [messages](../../../../../../../../../docs/messages.md#decisions)):
+/** A program made runnable as far as it goes ([messages](../../../../../../../../../docs/messages.md#running-past-errors-d7)):
   * each part kept as source of another language than Python, which Python cannot run, becomes Python that raises
   * `EvaNotSupported` with that source's first line where a run reaches it: a statement or value as a call of
   * [[notSupported]], a class as a class whose construction raises. Everything before it runs.
