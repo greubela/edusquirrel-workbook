@@ -66,6 +66,33 @@ object SourceDiff {
     }
   }
 
+  /** `ours` and `theirs`, both changed from `base`, merged line by line: a change of only one side is taken; where both
+    * change the same or adjoining lines, `ours` is taken there and `theirs` is dropped. Equal changes count once.
+    */
+  def merged(base: String, ours: String, theirs: String): String = {
+    val (lines, own, other) = (Lines(base).lines, Lines(ours).lines, Lines(theirs).lines)
+    /** A change of `[from, to)` of the base lines into `by`. */
+    final case class Edit(from: Int, to: Int, by: Vector[String], mine: Boolean)
+    def edits(side: Vector[String], mine: Boolean) =
+      hunks(lines, side).map { case ((from, to), (sideFrom, sideTo)) => Edit(from, to, side.slice(sideFrom, sideTo), mine) }
+    val all = (edits(own, true) ++ edits(other, false)).sortBy(edit => (edit.from, edit.to))
+    // Changes touching the same or adjoining base lines form one cluster.
+    val clusters = all.foldLeft(Vector.empty[Vector[Edit]]) { (found, edit) =>
+      found.lastOption match {
+        case Some(last) if edit.from <= last.map(_.to).max => found.init :+ (last :+ edit)
+        case _ => found :+ Vector(edit)
+      }
+    }
+    val chosen = clusters.flatMap { cluster =>
+      val (mine, theirsOnly) = cluster.partition(_.mine)
+      if mine.isEmpty then theirsOnly else mine
+    }
+    val (rest, at) = chosen.foldLeft((Vector.empty[String], 0)) { case ((out, next), edit) =>
+      (out ++ lines.slice(next, edit.from) ++ edit.by, edit.to)
+    }
+    (rest ++ lines.drop(at)).mkString
+  }
+
   /** The text's lines (each with its line break) and the offsets they start at. */
   private final case class Lines(text: String) {
     private val source = SourceLines(text)

@@ -20,7 +20,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeComparisonInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: UnicodeComparisonInteraction): AtomarLineRendering = {
     // Each text is a draft of its part of the answer; the tables and the comparison follow what is typed.
-    def draftOf(first: Boolean): TextDraft = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
+    def draftOf(first: Boolean): TextDraft[Unit] = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
       (a, typed) => if first then a.copy(first = typed) else a.copy(second = typed))
     val drafts = Map(true -> draftOf(true), false -> draftOf(false))
     val typed: Signal[UnicodeComparisonAnswer] = drafts(true).text.combineWith(drafts(false).text).map(UnicodeComparisonAnswer(_, _))

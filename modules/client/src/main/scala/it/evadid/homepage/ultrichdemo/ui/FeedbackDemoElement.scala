@@ -10,6 +10,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.ultrichdemo.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.ultrichdemo.ai.CommandLlmClient
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackExerciseRegistry
@@ -320,7 +321,7 @@ object FeedbackDemoElement:
     val showEditorVar = Var(true)
     val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
-      CodeMirrorEditor.Content.Edited(pythonCodeVar, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+      CodeMirrorEditor.Content.Edited(TextDraft.into(pythonCodeVar), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
         fullInfo.homepage.structureEditorConfig.codeMirrorConfigVar),
       Python,
       diagnostics = editorDiagnostics.signal

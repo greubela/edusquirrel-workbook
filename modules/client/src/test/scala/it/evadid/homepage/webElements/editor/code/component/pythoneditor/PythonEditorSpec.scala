@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
+import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.homepage.webElements.editor.code.{component, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.eva.EvaTestContext
@@ -75,8 +76,8 @@ class PythonEditorSpec extends EditorDomSuite {
       promise.future.map(_ => native.handle)
     }
 
-    val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal, Val(true)) else CodeMirrorEditor.Content.Edited(text, Val("loading"), Var(CodeMirrorEditorConfig.Default)), Python, diagnostics = diagnostics,
-      createEditor = create, sameSource = sameSource, runFlags = runFlags)
+    val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal, Val(true)) else CodeMirrorEditor.Content.Edited(TextDraft.into(text, sameSource), Val("loading"), Var(CodeMirrorEditorConfig.Default)), Python, diagnostics = diagnostics,
+      createEditor = create, runFlags = runFlags)
     val close = mount(editor.getDomElement())
 
     def native: NativeEditor = created.now().last
@@ -190,19 +191,19 @@ class PythonEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("typed text never overwrites an answer change that arrived while it was pending") {
-    val fixture = Fixture("x = 1")
+  test("typed text merges with an answer change that arrived while it was pending; on the same line typed text wins") {
+    val fixture = Fixture("a = 1\n\nb = 1")
     fixture.nativeLoaded().flatMap { _ =>
       val native = fixture.native
-      native.type_("x = 2")
-      fixture.text.set("restored = 1")
-      assertEquals(native.doc.now(), "restored = 1", "the outside change replaces the typed text")
-      pause(CodeMirrorEditor.typingWriteDelayMillis + 100).map { _ =>
-        assertEquals(fixture.text.now(), "restored = 1", "the typing pause does not write the replaced text back")
-        native.type_("x = 3")
-        fixture.text.set("converted")
+      native.type_("a = 2\n\nb = 1")
+      fixture.text.set("a = 1\n\nb = 3")
+      assertEquals(native.doc.now(), "a = 2\n\nb = 3", "the outside change merges with the typed text")
+      pause(DraftCommits.commitDelayMillis + 100).map { _ =>
+        assertEquals(fixture.text.now(), "a = 2\n\nb = 3", "the typing pause writes the merged text")
+        native.type_("a = 5\n\nb = 3")
+        fixture.text.set("a = 9\n\nb = 3")
         fixture.close()
-        assertEquals(fixture.text.now(), "converted", "unmounting does not undo a conversion")
+        assertEquals(fixture.text.now(), "a = 5\n\nb = 3", "typed text wins on the line both changed")
       }
     }.transform { outcome => Try(fixture.close()); outcome }
   }
@@ -227,7 +228,7 @@ class PythonEditorSpec extends EditorDomSuite {
       // e.g. the same edit synchronized from another tab
       fixture.text.set("x = 2")
       native.type_("x = 23")
-      pause(CodeMirrorEditor.typingWriteDelayMillis + 100).map { _ =>
+      pause(DraftCommits.commitDelayMillis + 100).map { _ =>
         assertEquals(fixture.text.now(), "x = 23", "the text typed afterwards is written")
       }
     }.transform { outcome => Try(fixture.close()); outcome }
@@ -240,7 +241,7 @@ class PythonEditorSpec extends EditorDomSuite {
         assert(!hidden(fallback))
         assert(!fallback.readOnly)
         typeInFallback("print(3)")
-      }.flatMap(_ => pause(CodeMirrorEditor.typingWriteDelayMillis + 100)).map { _ =>
+      }.flatMap(_ => pause(DraftCommits.commitDelayMillis + 100)).map { _ =>
         assertEquals(fixture.text.now(), "print(3)", "written after the typing pause")
       }
     }

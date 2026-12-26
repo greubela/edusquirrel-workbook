@@ -42,6 +42,18 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
 
   private def pythonEditor(answer: Var[CodeComponentEditorState]) = OwnerCodeEditor(logger, answer, Val("loading"))(using OwnerSources.python)
 
+  /** The text `editor` shows. */
+  private def shown(editor: OwnerCodeEditor): String = {
+    val owner = ManualOwner()
+    try editor.draft.text.observe(using owner).now() finally owner.killSubscriptions()
+  }
+
+  /** Types `text` into `editor` and commits it. */
+  private def typed(editor: OwnerCodeEditor, text: String): Unit = {
+    editor.draft.typed(text)
+    editor.flushTyped()
+  }
+
   private def withMounted(editor: OwnerCodeEditor)(body: OwnerCodeEditor => Future[Unit]): Future[Unit] = {
     val close = mount(editor.getDomElement())
     Future.unit.flatMap(_ => body(editor)).andThen { case _ => close() }
@@ -51,11 +63,11 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     val answer = state()
     withMounted(javaEditor(answer)) { editor =>
       editor.select(helper)
-      assertEquals(editor.local.now(), helperClass)
-      editor.local.set(helperClass.replace("other", "renamed"))
+      assertEquals(shown(editor), helperClass)
+      typed(editor, helperClass.replace("other", "renamed"))
       eventually(classes(answer)(helper).contains("renamed"), "class edit written").flatMap { _ =>
         assertEquals(classes(answer)(main), mainClass, "other classes are untouched")
-        editor.local.set(helperClass.replace("class Helper", "class Tool"))
+        typed(editor, helperClass.replace("class Helper", "class Tool"))
         eventually(!classes(answer).contains(helper), "class renamed")
       }.map { _ =>
         assertEquals(classes(answer).keys.toList.map(_.universalInterpretation()), List("tool", "main"))
@@ -66,23 +78,50 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("child cleanup commits the final text, but cannot overwrite a newer restored answer") {
+  test("unmounting commits the draft at its owner; an answer restored afterwards stays") {
     def closing(restored: Boolean): Future[Unit] = {
       val answer = state()
       val editor = javaEditor(answer)
       val finalDraft = mainClass.replace("forward(10)", "forward(55)")
-      val close = mount(div(editor.getDomElement(), span(onUnmountCallback(_ => editor.local.set(finalDraft)))))
+      val close = mount(editor.getDomElement())
       editor.select(main)
+      editor.draft.typed(finalDraft)
       close()
+      assertEquals(classes(answer)(main), finalDraft)
       val replacement = shownOf("class NewAnswer {}", Java)
       if restored then answer.set(replacement)
       Future.unit.map { _ =>
         if restored then assertEquals(answer.now(), replacement)
-        else assertEquals(classes(answer)(main), mainClass.replace("forward(10)", "forward(55)"))
+        else assertEquals(classes(answer)(main), finalDraft)
       }
     }
 
     closing(false).flatMap(_ => closing(true))
+  }
+
+  test("a draft merges with outside changes of another owner and of other lines of its own, and is committed to its owner when another is shown") {
+    val spaced = "class Main {\n  static void helper() {}\n\n  static void main(String[] args) { forward(10); }\n}"
+    val answer = Var(shownOf(helperClass + "\n\n" + spaced, Java))
+    withMounted(javaEditor(answer)) { editor =>
+      editor.select(main)
+      val stored = OwnerText(main).text(answer.now()).getOrElse(fail("Main is written"))
+      editor.draft.typed(stored.replace("forward(10)", "forward(55)"))
+      val outside = for {
+        (withHelper, _) <- OwnerText(helper).replace(answer.now(), helperClass.replace("other", "renamed"))
+        (both, _) <- OwnerText(main).replace(withHelper, stored.replace("helper() {}", "helper() { turn(5); }"))
+      } yield both
+      answer.set(outside.getOrElse(fail("both owners are written")))
+      val merged = stored.replace("forward(10)", "forward(55)").replace("helper() {}", "helper() { turn(5); }")
+      assertEquals(shown(editor), merged, "the draft keeps what was typed and shows the outside change")
+      editor.flushTyped()
+      assertEquals(classes(answer)(main), merged)
+      assert(classes(answer)(helper).contains("renamed"), "the other owner keeps its change")
+      editor.draft.typed(merged.replace("forward(55)", "forward(66)"))
+      editor.select(helper)
+      assert(classes(answer)(main).contains("forward(66)"), "showing another owner commits the draft to its own")
+      assertEquals(shown(editor), classes(answer)(helper))
+      Future.unit
+    }
   }
 
   test("outside changes refresh the local text and report a removed class") {
@@ -93,11 +132,11 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
       editor.select(main)
       val moved = "class Main {\n  static void main(String[] args) { forward(30); }\n  static void helper() {}\n}"
       answer.set(shownOf(helperClass + "\n\n" + moved, Java))
-      assertEquals(editor.local.now(), moved)
+      assertEquals(shown(editor), moved)
       assert(located.now())
       answer.set(shownOf(helperClass, Java))
       assert(!located.now(), "the class is gone")
-      assertEquals(editor.local.now(), moved, "the last text stays visible")
+      assertEquals(shown(editor), moved, "the last text stays visible")
       owner.killSubscriptions()
       Future.unit
     }
@@ -107,11 +146,11 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
   private def drafted(editor: OwnerCodeEditor, owner: BeEntityName, draft: String => String): Future[String] = {
     val close = mount(editor.getDomElement())
     editor.select(owner)
-    val (before, written) = (editor.state.now(), draft(editor.local.now()))
-    editor.local.set(written)
+    val (before, written) = (editor.state.now(), draft(shown(editor)))
+    typed(editor, written)
     eventually(editor.state.now() != before, "draft written").map { _ =>
-      assertEquals(editor.local.now(), written, "the whole draft stays in the editor")
-      editor.local.now()
+      assertEquals(shown(editor), written, "the whole draft stays in the editor")
+      shown(editor)
     }.andThen { case _ => close() }
   }
 
@@ -248,7 +287,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     val answer = Var(shownOf("class Box:\n    def __init__(self, size: int):\n        self.size: int = size\n\n    def grow(self):\n        return 1\n", Python))
     withMounted(pythonEditor(answer)) { editor =>
       editor.select(box)
-      val draft = editor.local.now().replace("return 1", "self.")
+      val draft = shown(editor).replace("return 1", "self.")
       editor.completions(draft, draft.lastIndexOf("self.") + 5).map(found => assert(Set("size", "grow").subsetOf(found.map(_.name).toSet), found))
     }
   }
@@ -258,11 +297,11 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     val editor = pythonEditor(answer)
     withMounted(editor) { editor =>
       editor.select(box)
-      editor.local.set(editor.local.now().replace("return 2", "return ("))
+      typed(editor, shown(editor).replace("return 2", "return ("))
       eventually(answer.now().definedClasses(box).contains("return ("), "unfinished draft written").map(_ => ())
     }.flatMap { _ =>
       val closed = answer.now()
-      editor.local.set(editor.local.now().replace("return (", "return 9"))
+      editor.draft.typed(shown(editor).replace("return (", "return 9"))
       Future(()).flatMap(_ => Future(())).map(_ => assertEquals(answer.now(), closed, "a released editor does not write"))
     }
   }
@@ -273,8 +312,8 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
       editor.select(box)
       val stored = answer.now().definedClasses(box)
       assert(stored.startsWith("class Box:") && stored.contains("return 2"), stored)
-      assertEquals(editor.local.now(), stored)
-      editor.local.set(stored.replace("class Box:", "class Crate:"))
+      assertEquals(shown(editor), stored)
+      typed(editor, stored.replace("class Box:", "class Crate:"))
       eventually(answer.now().definedClasses.contains(BeEntityName.fromCodeString("Crate")), "class renamed").map { _ =>
         assertEquals(answer.now().definedClasses.keys.toList, List(BeEntityName.fromCodeString("Crate")))
         assertEquals(editor.target.observe(using ManualOwner()).now(), Some(BeEntityName.fromCodeString("Crate")))

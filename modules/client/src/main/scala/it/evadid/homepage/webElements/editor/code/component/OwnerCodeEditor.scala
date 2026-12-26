@@ -1,11 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.component
 
 import com.raquo.airstream.core.Transaction
-import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.codemirror.{CodeEditorClicks, CodeMirrorEditor, CodeMirrorFocusing}
+import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.{FunctionDeclaration, SourceText, StructurePath}
@@ -17,11 +17,13 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Edits the whole source of one owner of a structure editor's state (Java or Python, see [[OwnerSources]]): a class or
-  * module code, chosen by its key, in the local Var `local`.
+  * module code, chosen by its key, as the [[draft]] placed at the owner's text ([[OwnerText]]).
   *
-  * Changes of `local` are written into `state` as the owner's source, so unfinished code stays in place; renaming a
-  * class in its declaration renames its entry. Any other change of `state` refreshes `local` from the owner's source.
-  * A draft holding code besides the owner's declaration (such as a second class) keeps the chosen owner until committed.
+  * The draft is committed into `state` as the owner's source, so unfinished code stays in place; renaming a class in its
+  * declaration renames its entry. Outside changes of the owner's source merge with the draft ([[TextDraft]]); showing
+  * another owner commits the draft to its own owner first. While the chosen owner is found nowhere, its last text stays
+  * visible and nothing typed is written. A draft holding code besides the owner's declaration (such as a second class)
+  * keeps the chosen owner until committed.
   * The `overlays` of the shown program are shown within the owner's source.
   *
   * Its code is focused on the function `focus` of the owner: the function shows as usual, every other line faint, and
@@ -35,15 +37,12 @@ final class OwnerCodeEditor(
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none,
     focus: Signal[Option[UmlEntityKey]] = Val(None),
-    typingPause: Int = CodeMirrorEditor.typingWriteDelayMillis
+    typingPause: Int = DraftCommits.commitDelayMillis
 )(using sources: OwnerSources) extends HtmlAppElement with CodeEditorClicks {
 
   import OwnerCodeEditor.Shown
 
   private val shown: Var[Option[Shown]] = Var(None)
-
-  /** The owner's text shown in the editor. */
-  val local: Var[String] = Var("")
 
   /** The chosen owner; `None` until one is chosen. */
   val target: Signal[Option[BeEntityName]] = shown.signal.map(_.map(_.chosen)).distinct
@@ -61,24 +60,18 @@ final class OwnerCodeEditor(
   /** Edits the owner `owner` from now on. */
   def select(owner: BeEntityName): Unit = refresh(state.now(), Shown(owner, None, state.now()))
 
-  def clear(): Unit = {
-    shown.set(None)
-    local.set("")
-  }
-
-  /** Whether the owner's `stored` text is what the editor's `draft` writes: the draft, or how it reads when typed
+  /** Whether the editor's `draft` writes the owner's `stored` text: the draft, or how it reads when typed
     * ([[OwnerSources.asTyped]]).
     */
-  private def showsDraft(stored: String, draft: String): Boolean = stored == draft || stored == sources.asTyped(draft)
+  private def writes(draft: String, stored: String): Boolean = stored == draft || stored == sources.asTyped(draft)
 
-  /** Keeps the owner while its text is unchanged; otherwise finds it again and shows its current text. */
-  private def refresh(source: CodeComponentEditorState, current: Shown): Unit =
-    if !current.at.flatMap(_.text(source)).exists(showsDraft(_, local.now())) then {
-      val at = Option.when(sources.source(source, current.chosen).nonEmpty)(OwnerText(current.chosen))
-      shown.set(Some(Shown(current.chosen, at, source)))
-      // Equal text is not set again: the editor would replace its document and lose keystrokes not yet written.
-      at.flatMap(_.text(source)).filter(_ != local.now()).foreach(local.set)
-    }
+  /** Keeps the owner while its text is found in `source`; otherwise finds the chosen owner again. */
+  private def refresh(source: CodeComponentEditorState, current: Shown): Unit = {
+    val at = current.at.filter(_.text(source).nonEmpty)
+      .orElse(Option.when(sources.source(source, current.chosen).nonEmpty)(OwnerText(current.chosen)))
+    val next = Shown(current.chosen, at, source)
+    if !shown.now().contains(next) then shown.set(Some(next))
+  }
 
   /** Whether `text`, the owner's source, holds code beyond its own declaration (such as a second class); not while its
     * brackets, strings or comments are open, as the declarations' extent is then still being typed.
@@ -88,21 +81,22 @@ final class OwnerCodeEditor(
     sources.balanced(text) && declared.nonEmpty && !sources.onlyTriviaAround(text, 0, text.length, declared)
   }
 
-  /** Writes the draft into the answer and follows the owner it is then stored under. */
-  private def write(draft: String): Unit =
-    for {
-      current <- shown.now()
-      at <- current.at
-      stored <- at.text(state.now())
-      if draft == local.now() && stored != draft
-      (next, nextAt) <- at.replace(state.now(), draft)
-    } {
-      // A draft holding more keeps the chosen owner, so all of it stays visible.
-      val chosen = if holdsMore(draft, nextAt.owner) then current.chosen else nextAt.owner
-      shown.set(Some(Shown(chosen, Some(nextAt), next)))
-      state.set(next)
-      nextAt.text(next).filter(text => !showsDraft(text, draft)).foreach(local.set)
+  /** Writes `draft` at the owner's text `at` into the answer; while the editor shows that owner, it follows the owner
+    * the draft is then stored under, in the same transaction, so the draft follows its owner under a new key.
+    */
+  private def write(at: OwnerText, draft: String): Unit =
+    at.replace(state.now(), draft).foreach { (next, nextAt) =>
+      shown.now().filter(_.at.contains(at)).fold(state.set(next)) { current =>
+        // A draft holding more keeps the chosen owner, so all of it stays visible.
+        val chosen = if holdsMore(draft, nextAt.owner) then current.chosen else nextAt.owner
+        Var.set(shown -> Some(Shown(chosen, Some(nextAt), next)), state -> next)
+      }
     }
+
+  /** What is typed, placed at the shown owner's text: none while the owner is found nowhere. */
+  val draft: TextDraft[Option[OwnerText]] = TextDraft(() => shown.now().flatMap(_.at), _.flatMap(_.text(state.now())),
+    state.signal.combineWith(shown.signal), (place, typed, _) => place.foreach(write(_, typed)), EventStream.empty,
+    same = writes, pause = typingPause)
 
   /** The names offered at `offset` of the editor's text `draft` ([[CodeComponentEditorState.completions]]), read with
     * the draft written as [[write]] writes it.
@@ -126,7 +120,7 @@ final class OwnerCodeEditor(
 
   /** The shown owner, the text the editor shows of it and its functions there with their entries. */
   private val shownFunctions: Signal[Option[(BeEntityName, String, Seq[(UmlEntityKey, FunctionDeclaration)])]] =
-    shownText.combineWith(local.signal).map((found, text) => found.map((at, source) => (at.owner, text, source.functionsOf(at.owner, text))))
+    shownText.combineWith(draft.text).map((found, text) => found.map((at, source) => (at.owner, text, source.functionsOf(at.owner, text))))
       .distinct
 
   /** The focus on the function `focus` of the shown owner, the other functions folded around it. */
@@ -138,8 +132,8 @@ final class OwnerCodeEditor(
         if focused.isEmpty then Nil else functions.filterNot(focused.contains).map((_, function) => OwnerCodeEditor.extent(text, function)))
     }).distinct
 
-  private val editor: CodeMirrorEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(local, loadingLabel, editorConfig), sources.language,
-    typingPause = typingPause, caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
+  private val editor: CodeMirrorEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(draft, loadingLabel, editorConfig), sources.language,
+    caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
     diagnostics = localized(overlays.diagnostics),
     firstLineNumber = state.signal.combineWith(shown.signal)
       .map((source, current) => current.flatMap(_.at).fold(1)(_.firstLineNumber(source))).distinct,
@@ -159,11 +153,11 @@ final class OwnerCodeEditor(
     case (offset, doc, Some((_, text, functions))) if doc == text => OwnerCodeEditor.at(text, functions, offset)
   }.collect { case Some(key) => key }
 
-  /** Whether typed text waits for the typing pause before it reaches `local` ([[CodeMirrorEditor.typing]]). */
+  /** Whether typed text waits for the typing pause before it reaches `state` ([[CodeMirrorEditor.typing]]). */
   def typing: Boolean = editor.typing
 
-  /** Writes typed text waiting for the typing pause to `local` now. */
-  def flushTyped(): Unit = editor.typedText.foreach(_.flush())
+  /** Writes typed text waiting for the typing pause to `state` now. */
+  def flushTyped(): Unit = draft.flush()
 
   /** Whether any function is folded. */
   val folded: Signal[Boolean] = editor.folded
@@ -182,21 +176,6 @@ final class OwnerCodeEditor(
       // Each refresh reads the owner and its text in a transaction of its own, after the writes already queued: the
       // selection that mounts this editor chooses its owner first, which the owner of its last mount must not replace.
       state.signal.foreach(_ => new Transaction(_ => shown.now().foreach(refresh(state.now(), _))))(using ctx.owner)
-      val lifetime = new Subscription(ctx.owner, () => ())
-      // Write after the transaction settles, so a newly chosen owner cannot receive the previous draft.
-      local.signal.changes.distinct.foreach(draft => Future {
-        if !lifetime.isKilled then write(draft)
-      })(using ctx.owner)
-    },
-    // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
-    // the sources are those the owner was shown in (the state may change otherwise, e.g. what its editor shows).
-    // Unmounting reads nothing: a callback that throws would stop Laminar releasing the rest of the editor.
-    onUnmountCallback { _ =>
-      val closing = state.now()
-      Future {
-        val current = state.now()
-        if current == closing || sources.sources(current) == sources.sources(closing) then write(local.now())
-      }
     },
     editor.getDomElement())
 }

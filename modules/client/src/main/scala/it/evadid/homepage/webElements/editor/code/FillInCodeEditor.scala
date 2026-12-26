@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
@@ -68,7 +69,7 @@ object FillInCodeEditor {
       ),
       div(
         cls := "fill-in-code-editor__mirror",
-        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(codeState, loadingLabel, editorConfig), language).getDomElement()
+        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(TextDraft.into(codeState), loadingLabel, editorConfig), language).getDomElement()
       ),
       button(
         cls := "btn-check",

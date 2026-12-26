@@ -27,6 +27,8 @@ final case class CodeComponentEditorState(
   Owners come from the Parsed layer (`ProgramOwners`), methods and spans from `SourceView.definitions`.
 - An outside change of the answer (another tab, reset, reload) replaces `fullProgram`; drafts of untouched definitions
   stay (`ProgramCommits.rebased`).
+  Text typed in the code editor and not yet committed belongs to its owner and merges with the owner's new text
+  ([E1](editor-building-blocks.md#textdraft)), so two owners, or two places of one owner, can be edited in parallel.
 - **Several modules:** the editors edit the focused module (`focused`, a `ProgrammingStateTextBased.SingleModule`);
   the diagram shows all modules' classes and a box per module holding module code (`SourceKind.holdsModuleCode`).
   Choosing another module's class commits, then focuses it (`CodeComponentCommits.focusOn`; a draft that cannot commit

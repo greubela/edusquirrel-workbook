@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.sql.SqlEditorCommands.*
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 
@@ -38,7 +39,7 @@ final case class SqlEditor(answer: Var[String], databaseConfig: SqlDatabaseConfi
 
   override def dismissOnOutsideClick: Boolean = false
 
-  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(answer, loadingLabel, editorConfig), SQL)
+  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(TextDraft.into(answer), loadingLabel, editorConfig), SQL)
 
   /** Sets the blocks and the SQL text they join to in one transaction. */
   private def publish(next: Blocks): Unit = Var.set(blockState -> next, answer -> SqlBlocks.join(next.items.map(_.text)))
