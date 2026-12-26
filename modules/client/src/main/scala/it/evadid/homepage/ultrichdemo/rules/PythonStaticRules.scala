@@ -158,6 +158,9 @@ object PythonStaticRules {
       case DiagnosticKind.UnknownName => ("PY_UNKNOWN_NAME", "Unbekannter Name", "Unknown name")
       case DiagnosticKind.Redeclared => ("PY_REDECLARED", "Erneut deklariert", "Declared again")
       case DiagnosticKind.Redefined => ("PY_REDEFINED", "Erneut definiert", "Defined again")
+      // Reading reports none of the pipeline's kinds; should one arrive, it is a note.
+      case _: (DiagnosticKind.AppliedPattern | DiagnosticKind.BehaviorDifference) | DiagnosticKind.Loss | DiagnosticKind.Notice =>
+        ("PY_NOTE", "Hinweis", "Note")
     }
     val severity = if found.severity == Severity.Error then RuleSeverity.Error else RuleSeverity.Warning
     failedRule(id, "PYTHON_SEMANTICS", severity, t(lang)(s"$de: ${found.subject}", s"$en: ${found.subject}"),
