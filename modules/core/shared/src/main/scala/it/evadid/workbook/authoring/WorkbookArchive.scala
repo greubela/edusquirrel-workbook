@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
-/** A workbook as the editor downloads and opens it (design W5): a ZIP holding `<workbook id>.evaworkbook`, exactly what
+/** A workbook as the editor downloads and opens it: a ZIP holding `<workbook id>.evaworkbook`, exactly what
   * `write[Workbook]` writes and `WorkbookElementFactory` reads (the codec `SessionData` saves workbooks with), and the
   * workbook's language maps as
   * `languageMaps/<group>/map-<language>.json` in the authored vocabulary (`map-universal.json` for entries of all

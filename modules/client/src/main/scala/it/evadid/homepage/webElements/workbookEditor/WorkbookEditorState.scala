@@ -128,7 +128,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
     }
   }
 
-  /** Offers the draft as a ZIP: its `.evaworkbook` file and its language maps (design W5). */
+  /** Offers the draft as a ZIP: its `.evaworkbook` file and its language maps. */
   def download(): Unit = {
     val name = InfoUtil.downloadName("workbook " + present.workbook.elementId) + ".zip"
     fullInfo.contentControl.downloadToDisc.downloadFile(name, WorkbookArchive.write(present, Instant.now()), "application/zip")
@@ -142,7 +142,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
     .forSpecificKey(WorkbookEditorState.StoredDraftKey)
 
   /** Starts following the draft: the preview's workbook, its texts and the stored copy. Restores a stored draft first,
-    * so that a reload loses nothing (design W7).
+    * so that a reload loses nothing.
     */
   def start(owner: Owner): Unit = {
     stored.readValue.onComplete {

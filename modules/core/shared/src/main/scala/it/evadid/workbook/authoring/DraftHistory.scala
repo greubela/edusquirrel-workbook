@@ -1,6 +1,6 @@
 package it.evadid.workbook.authoring
 
-/** The editor's undo and redo (design W8): the drafts before and after the present one. Recording a change forgets
+/** The editor's undo and redo: the drafts before and after the present one. Recording a change forgets
   * the redo steps; at most [[Limit]] steps are kept back.
   */
 final case class DraftHistory(present: WorkbookDraft, past: List[WorkbookDraft] = Nil, future: List[WorkbookDraft] = Nil) {

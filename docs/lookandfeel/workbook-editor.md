@@ -1,0 +1,34 @@
+# Workbook editor: page and template dialog
+
+How the workbook editor looks and is used. The model behind it:
+[workbook editor architecture](../architecture/workbook-editor.md). The workflow follows Moodle's course editing: the
+page shows the workbook as learners will see it, "add" fields sit between its parts, and a dialog of templates adds an
+element there.
+
+## Page
+
+- **Frame.** The editor uses the frame of the editor pages (`EditorPage`): page bar with the workbook's title, undo and
+  redo, a "File" menu (new, open, copy of a catalogue workbook) and download. The page is linked from the catalogue's
+  tools section.
+- **Section choice.** A rail at the left edge holds the workbook's section menu (`RailMenu` with `SectionMenu`), listing
+  the sections and ending with "add section". Choosing a section opens it in the tab "Section".
+- **Tab "Workbook"**: the settings of the whole workbook: id, title per workbook language, authors, offered human and
+  programming languages (a click chooses a language, a second click makes it the default), and the sections with
+  their dependencies.
+- **Tab "Section"**: on the right the chosen section as the workbook renders it; large "add" fields between the
+  section's elements and, inside the selected box, small ones between the box's children. A click selects the
+  innermost element under the pointer (a solid frame in the accent colour); hovering only recolours a dashed outline,
+  nothing moves. On the left a settings column, sticky while the page scrolls, edits the selection, or the section when
+  nothing is selected, and holds the actions up, down and remove. An element's generated id stays folded away.
+- **Text fields**: one field per workbook language, with its kind (plain, Markdown) where several are allowed. Missing
+  translations are marked; each change shows at once in the preview.
+- A refused change shows its reason until the next change succeeds.
+
+## Template dialog
+
+After Moodle's "Add an activity or resource": a search, tabs by kind (all, display, interaction, structure) and a tile
+per template with icon and name, coloured by kind. The title says where the element goes; templates not allowed there
+are greyed out (no box inside a box). The bar below describes the template under the pointer. A click adds the
+element and selects it.
+
+Styles: `homepage/css/workbook-editor.css`; the preview keeps the workbook's styles.
