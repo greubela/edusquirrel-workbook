@@ -170,14 +170,14 @@ Each needs approval; the recommendation is marked.
 
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
-| D1 | Steps as own format or as a flag of the request? | a) flag `recordSteps` (rule 2; not "trace", which already names the console log) · b) keep `ProgramStepsFormat` | **a**: removes a format, its record and its `answers`; static steps can follow without a third format. |
+| D1 | Steps as own format or as a flag of the request? | **Decided: a)** flag `recordSteps` (rule 2; not "trace", which already names the console log). | |
 | D2 | How is the default main recorded? | **Decided: a)** always explicit (rule 1). | |
 | D3 | One limits type for all engines, in the request? | **Decided: a)** yes (rule 3). | |
 | D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
 | D5 | How does Pyodide record module calls? | **Decided: a)** execution Python as a pipeline step with recording stubs, a generated prelude for Python as written (rule 4). | |
 | D6 | Program errors and limits in tests: verdict or execution failure? | **Decided: a)** verdict `Failed(outcome)` (rule 6): an error is only what kept the test from a valid result; an endless loop is a fault of the program, not of finding the result. | |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
-| D8 | Saved run records of the old shapes? | a) not read; runs are recomputed · b) migrate on read | **a**: runs are derived annotations; the GdP reader for deployed traces stays. Precondition: every history read skips events it cannot read, event by event. IndexedDB and the relational layout do (one record or row per event); the shared history codec (`InteractionFormat.historyReadWriter`), used by the blob layout, localStorage and transported envelopes, decodes all events at once, so one unreadable event fails the whole history, and the blob layout then replaces it. Making that codec skip unreadable events, while stores that rewrite a whole history keep their JSON, is a design of its own. |
+| D8 | Saved run records of the old shapes? | **Decided: a)** the record format may change; old records are not read and runs are recomputed, as annotations are derived. The GdP reader for deployed traces stays. Histories skip unreadable events one by one (history codec, separate work). | |
 | D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for `recordSteps` · b) `enum ProgramRunRecord { case Console(…); case Stepped(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
 
 ## Migration (one PR each, after approval)
