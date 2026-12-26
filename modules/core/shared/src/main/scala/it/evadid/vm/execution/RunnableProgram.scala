@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ReadingDiagnostics
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter, UnitTestModule}
+import it.evadid.vm.conversion.{ExecutionModule, MainEntry, ProgrammingStateConverter, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
@@ -70,6 +70,14 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
       }
       case _ => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
     }
+  }
+
+  /** What a console run in Pyodide executes: [[python]] as execution Python, whose module calls go to the recording
+    * stubs ([[ProgrammingStateConverter.executionModule]]).
+    */
+  lazy val execution: Either[String, ExecutionModule] = python.flatMap { text =>
+    if writtenPython.isDefined then ProgrammingStateConverter.executionModule(text).toEither.left.map(RunnableProgram.reason)
+    else expression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */

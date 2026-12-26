@@ -22,8 +22,11 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
 
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
   * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`).
+  * `recorded`: the recording stub module turtle calls go to in execution Python ([[it.evadid.vm.conversion.ExecutionRecording]]),
+  * e.g. `_eva_turtle.forward(100)`.
   */
-private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty) {
+private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty,
+    val recorded: Option[String] = None) {
   /** The name a plain call of `name` calls: a class of [[classes]], else a function; one the program does not define
     * ([[functions]]: a library's or an undefined one) is named as written, not kept apart.
     */
@@ -179,8 +182,10 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
 
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
 
-    if TurtleOperations.isTurtleMethod(definition) then
-      spelled(Seq("turtle", definition.universalName), call.arguments.size)
+    if TurtleOperations.isTurtleMethod(definition) then {
+      val turtleCall = spelled(Seq("turtle", definition.universalName), call.arguments.size)
+      recorded.fold(turtleCall)(module => s"$module.${turtleCall.stripPrefix("turtle.")}")
+    }
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {
       case BeCallTarget.Function(_) => calledName(definition.functionTypeInfo.displayName)

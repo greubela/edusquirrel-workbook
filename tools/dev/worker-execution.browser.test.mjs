@@ -25,6 +25,11 @@ function logEvent({at, entry}) {
   if ('warning' in entry) return {at, kind: 'Warning', message: entry.warning};
   return {at, kind: 'Step', message: JSON.stringify(entry.step)};
 }
+// Recording stubs as execution Python binds them (ExecutionRecording, checked in sbt by PythonConsoleProgramSpec): each
+// call reaches the runtime's `_eva_record(name, args, kwargs)`.
+const stubs = "import sys, types\n_eva_turtle = types.ModuleType('turtle')\n_eva_turtle.__all__ = ['forward', 'fd', 'left']\n" +
+  "for _eva_name in _eva_turtle.__all__:\n    setattr(_eva_turtle, _eva_name, (lambda name: lambda *args, **kwargs: _eva_record(name, args, kwargs))(_eva_name))\n" +
+  "    globals().setdefault(_eva_name, getattr(_eva_turtle, _eva_name))\ndel _eva_name\nsys.modules['turtle'] = _eva_turtle\n";
 const progressOf = id => page.evaluate(id => progress[id].flat(), id).then(events => events.map(logEvent));
 function result(reply) {
   function find(value) {
@@ -141,17 +146,17 @@ test('Python receives its context, returns its final value and streams its outpu
 
 test('traced turtle calls and steps enter the log in order with their time, streamed to their own request', async () => {
   const traced = await python('traced', {
-    code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced'
+    code: 'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n', turtleCalls: 'Traced', prelude: stubs
   });
   assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
     [['Output', 'a'], ['Call', 'side(100)'], ['Call', 'Turtle -> forward(100)'], ['Call', 'Turtle -> left(90)'], ['Output', 'b\n']]);
   assert(traced.log.every(entry => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{9}Z$/.test(entry.at)), 'entries carry their creation time');
   assert.deepEqual(await progressOf('traced'), traced.log, 'the streamed entries are the final log');
-  await python('traced-again', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced'});
+  await python('traced-again', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', prelude: stubs});
   assert.deepEqual((await progressOf('traced-again')).map(entry => entry.message), ['Turtle -> forward(1)'],
     'a later job reports its calls to its own request');
   assert.equal((await progressOf('traced')).length, traced.log.length);
-  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', steps: 10});
+  const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', prelude: stubs, steps: 10});
   assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call', 'Step'],
     'a step enters the log before what its line logs; the final state ends it');
   assert.equal(JSON.parse(stepped.log[1].message).line, 2);
@@ -160,15 +165,15 @@ test('traced turtle calls and steps enter the log in order with their time, stre
 test('console mode prints turtle calls with the output and restores turtle afterwards', async () => {
   const turtleModule = async id => (await python(id, {code: "import sys\nid(sys.modules.get('turtle'))"})).value;
   const before = await turtleModule('turtle-before');
-  const console = await python('console-program', {code: 'from turtle import *\nforward(100)\nprintln("hai")\n', turtleCalls: 'Logged'});
+  const console = await python('console-program', {code: 'from turtle import *\nforward(100)\nprintln("hai")\n', turtleCalls: 'Logged', prelude: stubs});
   assert.equal(console.stdout, 'forward(100)\nhai\n');
   assert.equal(console.stderr, '');
   const mixed = await python('mixed-console', {
-    code: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nt.forward(distance=3)\nimport sys\nprint("warning",file=sys.stderr)\n', turtleCalls: 'Logged'
+    code: 'import turtle as t\nfor i in range(2):\n    t.fd(i)\n    print("学校", end="!")\nt.forward(distance=3)\nimport sys\nprint("warning",file=sys.stderr)\n', turtleCalls: 'Logged', prelude: stubs
   });
   assert.equal(mixed.stdout, 'fd(0)\n学校!fd(1)\n学校!forward(distance=3)\n');
   assert.equal(mixed.stderr, 'warning\n');
-  const failing = await request('failing-console', 'worker.runPython', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged'});
+  const failing = await request('failing-console', 'worker.runPython', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged', prelude: stubs});
   assert.equal(result(failing), undefined);
   assert(failing.response.additionalOutput.loggerOut.includes('forward(7)'));
   assert(JSON.stringify(failing.response.result).includes('stop'));

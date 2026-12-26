@@ -9,12 +9,8 @@ module calls, test verdicts) is implemented and described in the
 The console (`PythonConsoleProgram.wrap`) and the unit-test harness (`ProgrammingTestRunner.script`) each trace calls,
 count work and replace `turtle`:
 
-- The harness's turtle vocabulary comes from `SnapBlockCatalog.Primitives`; the console's recording stubs come from
-  `TurtleOperations` (`PythonModuleStubs`). The harness takes the same stubs and records `ModuleCommand`s, so a
+- The harness's turtle vocabulary comes from `SnapBlockCatalog.Primitives`; the console runs execution Python, whose
+  recording stubs come from `TurtleOperations` (`ExecutionRecording`). The harness takes the same stubs and records `ModuleCommand`s, so a
   failed test can hold the program's `ProgramRunRecord` (its outcome and log) and show what the program did.
 - Call tracing, the limit counter and the test driver functions (`run_program`, `run_function`) move into one runtime
   module that both wrap.
-- Optionally the recording stubs become a reported pattern of the conversion pipeline (`execution-recording` in
-  `ProgrammingStateConverter.executionModule`). The runtime prelude currently binds them for both Python as written
-  and converted Python without changing the program text, which follows aliases (`from turtle import *`,
-  `t = turtle.Turtle()`) that rewriting call sites cannot.
