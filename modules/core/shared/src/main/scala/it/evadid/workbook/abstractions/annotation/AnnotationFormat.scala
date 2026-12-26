@@ -3,7 +3,6 @@ package it.evadid.workbook.abstractions.annotation
 import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace}
 import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramRunRequest}
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
 import upickle.default.*
@@ -59,15 +58,13 @@ object AnnotationFormat {
       * its request.
       */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
-      ProgramTrace.empty.copy(entry = ProgramTraceAnnotator.entryOf(state, request).getOrElse(ProgramEntry.start))
+      ProgramTrace.empty.copy(entry = AnnotationRequest.programRun(state, request).fold(ProgramEntry.start)(_.entry))
 
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
-    /** A run answers a request that starts the program where it started
-      * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.entryOf]]).
-      */
+    /** A run answers a request that starts the program where it started ([[AnnotationRequest.programRun]]). */
     def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
-      ProgramTraceAnnotator.entryOf(state, request).contains(value.entry)
+      AnnotationRequest.programRun(state, request).exists(_.entry == value.entry)
 
     /** Runs from the same start. */
     override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.entry == second.entry
@@ -80,12 +77,12 @@ object AnnotationFormat {
     */
   case object ProgramStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramSteps =
-      ProgramSteps.empty.copy(entry = ProgramTraceAnnotator.entryOf(state, request).getOrElse(ProgramEntry.start))
+      ProgramSteps.empty.copy(entry = AnnotationRequest.programRun(state, request).fold(ProgramEntry.start)(_.entry))
 
     def append(current: ProgramSteps, part: ProgramSteps): ProgramSteps = current.followedBy(part)
 
     def answers(state: ProgrammingState, value: ProgramSteps, request: AnnotationRequest): Boolean =
-      ProgramTraceAnnotator.entryOf(state, request).contains(value.entry)
+      AnnotationRequest.programRun(state, request).exists(_.entry == value.entry)
 
     override def sameRequest(first: ProgramSteps, second: ProgramSteps): Boolean = first.entry == second.entry
   }
@@ -150,14 +147,8 @@ object AnnotationFormat {
     override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
       runOf(state, request).fold(request)(AnnotationRequest.Run(_))
 
-    /** The run `request` asks for, as `state`'s runs record it ([[ProgramRunRequest.normalized]]): the startup run for
-      * the answer (Run), else the requested one; none for another request.
-      */
-    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = (request match {
-      case AnnotationRequest.OfAnswer => Some(ProgramRunRequest())
-      case AnnotationRequest.Run(run) => Some(run)
-      case _ => None
-    }).map(_.normalized(state))
+    /** The run `request` asks for, as `state`'s runs record it ([[AnnotationRequest.programRun]]). */
+    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = AnnotationRequest.programRun(state, request)
   }
 
   lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramStepsFormat, ProgramTestRunFormat,

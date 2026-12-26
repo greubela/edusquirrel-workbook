@@ -8,6 +8,7 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.execution.ProgramRunRequest
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.ProgramTest
 import upickle.implicits.key
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
@@ -71,6 +72,18 @@ enum AnnotationRequest {
   case RunTest(test: ProgramTest)
   /** A simulation of a flow evacuation scenario with `strategy`; [[OfAnswer]] simulates with the closest goal. */
   case SimulateFlow(strategy: EvacuationFlowStrategy)
+}
+
+object AnnotationRequest {
+  /** The program run `request` asks of `state`, as its run records it ([[ProgramRunRequest.resolved]]): the startup run
+    * for the answer, else the requested run; none for a request that is not a program run's. The one place every
+    * program-run format reads its request from.
+    */
+  def programRun(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = (request match {
+    case OfAnswer => Some(ProgramRunRequest())
+    case Run(run) => Some(run)
+    case _ => None
+  }).map(_.resolved(state))
 }
 
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
