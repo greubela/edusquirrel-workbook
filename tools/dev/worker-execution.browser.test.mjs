@@ -12,6 +12,20 @@ import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 // in CPython). The tests share one page and worker and run in order.
 
 const root = path.resolve(import.meta.dirname, '../..');
+/** A log event as sent (`{at, entry}`; an entry is a module call as its command's codec, e.g. `["Out", "a"]` or
+  * `["Forward", 100]`, or `{call}`, `{warning}`, `{step}`) as the kind and message a console shows. */
+function logEvent({at, entry}) {
+  if (Array.isArray(entry)) {
+    const [name, ...args] = entry;
+    if (name === 'Out') return {at, kind: 'Output', message: args[0]};
+    if (name === 'Err') return {at, kind: 'Error', message: args[0]};
+    return {at, kind: 'Call', message: `Turtle -> ${name[0].toLowerCase()}${name.slice(1)}(${args.join(', ')})`};
+  }
+  if ('call' in entry) return {at, kind: 'Call', message: entry.call};
+  if ('warning' in entry) return {at, kind: 'Warning', message: entry.warning};
+  return {at, kind: 'Step', message: JSON.stringify(entry.step)};
+}
+const progressOf = id => page.evaluate(id => progress[id].flat(), id).then(events => events.map(logEvent));
 function result(reply) {
   function find(value) {
     if (!value || typeof value !== 'object') return;
@@ -21,8 +35,9 @@ function result(reply) {
   const found = find(reply.response.result);
   // A run's result holds one ordered console log; its output and error streams are the log's text of each kind.
   if (found && Array.isArray(found.log)) {
-    const text = kind => found.log.filter(entry => entry.kind === kind).map(entry => entry.message).join('');
-    return {...found, stdout: text('Output'), stderr: text('Error')};
+    const log = found.log.map(logEvent);
+    const text = kind => log.filter(entry => entry.kind === kind).map(entry => entry.message).join('');
+    return {...found, log, stdout: text('Output'), stderr: text('Error')};
   }
   return found;
 }
@@ -120,7 +135,7 @@ test('Python receives its context, returns its final value and streams its outpu
   assert.deepEqual(run.value, {sum: 5, label: '学校'});
   assert.equal(run.stdout, 'Grüße\n');
   assert.equal(run.stderr, 'warning\n');
-  assert.deepEqual(await page.evaluate(() => progress.python.flat().map(entry => [entry.kind, entry.message])),
+  assert.deepEqual((await progressOf('python')).map(entry => [entry.kind, entry.message]),
     [['Output', 'Grüße\n'], ['Error', 'warning\n']], 'the log streams as progress before the response');
 });
 
@@ -131,11 +146,11 @@ test('traced turtle calls and steps enter the log in order with their time, stre
   assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
     [['Output', 'a'], ['Call', 'side(100)'], ['Call', 'Turtle -> forward(100)'], ['Call', 'Turtle -> left(90)'], ['Output', 'b\n']]);
   assert(traced.log.every(entry => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{9}Z$/.test(entry.at)), 'entries carry their creation time');
-  assert.deepEqual(await page.evaluate(() => progress.traced.flat()), traced.log, 'the streamed entries are the final log');
+  assert.deepEqual(await progressOf('traced'), traced.log, 'the streamed entries are the final log');
   await python('traced-again', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced'});
-  assert.deepEqual(await page.evaluate(() => progress['traced-again'].flat().map(entry => entry.message)), ['Turtle -> forward(1)'],
+  assert.deepEqual((await progressOf('traced-again')).map(entry => entry.message), ['Turtle -> forward(1)'],
     'a later job reports its calls to its own request');
-  assert.equal(await page.evaluate(() => progress.traced.flat().length), traced.log.length);
+  assert.equal((await progressOf('traced')).length, traced.log.length);
   const stepped = await python('stepped', {code: 'import turtle\nturtle.forward(1)\n', turtleCalls: 'Traced', steps: 10});
   assert.deepEqual(stepped.log.map(entry => entry.kind), ['Step', 'Step', 'Call', 'Step'],
     'a step enters the log before what its line logs; the final state ends it');
@@ -221,7 +236,8 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
     tests: "assert run_function('draw', [8])['commands'] == [['forward',10]]",
     shared_module: {startup: 'start', functions: ['draw']},
     observe_program: true, publish_invocation: true, publish_comparison: true,
-    turtle_primitives: {forward: {command: 'forward', arity: 1, inputs: ['Numeric']}}}}});
+    turtle_primitives: {forward: {command: 'forward', arity: 1, inputs: ['Numeric']}},
+    limits: {steps: 250000, output: 4096, commands: 10000}}}});
   assert.equal(report.stdout, '');
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});
   assert.deepEqual(report.value.testInvocation, {target: 'draw', arguments: [{kind: 'int', value: '8'}],

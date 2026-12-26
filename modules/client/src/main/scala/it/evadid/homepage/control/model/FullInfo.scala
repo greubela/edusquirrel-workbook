@@ -22,6 +22,7 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 
+import scala.util.control.NonFatal
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -130,8 +131,11 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       /** A new workbook worker whose requests may take `timeout`. */
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
 
-      /** The analysis the page's analysis worker shares with the editors and previews. */
-      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] = ProgramAnalyzer.shared.analyse(state)
+      /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
+        * answers (no `Worker` in the environment, a failed worker), as the result is the same.
+        */
+      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] =
+        ProgramAnalyzer.shared.analyse(state).recoverWith { case NonFatal(_) => super.analysis(state) }(using futureExecutionContext)
     }
   }
 }
