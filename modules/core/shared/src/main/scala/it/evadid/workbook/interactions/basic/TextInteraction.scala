@@ -4,8 +4,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -37,14 +35,5 @@ object TextInteraction {
 
     override def finishDeserialization(element: WorkbookElementSerializable): TextInteraction =
       TextInteraction(element.elementId, element.getOptionalElementAs[Option[TextCheck]]("check", None))
-  }
-
-  /** How a text field commits its draft into the answer: automatically after a pause in typing as a MINOR step, else
-    * (leaving the field, Ctrl+S, a commit request, hiding the page, unmounting) as a MAJOR one, which also upgrades an
-    * answer an automatic commit already wrote.
-    */
-  enum Commit(val importance: UpdateImportance) {
-    case Automatic extends Commit(MINOR)
-    case Explicit extends Commit(MAJOR)
   }
 }

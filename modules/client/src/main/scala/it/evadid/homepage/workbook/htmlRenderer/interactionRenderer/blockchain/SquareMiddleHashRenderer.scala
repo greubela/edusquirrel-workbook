@@ -13,17 +13,22 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHash
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.homepage.webElements.editor.AnswerReset
+import it.evadid.homepage.webElements.editor.commits.TextDraft
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMiddleHashInteraction] {
   override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
-    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
+    // Each number is a draft of its part of the answer; the calculation and its verdict follow what is typed.
+    def draftOf(first: Boolean): TextDraft = TextDraft.ofAnswer(fullInfo.interactions, e, a => if first then a.first else a.second,
+      (a, typed) => if first then a.copy(first = typed) else a.copy(second = typed))
+    val drafts = Map(true -> draftOf(true), false -> draftOf(false))
+    val typed: Signal[SquareMiddleHashAnswer] = drafts(true).text.combineWith(drafts(false).text).map(SquareMiddleHashAnswer(_, _))
 
     def numberField(first: Boolean): Element = label(
       span(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(if first then "firstInput" else "secondInput"))),
-      input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits,
-        controlled(value <-- state.signal.map(a => if first then a.first else a.second),
-          onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
+      drafts(first).withUncommittedMark(input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits, drafts(first).binders),
+        fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
 
     val taskKey = e.task match {
       case ExploreSquareMiddleHash() => "exploreTask"
@@ -39,19 +44,18 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
       p(text <-- fullInfo.signals.textSignal(BlockchainWorkbook(taskKey), Seq(target))),
       div(cls := "hash-controls", numberField(true),
         Option.when(!e.task.isInstanceOf[FindHashPreimage])(numberField(false)),
-        button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("reset")),
-          onClick --> (_ => state.set(e.initial)))),
+        AnswerReset.of(fullInfo.interactions, e).button(fullInfo.signals.textSignal(BlockchainWorkbook("reset")))),
       div(cls := "hash-results", table(
         caption(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("calculation"))),
         thead(tr(th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("input"))), th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("square"))), th(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("hash"))))),
-        tbody(children <-- state.signal.map(a => e.results(a).map {
+        tbody(children <-- typed.map(a => e.results(a).map {
           case Some(result) => tr(td(result.input.toString), td(code(
             result.square.toString.take(result.start), mark(result.hash), result.square.toString.drop(result.start + 2))), td(code(result.hash)))
           case None => tr(td(colSpan := 3, text <-- fullInfo.signals.textSignal(BlockchainWorkbook("invalid"))))
         })))),
       // A search task's verdict is its grader's, shown in the shared feedback panel below.
       p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("invalid", "explorationSaved"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(a =>
+        text <-- LabelSelection(typed, Seq("invalid", "explorationSaved"), (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(a =>
           if e.results(a).exists(_.isEmpty) then Some("invalid")
           else Option.when(e.task == ExploreSquareMiddleHash())("explorationSaved")))
     )

@@ -10,22 +10,38 @@ side panel, history buttons for every editor); every block takes plain signals a
 
 `ParsedDraft[V](answer: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V])` in
 `webElements/basic`: the text a field shows (`text: Var[String]`), whether it is `invalid`, and the binders for an
-`input`/`textArea`. A valid draft is written at once (all copies but `TextDraftEditor` commit live); an invalid one
-stays local and never reaches the answer.
+`input`/`textArea`. A valid draft is written at once; an invalid one stays local and never reaches the answer.
 
-**One rule for outside changes (E1):** when the answer changes, the draft is kept if it already reads as the new
-value (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), otherwise replaced by `show(new)`. An invalid draft is
-thus replaced by a reset, a history step or another device's change. The editor's own writes never reformat what is
-being typed. The rule is `DraftText.following` in core.
-
-`TextDraftEditor` keeps its delayed commits (`DraftCommits`) and the QR editor its own state (whether a text fits
-depends on the other options), but both follow the answer through `DraftText.following`, so plain text and parsed
-values cannot drift apart. The text editor's extra clause, that a draft typed but not yet committed survives
-another device's change, stays: only text has uncommitted valid drafts. The evacuation floor's scenario text is a
-load/store buffer, not a draft of the answer, and stays as it is.
+**One rule for outside changes (E1):** when the answer changes, what is typed and not yet committed wins; otherwise the
+draft is kept if it already reads as the new value (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), else
+replaced by `show(new)`. An invalid draft is thus replaced by a reset, a history step or another device's change. The
+editor's own writes never reformat what is being typed. The rule is `DraftText` in core: `following` for drafts that
+write valid values at once (they never hold an uncommitted valid draft), `followingText` for text drafts. The QR
+editor keeps its own state (whether a text fits depends on the other options) but follows the answer through
+`DraftText.following` too. The evacuation floor's scenario text is a load/store buffer, not a draft of the answer, and
+stays as it is.
 
 Fields holding several values (Neuron's weights and threshold, Blockchain's nonce per block) use one `ParsedDraft`
 per field, `write` updating their part of the answer; Neuron's "safe for every example" check (`NeuronParameters.safeFor`) is its `parse`.
+
+### TextDraft
+
+`TextDraft(answer: StrictSignal[String], write: (String, Commit) => Unit, commitRequests, upgradable)` in
+`webElements/editor/commits`: typed text stays a draft until it is committed, automatically after a pause in typing
+(`DraftText.Commit.Automatic`, MINOR) and explicitly on leaving the field, Ctrl+S, a commit request, hiding the page
+and unmounting (`Explicit`, MAJOR, which also upgrades an automatic commit); the triggers are `DraftCommits`. It
+offers the shown `text`, `pending`, the binders for an `input`/`textArea` and `withUncommittedMark`, the icon over the
+field's corner while the draft is pending. Views that should follow typing at once (Unicode's tables, the hashes)
+read `text`; history, sync and grading follow the answer.
+
+`TextDraft.ofAnswer(interactions, interaction, get, set)` drafts a text part of an answer: `set` applies the typed
+text to the answer at commit time, so several drafts may edit one answer (one per field, like `ParsedDraft`), and an
+explicit commit upgrades an answer whose latest step is MINOR. `TextDraftEditor` (text answers), the Unicode
+comparison, SHA-256 and the square-middle hash use it. Plain text fields of answers never write per keystroke.
+
+**Open:** CodeMirror's own typing buffer moves onto `TextDraft` (`TextDraft.into` a `Var[String]`, the enclosing
+structure editor flushing it before its own commits). A three-way merge of base, draft and outside change
+(`SourceDiff.hunks`) would let only conflicting lines need a winner.
 
 ### Playback
 
@@ -74,6 +90,6 @@ owner opts in (fullscreen content that allows it), never a dialog with input (im
 
 ## Tests
 
-ParsedDraft's outside-change rule (`DraftText.following`) has a core unit test and Playback's end and pause behaviour a
+The outside-change rule (`DraftText`) has a core unit test, `TextDraft` its client case (`TextDraftEditorSpec`) and Playback's end and pause behaviour a
 client test; resets are covered by `AnswerNavigation`'s core specs and a client case that a reset button records an
 `AnswerRestoredEvent`. Dialogs and file choice are design, not tested; the icons are listed in [icons](../lookandfeel/icons.md).

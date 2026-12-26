@@ -6,7 +6,7 @@ import org.scalajs.dom
 
 /** When an editor that keeps drafts outside its answer commits them, shared by the structure editors
   * ([[it.evadid.homepage.webElements.editor.code.component.CodeComponentCommits]]) and text fields
-  * ([[it.evadid.homepage.webElements.editor.TextDraftEditor]]): each of the editor's `automatic` commits (computed after a pause in typing) is written by
+  * ([[TextDraft]]): each of the editor's `automatic` commits (computed after a pause in typing) is written by
   * `writeAutomatic`; Ctrl+S `save`s; each commit request (`commitRequests`: running, grading, navigating the history)
   * commits at once (`commitNow`); hiding the page and unmounting `leave` the editor (`unmounted` tells them apart).
   * Its [[binders]] belong to the editor's element.
