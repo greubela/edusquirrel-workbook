@@ -14,16 +14,15 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
   * show (overloads, package-private members, a class's visibility) its patterns change and report
   * ([[PythonWritingPatterns]]).
   */
-private[conversion] object PythonWriter extends PythonModuleWriter(None)
+private[conversion] object PythonWriter extends PythonModuleWriter(None, PipelineStepInfo("be-to-python", PipelineLayer.Writing))
 
-/** Python modules as [[PythonWriter]] writes them; with `recorded`, as execution Python, whose turtle calls go to that
+/** Python modules as [[PythonWriter]] writes them, as the step `stepInfo`; with `recorded`, as execution Python, whose turtle calls go to that
   * recording stub module ([[it.evadid.vm.conversion.ExecutionRecording]]), each reported as the pattern
   * `execution-recording`.
   */
-private[conversion] class PythonModuleWriter(recorded: Option[String]) extends LanguageWriter {
+private[conversion] class PythonModuleWriter(recorded: Option[String], override val stepInfo: PipelineStepInfo) extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
   override val splittable: Boolean = true
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo(if recorded.isEmpty then "be-to-python" else "be-to-execution-python", PipelineLayer.Writing)
 
   override private[conversion] val patterns: Vector[WritingPattern] = PythonWritingPatterns.all
 

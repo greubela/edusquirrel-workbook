@@ -82,7 +82,7 @@ object ExecutionRecording {
     * each part Python cannot run raising where a run reaches it ([[RunnableSource]]).
     */
   def converted(program: ProgrammingStateBeExpression): SyncPipeline[Unit, ExecutionModule] = {
-    val writer = PythonModuleWriter(Some(module))
+    val writer = PythonModuleWriter(Some(module), PipelineStepInfo("be-to-execution-python", PipelineLayer.Writing))
     Pipeline.syncFromFunction(stepInfo)((_: Unit) => StepResult.Succeeded(program.copy(expression = RunnableSource.raising(program.expression)), Vector.empty))
       .andThen(writer.written(English).map(written => ExecutionModule(prelude(globals = false), RunnableSource.withDefinition(writer.whole(written)))))
   }
