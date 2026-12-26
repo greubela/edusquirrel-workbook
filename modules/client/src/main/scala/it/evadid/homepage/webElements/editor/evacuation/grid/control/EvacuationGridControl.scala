@@ -36,8 +36,6 @@ object EvacuationGridControl extends EvaControl[EvacuationGridControlMode] {
   }
 
   private def redrawTiles(): Unit = {
-
-    val timeStart = System.currentTimeMillis()
     if (ctrlFloorMap == null) {
       // assert(ctrlFloorMap != null, "Error: Called ctrlFloorMap before initialization!!")
       redrawMainArea()
@@ -48,9 +46,6 @@ object EvacuationGridControl extends EvaControl[EvacuationGridControlMode] {
       ctrlFloorMap.redraw(overlaysControl, ProgramState.instance.floorMap.now().persons, controlMode.getDrawingInformation())
 
     }
-    val diff = (System.currentTimeMillis() - timeStart) / 1000.0
-    println("[EvacuationGridControl::redrawTiles()] finished drawing in " + diff + "s!")
-
   }
 
   def redrawMainArea(): Unit = {

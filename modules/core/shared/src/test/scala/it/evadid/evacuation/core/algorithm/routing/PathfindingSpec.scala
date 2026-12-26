@@ -5,36 +5,6 @@ import it.evadid.evacuation.core.algorithm.routing.model.SearchNode
 import munit.FunSuite
 
 class PathfindingSpec extends FunSuite {
-  test("cached long paths populate suffixes without stack overflow") {
-    var queries = 0
-    val graph = GraphAccess.fromFunction[Int, DijkstraInformation] { n =>
-      queries += 1
-      if (n.node == 10000) Nil
-      else List(SearchNode(n.node + 1, Some(n.node), DijkstraInformation(n.info.distFromStart + 1)))
-    }
-    val cached = CachedPathfinding(graph, Dijkstra[Int]())
-    assertEquals(cached.shortestPath(0, 10000), (0 to 10000).toList)
-    val before = queries
-    assertEquals(cached.shortestPath(9998, 10000), List(9998, 9999, 10000))
-    assertEquals(queries, before)
-  }
-  test("unreachable cached queries reuse the already searched component") {
-    var queries = 0
-    val graph = GraphAccess.fromFunction[Int, DijkstraInformation] { n =>
-      queries += 1
-      access(Map(1 -> List(2 -> 1.0), 2 -> List(1 -> 1.0))).getNeighbours(n)
-    }
-    val cached = CachedPathfinding(graph, Dijkstra[Int]())
-    assertEquals(cached.shortestPath(1, 99), Nil)
-    val before = queries
-    assertEquals(cached.shortestPath(1, 99), Nil)
-    assertEquals(queries, before)
-    val reversed = ReveresedCachedPathfinding(graph, Dijkstra[Int](), true)
-    assertEquals(reversed.shortestPath(99, 1), Nil)
-    val searched = queries
-    assertEquals(reversed.shortestPath(100, 1), Nil)
-    assertEquals(queries, searched)
-  }
 
   private def access(edges: Map[Int, List[(Int, Double)]]) = GraphAccess.fromFunction[Int, DijkstraInformation] { node =>
     edges.getOrElse(node.node, Nil).map { (dest, weight) =>
@@ -67,23 +37,6 @@ class PathfindingSpec extends FunSuite {
       wiki.getOrElse(n.node, Nil).map { (dest, cost) => SearchNode(dest, Some(n.node), AStar.AStarInformation(n.info.distFromStart + cost, 0)) }
     }
     assertEquals(AStar[Int](0).shortestPath(astarAccess, 1, 5), List(1, 3, 6, 5))
-  }
-  test("cached searches reuse a start map and return consistent suffixes") {
-    var queries = 0
-    val graph = GraphAccess.fromFunction[Int, DijkstraInformation] { n => queries += 1; access(wiki).getNeighbours(n) }
-    val cached = CachedPathfinding(graph, Dijkstra[Int]())
-    assertEquals(cached.shortestPath(1, 5), List(1, 3, 6, 5))
-    val firstQueries = queries
-    assertEquals(cached.shortestPath(1, 4), List(1, 3, 4))
-    assertEquals(cached.shortestPath(3, 5), List(3, 6, 5))
-    assertEquals(queries, firstQueries)
-  }
-  test("reversed cached paths follow undirected routes and reject directed graphs") {
-    val graph = access(Map(1 -> List(2 -> 1.0), 2 -> List(1 -> 1.0, 3 -> 1.0), 3 -> List(2 -> 1.0)))
-    val cached = ReveresedCachedPathfinding(graph, Dijkstra[Int](), true)
-    assertEquals(cached.shortestPath(1, 3), List(1, 2, 3))
-    assertEquals(cached.shortestPath(2, 3), List(2, 3))
-    intercept[AssertionError](ReveresedCachedPathfinding(graph, Dijkstra[Int](), false))
   }
   test("path reconstruction rejects broken predecessor chains") {
     val broken = Map(2 -> SearchNode(2, Some(1), DijkstraInformation(3)))

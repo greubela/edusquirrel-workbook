@@ -10,7 +10,7 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
+import it.evadid.vm.state.{ProgramFixtures, ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.core.util.io.{JsonText, Snapshots, TestFiles}
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.support.TestExecutionContext
@@ -195,11 +195,7 @@ class MonksWorkbookSpec extends FunSuite {
       // Parsing the exported blocks must also work; producing XML alone is insufficient.
       snap.toBeExpression
       val fromPython = python(source)
-      Seq(Java, SnapLanguage).foreach { target =>
-        val result = ProgrammingStateConverter.convertToLanguage(fromPython, target)
-        assert(!result.losesFunctionality, s"$id Python -> $target: ${result.messages}")
-        result.toOption.getOrElse(fail(s"No $target form for $id: ${result.messages}")).toBeExpression
-      }
+      Seq(Java, SnapLanguage).foreach(target => ProgramFixtures.converted(fromPython, target).toBeExpression)
     }
   }
 

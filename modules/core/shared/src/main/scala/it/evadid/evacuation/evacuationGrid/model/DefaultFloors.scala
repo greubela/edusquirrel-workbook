@@ -1,13 +1,12 @@
 package it.evadid.evacuation.evacuationGrid.model
 
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.datastructures.matrix.{Matrix, MatrixDimension}
-import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMapResourceIdentifier}
+import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
-import it.evadid.evacuation.evacuationGrid.io.{FloorMapIO, ScenarioCache}
-
-import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 object DefaultFloors {
+  private val logger = ConsoleLogger("DefaultFloors")
 
   val default = "default16:AAAAAAUAAAADAAAADwEAAQEBAhADWAUSICJiICI=:DBIAAgEBcwEDAQEBdA=="
   val dfSportsHall40 = "default16:AQMAASsDAAEQAgABAgGwAQEBABUBATMGAQECDREBEBURARAGEQESDREBEBURARAGEQESDREBEBURARAGEQESDREBEBURARAGEQESDREBEBURAUQBWAUhAWUGIQEFBhEBEBURATcBEQQUAhEEFAIRATcGEQEQJxEBYAFhAREBECcRAXABcQERARAVEQFGAREEFAIRBBQCEQFGBhEBEBURATQBOAUBAVUGAQElBhEBEBURARAGEQESDREBEBURARAGEQESDREBEBURARAGEQESDREBEBURARAGEQESDREBIBUhAUMGIQEiDRE=:DngABAMDFwIYAxcCGAESAREGBAISAREBEgERAhIBEQEKAgsBCgMLAgoBC3gAAQwBAwEFAQoBBAEDAgIBAwELAQwCDQEMAwMBBQEHAQgBCgEMAQcBCAIKAgwEBQIDAQcBCAIKAgx4AARzCnQQcwp1"
@@ -22,18 +21,15 @@ object DefaultFloors {
   val tdEmpty = "topdown48:AQMAAQwDAAEIAwABYAEBYIU=:AA=="
   val tdSportsHall40 = "topdown32:AQMAAS8DAAEUAgABAwGsAQEwjAEAHgEBAw+MAQcBCAESEw8BFAEIARIEDwEUAQgBCg+MAQcBCAEKE4wBBwEIAQoEjAEHAQgBCg+MAQcBCAEKE4wBBwEIAQoEjAEHAQgBCg+MAQcBCAEKE4wBBwEIAQoEjAEHAQgBCg+MAQcBCAEKE4wBBwEIARUEAQELAQgBDQYBAQMIjAEHAQgBChOMAQcBCAEXBEoCDwRKAQ8BFAEIAQoIjAEHAQgBChOMAQ4BDwERBFECjARRAYwBDgEPAREIjAEHAQgBCiaMAX4BfwSMAQcBCAEKE4wBAAEBAQMLjAEAAQEBAwKMAYUBhgSMAQcBCAEKE4wBBwEIARUEXwIBBF8BAQELAQgBCgiMAQcBCAEKE4wBBwEIARcEDwEUAQgBEgYPAREIjAEHAQgBChOMAQcBCAEKBIwBBwEIAQoPjAEHAQgBChOMAQcBCAEKBIwBBwEIAQoPjAEHAQgBChOMAQcBCAEKBIwBBwEIAQoPjAEHAQgBDRMBAQsBCAENBAEBCwEIAQoPjAEOHg8BEWyM:DngAAQ0BGQEFAQYBDAEUAQwBDQEUAhMBDQEFARkBDQEUAQ0CBgEUAQ0BDAEUARoBEwEGARoBBQEGAQwDGQEFARkBEwEaAQYBFAEaeAABCgEOAQcBDgEMAQcBDgMFAQ4BCQEFAQ0BDgIMAQoBCQEOAQcBBQEJAQ4CDAEEAQwBBQEHAQYBBQEPAQ4BBAEHAQ8BBwEKAQV4AAGVAZgCkwGVAZYClQOWAZUBkwGYAZUBlgGVApkBlgKVAZYBmAGWAZMBlwKTAZUClwGYAZMBlwGWAZgBkwGWAZc="
 
-
   private def createFloor(cols: Int, rows: Int, spriteMap: EvaSpriteMap, tiles: List[Int]): Matrix[FloorSprite] = {
     Matrix(cols, rows, pim => spriteMap.sprites.find(_.id == tiles(pim.asIndex.get)).get.asInstanceOf[FloorSprite])
   }
 
   def createSmallExample(spriteMap: EvaSpriteMap): Matrix[FloorSprite] = {
-
-    //spriteMap.sprites.sortBy(_.id).foreach(sprite => println("sprite " + sprite.id + ": " + sprite.file))
     val tileIds: List[Int] = List(0, 1, 1, 1, 2, 16, 3, 88, 5, 18, 32, 34, 98, 32, 34)
     val validTiles = spriteMap.tiles.map(_.id)
 
-    tileIds.filterNot(validTiles contains _).foreach(asdf => println("[ERROR] Tile " + asdf + " does not exist!"))
+    tileIds.filterNot(validTiles contains _).foreach(tile => logger.logError(s"Tile $tile does not exist!"))
 
     createFloor(5, 3, spriteMap, tileIds)
   }
@@ -41,25 +37,5 @@ object DefaultFloors {
   def createEmptyExample(spriteMap: EvaSpriteMap, dimension: MatrixDimension): Matrix[FloorSprite] = {
     Matrix(dimension.cols, dimension.rows, pos => spriteMap.defaultEmpty)
   }
-
-
-  def main(args: Array[String]): Unit = {
-    val context: ExecutionContextExecutor = ExecutionContext.global
-
-    ScenarioCache.instance.loadScenario("topdown48f:AQMAAQwDAAEIAwABYAEBYIU=:AA==")
-
-    val cache = ScenarioCache.instance
-    val spriteMapF = cache.loadSpriteMap(SpriteMapResourceIdentifier.getFrom("topdown", 8).get)
-    spriteMapF.onComplete(sm => {
-      val floorMap = createEmptyExample(sm.get, MatrixDimension(12, 8))
-      val str = FloorMapIO(sm.get).encode(EvaFloorMap(floorMap, Set[Person]()))
-      println("Result:\n" + str)
-    })(using context)
-
-    Thread.sleep(5000)
-    println("---")
-
-  }
-
 
 }
