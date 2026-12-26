@@ -55,24 +55,26 @@ retries it.
 
 ## Unit tests
 
-A unit test is a driver, not an entry (D1). Its `run_program()` and `run_function(name, args)` make entries, and the
+A unit test is a driver, not an entry. Its `run_program()` and `run_function(name, args)` make entries, and the
 harness reports the entry of a failed assertion as `ProgrammingTestInvocation(entry: ProgramEntry, …)`. The request to
 the harness is one typed `HarnessRequest`, passed as the context entry `_eva_request`. `ProgramTest.sharedProgram`
-chooses the converted program even for Python (D4).
+chooses the converted program even for Python.
 
-## Decisions
+## Rules
 
-- **D1** A unit test wraps entries; there is no entry case for tests.
-- **D2** `FunctionReference` holds only a name. Owners and parameter counts can be added when a caller needs them.
-- **D3** A Pyodide time-out is `TimedOut`, the answer's result, so an endless loop does not rerun on every Run.
-- **D4** A test's Python form stays an explicit choice on `ProgramTest`.
-- **D6** Run records and data graders are stored in the new shape, without migration readers. The GdP reader
-  (`GdpDeployedProgram`) maps deployed traces to `entry = Startup()`, `outcome = Completed`.
-- **D7** Annotation formats keep the shared `AnnotationRequest`. There are no request types per format.
+- A unit test wraps entries. There is no entry case for tests, because a test checks results and is not itself a start.
+- `FunctionReference` holds only a name. An owner or a parameter count is added only when a caller needs one.
+- A Pyodide time-out is `TimedOut`, the answer's result, so an endless loop does not rerun on every Run.
+- A test's Python form (as written or converted) is an explicit choice on `ProgramTest`. Some tests rely on Python
+  semantics that the BeExpression lacks.
+- Run records and data graders are stored only in the current shape. The GdP reader (`GdpDeployedProgram`) reads
+  deployed traces as `entry = Startup()` and `outcome = Completed`.
+- Annotation formats share `AnnotationRequest`. There are no request types per format, because the annotation framework
+  is shared with the evacuation simulation.
 
 ## Open
 
-- **D5 Calls in Pyodide**: a `Call` is unrunnable in the console and debugger, because nothing asks for it yet.
+- **Calls in Pyodide**: a `Call` is unrunnable in the console and the debugger, because nothing asks for one yet.
 - **Main method for unit tests**: tests run from the default main, because nothing asks to choose another.
 - **Limits**: the Pyodide time limit stays the annotator's `timeout`, and the harness budget stays in its script.
-- **Harness report**: only the request is typed. The report is still checked by hand in `ProgrammingTestRunner.decode`.
+- **Harness report**: only the request is typed. The report is checked by hand in `ProgrammingTestRunner.decode`.
