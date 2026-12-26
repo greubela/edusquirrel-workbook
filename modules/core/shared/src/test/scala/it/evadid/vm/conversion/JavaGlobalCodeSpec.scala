@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.state.ProgramFixtures.{converted, distances}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -65,7 +66,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     val hidden = ReadText.javaProgram("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
       "    public static void main(String[] args) {\n        draw(1);\n    }\n}", KnownDependencies.libraries).expression
     assert(hidden.subtree.exists {
-      case part: BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.contains("hides a module field")
+      case part: BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.english.contains("hides a module field")
       case _ => false
     }, hidden.toString)
   }

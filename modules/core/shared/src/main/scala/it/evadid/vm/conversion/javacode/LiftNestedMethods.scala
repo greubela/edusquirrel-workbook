@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, PatternInfo, PipelineLocation, Program, SameTypePattern}
+import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, PatternInfo, Program, SameTypePattern}
 import it.evadid.vm.naming.NamingStyle
 
 /** Module 4: Java has no methods inside methods, but students write them (`static void main() { static void koch() {…} }`).
@@ -28,9 +29,9 @@ private[conversion] final case class LiftNestedMethods[P]() extends SameTypePatt
   override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = replacedLocations(ast).nonEmpty
 
   /** The nested methods, at any depth. */
-  override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[PipelineLocation] =
+  override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[CodeLocation] =
     ast.subtree.collect { case method: JavaMethodDef[P] @unchecked => method }.flatMap(method => LiftNestedMethods.declaredIn[P](method.body.toSeq))
-      .map(method => PipelineLocation.of(method.origin)).toSeq
+      .map(method => method.origin.location).toSeq
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] =
     in.map(LiftNestedMethods.inUnit)

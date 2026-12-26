@@ -1,6 +1,5 @@
 package it.evadid.vm.code.usage
 
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction.Operator
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
@@ -33,10 +32,6 @@ case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineV
     }
 
     override def staticValue: Option[BeDataValue] = None
-
-    override def syntaxErrors: Seq[BeInfo] = parameterWithValues.filter(_._2.isEmpty).map(_._1).map(curVal => {
-      BeInfo(LanguageMap.universalMap("Missing value for parameter " + curVal.name), BeInfo.SyntaxError.MissingValue)
-    })
 
     override def hasSideEffects: Boolean = true
   }

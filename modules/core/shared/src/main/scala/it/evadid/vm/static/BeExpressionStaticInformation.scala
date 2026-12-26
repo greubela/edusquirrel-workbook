@@ -8,8 +8,6 @@ trait BeExpressionStaticInformation {
 
   def staticValue: Option[BeDataValue] = None
 
-  def syntaxErrors: Seq[BeInfo] = List()
-
   def hasSideEffects: Boolean = false
 }
 

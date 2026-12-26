@@ -137,8 +137,6 @@ trait BeExpression {
 
     override def staticValue: Option[BeDataValue] = staticInformationExpression.staticValue
 
-    override def syntaxErrors: Seq[BeInfo] = staticInformationExpression.syntaxErrors ++ allExprChildren.flatMap(_.staticInformationExpression.syntaxErrors)
-
     override def hasSideEffects: Boolean = staticInformationExpression.hasSideEffects || allExprChildren.exists(_.staticInformationExpression.hasSideEffects)
 
 

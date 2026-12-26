@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.neutral.{NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
@@ -29,7 +29,7 @@ private[vm] object SnapTypeConstraints {
 
       def statements(body: Seq[NeutralStatement]): Seq[NeutralStatement] = body.map {
         case S.Assign(target, _, value, origin) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
-          S.Unsupported(s"set $target", UnsupportedReason.WholeNumberVariable.english, unparsable = false, origin)
+          S.Unsupported(s"set $target", UnsupportedReason.WholeNumberVariable, unparsable = false, origin)
         case other => NeutralTree.withBodies(other)(statements)
       }
 

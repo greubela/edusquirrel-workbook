@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -25,8 +26,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       case _ => false
     }
     if broken.nonEmpty then Some(s"unparsable $broken")
-    else if !found.exists(value => value.reason.contains(reason) || value.originalSource.contains(reason)) then
-      Some(s"expected '$reason' in ${found.map(value => s"${value.originalSource} | ${value.reason}")}")
+    else if !found.exists(value => value.reason.english.contains(reason) || value.originalSource.contains(reason)) then
+      Some(s"expected '$reason' in ${found.map(value => s"${value.originalSource} | ${value.reason.english}")}")
     else Option.when(!survives)("the statements after it are lost")
   }.fold(error => Some(s"rejected: ${error.getMessage}"), identity)
 
@@ -35,18 +36,18 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
 
   test("compound statements without a shared form are unsupported with their blocks") {
     assertUnsupported(
-      "with open('a') as file:\n    forward(1)\n    forward(2)" -> "with statements are not supported",
-      "with (open('a') as a, open('b') as b):\n    pass" -> "with statements are not supported",
-      "async with lock:\n    pass" -> "with statements are not supported",
-      "match 3:\n    case 1:\n        forward(1)\n    case _:\n        pass" -> "match statements are not supported",
+      "with open('a') as file:\n    forward(1)\n    forward(2)" -> "with is not supported",
+      "with (open('a') as a, open('b') as b):\n    pass" -> "with is not supported",
+      "async with lock:\n    pass" -> "with is not supported",
+      "match 3:\n    case 1:\n        forward(1)\n    case _:\n        pass" -> "match is not supported",
       "def total(*values):\n    return 0" -> "Parameters with *, ** or / are not supported",
       "def options(**named):\n    return 0" -> "Parameters with *, ** or / are not supported",
       "def keyed(a, /, b, *, c):\n    return 0" -> "Parameters with *, ** or / are not supported",
       "def maybe(x: Optional[int]) -> list[tuple[int, int]]:\n    return []" -> "These type hints are not supported",
       "@lru_cache(None)\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@functools.cache\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
-      "@dataclass\nclass Point:\n    x: int" -> "Class decorators are not supported",
-      "class Names(make_base()):\n    pass" -> "Inheritance is not supported",
+      "@dataclass\nclass Point:\n    x: int" -> "Decorators on a class are not supported",
+      "class Names(make_base()):\n    pass" -> "Inheritance (a class deriving from another)",
       "for i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
       "for x in 3:\n    forward(x)" -> "Only lists, sets and dictionaries can be iterated")
   }
@@ -54,8 +55,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
   test("simple statements without a shared form are unsupported") {
     assertUnsupported(
       "x = 1\ndel x" -> "Only del of one entry (del d[k]) is supported",
-      "assert 1 > 0, 'positive'" -> "assert statements are not supported",
-      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "Nested functions",
+      "assert 1 > 0, 'positive'" -> "assert is not supported",
+      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "Functions inside functions",
       "def numbers():\n    yield 1" -> "yield is not supported",
       "def numbers():\n    yield from [1, 2]" -> "yield is not supported",
       "type Size = int" -> "Type aliases are not supported",
@@ -71,7 +72,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "xs = [1, 2]\nxs[0:1] = [3]" -> "This assignment target is not supported",
       "grid = [[0]]\ngrid[0][0] += 1" -> "This assignment target is not supported",
       "size: Optional[int] = None" -> "This type annotation is not supported",
-      "try:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try/except statements")
+      "try:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try is not supported")
   }
 
   test("expressions without a shared form are unsupported") {
@@ -88,7 +89,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "print(**{})" -> "Unpacking arguments",
       "xs = [*[1], 2]" -> "Unpacking with *",
       "options = {**{}}" -> "Unpacking with **",
-      "async def run():\n    await sleep(1)" -> "Decorators are not supported outside classes",
+      "async def run():\n    await sleep(1)" -> "Decorators are supported only as @staticmethod",
       "x = await sleep(1)" -> "await is not supported",
       "x = ..." -> "The ellipsis ... is not supported",
       "x = ()" -> "()",

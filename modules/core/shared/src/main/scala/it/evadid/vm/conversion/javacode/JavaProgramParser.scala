@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.layer.{Origin, Phase}
 
@@ -14,9 +15,6 @@ import it.evadid.vm.conversion.layer.ProgramParser
   * unparsable statement.
   */
 private[conversion] object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]] {
-  /** The reason of statements the grammar cannot read. */
-  val unreadableStatement = "This Java code cannot be read."
-
   override val language: ProgrammingLanguage = AppLanguage.Java
 
   override protected val moduleStepInfo: PipelineStepInfo =
@@ -35,10 +33,10 @@ private[conversion] object JavaProgramParser extends ProgramParser[JavaCompilati
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))
     JavaInputLimits.check(text) match {
       case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(Origin.Source(module, SourceLines(text).span(limit.offset,
-        (limit.offset + 1).min(text.length))), limit.message)))
+        (limit.offset + 1).min(text.length))), limit.reason)))
       case Right(_) => fastparse.parse(text, context => new JavaGrammar(text, module).compilationUnit(using context)) match {
         case Parsed.Success(unit, _) => unit
-        case failure: Parsed.Failure => JavaCompilationUnit(whole, Vector(JavaUnparsable(whole, s"Java Parsing Error: ${failure.msg}")))
+        case failure: Parsed.Failure => JavaCompilationUnit(whole, Vector(JavaUnparsable(whole, UnsupportedReason.ParserFailure(failure.msg))))
       }
     }
   }

@@ -50,7 +50,6 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
 
   test("typed commands share one turtle definition") {
     val cls = TurtleOperations.turtleClass
-    assert(cls.staticInformationExpression.syntaxErrors.isEmpty)
     cls.methods.foreach { turtleMethod =>
       assert(method(turtleMethod.universalName).get eq turtleMethod)
       assert(turtleMethod.functionTypeInfo.isMethodInClass.nonEmpty)

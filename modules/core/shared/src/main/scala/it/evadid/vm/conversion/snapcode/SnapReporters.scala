@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.{Node, SnapElement}
@@ -335,7 +336,7 @@ private[snapcode] object SnapReporters {
 
       val actual = if signed then math.signum(left) * snapModulo(left.abs, right.abs) else snapModulo(left, right)
       if right == 0 || java.lang.Double.compare(expected, actual) != 0 then
-        throw ProgrammingConversionException.unsupported(s"Snap cannot represent the remainder of $left and $right exactly.")
+        throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapRemainder(left.toString, right.toString))
     }
   }
 

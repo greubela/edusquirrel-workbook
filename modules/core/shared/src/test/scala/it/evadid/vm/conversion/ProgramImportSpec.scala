@@ -3,7 +3,6 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
-import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured
@@ -99,7 +98,7 @@ class ProgramImportSpec extends FunSuite {
       assertEquals((fromJava.languages, fromJava.answer.map(_.associatedLanguage)), (Vector(Java), Some(Python)))
       val fromSnap = ProgramImport.plan(snap.toOption.get, Set(KnownDependencies.turtle), SnapLanguage)
       assertEquals(fromSnap.languages, Vector(SnapLanguage))
-      assertEquals(fromSnap.conversion.diagnostics.filter(_.kind != PipelineDiagnosticKind.Message), Vector.empty, "nothing changes")
+      assertEquals(fromSnap.conversion.diagnostics.filter(_.kind != DiagnosticKind.Notice), Vector.empty, "nothing changes")
       assertEquals(fromSnap.notAllowed, Set.empty)
     }
   }

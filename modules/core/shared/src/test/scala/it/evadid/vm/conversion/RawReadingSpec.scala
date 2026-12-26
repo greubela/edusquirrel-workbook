@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
@@ -92,7 +93,7 @@ class RawReadingSpec extends FunSuite {
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
     assertEquals(tree(mixed).stepDiagnostics.filterNot(_.step.id.value == "convertible-raw-text").flatMap(_.diagnostics)
-      .filter(_.kind == PipelineDiagnosticKind.Message), Vector.empty)
+      .filter(_.kind == DiagnosticKind.Notice), Vector.empty)
     assert(!tree(mixed).stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "a .jsh beside a Python module stays text")
   }
 

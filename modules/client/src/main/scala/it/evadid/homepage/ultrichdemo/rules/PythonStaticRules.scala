@@ -1,6 +1,8 @@
 package it.evadid.homepage.ultrichdemo.rules
 
-import it.evadid.vm.analysis.PythonSourceFacts
+import it.evadid.vm.analysis.{PythonSourceFacts, ReadingDiagnostics}
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
+import it.evadid.vm.state.ProgrammingStateTextBased
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -37,7 +39,8 @@ object PythonStaticRules {
         printSpamRule(facts, humanLanguage)
       ) ++ RiskWarnings.flatMap(_.check(facts, humanLanguage)) ++
         unusedImportsRule(facts, humanLanguage) ++
-        missingReturnRule(facts, humanLanguage)
+        missingReturnRule(facts, humanLanguage) ++
+        diagnosticsRules(normalized, humanLanguage)
     }
   }
 
@@ -137,6 +140,29 @@ object PythonStaticRules {
         "Es wurden keine offensichtlichen Platzhalter gefunden.",
         "No obvious placeholders found."
       ))
+
+  /** What reading the program finds ([[ReadingDiagnostics]], as the editors show it): code it cannot read or represent,
+    * each by its kind, at its line.
+    */
+  private def diagnosticsRules(code: String, lang: HumanLanguage): Seq[RuleResult] =
+    ReadingDiagnostics.of(ProgrammingStateTextBased.readModule(code, Python), Set.empty) match {
+      case Seq() => Seq(passedRule("PY_DIAGNOSTICS", "PYTHON_SEMANTICS",
+        t(lang)("Der Code ist vollständig lesbar und unterstützt.", "The code is fully readable and supported.")))
+      case found => found.map(diagnosticRule(_, lang))
+    }
+
+  private def diagnosticRule(found: Diagnostic, lang: HumanLanguage): RuleResult = {
+    val (id, de, en) = found.kind match {
+      case DiagnosticKind.Unreadable => ("PY_UNREADABLE", "Nicht lesbarer Code", "Unreadable code")
+      case DiagnosticKind.Unsupported(_) => ("PY_UNSUPPORTED", "Nicht unterstützter Code", "Unsupported code")
+      case DiagnosticKind.UnknownName => ("PY_UNKNOWN_NAME", "Unbekannter Name", "Unknown name")
+      case DiagnosticKind.Redeclared => ("PY_REDECLARED", "Erneut deklariert", "Declared again")
+      case DiagnosticKind.Redefined => ("PY_REDEFINED", "Erneut definiert", "Defined again")
+    }
+    val severity = if found.severity == Severity.Error then RuleSeverity.Error else RuleSeverity.Warning
+    failedRule(id, "PYTHON_SEMANTICS", severity, t(lang)(s"$de: ${found.subject}", s"$en: ${found.subject}"),
+      found.location.map(_.span.startLine.toString))
+  }
 
   private def printSpamRule(facts: PythonSourceFacts, lang: HumanLanguage): RuleResult = {
     val printCount = facts.printCalls

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.javacode.JavaInputLimits.Limit
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
 import scala.annotation.tailrec
@@ -32,7 +33,7 @@ private[conversion] object JavaTokens {
           from(end, found :+ SourceToken(TokenKind.Comment, offset, trimmedEnd(source, offset, end)))
         } else if source.startsWith("/*", offset) then {
           val end = source.indexOf("*/", offset + 2)
-          if end < 0 then (found, Some(Limit("Close the block comment with */.", offset)))
+          if end < 0 then (found, Some(Limit(UnsupportedReason.BlockCommentOpen, offset)))
           else from(end + 2, found :+ SourceToken(TokenKind.Comment, offset, end + 2))
         } else token(source, offset, char) match {
           case Left(limit) => (found, Some(limit))
@@ -74,20 +75,20 @@ private[conversion] object JavaTokens {
 
   @tailrec
   private def literalEnd(source: String, offset: Int, quote: Char, start: Int): Either[Limit, Int] =
-    if offset >= source.length then Left(Limit("Close this Java literal.", start))
+    if offset >= source.length then Left(Limit(UnsupportedReason.LiteralOpen, start))
     else source.charAt(offset) match {
       case '\\' if offset + 1 < source.length && "\r\n".contains(source.charAt(offset + 1)) =>
-        Left(Limit("Close this Java literal on the same line.", start))
+        Left(Limit(UnsupportedReason.LiteralLineBreak, start))
       case '\\' => literalEnd(source, (offset + 2).min(source.length), quote, start)
       case `quote` => Right(offset + 1)
-      case '\n' | '\r' => Left(Limit("Close this Java literal on the same line.", start))
+      case '\n' | '\r' => Left(Limit(UnsupportedReason.LiteralLineBreak, start))
       case _ => literalEnd(source, offset + 1, quote, start)
     }
 
   /** A text block may span lines and ends at the next unescaped `"""`. */
   @tailrec
   private def textBlockEnd(source: String, offset: Int, start: Int): Either[Limit, Int] =
-    if offset >= source.length then Left(Limit("Close this Java text block with \"\"\".", start))
+    if offset >= source.length then Left(Limit(UnsupportedReason.TextBlockOpen, start))
     else if source.charAt(offset) == '\\' then textBlockEnd(source, offset + 2, start)
     else if source.startsWith("\"\"\"", offset) then Right(offset + 3)
     else textBlockEnd(source, offset + 1, start)

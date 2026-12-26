@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.state.snap.{SnapColor, SnapScalaModel}
@@ -75,7 +76,7 @@ private[vm] object TurtleStitchModelMapper {
       case "block" | "custom-block" => withSprite(Sprite(scripts = Vector(Script(blocks = Vector(parseBlockLike(root))))))
       case "sprite" => withSprite(parseSprite(root))
       case "blocks" => Project(scenes = Vector(Scene(customBlocks = parseCustomBlockContainer(Some(root)))))
-      case other => throw ProgrammingConversionException.unparsable(s"<$other> is not a Snap project, script or block.")
+      case other => throw ProgrammingConversionException.unparsable(UnsupportedReason.NotSnapProject(s"<$other>"))
     }
   }
 

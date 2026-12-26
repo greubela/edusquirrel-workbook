@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -29,7 +30,7 @@ private[conversion] object WritingSteps {
         case text => text
       })
       case None => Pipeline.syncFromFunction(PipelineStepInfo("text-module", PipelineLayer.Writing))(_ =>
-        StepResult.Failed(PipelineDiagnostic(Messages("NoTextModule", Messages.code(language.toString)))))
+        StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoTextModule", Messages.code(language.toString)))))
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */

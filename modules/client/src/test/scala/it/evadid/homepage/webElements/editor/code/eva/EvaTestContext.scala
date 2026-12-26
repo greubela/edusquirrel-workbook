@@ -1,8 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.Diagnostic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionFailure, EvaEditorContext, EvaEditorEnvironment, EvaEditorLabels}
+import it.evadid.homepage.webElements.editor.code.eva.{EvaEditorContext, EvaEditorEnvironment, EvaEditorLabels}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -16,6 +17,6 @@ object EvaTestContext {
     EvaEditorEnvironment(logger, labels, human)
 
   def apply(labels: EvaEditorLabels = EvaEditorLabels.fromContent(_ => Val("_"), InteractionEditorTexts.messages),
-      marker: Signal[Option[EvaConversionFailure]] = Val(None), human: Signal[HumanLanguage] = Val(English)): EvaEditorContext =
+      marker: Signal[Option[Diagnostic]] = Val(None), human: Signal[HumanLanguage] = Val(English)): EvaEditorContext =
     EvaEditorContext(environment(labels, human), EditorAppearance(), marker)
 }

@@ -1,6 +1,5 @@
 package it.evadid.vm.code.controlStructures
 
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
 import it.evadid.vm.code.usage.BeUseValue
@@ -18,13 +17,6 @@ case class BeRepeatNr(amount: BeExpression, body: BeSequence) extends BeControlS
   def fixedAmount: Option[Int] = BeUseValue.wholeNumber(amount)
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
-
-  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
-    override def syntaxErrors: Seq[BeInfo] = {
-      if (fixedAmount.exists(_ < 0)) List(BeInfo(LanguageMap.universalMap("repeat count must be zero or positive"), BeInfo.SyntaxError.InvalidLiteralValue))
-      else List()
-    }
-  }
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo(this) {
 

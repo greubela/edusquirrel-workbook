@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.snap.SnapCanvasLayout
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
@@ -147,15 +148,15 @@ object SnapExpressionSupport {
     */
 
   /** Whether `expression`, its static-only classes flattened ([[SnapStaticMembers]]), has a Snap form. */
-  def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
+  def validateSubset(original: BeExpression): Either[UnsupportedReason, List[BeExpression]] =
     val expression = SnapStaticMembers.flattened(original)
     duplicateFunctionNames(expression) match
       case _ if usesSetsOrDictionaries(expression) =>
-        Left("Snap has no sets or dictionaries; programs that use them cannot be converted to Snap.")
+        Left(UnsupportedReason.SnapCollections)
       case Nil =>
         SnapControlFlow.validateStatements(topLevelStatements(expression), collectUserFunctionArities(expression))
       case names =>
-        Left(s"Two block definitions would share the name(s): ${names.mkString(", ")}")
+        Left(UnsupportedReason.SnapBlockNames(names.mkString(", ")))
 
   /** Whether `expression` makes, changes or declares a set or a dictionary, which Snap has no blocks or types for. */
   private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {

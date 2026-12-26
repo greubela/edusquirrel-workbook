@@ -1,5 +1,8 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.vm.conversion.project.ModuleIdPathBased
+import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
@@ -79,8 +82,9 @@ class ProgramCommitsSpec extends FunSuite {
       assertEquals(ProgramCommits.forced(committed, found).program, committed, clue)
       assertEquals(ProgramCommits.automatic(committed, found).program, committed, clue)
       val shown = ProgramCommits.shown(committed, found)
-      val marked = UncommittedChanges.of(Python, committed.text, shown, ProgramCommits.written(committed, found, shown)).clashing
-      assertEquals(marked.map((region, name) => (region.start.line, name)), Vector((if clue == "renamed" then 4 else 9) -> "Box"), clue)
+      val marked = UncommittedChanges.of(Python, ModuleIdPathBased("main.py"), committed.text, shown, ProgramCommits.written(committed, found, shown)).clashing
+      assertEquals(marked.map(found => (found.startLine, found.subject, found.kind)),
+        Vector(((if clue == "renamed" then 4 else 9), "Box", DiagnosticKind.Redeclared)), clue)
     }
     // Renamed to a free name, the class commits.
     val free = ProgramCommits.typed(committed, classes.replace("class Crate:", "class Chest:"))

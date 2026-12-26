@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.{Origin, PhaseRewrite}
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
@@ -33,15 +34,15 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
 
   override def rewrite(read: SourceProgram[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
     StepResult.Succeeded(read.program.map(unit), read.program.subtree.toVector.flatMap {
-      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
-      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
+      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundAssignment, node.origin.location))
+      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundAssignment, node.origin.location))
       case statement@JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>
-        Some(AppliedPattern.diagnostic(increment, PipelineLocation.of(statement.origin)))
+        Some(AppliedPattern.diagnostic(increment, statement.origin.location))
       case loop: JavaFor[?] => loop.update.collect { case update: JavaUpdate[?] if assignable(update.operand) =>
-        AppliedPattern.diagnostic(increment, PipelineLocation.of(update.origin))
+        AppliedPattern.diagnostic(increment, update.origin.location)
       }
-      case node: JavaVariableDeclaration[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation.of(node.origin)))
-      case node: JavaMethodDef[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation(Some(node.origin.module), node.signature)))
+      case node: JavaVariableDeclaration[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, node.origin.location))
+      case node: JavaMethodDef[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, CodeLocation(node.origin.module, node.signature)))
       case _ => None
     })
 

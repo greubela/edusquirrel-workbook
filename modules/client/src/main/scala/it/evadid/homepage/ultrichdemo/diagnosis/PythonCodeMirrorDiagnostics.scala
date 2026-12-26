@@ -1,5 +1,6 @@
 package it.evadid.homepage.ultrichdemo.diagnosis
 
+import it.evadid.vm.diagnostics.Severity
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 
 object PythonCodeMirrorDiagnostics:
@@ -19,7 +20,7 @@ object PythonCodeMirrorDiagnostics:
       block.take(headlineIndex).collect {
         case FramePattern("<student-source>", line) => line.toIntOption.filter(_ > 0)
       }.flatten.lastOption.map { lineNr =>
-        CodeMirrorEditor.Diagnostic(line = lineNr, message = block(headlineIndex), severity = "error")
+        CodeMirrorEditor.Diagnostic(line = lineNr, message = block(headlineIndex), severity = Severity.Error)
       }
 
   def deduplicate(diagnostics: Seq[CodeMirrorEditor.Diagnostic]): Seq[CodeMirrorEditor.Diagnostic] =

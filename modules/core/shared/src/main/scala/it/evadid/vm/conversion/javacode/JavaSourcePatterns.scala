@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, Messages}
+import it.evadid.vm.conversion.layer.{PatternId, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.conversion.layer.Phase.Normalized
@@ -28,8 +29,8 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] =
     in.map(unit => JavaAstRewrite[Normalized, JavaCompilationUnit[Normalized]](unit)(rewrite))
 
-  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] =
-    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] =
+    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => node.origin.location }.toSeq
 
 }
 
@@ -123,5 +124,5 @@ private[conversion] object NonCountingForToWhile extends SameTypePattern[Program
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
 
-  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] = loops(ast).map(loop => PipelineLocation.of(loop.origin))
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] = loops(ast).map(loop => loop.origin.location)
 }

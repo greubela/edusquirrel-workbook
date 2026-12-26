@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
@@ -11,7 +12,7 @@ import munit.FunSuite
   */
 class UnsupportedPartsSpec extends FunSuite {
   private def parts(expression: ProgrammingStateBeExpression) =
-    expression.expression.subtree.collect { case part: BeExpressionUnsupported => part.originalSource -> part.reason }.toList
+    expression.expression.subtree.collect { case part: BeExpressionUnsupported => part.originalSource -> part.reason.english }.toList
 
   private def java(source: String) = parts(ProgrammingState.fromRaw(source, Java).toBeExpression)
 
@@ -60,7 +61,7 @@ class UnsupportedPartsSpec extends FunSuite {
     val classes = "class Box {\n    int size;\n    void grow() { }\n    static Box make() { return new Box(); }\n}\n"
     val found = java(classes + module("", "        Box box = Box.make();\n        box.shrink();\n        Box.grow();\n" +
       "        box.grow(3);"))
-    assertParts(found, "box.shrink()" -> "has no method 'shrink'", "Box.grow()" -> "needs an object",
+    assertParts(found, "box.shrink()" -> "has no method shrink", "Box.grow()" -> "needs an object",
       "box.grow(3)" -> "expects 0 arguments")
   }
 
@@ -69,7 +70,7 @@ class UnsupportedPartsSpec extends FunSuite {
     assertParts(parts(static))
     assert(static.toPythonCode.contains("    @staticmethod\n    def grow(size"), static.toPythonCode)
     val state = ProgrammingState.fromRaw("class Box:\n    def __init__(size):\n        pass\n\nprint(1)\n", Python)
-    assertParts(parts(state.toBeExpression), "class Box:\n    def __init__(size):\n        pass" -> "explicit self parameter")
+    assertParts(parts(state.toBeExpression), "class Box:\n    def __init__(size):\n        pass" -> "needs self as its first parameter")
     assert(state.toBeExpression.toPythonCode.contains("print(1)"))
   }
 
