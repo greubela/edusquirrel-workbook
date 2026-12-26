@@ -9,8 +9,6 @@ object FloorMapTransformer {
 
   def basicTransform(srcMap: EvaSpriteMap, destMap: EvaSpriteMap, floorMatrix: EvaFloorMap): EvaFloorMap = {
 
-    println("--- BASIC TRANSFORM: " + srcMap.id.description + " -> " + destMap.id.description)
-
     val fullyOpen: List[FloorSprite] = destMap.tiles.filter(_.properties.isFullyOpen()).filter(!_.isSave)
     val fullyClosed: List[FloorSprite] = destMap.tiles.filter(_.properties.isFullyClosed())
     val persons = destMap.persons

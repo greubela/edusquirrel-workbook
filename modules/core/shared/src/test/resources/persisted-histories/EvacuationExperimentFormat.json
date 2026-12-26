@@ -7,7 +7,7 @@
           "$type": "AnswerChangedEvent",
           "newState": {
             "floor": {
-              "scenario": "default16:AQMAAQsDAAEJAwABYwEBDBQJEQIUCRECFAMRARQBEQEUAxECFAkRAWIBFAMRARQBEQEUAxECFAkRAhQJEQwU:DhIAAQEBAgEBAQIBAQECEgACAgIEAgYSAAZz"
+              "scenario": "default16:AQMAAQcDAAEDAwABFQEBBxQGEQFiBxQ=:Dg0AAQEBAgEDDAAEAQwABHM="
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",

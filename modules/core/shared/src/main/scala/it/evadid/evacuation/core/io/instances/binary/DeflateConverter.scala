@@ -18,8 +18,6 @@ case class DeflateConverter() extends Converter[Array[Byte]] {
     val writeTo = new Array[Byte](in.length)
     val compressedLength = deflater.deflate(writeTo)
 
-    println("content: " + in.length + " -> " + compressedLength)
-
     writeTo.slice(0, compressedLength)
   }
 
@@ -34,8 +32,6 @@ case class DeflateConverter() extends Converter[Array[Byte]] {
       val count = inflater.inflate(buffer)
       outputStream.write(buffer, 0, count)
     }
-    val res = outputStream.toByteArray
-    println("content: " + out.length + " -> " + res.length)
-    res
+    outputStream.toByteArray
   }
 }

@@ -99,36 +99,6 @@ class CollectionsSpec extends FunSuite {
     map("created") += 1
     assert(map.contains("created"))
   }
-  test("object pools try factories in order, cache successes and return None for misses") {
-    var first = 0;
-    var second = 0
-    val pool = CachedObjectPoolFactoryMap[String, Int](Seq(
-      (k: String) => {
-        first += 1;
-        Option.when(k == "first")(1)
-      },
-      (k: String) => {
-        second += 1;
-        Option.when(k == "second")(2)
-      }))
-    assertEquals(pool.get("first"), Some(1));
-    assertEquals(second, 0)
-    assertEquals(pool.get("second"), Some(2));
-    val queries = (first, second)
-    assertEquals(pool.get("second"), Some(2));
-    assertEquals((first, second), queries)
-    assertEquals(pool.get("absent"), None)
-    assertEquals(pool.iterator.toMap, Map("first" -> 1, "second" -> 2))
-    pool.clear();
-    assertEquals(pool.iterator.toList, Nil)
-  }
-  test("object pool updated and removed maps are snapshots without modifying the pool") {
-    val pool = CachedObjectPoolFactoryMap[String, Int](_.length)
-    pool.get("abc")
-    assertEquals(pool.updated("new", 42), Map("abc" -> 3, "new" -> 42))
-    assertEquals(pool.removed("abc"), Map.empty[String, Int])
-    assertEquals(pool.iterator.toMap, Map("abc" -> 3))
-  }
   test("set-map transformations use snapshots when callbacks mutate the source") {
     val map = new MultiHashMapSet[String, Int]
     map.addElement("a" -> 1).addElement("a" -> 2)

@@ -117,6 +117,12 @@ trait WorkbookFactory {
   /** Language-map text shown in the format its entries declare. */
   protected def contentDisplay(langIdContent: String): WorkbookElement = ContentDisplay(nextId(), WorkbookContent(LanguageMapContentId(langIdContent)))
 
+  /** For each key, the language-map text `<languageMapId>/<key>` followed by a text input `<idPrefix>-<key>` for the
+    * learner's answer.
+    */
+  protected def reflectionPrompts(languageMapId: String, idPrefix: String, keys: Seq[String]): List[WorkbookElement] =
+    keys.toList.flatMap(key => List(contentDisplay(s"$languageMapId/$key"), createTextInput(s"$idPrefix-$key")))
+
   def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
     LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
   }

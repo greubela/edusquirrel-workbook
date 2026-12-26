@@ -34,37 +34,9 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
   private var highlightWayOverlays: List[(PositionInMatrix, OverlaySprite)] = List()
 
   private def updateCurrentSimulationState(): Unit = {
-
-    println("--- update current simulation state ---")
-    val times = mutable.ListBuffer[Long]()
-
-    times += System.currentTimeMillis()
-    val nextState = evacuationSimulation.states(currentState)
-    times += System.currentTimeMillis()
-    writeFloor(nextState)
-    times += System.currentTimeMillis()
+    writeFloor(evacuationSimulation.states(currentState))
     drawingInformation = calcDrawingInformation()
-    times += System.currentTimeMillis()
     updateCurrentStateInfo()
-    times += System.currentTimeMillis()
-
-    printTimes(times.toSeq, Some("updateCurrentSimulationState"))
-
-  }
-
-  private def printTimes(seq: Seq[Long], msg: Option[String]): Unit = {
-    print("Performance Statistics")
-    msg.foreach(curmsg => print(" (for task: " + curmsg + ")"))
-    print(": ")
-    var prio = seq.head
-    for (curTime <- seq.tail) {
-      val diff = (curTime - prio) / 1000.0
-      prio = curTime
-      print(s"$diff, ")
-    }
-    val totalDiff = (seq.last - seq.head) / 1000.0
-    println("summed times: " + totalDiff + "ms")
-    println()
   }
 
   def updateCurrentStateInfo(): Unit = {

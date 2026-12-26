@@ -48,25 +48,6 @@ object TileMapController {
         override def onTileDragEnded(dragEvent: DragEvent): Unit = {}*/
   }
 
-  val loggingController: TileMapController = new TileMapController {
-    override def onMouseEnteringTileMap(onTile: PositionInMatrix): Unit = println("entering on: " + onTile)
-
-    override def onMouseSwitchingTile(oldTile: PositionInMatrix, newTile: PositionInMatrix): Unit = println("moved: " + oldTile + " --> " + newTile)
-
-    override def onMouseLeavingTileMap(lastTile: PositionInMatrix): Unit = println("leaving from: " + lastTile)
-
-    override def onMouseClickingOnTile(onTile: PositionInMatrix): Unit = println("clicked on: " + onTile)
-    /*
-        override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag started on: " + onTile)
-
-        override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag dropped on: " + onTile)
-
-        override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag over on: " + onTile)
-
-        override def onTileDragEnded(dragEvent: DragEvent): Unit = println("drag ended!")*/
-  }
-
-
   def from(simpleTileMapController: SimpleTileMapController): TileMapController = new TileMapController {
 
     var lastDragStarted: Option[PositionInMatrix] = None

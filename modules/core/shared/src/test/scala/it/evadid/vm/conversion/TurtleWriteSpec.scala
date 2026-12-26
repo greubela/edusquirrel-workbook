@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.{drawing, python}
+import it.evadid.vm.state.ProgramFixtures.{converted, drawing, python}
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleGraphic
@@ -24,9 +24,7 @@ class TurtleWriteSpec extends FunSuite {
   }
 
   test("a program that writes converts to Java and writes the same there") {
-    val toJava = ProgrammingStateConverter.convertToLanguage(python(program), Java)
-    assert(!toJava.losesFunctionality, toJava.messages)
-    val java = toJava.toOption.get
+    val java = converted(python(program), Java)
     assertEquals(drawing(java), drawing(python(program)))
   }
 }

@@ -13,8 +13,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def id(key: String) = LanguageMapContentId(s"blockchainWorkbook/$key")
 
-  private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    contentDisplay(s"blockchainWorkbook/$key"), createTextInput(s"blockchain-$key")))
+  private def reflections(keys: String*) = reflectionPrompts("blockchainWorkbook", "blockchain", keys)
 
   override def createWorkbook: Workbook = workbook("blockchainWorkbook/title", List(
     section("blockchain-introduction", "blockchainWorkbook/introTitle", List(container("blockchainWorkbook/introTitle", List(
@@ -134,9 +133,9 @@ object CreateBlockchainWorkbook {
       List(EditableTableCell(Some(List(energyScenario.blocksPerYear.toBigInt.toString)))),
       List(EditableTableCell(Some(List(energyScenario.transactionsPerYear.toBigInt.toString)))),
       List(decimalAnswer(energyScenario.transactionsPerSecond)), List(decimalAnswer(energyScenario.allocatedKilowattHoursPerTransaction))))
-  val blockResearch = reflectionTable("blockchain-block-research", "energyResearchTitle", List("energyLatest", "energyGenesis"),
+  val blockResearch = AnswerTableInteraction.editable("blockchain-block-research", "blockchainWorkbook", "energyResearchTitle", List("energyLatest", "energyGenesis"),
     List("energyHeight", "energyHashZeros", "energyReward", "energyTransactions", "energySourceDate"))
-  val finalClaims = reflectionTable("blockchain-final-claims", "finalClaimsTitle",
+  val finalClaims = AnswerTableInteraction.editable("blockchain-final-claims", "blockchainWorkbook", "finalClaimsTitle",
     List("anonymous", "fast", "decentralized", "own1", "own2"), List("finalAssessment", "finalEvidence"))
   val sourceBalances: Map[String, BigInt] = TeachingLedger.calculate(participants.map(_ -> BigInt(10)).toMap, sourceTransfers)
     .fold(error => throw new IllegalArgumentException(s"Invalid source ledger: $error"), identity)
@@ -144,18 +143,15 @@ object CreateBlockchainWorkbook {
     participants.map(name => id(s"person$name")), List(id("balance")),
     participants.map(name => List(EditableTableCell(Some(List(sourceBalances(name).toString))))))
 
-  private def reflectionTable(elementId: String, caption: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction.editable(elementId, id(caption), rows.map(id), columns.map(id))
-
-  val paymentComparison = reflectionTable("blockchain-payment-comparison", "paymentComparisonTitle",
+  val paymentComparison = AnswerTableInteraction.editable("blockchain-payment-comparison", "blockchainWorkbook", "paymentComparisonTitle",
     List("cash", "onlinePayment"), List("advantages", "disadvantages"))
-  val paymentArguments = reflectionTable("blockchain-payment-arguments", "paymentArgumentsTitle",
+  val paymentArguments = AnswerTableInteraction.editable("blockchain-payment-arguments", "blockchainWorkbook", "paymentArgumentsTitle",
     List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin"), List("effect", "reason"))
-  val storageComparison = reflectionTable("blockchain-ledger-storage", "storageTitle",
+  val storageComparison = AnswerTableInteraction.editable("blockchain-ledger-storage", "blockchainWorkbook", "storageTitle",
     List("centralLedger", "distributedLedger"), List("advantages", "disadvantages"))
-  val bitcoinLedger = reflectionTable("blockchain-bitcoin-ledger", "bitcoinLedgerTitle",
+  val bitcoinLedger = AnswerTableInteraction.editable("blockchain-bitcoin-ledger", "blockchainWorkbook", "bitcoinLedgerTitle",
     List("signing", "storing"), List("bitcoinExplanation"))
-  val bitcoinPrivacy = reflectionTable("blockchain-bitcoin-privacy", "bitcoinPrivacyTitle",
+  val bitcoinPrivacy = AnswerTableInteraction.editable("blockchain-bitcoin-privacy", "blockchainWorkbook", "bitcoinPrivacyTitle",
     List("pseudonyms", "acquiring"), List("bitcoinExplanation"))
   val hashTable = AnswerTableInteraction("blockchain-hash-table", id("hashTableTitle"),
     sourceInputs.map(n => id(s"number$n")), List(id("square"), id("hash")),

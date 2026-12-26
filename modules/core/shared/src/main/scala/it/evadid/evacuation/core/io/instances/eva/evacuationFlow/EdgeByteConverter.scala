@@ -11,7 +11,6 @@ import scala.collection.mutable.ListBuffer
 
 class EdgeByteConverter(nodes: List[Router]) extends ByteIO[EvaEdge] {
 
-
   override def decode(out: Array[Byte]): EvaEdge = {
 
     // println("### convert edge: " + out.mkString(","))
