@@ -331,19 +331,25 @@ object InteractionHistory {
   /** An answer a cleanup weighs: held with its content, or known by its metadata alone. */
   private sealed trait Weighed[F <: InteractionFormat] {
     def eventId: EventId
+
     def importance: UpdateImportance
+
     def order: (Instant, Int, String)
   }
 
   private final case class Held[F <: InteractionFormat](event: AnswerEvent[F]) extends Weighed[F] {
     def eventId: EventId = event.eventId
+
     def importance: UpdateImportance = event.updateImportance
+
     def order: (Instant, Int, String) = EventMetadata.order(event)
   }
 
   private final case class Unheld[F <: InteractionFormat](metadata: EventMetadata) extends Weighed[F] {
     def eventId: EventId = metadata.eventId
+
     def importance: UpdateImportance = metadata.importance
+
     def order: (Instant, Int, String) = EventMetadata.order(metadata)
   }
 

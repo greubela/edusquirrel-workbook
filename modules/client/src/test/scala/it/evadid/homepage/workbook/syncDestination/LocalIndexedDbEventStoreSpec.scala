@@ -97,6 +97,27 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
     }
   }
 
+  test("events stored before the store kept metadata are described once on opening; a listing then reads only the latest") {
+    InMemoryIndexedDb.installedDuring { db =>
+      val logger = BasicLogger()
+      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
+      val key = usage.toSyncContext("answer")
+      val context = SyncContext.serializer.serialize(key)
+      val events = Seq(answer("a", 1), answer("b", 2), answer("c", 3))
+      (json(events *).eventTexts :+ (EventId(new UUID(0L, 9L).toString) -> "{not an event}")).foreach((id, event) =>
+        db.put("EvaDidInteractionDB", "events", context + "\u0000" + id.value,
+          js.Dynamic.literal(id = context + "\u0000" + id.value, context = context, eventId = id.value, format = text.name, event = event)))
+      store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map { listing =>
+        assertEquals(listing.historyOnlyLatest(key).eventIds, Set(answer("c", 3).eventId), "only the latest answer is sent in full")
+        assertEquals(listing.metadataOnly(key).map(_.eventId).toSet, Set(answer("a", 1).eventId, answer("b", 2).eventId))
+        assert(listing.metadataOnly(key).forall(_.reference.nonEmpty), "the metadata names the answers")
+        assertEquals((db.records("EvaDidInteractionDB", "events").size, db.records("EvaDidInteractionDB", "metadata").size), (3, 3),
+          "an unreadable event is dropped")
+        assert(recovered(logger, "Dropped an unreadable stored event"), logger.getOut())
+      }
+    }
+  }
+
   test("a browser store keeping the latest answer drops older ones; keeping everything holds the whole history") {
     InMemoryIndexedDb.installedDuring { _ =>
       val logger = SyncLogger(BasicLogger())

@@ -25,6 +25,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
   private def metadataOf(event: InteractionEvent[InteractionFormat.TextInteractionFormat.type]): EventMetadata =
     InteractionHistory.empty(textFormat).addEvent(event).metadata(event.eventId)
+
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
 

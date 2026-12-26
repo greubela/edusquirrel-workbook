@@ -23,6 +23,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
   private type History = InteractionHistory[TextInteractionFormat.type]
 
   private def metadataOf(event: Event): EventMetadata = InteractionHistory.empty(TextInteractionFormat).addEvent(event).metadata(event.eventId)
+
   private type Cache = RemoteHistoryCache[SyncContext, TextInteractionFormat.type, Destination]
   private val logger = SyncLogger(Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing))
   private val time = LocalDateTime.of(2026, 11, 16, 12, 0).toInstant(ZoneOffset.UTC)

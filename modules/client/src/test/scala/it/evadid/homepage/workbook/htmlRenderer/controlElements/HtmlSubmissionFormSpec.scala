@@ -58,6 +58,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   private def submitButton(root: dom.Element) = buttonNamed(root, loadingText("login/buttonSubmit"))
 
   /** Lets the submission future and the status update complete. */
+
   /** Once the answers' loading, the backend's reply and the status they lead to are through. */
   private def settled: Future[Unit] = {
     val done = Promise[Unit]()

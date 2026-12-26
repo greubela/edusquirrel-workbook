@@ -42,8 +42,9 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
   def restoring(choose: AnswerNavigation[InteractionFormat.State[F]] => Option[AnswerNavigation.Target],
       timestamp: Instant): Try[(InteractionEntry[F], Boolean)] =
     Try(AnswerNavigation.restoring(historyWithDefault, metadataHistory.values, interaction.defaultValue, choose, timestamp)).flatMap {
-      (next, waiting) => withHistory(_ => next).map(entry =>
-        waiting.fold((entry, false))(restoration => (entry.copy(cache = entry.cache.withPending(syncContext, restoration)), true)))
+      (next, waiting) =>
+        withHistory(_ => next).map(entry =>
+          waiting.fold((entry, false))(restoration => (entry.copy(cache = entry.cache.withPending(syncContext, restoration)), true)))
     }
 
   /** The current answer: the default one until another is recorded. */
