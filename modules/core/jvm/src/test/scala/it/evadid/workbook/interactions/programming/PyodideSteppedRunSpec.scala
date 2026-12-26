@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.execution.python.{StepFrame, StepVariable}
-import it.evadid.vm.execution.{ExecutionLimits, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
@@ -92,7 +92,7 @@ class PyodideSteppedRunSpec extends FunSuite {
       (_, java) <- steps(ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java))
     } yield {
       assertEquals(endless.steps.count(!_.ended), 50)
-      assert(stopped.exists(_.contains("stopped after 50 steps")), stopped.toString)
+      assertEquals(endless.outcome, ExecutionOutcome.LimitExceeded, stopped.toString)
       assertEquals(finished.steps.map(step => (step.line, step.ended)).takeRight(3), Vector(3 -> false, 7 -> false, 7 -> true))
 
       // An object's repr names its address.

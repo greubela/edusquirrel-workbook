@@ -173,10 +173,14 @@ test('console mode prints turtle calls with the output and restores turtle after
   });
   assert.equal(mixed.stdout, 'fd(0)\n学校!fd(1)\n学校!forward(distance=3)\n');
   assert.equal(mixed.stderr, 'warning\n');
-  const failing = await request('failing-console', 'worker.runPython', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged', prelude: stubs});
-  assert.equal(result(failing), undefined);
-  assert(failing.response.additionalOutput.loggerOut.includes('forward(7)'));
-  assert(JSON.stringify(failing.response.result).includes('stop'));
+  const failing = await python('failing-console', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged', prelude: stubs});
+  assert.equal(failing.stdout, 'forward(7)\n');
+  assert.equal(failing.value.outcome, 'Failed', 'a program run ends with its outcome, its error as the traceback');
+  assert(failing.value.error.includes('ValueError: stop'));
+  const limited = await python('limited-console', {code: 'print("x" * 50)', turtleCalls: 'Logged', prelude: stubs,
+    limits: {maxSteps: 100000, maxCommands: 10000, maxCallDepth: 64, maxLoopIterations: 10000, maxDataCommands: 200000,
+      maxRecordedSteps: 1000, maxSeconds: 120, maxOutput: 20}});
+  assert.deepEqual(limited.value, {outcome: 'LimitExceeded'}, 'what a run writes counts against its limits');
   assert.equal(await turtleModule('turtle-after'), before, 'console execution restores turtle after successful and failed runs');
 });
 
@@ -235,7 +239,14 @@ test('the page keeps updating during a long Python run', async () => {
 
 test('the unit-test runner script runs in Pyodide and publishes the failed invocation and its first differing command', async () => {
   const runnerSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/ProgrammingTestRunner.scala'), 'utf8');
-  const runner = runnerSource.match(/private val script =\s*"""([\s\S]*?\n)"""/)[1];
+  // The script binds the shared Python runtime where it says RUNTIME (PythonRuntime.bound, with the names it defines).
+  const runtimeSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala'), 'utf8');
+  const names = {PROGRAM: '<workbook>', TESTS: '<workbook-tests>', PRELUDE: '<eva-prelude>', RECORD: '_eva_record',
+    MAX_ENTRIES: 2000, MAX_ITEMS: 50, MAX_ITEM_DEPTH: 3, MAX_VALUE_LENGTH: 200};
+  const runtime = ['runtime = __import__("types").ModuleType("_eva_runtime")', `runtime.__dict__.update(${JSON.stringify(names)})`,
+    `exec(compile(${JSON.stringify(runtimeSource.match(/private val source: String =\s*"""([\s\S]*?\n)"""/)[1])}, "<eva-runtime>", "exec"), runtime.__dict__)`]
+    .map(line => `    ${line}\n`).join('');
+  const runner = runnerSource.match(/private val script =\s*"""([\s\S]*?\n)"""/)[1].replace('RUNTIME\n', runtime);
   const report = await python('runner', {code: runner, captureStdout: false, captureStderr: false, context: {_eva_request: {
     source: 'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n',
     tests: "assert run_function('draw', [8])['commands'] == [['forward',10]]",
@@ -247,6 +258,8 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});
   assert.deepEqual(report.value.testInvocation, {target: 'draw', arguments: [{kind: 'int', value: '8'}],
     commandComparison: {actualCount: 1, expectedCount: 1, commandIndex: 0, actual: ['forward', 8], expected: ['forward', 10]}});
+  assert.deepEqual(report.value.run.log.entries.map(entry => entry[0]), ['Call', 'Module'],
+    'the failed test holds the log of the run it called: the call of draw, then its turtle command');
 });
 
 test('Python also runs on the main thread, with globals independent of the worker interpreter', async () => {

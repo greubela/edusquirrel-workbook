@@ -136,7 +136,10 @@ object RunnableProgram {
     * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
     */
   final case class TestModule(source: String, shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
-      prelude: String = RunnableProgram.writtenPrelude)
+      prelude: String = RunnableProgram.writtenPrelude) {
+    /** Whether the module is Python as written, whose lines are the student's. */
+    def asWritten: Boolean = prelude == RunnableProgram.writtenPrelude
+  }
 
   /** The program run from main method `path`: its `source`, and for the shared module the startup function that runs it. */
   final case class TestMain(path: StructurePath, source: String, startup: Option[String])

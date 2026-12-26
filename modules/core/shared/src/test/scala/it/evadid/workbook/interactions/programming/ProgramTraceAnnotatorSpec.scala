@@ -57,7 +57,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val isolated = Isolated((_, report) => {
       report(log.take(1));
       report(log.drop(1));
-      Future.successful(RunPythonResult(ujson.Null, log))
+      Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Completed"), log))
     })
     val parts = State(Vector.empty[ProgramRunRecord])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
@@ -81,7 +81,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
 
   test("a run starts at the requested main method, else at the first one; a note names the one that ran") {
-    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Null, Nil)))
+    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Completed"), Nil)))
 
     def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
 
@@ -123,10 +123,11 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     }
   }
 
-  test("a failed run records the program's error, not the clients that passed it on; its frames only where the program runs as written") {
+  test("a failed run records the program's error, not the runtime's frames; its frames only where the program runs as written") {
     val isolated = Isolated((_, report) => {
       report(Seq(entry(ProgramLogKind.Call, "main()")))
-      Future.failed(Exception(PythonProgramErrorSpec.pyodideNameError))
+      Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Failed", "error" -> PythonProgramErrorSpec.pyodideNameError),
+        Seq(entry(ProgramLogKind.Call, "main()"))))
     })
 
     def failure(state: ProgrammingState) = ended(annotator.annotate(state, AnnotationRequest.OfAnswer, isolated.execution, _ => ()))
