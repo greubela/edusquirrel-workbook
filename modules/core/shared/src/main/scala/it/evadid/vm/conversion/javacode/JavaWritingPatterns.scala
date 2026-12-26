@@ -34,7 +34,7 @@ private[conversion] object JavaWritingPatterns {
     def counted(name: String, counter: String): PipelineDiagnostic = applied(Messages("LoopVariableKept", Messages.code(name), Messages.code(counter)))
   }
 
-  /** A parameter or result whose values agree on no type ([type inference](../../../../../../../../../docs/type-inference.md),
+  /** A parameter or result whose values agree on no type ([type inference](../../../../../../../../../docs/architecture/type-inference.md),
     * T3) is written as `Object`, which reads back untyped.
     */
   object UntypedAsObject extends WritingPattern {

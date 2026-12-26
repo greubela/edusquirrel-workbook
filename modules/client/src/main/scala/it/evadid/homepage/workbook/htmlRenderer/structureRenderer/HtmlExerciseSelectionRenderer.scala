@@ -17,7 +17,7 @@ import it.evadid.workbook.elements.structure.ExerciseSelection
 import it.evadid.workbook.reports.InteractionProgress
 import it.evadid.workbook.sync.UpdateImportance
 
-/** An exercise selection ([[ExerciseSelection]], docs/exercise-selection.md): the box's title with its number, the goal
+/** An exercise selection ([[ExerciseSelection]], docs/architecture/exercise-selection.md): the box's title with its number, the goal
   * line and a gallery of cards, one per exercise. A card shows the exercise's preview
   * ([[ExerciseSelection.Choice.preview]]), its title and its progress; a click opens the exercise in Eva beside its
   * task and checks, as its own Edit button would. The goal line counts solved exercises against the required ones,

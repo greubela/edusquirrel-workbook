@@ -21,7 +21,7 @@ enum UnsupportedReason(val english: String) {
   case NestedFunctions extends UnsupportedReason("Nested functions have no shared scope.")
   case NoSharedStatement extends UnsupportedReason("This statement has no shared form.")
   case NoSharedExpression extends UnsupportedReason("This expression has no shared form.")
-  /** A variable given a value of another type than it has ([type inference](../../../../../../../../../docs/type-inference.md)). */
+  /** A variable given a value of another type than it has ([type inference](../../../../../../../../../docs/architecture/type-inference.md)). */
   case VariableTypeChanged extends UnsupportedReason("Changing the variable type has no shared form.")
   /** A variable declared as a whole number given a value that need not be whole. */
   case WholeNumberVariable extends UnsupportedReason("A whole-number variable takes only whole numbers.")

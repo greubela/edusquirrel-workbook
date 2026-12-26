@@ -9,7 +9,7 @@ import it.evadid.vm.types.BeDataType
 
 /** The types Snap's source declares, read on the neutral layer: those of `variables` (by [[SnapValueTypes.key]]; the
   * meta information's, a block's slots and header) and of the blocks' `results` (by block name and number of inputs,
-  * which tells overloads apart). The inference types the rest ([type inference](../../../../../../../../../docs/type-inference.md)).
+  * which tells overloads apart). The inference types the rest ([type inference](../../../../../../../../../docs/architecture/type-inference.md)).
   */
 final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map[(String, Int), BeDataType]) {
 

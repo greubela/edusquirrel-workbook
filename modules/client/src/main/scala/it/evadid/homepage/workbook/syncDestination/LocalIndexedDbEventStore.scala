@@ -31,7 +31,7 @@ import scala.util.{Failure, Success, Try}
   *
   * The store replaces the one record per context that the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version wrote: opening it
   * imports their events and deletes that store ([[LocalIndexedDbEventStore.previousStore]]). This is part of the one
-  * sanctioned exception to the persisted-data policy (docs/state-and-serialization.md, "Data written by the
+  * sanctioned exception to the persisted-data policy (docs/architecture/state-and-serialization.md, "Data written by the
   * DEPLOYED_FOR_GDP_DO_NOT_CHANGE version").
   */
 final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefinition, syncLogger: SyncLogger)

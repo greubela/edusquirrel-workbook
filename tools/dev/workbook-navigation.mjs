@@ -1,5 +1,5 @@
 // Choosing a section, a human language or a programming language through the workbook's rail menus
-// (docs/workbook-navigation-rail.md). Outside a workbook, the flags stand in the header.
+// (docs/lookandfeel/workbook-navigation.md). Outside a workbook, the flags stand in the header.
 
 /** The open flyout of the rail menu of `kind` ('sections', 'flags' or 'programming-languages'). */
 export async function openRailMenu(page, kind) {

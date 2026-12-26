@@ -182,7 +182,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   }
 
-  /** One Java program written in two stages (docs/programming-exercise-stages.md), each a task of its own: first `minimum`
+  /** One Java program written in two stages (docs/architecture/programming-exercise-stages.md), each a task of its own: first `minimum`
     * and `maximum`, then, after a text leading over, `clamp`, which builds on them; the second stage checks the first
     * one's tests too.
     */

@@ -720,7 +720,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val left = InteractionEditorTexts.english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
       tab("Output")
-      // D7 of docs/messages.md: the error stops a run only where the run reaches it.
+      // D7 of docs/architecture/messages.md: the error stops a run only where the run reaches it.
       eventually(!isDisabled(run) && described(run).startsWith(stopsAt), s"the committed answer runs up to its error: ${described(run)}",
         attempts = 1000)
     }.flatMap { _ =>
@@ -813,7 +813,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       diagram(root)
       val draw = all(root, ".uml-entry").find(_.textContent.contains("draw(")).get
       assert(draw.querySelector(".uml-entry__note") != null, "the method's entry carries the note")
-      // A plain warning, without a "Switching languages:" prefix (docs/messages.md).
+      // A plain warning, without a "Switching languages:" prefix (docs/architecture/messages.md).
       assert(analysed.analysis.reading.exists(change => draw.getAttribute("aria-description").startsWith(
         InteractionEditorTexts.messagesIn(English)(change.message))), draw.getAttribute("aria-description"))
     }

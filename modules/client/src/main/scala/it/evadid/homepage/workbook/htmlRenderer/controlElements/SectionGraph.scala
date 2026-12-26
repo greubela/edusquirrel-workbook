@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, WorkbookSection}
 import it.evadid.workbook.reports.InteractionProgress
 
-/** The section graph at the page's right edge (docs/workbook-navigation-rail.md): the sections in the rows of their
+/** The section graph at the page's right edge (docs/lookandfeel/workbook-navigation.md): the sections in the rows of their
   * [[SectionDependencies]], an arrow from each section to those depending on it, dashed where only recommended, green
   * from a finished section. A node shows its section's number and task points, selects its section and names it on
   * hover; the current one is framed. Closed, only a rail button remains; a workbook whose order is linear has neither.

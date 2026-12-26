@@ -9,7 +9,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
 
-/** The type rules of the neutral layer, which [[ParsedTypeInference]] and binding share (see `docs/type-inference.md`):
+/** The type rules of the neutral layer, which [[ParsedTypeInference]] and binding share (see `docs/architecture/type-inference.md`):
   * which operators compute numbers and truth values, the type of a literal and of a library function's result, how
   * evidence agrees, a variable's starting value, and how a neutral type is the shared tree's type.
   */

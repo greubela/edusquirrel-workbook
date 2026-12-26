@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 /** Snap's source type constraint on a custom block's script variables declared `int`: an assignment that breaks it
   * becomes an unsupported part with its reason, so it is reported where it is and a run stops there. It needs Snap's
   * knowledge of whole numbers ([[SnapValueTypes.isWholeNumber]]); a variable whose values disagree is reported by binding
-  * ([type inference](../../../../../../../../../docs/type-inference.md), steps 2 and 4).
+  * ([type inference](../../../../../../../../../docs/architecture/type-inference.md), steps 2 and 4).
   */
 private[vm] object SnapTypeConstraints {
 

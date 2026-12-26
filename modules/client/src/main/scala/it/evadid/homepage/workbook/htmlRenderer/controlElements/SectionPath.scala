@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, Wor
 
 
 /** The header's section path below the title, an overview of the whole workbook beside the rail's [[SectionMenu]]
-  * (for teachers, docs/workbook-navigation-rail.md): each section an oval with its task points
+  * (for teachers, docs/lookandfeel/workbook-navigation.md): each section an oval with its task points
   * ([[SectionMenu.taskPoints]]), below it the section's number, for the current section followed by as much of its
   * title as fits, the whole title on hover or focus. Sections stand side by side in reading order, or, where their
   * dependencies are not linear, in columns by them ([[SectionDependencies.rows]]), so sections that may be done in

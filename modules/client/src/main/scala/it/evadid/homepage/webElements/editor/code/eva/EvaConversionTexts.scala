@@ -15,7 +15,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
   * analysed (`pending`), the heading of the changes it lists (`changes`), of what running changes (`runChanges`) and of
   * the errors blocking a switch (`blocked`), the summary of a switch done with changes (`switched`: the language, then
   * how many), and how the converter's messages read in that language (`message`). Every list of
-  * [messages](../../../../../../../../../../docs/messages.md#wording) is formatted here: [[lines]] for changes,
+  * [messages](../../../../../../../../../../docs/architecture/messages.md#wording) is formatted here: [[lines]] for changes,
   * [[errors]] for errors.
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,

@@ -20,7 +20,7 @@ import java.util.UUID
 enum ProgramRunState {
   /** What a run executes is still computed or analysed: disabled, without a reason. */
   case Pending
-  /** It runs: it stops at the errors `stops` when it reaches them (decision D7 of docs/messages.md), and `running` is
+  /** It runs: it stops at the errors `stops` when it reaches them (decision D7 of docs/architecture/messages.md), and `running` is
     * what running changes (converting to Python).
     */
   case Runnable(stops: Vector[Diagnostic], running: Consequence)
@@ -89,7 +89,7 @@ object ProgramRunState {
     * leaves (`None` while that commit is computed) and what running it changes (`running`): pending until both are
     * known and `answer` is analysed; blocked while drafts are left, as the run would not execute them, and while
     * `answer` has no Python form, so that nothing of it can run (Python that cannot be read has none); else runnable,
-    * stopping at the errors it reaches ([[stopping]], decision D7 of docs/messages.md).
+    * stopping at the errors it reaches ([[stopping]], decision D7 of docs/architecture/messages.md).
     */
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], running: Signal[Consequence],
       analyzer: ProgramAnalyzer): Signal[ProgramRunState] =

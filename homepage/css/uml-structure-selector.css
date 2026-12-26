@@ -39,7 +39,7 @@
     min-width: var(--uml-class-min-width);
     overflow: hidden;
     border: var(--uml-line);
-    /* UML classes are square; rounded corners belong to object cards only (see docs/eva-editor-programming-state.md). */
+    /* UML classes are square; rounded corners belong to object cards only (see docs/architecture/eva-editor.md). */
     border-radius: 0;
     background: var(--uml-surface);
     box-shadow: 0 6px 16px -12px var(--editor-shadow, transparent);

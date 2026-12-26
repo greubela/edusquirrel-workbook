@@ -334,7 +334,7 @@ label.settings-page__row { cursor: pointer; }
     color: var(--feedback-partial);
 }
 
-/* RAIL MENUS (RailMenu, docs/workbook-navigation-rail.md): the rail's section, language and programming language
+/* RAIL MENUS (RailMenu, docs/lookandfeel/workbook-navigation.md): the rail's section, language and programming language
    buttons look like its jump buttons; beside an open one its flyout continues it in the hovered button's dark colour.
    The flyout touches its button, so the pointer never leaves the menu on its way there. */
 

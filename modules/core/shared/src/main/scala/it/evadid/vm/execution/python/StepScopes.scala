@@ -1,7 +1,7 @@
 package it.evadid.vm.execution.python
 
 /** The variables of a step of a [[ProgramSteps]] run as the debugger's tree table shows them (design:
-  * `docs/debugger-variables.md`): the module on top, then the
+  * `docs/lookandfeel/debugger-variables.md`): the module on top, then the
   * calls, each indented under its caller. By default the calls between the module and the call running the line are
   * hidden behind one row until the reader shows them; the module and the running call are open, the calls between
   * them closed with a summary of their variables. Variables with [[StepVariable.items]] unfold into rows of their own.

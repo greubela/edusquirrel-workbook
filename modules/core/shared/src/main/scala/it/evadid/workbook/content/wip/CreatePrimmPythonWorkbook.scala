@@ -18,7 +18,7 @@ import it.evadid.vm.state.ProgrammingState
 
 /** The PRIMM Python course by Maximilian Droste (Git submodule `resources/programs/20260223MaxDrostePrimm`), one section
   * per worksheet. [[PrimmPythonCourse]] and the language map `primmPythonWorkbook` are generated from the worksheets by
-  * `tools/dev/import-primm-worksheets.mjs`; see [the migration notes](docs/digital-workbook-migration.md).
+  * `tools/dev/import-primm-worksheets.mjs`; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
   * A worksheet shows its program with explanations of its parts, then its tasks in PRIMM order. Running code happens
   * in the embedded editor, starting from the worksheet's program; programming tasks offer the editor's AI hints. Beside

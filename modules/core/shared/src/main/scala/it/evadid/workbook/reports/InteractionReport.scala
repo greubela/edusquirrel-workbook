@@ -10,7 +10,7 @@ import scala.util.Try
   * else the interaction's default answer), how its recorded gradings and hint judged it and the learner's checks. The
   * page's info strips, the review of submitted sessions and the server's submission summary all read it, so that they
   * report the same answer. A report is of the given answer only, never of an earlier one: results of earlier states
-  * shown while typing are [LatestResult](docs/latest-results.md)s.
+  * shown while typing are [LatestResult](docs/project/latest-results-while-typing.md)s.
   *
   * @param unreadable why the history could not be read; the report is then that of the interaction's default answer
   */

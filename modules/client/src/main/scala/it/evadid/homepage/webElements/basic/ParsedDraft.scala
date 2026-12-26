@@ -6,7 +6,7 @@ import it.evadid.workbook.control.DraftText
 /** The text a field shows for a parsed value of an answer: what is typed (`text`) and whether it reads as a value
   * (`invalid` where not). A valid draft is written at once (`write`); an invalid one stays local and never reaches
   * the answer. When the answer changes from outside (a reset, a history step, another device), the draft follows
-  * [[DraftText.following]]. See `docs/editor-building-blocks.md` (E1).
+  * [[DraftText.following]]. See `docs/architecture/editor-building-blocks.md` (E1).
   */
 final class ParsedDraft[V](answer: Signal[V], write: V => Unit, show: V => String, parse: String => Option[V]) {
   /** Empty until mounted, when it shows the answer. */

@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-// Snap shows a program's functions as tiles in its scripting area (docs/snap-editor.md#function-tiles). What needs a
+// Snap shows a program's functions as tiles in its scripting area (docs/architecture/snap-editor.md#function-tiles). What needs a
 // real browser: pointer edits in a tile reaching Snap's own definitions, with the tiles kept out of the saved project.
 
 let browser, page;

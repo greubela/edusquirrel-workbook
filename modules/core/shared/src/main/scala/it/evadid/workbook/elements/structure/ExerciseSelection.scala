@@ -14,7 +14,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 
 /** A task offering its exercises to choose from: solved once at least `required` of them are
   * ([[InteractionProgress.ofSelection]]); with `required` 0 an optional deepening that never counts as open. It has no
-  * answer of its own; each exercise keeps its own. See [the design](docs/exercise-selection.md).
+  * answer of its own; each exercise keeps its own. See [the design](docs/architecture/exercise-selection.md).
   *
   * The exercises are programming exercises that open in Eva (not read-only), each shown as a card under its own title.
   */

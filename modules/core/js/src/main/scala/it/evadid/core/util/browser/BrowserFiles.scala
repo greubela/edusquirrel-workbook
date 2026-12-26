@@ -7,7 +7,7 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js.typedarray.ArrayBuffer
 
 /** Reads a file the user chose or dropped: the one place the browser's file reader is used. A [[LoadedFile]] of an
-  * upload is made from these bytes ([[FileFactory.fromFile]]). See `docs/editor-building-blocks.md` (FileChoice).
+  * upload is made from these bytes ([[FileFactory.fromFile]]). See `docs/architecture/editor-building-blocks.md` (FileChoice).
   */
 object BrowserFiles {
   def bytes(file: dom.File): Future[Array[Byte]] = {

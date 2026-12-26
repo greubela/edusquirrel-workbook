@@ -53,7 +53,7 @@ object PreviewRuns {
       })
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words
-    * it (`ProgramExecution-StoppedAt`, decision D7 of docs/messages.md), any other `message` after the `heading`
+    * it (`ProgramExecution-StoppedAt`, decision D7 of docs/architecture/messages.md), any other `message` after the `heading`
     * label (e.g. `ProgramData-Failed`).
     */
   def problem(heading: LanguageMapContentId, message: String, text: LanguageMapContentId => Signal[String]): Signal[String] =

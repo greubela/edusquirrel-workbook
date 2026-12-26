@@ -4,7 +4,7 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** A text to show, not yet in words. Core names texts this way where they arise; only the client puts them into words,
-  * with the current language's texts ([[in]], [messages](../../../../../../../../../../docs/messages.md#translations)).
+  * with the current language's texts ([[in]], [messages](../../../../../../../../../../docs/architecture/messages.md#translations)).
   * [[technical]] is a language-free form for logs and exception messages.
   */
 enum MessageText derives ReadWriter {

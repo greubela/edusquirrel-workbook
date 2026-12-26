@@ -14,7 +14,7 @@ import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
   * attribute, removing a definition) as edits of its text: the one place for them, language-neutral, with the
   * language's text written by its [[StructureWriter]]. Every target is named by its [[StructurePath]] and found through
   * the spans of its owner's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]); nothing goes through
-  * `BeExpression`, so the rest of the text stays as written. See [structure edits](docs/structure-edits.md).
+  * `BeExpression`, so the rest of the text stays as written. See [structure edits](docs/architecture/structure-edits.md).
   */
 object StructureEdits {
   /** An attribute as a dialog asks for it; `typeText` and `initializer` are written in the module's language. */

@@ -19,8 +19,8 @@ Do not break or modify these without explicit approval to detail (the user shoul
 - **One place per rule.** Implement each rule or piece of functionality in exactly one place and call it from everywhere it is needed (e.g. which answer is the latest: `InteractionHistory.latest`). Repeat it elsewhere, even in part, only for an extremely good reason, stated at both places.
 - **Canonical names.** When moving or renaming code, update the callers; add no compatibility aliases, re-exports or forwarding methods.
 - **Core unless it needs the DOM.** Everything that does not touch the DOM, Laminar or browser-only APIs (grading,
-  evaluation, answer and history rules, simulations, editing transitions, format handling) belongs in core; the client only renders, binds signals and adapts browser APIs. Package dependencies point downwards only (client → workbook →  vm → core utilities); add no import against that direction ([package structure](docs/package-structure.md)).
-- **State.** Changing application, editor and lifecycle state lives in `val`-bound Airstream `Var[T]`s in the client or, wherever it need not depend on the UI, in a core `State[T]` (e.g. the answers in `InteractionController`). Change it only through transitions on its owner and observe its signals; no Scala `var` fields, captured mutable locals or mutable collection holders, also not in tab adapters, optional modules or asynchronous guards. Derive values with signals and immutable transformations. Shared core stays independent of Laminar/Airstream; client views adapt core State through `StateHelper`/`InteractionSignals` ([state and serialization](docs/state-and-serialization.md)).
+  evaluation, answer and history rules, simulations, editing transitions, format handling) belongs in core; the client only renders, binds signals and adapts browser APIs. Package dependencies point downwards only (client → workbook →  vm → core utilities); add no import against that direction ([package structure](docs/architecture/package-structure.md)).
+- **State.** Changing application, editor and lifecycle state lives in `val`-bound Airstream `Var[T]`s in the client or, wherever it need not depend on the UI, in a core `State[T]` (e.g. the answers in `InteractionController`). Change it only through transitions on its owner and observe its signals; no Scala `var` fields, captured mutable locals or mutable collection holders, also not in tab adapters, optional modules or asynchronous guards. Derive values with signals and immutable transformations. Shared core stays independent of Laminar/Airstream; client views adapt core State through `StateHelper`/`InteractionSignals` ([state and serialization](docs/architecture/state-and-serialization.md)).
 - **Absence and multiplicity.** Where zero or several values are a legitimate state (a program's modules, a lookup by id or name, a language without a writer), accessors return `Option`/`Seq` (or `Either`/`PipelineResult` in pipelines) and callers choose (e.g. `ProgrammingStateTextBased.moduleTexts`); no `require`/throw, `.head` or `.get` for them. Throw only for invariants guarded by construction.
 - **No custom caches.** Anything that keeps results per input uses `EvaDataCache` (core `datastructures/storage`),
   configured with its `CacheFunction` (`SyncCacheFunction`, `AsyncCacheFunction`, `AsyncCacheFunctionWithContext`) and  optional `CacheLoggingConfig`, not subclassed. It shares running loads, retries failures, bounds inputs with its optional `capacity`, answers synchronous functions at once (`tryLoadingSync`) and accepts results computed elsewhere (`informAboutResult`); pipelines cache through it (`cached`, `cachedBy`). Long-lived caches get a non-recording logger such as `ConsoleLogger`.
@@ -53,7 +53,7 @@ Tests exist to find bugs in technical dependencies: places where code relies on 
 - **Lowest level, few broad tests.** Write a test as an sbt unit test wherever it can be (core first, then client); use browser tests (`tools/dev/`) only for behaviour that needs a real browser (focus, pointer input, a full page flow), and never for something an sbt spec already covers. Extend an existing broad case before adding one; for conversions, check a program of about 15 (+/- 5 lines), each covering what the others do not.
 - **Robust handles.** Find elements by role and accessible structure; where a label is the only handle, take it from the language map. Name a test after what it checks.
 
-Commands, locations and suite structure: [test guide](docs/core-package-unit-tests.md).
+Commands, locations and suite structure: [test guide](docs/workflow/tests.md).
 
 Always keep in mind that compiling, building, and running the tests currently already takes a long time (several minutes). Try to implement tests in a way not adding to this time or re-writing existing tests in a way that does reduce these times.
 
@@ -69,23 +69,23 @@ changes it through an explicit writing pattern and warns. A Java or Python state
 forms derive from it and add nothing; the one exception is Snap's `SnapStateMetaInformation`. Anything that is not yet a
 state becomes one only through `ProgrammingStateConverter.convert`; deployed GdP answers and an editor state Eva was
 opened with convert only on the student's request (Convert in Eva's dialog, or saving). Details, states and
-dependencies: [programming conversions](docs/programming-conversions.md).
+dependencies: [programming conversions](docs/architecture/programming-conversions.md).
 
 ### Workbook elements and editors
 
 - Follow the element/interaction → renderer → optional editor structure of the
-  [interaction architecture](docs/workbook-interaction-architecture.md).
+  [interaction architecture](docs/architecture/workbook-interaction-architecture.md).
 - Create only the selected editor, bind it to the central answer state (through an `InteractionSignals` Var view) and
   release it on unmount; no retained hidden editors and no fullscreen lifecycle interfaces. Observe Var signals instead
   of editor-listener callbacks (an `EditorMode` may hold outward requests such as `switchLanguageCallback`; nothing
   reports back through them); treat all changes alike, without edit/restoration channels or synchronization baselines.
   Panels receive the answer state and task configuration; Eva does not bind or activate them. Run long computations in
   Futures, in workers where supported. Derive UI flags from authoritative state instead of storing copies
-  ([editor architecture](docs/editor-architecture.md)).
+  ([editor architecture](docs/architecture/editor-architecture.md)).
 
 ### Persisted data and serialization
 
-- **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](docs/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
+- **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](docs/architecture/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
 - Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class  names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
 - Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
   database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
@@ -97,10 +97,10 @@ dependencies: [programming conversions](docs/programming-conversions.md).
   `InteractionFormat.State[F]`, `Grading[F]`, `Scaffolding[F]`, not generic projections such as
   `F#InteractionStateType`. Exercise-specific constraints belong in `WorkbookInteractionElement.validateState`, not the
   codec. Transport and persisted histories use `InteractionHistoryJson(format, historyJson)`; never infer a format from
-  an element ID or rebuild histories from raw JSON ([interaction formats](docs/interaction-format.md)).
+  an element ID or rebuild histories from raw JSON ([interaction formats](docs/architecture/interaction-formats-and-histories.md)).
 - History reads use only `fetch-history-information-request` (`HistoryRequest`, answered by `HistoryInformation.answer`),
   with no second command or fallback. The database has one setup script, `deployment/database/setup.sql`, which rejects
-  nonempty databases ([history synchronization](docs/database/interaction-history.md)).
+  nonempty databases ([history synchronization](docs/architecture/history-storage-and-synchronization.md)).
 
 ### Styles
 

@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import munit.FunSuite
 
 /** Previews word why they show no complete run as the page does: a run stopped at a part that cannot run as the
-  * console words it (decision D7 of docs/messages.md), any other problem after its heading.
+  * console words it (decision D7 of docs/architecture/messages.md), any other problem after its heading.
   */
 class PreviewRunsSpec extends FunSuite {
   private val texts: Map[LanguageMapContentId, String] = Map(

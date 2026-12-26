@@ -38,7 +38,7 @@ test('workbook chrome labels exist in German, English and Danish, and every basi
   assertNamedAndUsed('basic', labels);
 });
 
-// Core's texts are entries `Message-<Key>` (docs/messages.md#translations), named literally where they arise:
+// Core's texts are entries `Message-<Key>` (docs/architecture/messages.md#translations), named literally where they arise:
 // Messages("<Key>") or MessageText.entryId("<Key>"), the ids of steps, patterns and behavior differences, the built-ins'
 // meanings, the Snap blocks of timed speech and the reasons of unsupported code (the enum's case names).
 const matches = (code, pattern) => [...code.matchAll(pattern)].map(found => found[1]);

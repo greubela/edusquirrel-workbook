@@ -19,7 +19,7 @@ final case class SnapBlockSignature(path: Seq[String], numericSlots: Seq[Boolean
   * become their shared meaning: `+` of numbers, `join` of texts, `item (i) of` with its position counted from 0, and
   * Snap's spellings of `int(x)` and `math.fmod`. `signatures` knows the custom blocks by name and slot count; `types`
   * the types variables are declared with. Snap's variables are lowered as written: those without a declared type are
-  * typed by the inference ([type inference](../../../../../../../../../docs/type-inference.md), step 4).
+  * typed by the inference ([type inference](../../../../../../../../../docs/architecture/type-inference.md), step 4).
   */
 final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature], types: SnapValueTypes) {
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-click deployment: build, check the database, update the backend, upload the website.
-# See docs/deployment.md. Settings and credentials come from deployment/secrets/*.env.
+# See docs/workflow/deployment.md. Settings and credentials come from deployment/secrets/*.env.
 #
 #   deployment/deploy.sh                      Build everything and deploy all parts
 #   deployment/deploy.sh --skip-build         Deploy the artifacts that are already built

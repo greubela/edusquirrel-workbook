@@ -24,7 +24,7 @@ object LanguageMapContent {
     def asString: String = text
 
     /** The text with each place, a run of underscores, replaced by the next of `values` (`[?]` once they run out):
-      * the one way language-map texts take values ([language-map texts](../../../../../../../../../../docs/language-map-texts.md)).
+      * the one way language-map texts take values ([language-map texts](../../../../../../../../../../docs/architecture/language-map-texts.md)).
       */
     def filledIn(values: Seq[String]): String = if format == TextFormat.Template then text.filledIn(values) else text
   }

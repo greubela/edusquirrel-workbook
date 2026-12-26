@@ -211,7 +211,7 @@ object ProgrammingStateConverter {
 
   /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
     * before: blocked by `state`'s errors, or the changes the conversion reported, located in `state`. The notices row
-    * shows a switch's outcome so ([messages](../../../../../../../../docs/messages.md#notices-row-after-an-action)).
+    * shows a switch's outcome so ([messages](../../../../../../../../docs/architecture/messages.md#notices-row-after-an-action)).
     */
   def consequence(state: ProgrammingState, result: PipelineResult[?]): Consequence = {
     val text = ProgrammingState.readable(state) match {

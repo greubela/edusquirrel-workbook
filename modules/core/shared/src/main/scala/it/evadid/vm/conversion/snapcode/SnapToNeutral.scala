@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.Phase
   * values ([[SnapBlockLowering]]), the scripts a program with an entry function ([[SnapProgramLayout]]), and members
   * named `Owner.member` static classes ([[SnapStaticClasses]]). Snap's variables are untyped: they are lowered as
   * written, with the types the meta information declares, and the inference types the rest
-  * ([type inference](../../../../../../../../../docs/type-inference.md), step 4).
+  * ([type inference](../../../../../../../../../docs/architecture/type-inference.md), step 4).
   */
 private[vm] object SnapToNeutral {
   final case class Lowered(program: NeutralProgram, canvasLayout: SnapCanvasLayout)

@@ -8,7 +8,7 @@ import scala.concurrent.duration.FiniteDuration
   * evacuation). While playing and mounted ([[binder]]), every `interval` it calls `step` with the current `state`;
   * `step` advances its owner and answers whether there is more, and playing pauses at the end. It also pauses on
   * unmount and whenever `locked` turns true, and does not tick while locked. Speed is the `interval` signal. See
-  * `docs/editor-building-blocks.md`.
+  * `docs/architecture/editor-building-blocks.md`.
   */
 final class Playback[S](state: Signal[S], interval: Signal[FiniteDuration], step: S => Boolean,
     locked: Signal[Boolean] = Val(false)) {
