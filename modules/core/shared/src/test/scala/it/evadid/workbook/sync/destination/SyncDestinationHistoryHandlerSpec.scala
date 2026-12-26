@@ -70,13 +70,14 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
-  /** Every event `handler` holds for `keys`: a local store sends all in full. */
+  /** Every event `handler` holds for `keys`: listed, then asked for in full. */
   private def readAll(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
-    handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
-      .map { answer =>
-        assertEquals((answer.historyOnlyLatest, answer.metadataOnly), (Map.empty, Map.empty), "a local store sends everything in full")
-        answer.full
-      }
+    handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
+      val ids = keys.map(key => key -> (listing.metadataOnly.getOrElse(key, Nil).map(_.eventId) ++
+        listing.historyOnlyLatest.get(key).toSeq.flatMap(_.eventIds)).toSet).filter(_._2.nonEmpty).toMap
+      if ids.isEmpty then Future.successful(Map.empty)
+      else handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.Details(ids)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map(_.full)
+    }
 
   test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")

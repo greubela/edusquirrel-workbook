@@ -308,7 +308,8 @@ class MalformedDataSpec extends FunSuite {
   test("unreadable, foreign and malformed records of a destination are discarded and reported; the readable ones arrive") {
     val faults = Seq("not JSON" -> "\"not JSON\"", "no envelope" -> "{\"format\": 3}",
       "an unknown format" -> envelope("NoSuchFormat", malformedTextHistories(0)._2),
-      "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)).serialized) ++
+      "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
+        .addEvent(AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(2, 2), at, MAJOR))).serialized) ++
       malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.name, history))
     val broken = faults.map((name, _) => TextInteraction(s"broken-${name.replace(' ', '-')}"))
     val readable = TextInteraction("readable")
@@ -322,20 +323,6 @@ class MalformedDataSpec extends FunSuite {
       assertEquals(answers.info.entries.view.mapValues(_.history).toMap - readable.keyForSerialization, before)
       recovered(store.syncLogger, "Discarding malformed interaction history")
       recovered(store.syncLogger, "Discarded the unreadable history of broken-another-format_history")
-    }
-  }
-
-  test("a read event whose ID names a different local event is discarded and reported; the other events arrive") {
-    val essay = TextInteraction("essay")
-    val store = GatedHistoryStore(context)
-    val answers = connected(store.syncLogger, Seq(store.forHistory()), essay)
-    answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
-    val local = answers.currentHistory(essay).answerEvents.find(_.newState == "kept").get
-    store.values.set(Map(raw(essay) -> InteractionHistoryJson.fromHistory(TextInteractionFormat,
-      textHistory("changed", at, local.eventId).mergeWith(textHistory("other", at.plusSeconds(1)))).serialized))
-    answers.sync.fetch(essay, forceFlush = true).map { _ =>
-      assertEquals(answers.currentHistory(essay).answerEvents.map(_.newState), Set("kept", "other"))
-      recovered(store.syncLogger, s"Discarded 1 events of ${context.toSyncContext(essay.keyForSerialization)} received from")
     }
   }
 

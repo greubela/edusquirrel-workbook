@@ -77,8 +77,10 @@ class StoredHistoryReuseSpec extends FunSuite {
     val handler = store.forHistory()
 
     def read(): Future[InteractionHistoryJson] = handler.readHistoryInformation(
-      HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty),
-      EventSyncStrategy.SYNC_EVERYTHING).map(_.full(key))
+      HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
+      val ids = listing.metadataOnly.getOrElse(key, Nil).map(_.eventId).toSet ++ listing.historyOnlyLatest.get(key).toSeq.flatMap(_.eventIds)
+      handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.Details(Map(key -> ids))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+    }.map(_.full(key))
 
     for {
       loaded <- read()
