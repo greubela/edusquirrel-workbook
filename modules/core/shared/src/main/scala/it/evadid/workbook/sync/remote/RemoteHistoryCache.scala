@@ -6,7 +6,7 @@ import it.evadid.workbook.sync.remote.RemoteHistoryCache.*
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
-import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.{HistoryHolding, InteractionHistory}
 import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.control.SyncPhases
 import it.evadid.core.util.concurrent.NextTask
@@ -24,8 +24,9 @@ import scala.util.{Failure, Success, Try}
   * strategy's selection minus the known events; the buffered writer merges repeated requests until it flushes. Lost or
   * failed writes stay unconfirmed and are resent.
   *
-  * A refresh asks every destination which events it holds; the content of events held nowhere locally is then asked
-  * for by ID from the first destination, in the given order, that reports them. A read's latest answers with their
+  * A refresh asks every destination which events it holds; the content of events held nowhere locally that `holding`
+  * wants ([[it.evadid.workbook.history.HistoryHolding]]) is then asked for by ID from the first destination, in the
+  * given order, that reports them; the others stay known by their metadata ([[CacheState.metadataHistory]]). A read's latest answers with their
   * feedback are merged at once; its other events follow in later tasks, [[RemoteHistoryCache.chunkSize]] at a time,
   * each chunk checked on its own. Events not yet merged are not held locally, so no write removes them.
   *
@@ -34,7 +35,8 @@ import scala.util.{Failure, Success, Try}
   */
 final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryReaderWriter[K, F]](
     format: F, syncLogger: SyncLogger, cacheStrategies: Seq[(RW, EventSyncStrategy)],
-    state: CacheStore[K, F, RW], validate: InteractionHistory[F] => Try[Unit] = (_: InteractionHistory[F]) => Success(())) {
+    state: CacheStore[K, F, RW], holding: Holding[K, F, RW],
+    validate: InteractionHistory[F] => Try[Unit] = (_: InteractionHistory[F]) => Success(())) {
   private given ExecutionContext = ExecutionContext.global
 
   private type History = InteractionHistory[F]
@@ -55,6 +57,11 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       key -> CacheReportForKey(key, history, known, pending, current.confirmedDestinations(key).intersect(destinations.toSet),
         destinations.map(cache => cache -> current.statuses(cache, key)).toMap)
     }
+  }
+
+  /** The events of `key` that a destination misses ([[missing]]): they stay held until every destination has them. */
+  def unconfirmed(key: K, current: CacheState[K, F, RW] = state.now()): Set[EventId] = current.histories.get(key).fold(Set.empty[EventId]) { history =>
+    destinations.flatMap(cache => missing(history, current.knownAt(cache, key).fold(Set.empty)(_.knownEventIds), strategies(cache)).events.ids).toSet
   }
 
   private def missing(local: History, known: Set[EventId], strategy: EventSyncStrategy): History =
@@ -94,12 +101,12 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
 
   /** Asks every destination which events of `keys` it holds: all of them where the last full comparison is older than
     * `fullComparisonBefore` (or none was made), otherwise those stored since the last read. Then loads the content of
-    * the events held nowhere locally ([[loadDetails]]). Fails with the first failure once every destination was asked.
+    * applies the holding rule ([[hold]]). Fails with the first failure once every destination was asked.
     */
   def refresh(keys: Set[K], fullComparisonBefore: Instant, forceFlush: Boolean = false): Future[Unit] = SyncPhases.attempt {
     if forceFlush then flush(true)
     SyncPhases.inOrder(SyncPhases.settled(destinations.map(cache => refreshFrom(cache, keys, fullComparisonBefore, forceFlush))),
-      loadDetails(keys, destinations.toList, forceFlush))
+      hold(keys, forceFlush))
   }
 
   /** Asks every destination only for the latest answers with their feedback ([[HistoryQuery.Latest]]) of the keys
@@ -125,15 +132,26 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     fetch(cache, queries, forceFlush)
   }
 
-  /** Asks each destination in turn for the content of the events it reports and no destination before it delivered,
-    * so that every event's content is asked for once, from the first destination that holds it; a destination that
-    * fails leaves its events to the next. Events the local history discarded are not asked for again.
+  private def decision(key: K, current: CacheState[K, F, RW]): HistoryHolding.Decision = holding(key, current, unconfirmed(key, current))
+
+  /** Applies the holding rule to `keys`: releases the contents it lets go, then loads those it wants and no local
+    * history holds ([[loadDetails]]).
+    */
+  def hold(keys: Set[K], forceFlush: Boolean = false): Future[Unit] = SyncPhases.attempt {
+    keys.foreach(key => if decision(key, state.now()).release.nonEmpty then
+      state.update(current => current.withReleased(key, decision(key, current).release)))
+    loadDetails(keys, destinations.toList, forceFlush)
+  }
+
+  /** Asks each destination in turn for the content of the events `wanted` asks for that it reports and no destination
+    * before it delivered, so that every event's content is asked for once, from the first destination that holds it; a
+    * destination that fails leaves its events to the next. Events the local history discarded are not asked for again.
     */
   private def loadDetails(keys: Set[K], remaining: List[RW], forceFlush: Boolean): Future[Unit] = remaining match {
     case Nil => Future.unit
     case cache :: rest =>
       val current = state.now()
-      val wanted = keys.flatMap(key => Some(current.remoteOnly(cache, key)).filter(_.nonEmpty).map(key -> _)).toMap
+      val wanted = keys.flatMap(key => Some(current.remoteOnly(cache, key).intersect(decision(key, current).load)).filter(_.nonEmpty).map(key -> _)).toMap
       val loading = if wanted.isEmpty then Future.unit else fetch(cache, Seq(HistoryQuery.Details(wanted)), forceFlush)
       SyncPhases.inOrder(loading, loadDetails(keys, rest, forceFlush))
   }
@@ -305,9 +323,19 @@ object RemoteHistoryCache {
     }
   }
 
-  def apply[K, F <: InteractionFormat, RW <: RemoteHistoryReaderWriter[K, F]](
-                                                                                 format: F, logger: SyncLogger, strategies: Seq[(RW, EventSyncStrategy)]): RemoteHistoryCache[K, F, RW] =
-    new RemoteHistoryCache(format, logger, strategies, CacheStore(State(CacheState.empty(strategies.map(_._1).toSet))))
+  /** A cache in its own state that holds every content it knows of. */
+  def apply[K, F <: InteractionFormat, RW <: RemoteHistoryReaderWriter[K, F]](format: F, logger: SyncLogger,
+      strategies: Seq[(RW, EventSyncStrategy)]): RemoteHistoryCache[K, F, RW] =
+    new RemoteHistoryCache(format, logger, strategies, CacheStore(State(CacheState.empty(strategies.map(_._1).toSet))), holdingAll)
+
+  /** Which contents of a key to release and to load, by the cache state and the events a destination still misses
+    * ([[HistoryHolding.decide]]).
+    */
+  type Holding[K, F <: InteractionFormat, RW] = (K, CacheState[K, F, RW], Set[EventId]) => HistoryHolding.Decision
+
+  /** Wants every content known and releases none. */
+  def holdingAll[K, F <: InteractionFormat, RW]: Holding[K, F, RW] =
+    (key, current, _) => HistoryHolding.Decision(Set.empty, current.metadataHistory(key).keySet)
 
   /** What one destination is known to hold for a key: the metadata of its events, and where its reads stand. Only reads
     * that list events advance `cursor`, `lastRead` and (listing all of them) `fullComparisonCompleted`.

@@ -24,6 +24,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExe
 
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
+import it.evadid.homepage.webElements.basic.IdleTask
 import scala.concurrent.duration.FiniteDuration
 
 
@@ -81,7 +82,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   /** Every change of the answers goes through this control; it starts with the default answers of `defaultInfo`. */
   val interactions: InteractionController = {
-    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)), afterCurrentTask)
+    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)), afterCurrentTask, IdleTask(_))
     controller.bind(scopeFor(defaultInfo))
     controller
   }
@@ -97,6 +98,10 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   /** Changes of user, credentials and workbook, which concern both the page and its answers. */
   val state: HomepageState = HomepageState(homepage, interactions, scopeFor)
+
+  // The exercises of the shown section are in view: their histories keep more of their contents (HistoryHolding).
+  signals.activeSection.foreach(section =>
+    interactions.sync.showing(section.toSeq.flatMap(_.allInteractionsInThisInstance).map(_.keyForSerialization).toSet))(using owner)
 
   val reporters: InteractionReporterRegistry = InteractionReporterRegistry(signals.workbook, interactions, owner)
 

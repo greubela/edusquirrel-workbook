@@ -5,6 +5,7 @@ import it.evadid.workbook.sync.remote.RemoteHistoryCache
 import it.evadid.workbook.sync.remote.RemoteHistoryCache.{CacheState, CacheStore}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
+import it.evadid.workbook.history.HistoryHolding
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}
 
 import java.time.{Duration, Instant}
@@ -15,8 +16,12 @@ import scala.concurrent.{ExecutionContext, Future}
   *
   * Changed histories are stored when `schedule` runs the store, so changes made together share one write.
   * Phases keep the state they started with; the requests of one connection share its buffered destinations.
+  *
+  * Which contents stay in memory follows [[HistoryHolding]], by the exercises in view ([[showing]]): applied after
+  * every read, and when `idle` runs after a change of the view or a store.
   */
-final class InteractionSync private[control](store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
+final class InteractionSync private[control](store: State[InteractionInfo], schedule: (() => Unit) => Unit,
+    idle: (() => Unit) => Unit) {
   private given ExecutionContext = ExecutionContext.global
 
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
@@ -46,7 +51,10 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
       pendingStores.update(_ -- selected)
       selected
     }
-    if due.nonEmpty then batch(current, due.filter(_._1 == current.session).map(_._2).toSeq, forceFlush = false)(storeEntry(_, state = current))
+    if due.nonEmpty then {
+      batch(current, due.filter(_._1 == current.session).map(_._2).toSeq, forceFlush = false)(storeEntry(_, state = current))
+      idle(() => holdAll())
+    }
   }
 
   /** Runs the pending stores at once and sends every buffered request of the current connection, e.g. before the
@@ -55,6 +63,24 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
   def sendPending(): Unit = {
     runPendingStores(pendingStores.now())
     flush()
+  }
+
+  // HOLDING
+
+  /** The keys of the exercises in view, e.g. those of the shown section. */
+  private val view = State(Set.empty[String])
+
+  /** Sets the exercises in view and applies the holding rule to every entry when `idle` runs. */
+  def showing(keys: Set[String]): Unit = {
+    view.set(keys)
+    idle(() => holdAll())
+  }
+
+  /** Applies the holding rule to every entry of the current state ([[RemoteHistoryCache.hold]]). */
+  def holdAll(): Future[Unit] = {
+    val state = info
+    batch(state, state.entries.keys.toSeq, forceFlush = false)(key => onEntry(key, state)(
+      [F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) => cache.hold(Set(entry.syncContext))))
   }
 
   // SYNCHRONIZATION
@@ -157,6 +183,10 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
         store.update(current => inSession(current).fold(current)(found => current.withEntry(found.copy(cache = transition(found.cache)))))
     }
     val strategies = entry.destinations(started.connection).map(destination => destination -> destination.information.syncInformation.strategy)
-    new RemoteHistoryCache(entry.interaction.interactionFormat, started.connection.logger, strategies, cacheStore, history => InteractionEntry.validate(entry.interaction, history.events.values))
+    val holding: RemoteHistoryCache.Holding[SyncContext, F, FormattedSyncDestination[F]] = (key, current, unconfirmed) =>
+      current.histories.get(key).fold(HistoryHolding.Decision(Set.empty, Set.empty))(history =>
+        HistoryHolding.decide(history, current.metadataHistory(key), unconfirmed, view.now()(entry.interaction.keyForSerialization)))
+    new RemoteHistoryCache(entry.interaction.interactionFormat, started.connection.logger, strategies, cacheStore, holding,
+      history => InteractionEntry.validate(entry.interaction, history.events.values))
   }
 }

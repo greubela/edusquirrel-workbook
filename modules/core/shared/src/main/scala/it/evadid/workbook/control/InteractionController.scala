@@ -24,9 +24,11 @@ import scala.concurrent.{ExecutionContext, Future}
   *
   * Writes are pure transitions of the whole state. Reactions run once a change is observed: a changed answer is
   * graded by the graders that run automatically for it, and a changed history is stored by [[sync]] when `schedule`
-  * runs the store, so changes made together (an answer and its grading starts) share one write.
+  * runs the store, so changes made together (an answer and its grading starts) share one write. `idle` runs the
+  * holding rule of the histories' contents ([[InteractionSync.showing]]).
   */
-class InteractionController(store: State[InteractionInfo], schedule: (() => Unit) => Unit = run => run()) {
+class InteractionController(store: State[InteractionInfo], schedule: (() => Unit) => Unit = run => run(),
+    idle: (() => Unit) => Unit = run => run()) {
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
   private type Control = FeedbackControl[? <: InteractionFormat]
 
@@ -38,7 +40,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   def logger: SyncLogger = info.connection.logger
 
   /** Storing, reading and resetting these answers in their destinations. */
-  val sync: InteractionSync = new InteractionSync(store, schedule)
+  val sync: InteractionSync = new InteractionSync(store, schedule, idle)
 
   // OBSERVED CHANGES
 

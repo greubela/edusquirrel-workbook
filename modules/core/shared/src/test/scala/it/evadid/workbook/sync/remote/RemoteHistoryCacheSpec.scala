@@ -217,7 +217,8 @@ class RemoteHistoryCacheSpec extends FunSuite {
         sizes.update(_ :+ state.now().histories.view.mapValues(_.size).toMap)
       }
     }
-    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording)
+    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording,
+      RemoteHistoryCache.holdingAll)
     readAll(control, key, otherKey).map { _ =>
       assertEquals(sizes.now().head, Map(key -> 1, otherKey -> 1), "the latest answers arrive at once")
       assertEquals(sizes.now().map(_(key)), List(1, 201, 401, 451), "the others in chunks")
