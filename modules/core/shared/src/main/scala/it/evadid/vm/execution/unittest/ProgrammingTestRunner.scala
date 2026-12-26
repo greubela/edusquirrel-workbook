@@ -5,6 +5,7 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.io.JsonText
+import it.evadid.vm.conversion.ExecutionRecording
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, RunnableProgram}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
@@ -34,7 +35,12 @@ private[evadid] object ProgrammingTestRunner {
       @key("collect_drawing") collectDrawing: Boolean,
       @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
       @key("drawing_owner") drawingOwner: Option[String],
-      limits: HarnessLimits) derives ReadWriter
+      limits: HarnessLimits,
+      mains: Map[String, HarnessMain],
+      prelude: String) derives ReadWriter
+
+  /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
+  private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
 
   /** The budgets the harness counts down ([[ExecutionLimits]]): executed lines and opcodes, characters written and
     * turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
@@ -51,8 +57,10 @@ private[evadid] object ProgrammingTestRunner {
   /** Why a run produced no verdict: the execution itself failed, so a forced grading runs it again. */
   private def executionFailed(message: String): Future[Result] = Future.failed(SerializedException(message))
 
-  private val turtlePrimitivesByCommand = SnapBlockCatalog.Primitives.map(p => p.command -> p).toMap
-  private val turtlePrimitives = ujson.Obj.from(SnapBlockCatalog.Primitives.flatMap { primitive =>
+  /** The turtle operations a drawing's rows hold, by every name a recording stub reports ([[ExecutionRecording]]). */
+  private val turtleOperations = SnapBlockCatalog.Primitives.filter(_.operation.isDefined)
+  private val turtlePrimitivesByCommand = turtleOperations.map(p => p.command -> p).toMap
+  private val turtlePrimitives = ujson.Obj.from(turtleOperations.flatMap { primitive =>
     primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.command,
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
@@ -72,7 +80,8 @@ private[evadid] object ProgrammingTestRunner {
     else {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
-        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands))
+        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
+        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
@@ -147,7 +156,8 @@ private[evadid] object ProgrammingTestRunner {
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
-      Option(report.testInvocation).filter(_ != ujson.Null).flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
+      Option(report.testInvocation).filter(_ != ujson.Null)
+        .flatMap(found => ProgrammingTestInvocation.fromReport(found, observeComparison, name => program.mains.get(name).map(_.path))).filter { invocation =>
         invocation.entry match {
           case ProgramEntry.Call(function, _) => program.shared.exists(_.functions(function.name))
           case _: ProgramEntry.Startup => true
@@ -188,8 +198,11 @@ private[evadid] object ProgrammingTestRunner {
       Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges)
   }
 
+  /** The harness: it runs the program from its prelude, defining `_eva_record` ([[ExecutionRecording.record]]), to
+    * which the recording stubs report each call.
+    */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None):
     import ast
     import math
     import sys
@@ -273,7 +286,7 @@ private[evadid] object ProgrammingTestRunner {
             return {"kind": "double", "value": format(bits | (int(negative) << 63), "016x")}
         raise ValueError("Unsupported invocation scalar")
 
-    def invocation_begin(target, arguments):
+    def invocation_begin(target, arguments, main=None):
         try:
             if invocation_capture["bad"] or invocation_capture["expected"] is None:
                 return None
@@ -286,7 +299,11 @@ private[evadid] object ProgrammingTestRunner {
             if (target is not None and (invocation_type(target) is not str or invocation_len(target) > 256) or
                     invocation_type(arguments) not in invocation_arguments or invocation_len(arguments) > 8):
                 raise ValueError("Unsupported invocation")
+            if main is not None and (invocation_type(main) is not str or invocation_len(main) > 256):
+                raise ValueError("Unsupported invocation")
             packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
+            if main is not None:
+                packet["main"] = main
             invocation_capture["record"] = {"packet": packet, "complete": False}
             return invocation_capture["record"]
         except Exception:
@@ -352,7 +369,7 @@ private[evadid] object ProgrammingTestRunner {
             if invocation_type(command) not in invocation_arguments or not command or invocation_type(command[0]) is not str:
                 return None
             specification = by_command.get(command[0])
-            if (specification is None or specification["command"] == "receive_go" or
+            if (specification is None or
                     any(kind != "Numeric" for kind in specification["inputs"]) or
                     len(command) != specification["arity"] + 1 or
                     any(type(value) not in (int, float) or not math.isfinite(value) or
@@ -395,23 +412,34 @@ private[evadid] object ProgrammingTestRunner {
 
     commands = []
 
-    def primitive(specification):
-        def record(*arguments):
-            if len(arguments) != specification["arity"]:
-                raise TypeError("Wrong number of Turtle arguments.")
-            for kind, value in zip(specification["inputs"], arguments):
-                if kind == "Numeric" and (type(value) not in (int, float) or not math.isfinite(value)):
-                    raise TypeError("Turtle arguments must be finite numbers.")
-                if kind == "Bool" and type(value) is not bool:
-                    raise TypeError("This Turtle argument must be boolean.")
-                if kind == "Color" and type(value) is not str:
-                    raise TypeError("This Turtle argument must be a color string.")
-            if specification["command"] != "receive_go":
-                budget[2] -= 1
-                if budget[2] < 0:
-                    raise BudgetExceeded()
-                commands.append([specification["command"], *arguments])
-        return record
+    def record(name, arguments, keywords):
+        # A call of a recording stub of the program's execution Python (ExecutionRecording), as a drawing's row.
+        specification = turtle_primitives.get(name)
+        if specification is None:
+            raise NameError(name)
+        if keywords:
+            raise TypeError("Turtle arguments are positional.")
+        if len(arguments) != specification["arity"]:
+            raise TypeError("Wrong number of Turtle arguments.")
+        for kind, value in zip(specification["inputs"], arguments):
+            if kind == "Numeric" and (type(value) not in (int, float) or not math.isfinite(value)):
+                raise TypeError("Turtle arguments must be finite numbers.")
+            if kind == "Bool" and type(value) is not bool:
+                raise TypeError("This Turtle argument must be boolean.")
+            if kind == "Color" and type(value) is not str:
+                raise TypeError("This Turtle argument must be a color string.")
+        budget[2] -= 1
+        if budget[2] < 0:
+            raise BudgetExceeded()
+        commands.append([specification["command"], *arguments])
+
+    prelude_code = compile(prelude, "<eva-prelude>", "exec", optimize=0)
+
+    def fresh_module():
+        # The namespace a run of the program starts in: the recording stubs bound by its prelude.
+        namespace = {"__name__": "__main__", "_eva_record": record}
+        exec(prelude_code, namespace, namespace)
+        return namespace
 
     def trace(frame, event, argument):
         if frame.f_code.co_filename in ("<student-source>", "<workbook-tests>"):
@@ -444,15 +472,8 @@ private[evadid] object ProgrammingTestRunner {
     try:
         sys.stdout = Output()
         sys.stderr = Output()
-        primitives = {name: primitive(specification) for name, specification in turtle_primitives.items()}
-        student = dict(primitives)
-        # `import turtle` and `from turtle import *` resolve to the same recorded primitives as bare calls.
-        turtle_module = type(sys)("turtle")
-        turtle_module.__dict__.update(student)
-        turtle_module.__all__ = list(student)
-        sys.modules["turtle"] = turtle_module
+        student = fresh_module()
         sys.settrace(trace)
-        student["__name__"] = "__main__"
         try:
             if not shared:
                 exec(student_code, student, student)
@@ -469,7 +490,7 @@ private[evadid] object ProgrammingTestRunner {
         owner_ranges = None
 
         def initialized_module():
-            namespace = dict(primitives, __name__="__main__")
+            namespace = fresh_module()
             commands.clear()
             exec(student_code, namespace, namespace)
             return namespace
@@ -592,8 +613,27 @@ private[evadid] object ProgrammingTestRunner {
                 raise ProgramExecutionError()
             return shared_call(name, arguments, captured, trace_calls)
 
-        def run_program(*, trace_calls=False):
-            captured_call = invocation_begin(None, ()) if publish_invocation is True else None
+        def started_main(name, captured):
+            if type(name) is not str or name not in mains:
+                raise ProgramExecutionError()
+            main = mains[name]
+            code = compile(main["source"], "<student-source>", "exec", optimize=0)
+            namespace = fresh_module()
+            commands.clear()
+            invocations[0] += 1
+            exec(code, namespace, namespace)
+            if main["startup"] is not None:
+                namespace[main["startup"]]()
+            observe(commands)
+            invocation_complete(captured, commands)
+            return {"status": "Completed", "commands": [list(command) for command in commands]}
+
+        def run_program(main=None, *, trace_calls=False):
+            captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
+            if main is not None:
+                if trace_calls is not False:
+                    raise ProgramExecutionError()
+                return started_main(main, captured_call)
             if shared:
                 return shared_call(None, (), captured_call, trace_calls)
             if trace_calls is not False:

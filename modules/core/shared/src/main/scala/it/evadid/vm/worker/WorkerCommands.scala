@@ -17,6 +17,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.execution.{ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
@@ -41,16 +42,18 @@ object WorkerCommands {
   case class FlowchartRequest(language: AppLanguage.ProgrammingLanguage, source: String,
       dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
 
-  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. A run with traced
-    * turtle calls and at most `steps` steps also logs each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]).
+  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. With logged or
+    * traced turtle calls, it runs after `prelude`, the binding of its recording stubs
+    * ([[it.evadid.vm.conversion.ExecutionModule]]); a run with traced turtle calls and at most `steps` steps also logs
+    * each line it runs ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]).
     */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
-      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None) derives ReadWriter {
+      turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, steps: Option[Int] = None, prelude: String = "") derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case calls => PythonConsoleProgram.wrap(code, calls, steps)
+      case calls => PythonConsoleProgram.wrap(code, prelude, calls, steps)
     }
   }
 
@@ -58,11 +61,11 @@ object WorkerCommands {
     * when the request records steps ([[PythonConsoleProgram.wrap]]).
     */
   case class RunProgramRequest(state: ProgrammingState, run: ProgramRunRequest) derives ReadWriter {
-    /** The Python job that runs it: the program prepared from `run`'s entry ([[RunnableProgram.python]]), or why it
-      * cannot run.
+    /** The Python job that runs it: the program prepared from `run`'s entry as execution Python
+      * ([[RunnableProgram.execution]]), or why it cannot run.
       */
-    def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).python
-      .map(code => RunPythonRequest(code, turtleCalls = PythonTurtleCalls.Traced,
+    def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
+      .map(module => RunPythonRequest(module.source, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
         steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps)))
   }
 
@@ -115,7 +118,9 @@ object WorkerCommands {
   def runProgram(state: ProgrammingStateTextBased)(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] =
     state.singleModules match {
       case Vector(only) if only.associatedLanguage == Python =>
-        runPython.sendCommandTo(client, RunPythonRequest(only.text, turtleCalls = PythonTurtleCalls.Logged), Some(BasicLogger())).map { reply =>
+        val module = ProgrammingStateConverter.executionModule(only.text).orThrow
+        runPython.sendCommandTo(client, RunPythonRequest(module.source, turtleCalls = PythonTurtleCalls.Logged, prelude = module.prelude),
+          Some(BasicLogger())).map { reply =>
           print(reply.result.stdout)
           Console.err.print(reply.result.stderr)
           reply.result

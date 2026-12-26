@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.unittest
 
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramValue}
 
 import scala.util.Try
@@ -13,7 +14,7 @@ import upickle.default.ReadWriter
 case class ProgrammingTestInvocation(entry: ProgramEntry, commandComparison: Option[ProgrammingTestCommandComparison] = None)
   derives ReadWriter {
   require(entry match {
-    case ProgramEntry.Startup(main) => main.isEmpty
+    case ProgramEntry.Startup(_) => true
     case ProgramEntry.Call(_, arguments) => arguments != null && arguments.size <= 8 && arguments.forall(ProgrammingTestInvocation.validValue)
     case null => false
   }, "Invalid invocation.")
@@ -43,13 +44,14 @@ object ProgrammingTestInvocation {
     valid <- Option.when(validValue(parsed))(parsed)
   } yield valid
 
-  private[evadid] def fromReport(value: ujson.Value): Option[ProgrammingTestInvocation] = fromReport(value, false)
-
-  /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`: none for a malformed report. */
-  private[evadid] def fromReport(report: ujson.Value, includeCommandComparison: Boolean): Option[ProgrammingTestInvocation] = Try {
+  /** The invocation the harness reported, `{"target": name | null, "arguments": [...]}`, with `"main": name` for a run
+    * from a main method the test chose (resolved by `mains`): none for a malformed report.
+    */
+  private[evadid] def fromReport(report: ujson.Value, includeCommandComparison: Boolean = false,
+      mains: String => Option[StructurePath] = _ => None): Option[ProgrammingTestInvocation] = Try {
     for {
       fields <- Option(report).flatMap(_.objOpt).filter(fields => fields != null &&
-        fields.keySet.toSet - "commandComparison" == Set("target", "arguments"))
+        fields.keySet.toSet -- Set("commandComparison", "main") == Set("target", "arguments"))
       target <- fields("target") match {
         case ujson.Null => Some(None)
         case ujson.Str(name) if Try(FunctionReference(name)).isSuccess => Some(Some(FunctionReference(name)))
@@ -60,7 +62,11 @@ object ProgrammingTestInvocation {
         for {accumulated <- previous; parsed <- value(next)} yield accumulated :+ parsed
       }
       entry <- target match {
-        case None => Option.when(arguments.isEmpty)(ProgramEntry.start)
+        case None => fields.get("main") match {
+          case None => Option.when(arguments.isEmpty)(ProgramEntry.start)
+          case Some(ujson.Str(name)) => mains(name).filter(_ => arguments.isEmpty).map(path => ProgramEntry.Startup(Some(path)))
+          case Some(_) => None
+        }
         case Some(function) => Some(ProgramEntry.Call(function, arguments))
       }
       comparison = Option.when(includeCommandComparison)(fields.get("commandComparison")

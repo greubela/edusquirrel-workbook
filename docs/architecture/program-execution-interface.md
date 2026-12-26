@@ -86,10 +86,15 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   the program again.
 - **Pyodide**: the worker command `worker.runProgram` (`RunProgramRequest(state, run)`) prepares the program with
   `RunnableProgram` and runs it on the isolated worker in one job (`WorkerCommands.runningProgram`).
-  `PythonConsoleProgram.wrap` installs the recording stubs of the predefined modules
-  ([`PythonModuleStubs`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonModuleStubs.scala),
-  generated from `TurtleOperations`) as the module `turtle` and as globals, for Python as written and converted alike;
-  each call is recorded as the `ModuleCommand` the interpreter records for it. A stepped run adds `sys.settrace`.
+  It runs the program's execution Python
+  ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
+  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
+  predefined module goes to a recording stub, generated from `TurtleOperations`, which reports it to the runtime's
+  `_eva_record`. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
+  as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
+  binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
+  numbers. `PythonConsoleProgram.wrap` defines `_eva_record` (each call recorded as the `ModuleCommand` the interpreter
+  records for it), traces the program's own calls and, for a stepped run, adds `sys.settrace`.
   Only Python as written runs stepped, as other languages' lines are not the student's; another stepped request is
   `Unrunnable`.
 
@@ -113,10 +118,13 @@ it.
 
 ## Unit tests
 
-A unit test is a driver, not an entry. Its `run_program()` and `run_function(name, args)` make entries, and the
-harness reports the entry of a failed assertion as `ProgrammingTestInvocation(entry: ProgramEntry, …)`. The request to
-the harness is one typed `HarnessRequest` with the test's `ExecutionLimits`, passed as the context entry
-`_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
+A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="Game.main")` and
+`run_function(name, args)` make entries, and the harness reports the entry of a failed assertion as
+`ProgrammingTestInvocation(entry: ProgramEntry, …)`. A main method is named as code calls it (`MainEntry.name`) and
+resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
+(`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
+the harness is one typed `HarnessRequest` with the test's `ExecutionLimits` and the module's execution Python prelude
+(the harness records the recording stubs' calls as a drawing's rows), passed as the context entry `_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
 chooses the converted program even for Python.
 
 A test's verdict ([`BeTestResult`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/BeTestResult.scala))
@@ -149,4 +157,4 @@ runs it again.
   on (would need its own UX design).
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - The remaining steps of the [unified program execution](../project/program-execution/unified-program-execution.md)
-  design: tests choosing a main, one Python runtime for console and tests.
+  design: one Python runtime for console and tests.

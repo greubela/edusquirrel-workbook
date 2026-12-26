@@ -1,5 +1,7 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.vm.conversion.ExecutionRecording
+
 
 /** Runs a Python file with console-only turtle methods, restoring the interpreter's module afterward. */
 object PythonConsoleProgram {
@@ -13,9 +15,10 @@ object PythonConsoleProgram {
   /** The file name the program runs as: a traceback names it in the frames of the program's code. */
   val programFile = "<workbook>"
 
-  /** `source` with the stub module `turtle` ([[PythonModuleStubs]]) whose calls print themselves
-    * ([[PythonTurtleCalls.Logged]]) or enter the run's log as typed module calls through [[traceModule]]
-    * ([[PythonTurtleCalls.Traced]]); its functions are also bound as the program's globals. Traced runs also log each call of a function
+  /** `source` run after `prelude`, the execution Python's binding of the recording stubs
+    * ([[it.evadid.vm.conversion.ExecutionModule]]), whose calls reach `_eva_record`: printed
+    * ([[PythonTurtleCalls.Logged]]) or entered into the run's log as typed module calls through [[traceModule]]
+    * ([[PythonTurtleCalls.Traced]]). The module `turtle` is restored afterward. Traced runs also log each call of a function
     * the program defines, with its arguments: `square(100)`, a method as `Box -> size(2)` (without `self`), a
     * constructor as `Box(1)`. Special methods other than constructors, generators, coroutines, lambdas and
     * comprehensions are not logged. A stepped run (traced only, at most `steps` steps) also logs each line of the program before it runs as a
@@ -24,15 +27,15 @@ object PythonConsoleProgram {
     * as a last step ([[ProgramStep.ended]]): at the line of the step before it, with the calls the error left, or the
     * module's variables.
     */
-  def wrap(source: String, calls: PythonTurtleCalls, steps: Option[Int] = None): String = {
+  def wrap(source: String, prelude: String, calls: PythonTurtleCalls, steps: Option[Int] = None): String = {
     require(calls != PythonTurtleCalls.Native, "Native turtle calls run the source as written")
     require(steps.isEmpty || calls == PythonTurtleCalls.Traced, "Steps enter the log of traced runs")
     require(steps.forall(_ > 0), "A stepped run runs at least one step")
     val traced = if calls == PythonTurtleCalls.Traced then "True" else "False"
     val stepped = if steps.isDefined then "True" else "False"
     val maxSteps = steps.getOrElse(0)
-    val names = ujson.Arr.from(PythonModuleStubs.turtleNames).render()
     val literal = ujson.Str(source).render()
+    val preludeLiteral = ujson.Str(prelude).render()
     val record = PythonModuleStubs.recordFunction("console.module").linesIterator.map("    " + _).mkString("\n")
     val file = ujson.Str(programFile).render()
     s"""def __edusquirrel_run_program():
@@ -153,30 +156,23 @@ object PythonConsoleProgram {
        |        sys.stderr.flush()
        |        console.step(json.dumps({"line": last_line[0], "frames": frames, "ended": True}))
        |$record
-       |    turtle = types.ModuleType("turtle")
-       |    def logged_call(name):
-       |        def call(*args, **kwargs):
-       |            if $traced:
-       |                # Streams are line-buffered: text printed before the call enters the log first.
-       |                sys.stdout.flush()
-       |                sys.stderr.flush()
-       |                record(name, args)
-       |            else:
-       |                values = [builtins.repr(value) for value in args]
-       |                values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
-       |                builtins.print(name + "(" + ", ".join(values) + ")")
-       |        return call
-       |    turtle.__all__ = $names
-       |    for name in turtle.__all__:
-       |        setattr(turtle, name, logged_call(name))
+       |    def recorded_call(name, args, kwargs):
+       |        if $traced:
+       |            # Streams are line-buffered: text printed before the call enters the log first.
+       |            sys.stdout.flush()
+       |            sys.stderr.flush()
+       |            record(name, args)
+       |        else:
+       |            values = [builtins.repr(value) for value in args]
+       |            values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
+       |            builtins.print(name + "(" + ", ".join(values) + ")")
        |    previous = sys.modules.get("turtle")
        |    had_previous = "turtle" in sys.modules
        |    namespace = globals()
        |    namespace["__name__"] = "__main__"
        |    namespace.setdefault("println", builtins.print)
-       |    for name in turtle.__all__:
-       |        namespace.setdefault(name, getattr(turtle, name))
-       |    sys.modules["turtle"] = turtle
+       |    namespace["${ExecutionRecording.record}"] = recorded_call
+       |    exec(compile($preludeLiteral, "<eva-prelude>", "exec"), namespace, namespace)
        |    try:
        |        if $traced:
        |            sys.setprofile(trace_function)

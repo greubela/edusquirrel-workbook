@@ -8,7 +8,6 @@ import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
-import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.ProgramLogEvent
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
@@ -166,7 +165,6 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       ujson.Obj("target" -> "f", "arguments" -> ujson.Arr.from(Seq.fill(9)(ujson.Obj("kind" -> "bool", "value" -> false)))),
       ujson.Str("area"))
     invalid.foreach(value => assertEquals(ProgrammingTestInvocation.fromReport(value), None, value.render()))
-    intercept[IllegalArgumentException](ProgrammingTestInvocation(ProgramEntry.Startup(Some(StructurePath(Vector.empty)))))
     intercept[IllegalArgumentException](ProgrammingTestInvocation(ProgramEntry.call("f", ProgramValue.NumberList(Seq(1)))))
   }
 
