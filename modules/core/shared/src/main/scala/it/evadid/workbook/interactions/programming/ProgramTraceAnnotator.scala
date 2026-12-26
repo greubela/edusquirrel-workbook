@@ -73,7 +73,7 @@ object ProgramTraceAnnotator {
         // The notes are the first part, so that each part holds only what arrived since the one before.
         if notes.nonEmpty then partial(of(notes, running))
         val ran = WorkerCommands.runProgram.sendCommandTo(isolated.client,
-            RunProgramRequest(state, run, Option.when(run.recordSteps)(run.limits.maxRecordedSteps)),
+            RunProgramRequest(state, run),
             progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
           case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
           case RunProgramResult.Ran(log) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))

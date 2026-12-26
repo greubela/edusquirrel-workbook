@@ -104,9 +104,9 @@ stores.
 An annotation describes an answer rather than judging it (e.g. a program run's console log).
 
 - An [`AnnotationFormat`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
-  is a sealed singleton with a stable name (`ProgramRun`, `ProgramTrace`, `ProgramSteps`, `ProgramTestRun`), the codec of its value `A` and how parts build it
+  is a sealed singleton with a stable name (`ProgramRun`, `ProgramTrace`, `ProgramTestRun`), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide, the run line by line `ProgramSteps`, and unit-test runs, `ProgramTestRun`, for the four program formats), others are rejected.
+  histories may hold (`annotationFormats`, e.g. both program runs, the static `ProgramRun` (also the runs graders judge) and `ProgramTrace` in Pyodide (also the runs line by line), and unit-test runs, `ProgramTestRun`, for the four program formats), others are rejected.
 - An interaction has at most one
   [`WorkbookInteractionAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a
@@ -120,8 +120,8 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
   buffer while running in this session, otherwise the history; `stopAnnotation` stops a run. Runs of an earlier answer
   are recorded for that answer; runs of a previous session record nothing into the new one.
 - An `AnnotationRequest` is `OfAnswer` (default, automatic runs), `Run(run: ProgramRunRequest)`, `RunTest(test)` or `SimulateFlow(strategy)`. Requests are not saved;
-  `AnnotationFormat.answers` decides whether a record answers one (a `ProgramTrace` records the entry it ran, `Startup(None)`
-  only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test, a `ProgramRun` its request), and
+  `AnnotationFormat.answers` decides whether a record answers one (a program run records its resolved request, whose entry is `Startup(None)`
+  only for programs without a main method: Python module code, Snap, blocks; a `ProgramTestRun` the key of its test), and
   the latest record that answers it is reused. An unanswered request generates anew and stops a running annotation of
   the same answer for another request, unless the format's requests run side by side (`concurrentRequests`: the
   unit-test runs of different tests, static runs of different configurations; `AnnotationFormat.canonical` makes requests
