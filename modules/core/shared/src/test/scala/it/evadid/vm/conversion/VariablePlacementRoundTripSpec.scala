@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -115,12 +116,12 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     for declaration <- Seq("static char letter = 'x';", "static byte small = 2;") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java, KnownDependencies.libraries)
       val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, Python)
-      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
+      assert(result.losesFunctionality && result.messages.exists(_.english.contains("is not supported")), s"$declaration: ${result.messages}")
     }
     for declaration <- Seq("char letter = 'x';", "byte small = 2;", "List<Character> letters = new ArrayList<>();") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java, KnownDependencies.libraries)
       val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, SnapLanguage)
-      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
+      assert(result.losesFunctionality && result.messages.exists(_.english.contains("is not supported")), s"$declaration: ${result.messages}")
     }
   }
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
@@ -103,20 +104,20 @@ object SetFunctionality {
   /** `intrinsic` called on `set` with `arguments`, or why their types do not fit: the set algebra takes a set, the
     * operations with items a list or set.
     */
-  def bound(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): Either[String, BeFunctionCall] = arguments match {
-    case List(other) if algebra.contains(intrinsic) && !isSet(other) => Left(s"Set ${methodNames(intrinsic)} takes another set.")
+  def bound(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): Either[UnsupportedReason, BeFunctionCall] = arguments match {
+    case List(other) if algebra.contains(intrinsic) && !isSet(other) => Left(UnsupportedReason.SetArgument(methodNames(intrinsic)))
     case List(other) if withItems(intrinsic) && !(isSet(other) || other.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]) =>
-      Left(s"Set ${methodNames(intrinsic)} takes the items of a list or set.")
+      Left(UnsupportedReason.SetItems(methodNames(intrinsic)))
     case _ => Right(call(intrinsic, set, arguments))
   }
 
   /** Whether the set `subset` is contained in the set `superset` (Python `subset <= superset`, `subset.issubset(superset)`),
     * as `superset`'s `containsAll`, which evaluates `superset` first: only for values without effects.
     */
-  def contained(subset: BeExpression, superset: BeExpression): Either[String, BeFunctionCall] =
-    if !isSet(subset) || !isSet(superset) then Left("Only a set can be a subset of a set.")
+  def contained(subset: BeExpression, superset: BeExpression): Either[UnsupportedReason, BeFunctionCall] =
+    if !isSet(subset) || !isSet(superset) then Left(UnsupportedReason.SubsetSets)
     else if !effectFree(subset) || !effectFree(superset) then
-      Left("A subset test is read as the other set's containsAll, which evaluates the sets in the other order: compare variables or literals, or write superset >= subset.")
+      Left(UnsupportedReason.SubsetOrder)
     else Right(call(BeIntrinsic.SetContainsAll, superset, List(subset)))
 
   /** Whether `value` reads values without calling functions other than building lists and sets. */
@@ -138,12 +139,6 @@ object SetFunctionality {
       }
     case _ => false
   }
-
-  /** Why set algebra elsewhere has no shared form. */
-  val unplacedReason: String = "Java has no expression for a set union, intersection or difference: assign it to a variable of its own " +
-    "(c = a | b) that the other set does not read or change."
-
-  val symmetricDifferenceReason: String = "Java's sets have no symmetric difference: compute a - b and b - a into variables and join them with |."
 
   /** `intrinsic` called on `set` with `arguments`. */
   def call(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): BeFunctionCall = {

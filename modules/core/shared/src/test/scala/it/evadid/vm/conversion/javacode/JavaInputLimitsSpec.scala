@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import munit.FunSuite
@@ -32,21 +33,21 @@ class JavaInputLimitsSpec extends FunSuite {
     def nested(count: Int) = "f(" + "(" * count + "1" + ")" * count + ");"
 
     accepted(nested(MaxNesting - 1))
-    assert(limit(nested(MaxNesting)).message.contains("nested"))
+    assert(limit(nested(MaxNesting)).reason.english.contains("nested"))
     accepted("/* " + "({[" * 64 + " */ \"((((((((((((((((((\";")
   }
 
   test("statement sections and the whole program are bounded in tokens") {
     accepted("x = " + "1 + " * ((MaxSegmentTokens - 4) / 2) + "1;")
-    assert(limit("x = " + "1 + " * MaxSegmentTokens + "1;").message.contains("smaller statements"))
+    assert(limit("x = " + "1 + " * MaxSegmentTokens + "1;").reason.english.contains("smaller statements"))
     val statements = "x = 1;" * (MaxTokens / 4)
     accepted(statements)
-    assert(limit(statements + "x = 1;").message.contains("tokens"))
+    assert(limit(statements + "x = 1;").reason.english.contains("tokens"))
   }
 
   test("if statements are counted across the program") {
     accepted("if (a) {} " * MaxIfStatements)
-    assert(limit("if (a) {} " * (MaxIfStatements + 1)).message.contains("if statements"))
+    assert(limit("if (a) {} " * (MaxIfStatements + 1)).reason.english.contains("if statements"))
   }
 
   test("unclosed comments and literals are located at their start") {

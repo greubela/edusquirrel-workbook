@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
@@ -53,7 +54,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 
   private def value(block: BlockLike): NeutralExpression = lowered(block) match {
     case Right(expression) => expression
-    case Left(_) => E.Unsupported(selector(block).getOrElse("block"), reason = "A command has no value.")
+    case Left(_) => E.Unsupported(selector(block).getOrElse("block"), reason = UnsupportedReason.CommandValue)
   }
 
   private def lowered(block: BlockLike): Either[NeutralStatement, NeutralExpression] = block match {
@@ -65,7 +66,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       val dividend = input(left, numeric = false)
       Right(E.Binary(NeutralOperator.Fmod, dividend, input(right, numeric = false)))
     case PrimitiveBlock(None, Some(name), _, _) => Right(E.Name(variableName(name)))
-    case _ => selector(block).fold[Either[NeutralStatement, NeutralExpression]](Right(E.Unsupported("block", reason = "A block needs a selector."))) {
+    case _ => selector(block).fold[Either[NeutralStatement, NeutralExpression]](Right(E.Unsupported("block", reason = UnsupportedReason.BlockSelector))) {
       case "doRepeat" =>
         val inputs = block.inputs.toList
         // An empty count repeats zero times, as in Snap.
@@ -194,7 +195,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case BoolLiteral(truth) => boolean(truth)
       case _ => "item"
     }.mkString("[", ",", "]"))
-    case NestedScript(_) => E.Unsupported("script", reason = "A script is no value.")
+    case NestedScript(_) => E.Unsupported("script", reason = UnsupportedReason.ScriptValue)
     case NestedBlock(nested) => this.value(nested)
   }
 
@@ -247,7 +248,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     case "reportNot" => E.Unary(NeutralOperator.Not, arguments.headOption.getOrElse(E.Literal("False")))
     case other => arguments match {
       case first :: rest => rest.foldLeft(first)(E.Binary(Reporters(other), _, _))
-      case Nil => E.Unsupported(other, reason = s"Snap's $other block needs its inputs.")
+      case Nil => E.Unsupported(other, reason = UnsupportedReason.SnapBlockNeedsInputs(other))
     }
   }
 

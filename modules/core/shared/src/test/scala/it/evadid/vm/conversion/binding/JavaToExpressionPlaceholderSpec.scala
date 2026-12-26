@@ -28,10 +28,10 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
   test("statements and expressions without a shared form stay visible placeholders") {
     val cases = Seq(
       program("int c = (char) 65;") -> "(char) ...",
-      program("for (int i = 0; i < 3; Turtle.forward(i)) { }") -> "For-loop updates",
-      program("do { Turtle.forward(1); } while (false);") -> "do-while loops",
-      program("for (double d : v) { Turtle.forward(d); }") -> "Only lists, sets and dictionaries can be iterated",
-      program("switch (1) { case 1: Turtle.forward(1); break; default: Turtle.forward(2); }") -> "switch statements",
+      program("for (int i = 0; i < 3; Turtle.forward(i)) { }") -> "ForUpdate",
+      program("do { Turtle.forward(1); } while (false);") -> "Construct(do ... while)",
+      program("for (double d : v) { Turtle.forward(d); }") -> "IterateCollections",
+      program("switch (1) { case 1: Turtle.forward(1); break; default: Turtle.forward(2); }") -> "Construct(switch)",
       program("double x = 1;\nTurtle.forward(x > 0 ? x : -x);") -> "? ... :",
       program("Runnable r = () -> Turtle.forward(1);") -> "(...) -> ...")
     val outcomes = cases.map((source, expected) => source -> Try(placeholders(source)).fold(error => s"rejected: ${error.getMessage}",
@@ -43,7 +43,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
   }
 
   test("class bodies with initializer blocks are placeholders; an entry class may mix static and instance members") {
-    assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("instance initializers are not supported")))
+    assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("NestedBlocks")))
     assert(ReadText.java(program("Turtle.forward(1);", "    double size = 1;"), KnownDependencies.libraries).toEither.isRight)
   }
 

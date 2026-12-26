@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.{AppliedPattern, GenericAstElement, PipelineDiagnostic, Messages, StepResult}
 import it.evadid.vm.conversion.layer.Phase.{Parsed, Normalized, Adjusted}
 import it.evadid.vm.state.SnapStateMetaInformation
@@ -46,12 +46,12 @@ private[vm] object AdjustSnapUnsupported {
     val blocks = SnapUnsupported.selectors(input.project, input.document).toVector
     val reasons = if blocks.isEmpty then SnapUnsupported.reasons(input.project, input.meta) else Vector.empty
 
-    def notSupported(reason: String) = Messages.notSupported(UnsupportedReason.text(reason))
+    def notSupported(reason: UnsupportedReason) = Messages.notSupported(reason.text)
 
     val (failure, reported) =
       if blocks.nonEmpty then (Messages("SnapUnsupportedBlocks", Messages.code(blocks.mkString(", "))),
         blocks.map(block => Messages("SnapUnsupportedBlock", Messages.code(block))))
-      else (notSupported(reasons.mkString(" ")), reasons.map(notSupported))
+      else (Messages("NotSupported", Messages.texts(reasons.map(_.text), " ")), reasons.map(notSupported))
     if reported.isEmpty then StepResult.Succeeded(input.withProject(input.project))
     else StepResult.Failed(PipelineDiagnostic(failure, conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))),
       reported.map(AppliedPattern.unlocated(SnapPatterns.unsupportedBlock, _)))

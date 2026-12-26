@@ -1,7 +1,6 @@
 package it.evadid.vm.diagnostics
 
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.conversion.UnsupportedReason
 import it.evadid.vm.conversion.layer.{Messages, SourceLines, SourceSpan}
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -72,11 +71,9 @@ object Diagnostic {
     Diagnostic(DiagnosticKind.Unsupported, Severity.Error, subject, location,
       Messages("Unsupported", Messages.code(subject), Messages.text(reason)))
 
-  /** `subject`, code without a shared form, for the reason reading `stated` (in English, [[UnsupportedReason.text]]);
-    * for no particular reason where it stated none.
-    */
-  def unsupported(subject: String, location: TextRange, stated: String): Diagnostic =
-    unsupported(subject, location, if stated.isEmpty then Messages("ReasonUnknown") else UnsupportedReason.text(stated))
+  /** `subject`, code without a shared form, for `reason`. */
+  def unsupported(subject: String, location: TextRange, reason: UnsupportedReason): Diagnostic =
+    unsupported(subject, location, reason.text)
 
   /** `subject`, the dotted path of a call or attribute nothing defines. */
   def unknownName(subject: String, location: TextRange): Diagnostic =

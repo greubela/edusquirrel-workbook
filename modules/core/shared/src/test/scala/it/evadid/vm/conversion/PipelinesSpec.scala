@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -71,7 +72,7 @@ class PipelinesSpec extends FunSuite {
   test("a step's conversion failure keeps its kind, position and step") {
     // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
     val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.TextBasedProgramModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw))(_ =>
-      throw ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
+      throw ProgrammingConversionException.unsupported(UnsupportedReason.NoSharedStatement, line = Some(3)))
     val failing = PythonFrontend.libraryCode.andThen(failingStep)(PythonFrontend.single("print(1)"))
     val error = failing.toEither.swap.toOption.get
     assertEquals(error.error.line, Some(3))

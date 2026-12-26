@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{
@@ -63,7 +64,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   val fromModules: SyncPipeline[Vector[TextBasedProgramModule], SnapProgram[Parsed]] =
     step[Vector[TextBasedProgramModule], String]("snap-module", PipelineLayer.Raw) {
       case Vector(module) => module.text
-      case modules => throw ProgrammingConversionException.unsupported(s"A Snap program is one project; this one has ${modules.size} Snap modules.")
+      case modules => throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapOneProject(modules.size))
     }.andThen(readXml(Set.empty)).andThen(parse.adaptedFrom((state: ProgrammingStateSnapStructured) => state.model -> state.metaInformation))
 
   override val normalize: SyncPipeline[SnapProgram[Parsed], SnapProgram[Normalized]] =

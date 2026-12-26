@@ -1,6 +1,6 @@
 package it.evadid.vm.analysis
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.vm.conversion.layer.Messages

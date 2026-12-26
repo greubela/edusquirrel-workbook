@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
 import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}
@@ -149,12 +150,12 @@ private[conversion] final case class JavaComment[P](origin: Origin, text: String
 }
 
 /** Text the grammar cannot read, up to the next `;` or `}`. */
-private[conversion] final case class JavaUnparsable[P](origin: Origin, reason: String) extends JavaStatement[P] with UnparsableAstElement
+private[conversion] final case class JavaUnparsable[P](origin: Origin, reason: UnsupportedReason) extends JavaStatement[P] with UnparsableAstElement
 
 /** Adjusted only: a statement or declaration without a shared form, e.g. `assert x > 0;` or an interface, with the
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
   */
-private[conversion] final case class JavaUnsupportedStatement(origin: Origin, reason: String, original: JavaStatement[Phase.Normalized])
+private[conversion] final case class JavaUnsupportedStatement(origin: Origin, reason: UnsupportedReason, original: JavaStatement[Phase.Normalized])
   extends JavaStatement[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 
@@ -344,7 +345,7 @@ private[conversion] final case class JavaExpressionStatement[P](origin: Origin, 
 private[conversion] sealed trait JavaExpression[P] extends JavaAstElement[P]
 
 /** Adjusted only: an expression without a shared form, with the reason and the `original` node; a leaf. */
-private[conversion] final case class JavaUnsupportedExpression(origin: Origin, reason: String, original: JavaExpression[Phase.Normalized])
+private[conversion] final case class JavaUnsupportedExpression(origin: Origin, reason: UnsupportedReason, original: JavaExpression[Phase.Normalized])
   extends JavaExpression[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 }

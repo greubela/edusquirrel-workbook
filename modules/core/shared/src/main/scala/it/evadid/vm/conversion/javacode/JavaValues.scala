@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -156,7 +157,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     def spelled = {
       val name = call.funcDef.universalName
       val path = IntrinsicSpellings.spelling(Java, Seq(name), arguments.size)
-        .getOrElse(throw ProgrammingConversionException.unsupported(s"$name takes a different number of values in Java."))
+        .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.JavaValueCount(name)))
       s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
     }
 
@@ -166,8 +167,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
         case BeDataType.Boolean => value(argument, scope)
         case BeDataType.Int | BeDataType.Numeric => s"${operand(argument, scope)} != 0"
-        case _ => throw ProgrammingConversionException.unsupported(
-          "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
+        case _ => throw ProgrammingConversionException.unsupported(UnsupportedReason.JavaTruthValue)
       }
       case _ => spelled
     }
@@ -181,7 +181,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
   /** The Java path of the shared function `path`, from the intrinsic table. */
   private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Java, path, arity).map(_.mkString("."))
-    .getOrElse(throw ProgrammingConversionException.unsupported(s"${path.mkString(".")} has no Java form."))
+    .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(path.mkString("."))))
 
   private def callName(call: BeFunctionCall, scope: JavaScope): String = {
     val definition = call.funcDef
@@ -356,7 +356,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.SetRemoveAll, Seq(items)) => s"$receiver.removeAll(${value(items, scope)})"
       case (BeIntrinsic.SetContainsAll, Seq(items)) => s"$receiver.containsAll(${value(items, scope)})"
       // Only an assignment's whole value, written by the statement writer as a copy and the in-place operation.
-      case (operation, _) if SetFunctionality.algebra.contains(operation) => throw ProgrammingConversionException.unsupported(SetFunctionality.unplacedReason)
+      case (operation, _) if SetFunctionality.algebra.contains(operation) => throw ProgrammingConversionException.unsupported(UnsupportedReason.SetAlgebraPlacement)
       case (BeIntrinsic.DictOf, Nil) => "new LinkedHashMap<>()"
       case (BeIntrinsic.DictOf, _) =>
         val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))

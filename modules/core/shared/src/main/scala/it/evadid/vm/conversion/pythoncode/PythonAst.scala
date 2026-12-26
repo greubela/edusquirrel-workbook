@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
 import it.evadid.vm.conversion.layer.{Origin, Phase, SourceSpan, UpToNormalized}
 import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}
@@ -107,12 +108,12 @@ private[conversion] final case class PythonComment[P](origin: Origin, text: Stri
 }
 
 /** A line the grammar cannot read; `reason` explains common mistakes (`if x` without `:`). */
-private[conversion] final case class PythonUnparsable[P](origin: Origin, reason: String) extends PythonStatement[P] with UnparsableAstElement
+private[conversion] final case class PythonUnparsable[P](origin: Origin, reason: UnsupportedReason) extends PythonStatement[P] with UnparsableAstElement
 
 /** Adjusted only: a statement or definition without a shared form, e.g. `with open(f) as file:` and its block, with the
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
   */
-private[conversion] final case class PythonUnsupportedStatement(origin: Origin, reason: String, original: PythonStatement[Phase.Normalized])
+private[conversion] final case class PythonUnsupportedStatement(origin: Origin, reason: UnsupportedReason, original: PythonStatement[Phase.Normalized])
   extends PythonStatement[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 
@@ -281,7 +282,7 @@ private[conversion] sealed trait PythonExpression[P] extends PythonAstElement[P]
 /** Adjusted only: an expression without a shared form, e.g. `a if c else b`, with the reason and the `original` node; a
   * leaf.
   */
-private[conversion] final case class PythonUnsupportedExpression(origin: Origin, reason: String, original: PythonExpression[Phase.Normalized])
+private[conversion] final case class PythonUnsupportedExpression(origin: Origin, reason: UnsupportedReason, original: PythonExpression[Phase.Normalized])
   extends PythonExpression[Phase.Adjusted] with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 }

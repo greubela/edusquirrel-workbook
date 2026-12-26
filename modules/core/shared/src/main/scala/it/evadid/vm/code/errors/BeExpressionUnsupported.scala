@@ -1,5 +1,6 @@
 package it.evadid.vm.code.errors
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.*
 import it.evadid.vm.code.abstractions.BeExpression
@@ -9,8 +10,9 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 
-/** Recognised source without a shared form; `reason` says why, when the front end knows. */
-case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: Option[ProgrammingLanguage] = None, reason: String = "",
+/** Recognised source without a shared form, for `reason`. */
+case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: Option[ProgrammingLanguage] = None,
+    reason: UnsupportedReason = UnsupportedReason.NoSharedExpression,
     definition: Option[BeSourceDefinition] = None) extends BeSourcePlaceholder {
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {

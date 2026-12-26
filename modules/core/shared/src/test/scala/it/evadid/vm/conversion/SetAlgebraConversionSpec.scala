@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MapTexts.english
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -129,17 +131,17 @@ class SetAlgebraConversionSpec extends FunSuite {
 
   test("set algebra Java cannot write, symmetric differences and subset tests that reorder effects stay unsupported, with reasons") {
     Seq("print(len(a | b))", "b = a | b", "c = a | (a & b)", "for x in a - b:\n    print(x)").foreach(line =>
-      assertEquals(reasons(s"a = {1}\nb = {2}\n$line\n"), Vector(SetFunctionality.unplacedReason), line))
-    assertEquals(reasons("def joined(a: set[int], b: set[int]) -> set[int]:\n    return a | b\n"), Vector(SetFunctionality.unplacedReason))
+      assertEquals(reasons(s"a = {1}\nb = {2}\n$line\n"), Vector(UnsupportedReason.SetAlgebraPlacement), line))
+    assertEquals(reasons("def joined(a: set[int], b: set[int]) -> set[int]:\n    return a | b\n"), Vector(UnsupportedReason.SetAlgebraPlacement))
     Seq("c = a ^ b", "a ^= b", "c = a.symmetric_difference(b)").foreach(line =>
-      assertEquals(reasons(s"a = {1}\nb = {2}\n$line\n"), Vector(SetFunctionality.symmetricDifferenceReason), line))
-    assert(reasons("def f() -> set[int]:\n    return {1}\na = {1}\nprint(f() <= a)\n").exists(_.contains("subset")))
+      assertEquals(reasons(s"a = {1}\nb = {2}\n$line\n"), Vector(UnsupportedReason.SymmetricDifference), line))
+    assert(reasons("def f() -> set[int]:\n    return {1}\na = {1}\nprint(f() <= a)\n").exists(_.english.contains("subset")))
     assert(reasons("a = {1}\nb = [1]\nc = a | b\n").nonEmpty)
     assert(reasons("a = {1}\nb = {2}\nprint(a < b)\n").nonEmpty)
   }
 
   test("Snap has no sets: writing set algebra fails with a reason") {
     val failure = intercept[ProgrammingConversionException](python("a = {1}\nb = a | {2}\nforward(len(b))\n").toBeExpression.toSnapXml)
-    assert(failure.getMessage.contains("Snap has no sets or dictionaries"), failure.getMessage)
+    assertEquals(failure.error.reason, Some(UnsupportedReason.SnapCollections))
   }
 }

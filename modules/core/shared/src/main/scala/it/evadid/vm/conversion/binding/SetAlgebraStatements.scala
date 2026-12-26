@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -46,7 +47,7 @@ private[binding] object SetAlgebraStatements {
       else BeExpression.rewritten(statement) {
         case assignment@BeAssignVariable(target, value) if SetFunctionality.placed(target, value) => assignment
         case call: BeFunctionCall if SetFunctionality.isAlgebra(call) =>
-          BeExpressionUnsupported(written(call), Some(language), SetFunctionality.unplacedReason)
+          BeExpressionUnsupported(written(call), Some(language), UnsupportedReason.SetAlgebraPlacement)
       }
     }
 }

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.snap.SnapBlockCatalog
 
@@ -126,14 +127,14 @@ object SnapControlFlow {
         bodyHasSupported(seq, userFunctions)
       case _ => false
 
-  def validateStatements(expressions: List[BeExpression]): Either[String, List[BeExpression]] =
+  def validateStatements(expressions: List[BeExpression]): Either[UnsupportedReason, List[BeExpression]] =
     validateStatements(expressions, Map.empty)
 
-  def validateStatements(expressions: List[BeExpression], userFunctions: Map[String, Int]): Either[String, List[BeExpression]] =
+  def validateStatements(expressions: List[BeExpression], userFunctions: Map[String, Int]): Either[UnsupportedReason, List[BeExpression]] =
     if expressions.isEmpty then Right(Nil)
     else
       val problems = expressions.flatMap(describeUnsupportedStatement(_, userFunctions))
-      if problems.nonEmpty then Left("Unsupported for blocks: " + problems.take(3).mkString(" | "))
+      if problems.nonEmpty then Left(UnsupportedReason.SnapStatements(problems.take(3).mkString(" | ")))
       else Right(expressions)
 
   def describeUnsupportedStatement(expression: BeExpression): Option[String] =

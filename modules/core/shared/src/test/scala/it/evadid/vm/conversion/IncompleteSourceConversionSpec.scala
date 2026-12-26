@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -74,7 +75,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
         } else {
           val problem = error(result)
           assertEquals((problem.kind, problem.line, problem.column), (example.kind, Some(example.line), Some(example.column)), s"$origin -> $target")
-          assert(result.messages.head.text.contains(example.message), result.messages.head.text)
+          assert(result.messages.head.english.contains(example.message), result.messages.head.english)
         }
       }
       assertEquals(ProgrammingState.serializer.serialize(example.state), before, "the source state is unchanged")

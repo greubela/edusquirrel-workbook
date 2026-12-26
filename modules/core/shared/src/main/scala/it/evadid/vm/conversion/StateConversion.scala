@@ -103,16 +103,13 @@ private[conversion] object StateConversion {
 
     read.program.expression.subtree.collectFirst {
       case value@BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
-        (value, ProgrammingConversionKind.Unparsable, reason, Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)),
-          Messages.code(firstLine(fragment))))
+        (value, ProgrammingConversionKind.Unparsable, Messages("ReasonAt", Messages.text(reason.text), Messages.code(firstLine(fragment))))
       case value@BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
-        (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
-          if reason.nonEmpty then Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)), Messages.code(firstLine(fragment)))
-          else Messages("NoFormIn", Messages.code(firstLine(fragment)), Messages.code(target.toString)))
-    }.map { (value, kind, reason, message) =>
+        (value, ProgrammingConversionKind.UnsupportedConstruct, Messages("ReasonAt", Messages.text(reason.text), Messages.code(firstLine(fragment))))
+    }.map { (value, kind, message) =>
       val span = read.reading.flatMap(_.sourceOrigins.get(SourceIdentity[BeExpression](value)))
       // The unsupported part's own report, at the part or at the member that made it unsupported.
-      val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied => reason.nonEmpty &&
+      val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied =>
         Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found.span))))
       val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
       val lines = SourceLines(read.text(location.flatMap(_.module)))

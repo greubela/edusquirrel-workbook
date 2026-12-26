@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
-import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{
   LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, Messages, PipelineResult,
@@ -256,7 +256,7 @@ object ProgrammingStateConverter {
       withoutUnparsable: Boolean = false): String = language match {
     case AppLanguage.Java => WritingSteps.javaFragment(humanLanguage)(expression).orThrow
     case AppLanguage.Python => WritingSteps.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
-    case other => throw ProgrammingConversionException.unsupported(s"$other has no fragments.")
+    case other => throw new ProgrammingConversionException(s"$other has no fragments.", ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))
   }
 
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
@@ -295,7 +295,7 @@ object ProgrammingStateConverter {
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
   def source(text: String, language: ProgrammingLanguage): SourceView = Pipelines.textReading(language)
-    .fold(throw ProgrammingConversionException.unsupported(s"$language texts have no source view."))(_.sourceView(text).orThrow)
+    .fold(throw new ProgrammingConversionException(s"$language texts have no source view.", ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)))(_.sourceView(text).orThrow)
 
   /** The statements of a Java or Python text as written, nested as they run, each on its line with its code
     * ([[FlowStatement]]), as control-flow charts draw them; `None` while the text holds other control flow (`break`,

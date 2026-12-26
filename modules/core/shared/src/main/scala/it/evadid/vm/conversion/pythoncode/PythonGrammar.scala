@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.conversion.layer.CodeLexer.*
@@ -49,11 +50,11 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   }
 
   /** Why a line cannot be read, for common mistakes. */
-  private def unreadable(text: String): String =
-    Seq("if" -> "If statements must end with ':'", "while" -> "While statements must end with ':'", "for" -> "For statements must use range(...)",
-      "else" -> "Else statements must end with ':'")
-      .collectFirst { case (keyword, message) if text == keyword || text.startsWith(keyword + " ") || text.startsWith(keyword + "(") => message }
-      .getOrElse(PythonProgramParser.unreadableLine)
+  private def unreadable(text: String): UnsupportedReason =
+    Seq("if" -> UnsupportedReason.ColonMissing("if"), "while" -> UnsupportedReason.ColonMissing("while"), "for" -> UnsupportedReason.ForRange,
+      "else" -> UnsupportedReason.ColonMissing("else"))
+      .collectFirst { case (keyword, reason) if text == keyword || text.startsWith(keyword + " ") || text.startsWith(keyword + "(") => reason }
+      .getOrElse(UnsupportedReason.Unreadable)
 
   // ==========================================
   // 1. HELPER
@@ -157,9 +158,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | P(checkIndent(level) ~~ statement(level))
       | emptyLine.map(_ => Nil)
       | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
-      Seq(PythonUnparsable[Parsed](range, "Unexpected indentation.")))
+      Seq(PythonUnparsable[Parsed](range, UnsupportedReason.UnexpectedIndentation)))
       | P(!commentLine ~~ captured(" ".rep(1).!.filter(spaces => spaces.length < level && !enclosing(spaces.length)) ~~ ANYLINE) ~~ NEWLINE)
-      .map((range, _) => Seq(PythonUnparsable[Parsed](range, "The indentation matches no enclosing block.")))
+      .map((range, _) => Seq(PythonUnparsable[Parsed](range, UnsupportedReason.IndentationMismatch)))
 
   private def comment[$: P]: P[PythonComment[Parsed]] =
     P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment[Parsed](range, text.trim))

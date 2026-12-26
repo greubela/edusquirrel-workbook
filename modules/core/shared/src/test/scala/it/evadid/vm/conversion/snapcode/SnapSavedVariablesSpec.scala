@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineVariable
@@ -38,7 +39,6 @@ class SnapSavedVariablesSpec extends FunSuite {
     val error = intercept[ProgrammingConversionException] {
       read(project("""<variable name="items"><list><l>1</l></list></variable>"""))
     }
-    assert(error.getMessage.contains("items"), error.getMessage)
-    assert(error.getMessage.contains("saved value"), error.getMessage)
+    assertEquals(error.error.reason, Some(UnsupportedReason.SnapSavedValue("items")))
   }
 }

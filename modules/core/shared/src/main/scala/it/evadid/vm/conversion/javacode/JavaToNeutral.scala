@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
@@ -129,21 +129,25 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(definition)
 
-  private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
+  private def unsupportedType(value: JavaType): Option[UnsupportedReason] = JavaTypeLowering.unsupported(value)
 
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 
   /** `result`, or `unsupported` with the reason when a part of it has no shared form (a type, an array's items): the
     * smallest expression, statement or class around that part becomes unsupported, readable Java never fails.
     */
-  private def orUnsupported[A](result: => A)(unsupported: String => A): A = try result catch {
-    case error: ProgrammingConversionException if error.error.kind == ProgrammingConversionKind.UnsupportedConstruct => unsupported(error.getMessage)
+  private def orUnsupported[A](result: => A)(unsupported: UnsupportedReason => A): A = try result catch {
+    case error: ProgrammingConversionException if error.error.kind == ProgrammingConversionKind.UnsupportedConstruct =>
+      unsupported(error.error.reason.getOrElse(UnsupportedReason.NoSharedStatement))
   }
+
+  /** `code`, a construct without a shared form named by its code. */
+  private def construct(code: String): NeutralExpression = E.Unsupported(code, reason = UnsupportedReason.Construct(code))
 
   private def located[A](node: JavaAstElement[Adjusted])(result: => A): A = try result catch {
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
       val span = node.span
-      throw new ProgrammingConversionException(error.getMessage, error.error.copy(span = Some(span),
+      throw new ProgrammingConversionException(error.text, error.error.copy(span = Some(span),
         line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
   }
 
@@ -164,7 +168,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * counting loop's counter ([[seeing]]).
     */
   private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration[Adjusted]], reassigned: Set[String] = Set.empty,
-      unsupported: Map[String, String] = Map.empty) {
+      unsupported: Map[String, UnsupportedReason] = Map.empty) {
     def withLocal(declaration: JavaVariableDeclaration[Adjusted]): Scope = hiding(declaration).fold(seeing(Vector(declaration)))(reason =>
       copy(unsupported = unsupported.updated(declaration.name, reason)))
 
@@ -175,9 +179,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       copy(locals = locals ++ declarations.map(declaration => declaration.name -> declaration), unsupported = unsupported -- declarations.map(_.name))
 
     /** Why `declaration` has no shared form: a local of the module's code hiding a module field. */
-    def hiding(declaration: JavaVariableDeclaration[Adjusted]): Option[String] =
-      Option.when(owner.isEmpty && facts.globalFields.contains(declaration.name))(
-        s"The local variable ${declaration.name} hides a module field with the same name.")
+    def hiding(declaration: JavaVariableDeclaration[Adjusted]): Option[UnsupportedReason] =
+      Option.when(owner.isEmpty && facts.globalFields.contains(declaration.name))(UnsupportedReason.LocalHidesField(declaration.name))
   }
 
   /** A method's body; one without a body ([[JavaUnsupported]] reports it) has an empty one. */
@@ -234,10 +237,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case method: JavaMethodDef[Adjusted] => Seq(located(method)(moduleFunction(method, scope)))
     case owner: JavaClassDef[Adjusted] => owner.members.filterNot(_.isTrivia).map {
       case method: JavaMethodDef[Adjusted] if method.isStatic => located(method)(moduleFunction(method, scope))
-      case other => S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.", unparsable = false,
+      case other => S.Unsupported(other.span.relativeText(source(other)), UnsupportedReason.UnusedCodeStaticOnly, unparsable = false,
         Some(other.span), other.asDefinition)
     }
-    case other => Seq(S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.",
+    case other => Seq(S.Unsupported(other.span.relativeText(source(other)), UnsupportedReason.UnusedCodeStaticOnly,
       unparsable = false, Some(other.span), other.asDefinition))
   }
 
@@ -255,7 +258,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
-      scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
+      scope.copy(unsupported = scope.unsupported.updated(arguments.name, UnsupportedReason.ProgramArguments)))
 
     def undeclared(statements: Seq[NeutralStatement]) = JavaScriptMember(None, statements, S.Pass)
 
@@ -270,12 +273,12 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     def lowered(member: JavaStatement[Adjusted]): JavaScriptMember = member match {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => undeclared(Seq(S.Unsupported(member.span.relativeText(source(member)),
-        "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition)))
+        UnsupportedReason.InstanceMembersBesideStatic, unparsable = false, Some(member.span), member.asDefinition)))
       // Overloads with as many parameters as another are among them (AdjustJavaUnsupported).
       case member: JavaUnsupportedStatement => undeclared(statement(member, scope))
       case field: JavaVariableDeclaration[Adjusted] => declared(field, moduleField(field, scope))
       case method: JavaMethodDef[Adjusted] => declared(method, Seq(moduleFunction(method, scope)))
-      case other => undeclared(Seq(S.Unsupported(text(other), UnsupportedReason.ClassMember.english, unparsable = false)))
+      case other => undeclared(Seq(S.Unsupported(text(other), UnsupportedReason.ClassMember, unparsable = false)))
     }
 
     val declarations = commented.filterNot((_, member) => member eq main).map((comments, member) => lowered(member).copy(comments = comments))
@@ -285,7 +288,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** A member declaring a name of the shared namespace, and what it is when an earlier script declares that name. */
   private def declared(member: JavaStatement[Adjusted], lowered: Seq[NeutralStatement]): JavaScriptMember =
-    JavaScriptMember(declaredName(member), lowered, S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
+    JavaScriptMember(declaredName(member), lowered, S.Unsupported(text(member), UnsupportedReason.StaticMemberInSeveralMains, unparsable = false))
 
   private def numericLiteral(e: NeutralExpression): Option[Double] = e match {
     case E.Literal(raw) => raw.toDoubleOption
@@ -313,7 +316,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       else JavaNumberModel.wholeNumbers(operands).fold(value)(E.Differing(value, _))
 
     if operands.contains(NumericWidth.Unknown) then
-      E.Unsupported("Java remainder of an operand whose number type is not known")
+      E.Unsupported("... % ...", reason = UnsupportedReason.UnknownNumberRemainder)
     else remainderOf(unparenthesized(left) match {
       case JavaBinary(_, shifted, JavaBinaryOperator.Plus, added) => unparenthesized(shifted) match {
         case JavaBinary(_, dividend, JavaBinaryOperator.Remainder, inner) if Set(text(inner), text(added)) == Set(text(right)) =>
@@ -336,15 +339,15 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[Adjusted]])
     val memberReason = members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }
     if memberReason.nonEmpty then S.Unsupported(source, memberReason.get, unparsable = false)
-    else if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, UnsupportedReason.AbstractClass.english, unparsable = false)
-    else if definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, UnsupportedReason.Inheritance.english, unparsable = false)
+    else if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, UnsupportedReason.AbstractClass, unparsable = false)
+    else if definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, UnsupportedReason.Inheritance, unparsable = false)
     else {
       val fields = members.collect { case field: JavaVariableDeclaration[Adjusted] => field }
       val methods = members.collect { case method: JavaMethodDef[Adjusted] => method }
       if members.exists(_.isInstanceOf[JavaUnparsable[Adjusted]]) then
-        S.Unsupported(source, "This class contains unfinished syntax.", unparsable = true)
-      else if members.size != fields.size + methods.size then S.Unsupported(source, UnsupportedReason.JavaClassBody.english, unparsable = false)
-      else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, UnsupportedReason.ObjectMethods.english, unparsable = false)
+        S.Unsupported(source, UnsupportedReason.UnfinishedSyntax, unparsable = true)
+      else if members.size != fields.size + methods.size then S.Unsupported(source, UnsupportedReason.JavaClassBody, unparsable = false)
+      else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, UnsupportedReason.ObjectMethods, unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
       else if methods.exists(unsupportedSignature(_).nonEmpty) then
@@ -375,7 +378,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     else BeVisibility.Package
 
   /** Why a method's signature has no shared form: a parameter or result type without one. */
-  private def unsupportedSignature(method: JavaMethodDef[Adjusted]): Option[String] =
+  private def unsupportedSignature(method: JavaMethodDef[Adjusted]): Option[UnsupportedReason] =
     (method.parameters.map(_.javaType) ++ method.returnType).flatMap(unsupportedType).headOption
 
   /** A function of the module, or the method as an unsupported part when its signature has no shared form. */
@@ -437,7 +440,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Seq(S.Unsupported(text(assignment), scope.unsupported(name), unparsable = false))
     case declaration: JavaVariableDeclaration[Adjusted] if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
-    case value@JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
+    case value@JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), UnsupportedReason.VarDeclarations, unparsable = false))
     case JavaVariableDeclaration(_, name, _, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, Some(parsedType(javaType))))
     case JavaAssignment(_, target, JavaNarrowed(_, JavaBinary(_, _, operator, assigned))) =>
@@ -449,7 +452,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case loop@JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.span)))
     case loop: JavaFor[Adjusted] => forLoop(loop, scope)
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
-    case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), "This Java source contains unsupported or unfinished syntax.", unparsable = true))
+    case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), UnsupportedReason.UnfinishedSyntax, unparsable = true))
     case loop: JavaForEach[Adjusted] => forEach(loop, scope)
   }
 
@@ -466,18 +469,18 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case other => names(other).map(qualified(_, scope)) match {
       case Some(E.Name(name)) => S.Assign(name, None, value)
       case Some(E.Member(receiver, name)) => S.AssignMember(receiver, name, value)
-      case _ => S.Unsupported(s"${text(other)} = ...", "Unsupported assignment target", unparsable = false)
+      case _ => S.Unsupported(s"${text(other)} = ...", UnsupportedReason.AssignmentTarget, unparsable = false)
     }
   }
 
   private def compoundValue(target: JavaExpression[Adjusted], operator: JavaBinaryOperator, value: JavaExpression[Adjusted], scope: Scope): NeutralExpression =
     operator match {
       case JavaBinaryOperator.Remainder if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating =>
-        E.Unsupported("Java integer compound remainder with a floating-point divisor", Some(value.span))
+        E.Unsupported("... %= ...", Some(value.span), UnsupportedReason.CompoundRemainder)
       case JavaBinaryOperator.Remainder => remainder(target, value, scope)
       case JavaBinaryOperator.Divide =>
         if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating then
-          E.Unsupported("Java integer compound division with a floating-point or unknown divisor", Some(value.span))
+          E.Unsupported("... /= ...", Some(value.span), UnsupportedReason.CompoundDivision)
         else division(target, value, scope) match {
           case unsupported: E.Unsupported => unsupported.copy(origin = Some(value.span))
           case quotient => quotient
@@ -502,7 +505,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         val inner = scope.withLocals(JavaLocals.inFor(loop))
         S.loopWithUpdate(statements(loop.init, scope), loop.condition.map(expression(_, inner)).getOrElse(E.Literal("True")),
           block(loop.body, inner), loop.update.flatMap(update => statement(JavaExpressionStatement(update.origin, update), inner)))
-      } else Seq(S.Unsupported("for (...)", "For-loop updates must be assignments or increments", unparsable = false))
+      } else Seq(S.Unsupported("for (...)", UnsupportedReason.ForUpdate, unparsable = false))
     }
   }
 
@@ -560,8 +563,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def expression(value: JavaExpression[Adjusted], scope: Scope): NeutralExpression = located(value) {
     orUnsupported(expressionValue(value, scope))(reason => E.Unsupported(text(value), reason = reason)) match {
-      case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
-        source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }
@@ -596,7 +598,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         else E.Differing(truncated, JavaNumberModel.intQuotientOverflow)
       case (NumericWidth.Unknown, _) | (_, NumericWidth.Unknown) =>
         // An operand the source does not show to be a whole number may be a decimal, whose quotient Java does not truncate.
-        E.Unsupported("Java division of an operand whose number type is not known")
+        E.Unsupported("... / ...", reason = UnsupportedReason.UnknownNumberDivision)
       case operands =>
         val truncated = E.Call(Seq("int"), Seq(quotient))
         JavaNumberModel.wholeNumbers(Seq(operands._1, operands._2)).fold(truncated)(E.Differing(truncated, _))
@@ -630,7 +632,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaLiteral(_, JavaLiteralKind.Boolean, raw) => E.Literal(raw.capitalize)
     case JavaLiteral(_, _, raw) => E.Literal(raw)
     case JavaSubscript(_, receiver, index) => E.Index(expression(receiver, scope), expression(index, scope))
-    case JavaArrayCreation(_, JavaType.Text, _, None) => E.Unsupported("new String[]", reason = "String arrays need explicit initial items.")
+    case JavaArrayCreation(_, JavaType.Text, _, None) => E.Unsupported("new String[]", reason = UnsupportedReason.StringArrayItems)
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
     // Arrays of arrays (nested initializers, several dimensions) have no shared form yet.
     case JavaArrayCreation(_, elementType, Vector(length), None) if !elementType.isInstanceOf[JavaType.ArrayOf] =>
@@ -641,7 +643,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // `{a, b}` initializes a declared array; the declaration gives the item type.
     case JavaArrayInitializer(_, values) if !values.exists(_.isInstanceOf[JavaArrayInitializer[Adjusted]]) => E.ListOf(values.map(expression(_, scope)))
-    case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _, _) => E.Unsupported("StringBuilder", reason = "Mutable text builders have no shared form.")
+    case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _, _) => E.Unsupported("StringBuilder", reason = UnsupportedReason.TextBuilders)
     case JavaNew(span, JavaType.Named("ArrayList" | "java.util.ArrayList"), arguments, _) =>
       expressionValue(JavaNew(span, JavaType.ListOf("ArrayList", None), arguments), scope)
     case JavaNew(_, JavaType.ListOf(_, elementType), arguments, _) =>
@@ -656,7 +658,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         case Seq(view@E.MethodCall(_, name, Seq())) if dictionaryViews(name) => view
         // A computed collection's items as a new list.
         case Seq(collection) => E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil)
-        case _ => E.Unsupported("new ArrayList<>(...)")
+        case _ => construct("new ArrayList<>(...)")
       }
     case JavaNew(span, JavaType.Named("HashSet" | "java.util.HashSet" | "LinkedHashSet" | "java.util.LinkedHashSet"), arguments, _) =>
       expressionValue(JavaNew(span, JavaType.SetOf("HashSet", None), arguments), scope)
@@ -668,7 +670,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         case Seq(E.ListOf(items, listElement)) => E.SetOf(items, element.orElse(listElement))
         case Seq(set: E.SetOf) => set.copy(element = element.orElse(set.element))
         case Seq(collection) => E.CollectionOperation(NeutralCollectionOperation.ToSet, collection, Nil)
-        case _ => E.Unsupported("new HashSet<>(...)")
+        case _ => construct("new HashSet<>(...)")
       }
     case JavaNew(span, JavaType.Named("HashMap" | "java.util.HashMap" | "LinkedHashMap" | "java.util.LinkedHashMap"), arguments, _) =>
       expressionValue(JavaNew(span, JavaType.MapOf("HashMap", None), arguments), scope)
@@ -678,7 +680,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         case Seq() | Seq(E.Literal(_)) => E.DictOf(Nil, types)
         case Seq(dict: E.DictOf) => dict.copy(types = types.orElse(dict.types))
         case Seq(map) => E.CollectionOperation(NeutralCollectionOperation.ToDict, map, Nil)
-        case _ => E.Unsupported("new HashMap<>(...)")
+        case _ => construct("new HashMap<>(...)")
       }
     case JavaName(_, name) if scope.unsupported.contains(name) => E.Unsupported(name, reason = scope.unsupported(name))
     case _: JavaName[Adjusted] | _: JavaThis[Adjusted] => qualified(names(value).get, scope)
@@ -687,16 +689,16 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       if names(receiver).exists(path => Set("Math", "java.lang.Math")(path.mkString("."))) && !facts.isClass("Math") && arguments.size == 2 =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Power, expression(arguments.head, scope), expression(arguments(1), scope))))
     case JavaCast(_, javaType, operand) =>
-      ConversionIntrinsics.javaCast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
+      ConversionIntrinsics.javaCast(castName(javaType)).fold[NeutralExpression](construct(s"(${javaType.spelling}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))
     case JavaUnary(_, operator, operand) => shared(operator.symbol).fold(
-      E.Unsupported(text(value), reason = s"The operator ${operator.symbol} is not supported."))(E.Unary(_, expression(operand, scope)))
+      E.Unsupported(text(value), reason = UnsupportedReason.Operator(operator.symbol)))(E.Unary(_, expression(operand, scope)))
     case JavaBinary(_, left, JavaBinaryOperator.Divide, right) => division(left, right, scope)
     case JavaBinary(_, left, JavaBinaryOperator.Remainder, right) => remainder(left, right, scope)
     case JavaBinary(_, _, JavaBinaryOperator.UnsignedShiftRight, _) =>
-      E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
+      E.Unsupported("... >>> ...", reason = UnsupportedReason.Operator(">>>"))
     case JavaBinary(_, left, operator, right) => shared(operator.symbol).fold(
-      E.Unsupported(text(value), reason = s"The operator ${operator.symbol} is not supported."))(E.Binary(_, expression(left, scope), expression(right, scope)))
+      E.Unsupported(text(value), reason = UnsupportedReason.Operator(operator.symbol)))(E.Binary(_, expression(left, scope), expression(right, scope)))
     case JavaMethodCall(_, None, name, arguments, _, _) => call(Seq(name), arguments.map(expression(_, scope)), scope)
     case JavaMethodCall(_, Some(receiver), name, arguments, _, _) =>
       names(receiver) match {
@@ -709,13 +711,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     // A global variable read through its former class where a local of its name hides it (see MoveMainMethodsToGlobalCode).
     case JavaFieldAccess(_, JavaName(_, owner), name) if facts.globalFields.contains(name) && !facts.isClass(owner) &&
       !scope.locals.contains(owner) && (scope.locals.contains(name) || scope.unsupported.contains(name)) =>
-      E.Unsupported(s"$owner.$name", reason = s"The local variable $name hides a module field with the same name.")
+      E.Unsupported(s"$owner.$name", reason = UnsupportedReason.LocalHidesField(name))
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNew(_, javaType, arguments, _) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
-    case JavaArrayCreation(_, elementType, _, _) => E.Unsupported(s"new ${elementType.spelling}[...]")
-    case _: JavaArrayInitializer[Adjusted] => E.Unsupported("{...}")
+    case JavaArrayCreation(_, elementType, _, _) => construct(s"new ${elementType.spelling}[...]")
+    case _: JavaArrayInitializer[Adjusted] => construct("{...}")
     // An assignment used as a value; a loop's update is read by the loop.
-    case other: JavaAssignmentExpression[Adjusted] => E.Unsupported(text(other))
+    case other: JavaAssignmentExpression[Adjusted] => construct(text(other))
   }
 
   private def names(value: JavaExpression[Adjusted]): Option[Seq[String]] = JavaNumericWidths.path(value)
@@ -740,13 +742,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
       case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty =>
         if IntrinsicSpellings.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
-        else E.Unsupported(qualifiedPath.mkString("."), reason = "These arguments have no shared form.")
+        else E.Unsupported(qualifiedPath.mkString("."), reason = UnsupportedReason.SharedArguments)
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
-      case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
+      case (Seq("Math", name), _) => construct(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>
         val owner = scope.owner.get
         if owner.isStaticMethod(name, arguments.size).get then E.Call(Seq(owner.name, name), arguments)
-        else if owner.isStatic then E.Unsupported(name, reason = s"Instance method '$name' needs an object.")
+        else if owner.isStatic then E.Unsupported(name, reason = UnsupportedReason.InstanceMethodNeedsObject(name))
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)
     }

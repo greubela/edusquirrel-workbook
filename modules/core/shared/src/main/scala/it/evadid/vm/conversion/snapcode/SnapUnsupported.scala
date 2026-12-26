@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.SnapStateMetaInformation
 import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.types.BeDataType
@@ -26,13 +27,13 @@ private[vm] object SnapUnsupported {
     (primitive ++ definitions ++ calls).distinct.toList
   }
 
-  private[snapcode] def scriptVariableNames(declarations: Seq[BlockLike]): Either[String, Vector[String]] = {
+  private[snapcode] def scriptVariableNames(declarations: Seq[BlockLike]): Either[UnsupportedReason, Vector[String]] = {
     val values = declarations.flatMap(_.inputs)
     if !values.forall { case ListLiteral(items) => items.forall { case Literal(name) => name.trim.nonEmpty; case _ => false }; case _ => false } then
-      Left("A script variable needs a literal name.")
+      Left(UnsupportedReason.ScriptVariableName)
     else {
       val names = declarations.toVector.flatMap { case ScriptVariables(names) => names; case _ => Vector.empty }
-      if names.distinct.size != names.size then Left("The same script variable is declared more than once.") else Right(names)
+      if names.distinct.size != names.size then Left(UnsupportedReason.ScriptVariableTwice) else Right(names)
     }
   }
 
@@ -55,9 +56,9 @@ private[vm] object SnapUnsupported {
   /** Why a project of known blocks ([[selectors]] finds none without a shared form) has no shared form: how it uses
     * them, every reason once, in the order of its blocks (scripts, then block definitions); none when it has one.
     */
-  def reasons(project: Project, meta: SnapStateMetaInformation): Vector[String] = usage(withoutIntrinsicHelpers(project), meta).distinct
+  def reasons(project: Project, meta: SnapStateMetaInformation): Vector[UnsupportedReason] = usage(withoutIntrinsicHelpers(project), meta).distinct
 
-  private def usage(semantic: Project, meta: SnapStateMetaInformation): Vector[String] = {
+  private def usage(semantic: Project, meta: SnapStateMetaInformation): Vector[UnsupportedReason] = {
     val globalTexts = SnapMetaHeader.typedVariables(meta).collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }.toSet
 
     def text(input: InputValue, texts: Set[String]): Boolean = input match {
@@ -80,36 +81,36 @@ private[vm] object SnapUnsupported {
       case _ => false
     }
 
-    def script(value: Script, texts: Set[String]): Vector[String] = value.blocks.flatMap(block(_, texts))
+    def script(value: Script, texts: Set[String]): Vector[UnsupportedReason] = value.blocks.flatMap(block(_, texts))
 
-    def block(value: BlockLike, texts: Set[String]): Vector[String] = value match {
+    def block(value: BlockLike, texts: Set[String]): Vector[UnsupportedReason] = value match {
       case Truncation(operand) =>
-        Option.unless(passive(operand, texts))("A truncation needs a repeatable number.").toVector ++ input(operand, texts, false)
+        Option.unless(passive(operand, texts))(UnsupportedReason.TruncationNumber).toVector ++ input(operand, texts, false)
       case FloorDivision(left, right) => input(left, texts, false) ++ input(right, texts, false)
       case SignedRemainder(left, right) =>
-        Option.unless(passive(left, texts))("A signed remainder needs a repeatable dividend.").toVector ++ input(left, texts, false) ++
+        Option.unless(passive(left, texts))(UnsupportedReason.SignedRemainderDividend).toVector ++ input(left, texts, false) ++
           input(right, texts, false)
       case primitive: PrimitiveBlock => own(primitive).toVector ++
         primitive.inputs.flatMap(input(_, texts, primitive.selector.exists(withBodies)))
       case custom: CustomBlockCall => custom.inputs.flatMap(input(_, texts, false))
     }
 
-    def input(value: InputValue, texts: Set[String], body: Boolean): Vector[String] = value match {
-      case NestedBlock(PrimitiveBlock(Some(selector), _, _, _)) if commands(selector) => Vector("A command has no value.")
+    def input(value: InputValue, texts: Set[String], body: Boolean): Vector[UnsupportedReason] = value match {
+      case NestedBlock(PrimitiveBlock(Some(selector), _, _, _)) if commands(selector) => Vector(UnsupportedReason.CommandValue)
       case NestedBlock(value) => block(value, texts)
-      case NestedScript(value) => if body then script(value, texts) else Vector("A script is no value.")
+      case NestedScript(value) => if body then script(value, texts) else Vector(UnsupportedReason.ScriptValue)
       case ListLiteral(values) => values.flatMap(input(_, texts, body))
       case _ => Vector.empty
     }
 
-    def definition(definition: CustomBlockDefinition): Vector[String] = definition.body.headOption.toVector.flatMap { body =>
+    def definition(definition: CustomBlockDefinition): Vector[UnsupportedReason] = definition.body.headOption.toVector.flatMap { body =>
       val (declarations, statements) = SnapDefinitionLowering.leading(body)
       scriptVariableNames(declarations.toSeq).fold(reason => Vector(reason), leading => {
         val names = (leading ++ SnapDefinitionLowering.declaredInPlace(statements)).distinct
         val parameters = SnapDefinitionLowering.parameters(definition, SnapMetaHeader.blockTypes(meta, definition))
         val occupied = parameters.map((name, _) => SnapValueTypes.key(name)).toSet
         val ambiguous = names.filter(name => occupied(SnapValueTypes.key(name)) || SnapValueTypes.key(name) != name)
-          .map(name => s"The script variable '$name' cannot be represented unambiguously.")
+          .map(name => UnsupportedReason.AmbiguousScriptVariable(name))
         val typed = parameters ++ SnapMetaHeader.blockTypes(meta, definition).variables.toSeq
         val texts = globalTexts ++ typed.collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }
         ambiguous ++ statements.flatMap(block(_, texts))
@@ -120,39 +121,40 @@ private[vm] object SnapUnsupported {
   }
 
   /** Why a known block has no shared form by itself: its inputs or its menu choice. */
-  private def own(primitive: PrimitiveBlock): Option[String] = {
+  private def own(primitive: PrimitiveBlock): Option[UnsupportedReason] = {
     val arguments = expanded(primitive.inputs)
 
-    def arity(count: Int): Option[String] = Option.when(arguments.size != count)(s"Snap's ${primitive.selector.getOrElse("block")} block needs $count inputs.")
+    def arity(count: Int): Option[UnsupportedReason] =
+      Option.when(arguments.size != count)(UnsupportedReason.SnapBlockInputs(primitive.selector.getOrElse("block"), count))
 
     /** A list position, which only a number translates (not `last` or `random`). */
-    def position(at: Int): Option[String] = arguments.lift(at).collect {
-      case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => s"Snap's list position '${value.trim}' has no translation; only numbers have."
+    def position(at: Int): Option[UnsupportedReason] = arguments.lift(at).collect {
+      case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => UnsupportedReason.SnapListPosition(value.trim)
     }
 
     primitive.selector match {
       case Some("doDeclareVariables") => scriptVariableNames(Seq(primitive)).left.toOption
-      case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => Some("Only stop this block can be converted to a function return.")
+      case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => Some(UnsupportedReason.StopThisBlockOnly)
       case Some("reportMonadic") => primitive.inputs match {
         case Vector(Literal(function), _) if MonadicFunctions(function.trim) => None
-        case _ => Some(s"Snap's function reporter needs a chosen function; only ${MonadicFunctions.toSeq.sorted.mkString("'", " of', '", " of'")} and 'floor of' a quotient have a translation.")
+        case _ => Some(UnsupportedReason.SnapFunctionReporter(MonadicFunctions.toSeq.sorted.mkString("'", " of', '", " of'")))
       }
       case Some("reportTextAttribute") => primitive.inputs match {
         case Vector(Literal(attribute), _) if Set("length", "upper case", "lower case")(attribute.trim) => None
-        case _ => Some("A text attribute needs a supported name and a text.")
+        case _ => Some(UnsupportedReason.TextAttribute)
       }
       case Some("reportListAttribute") => arguments match {
         case Vector(Literal(attribute), _) if attribute.trim == "length" => None
-        case _ => Some("Of Snap's list attributes only 'length' has a translation.")
+        case _ => Some(UnsupportedReason.ListAttributeLength)
       }
       case Some("reportListItem" | "doReplaceInList") =>
         arity(if primitive.selector.contains("doReplaceInList") then 3 else 2).orElse(position(0))
-      case Some("reportRandom") if primitive.inputs.size != 2 => Some("Snap random needs two bounds.")
+      case Some("reportRandom") if primitive.inputs.size != 2 => Some(UnsupportedReason.SnapRandomBounds)
       case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex") => arity(2)
       case Some("doDeleteFromList") => arity(2).orElse(position(0))
       case Some("doInsertInList") => arity(3).orElse(position(1))
       case Some("reportRound") => arity(1)
-      case None if primitive.variable.isEmpty => Some("A block needs a selector.")
+      case None if primitive.variable.isEmpty => Some(UnsupportedReason.BlockSelector)
       case _ => None
     }
   }

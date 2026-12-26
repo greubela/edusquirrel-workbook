@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -123,7 +123,8 @@ class SnapPhasesSpec extends FunSuite {
         val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))
         assertEquals(error.english, s"Not supported: ${reasons.mkString(" ")}")
-        assertEquals(error.message.getInLanguage(AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")
+        assertEquals(error.message.getInLanguage(AppLanguage.German), "Nicht unterstützt: Snaps Funktionsblock braucht eine gewählte Funktion; " +
+          "nur 'abs of', 'id of', 'neg of', 'sqrt of' und „floor of“ eines Quotienten haben eine Übersetzung. Snaps Zufallsblock braucht zwei Grenzen.")
         assertEquals(error.conversion.map(_.kind), Some(ProgrammingConversionKind.UnsupportedConstruct))
       case other => fail(s"Expected adjustment failure, got $other")
     }

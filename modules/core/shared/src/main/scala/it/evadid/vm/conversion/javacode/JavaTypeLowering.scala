@@ -2,22 +2,23 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.neutral.NeutralType
+import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 
 /** Java types as the neutral layer's types. `char` and `byte` (also boxed, or as items) have no shared form, as Python has
   * neither type.
   */
 private[conversion] object JavaTypeLowering {
   /** Why a Java type has no shared form, if it has none. */
-  def unsupported(value: JavaType): Option[String] = value match {
+  def unsupported(value: JavaType): Option[Reason] = value match {
     case JavaType.ArrayOf(element) => unsupported(element)
     case JavaType.ListOf(_, element) => element.flatMap(unsupported)
     case JavaType.SetOf(_, element) => element.flatMap(unsupported)
     case JavaType.MapOf(_, types) => types.flatMap((key, value) => unsupported(key).orElse(unsupported(value)))
-    case JavaType.Generic(_, _, arguments) if arguments.exists(_.isInstanceOf[JavaType.Wildcard]) => Some("Wildcard type arguments (?) are not supported.")
+    case JavaType.Generic(_, _, arguments) if arguments.exists(_.isInstanceOf[JavaType.Wildcard]) => Some(Reason.WildcardTypes)
     case generic: JavaType.Generic => Some(JavaUnsupported.genericType(generic))
-    case _: JavaType.Wildcard => Some("Wildcard type arguments (?) are not supported.")
-    case JavaType.Primitive.Char | JavaType.Named("Character") => Some("The Java type char is not supported: Python has no character type.")
-    case JavaType.Primitive.Byte | JavaType.Named("Byte") => Some("The Java type byte is not supported: Python has no byte type.")
+    case _: JavaType.Wildcard => Some(Reason.WildcardTypes)
+    case JavaType.Primitive.Char | JavaType.Named("Character") => Some(Reason.CharType)
+    case JavaType.Primitive.Byte | JavaType.Named("Byte") => Some(Reason.ByteType)
     case _ => None
   }
 
@@ -58,7 +59,7 @@ private[conversion] object JavaTypeLowering {
   def defaultItem(element: NeutralType): String = element match {
     case NeutralType.Integer | NeutralType.Numeric => "0"
     case NeutralType.Boolean => "False"
-    case NeutralType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
-    case _ => throw ProgrammingConversionException.unsupported("Arrays of this item type need their items, for example {a, b}.")
+    case NeutralType.Text => throw ProgrammingConversionException.unsupported(Reason.NullStringItems)
+    case _ => throw ProgrammingConversionException.unsupported(Reason.ArrayItemsNeeded)
   }
 }

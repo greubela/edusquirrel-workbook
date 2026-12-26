@@ -60,7 +60,7 @@ class SemanticConsistencySpec extends FunSuite {
     val source = ProgrammingState.fromRaw("size = 100\ndef draw():\n    size = 10\n    forward(size)\ndraw()\nforward(size)\n", Python, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(source, Java)
     val error = result.messages.head
-    assert(error.text.contains("hides the module variable size"), error.text)
+    assert(error.english.contains("assigning size makes it a local variable that hides the module variable"), error.english)
     assertEquals(error.conversion.map(e => (e.kind, e.line)), Some((ProgrammingConversionKind.UnsupportedConstruct, Some(2))))
   }
 
@@ -121,7 +121,7 @@ class SemanticConsistencySpec extends FunSuite {
     val source = ProgrammingState.fromRaw("forward(1.0 % 100000000000000000000.0)\n", Python, KnownDependencies.libraries)
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage)
     assertEquals(snap.toOption, None)
-    assert(snap.messages.exists(_.text.contains("cannot represent the remainder")), snap.toString)
+    assert(snap.messages.exists(_.english.contains("cannot represent the remainder")), snap.toString)
     assertEquals(distances(convertedAllowingLoss(source, Java)), List(1.0))
   }
 
@@ -272,7 +272,7 @@ class SemanticConsistencySpec extends FunSuite {
     assertEquals(distances(convertedAllowingLoss(source, Python)), List(2.5, 3.0, 3.0, 3.5))
     val hidden = ProgrammingStateConverter.convertToLanguage(java("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);"), Python)
     assertEquals(hidden.toOption, None)
-    assert(hidden.messages.exists(_.text.contains("hides a module field")), hidden.messages.toString)
+    assert(hidden.messages.exists(_.english.contains("hides a module field")), hidden.messages.toString)
   }
 
   test("the drawing simulation computes with text, floor division and powers instead of reading them as 0") {

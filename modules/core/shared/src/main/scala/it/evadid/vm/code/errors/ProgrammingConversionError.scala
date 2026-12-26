@@ -2,6 +2,7 @@ package it.evadid.vm.code.errors
 
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.diagnostics.UnsupportedReason
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -21,7 +22,8 @@ final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,
     column: Option[Int] = None,
-    span: Option[SourceSpan] = None
+    span: Option[SourceSpan] = None,
+    reason: Option[UnsupportedReason] = None
 ) derives ReadWriter
 
 /** Conversion failure that remains an [[IllegalArgumentException]] for existing callers: `text` says what fails, its
@@ -36,15 +38,11 @@ final class ProgrammingConversionException(
 }
 
 object ProgrammingConversionException {
-  def unsupported(message: String, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =
-    new ProgrammingConversionException(message, ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct, line, column))
+  /** Code without a shared form, for `reason`. */
+  def unsupported(reason: UnsupportedReason, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =
+    new ProgrammingConversionException(reason.text, ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct, line, column, reason = Some(reason)))
 
-  def unparsable(message: String, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =
-    new ProgrammingConversionException(message, ProgrammingConversionError(ProgrammingConversionKind.Unparsable, line, column))
-
-  /** A failure at a character offset of `source`, reported as a 1-based line and column. */
-  def at(kind: ProgrammingConversionKind, message: String, source: String, offset: Option[Int]): ProgrammingConversionException = {
-    val (lines, bounded) = (SourceLines(source), offset.map(_.max(0).min(source.length)))
-    new ProgrammingConversionException(message, ProgrammingConversionError(kind, bounded.map(lines.line), bounded.map(lines.column)))
-  }
+  /** Code that cannot be read, for `reason`. */
+  def unparsable(reason: UnsupportedReason, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =
+    new ProgrammingConversionException(reason.text, ProgrammingConversionError(ProgrammingConversionKind.Unparsable, line, column, reason = Some(reason)))
 }

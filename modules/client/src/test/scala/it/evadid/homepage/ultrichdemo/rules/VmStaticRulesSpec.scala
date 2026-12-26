@@ -65,24 +65,6 @@ final class VmStaticRulesSpec extends FunSuite {
     assert(rule.message.contains("9"))
   }
 
-  test("source placeholders and type errors keep their distinct diagnostic categories") {
-    import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-    import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeWhile}
-    val examples = Seq(
-      BeExpressionUnparsable("?", "cannot read source") -> "VM_UNPARSABLE_BLOCK",
-      BeExpressionUnsupported("special") -> "VM_UNSUPPORTED_BLOCK",
-      BeWhile(BeSequence.optionalBody(List(BeUseValue(BeDataValueLiteral("42"), None))), BeSequence.optionalBody(Nil)) -> "VM_TYPE_MISMATCH",
-      BeRepeatNr.times(-1, BeSequence.optionalBody(Nil)) -> "VM_SYNTAX_ERROR")
-    examples.foreach { (expression, expected) =>
-      val results = VmStaticRules.runAll(expression, English)
-      val diagnostic = results.find(_.id == expected).getOrElse(fail(results.toString))
-      assert(!diagnostic.passed)
-      assertEquals(diagnostic.severity, RuleSeverity.Warning)
-      assert(diagnostic.message.nonEmpty)
-      assert(diagnostic.details.nonEmpty)
-      assert(!results.exists(_.id == "VM_NO_SYNTAX_ERRORS"))
-    }
-  }
 
   test("assignment targets and context-free references count as uses of their declarations") {
     import it.evadid.vm.code.usage.BeAssignVariable

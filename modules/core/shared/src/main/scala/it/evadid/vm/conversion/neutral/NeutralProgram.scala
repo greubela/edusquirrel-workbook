@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.neutral
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.{BehaviorDifference, SourceSpan, StructureDefinition}
 import it.evadid.vm.conversion.layer.GenericAstElement
@@ -235,7 +236,7 @@ private[conversion] object NeutralStatement {
   case object Pass extends NeutralStatement
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
-  final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None,
+  final case class Unsupported(source: String, reason: UnsupportedReason, unparsable: Boolean, origin: Option[SourceSpan] = None,
       definition: Option[StructureDefinition] = None) extends NeutralStatement
 }
 
@@ -272,8 +273,9 @@ private[conversion] object NeutralExpression {
     */
   final case class Differing(value: NeutralExpression, difference: BehaviorDifference) extends NeutralExpression
 
-  /** Recognised syntax the shared tree cannot represent; `reason` says why, when the front end knows. */
-  final case class Unsupported(source: String, origin: Option[SourceSpan] = None, reason: String = "") extends NeutralExpression
+  /** Recognised syntax the shared tree cannot represent, for `reason`. */
+  final case class Unsupported(source: String, origin: Option[SourceSpan] = None,
+      reason: UnsupportedReason = UnsupportedReason.NoSharedExpression) extends NeutralExpression
 
   /** The default value of the type of the variable it starts (`0`, `""`, `False`; [[it.evadid.vm.conversion.binding.TypeEvidence.defaultLiteral]]),
     * resolved by binding once the variable's type is inferred: Snap's starting value of a variable read before it is set.
