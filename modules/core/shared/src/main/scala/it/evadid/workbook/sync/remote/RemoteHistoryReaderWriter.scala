@@ -42,13 +42,6 @@ object HistoryQuery {
 final case class HistoryRequest[K](queries: Seq[HistoryQuery[K]], latestFullyKnown: Map[K, Set[EventId]]) derives ReadWriter {
   def keys: Set[K] = queries.flatMap(HistoryRequest.keysOf).toSet
 
-  /** The keys a query other than [[HistoryQuery.Latest]] asks for: those whose store must read more than the latest
-    * answer.
-    */
-  def keysBeyondLatest: Set[K] = queries.filter {
-    case HistoryQuery.Latest(_) => false
-    case _ => true
-  }.flatMap(HistoryRequest.keysOf).toSet
 }
 
 object HistoryRequest {

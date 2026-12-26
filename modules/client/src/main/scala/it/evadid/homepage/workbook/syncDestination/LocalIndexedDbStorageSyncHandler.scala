@@ -138,7 +138,8 @@ case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) exten
 
   private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(
       start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
-    IndexedDbAccess.inTransaction(openDatabase(), definition.storeName, mode, abortMessage)(start)
+    IndexedDbAccess.inTransaction(openDatabase(), Seq(definition.storeName), mode, abortMessage)(transaction =>
+      start(transaction, transaction.objectStore(definition.storeName)))
 
   private def openDatabase(): Future[IDBDatabase] =
     IndexedDbAccess.open(definition.dbName, definition.dbVersion) { (db, _, _) =>

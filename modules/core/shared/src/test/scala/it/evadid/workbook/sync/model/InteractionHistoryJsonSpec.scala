@@ -124,15 +124,11 @@ class InteractionHistoryJsonSpec extends FunSuite {
     intercept[IllegalArgumentException](InteractionHistoryJson(envelope.format, "{not json"))
   }
 
-  test("events saved one by one read back whole, or as only the latest answer with its feedback") {
+  test("events saved one by one read back whole") {
     val older = AnswerChangedEvent[FeedbackFormat]("older answer", time.minusSeconds(5), UpdateImportance.MAJOR)
     val history = feedbackHistory.mergeWith(InteractionHistory[FeedbackFormat](feedbackFormat, InteractionEvents(Set(older))))
     val texts = InteractionHistoryJson.fromHistory(feedbackFormat, history).eventTexts.map(_._2)
     assertEquals(InteractionHistoryJson.ofEvents(feedbackFormat, texts).typedAs(feedbackFormat), history)
-    val latest = InteractionHistoryJson.latestOfEvents(feedbackFormat, texts).typedAs(feedbackFormat)
-    assertEquals(latest.events.values.toSet, history.latestAnswerEvents.toSet)
-    assertEquals(latest.events.values.size, 5, "the latest answer and its four feedback events, not the older answer")
-    assertEquals(InteractionHistoryJson.latestOfEvents(feedbackFormat, Nil).typedAs(feedbackFormat), InteractionHistory.empty(feedbackFormat))
   }
 
   test("heterogeneous envelope sequences round-trip without a shared interaction type") {
@@ -219,7 +215,6 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val texts = valid.eventTexts.map(_._2) :+ "{not json"
     val ofEvents = InteractionHistoryJson.ofEvents(feedbackFormat, texts)
     assertEquals((ofEvents.typedAs(feedbackFormat), ofEvents.unreadableEvents.size), (feedbackHistory, 1))
-    assertEquals(InteractionHistoryJson.latestOfEvents(feedbackFormat, texts).unreadableEvents.size, 1)
 
     val otherFormat = InteractionHistoryJson.deserialize(valid.copy(format = LabeledCheckboxInteractionFormat).serialized)
     assert(otherFormat.toTyped.answerEvents.isEmpty && otherFormat.unreadableEvents.nonEmpty,

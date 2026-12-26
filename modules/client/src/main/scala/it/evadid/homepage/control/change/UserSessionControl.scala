@@ -206,13 +206,13 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     logger.logInfo(s"Change User: ${oldUser.map(_.user.mail).getOrElse("none")} -> ${newUserInfo.map(_.user.mail).getOrElse("none")}")
 
     if (newUserInfo == oldUser) Future.successful(()) else {
-      val waitFor: Future[?] = if (oldUser.isEmpty) Future.successful(()) else {
-        WorkbookUserDataAnalyzer().downloadAllData(fullInfo)
-        fullInfo.interactions.sync.ensureSynced()
-      }
+      // The previous user's session is downloaded from their answers, so the binding changes once it is written.
+      val downloaded: Future[Unit] = if (oldUser.isEmpty) Future.unit else WorkbookUserDataAnalyzer().downloadAllData(fullInfo)
+        .recover { case error => logger.logExceptionWarn("Could not download the previous user's session", error) }
+      val waitFor: Future[?] = if (oldUser.isEmpty) Future.successful(()) else fullInfo.interactions.sync.ensureSynced()
       waitFor.failed.foreach(error => logger.logExceptionWarn("Could not finish synchronizing the previous user", error))
-      // Session changes replace the binding immediately; the previous user's captured IO finishes independently.
-      Future.unit.flatMap(_ => {
+      // The previous user's captured IO finishes independently of the new binding.
+      downloaded.flatMap(_ => {
         installUser(newUserInfo)
         storage.saveSession(newUserInfo)
       }).recover {
