@@ -22,9 +22,11 @@ import scala.util.control.NonFatal
   *     part Python cannot run raising where a run reaches it. Its calls are the program's own, which the console traces.
   *   - [[testModule]]: the Python a unit test runs against: Python as written, or with `shared` the module printed from
   *     the tree with its functions at module level and its startup as a function of its own
-  *     ([[TestModule.startup]]), so that a test calls functions by the names they have there.
+  *     ([[TestModule.startup]]), so that a test calls functions by the names they have there; and the same for each of
+  *     its main methods ([[TestModule.mains]]), which a test starts by name.
   */
-final case class RunnableProgram private(state: ProgrammingState, entry: ProgramEntry, main: Option[StructurePath]) {
+final case class RunnableProgram private(state: ProgrammingState, entry: ProgramEntry, main: Option[StructurePath],
+    chosen: Option[StructurePath]) {
   /** The request `request` as a run of this program records it, with the resolved [[entry]]. */
   def request(request: ProgramRunRequest): ProgramRunRequest = request.copy(entry = entry)
 
@@ -78,15 +80,28 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     * and programs of several modules in the shared layout, the shared semantics of every language; Snap and trees
     * printed as they are, within the subset tests run.
     */
-  def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] =
+  def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] = started(shared).map { module =>
+    val mains = ProgramAnalysis.mainsOf(state).flatMap { entry =>
+      val started = if writtenPython.isDefined && !shared then writtenPython.map(text => RunnableProgram.TestModule(entry.calledAfter(text)))
+        else if ProgramAnalysis.mainsOf(state).headOption.contains(entry) then Some(module)
+        else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
+      started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.source, found.shared.map(_.startup)))
+    }
+    module.copy(mains = mains.toMap)
+  }
+
+  /** The module of a test's run from this program's start, at its [[chosen]] main method if any. */
+  private def started(shared: Boolean): Either[String, RunnableProgram.TestModule] = {
+    val tree = chosen.fold(read)(_ => expression.map(_.expression))
     try (state, writtenPython) match {
-      case (_, _) if shared => read.flatMap(RunnableProgram.sharedModule)
+      case (_, _) if shared => tree.flatMap(RunnableProgram.sharedModule)
       case (_, Some(text)) => Right(RunnableProgram.TestModule(text))
-      case (_: ProgrammingStateTextBased, None) => read.flatMap(RunnableProgram.sharedModule)
-      case _ => read.flatMap(RunnableProgram.printed)
+      case (_: ProgrammingStateTextBased, None) => tree.flatMap(RunnableProgram.sharedModule)
+      case _ => tree.flatMap(RunnableProgram.printed)
     } catch {
       case NonFatal(_) => Left(RunnableProgram.notConvertible)
     }
+  }
 }
 
 object RunnableProgram {
@@ -100,18 +115,22 @@ object RunnableProgram {
     // A run from the first main, and a call, run the program as it starts itself: its first main is called only when
     // the program does not call it.
     val started = first.filterNot(_.called).map(_.path)
-    val (resolved, main) = entry match {
-      case ProgramEntry.Startup(Some(requested)) if !first.exists(_.path == requested) => (entry, Some(requested))
-      case ProgramEntry.Startup(_) => (ProgramEntry.Startup(first.map(_.path)), started)
-      case call: ProgramEntry.Call => (call, started)
+    val (resolved, main, chosen) = entry match {
+      case ProgramEntry.Startup(Some(requested)) if !first.exists(_.path == requested) => (entry, Some(requested), Some(requested))
+      case ProgramEntry.Startup(_) => (ProgramEntry.Startup(first.map(_.path)), started, None)
+      case call: ProgramEntry.Call => (call, started, None)
     }
-    RunnableProgram(readable, resolved, main)
+    RunnableProgram(readable, resolved, main, chosen)
   }
 
   /** The Python a unit test runs against ([[RunnableProgram.testModule]]): `source`, and for the shared module its
-    * startup function and the Python names of its functions, which a test calls.
+    * startup function and the Python names of its functions, which a test calls; `mains`: the program run from each of
+    * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
     */
-  final case class TestModule(source: String, shared: Option[SharedModule] = None)
+  final case class TestModule(source: String, shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty)
+
+  /** The program run from main method `path`: its `source`, and for the shared module the startup function that runs it. */
+  final case class TestMain(path: StructurePath, source: String, startup: Option[String])
 
   final case class SharedModule(startup: String, functions: Set[String])
 

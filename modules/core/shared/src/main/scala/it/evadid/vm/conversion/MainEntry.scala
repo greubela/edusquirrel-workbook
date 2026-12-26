@@ -26,13 +26,18 @@ final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSp
   /** What holds it: its class (`[class Main]`), or Python's module code. */
   def owner: StructurePath = StructurePath(path.definitions.dropRight(1))
 
+  /** How a test names it ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]'s `run_program(main=…)`), as code
+    * calls it: `Game.main`, Python's `main`.
+    */
+  def name: String = path.definitions.filterNot(_.typeToDefine == StructureType.Module).map(_.identifierGiven).mkString(".")
+
   /** Python `text`, the module holding this main, as a run starting here executes it: as written, followed by the call
     * of this main when the program does not call it (`main()`, `Main.main()`), so the lines keep their numbers.
     */
   def calledAfter(text: String): String =
     if called then text
     else {
-      val call = path.definitions.filterNot(_.typeToDefine == StructureType.Module).map(_.identifierGiven).mkString(".") + "()"
+      val call = name + "()"
       text + (if text.isEmpty || text.endsWith("\n") then "" else "\n") + call + "\n"
     }
 }

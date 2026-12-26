@@ -34,7 +34,11 @@ private[evadid] object ProgrammingTestRunner {
       @key("collect_drawing") collectDrawing: Boolean,
       @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
       @key("drawing_owner") drawingOwner: Option[String],
-      limits: HarnessLimits) derives ReadWriter
+      limits: HarnessLimits,
+      mains: Map[String, HarnessMain]) derives ReadWriter
+
+  /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
+  private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
 
   /** The budgets the harness counts down ([[ExecutionLimits]]): executed lines and opcodes, characters written and
     * turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
@@ -72,7 +76,8 @@ private[evadid] object ProgrammingTestRunner {
     else {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
-        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands))
+        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
+        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
@@ -147,7 +152,8 @@ private[evadid] object ProgrammingTestRunner {
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
-      Option(report.testInvocation).filter(_ != ujson.Null).flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
+      Option(report.testInvocation).filter(_ != ujson.Null)
+        .flatMap(found => ProgrammingTestInvocation.fromReport(found, observeComparison, name => program.mains.get(name).map(_.path))).filter { invocation =>
         invocation.entry match {
           case ProgramEntry.Call(function, _) => program.shared.exists(_.functions(function.name))
           case _: ProgramEntry.Startup => true
@@ -189,7 +195,7 @@ private[evadid] object ProgrammingTestRunner {
   }
 
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None):
     import ast
     import math
     import sys
@@ -273,7 +279,7 @@ private[evadid] object ProgrammingTestRunner {
             return {"kind": "double", "value": format(bits | (int(negative) << 63), "016x")}
         raise ValueError("Unsupported invocation scalar")
 
-    def invocation_begin(target, arguments):
+    def invocation_begin(target, arguments, main=None):
         try:
             if invocation_capture["bad"] or invocation_capture["expected"] is None:
                 return None
@@ -286,7 +292,11 @@ private[evadid] object ProgrammingTestRunner {
             if (target is not None and (invocation_type(target) is not str or invocation_len(target) > 256) or
                     invocation_type(arguments) not in invocation_arguments or invocation_len(arguments) > 8):
                 raise ValueError("Unsupported invocation")
+            if main is not None and (invocation_type(main) is not str or invocation_len(main) > 256):
+                raise ValueError("Unsupported invocation")
             packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
+            if main is not None:
+                packet["main"] = main
             invocation_capture["record"] = {"packet": packet, "complete": False}
             return invocation_capture["record"]
         except Exception:
@@ -592,8 +602,27 @@ private[evadid] object ProgrammingTestRunner {
                 raise ProgramExecutionError()
             return shared_call(name, arguments, captured, trace_calls)
 
-        def run_program(*, trace_calls=False):
-            captured_call = invocation_begin(None, ()) if publish_invocation is True else None
+        def started_main(name, captured):
+            if type(name) is not str or name not in mains:
+                raise ProgramExecutionError()
+            main = mains[name]
+            code = compile(main["source"], "<student-source>", "exec", optimize=0)
+            namespace = dict(primitives, __name__="__main__")
+            commands.clear()
+            invocations[0] += 1
+            exec(code, namespace, namespace)
+            if main["startup"] is not None:
+                namespace[main["startup"]]()
+            observe(commands)
+            invocation_complete(captured, commands)
+            return {"status": "Completed", "commands": [list(command) for command in commands]}
+
+        def run_program(main=None, *, trace_calls=False):
+            captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
+            if main is not None:
+                if trace_calls is not False:
+                    raise ProgramExecutionError()
+                return started_main(main, captured_call)
             if shared:
                 return shared_call(None, (), captured_call, trace_calls)
             if trace_calls is not False:

@@ -113,8 +113,11 @@ it.
 
 ## Unit tests
 
-A unit test is a driver, not an entry. Its `run_program()` and `run_function(name, args)` make entries, and the
-harness reports the entry of a failed assertion as `ProgrammingTestInvocation(entry: ProgramEntry, …)`. The request to
+A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="Game.main")` and
+`run_function(name, args)` make entries, and the harness reports the entry of a failed assertion as
+`ProgrammingTestInvocation(entry: ProgramEntry, …)`. A main method is named as code calls it (`MainEntry.name`) and
+resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
+(`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
 the harness is one typed `HarnessRequest` with the test's `ExecutionLimits`, passed as the context entry
 `_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
 chooses the converted program even for Python.
@@ -149,4 +152,4 @@ runs it again.
   on (would need its own UX design).
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - The remaining steps of the [unified program execution](../project/program-execution/unified-program-execution.md)
-  design: tests choosing a main, one Python runtime for console and tests.
+  design: one Python runtime for console and tests.

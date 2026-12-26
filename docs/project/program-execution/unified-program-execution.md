@@ -2,12 +2,7 @@
 
 Status: **design**, approved. The model (three axes, one `ProgramRunRecord`, limits and steps in the request, typed
 module calls, test verdicts) is implemented and described in the
-[execution interface](../../architecture/program-execution-interface.md). Two approved steps remain.
-
-## Tests choose a main
-
-`run_program(main=None)` takes a main method by its label (`"Game.main"`), resolved by `RunnableProgram` like any
-startup entry; the reported invocation names it (`Startup(Some(path))`). Today the harness runs the default main.
+[execution interface](../../architecture/program-execution-interface.md). One approved step remains.
 
 ## One Python runtime for console and tests
 

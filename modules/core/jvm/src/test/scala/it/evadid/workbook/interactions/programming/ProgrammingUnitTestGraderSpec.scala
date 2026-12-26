@@ -185,6 +185,33 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a test starts a program at the main method it names, in Python as written and in the shared layout") {
+    val java = ProgrammingStateTextBased.fromRaw(
+      """class Spin {
+        |    public static void main(String[] args) { while (true) { Turtle.turnRight(1.0); } }
+        |}
+        |class Square {
+        |    public static void main(String[] args) { Turtle.forward(10.0); }
+        |}""".stripMargin, Java, KnownDependencies.libraries)
+    val script = ProgrammingState.fromRaw("def main():\n    forward(5)\n", Python, KnownDependencies.libraries)
+    val shared = RunnableProgram.of(java).testModule(shared = true).fold(error => fail(error), identity)
+    val written = RunnableProgram.of(script).testModule(shared = false).fold(error => fail(error), identity)
+    val square = """assert run_program(main="Square.main")["commands"] == [["forward", 10]]"""
+    for {
+      chosen <- ProgrammingTestRunner.execute(shared, square, python)
+      wrong <- ProgrammingTestRunner.execute(shared, square.replace("10]", "20]"), python, observeInvocation = true)
+      unknown <- ProgrammingTestRunner.execute(shared, """assert run_program(main="Circle.main")["commands"] == []""", python)
+      main <- ProgrammingTestRunner.execute(written, """assert run_program(main="main")["commands"] == [["forward", 5]]""", python)
+    } yield {
+      assertEquals(shared.mains.keySet, Set("Spin.main", "Square.main"))
+      assertEquals(chosen.result, BeTestResult.Passed)
+      assertEquals(wrong.result, BeTestResult.Failed(TestFailure.Assertion))
+      assertEquals(wrong.testInvocation.map(_.entry), Some(ProgramEntry.Startup(Some(shared.mains("Square.main").path))))
+      assertEquals(unknown.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+      assertEquals(main.result, BeTestResult.Passed)
+    }
+  }
+
   test("a shared unit-test grader can check a returned value with more arguments than it publishes") {
     val java = ProgrammingStateTextBased.fromRaw(
       """class Drawing {
