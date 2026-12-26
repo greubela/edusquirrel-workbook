@@ -1,5 +1,7 @@
 package it.evadid.workbook.session.user
 
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import upickle.default.*
 
 /** The view of a fractional (structure) code editor, as its mode tabs show them: the code of one class (Python: its
@@ -22,6 +24,15 @@ enum ProgramRunner(val persistedName: String) {
 }
 
 object ProgramRunner {
+  /** The annotation format a `runner` runs the program as. */
+  def format(runner: ProgramRunner): AnnotationFormat[ProgrammingState, ?] = runner match {
+    case Static => AnnotationFormat.ProgramRunFormat
+    case Pyodide => AnnotationFormat.PyodideTraceFormat
+  }
+
+  /** The runner running the program as `format`, none for a format that is not a console run's. */
+  def of(format: AnnotationFormat[?, ?]): Option[ProgramRunner] = values.find(runner => this.format(runner) == format)
+
   given ReadWriter[ProgramRunner] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown program runner: $name")))
 }
