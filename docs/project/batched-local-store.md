@@ -26,7 +26,7 @@ write them in one transaction.
 
 Expected effect: a reload sends one read per read phase and one write per store phase to IndexedDB instead of one per
 exercise. The store still decodes and merges each exercise's records in that one transaction; what
-[default answers with a fixed identity](default-answer-identity.md) removes (rewriting the default answers) is
+[derived default answers](derived-default-answers.md) removes (rewriting the default answers) is
 independent and adds to it.
 
 ## Open decisions
