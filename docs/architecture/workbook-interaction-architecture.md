@@ -77,23 +77,8 @@ history (reset, back, forward, latest:
 `AnswerNavigation`): the shell ends the tabs' row with it (without tabs it stands above the editor), unless the
 editor shows it itself (`Editor.showsHistory`, Eva in its toolbar).
 
-Shared components keep look, keyboard behavior and lifetime alike:
-
-- **Tabs:** [`HtmlTabbedElement`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
-  with `HtmlTabElement`s (`homepage/css/generic/controls.css`); only the selected tab's content exists. Every tab has a
-  `UiIcon` (an SVG in `resources/icons/`, drawn as a CSS mask in the text color; logos keep their colors) and a caption;
-  where captions do not fit, only the selected tab shows its caption. A structure editor's modes are a second tab list
-  beside Eva's language tabs (`EvaToolbarControls.tabs`), its commit button at the row's right end.
-- **Collapsing:** everything that expands and collapses (cards, instructions, feedback details, the navigation, the
-  classes of Eva's class diagram) uses [`Collapsible`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
-  a header or toggle with the shared chevron, `aria-expanded` and a hidden body.
-- **Buttons** whose content, availability or busy state follow the answer or a request (Check, Hint, login, mailbox
-  actions) are [`HtmlButtonElement`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlButtonElement.scala)s
-  driven by a signal of `ButtonState` (content, enabled, loading, visible); while loading a button is `aria-busy`, shows
-  its loading icon if it has one and accepts no click.
-- **Layout:** the editor and the side panel touch; their tab panes fill them below the tabs, the structure editors begin
-  right below the tabs with their heading line (no inner card), and the side panel spaces its cards by `--space-md`.
-  Panels and cards use `--radius-md`, the controls inside them `--radius-sm`.
+Tabs, collapsing, buttons and the editor layout are shared components with one look each:
+[controls and layout](../lookandfeel/controls-and-layout.md).
 
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
 answer tables save entered strings, and the programming structure editors save only
@@ -204,9 +189,7 @@ they redraw shortly after the answer changes (answers already change only after 
 previous drawing, dimmed, meanwhile.
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)
-(`ElementCard.preview`); cards themselves have no enlarge button. A solved exercise (all checks pass) turns the editor's close
-button green and makes the turtle drawing glow once, purely in CSS (`fullscreen.css`).
-Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
+(`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
 `StepNavigator` and derive everything else from the answer.
 
 ## Authoring examples

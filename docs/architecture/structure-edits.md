@@ -5,9 +5,7 @@ functions and attributes. All these edits live in core as one language-neutral A
 language ([`StructureEdits`](../../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/StructureEdits.scala)),
 so the rules are the same for every language and testable without a browser; the dialogs keep only their UI.
 
-## Design
-
-### Core API: `vm.editing.text.StructureEdits`
+## Core API: `vm.editing.text.StructureEdits`
 
 One object, the single place for every structure edit of a text-based module. It works on the same value the dialogs
 edit, a `ProgrammingStateTextBased.SingleModule`, and identifies every target by `StructurePath`:
@@ -48,7 +46,7 @@ object StructureEdits {
 - **Removal** cuts the definition's span with its line's indentation and line break (and one of two blank lines around
   it); where the owner then does not read, the writer's placeholder stands in (Python: `pass` in an emptied class).
 
-### Writers per language: `JavaStructureWriter`, `PythonStructureWriter`
+## Writers per language: `JavaStructureWriter`, `PythonStructureWriter`
 
 The only language-specific part, behind one trait in `vm.editing.text`:
 
@@ -60,7 +58,7 @@ Dialogs compose no declaration text of their own. `JavaMethodEditing` holds only
 (ranges, finding an edited method). This is not a converter: it writes new text into one language's own text and
 never reads or writes `BeExpression`, so the text stays the single source of truth.
 
-### Dialogs
+## Dialogs
 
 `JavaStructureDialog` and `PythonStructureDialog` keep their fields and labels. A submit builds a `Request`, calls
 `StructureEdits.applied`, writes the module to `state` and shows the returned path's entry
@@ -70,14 +68,14 @@ stays with the editor, which owns the modules: a Java class becomes a module of 
 module's name, `CodeComponentCommits`), a Python class an owner in the same module.
 The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead of its code.
 
-### Not chosen
+## Not chosen
 
 - **Editing through `BeExpression`** (add the definition to the expression and write the module again): it would
   rewrite the student's whole text in the writer's style and lose comments and layout.
 - **A tree-edit layer over `ProgramDeclarations`**: more machinery than five edits need; the spans and paths already
   suffice.
 
-### Tests
+## Tests
 
 `StructureEditsSpec` (core, JVM) per language: each request on a small module, refusals, overloads, Python's `pass`
 in an emptied class and functions before `main`, and removal leaving no extra blank line.

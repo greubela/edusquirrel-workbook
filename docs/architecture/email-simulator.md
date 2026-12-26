@@ -75,5 +75,4 @@ sbt buildClientDev buildWorkerDev
 npm run test:workbooks -- mail-simulator
 ```
 
-For the wider Phishing edition and remaining source-content gaps, see the
-[migration inventory](../project/digital-workbook-migration.md#phishing-warning-signs-domains-and-attachments).
+The wider Phishing edition: [phishing workbook](../lookandfeel/workbooks/phishing.md); remaining source-content gaps: [migration inventory](../project/digital-workbook-migration.md).

@@ -3,6 +3,8 @@
 A task that offers Y exercises and is solved once the learner has solved at least X of them, for example "draw 3 of
 these 10 turtle shapes", and, with X = 0, an optional deepening ("Vertiefung") to keep practising.
 
+Its look: [exercise selection look](../lookandfeel/exercise-selection.md).
+
 ## Model: a structure element, not an interaction
 
 [`ExerciseSelection(elementId, title, required, choices)`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/ExerciseSelection.scala),
@@ -29,18 +31,6 @@ deciding "solved" beside the exercises' own graders (rule: one place per rule).
 The selection holds its exercises as children (like a container), it does not link to exercises elsewhere. Each
 exercise then appears once in the workbook, counts once, and keeps its own answer and history unchanged (no new
 persisted data). Optional deepening is a selection with X = 0, not a separate flag. References to exercises in other places would show an exercise twice and count it in two tasks.
-
-## Look
-
-- The box shows title and text, then a **goal line**: "Löse mindestens X von Y", X rings that fill green with each
-  solved exercise, and "n von X geschafft". Reached: the line turns green, "geschafft – weitere sind freiwillig".
-- Below, the exercises as a **gallery of cards**: each card shows the exercise's first preview (for a turtle exercise
-  its target drawing, `ExercisePreviews`), its title and its status (solved: green frame and tick; tried: "versucht";
-  open: plain). Hover changes only the background.
-- A click on a card opens the exercise's editor directly (`TaskEditorShell`, as its Edit button does). Closing returns
-  to the gallery.
-- With X = 0 the box is an optional deepening: goal line "Freiwillig · übe weiter, so viel du magst", the box's
-  interaction bar dashed; its point in menu and path is dashed and it never counts as open.
 
 ## Navigation and reports
 

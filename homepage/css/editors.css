@@ -621,7 +621,7 @@
 .program-console__call { color: var(--editor-console-trace); }
 
 /* The outcome of a switch that changed code: a closed chip in the footer, its changes opening above the footer in a
-   box of the same colors (docs/architecture/messages.md, D4). */
+   box of the same colors (docs/lookandfeel/messages.md, D4). */
 .eva-editor__error--changes {
     position: relative;
     display: flex;

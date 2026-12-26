@@ -7,6 +7,17 @@ editors' shared building blocks (reset, `ParsedDraft`, playback, file choice, di
 [editor building blocks](editor-building-blocks.md); how renderers open editors is in
 [workbook interaction architecture](workbook-interaction-architecture.md#renderer-and-editor-boundary).
 
+## Rules
+
+- Follow the element/interaction → renderer → optional editor structure of the
+  [interaction architecture](workbook-interaction-architecture.md).
+- Create only the selected editor, bind it to the central answer state (through an `InteractionSignals` Var view) and
+  release it on unmount; no retained hidden editors and no fullscreen lifecycle interfaces. Observe Var signals instead
+  of editor-listener callbacks (an `EditorMode` may hold outward requests such as `switchLanguageCallback`; nothing
+  reports back through them); treat all changes alike, without edit/restoration channels or synchronization baselines.
+  Panels receive the answer state and task configuration; Eva does not bind or activate them. Run long computations in
+  Futures, in workers where supported. Derive UI flags from authoritative state instead of storing copies.
+
 ## Contract
 
 [`Editor[T]`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/abstractions/Editor.scala) is an

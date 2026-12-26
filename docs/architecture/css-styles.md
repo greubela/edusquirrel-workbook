@@ -1,0 +1,17 @@
+# CSS styles
+
+Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including
+shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every
+workbook page and editor page loads `workbook/workbook.css` (`SitePages`), which only imports, in cascade order, the page
+frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content
+(`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate
+files. Workbook-specific sheets such as `monks-workbook.css` follow it. Canvas rendering reads styles at the DOM
+boundary; computed drawing geometry and self-contained SVG/image exports still require values in code.
+
+How the shared controls look: [controls and layout](../lookandfeel/controls-and-layout.md).
+
+## Rules
+
+- **Avoid `:has()`** wherever a class can say the same: set the class where the DOM is rendered. Chrome re-checks a
+  `:has()` rule on every DOM change below its subject, which above an editor means every keystroke. Use it only on small
+  subtrees that hold no editor, never on `html`, `body`, dialogs or editor containers, and state the reason next to it.

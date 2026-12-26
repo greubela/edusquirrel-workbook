@@ -75,7 +75,7 @@ of it. The picker marks the hovered and the chosen block with an absolutely plac
 nothing moves; no live Snap editor is needed. Like `SnapPreviewEditor`, it keeps the tab's height until its image is
 drawn, so the page does not jump.
 
-## Out of scope (follow-ups)
+## Open
 
 - Keyboard selection of statements and blocks; showing, after a wrong check, which lines the chosen statement draws.
 - Choices carried across languages (the same tree node in another language's text or blocks).

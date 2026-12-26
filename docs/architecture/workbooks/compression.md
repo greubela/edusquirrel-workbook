@@ -2,7 +2,8 @@
 
 The catalogue offers the native workbook at `homepage/workbook/compression/` and
 retains the standalone workbook at `resources/programs/20260907Datenkompression/`.
-The standalone files, scripts and materials are unchanged.
+The standalone files, scripts and materials stay as they were published. Lesson content and its corrections of the
+source: [compression lesson content](../../lookandfeel/workbooks/compression.md).
 
 ## Structure and state
 
@@ -17,32 +18,6 @@ supplies text and scenarios, editors never read workbook content.
 Written answers render inline, experiments in the fullscreen dialog. Accepted values survive navigation and reload,
 invalid numeric drafts stay local, playback stops on unmount and the slideshow position derives from the history. The
 workbook ID is `CompressionWorkbook`.
-
-## Accuracy notes
-
-The original lesson text is retained. Explicit notes correct these source issues:
-
-- Base64 is encoding, not encryption. The original strings remain visible with
-  that correction, including in the optional encryption chapter.
-- Variable blocks and averaging illustrate information loss. Actual JPEG uses
-  fixed 8×8 transforms and quantization. Block and file-size estimates are teaching
-  models, not JPEG encoding or measured file sizes. Face/eye challenges use the
-  original parameter thresholds; learners must assess actual visibility.
-- ZIP usually compresses entries independently. Shared dictionaries across files
-  are available in solid 7z/RAR modes.
-- The storage scenarios use 16×1024³ bytes, correctly labeled **16 GiB**, and the
-  exact source compression factors with 48 MiB archive overhead. These are authored
-  assumptions, not measured compression rates. Format conversion can discard
-  formatting, image layers or working information.
-- Video/photo calculators consistently use decimal MB. The standalone calculators
-  mix binary and decimal assumptions for a “2 GB” card.
-- The supplied `Screenshot.jpg` actually contains PNG data, also in the original
-  embedded widget data. This is stated in the native screenshot experiment; its
-  projected size is a teaching estimate, not a generated JPEG.
-- The inspector's 13,460-byte DOCX is the original illustrative assumption, not the
-  measured size of the supplied material DOCX. The TXT size is measured as UTF-8.
-- RLE includes multi-digit counts and Unicode byte costs. The prose source's
-  simplified “two characters per tuple” is not used as a general byte calculation.
 
 ## Maintenance and validation
 

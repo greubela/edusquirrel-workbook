@@ -72,18 +72,8 @@ which is mounted only while something is shown fullscreen (`child.maybe <-- full
 **Escape and outside click (E3):** Escape asks `close` in every modal; outside click closes only where the
 owner opts in (fullscreen content that allows it), never a dialog with input (import, structure dialogs).
 
-### Icons
-
-Every icon is a `UiIcon` file in `resources/icons/`: the info panel's sync clouds (`sync-*`), grading hands
-(`grading-*`) and hint bulbs (`scaffolding-*`), the feedback panels' status and action icons (`feedback-*`), the
-uncommitted pencil `uncommitted`, the step navigator's arrows `step-first`, `step-previous`, `step-next`,
-`step-last`, the close cross `close` and the chat's `help`. Status icons keep their size classes. SVG that draws content (plots,
-diagrams, turtle drawings, block shapes) is no icon and stays inline. The language picker's flags (`flag-de`,
-`flag-en`, `flag-es`, `flag-dk`, `flag-ru`, `flag-uk`, `flag-tr`, `flag-fr`) are logos with their fixed colours, named
-per language in `LanguageSelectionLine.flag`; the chat's fallback avatar is `avatar`.
-
 ## Tests
 
 ParsedDraft's outside-change rule (`DraftText.following`) has a core unit test and Playback's end and pause behaviour a
 client test; resets are covered by `AnswerNavigation`'s core specs and a client case that a reset button records an
-`AnswerRestoredEvent`. Icons, dialogs and file choice are design, not tested.
+`AnswerRestoredEvent`. Dialogs and file choice are design, not tested; the icons are listed in [icons](../lookandfeel/icons.md).

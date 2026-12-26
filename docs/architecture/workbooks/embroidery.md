@@ -1,22 +1,10 @@
-# Embroidery workbook with geometric previews
+# Embroidery workbooks: construction and drawing comparison
 
-`homepage/workbook/embroidery-preview/` is a separate edition with its own workbook
-ID, language namespace and saved answers. Both editions explore programs as
-find-line tasks and keep TurtleStitch downloads for the chapter on stitching
-([TurtleStitch tasks](../../lookandfeel/workbooks/embroidery.md)). Both support German and English.
-
-## Content and ownership
-
-The edition replaces raster recreation targets with inspectable turtle geometry,
-then adds modulo/conditional patterns, recursive Koch/snowflake/star exercises and
-an open-ended design task. Workbook construction and targets live under
-`modules/core/shared/src/main/scala/it/evadid/workbook/content/`.
-Programs persist through the shared `ProgrammingState` model and use the regular
-Eva/Snap editors.
-
-Supplied examples and learner exercises have distinct initial states. Repeated
-targets retain independent saved programs. Original custom-block illustrations
-and downloadable TurtleStitch projects remain teaching resources.
+The two editions, `homepage/workbook/embroidery/` (`CreateEmbroideryWorkbook`) and
+`homepage/workbook/embroidery-preview/` (`CreateEmbroideryPreviewWorkbook`), are built under
+`modules/core/shared/src/main/scala/it/evadid/workbook/content/`; the programs both explore are in
+`EmbroideryExplorations`. Programs persist through the shared `ProgrammingState` model and use the regular Eva/Snap
+editors. Tasks, stitching chapter and teaching limits: [embroidery workbooks](../../lookandfeel/workbooks/embroidery.md).
 
 ## Drawing comparison and rendering
 
@@ -37,11 +25,6 @@ Opening/closing fullscreen should preserve the workbook's existing previews;
 empty programs display a prompt instead of creating a native Snap thumbnail.
 See [startup loading](../browser-startup-loading.md) for runtime readiness and
 [editor architecture](../eva-editor.md) for mount ownership.
-
-Drawing comparison does not prove algorithm choice, command-limit compliance,
-physical stitch spacing or machine suitability. The final workshop design still
-requires TurtleStitch export and supervisor review; previews do not produce
-machine files.
 
 ## Verification
 

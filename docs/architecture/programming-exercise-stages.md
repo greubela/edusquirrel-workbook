@@ -10,12 +10,12 @@ To the learner the stages are ordinary separate tasks: there is no "stage" conce
 interaction of its own with its own line, so normal workbook content can stand between two stages, and an author may
 place only some of an exercise's stages in a workbook.
 
+How stages appear to the learner, and the rules for it: [stages look and rules](../lookandfeel/programming-exercise-stages.md).
+
 Related: the [exercise selection](exercise-selection.md) also derives a task's progress from what exercises report
 instead of keeping an answer of its own.
 
-## Design
-
-### Model: stages share one exercise
+## Model: stages share one exercise
 
 [`ProgrammingExerciseStage(elementId, exercise, instructionText, checkedTests)`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingExerciseStage.scala)
 (persisted type `ProgrammingExerciseStage`) is a structure element holding the shared exercise as its child, as an
@@ -48,7 +48,7 @@ Why not the alternatives:
 - *An "at least these tests" grader per stage*: a grader judges an answer and records its result with it; a stage
   grader would only aggregate other graders' results and be a second place deciding "solved".
 
-### Graded parts, progress and tasks
+## Graded parts, progress and tasks
 
 A [`GradedPart`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradedPart.scala) is what is graded on
 its own: an interaction with all its graders, or a stage with its exercise and the stage's graders (`GradedPart.in`).
@@ -62,7 +62,7 @@ its own: an interaction with all its graders, or a stage with its exercise and t
   while working on a later one, the earlier task turns back to "versucht".
 - Every stage is open from the start; stages can be worked on in any order.
 
-### Checking and feedback
+## Checking and feedback
 
 - `InteractionController.requestGrading(interaction, graders)` and `FeedbackControl.getOrCalculateGradingOf` grade only
   the requested graders; gradings running for the same answer and graders are shared. Results are recorded per grader
@@ -72,14 +72,6 @@ its own: an interaction with all its graders, or a stage with its exercise and t
 - Stages offer **no hints**: the history keeps one hint per answer, not one per stage, so a hint asked in one stage
   would show in the others.
 - The attempts counter on a solved strip counts the checks of the shared answer, from every stage.
-
-### Look and editor
-
-- A stage's line is the programming line (`ProgrammingExerciseLine`) with the stage's text, the shared program card and
-  the stage's check; it looks like any programming task.
-- Edit opens the one editor for the shared exercise for that stage: the side panel shows the stage's text and only its
-  checks.
-- `editorConfig` and the starting program belong to the shared exercise; there are no per-stage editor rules.
 
 ## Code locations
 
@@ -101,13 +93,3 @@ its own: an interaction with all its graders, or a stage with its exercise and t
 - **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
   until there is a subtle design for it (no obvious design option); the author says in the stage's text that
   it continues the program.
-
-## Rules
-
-1. No name for stages in the UI: to the learner they are separate tasks.
-2. A stage reports the latest answer; an earlier stage broken later shows "versucht" again.
-3. All stages are open from the start and can be worked on in any order; the staged descriptions are support, not
-   gates.
-4. No per-stage editor rules.
-5. Each stage is an individual interaction with its own line, so normal content can stand between stages and an author
-   may place only some stages of an exercise.

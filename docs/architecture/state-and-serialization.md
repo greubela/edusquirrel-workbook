@@ -4,6 +4,25 @@ The saved answer is the source of truth. Its type, transitions, validation and c
 so browser, worker and JVM code share one contract. Client-only `Var`s hold transient UI state (focus, selection,
 invalid drafts); they are not a second answer store. Layers: [interaction architecture](workbook-interaction-architecture.md).
 
+## Rules for persisted data
+
+- **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](#data-written-by-the-deployed_for_gdp_do_not_change-version)).
+- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
+- Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
+  database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
+  such as ZIP entries. Browser code names no time zones, so no time zone database is bundled.
+- Catch malformed or unsupported data at storage boundaries and discard the affected record without crashing or clearing
+  unrelated data.
+- History APIs carry `[F <: InteractionFormat]`; formats are sealed singletons serialized by a stable name, independent
+  of workbook definitions and element IDs, and own the state, feedback, event and history codecs. Use
+  `InteractionFormat.State[F]`, `Grading[F]`, `Scaffolding[F]`, not generic projections such as
+  `F#InteractionStateType`. Exercise-specific constraints belong in `WorkbookInteractionElement.validateState`, not the
+  codec. Transport and persisted histories use `InteractionHistoryJson(format, historyJson)`; never infer a format from
+  an element ID or rebuild histories from raw JSON ([interaction formats](interaction-formats-and-histories.md)).
+- History reads use only `fetch-history-information-request` (`HistoryRequest`, answered by `HistoryInformation.answer`),
+  with no second command or fallback. The database has one setup script, `deployment/database/setup.sql`, which rejects
+  nonempty databases ([history synchronization](history-storage-and-synchronization.md)).
+
 ## Changing client state
 
 - All changing client application, editor and lifecycle state — counters, request identities and native handles

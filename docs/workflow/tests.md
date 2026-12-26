@@ -1,4 +1,4 @@
-# Shared-core test guide
+# Tests: locations, commands and CI
 
 Keep tests beside the matching production package under `modules/core/shared/src/test/scala`; use
 `modules/core/js`/`core/jvm` for platform boundaries and the client, worker and server suites for their adapters.
@@ -89,3 +89,19 @@ single files also run with `node --test`. Launch Chromium once per file and give
 integration and the assembly check; `scala-js` the Scala.js modules; browser bundles link in their own job and the
 Chromium suites run in three shards (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything. On
 `main`, `core-coverage` reruns the core tests instrumented, beside the Pages build.
+
+## Browser tests in agent containers
+
+`npm run test:workbooks` launches Chromium with its sandbox, which fails as root in agent containers. Do not disable the
+sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox`
+(`/usr/local/bin/chromium-nosandbox` where the setup script installed it; otherwise create it):
+
+```bash
+mkdir -p tmp/work/tooling
+printf '#!/bin/sh\nexec /opt/pw-browsers/chromium --no-sandbox "$@"\n' > tmp/work/tooling/chrome-nosandbox
+chmod +x tmp/work/tooling/chrome-nosandbox
+CHROMIUM_PATH=$PWD/tmp/work/tooling/chrome-nosandbox npm run test:workbooks -- <file-name-filter>
+```
+
+The tests need `artifacts/newest/client.js` and `worker.js`: build them with `sbt -batch buildClientDev buildWorkerDev`,
+or, when only tests changed, unpack the `browser-bundles-*` artifact of a CI run on the same client code.

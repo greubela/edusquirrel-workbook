@@ -95,8 +95,7 @@ each:
   of the user's `UserConfig`, so it stays across exercises and is saved with the profile (`UserSessionControl`: in the
   browser at once, in an online account after a pause); Eva gets it as a view of the page's user
   (`HomepageControl.structureEditorConfig`, `EvaEditorEnvironment.structureEditorConfig`, `EvaEditorTab.Binding`), so it
-  also survives language switches. A stored mode the reader does not know (the former `function`) discards the
-  record. The editor opens at the entry point: the class of the `main` method, focused on it.
+  also survives language switches. A stored mode the reader does not know discards the record. The editor opens at the entry point: the class of the `main` method, focused on it.
 - **Focus:** choosing a function in the diagram, or opening at `main`, shows its class focused on it
   (`Position.focus`, `OwnerCodeEditor`): the class's other functions are folded once the class is shown and every line
   outside the focus is faint (`CodeMirrorFocus`, `cm-edusquirrel-unfocused`). Unfolding a function or placing the
