@@ -13,9 +13,17 @@ import scala.util.Try
   */
 final case class SubmittedInteraction[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
     stored: Option[InteractionHistoryJson]) {
-  /** The stored history; empty where the session holds none, a failure where it cannot be read. */
+  /** The stored history; empty where the session holds none, a failure where it cannot be read or reading left out an
+    * answer: reviewers then see the latest answer saved ([[it.evadid.workbook.review.AnswerText.saved]]) instead of an
+    * earlier one. Other unreadable events (feedback, annotations) are only left out.
+    */
   lazy val history: Try[InteractionHistory[F]] =
-    Try(stored.fold(InteractionHistory.empty(interaction.interactionFormat))(_.typedAs(interaction.interactionFormat)))
+    Try(stored.fold(InteractionHistory.empty(interaction.interactionFormat)) { record =>
+      val history = record.typedAs(interaction.interactionFormat)
+      val written = record.historyJson("events")("values").arr.count(_.objOpt.exists(_.contains("newState")))
+      require(written == history.answerEvents.size, s"${written - history.answerEvents.size} saved answers cannot be read")
+      history
+    })
 
   /** What the stored history reports: the latest answer the learner gave and how it was judged. */
   lazy val report: InteractionReport[F] = InteractionReport.of(interaction, history)

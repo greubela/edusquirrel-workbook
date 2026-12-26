@@ -45,11 +45,12 @@ class InteractionFormatSpec extends FunSuite {
     intercept[Exception](InteractionHistoryJson.deserialize("{\"format\":\"unknown-format\",\"historyJson\":\"{}\"}"))
     intercept[Exception](InteractionHistoryJson(envelope.format, "invalid").toTyped)
   }
-  test("history codecs reject answers of another format's state type") {
+  test("history codecs leave out answers of another format's state type") {
     val valid = InteractionHistory.empty(TextInteractionFormat)
       .addEvent(AnswerChangedEvent[TextInteractionFormat.type]("answer", time, UpdateImportance.MAJOR))
     val encoded = InteractionHistoryJson.fromHistory(TextInteractionFormat, valid)
-    intercept[Exception](encoded.copy(format = LabeledCheckboxInteractionFormat).toTyped)
+    val read = encoded.copy(format = LabeledCheckboxInteractionFormat)
+    assertEquals((read.toTyped.size, read.unreadableEvents.size), (0, 1))
   }
 
 }
