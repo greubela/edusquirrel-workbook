@@ -15,8 +15,9 @@ workbook, about 0.5–1 s of main thread), and each history gains one more defau
 
 1. **Two views of one history.** An entry holds its *recorded* history: only events that were really recorded (answers,
    feedback, resets). Its *history with default* is derived from it in core: the recorded history plus the default
-   answer where the recorded one holds no answer of its own. The derivation lives in one place (next to
-   `InteractionEntry`), not in each consumer.
+   answer where the recorded one holds no answer of its own. Both live in the same place: the entry (in the
+   central `InteractionInfo` state) holds only the recorded history, and the history with default is a derived value of
+   that entry, never a second stored state that could diverge. The derivation lives in one place, not in each consumer.
 2. **Who reads which.** Rendering, navigation, grading targets and everything that expects a current answer read the
    history with default (today's `InteractionInfo.historyOf`, `currentStateOf`, `navigationOf`). Synchronization (the
    cache writer, `RemoteHistoryCache`, the stores) reads only the recorded history, so the default never reaches a
