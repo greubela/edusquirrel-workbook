@@ -257,11 +257,12 @@ class HomepageStateSpec extends EditorDomSuite {
         assertEquals(fixture.info.interactions.info.usageContext.userId, other.user.personId)
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("", ""))
         fixture.requests.set(Vector.empty)
+        fixture.elements.foreach(fixture.info.interactions.setStateFromUserInteraction(_, "other's answer", UpdateImportance.MAJOR))
         fixture.info.interactions.sync.storeAll(true).map { _ =>
           val writes = fixture.storeRequests
           assert(writes.nonEmpty)
           assert(writes.flatMap(_.syncContexts).forall(_.userId == other.user.personId))
-          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState.isEmpty)))
+          assert(writes.flatMap(_.histories).forall(_.typedAs(TextInteractionFormat).answerEvents.forall(_.newState == "other's answer")))
         }
       }
     }
@@ -489,6 +490,7 @@ class HomepageStateSpec extends EditorDomSuite {
       } else Future.unit
     })
     fixture.withHttp {
+      fixture.elements.foreach(fixture.info.interactions.setStateFromUserInteraction(_, "old user's answer", UpdateImportance.MAJOR))
       val departing = fixture.info.interactions.sync.ensureSynced().transform(result => Success(result))
       oldRead.future.flatMap { _ =>
         val other = AllUserInfo.createNewUser("Next user", "replacement@example.invalid", fixture.user.config)

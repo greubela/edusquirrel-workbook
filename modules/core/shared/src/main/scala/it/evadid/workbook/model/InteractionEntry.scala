@@ -6,29 +6,40 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerEvent, InteractionEvent}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, EventId, InteractionEvent}
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
 import scala.util.Try
 
-/** The history of one interaction in an [[InteractionInfo]] and what each destination is known to hold of it. */
+/** The history of one interaction in an [[InteractionInfo]] and what each destination is known to hold of it.
+  *
+  * `history` holds only recorded events; synchronization reads and writes it. `historyWithDefault` is derived from it:
+  * the recorded history plus the exercise's default answer while it holds no answer, so that whatever expects a current
+  * answer (rendering, navigation, feedback) always has one, also before the stores have answered. The default answer
+  * is never recorded on its own ([[InteractionEntry.defaultEvent]]).
+  */
 final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], syncContext: SyncContext,
     cache: CacheState[SyncContext, F, FormattedSyncDestination[F]]) {
 
   def history: InteractionHistory[F] = cache.histories(syncContext)
 
-  /** Every history holds a current answer: the default one until another is recorded. */
-  def currentState: InteractionState[InteractionFormat.State[F]] = history.latestAnswer.get
+  lazy val historyWithDefault: InteractionHistory[F] = InteractionEntry.withDefault(interaction, history)
+
+  /** The current answer: the default one until another is recorded. */
+  def currentState: InteractionState[InteractionFormat.State[F]] = historyWithDefault.latestAnswer.get
 
   def currentValue: InteractionFormat.State[F] = currentState.value
 
-  /** Applies `transition` unless it adds an answer the exercise rejects; that failure is returned instead. */
+  /** Applies `transition` to the history with default and records what it adds, without the derived default answer;
+    * an answer the exercise rejects fails the transition instead.
+    */
   def withHistory(transition: InteractionHistory[F] => InteractionHistory[F]): Try[InteractionEntry[F]] = Try {
-    val next = transition(history)
-    InteractionEntry.validate(interaction, next.events.values -- history.events.values).get
-    val withAnswer = if next.latestAnswer.isEmpty then next.mergeWith(InteractionEntry.defaultHistory(interaction)) else next
-    copy(cache = cache.withHistory(syncContext, withAnswer))
+    val next = transition(historyWithDefault)
+    InteractionEntry.validate(interaction, next.events.values -- historyWithDefault.events.values).get
+    val default = InteractionEntry.defaultEvent(interaction).eventId
+    val recorded = if next.events.ids(default) then next.copy(events = next.events.selecting(_.eventId != default)) else next
+    if recorded == history then this else copy(cache = cache.withHistory(syncContext, recorded))
   }
 
   /** In the connection's order, which decides where the content of an event is loaded from. */
@@ -47,13 +58,24 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
 object InteractionEntry {
   def create[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], syncContext: SyncContext,
                                         connection: SyncConnection): InteractionEntry[F] =
-    InteractionEntry(interaction, syncContext,
-      CacheState.empty[SyncContext, F, FormattedSyncDestination[F]](Set.empty).withHistory(syncContext, defaultHistory(interaction)))
+    InteractionEntry(interaction, syncContext, CacheState.empty[SyncContext, F, FormattedSyncDestination[F]](Set.empty)
+      .withHistory(syncContext, InteractionHistory.empty(interaction.interactionFormat)))
       .connectedTo(connection)
 
+  /** The exercise's default answer, the one way it is built: `DEFAULT`, at the epoch, with an ID named by the
+    * interaction and its default value, so that deriving it again yields the same event and a changed default a new one.
+    */
+  def defaultEvent[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerChangedEvent[F] =
+    AnswerChangedEvent(interaction.defaultValue, Instant.EPOCH, UpdateImportance.DEFAULT, EventId.named(
+      interaction.keyForSerialization + "\u0000" + InteractionFormat.referenceOf(interaction.interactionFormat, interaction.defaultValue).fingerprint))
+
+  /** `recorded` with the default answer while it holds no answer of its own. */
+  def withDefault[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], recorded: InteractionHistory[F]): InteractionHistory[F] =
+    if recorded.answerEvents.nonEmpty then recorded else recorded.addEvent(defaultEvent(interaction))
+
+  /** The history with default of an exercise that has recorded nothing. */
   def defaultHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] =
-    InteractionHistory.empty(interaction.interactionFormat).addState(
-      InteractionState[InteractionFormat.State[F]](interaction.defaultValue, UpdateImportance.DEFAULT, Instant.now()))
+    withDefault(interaction, InteractionHistory.empty(interaction.interactionFormat))
 
   /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. Events miss no
     * field: a history holds only complete ones ([[it.evadid.workbook.history.events.InteractionEvents.missingField]]).

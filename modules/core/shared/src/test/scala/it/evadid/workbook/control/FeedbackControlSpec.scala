@@ -362,15 +362,15 @@ class FeedbackControlSpec extends FunSuite {
     }
   }
 
-  test("results computed in the session are reused and recorded again after the local history is reset") {
+  test("results computed in the session are reused and recorded again where the history lost them") {
     val grader = new CountingGrader()
     val value = variable(List(grader))
     val scaffolder = CountingScaffolder(state => Future.successful(ScaffoldingResult[String, MessengerModel](state,
       ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap[HumanLanguage]("Cached hint")), FeedbackEntity.TestEntity, None)))
     val hinted = hintVariable(scaffolder)
     value.control.getOrCalculateGrading(forceGrading = true).zip(hinted.control.getOrCalculateScaffolding()).flatMap { expected =>
-      value.controller.resetLocalHistory(value.interaction)
-      hinted.controller.resetLocalHistory(hinted.interaction)
+      value.controller.updateHistory(value.interaction)(history => InteractionHistory.empty(history.format))
+      hinted.controller.updateHistory(hinted.interaction)(history => InteractionHistory.empty(history.format))
       assert(value.control.getCurrentStateOfGrading("answer").testsWithResults.forall(_.gradingStatus == GradingStatus.NotRequested),
         "the status is the recorded one")
       assertEquals(hinted.control.getCurrentStateOfScaffolding("answer"), None)
