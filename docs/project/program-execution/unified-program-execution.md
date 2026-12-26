@@ -65,13 +65,14 @@ AnnotationRequest ──► │ RunnableProgram.of(state, │  one preparation, 
                    ┌───────────────┴───────────────┐
                    ▼                               ▼
           Static engine                     Pyodide engine (worker `runProgram`)
-          BeProgramInterpreter              eva_runtime.py: one turtle stub, one call
-                                            tracer, one limit counter, optional steps,
-                                            optional test driver
+          BeProgramInterpreter              execution Python (pipeline: recording stubs)
+                                            + runtime: call tracer, limit counter,
+                                            optional steps, optional test driver
                    │                               │
                    └───────────────┬───────────────┘
                                    ▼
-                  ProgramRunRecord(entry, outcome, log, steps, result)
+                  ProgramRunRecord(request, outcome, log, [steps], result)
+                  record.commands(BeModules.Turtle): Vector[TurtleCommand]
                   ProgramTestRun(test, verdict, run: ProgramRunRecord)
 ```
 
@@ -98,9 +99,15 @@ final case class ProgramRunRecord(
     result: Option[CallResult])           // return value and argument lists of a Call entry
 
 enum ProgramLogEvent {                    // typed; console text is derived when shown
-  case Output(text: String); case Error(text: String); case Warning(text: String)
-  case Module(command: ModuleCommand)     // turtle and other predefined modules, as the interpreter records them
+  case Module(command: ModuleCommand)     // a call of a predefined module (BeModule): output, turtle, …
   case Call(function: FunctionReference, arguments: Seq[String])  // the program's own calls
+  case Error(text: String); case Warning(text: String)
+}
+
+trait ProgramExecutionRecord {            // shared by both record variants (D9)
+  def request: ProgramRunRequest; def outcome: ExecutionOutcome; def log: ProgramLog
+  /** Every call of `module` the run made, typed: `commands(BeModules.Turtle)` gives the `TurtleCommand`s. */
+  def commands[C](module: BeModule[C]): Vector[C] = log.modules.flatMap(module.command)
 }
 ```
 
@@ -122,11 +129,10 @@ enum ProgramLogEvent {                    // typed; console text is derived when
 3. **Limits are part of the request.** Annotators lose their `timeout`/`maxSteps` parameters; exercises configure
    limits through the request (`ProgrammingEditorConfig.debugSteps` sets `maxLines` of the steps request). Exceeding
    any limit is `LimitExceeded`, a time limit `TimedOut`, in every engine and in tests.
-4. **One Python runtime.** One Python module (`eva_runtime`, generated in one Scala place) provides the turtle stub,
-   call tracing, limit counting, optional stepping and the test driver functions `run_program()` and
-   `run_function(name, args)`. The console runs `runtime.run(entry)`, a test runs its code with the driver functions
-   bound. The console and test **layouts** stay separate (the test module keeps functions at module level), only the
-   runtime is shared. Turtle calls are recorded by `TurtleOperations` names as typed commands; the regex decoding goes.
+4. **Execution Python is a pipeline step.** What the program's code must look like to run observably is a conversion
+   of program code, so it lives in the conversion pipeline as explicit, reported patterns, not in a run wrapper
+   ([execution Python](#execution-python)). What remains at run time is observation that does not change the code:
+   call tracing, steps, limit counting and the test driver functions, in one runtime module shared by console and tests.
 5. **One worker command for Pyodide runs.** `worker.runProgram(state, request | test)` prepares with `RunnableProgram`
    and runs on the isolated worker; Pyodide runs no longer request a `ProgramAnalysis`.
 6. **One failure rule, also for tests.** A test verdict is `Passed | Failed(why)`, where `why` is a failed assertion
@@ -134,6 +140,26 @@ enum ProgramLogEvent {                    // typed; console text is derived when
    execution itself (no worker, an invalid harness report, an invalid test definition) fails the annotation and retries.
    The harness report is a typed case class read through `JsonText`; `ProgrammingTestRunner.decode` goes.
 7. **Engine choice in core.** `ProgramRunner` (the user's setting) names its format in core (`ProgramRunner.format`).
+
+### Execution Python
+
+Every predefined module is a `BeModule[C]` whose functions carry a `BeIntrinsic`; the interpreter records each call as
+a typed `ModuleCommand`, and `BeModule.command` reads a module's own commands from them. Pyodide reaches the same
+result if the Python it runs calls recording stubs instead of the real functions:
+
+- `ProgrammingStateConverter.executionModule(program, entry)` replaces `runnableModule` and extends its existing step
+  (`RunnableSource`, which already makes foreign source raise `_eva_not_supported`). Pattern **`execution-recording`**:
+  each call of a module function (`BeDefineFunction.intrinsic` of a `BeModule`) is written as a call of that module's
+  recording stub, e.g. `forward(100)` → `_eva_turtle.forward(100)`. The stubs are generated from the module's own
+  table (`TurtleOperations`; the harness's `SnapBlockCatalog` names go) and log the call as the `ModuleCommand` codec's
+  JSON, so Pyodide and the interpreter record the same typed commands.
+- **Python as written** keeps its text: rewriting call sites cannot follow aliases (`from turtle import *`,
+  `t = turtle.Turtle()`, `p = print`). The same step instead leads the module with a generated prelude that binds the
+  module names (`turtle` in `sys.modules`) to the same stubs. Both forms come from one table and report the same pattern.
+- **Output needs no stub:** the worker's stdout and stderr streams already see every route (`print`, `sys.stdout.write`);
+  the runtime records stream text as `ModuleCommand.System(PrintToOut | PrintToErr)`.
+- What a module call the stub cannot represent does (a turtle method without an operation) is recorded as
+  `TurtleCommand.Unsupported`, as the interpreter records it.
 
 ### What does not change
 
@@ -150,11 +176,11 @@ Each needs approval; the recommendation is marked.
 | D2 | How is the default main recorded? | **Decided: a)** always explicit (rule 1). | |
 | D3 | One limits type for all engines, in the request? | a) yes (rule 3) · b) keep engine-specific limits | **a**: answers the open point "limits"; runs with different limits become different annotations. |
 | D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
-| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for depth `Steps` · b) `enum ProgramRunRecord { case Console(…); case Traced(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
-| D5 | One Python runtime for console, steps and tests? | a) yes (rule 4) · b) keep the harness separate, only type its report | **a**: removes the second turtle stub and budget; tests gain the console's limits and log. |
+| D5 | How does Pyodide record module calls? | a) execution Python as a pipeline step with recording stubs (rule 4) · b) keep stub modules in the run wrapper, only share it between console and tests | **a**: a change of program code belongs to the pipeline; one table per module for both engines. |
 | D6 | Program errors and limits in tests: verdict or execution failure? | a) verdict `Failed(outcome)` (rule 6) · b) keep `Error` | **a**: an endless loop in a test is then a failed test that is not rerun on every grading. **Changes grading behaviour.** |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
 | D8 | Saved run records of the old shapes? | a) not read; runs are recomputed · b) migrate on read | **a**: runs are derived annotations; the GdP reader for deployed traces stays. `AnnotationRecord`'s codec throws on an unknown format or shape today, so reading a history must skip such records (one rule in the history reader). |
+| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for depth `Steps` · b) `enum ProgramRunRecord { case Console(…); case Traced(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
 
 ## Migration (one PR each, after approval)
 
@@ -162,7 +188,7 @@ Each needs approval; the recommendation is marked.
 2. Limits in the request (D3); annotator parameters go.
 3. Worker command `runProgram`; Pyodide no longer requests the analysis.
 4. Typed log events and `ProgramRunRecord` (D4, D8); steps as depth (D1).
-5. Shared Python runtime, typed harness report, test verdicts (D5, D6).
+5. Execution Python step with recording stubs; shared runtime for console and tests, typed harness report, test verdicts (D5, D6).
 6. Rewrite [execution interface](../../architecture/program-execution-interface.md) and
    [program analysis and execution](../../architecture/program-analysis-and-execution.md) as descriptions; remove this file.
 
