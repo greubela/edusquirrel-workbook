@@ -139,6 +139,15 @@ trait ProgramExecutionRecord {            // shared by both record variants (D9)
    The harness report is a typed case class read through `JsonText`; `ProgrammingTestRunner.decode` goes.
 7. **Engine choice in core.** `ProgramRunner` (the user's setting) names its format in core (`ProgramRunner.format`).
 
+8. **One static startup run.** `ProgramAnalysis` carries the startup run's `ProgramRunRecord` (`run`) instead of its
+   own `turtle`; drawings read `analysis.run.commands(BeModules.Turtle)`. The static annotation of the startup request
+   with default limits takes that record from the analysis (`ExecutionContextInformation.analysis(state)`, which the
+   client answers from `ProgramAnalyzer`'s shared cache; without one, `ProgramAnalysis.of` runs locally) instead of
+   running the interpreter again. Other requests (another main, a call, other limits) run as before. The static run
+   thereby leaves the page thread.
+9. **Tests choose a main.** `run_program(main=None)` takes a main method by its label (`"Game.main"`), resolved by
+   `RunnableProgram` like any startup entry; the reported invocation names it (`Startup(Some(path))`).
+
 ### Execution Python
 
 Every predefined module is a `BeModule[C]` whose functions carry a `BeIntrinsic`; the interpreter records each call as
@@ -178,22 +187,18 @@ Each needs approval; the recommendation is marked.
 | D6 | Program errors and limits in tests: verdict or execution failure? | **Decided: a)** verdict `Failed(outcome)` (rule 6): an error is only what kept the test from a valid result; an endless loop is a fault of the program, not of finding the result. | |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
 | D8 | Saved run records of the old shapes? | **Decided: a)** the record format may change; old records are not read and runs are recomputed, as annotations are derived. The GdP reader for deployed traces stays. Histories skip unreadable events one by one (history codec, separate work). | |
-| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for `recordSteps` · b) `enum ProgramRunRecord { case Console(…); case Stepped(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
+| D9 | One record or two variants, by whether the steps were requested? | **Decided: b)** `enum ProgramRunRecord { case Console(…); case Stepped(…, steps) }` with the shared trait. | |
 
 ## Migration (one PR each, after approval)
 
-1. Entry resolution in `RunnableProgram` (D2), runner mapping into core.
+1. Entry resolution in `RunnableProgram` (D2), runner mapping into core; tests choose a main (rule 9).
 2. Limits in the request (D3); annotator parameters go.
 3. Worker command `runProgram`; Pyodide no longer requests the analysis.
-4. Typed log events and `ProgramRunRecord` (D4, D8); steps as a request flag (D1).
+4. Typed log events and `ProgramRunRecord` (D4, D8, D9); steps as a request flag (D1); one static startup run (rule 8).
 5. Execution Python step with recording stubs; shared runtime for console and tests, typed harness report, test verdicts (D5, D6).
 6. Rewrite [execution interface](../../architecture/program-execution-interface.md) and
    [program analysis and execution](../../architecture/program-analysis-and-execution.md) as descriptions; remove this file.
 
 ## Open
 
-- **Static run twice**: `ProgramAnalysis.of` runs the startup run for the drawing and `ProgramRunAnnotator` runs it
-  again for the console and graders. Sharing one result needs the analysis and the annotation to meet in one cache;
-  not part of this design.
-- **Main method for unit tests**: `run_program()` could take a main; left out until a test needs it.
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers; rule 2 leaves room for it.
