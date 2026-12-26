@@ -123,7 +123,7 @@ trait ProgramExecutionRecord {            // shared by both record variants (D9)
    without one). Formats' `empty`, `answers` and `canonical`, the console's start notes and the records read it from
    there; `normalized`, `entryOf` and `unrunnable` disappear.
 2. **Steps are a depth, not a format.** The console and the debugger request the same format with different depths;
-   the debugger's request is `Run(request.copy(depth = Steps))`. The format allows runs of different requests side by
+   the debugger's request is `Run(request.copy(depth = Steps))`. Depth is part of the request, so a console run never records steps; only the debugger's request pays for them, as today. The format allows runs of different requests side by
    side (`concurrentRequests`), bounded by `maxConcurrentRuns`. A depth an engine cannot record is `Unrunnable` with a
    reason (static steps, and Pyodide steps of converted programs, whose lines are not the student's).
 3. **Limits are part of the request.** Annotators lose their `timeout`/`maxSteps` parameters; exercises configure
@@ -174,9 +174,9 @@ Each needs approval; the recommendation is marked.
 | --- | --- | --- | --- |
 | D1 | Steps as own format or as depth of the request? | a) depth (rule 2) · b) keep `ProgramStepsFormat` | **a**: removes a format, its record and its `answers`; static steps can follow without a third format. |
 | D2 | How is the default main recorded? | **Decided: a)** always explicit (rule 1). | |
-| D3 | One limits type for all engines, in the request? | a) yes (rule 3) · b) keep engine-specific limits | **a**: answers the open point "limits"; runs with different limits become different annotations. |
+| D3 | One limits type for all engines, in the request? | **Decided: a)** yes (rule 3). | |
 | D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
-| D5 | How does Pyodide record module calls? | a) execution Python as a pipeline step with recording stubs (rule 4) · b) keep stub modules in the run wrapper, only share it between console and tests | **a**: a change of program code belongs to the pipeline; one table per module for both engines. |
+| D5 | How does Pyodide record module calls? | **Decided: a)** execution Python as a pipeline step with recording stubs, a generated prelude for Python as written (rule 4). | |
 | D6 | Program errors and limits in tests: verdict or execution failure? | **Decided: a)** verdict `Failed(outcome)` (rule 6): an error is only what kept the test from a valid result; an endless loop is a fault of the program, not of finding the result. | |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
 | D8 | Saved run records of the old shapes? | a) not read; runs are recomputed · b) migrate on read | **a**: runs are derived annotations; the GdP reader for deployed traces stays. `AnnotationRecord`'s codec throws on an unknown format or shape today, so reading a history must skip such records (one rule in the history reader). |
