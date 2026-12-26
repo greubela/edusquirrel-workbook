@@ -17,7 +17,8 @@ import scala.concurrent.Future
   * judge ([[ProgramRunAnnotator.read]]), which they request only. A run executes here, without a worker: the
   * interpreter's limits ([[it.evadid.vm.execution.ProgramRunRequest.limits]]) end every run, and stopping one ends it at
   * its next step. A program that cannot run, fails or exceeds those limits completes the annotation with the reason, as
-  * that is the answer's result.
+  * that is the answer's result. The startup run with default limits is the analysis's
+  * ([[ExecutionContextInformation.analysis]]), so the program runs from its start once for the analysis and this annotation.
   */
 final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
   extends WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
@@ -26,6 +27,8 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = AnnotationRequest.programRun(state, request) match {
     case None => AnnotationRun(Future.failed(SerializedException("A static program run needs its request")), () => ())
+    // The startup run is the one the analysis holds, so it runs once.
+    case Some(run) if run == ProgramRunRequest().resolved(state) => AnnotationRun(execution.analysis(state).map(_.run)(using execution.futureExecutionContext), () => ())
     case Some(run) =>
       val cancelled = AtomicBoolean(false)
       AnnotationRun(Future(ProgramRun.of(state, run, () => cancelled.get()))(using execution.futureExecutionContext), () => cancelled.set(true))

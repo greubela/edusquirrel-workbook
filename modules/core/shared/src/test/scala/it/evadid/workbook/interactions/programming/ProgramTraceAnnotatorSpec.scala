@@ -240,4 +240,23 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(main, Some(mainOf("Second")))
     }
   }
+
+  test("the static startup run is the one the analysis holds; a run from another main runs here") {
+    val analysed = State(Vector.empty[ProgrammingState])
+    val execution = new TestExecutionContext() {
+      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] = {
+        analysed.update(_ :+ state)
+        super.analysis(state)
+      }
+    }
+    val static = ProgramRunAnnotator()
+    static.annotate(twoMains, AnnotationRequest.OfAnswer, execution, _ => ()).result.flatMap { startup =>
+      assertEquals(analysed.now(), Vector(twoMains))
+      assertEquals(startup, ProgramAnalysis.of(twoMains).run)
+      static.annotate(twoMains, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Second"))))), execution, _ => ()).result
+    }.map { second =>
+      assertEquals(analysed.now().size, 1, "only the startup run is the analysis's")
+      assertEquals(second.main, Some(mainOf("Second")))
+    }
+  }
 }

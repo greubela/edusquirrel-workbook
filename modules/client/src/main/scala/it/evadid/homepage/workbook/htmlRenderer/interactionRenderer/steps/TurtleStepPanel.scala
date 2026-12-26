@@ -13,7 +13,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -32,14 +32,14 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
   private given ExecutionContext = ExecutionContext.global
 
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramAnalysis.TurtleRun]](
+  private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramRunRecord]](
     source, value => analyzer.analyse(value).map(_.drawingRun), delay)
 
-  private val executions: Signal[Option[Either[String, ProgramAnalysis.TurtleRun]]] =
+  private val executions: Signal[Option[Either[String, ProgramRunRecord]]] =
     rendering.result.map(_.map(_.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName)).flatten))
 
   private val commands: Signal[Vector[TurtleCommand[Double]]] =
-    executions.map(_.flatMap(_.toOption).fold(Vector.empty)(_.commands.toVector)).distinct
+    executions.map(_.flatMap(_.toOption).fold(Vector.empty)(_.turtleCommands.toVector)).distinct
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 

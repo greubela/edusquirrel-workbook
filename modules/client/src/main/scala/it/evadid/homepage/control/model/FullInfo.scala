@@ -23,6 +23,9 @@ import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import scala.concurrent.duration.FiniteDuration
 
@@ -126,6 +129,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       /** A new workbook worker whose requests may take `timeout`. */
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
+
+      /** The analysis the page's analysis worker shares with the editors and previews. */
+      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] = ProgramAnalyzer.shared.analyse(state)
     }
   }
 }
