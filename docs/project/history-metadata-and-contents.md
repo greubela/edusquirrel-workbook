@@ -23,12 +23,21 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
 1. **A history holds a subset; the entry knows every event by metadata (D1).** `InteractionHistory` stays "the events
    held locally". What is known but not held is metadata in the entry's `CacheState`. Rules over all answers (the
    latest answer, navigation steps) read metadata; rules over contents read the held events.
-2. **One holding policy, in core.** Held in full: the latest answer with its feedback; every event no store has
-   confirmed yet; the whole history of the exercises in view. The client tells the controller which exercises are in
-   view (those of the current section); core decides what that means for each history.
-3. **Load and release by the policy.** `loadDetails` loads only what the policy asks for. Leaving the view releases
-   confirmed contents the policy no longer needs. `CacheState` distinguishes *released* events (still known, content
-   loadable) from *discarded* ones (dropped by the cleanup, never asked for again).
+2. **One holding function, in core (D4).** A pure function gets the view (the exercises of the shown section), the
+   entry's cache state (which events are held, known, unconfirmed) and the history, and answers which contents to
+   release and which to load. Always held: the latest answer with its feedback and every event no store has confirmed
+   yet. Besides those, an answer history keeps its first 2 and its last 20 answers (with their feedback) when it is
+   reduced. Reduction starts only above a threshold, so that switching back and forth reloads nothing:
+   - in view: above 200 held answers;
+   - out of view: above 50 held answers, checked when the section changes.
+
+   Sizes: a 300-line program is about 16 KB per version, so 200 versions of one exercise are about 3 MB and the kept
+   22 about 0.4 MB; a long session stays bounded by the number of exercises, not by the number of edits.
+3. **Load and release in idle time.** The holding function runs after a section change and after recording an
+   answer, and its result is applied in idle time (`requestIdleCallback`); only a content that is read now (navigation,
+   grading, export) is loaded at once. `loadDetails` loads only what the function asks for. `CacheState` distinguishes
+   *released* events (still known, content loadable) from *discarded* ones (dropped by the cleanup, never asked for
+   again).
 4. **Compare answers by reference (D2).** Each answer event's metadata carries its state reference (fingerprint). The
    feedback lookup (`FeedbackControl`), the cleanup (`InteractionHistory.retained`) and `EventSyncStrategy` compare
    references instead of values, so they need no released content.
@@ -47,29 +56,31 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
 
 ## Decisions
 
-- **D1: Held contents live in the history,** as a subset chosen by the policy, not in a separate `EvaDataCache` per
+- **D1: Held contents live in the history,** as a subset chosen by the holding function, not in a separate `EvaDataCache` per
   event: a held event reads synchronously as today, and the state of a history stays in one place.
 - **D2: The state reference is computed when the event is created** and stored with it (row field, listed metadata),
   so a start decodes and hashes nothing; computing it on load would decode every content again.
 - **D3: The server follows later.** Until its listings carry the reference, the client loads the contents of events a
   server reports without one, as today; this concerns online accounts with events from other devices. A server column
   would need its own decision under the persisted-data policy.
+- **D4: Forgetting and loading follow one function with thresholds** (rules 2 and 3): first 2 and last 20 answers
+  kept, reduction above 200 in view and above 50 out of view, applied in idle time. The numbers are defaults in one
+  place and get checked by the measurement below.
 
 ## Open
 
-- **D4: When released contents leave memory:** at once when the view changes, or in idle time, or only above a size.
-- **D5: What answer navigation shows while its target loads** (for an exercise out of view; in view, everything is
-  held).
+- **D5: What answer navigation shows while its target loads** (only for a released answer, e.g. in the middle of a
+  long history).
 - Align with the history codec change that reads events one by one (separate work).
 - Measure the cost per change of the history rules over long histories before and after.
 
 ## What it touches
 
 - core: `InteractionHistory` and `EventMetadata` (reference), `RemoteHistoryCache` (`CacheState` released vs
-  discarded, `loadDetails` by policy), a holding policy next to `InteractionSync`, `InteractionController` (view,
+  discarded, `loadDetails` by the holding function), the holding function next to `InteractionSync`, `InteractionController` (view,
   `navigate` asynchronous), `AnswerNavigation` (steps from metadata), `FeedbackControl`, `EventSyncStrategy`,
   `GradingEvidence`, `HistoryInformation`.
 - client: `LocalIndexedDbEventStore` (row fields, upgrade, listing by metadata), the section view telling the controller
   what is in view, `InteractionSignals` unchanged.
-- tests: core specs of the policy (what is held after a reload, a view change, a confirmation), of navigation to a
+- tests: core specs of the holding function (what is held after a reload, a view change, a confirmation, above and below the thresholds), of navigation to a
   released answer, of the cleanup by reference; `LocalIndexedDbEventStoreSpec` for the upgrade keeping every row.
