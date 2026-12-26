@@ -29,7 +29,12 @@ workbook, about 0.5–1 s of main thread), and each history gains one more defau
    canonical UUID), so deriving it twice yields the same event and nothing changes between derivations. Today two
    places build it (`InteractionEntry.defaultHistory` with `Instant.now()`, `InteractionInfo.currentStateOf`'s fallback
    with `Instant.MIN`).
-5. **No new format.** Stored records keep their format; random-ID defaults already saved stay as they are (no
+5. **DEFAULT means initial.** `UpdateImportance.DEFAULT` marks only the automatically generated start value; technical
+   intermediate versions are `TEMPORARY`. A reset the learner asks for is an explicit event: it stays the
+   `AnswerRestoredEvent` without `restoredFrom` with importance `MAJOR` that `InteractionController.resetAllToDefaults`
+   records. `InteractionController.resetLocalHistory`, which replaces a history with a new default history and is
+   called only by tests, is removed; those tests use `resetAllToDefaults`.
+6. **No new format.** Stored records keep their format; random-ID defaults already saved stay as they are (no
    migration) and are ordinary recorded events.
 
 ## Open decisions
@@ -40,21 +45,19 @@ workbook, about 0.5–1 s of main thread), and each history gains one more defau
     with default never changes on its own.
   - (b) Recorded once: after the stores have answered and no default event with the fixed ID was loaded, the default
     event is added to the recorded history with the current time and stored once. Two devices opening first record
-    the same ID with two times; the merge then keeps the earlier of two `DEFAULT` events with the same ID and value,
-    one exception stated in
-    [`InteractionEvents`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvents.scala).
+    the same ID with two times. Merging two default events is allowed, but today's cleanup
+    (`InteractionHistory.retained`, run by `InteractionHistoryJson.merge`) keeps the *latest* default, which would lose
+    the first opening, and events with one ID and two times are rejected before the cleanup
+    ([`InteractionEvents`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvents.scala));
+    both would change to keep the earliest default.
   - (c) Recorded as its own information (e.g. an "opened" record of the session), not as an answer; a separate design.
-- **D2: Reset.** `InteractionController.resetLocalHistory` replaces the history with a new default history. Under these
-  rules a reset is recorded as the existing `AnswerRestoredEvent` without `restoredFrom` (back to the default), so the
-  recorded history keeps what was there before. To check during implementation whether this changes what the reset
-  button shows; if so, it is decided separately.
 
 ## What it touches
 
 - core: `InteractionEntry` (recorded history, history with default, the one default event), `InteractionInfo` (reads
   the history with default), `RemoteHistoryCache` usage in `InteractionSync` (reads the recorded history),
-  `InteractionController` (reset), `EventId` (name-based IDs; `java.util.UUID.nameUUIDFromBytes` needs MD5, so the hash
-  must work in Scala.js too).
+  `InteractionController` (removes `resetLocalHistory`), `EventId` (name-based IDs;
+  `java.util.UUID.nameUUIDFromBytes` needs MD5, so the hash must work in Scala.js too).
 - client: `InteractionSignals` (two derived signals).
 - tests: core specs of the history rules (loading does not store anything new; the history with default always has a
   current answer); `PersistedHistorySnapshotSpec` stays unchanged since the format does not change.
