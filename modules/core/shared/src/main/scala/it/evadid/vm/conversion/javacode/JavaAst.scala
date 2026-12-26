@@ -18,29 +18,37 @@ import it.evadid.vm.conversion.layer.{FromNormalized, Origin, Phase, UpToNormali
 private[conversion] sealed trait JavaAstElement[P] extends ParsedAstElement {
 }
 
+/** The nodes every phase holds. A phase change carries them over with only their children changed ([[JavaPhaseChange]]). */
+private[conversion] sealed trait JavaInEveryPhase[P] extends JavaAstElement[P]
+
+/** The nodes Parsed and Normalized hold, the constructs without a shared form. Normalizing carries them over with only
+  * their children changed; adjusting replaces them ([[AdjustJavaUnsupported]]).
+  */
+private[conversion] sealed trait JavaUpToNormalizedNode[P <: UpToNormalized] extends JavaAstElement[P]
+
 /** One module's tree: a class with its package and imports, or loose code. */
-private[conversion] final case class JavaCompilationUnit[P](origin: Origin, statements: Vector[JavaStatement[P]]) extends JavaAstElement[P] {
+private[conversion] final case class JavaCompilationUnit[P](origin: Origin, statements: Vector[JavaStatement[P]]) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = statements
 }
 
 /** Statements in braces, or the single statement of an unbraced body. */
-private[conversion] final case class JavaBlock[P](origin: Origin, statements: Vector[JavaStatement[P]]) extends JavaAstElement[P] {
+private[conversion] final case class JavaBlock[P](origin: Origin, statements: Vector[JavaStatement[P]]) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = statements
 }
 
 /** One switch branch: its labels (none for `default`) and its statements. */
-private[conversion] final case class JavaSwitchCase[P <: UpToNormalized](origin: Origin, labels: Vector[JavaExpression[P]], body: JavaBlock[P]) extends JavaAstElement[P] {
+private[conversion] final case class JavaSwitchCase[P <: UpToNormalized](origin: Origin, labels: Vector[JavaExpression[P]], body: JavaBlock[P]) extends JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = labels :+ body
 }
 
 /** `catch (A e)`, or `catch (A | B e)` with the further types in `otherTypes`. */
 private[conversion] final case class JavaCatchClause[P <: UpToNormalized](origin: Origin, parameter: JavaVariableDeclaration[P], body: JavaBlock[P],
-    otherTypes: Vector[JavaType] = Vector.empty) extends JavaAstElement[P] {
+    otherTypes: Vector[JavaType] = Vector.empty) extends JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(parameter, body)
 }
 
 /** `@Override`, `@SuppressWarnings("unchecked")`: its name and arguments (values, `name = value` pairs, `{…}`). */
-private[conversion] final case class JavaAnnotation[P](origin: Origin, name: String, arguments: Vector[JavaExpression[P]]) extends JavaAstElement[P] {
+private[conversion] final case class JavaAnnotation[P](origin: Origin, name: String, arguments: Vector[JavaExpression[P]]) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = arguments
 }
 
@@ -144,12 +152,12 @@ private[conversion] sealed trait JavaStatement[P] extends JavaAstElement[P] {
 }
 
 /** A `//` comment; `text` is trimmed and excludes the slashes. */
-private[conversion] final case class JavaComment[P](origin: Origin, text: String) extends JavaStatement[P] {
+private[conversion] final case class JavaComment[P](origin: Origin, text: String) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** Text the grammar cannot read, up to the next `;` or `}`. */
-private[conversion] final case class JavaUnparsable[P](origin: Origin, reason: String) extends JavaStatement[P] with UnparsableAstElement
+private[conversion] final case class JavaUnparsable[P](origin: Origin, reason: String) extends JavaStatement[P] with JavaInEveryPhase[P] with UnparsableAstElement
 
 /** Adjusted only: a statement or declaration without a shared form, e.g. `assert x > 0;` or an interface, with the
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
@@ -161,97 +169,97 @@ private[conversion] final case class JavaUnsupportedStatement(origin: Origin, re
   override def asDefinition: Option[StructureDefinition] = original.asDefinition
 }
 
-private[conversion] final case class JavaEmptyStatement[P](origin: Origin) extends JavaStatement[P] {
+private[conversion] final case class JavaEmptyStatement[P](origin: Origin) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaPackage[P](origin: Origin, name: String) extends JavaStatement[P] {
+private[conversion] final case class JavaPackage[P](origin: Origin, name: String) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `import java.util.List;`, `import static java.lang.Math.*;` */
-private[conversion] final case class JavaImport[P](origin: Origin, name: String, isStatic: Boolean, importAll: Boolean) extends JavaStatement[P] {
+private[conversion] final case class JavaImport[P](origin: Origin, name: String, isStatic: Boolean, importAll: Boolean) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaReturn[P](origin: Origin, value: Option[JavaExpression[P]]) extends JavaStatement[P] {
+private[conversion] final case class JavaReturn[P](origin: Origin, value: Option[JavaExpression[P]]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
-private[conversion] final case class JavaThrow[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaThrow[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** A switch expression's result, `yield 3;`. */
-private[conversion] final case class JavaYield[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaYield[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** `break;` or `break label;` */
-private[conversion] final case class JavaBreak[P <: UpToNormalized](origin: Origin, label: Option[String] = None) extends JavaStatement[P] {
+private[conversion] final case class JavaBreak[P <: UpToNormalized](origin: Origin, label: Option[String] = None) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `continue;` or `continue label;` */
-private[conversion] final case class JavaContinue[P <: UpToNormalized](origin: Origin, label: Option[String] = None) extends JavaStatement[P] {
+private[conversion] final case class JavaContinue[P <: UpToNormalized](origin: Origin, label: Option[String] = None) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `label: statement` */
-private[conversion] final case class JavaLabeled[P <: UpToNormalized](origin: Origin, label: String, statement: JavaStatement[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaLabeled[P <: UpToNormalized](origin: Origin, label: String, statement: JavaStatement[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(statement)
 }
 
 /** `assert condition;` or `assert condition : message;` */
-private[conversion] final case class JavaAssert[P <: UpToNormalized](origin: Origin, condition: JavaExpression[P], message: Option[JavaExpression[P]]) extends JavaStatement[P] {
+private[conversion] final case class JavaAssert[P <: UpToNormalized](origin: Origin, condition: JavaExpression[P], message: Option[JavaExpression[P]]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = condition +: message.toSeq
 }
 
 /** `synchronized (lock) { … }` */
-private[conversion] final case class JavaSynchronized[P <: UpToNormalized](origin: Origin, lock: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaSynchronized[P <: UpToNormalized](origin: Origin, lock: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(lock, body)
 }
 
 /** A block as a statement: nested in a body, or in a class body an initializer (`static { … }` when `isStatic`). */
-private[conversion] final case class JavaBlockStatement[P <: UpToNormalized](origin: Origin, isStatic: Boolean, body: JavaBlock[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaBlockStatement[P <: UpToNormalized](origin: Origin, isStatic: Boolean, body: JavaBlock[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(body)
 }
 
 /** Variables declared in one statement, `int a, b = 2;`: one declaration each, of the same type and modifiers. */
-private[conversion] final case class JavaVariableDeclarations[P <: UpToNormalized](origin: Origin, declarations: Vector[JavaVariableDeclaration[P]]) extends JavaStatement[P] {
+private[conversion] final case class JavaVariableDeclarations[P <: UpToNormalized](origin: Origin, declarations: Vector[JavaVariableDeclaration[P]]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = declarations
 }
 
-private[conversion] final case class JavaIf[P](origin: Origin, condition: JavaExpression[P], thenBlock: JavaBlock[P], elseBlock: Option[JavaBlock[P]]) extends JavaStatement[P] {
+private[conversion] final case class JavaIf[P](origin: Origin, condition: JavaExpression[P], thenBlock: JavaBlock[P], elseBlock: Option[JavaBlock[P]]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, thenBlock) ++ elseBlock
 }
 
-private[conversion] final case class JavaWhile[P](origin: Origin, condition: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaWhile[P](origin: Origin, condition: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, body)
 }
 
-private[conversion] final case class JavaDoWhile[P <: UpToNormalized](origin: Origin, body: JavaBlock[P], condition: JavaExpression[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaDoWhile[P <: UpToNormalized](origin: Origin, body: JavaBlock[P], condition: JavaExpression[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(body, condition)
 }
 
 /** `for (init; condition; update) body`; `init` holds declarations, assignments and expression statements. */
 private[conversion] final case class JavaFor[P](origin: Origin, init: Vector[JavaStatement[P]], condition: Option[JavaExpression[P]], update: Vector[JavaExpression[P]],
-    body: JavaBlock[P]) extends JavaStatement[P] {
+    body: JavaBlock[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = init ++ condition ++ update :+ body
 }
 
 /** `for (int value : values) body` */
-private[conversion] final case class JavaForEach[P](origin: Origin, variable: JavaVariableDeclaration[P], iterable: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaForEach[P](origin: Origin, variable: JavaVariableDeclaration[P], iterable: JavaExpression[P], body: JavaBlock[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(variable, iterable, body)
 }
 
-private[conversion] final case class JavaSwitch[P <: UpToNormalized](origin: Origin, selector: JavaExpression[P], cases: Vector[JavaSwitchCase[P]]) extends JavaStatement[P] {
+private[conversion] final case class JavaSwitch[P <: UpToNormalized](origin: Origin, selector: JavaExpression[P], cases: Vector[JavaSwitchCase[P]]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = selector +: cases
 }
 
 /** `try { … } catch … finally { … }`, with the declarations or names of try-with-resources in `resources`. */
 private[conversion] final case class JavaTry[P <: UpToNormalized](origin: Origin, body: JavaBlock[P], catches: Vector[JavaCatchClause[P]], finallyBlock: Option[JavaBlock[P]],
-    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] {
+    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = (resources ++ (body +: catches)) ++ finallyBlock
 }
 
@@ -266,7 +274,7 @@ private[conversion] enum JavaTypeKind(val keyword: String) {
 
 /** An enum constant `RED`, `RED(1)` or `RED { … }`. */
 private[conversion] final case class JavaEnumConstant[P](origin: Origin, name: String, arguments: Vector[JavaExpression[P]], body: Option[JavaBlock[P]],
-    annotations: Vector[JavaAnnotation[P]] = Vector.empty) extends JavaAstElement[P] {
+    annotations: Vector[JavaAnnotation[P]] = Vector.empty) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = annotations ++ arguments ++ body
 }
 
@@ -277,7 +285,7 @@ private[conversion] final case class JavaClassDef[P](origin: Origin, name: Strin
     implementsTypes: Vector[JavaType], body: JavaBlock[P], kind: JavaTypeKind = JavaTypeKind.Class,
     typeParameters: Vector[JavaTypeParameter] = Vector.empty, permits: Vector[JavaType] = Vector.empty,
     components: Vector[JavaVariableDeclaration[P]] = Vector.empty, constants: Vector[JavaEnumConstant[P]] = Vector.empty,
-    annotations: Vector[JavaAnnotation[P]] = Vector.empty) extends JavaStatement[P] {
+    annotations: Vector[JavaAnnotation[P]] = Vector.empty) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (annotations ++ components ++ constants) :+ body
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
@@ -297,7 +305,7 @@ private[conversion] final case class JavaMethodDef[P](origin: Origin, name: Stri
     parameters: Vector[JavaVariableDeclaration[P]], body: Option[JavaBlock[P]], signature: SourceSpan,
     typeParameters: Vector[JavaTypeParameter] = Vector.empty,
     throws: Vector[JavaType] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, bracketsAfterName: Int = 0,
-    defaultValue: Option[JavaExpression[P]] = None, compact: Boolean = false) extends JavaStatement[P] {
+    defaultValue: Option[JavaExpression[P]] = None, compact: Boolean = false) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (annotations ++ parameters ++ defaultValue) ++ body
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
@@ -315,7 +323,7 @@ private[conversion] final case class JavaMethodDef[P](origin: Origin, name: Stri
   */
 private[conversion] final case class JavaVariableDeclaration[P](origin: Origin, name: String, nameSpan: SourceSpan, javaType: JavaType, value: Option[JavaExpression[P]],
     modifiers: Vector[JavaModifier] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, varargs: Boolean = false,
-    bracketsAfterName: Int = 0) extends JavaStatement[P] {
+    bracketsAfterName: Int = 0) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = annotations ++ value.toSeq
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
@@ -324,7 +332,7 @@ private[conversion] final case class JavaVariableDeclaration[P](origin: Origin, 
 }
 
 /** `target = value;`, or `target op= value;` with `operator`. */
-private[conversion] final case class JavaAssignment[P](origin: Origin, target: JavaExpression[P], value: JavaExpression[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaAssignment[P](origin: Origin, target: JavaExpression[P], value: JavaExpression[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(target, value)
 }
 
@@ -335,7 +343,7 @@ private[conversion] final case class JavaCompoundAssignment(origin: Origin, targ
 }
 
 /** An expression used as a statement, e.g. `forward(10);` or `i++;`. */
-private[conversion] final case class JavaExpressionStatement[P](origin: Origin, expression: JavaExpression[P]) extends JavaStatement[P] {
+private[conversion] final case class JavaExpressionStatement[P](origin: Origin, expression: JavaExpression[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(expression)
 }
 
@@ -364,19 +372,19 @@ private[conversion] enum JavaLiteralKind {
   case OutOfRange
 }
 
-private[conversion] final case class JavaLiteral[P](origin: Origin, kind: JavaLiteralKind, raw: String) extends JavaExpression[P] {
+private[conversion] final case class JavaLiteral[P](origin: Origin, kind: JavaLiteralKind, raw: String) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaName[P](origin: Origin, name: String) extends JavaExpression[P] {
+private[conversion] final case class JavaName[P](origin: Origin, name: String) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaThis[P](origin: Origin) extends JavaExpression[P] {
+private[conversion] final case class JavaThis[P](origin: Origin) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaFieldAccess[P](origin: Origin, receiver: JavaExpression[P], name: String) extends JavaExpression[P] {
+private[conversion] final case class JavaFieldAccess[P](origin: Origin, receiver: JavaExpression[P], name: String) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(receiver)
 }
 
@@ -384,79 +392,79 @@ private[conversion] final case class JavaFieldAccess[P](origin: Origin, receiver
   * covers `receiver.name` or `name`.
   */
 private[conversion] final case class JavaMethodCall[P](origin: Origin, receiver: Option[JavaExpression[P]], name: String, arguments: Vector[JavaExpression[P]],
-    calleeSpan: SourceSpan, typeArguments: Vector[JavaType] = Vector.empty) extends JavaExpression[P] {
+    calleeSpan: SourceSpan, typeArguments: Vector[JavaType] = Vector.empty) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = receiver.toSeq ++ arguments
 }
 
 /** A call of a computed value, e.g. `make()(x)`. */
-private[conversion] final case class JavaCallOnValue[P <: UpToNormalized](origin: Origin, callee: JavaExpression[P], arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] {
+private[conversion] final case class JavaCallOnValue[P <: UpToNormalized](origin: Origin, callee: JavaExpression[P], arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = callee +: arguments
 }
 
-private[conversion] final case class JavaSubscript[P](origin: Origin, receiver: JavaExpression[P], index: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaSubscript[P](origin: Origin, receiver: JavaExpression[P], index: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(receiver, index)
 }
 
 /** `new Walker(…)`, `new ArrayList<>(…)`, or an anonymous class `new Runnable() { … }` with its `body`. */
 private[conversion] final case class JavaNew[P](origin: Origin, javaType: JavaType, arguments: Vector[JavaExpression[P]], body: Option[JavaBlock[P]] = None)
-  extends JavaExpression[P] {
+  extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = arguments ++ body
 }
 
 /** `super`, as the receiver of a member (`super.draw()`) */
-private[conversion] final case class JavaSuper[P <: UpToNormalized](origin: Origin) extends JavaExpression[P] {
+private[conversion] final case class JavaSuper[P <: UpToNormalized](origin: Origin) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A constructor calling another one: `this(…)`, or `super(…)` when `ofSuperclass`. */
-private[conversion] final case class JavaConstructorCall[P <: UpToNormalized](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] {
+private[conversion] final case class JavaConstructorCall[P <: UpToNormalized](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = arguments
 }
 
 /** `String.class`, `void.class` */
-private[conversion] final case class JavaClassLiteral[P <: UpToNormalized](origin: Origin, javaType: JavaType) extends JavaExpression[P] {
+private[conversion] final case class JavaClassLiteral[P <: UpToNormalized](origin: Origin, javaType: JavaType) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `Outer.this` */
-private[conversion] final case class JavaQualifiedThis[P <: UpToNormalized](origin: Origin, qualifier: String) extends JavaExpression[P] {
+private[conversion] final case class JavaQualifiedThis[P <: UpToNormalized](origin: Origin, qualifier: String) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A pattern: a type with an optional variable (`String s`, `final Point p`), or a record pattern (`Point(int x, var y)`). */
 private[conversion] sealed trait JavaPattern[P] extends JavaAstElement[P]
 
-private[conversion] final case class JavaTypePattern[P <: UpToNormalized](origin: Origin, javaType: JavaType, variable: Option[String]) extends JavaPattern[P] {
+private[conversion] final case class JavaTypePattern[P <: UpToNormalized](origin: Origin, javaType: JavaType, variable: Option[String]) extends JavaPattern[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class JavaRecordPattern[P <: UpToNormalized](origin: Origin, javaType: JavaType, components: Vector[JavaPattern[P]]) extends JavaPattern[P] {
+private[conversion] final case class JavaRecordPattern[P <: UpToNormalized](origin: Origin, javaType: JavaType, components: Vector[JavaPattern[P]]) extends JavaPattern[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = components
 }
 
 /** `value instanceof Type` or `value instanceof Type name`, with the type in `pattern`. */
-private[conversion] final case class JavaInstanceOf[P <: UpToNormalized](origin: Origin, value: JavaExpression[P], pattern: JavaPattern[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaInstanceOf[P <: UpToNormalized](origin: Origin, value: JavaExpression[P], pattern: JavaPattern[P]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value, pattern)
 }
 
 /** A switch label that is a pattern (`case Circle c when c.r > 0`), or `default` among case labels (`case null, default`). */
-private[conversion] final case class JavaPatternLabel[P <: UpToNormalized](origin: Origin, pattern: Option[JavaPattern[P]], guard: Option[JavaExpression[P]]) extends JavaExpression[P] {
+private[conversion] final case class JavaPatternLabel[P <: UpToNormalized](origin: Origin, pattern: Option[JavaPattern[P]], guard: Option[JavaExpression[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = pattern.toSeq ++ guard
 }
 
 /** `new int[3][]` or `new int[] {1, 2}`: `dimensions` are the sized ones; `elementType` includes the unsized ones. */
 private[conversion] final case class JavaArrayCreation[P](origin: Origin, elementType: JavaType, dimensions: Vector[JavaExpression[P]],
-    initializer: Option[JavaArrayInitializer[P]]) extends JavaExpression[P] {
+    initializer: Option[JavaArrayInitializer[P]]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = dimensions ++ initializer
 }
 
 /** `{1, 2}` */
-private[conversion] final case class JavaArrayInitializer[P](origin: Origin, values: Vector[JavaExpression[P]]) extends JavaExpression[P] {
+private[conversion] final case class JavaArrayInitializer[P](origin: Origin, values: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = values
 }
 
 /** An assignment used as a value, e.g. `(count = next())`, or a counting loop's update `i = i + 1`. */
-private[conversion] final case class JavaAssignmentExpression[P](origin: Origin, target: JavaExpression[P], value: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaAssignmentExpression[P](origin: Origin, target: JavaExpression[P], value: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(target, value)
 }
 
@@ -474,21 +482,21 @@ private[conversion] final case class JavaNarrowed[P <: FromNormalized](origin: O
 }
 
 /** `x -> x + 1`, each parameter with the span of its name; an expression body is a block of one expression statement. */
-private[conversion] final case class JavaLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[(String, SourceSpan)], body: JavaBlock[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[(String, SourceSpan)], body: JavaBlock[P]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(body)
 }
 
-private[conversion] final case class JavaSwitchExpression[P <: UpToNormalized](origin: Origin, selector: JavaExpression[P], cases: Vector[JavaSwitchCase[P]]) extends JavaExpression[P] {
+private[conversion] final case class JavaSwitchExpression[P <: UpToNormalized](origin: Origin, selector: JavaExpression[P], cases: Vector[JavaSwitchCase[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = selector +: cases
 }
 
 /** `System.out::println`, or `int[]::new` (a type receiver). */
-private[conversion] final case class JavaMethodReference[P <: UpToNormalized](origin: Origin, receiver: Either[JavaType, JavaExpression[P]], name: String) extends JavaExpression[P] {
+private[conversion] final case class JavaMethodReference[P <: UpToNormalized](origin: Origin, receiver: Either[JavaType, JavaExpression[P]], name: String) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = receiver.toSeq
 }
 
 private[conversion] final case class JavaConditional[P <: UpToNormalized](origin: Origin, condition: JavaExpression[P], whenTrue: JavaExpression[P], whenFalse: JavaExpression[P])
-  extends JavaExpression[P] {
+  extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, whenTrue, whenFalse)
 }
 
@@ -522,7 +530,7 @@ private[conversion] object JavaBinaryOperator {
   def ofAssignment(symbol: String): Option[JavaBinaryOperator] = Option.when(symbol != "=")(bySymbol(symbol.dropRight(1)))
 }
 
-private[conversion] final case class JavaBinary[P](origin: Origin, left: JavaExpression[P], operator: JavaBinaryOperator, right: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaBinary[P](origin: Origin, left: JavaExpression[P], operator: JavaBinaryOperator, right: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(left, right)
 }
 
@@ -538,19 +546,19 @@ private[conversion] object JavaUnaryOperator {
     values.find(_.symbol == symbol).getOrElse(throw IllegalArgumentException(s"Unknown Java operator $symbol"))
 }
 
-private[conversion] final case class JavaUnary[P](origin: Origin, operator: JavaUnaryOperator, operand: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaUnary[P](origin: Origin, operator: JavaUnaryOperator, operand: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(operand)
 }
 
 /** `i++`, `--i` */
-private[conversion] final case class JavaUpdate[P <: UpToNormalized](origin: Origin, operand: JavaExpression[P], increment: Boolean, prefix: Boolean) extends JavaExpression[P] {
+private[conversion] final case class JavaUpdate[P <: UpToNormalized](origin: Origin, operand: JavaExpression[P], increment: Boolean, prefix: Boolean) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(operand)
 }
 
-private[conversion] final case class JavaCast[P](origin: Origin, javaType: JavaType, operand: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaCast[P](origin: Origin, javaType: JavaType, operand: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(operand)
 }
 
-private[conversion] final case class JavaParenthesized[P](origin: Origin, expression: JavaExpression[P]) extends JavaExpression[P] {
+private[conversion] final case class JavaParenthesized[P](origin: Origin, expression: JavaExpression[P]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(expression)
 }

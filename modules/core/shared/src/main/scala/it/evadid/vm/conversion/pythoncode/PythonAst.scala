@@ -17,13 +17,21 @@ import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, Un
 private[conversion] sealed trait PythonAstElement[P] extends ParsedAstElement {
 }
 
+/** The nodes every phase holds. A phase change carries them over with only their children changed ([[PythonPhaseChange]]). */
+private[conversion] sealed trait PythonInEveryPhase[P] extends PythonAstElement[P]
+
+/** The nodes Parsed and Normalized hold, the constructs without a shared form. Normalizing carries them over with only
+  * their children changed; adjusting replaces them ([[AdjustPythonUnsupported]]).
+  */
+private[conversion] sealed trait PythonUpToNormalizedNode[P <: UpToNormalized] extends PythonAstElement[P]
+
 /** One module's tree: a whole Python file. */
-private[conversion] final case class PythonModule[P](origin: Origin, statements: Vector[PythonStatement[P]]) extends PythonAstElement[P] {
+private[conversion] final case class PythonModule[P](origin: Origin, statements: Vector[PythonStatement[P]]) extends PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = statements
 }
 
 /** The indented statements of a compound statement, or the simple statements after its `:` on the same line. */
-private[conversion] final case class PythonBlock[P](origin: Origin, statements: Vector[PythonStatement[P]]) extends PythonAstElement[P] {
+private[conversion] final case class PythonBlock[P](origin: Origin, statements: Vector[PythonStatement[P]]) extends PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = statements
 }
 
@@ -36,7 +44,7 @@ private[conversion] enum PythonParameterKind {
 
 /** A parameter as written, e.g. `size: int = 3` or `*args`. */
 private[conversion] final case class PythonParameter[P](origin: Origin, name: String, typeHint: Option[PythonTypeHint], default: Option[PythonExpression[P]],
-    kind: PythonParameterKind = PythonParameterKind.Plain) extends PythonAstElement[P] {
+    kind: PythonParameterKind = PythonParameterKind.Plain) extends PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = default.toSeq
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
@@ -44,7 +52,7 @@ private[conversion] final case class PythonParameter[P](origin: Origin, name: St
 
 /** `except ValueError as error:`; `isGroup` for `except*`. */
 private[conversion] final case class PythonExceptHandler[P <: UpToNormalized](origin: Origin, exception: Option[PythonExpression[P]], name: Option[String], isGroup: Boolean,
-    body: PythonBlock[P]) extends PythonAstElement[P] {
+    body: PythonBlock[P]) extends PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = exception.toSeq :+ body
 }
 
@@ -102,12 +110,12 @@ private[conversion] object PythonTypeHint {
 private[conversion] sealed trait PythonStatement[P] extends PythonAstElement[P]
 
 /** A `#` comment on its own line or after a statement; `text` is trimmed and excludes the `#`. */
-private[conversion] final case class PythonComment[P](origin: Origin, text: String) extends PythonStatement[P] {
+private[conversion] final case class PythonComment[P](origin: Origin, text: String) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A line the grammar cannot read; `reason` explains common mistakes (`if x` without `:`). */
-private[conversion] final case class PythonUnparsable[P](origin: Origin, reason: String) extends PythonStatement[P] with UnparsableAstElement
+private[conversion] final case class PythonUnparsable[P](origin: Origin, reason: String) extends PythonStatement[P] with PythonInEveryPhase[P] with UnparsableAstElement
 
 /** Adjusted only: a statement or definition without a shared form, e.g. `with open(f) as file:` and its block, with the
   * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
@@ -120,17 +128,17 @@ private[conversion] final case class PythonUnsupportedStatement(origin: Origin, 
 }
 
 /** `with a as b, c:` (`isAsync` for `async with`). */
-private[conversion] final case class PythonWith[P <: UpToNormalized](origin: Origin, items: Vector[PythonWithItem[P]], body: PythonBlock[P], isAsync: Boolean) extends PythonStatement[P] {
+private[conversion] final case class PythonWith[P <: UpToNormalized](origin: Origin, items: Vector[PythonWithItem[P]], body: PythonBlock[P], isAsync: Boolean) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = items :+ body
 }
 
 /** One context of a `with`: `open(name) as file`. */
-private[conversion] final case class PythonWithItem[P <: UpToNormalized](origin: Origin, context: PythonExpression[P], target: Option[PythonExpression[P]]) extends PythonAstElement[P] {
+private[conversion] final case class PythonWithItem[P <: UpToNormalized](origin: Origin, context: PythonExpression[P], target: Option[PythonExpression[P]]) extends PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = context +: target.toSeq
 }
 
 /** `match subject:` with its `case` clauses. */
-private[conversion] final case class PythonMatch[P <: UpToNormalized](origin: Origin, subject: PythonExpression[P], cases: Vector[PythonMatchCase[P]]) extends PythonStatement[P] {
+private[conversion] final case class PythonMatch[P <: UpToNormalized](origin: Origin, subject: PythonExpression[P], cases: Vector[PythonMatchCase[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = subject +: cases
 }
 
@@ -138,55 +146,55 @@ private[conversion] final case class PythonMatch[P <: UpToNormalized](origin: Or
   * `1 | 2`, `_`).
   */
 private[conversion] final case class PythonMatchCase[P <: UpToNormalized](origin: Origin, pattern: PythonExpression[P], alias: Option[String], guard: Option[PythonExpression[P]],
-    body: PythonBlock[P]) extends PythonAstElement[P] {
+    body: PythonBlock[P]) extends PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = (pattern +: guard.toSeq) :+ body
 }
 
 /** `assert condition` or `assert condition, message` */
-private[conversion] final case class PythonAssert[P <: UpToNormalized](origin: Origin, condition: PythonExpression[P], message: Option[PythonExpression[P]]) extends PythonStatement[P] {
+private[conversion] final case class PythonAssert[P <: UpToNormalized](origin: Origin, condition: PythonExpression[P], message: Option[PythonExpression[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = condition +: message.toSeq
 }
 
 /** `nonlocal count, size` */
-private[conversion] final case class PythonNonlocal[P <: UpToNormalized](origin: Origin, names: Vector[String]) extends PythonStatement[P] {
+private[conversion] final case class PythonNonlocal[P <: UpToNormalized](origin: Origin, names: Vector[String]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `type Pair[T] = tuple[T, T]`, with its type parameters as written. */
-private[conversion] final case class PythonTypeAlias[P <: UpToNormalized](origin: Origin, name: String, typeParameters: Vector[String], value: PythonExpression[P]) extends PythonStatement[P] {
+private[conversion] final case class PythonTypeAlias[P <: UpToNormalized](origin: Origin, name: String, typeParameters: Vector[String], value: PythonExpression[P]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** `a = b = value`: two or more targets. */
-private[conversion] final case class PythonChainedAssignment[P <: UpToNormalized](origin: Origin, targets: Vector[PythonExpression[P]], value: PythonExpression[P]) extends PythonStatement[P] {
+private[conversion] final case class PythonChainedAssignment[P <: UpToNormalized](origin: Origin, targets: Vector[PythonExpression[P]], value: PythonExpression[P]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = targets :+ value
 }
 
-private[conversion] final case class PythonPass[P](origin: Origin) extends PythonStatement[P] {
+private[conversion] final case class PythonPass[P](origin: Origin) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class PythonBreak[P <: UpToNormalized](origin: Origin) extends PythonStatement[P] {
+private[conversion] final case class PythonBreak[P <: UpToNormalized](origin: Origin) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-private[conversion] final case class PythonContinue[P <: UpToNormalized](origin: Origin) extends PythonStatement[P] {
+private[conversion] final case class PythonContinue[P <: UpToNormalized](origin: Origin) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `del target`, e.g. `del d[k]`; several targets are a tuple. */
-private[conversion] final case class PythonDelete[P](origin: Origin, target: PythonExpression[P]) extends PythonStatement[P] {
+private[conversion] final case class PythonDelete[P](origin: Origin, target: PythonExpression[P]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(target)
 }
 
 /** `global count, size` */
-private[conversion] final case class PythonGlobal[P](origin: Origin, names: Vector[String]) extends PythonStatement[P] {
+private[conversion] final case class PythonGlobal[P](origin: Origin, names: Vector[String]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `import turtle`, `import os.path`, `import numpy as np` (`alias`); `import a, b` lists the further modules in `others`. */
 private[conversion] final case class PythonImport[P](origin: Origin, module: String, alias: Option[String] = None, others: Vector[(String, Option[String])] = Vector.empty)
-  extends PythonStatement[P] {
+  extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -194,38 +202,38 @@ private[conversion] final case class PythonImport[P](origin: Origin, module: Str
   * `aliases` holds each name's `as` name, if any is given.
   */
 private[conversion] final case class PythonImportFrom[P](origin: Origin, module: String, names: Vector[String], importAll: Boolean, level: Int = 0,
-    aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement[P] {
+    aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `raise ValueError()` or `raise error from cause` */
-private[conversion] final case class PythonRaise[P <: UpToNormalized](origin: Origin, value: Option[PythonExpression[P]], cause: Option[PythonExpression[P]]) extends PythonStatement[P] {
+private[conversion] final case class PythonRaise[P <: UpToNormalized](origin: Origin, value: Option[PythonExpression[P]], cause: Option[PythonExpression[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = value.toSeq ++ cause
 }
 
-private[conversion] final case class PythonReturn[P](origin: Origin, value: Option[PythonExpression[P]]) extends PythonStatement[P] {
+private[conversion] final case class PythonReturn[P](origin: Origin, value: Option[PythonExpression[P]]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
 /** `if … elif … else …`: an `elif` is an else block holding just the nested `if`, whose span starts at `elif`. */
 private[conversion] final case class PythonIf[P](origin: Origin, condition: PythonExpression[P], thenBlock: PythonBlock[P], elseBlock: Option[PythonBlock[P]])
-  extends PythonStatement[P] {
+  extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, thenBlock) ++ elseBlock
 }
 
 private[conversion] final case class PythonWhile[P](origin: Origin, condition: PythonExpression[P], body: PythonBlock[P], elseBlock: Option[PythonBlock[P]])
-  extends PythonStatement[P] {
+  extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(condition, body) ++ elseBlock
 }
 
 /** `for target in iterable:`; several targets (`for i, x in …`) are a tuple. */
 private[conversion] final case class PythonFor[P](origin: Origin, target: PythonExpression[P], iterable: PythonExpression[P], body: PythonBlock[P],
-    elseBlock: Option[PythonBlock[P]], isAsync: Boolean) extends PythonStatement[P] {
+    elseBlock: Option[PythonBlock[P]], isAsync: Boolean) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(target, iterable, body) ++ elseBlock
 }
 
 private[conversion] final case class PythonTry[P <: UpToNormalized](origin: Origin, body: PythonBlock[P], handlers: Vector[PythonExceptHandler[P]], elseBlock: Option[PythonBlock[P]],
-    finallyBlock: Option[PythonBlock[P]]) extends PythonStatement[P] {
+    finallyBlock: Option[PythonBlock[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = (body +: handlers) ++ elseBlock ++ finallyBlock
 }
 
@@ -234,7 +242,7 @@ private[conversion] final case class PythonTry[P <: UpToNormalized](origin: Orig
   * its colon, where its name is written.
   */
 private[conversion] final case class PythonFunctionDef[P](origin: Origin, name: String, parameters: Vector[PythonParameter[P]], returnType: Option[PythonTypeHint],
-    body: PythonBlock[P], isAsync: Boolean, decorators: Vector[String], signature: SourceSpan) extends PythonStatement[P] {
+    body: PythonBlock[P], isAsync: Boolean, decorators: Vector[String], signature: SourceSpan) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = parameters :+ body
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
@@ -242,7 +250,7 @@ private[conversion] final case class PythonFunctionDef[P](origin: Origin, name: 
 
 /** `class Box:` or `class Child(Base, metaclass=M):` (`bases`), with its decorators' texts without `@`. */
 private[conversion] final case class PythonClassDef[P](origin: Origin, name: String, bases: Vector[PythonExpression[P]], body: PythonBlock[P], isAsync: Boolean,
-    decorators: Vector[String] = Vector.empty) extends PythonStatement[P] {
+    decorators: Vector[String] = Vector.empty) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = bases :+ body
 
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
@@ -254,7 +262,7 @@ private[conversion] final case class PythonClassDef[P](origin: Origin, name: Str
   * expression as written: a name, a dotted name (`self.size`), a subscript (`items[0]`), a tuple (`a, b`), …
   */
 private[conversion] final case class PythonAssignment[P](origin: Origin, target: PythonExpression[P], typeHint: Option[PythonTypeHint], value: Option[PythonExpression[P]])
-  extends PythonStatement[P] {
+  extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = target +: value.toSeq
 
   override def asDefinition: Option[StructureDefinition] = target match {
@@ -270,7 +278,7 @@ private[conversion] final case class PythonAugmentedAssignment(origin: Origin, t
 }
 
 /** An expression used as a statement, e.g. `forward(10)`. */
-private[conversion] final case class PythonExpressionStatement[P](origin: Origin, expression: PythonExpression[P]) extends PythonStatement[P] {
+private[conversion] final case class PythonExpressionStatement[P](origin: Origin, expression: PythonExpression[P]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(expression)
 }
 
@@ -300,7 +308,7 @@ private[conversion] enum PythonLiteralKind {
   case Ellipsis
 }
 
-private[conversion] final case class PythonLiteral[P](origin: Origin, kind: PythonLiteralKind, raw: String) extends PythonExpression[P] {
+private[conversion] final case class PythonLiteral[P](origin: Origin, kind: PythonLiteralKind, raw: String) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -314,59 +322,59 @@ private[conversion] final case class PythonFormattedText(origin: Origin, parts: 
   override def children: Seq[GenericAstElement] = parts.flatMap(_.toOption)
 }
 
-private[conversion] final case class PythonName[P](origin: Origin, name: String) extends PythonExpression[P] {
+private[conversion] final case class PythonName[P](origin: Origin, name: String) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A list display `[a, b]`. */
-private[conversion] final case class PythonList[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] {
+private[conversion] final case class PythonList[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = items
 }
 
 /** `(a)`: kept by reading until the Normalized patterns leave out those the writers do not write
   * ([[RedundantParenthesesLeftOut]]); adjusting drops the others, whose operand the tree's shape holds together.
   */
-private[conversion] final case class PythonParenthesized[P <: UpToNormalized](origin: Origin, expression: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonParenthesized[P <: UpToNormalized](origin: Origin, expression: PythonExpression[P]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(expression)
 }
 
 /** `(a, b)`, `a, b` or `()`. */
-private[conversion] final case class PythonTuple[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] {
+private[conversion] final case class PythonTuple[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = items
 }
 
 /** `{a, b}` */
-private[conversion] final case class PythonSet[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] {
+private[conversion] final case class PythonSet[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = items
 }
 
 /** `{key: value}` or `{}`; mappings unpacked into it (`**defaults`, each a [[PythonStarred]]) are `unpacked`. */
 private[conversion] final case class PythonDict[P](origin: Origin, entries: Vector[(PythonExpression[P], PythonExpression[P])], unpacked: Vector[PythonExpression[P]] = Vector.empty)
-  extends PythonExpression[P] {
+  extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = entries.flatMap((key, value) => Seq(key, value)) ++ unpacked
 }
 
-private[conversion] final case class PythonAttribute[P](origin: Origin, receiver: PythonExpression[P], name: String) extends PythonExpression[P] {
+private[conversion] final case class PythonAttribute[P](origin: Origin, receiver: PythonExpression[P], name: String) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(receiver)
 }
 
 /** `items[0]` or `matrix[i, j]` */
-private[conversion] final case class PythonSubscript[P](origin: Origin, receiver: PythonExpression[P], indices: Vector[PythonExpression[P]]) extends PythonExpression[P] {
+private[conversion] final case class PythonSubscript[P](origin: Origin, receiver: PythonExpression[P], indices: Vector[PythonExpression[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = receiver +: indices
 }
 
 /** `forward(10)`, `turtle.forward(10)`, `make()(2)` */
-private[conversion] final case class PythonCall[P](origin: Origin, callee: PythonExpression[P], arguments: Vector[PythonExpression[P]]) extends PythonExpression[P] {
+private[conversion] final case class PythonCall[P](origin: Origin, callee: PythonExpression[P], arguments: Vector[PythonExpression[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = callee +: arguments
 }
 
 /** A keyword argument of a call, e.g. `file=sys.stderr`. */
-private[conversion] final case class PythonKeywordArgument[P](origin: Origin, name: String, value: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonKeywordArgument[P](origin: Origin, name: String, value: PythonExpression[P]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** The walrus `count := len(items)`. */
-private[conversion] final case class PythonNamedExpression[P <: UpToNormalized](origin: Origin, name: String, value: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonNamedExpression[P <: UpToNormalized](origin: Origin, name: String, value: PythonExpression[P]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
@@ -404,7 +412,7 @@ private[conversion] object PythonBinaryOperator {
 }
 
 private[conversion] final case class PythonBinary[P](origin: Origin, left: PythonExpression[P], operator: PythonBinaryOperator, right: PythonExpression[P])
-  extends PythonExpression[P] {
+  extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(left, right)
 }
 
@@ -426,18 +434,18 @@ private[conversion] object PythonUnaryOperator {
     values.find(_.symbol == symbol).getOrElse(throw IllegalArgumentException(s"Unknown Python operator $symbol"))
 }
 
-private[conversion] final case class PythonUnary[P](origin: Origin, operator: PythonUnaryOperator, operand: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonUnary[P](origin: Origin, operator: PythonUnaryOperator, operand: PythonExpression[P]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(operand)
 }
 
 /** `*items` or `**options` (`double`): unpacking in a call, display, target or pattern. */
-private[conversion] final case class PythonStarred[P <: UpToNormalized](origin: Origin, value: PythonExpression[P], double: Boolean) extends PythonExpression[P] {
+private[conversion] final case class PythonStarred[P <: UpToNormalized](origin: Origin, value: PythonExpression[P], double: Boolean) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** `whenTrue if condition else whenFalse` */
 private[conversion] final case class PythonConditional[P <: UpToNormalized](origin: Origin, condition: PythonExpression[P], whenTrue: PythonExpression[P], whenFalse: PythonExpression[P])
-  extends PythonExpression[P] {
+  extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(whenTrue, condition, whenFalse)
 }
 
@@ -447,27 +455,27 @@ private[conversion] enum PythonComprehensionKind {
 
 /** `[x * 2 for x in xs if x > 0]`, also a set, a dict (`{k: v for …}`, with `value`) or a generator `(x for x in xs)`. */
 private[conversion] final case class PythonComprehension[P <: UpToNormalized](origin: Origin, kind: PythonComprehensionKind, element: PythonExpression[P], value: Option[PythonExpression[P]],
-    clauses: Vector[PythonComprehensionClause[P]]) extends PythonExpression[P] {
+    clauses: Vector[PythonComprehensionClause[P]]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = (element +: value.toSeq) ++ clauses
 }
 
 /** `for target in iterable if condition …` of a comprehension; several targets are a tuple. */
 private[conversion] final case class PythonComprehensionClause[P <: UpToNormalized](origin: Origin, target: PythonExpression[P], iterable: PythonExpression[P],
-    conditions: Vector[PythonExpression[P]], isAsync: Boolean) extends PythonAstElement[P] {
+    conditions: Vector[PythonExpression[P]], isAsync: Boolean) extends PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = (target +: iterable +: conditions)
 }
 
 /** `lambda x, y=1: x + y` */
-private[conversion] final case class PythonLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[PythonParameter[P]], body: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[PythonParameter[P]], body: PythonExpression[P]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = parameters :+ body
 }
 
-private[conversion] final case class PythonAwait[P <: UpToNormalized](origin: Origin, value: PythonExpression[P]) extends PythonExpression[P] {
+private[conversion] final case class PythonAwait[P <: UpToNormalized](origin: Origin, value: PythonExpression[P]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
 /** `yield`, `yield value` or `yield from values` (`from`). */
-private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Origin, value: Option[PythonExpression[P]], from: Boolean) extends PythonExpression[P] {
+private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Origin, value: Option[PythonExpression[P]], from: Boolean) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
@@ -475,11 +483,11 @@ private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Or
   * has no step (a part of a list, `BeIntrinsic.ListSlice`).
   */
 private[conversion] final case class PythonSlice[P](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
-  extends PythonExpression[P] {
+  extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = lower.toSeq ++ upper ++ step
 }
 
 /** Strings written next to each other without `+`, at least one with a prefix (`"a" f"{b}"`), each as written. */
-private[conversion] final case class PythonAdjacentStrings[P <: UpToNormalized](origin: Origin, pieces: Vector[String]) extends PythonExpression[P] {
+private[conversion] final case class PythonAdjacentStrings[P <: UpToNormalized](origin: Origin, pieces: Vector[String]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
