@@ -10,8 +10,9 @@ import it.evadid.workbook.history.events.{EventId, EventKind, EventMetadata, Res
   *
   * Always held: the latest answer and every event a destination still misses (`unconfirmed`). Wanted besides: the first
   * [[HistoryHolding.Limits.keepFirst]] and the last [[HistoryHolding.Limits.keepLast]] answers and, where the current
-  * answer is a restoration, the [[HistoryHolding.Limits.keepLast]] answers up to the one it restored, so that the
-  * navigation finds its neighbours; each with its feedback. Answers known without a reference (a destination of an
+  * answer is a restoration, the [[HistoryHolding.Limits.keepLast]] steps up to the one it restored and the step after it,
+  * so that back and forward find their targets at once; each with its feedback. Without a restoration, back's target
+  * (the step before the latest) is among the last answers. Answers known without a reference (a destination of an
   * earlier version) are loaded once, so that they compare by reference from then on.
   *
   * Contents are released only above a threshold of held answers, so that switching sections back and forth reloads
@@ -36,8 +37,10 @@ object HistoryHolding {
     val all = known ++ held
     val answers = all.values.filter(_.kind == EventKind.Answer).toVector.sortBy(EventMetadata.order)
     val latest = InteractionHistory.latestBy(answers)(identity)
-    val restored = latest.flatMap(_.restoredFrom).flatMap(_.eventId).map(id => answers.indexWhere(_.eventId == id)).filter(_ >= 0)
-    val window = restored.fold(Vector.empty[EventMetadata])(index => answers.slice(index - limits.keepLast + 1, index + 1))
+    // The navigation's steps are the answers that restore none ([[AnswerNavigation]]).
+    val steps = answers.filter(_.restoredFrom.isEmpty)
+    val restored = latest.flatMap(_.restoredFrom).flatMap(_.eventId).map(id => steps.indexWhere(_.eventId == id)).filter(_ >= 0)
+    val window = restored.fold(Vector.empty[EventMetadata])(index => steps.slice(index - limits.keepLast + 1, index + 2))
     val wanted = (answers.take(limits.keepFirst) ++ answers.takeRight(limits.keepLast) ++ latest ++ window).map(_.eventId).toSet
 
     def withFeedback(ids: Set[EventId]): Set[EventId] = {

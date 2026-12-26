@@ -46,6 +46,15 @@ class HistoryHoldingSpec extends FunSuite {
       "a history that holds only its latest answer loads the others it wants")
   }
 
+  test("where the current answer restores an earlier one, the steps before it and the one after it are wanted") {
+    val restoration = AnswerRestoredEvent[F]("v30", Some(answers(29).eventId), at.plusSeconds(100), MINOR, EventId(new UUID(2L, 30L).toString))
+    val all = history(answers :+ restoration *)
+    val held = history(restoration)
+    val load = HistoryHolding.decide(held, all.metadata, Set.empty, inView = true).load
+    val navigable = (answers.slice(10, 30) :+ answers(30)).map(_.eventId).toSet
+    assert(navigable.subsetOf(load), "back and forward find their targets held")
+  }
+
   test("a released answer stays known and loadable; the cleanup weighs it among all answers") {
     val first = answer("same", 1)
     val between = answer("other", 2)

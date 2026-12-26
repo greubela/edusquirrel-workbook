@@ -150,8 +150,9 @@ only part of the contents is held. Which part is the one rule
 
 - Always held: the latest answer and every event a destination still misses (`RemoteHistoryCache.unconfirmed`), so
   that nothing unsent is ever released.
-- Wanted besides: the first 2 and the last 20 answers and, where the current answer is a restoration, the 20 answers up
-  to the one it restored, each with its feedback. Answers known without a reference (a server of an earlier version)
+- Wanted besides: the first 2 and the last 20 answers and, where the current answer is a restoration, the 20 steps up
+  to the one it restored and the step after it, each with its feedback, so that back and forward find their targets at
+  once (without a restoration, back's target is among the last answers). Answers known without a reference (a server of an earlier version)
   are loaded once.
 - Released only above 200 held answers for an exercise of the shown section (`InteractionSync.showing`), else above
   50, so that switching sections back and forth reloads nothing. A 300-line program is about 16 KB per answer.
