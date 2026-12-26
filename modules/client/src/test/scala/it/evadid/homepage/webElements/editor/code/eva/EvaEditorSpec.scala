@@ -490,7 +490,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
-  test("every re-analysis disables the other tabs and a click meanwhile is ignored; once analysed, a click switches") {
+  test("every re-analysis disables the other tabs; a click meanwhile switches once analysed") {
     val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
       KnownDependencies.libraries)
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
@@ -502,21 +502,15 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(tab("Python").getAttribute("aria-disabled"), "true", "the re-analysis disables the tab")
       assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language stays selected")
       click(tab("Python"))
-      laterOnPage(50)
-    }.flatMap { _ =>
-      assertEquals(f.state.now(), committed, "a click on a tab being analysed is ignored")
-      assertEquals(f.created.now(), Vector(Java))
-      eventually(tab("Python").getAttribute("aria-disabled") == "false", "the re-analysis enables Python again", attempts = 1000)
-    }.flatMap { _ =>
-      click(tab("Python"))
-      eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
+      assertEquals(f.state.now(), committed, "a click on a tab being analysed does not convert yet")
+      eventually(f.state.now().associatedLanguage == Python, "the click converts once the re-analysis arrived", attempts = 1000)
     }.map { _ =>
       assert(f.state.now().asInstanceOf[it.evadid.vm.state.ProgrammingStateTextBased].moduleTexts.head
         .contains("forward(2)"), "the switch converts the answer committed before it")
     }.andThen { case _ => f.close() }
   }
 
-  test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language then converts") {
+  test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language meanwhile then converts") {
     val libraries = KnownDependencies.libraries
     val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
     val deployed = PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
@@ -530,13 +524,9 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(f.state.now().associatedLanguage, Python)
       assertEquals(tab("Java").getAttribute("aria-disabled"), "true", "the converted answer's analysis is pending")
       click(tab("Java"))
-      laterOnPage(50)
-    }.flatMap { _ =>
-      assertEquals(f.state.now().associatedLanguage, Python, "a click on a tab being analysed is ignored")
-      eventually(tab("Java").getAttribute("aria-disabled") == "false", "the analysis enables Java", attempts = 1000)
-    }.flatMap { _ =>
-      click(tab("Java"))
-      eventually(f.state.now().associatedLanguage == Java, "the click converts although the workbook's language is Java already", attempts = 1000)
+      assertEquals(f.state.now().associatedLanguage, Python, "a click on a tab being analysed does not convert yet")
+      eventually(f.state.now().associatedLanguage == Java,
+        "once analysed, the click converts although the workbook's language is Java already", attempts = 1000)
     }.map { _ =>
       assertEquals(workbook.now(), Java)
       assertEquals(f.created.now().last, Java)
