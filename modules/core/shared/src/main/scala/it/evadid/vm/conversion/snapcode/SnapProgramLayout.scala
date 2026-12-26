@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.errors.ProgrammingConversionException
@@ -101,8 +102,7 @@ private[vm] object SnapProgramLayout {
         case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => E.Literal(raw)
         case Some(TurtleStitchProgramModel.Literal(text)) => E.Literal(StringLiteral.quote(text))
         case None => E.TypeDefault
-        case Some(other) => throw ProgrammingConversionException.unsupported(
-          s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
+        case Some(other) => throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapSavedValue(variable.name))
       }
       S.Assign(variable.name, None, value)
     }

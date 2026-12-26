@@ -18,8 +18,6 @@ case class BeIfElse(
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
 
-    override def syntaxErrors: Seq[BeInfo] = BeInfo.typeMismatchInfo("if/else condition", BeDataType.Boolean, condition.staticInformationExpression.staticType).toList
-
   }
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeIfElse](this) {

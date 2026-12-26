@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import munit.FunSuite
@@ -28,7 +29,7 @@ class JavaParserBoundarySpec extends FunSuite {
 
     val beyond = program("int result = 0; " + switches(8))
     val rejected = unreadable(beyond).head
-    assert(rejected.reason.contains("nested delimiters"), rejected.reason)
+    assert(rejected.reason.english.contains("nested delimiters"), rejected.reason.english)
     assertEquals(rejected.span.start, beyond.lastIndexOf("switch (") + "switch ".length)
   }
 

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
@@ -7,7 +8,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.{ConversionChange, ConvertedState, Consequence}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineResult}
+import it.evadid.vm.conversion.layer.{PipelineResult}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.vm.state.{ConvertibleToProgrammingState, ProgrammingState, PseudoProgrammingState}
 
@@ -115,8 +116,8 @@ object EvaStateDialogs {
     * are warnings of the editor's gutter, not changes).
     */
   def changes(result: PipelineResult[?], message: MessageText => String): Seq[String] = result.diagnostics.filter(_.kind match {
-    case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
-    case _: PipelineDiagnosticKind.Differs => false
+    case DiagnosticKind.AppliedPattern(_, relevant) => relevant
+    case _: DiagnosticKind.BehaviorDifference => false
     case _ => true
   }).map(found => message(found.message)).distinct
 

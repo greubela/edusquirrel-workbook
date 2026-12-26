@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
@@ -101,10 +102,10 @@ class JavaToExpressionSpec extends FunSuite {
 
   test("constructs without a shared representation are unsupported parts with an explanation") {
     val arguments = expression(program("Turtle.forward(args.length);")).expression.toString
-    assert(arguments.contains("BeExpressionUnsupported(args") && arguments.contains("Program arguments"), arguments)
+    assert(arguments.contains("BeExpressionUnsupported(args") && arguments.contains("ProgramArguments"), arguments)
     // Python has no character type, so char is unsupported, not a string.
     val letter = expression(program("char letter = 'a';")).expression.toString
-    assert(letter.contains("BeExpressionUnsupported") && letter.contains("The Java type char is not supported"), letter)
+    assert(letter.contains("BeExpressionUnsupported") && letter.contains("CharType"), letter)
     val inheritance = expression("class Box extends Base { }").expression.toString
     assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("Inheritance"), inheritance)
     assert(expression(program("Turtle.forward(1")).expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
@@ -138,9 +139,9 @@ class JavaToExpressionSpec extends FunSuite {
 
   test("static methods cannot call instance methods without an object and other class bodies are unsupported") {
     val unbound = expression("class Box { void grow() { } static void make() { grow(); } }").expression.toString
-    assert(unbound.contains("BeExpressionUnsupported(grow()") && unbound.contains("needs an object"), unbound)
+    assert(unbound.contains("BeExpressionUnsupported(grow()") && unbound.contains("InstanceMethodNeedsObject(grow)"), unbound)
     assert(expression("class Box { static { Turtle.forward(1); } }").expression.subtree.exists {
-      case BeExpressionUnsupported(_, _, reason, _) => reason.contains("Static initializer blocks")
+      case BeExpressionUnsupported(_, _, reason, _) => reason.english.contains("Static initializer blocks")
       case _ => false
     })
     val nested = python("class Outer { class Inner { double size = 1; } public static void main(String[] args) { Turtle.forward(1); } }")
@@ -170,7 +171,7 @@ class JavaToExpressionSpec extends FunSuite {
   test("instance members beside the start are unsupported members of the module; an empty main is the empty program") {
     val mixed = expression(program("Turtle.forward(1);", "    double size = 1;")).expression
     assert(!mixed.subtree.exists(_.isInstanceOf[BeDefineClass]), mixed.toString)
-    assert(mixed.toString.contains("Instance members beside static ones"), mixed.toString)
+    assert(mixed.toString.contains("InstanceMembersBesideStatic"), mixed.toString)
     val empty = expression("class Main {\n    public static void main(String[] args) {\n    }\n}\n").expression
     assertEquals(empty, expression("").expression)
   }

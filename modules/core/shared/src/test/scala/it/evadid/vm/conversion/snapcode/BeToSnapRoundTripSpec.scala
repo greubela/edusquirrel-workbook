@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.UnsupportedReason
 
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter

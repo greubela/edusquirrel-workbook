@@ -1,19 +1,17 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.UnsupportedReason
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.diagnostics.DiagnosticKind
 
 import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter, Consequence}
-import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.core.datastructures.language.MapTexts.english
 
@@ -30,7 +28,7 @@ class SnapPhasesSpec extends FunSuite {
     SnapFrontend.adjust(normalized) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.id.value, "snap-adjust-unsupported")
-        assert(error.toConversionException.getMessage.contains("hide"))
+        assert(error.english.contains("hide"), error.english)
       case other => fail(s"Expected support failure, got $other")
     }
   }
@@ -87,7 +85,7 @@ class SnapPhasesSpec extends FunSuite {
 
   /** The patterns a reading applied, by id, with their English messages. */
   private def applied(result: PipelineResult[?]): Vector[(String, String)] =
-    result.diagnostics.collect { case diagnostic@PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
+    result.diagnostics.collect { case diagnostic@Diagnostic(DiagnosticKind.AppliedPattern(id, _), _, _, None, _) =>
       id.value -> diagnostic.english
     }
 
@@ -123,8 +121,9 @@ class SnapPhasesSpec extends FunSuite {
         val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))
         assertEquals(error.english, s"Not supported: ${reasons.mkString(" ")}")
-        assertEquals(error.message.getInLanguage(AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")
-        assertEquals(error.conversion.map(_.kind), Some(ProgrammingConversionKind.UnsupportedConstruct))
+        assertEquals(error.message.getInLanguage(AppLanguage.German), "Nicht unterstützt: Snaps Funktionsblock braucht eine gewählte Funktion; " +
+          "nur 'abs of', 'id of', 'neg of', 'sqrt of' und „floor of“ eines Quotienten haben eine Übersetzung. Snaps Zufallsblock braucht zwei Grenzen.")
+        assert(error.kind.isUnsupported, error.kind)
       case other => fail(s"Expected adjustment failure, got $other")
     }
   }
@@ -135,7 +134,7 @@ class SnapPhasesSpec extends FunSuite {
     ProgrammingStateConverter.conversionAnalysis(timed, Seq(AppLanguage.Python))
       .targets.values.head match {
       case Consequence.Changes(changes) =>
-        assert(changes.exists(change => change.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("snap-timed-speech"), relevant = true) &&
+        assert(changes.exists(change => change.kind == DiagnosticKind.AppliedPattern(PatternId("snap-timed-speech"), relevant = true) &&
           change.layer == PipelineLayer.Adjusted && change.location.isEmpty), changes)
       case other => fail(s"timed speech converts with its change: $other")
     }
@@ -144,7 +143,7 @@ class SnapPhasesSpec extends FunSuite {
       .targets.values.head match {
       case Consequence.Blocked(Vector(error)) =>
         // Snap has no text: the failure is the one error, without a place.
-        assertEquals((error.kind, error.location.placed), (DiagnosticKind.Unsupported, false))
+        assertEquals((error.kind.isUnsupported, error.location.isDefined), (true, false))
         assertEquals(error.message.getInLanguage(AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
       case other => fail(s"hide blocks the conversion: $other")
     }
@@ -158,7 +157,7 @@ class SnapPhasesSpec extends FunSuite {
     val state = ProgrammingStateSnapStructured.fromRaw(edited, KnownDependencies.libraries)
     ProgrammingStateConverter.conversionAnalysis(state, Seq(AppLanguage.Python)).targets.values.head match {
       case Consequence.Blocked(errors) =>
-        assert(errors.exists(error => error.kind == DiagnosticKind.Unsupported &&
+        assert(errors.exists(error => error.kind.isUnsupported &&
           error.message.getInLanguage(AppLanguage.German).startsWith(UnsupportedReason.WholeNumberVariable.text.getInLanguage(AppLanguage.German))),
           errors.map(_.message.getInLanguage(AppLanguage.German)))
       case other => fail(s"the broken constraint blocks the conversion: $other")

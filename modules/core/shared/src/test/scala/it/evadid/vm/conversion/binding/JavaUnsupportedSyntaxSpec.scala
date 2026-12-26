@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -41,8 +42,8 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       case _ => false
     }
     if broken.nonEmpty then Some(s"unparsable $broken")
-    else if !found.exists(value => value.reason.contains(reason) || value.originalSource.contains(reason)) then
-      Some(s"expected '$reason' in ${found.map(value => s"${value.originalSource} | ${value.reason}")}")
+    else if !found.exists(value => value.reason.english.contains(reason) || value.originalSource.contains(reason)) then
+      Some(s"expected '$reason' in ${found.map(value => s"${value.originalSource} | ${value.reason.english}")}")
     else Option.when(!survives)("the statements after it are lost")
   }.fold(error => Some(s"rejected: ${error.getMessage}"), identity)
 
@@ -78,12 +79,12 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     Seq(
       "int a = 1, b = 2;" -> "several variables",
       "java.util.TreeMap<String, Integer> m = null;" -> "generic type",
-      "assert 1 > 0 : \"positive\";" -> "assert statements are not supported",
+      "assert 1 > 0 : \"positive\";" -> "assert is not supported",
       "outer: for (int i = 0; i < 3; i++) { break outer; }" -> "Labeled statements are not supported",
       "for (int i = 0; i < 3; i++) { continue outer; }" -> "with a label",
       "{ int inner = 1; }" -> "Nested blocks",
-      "synchronized (args) { Turtle.forward(1); }" -> "synchronized blocks are not supported",
-      "try (var reader = open()) { Turtle.forward(1); }" -> "try-with-resources is not supported",
+      "synchronized (args) { Turtle.forward(1); }" -> "synchronized is not supported",
+      "try (var reader = open()) { Turtle.forward(1); }" -> "try (...) is not supported",
       "try { Turtle.forward(1); } catch (IllegalStateException | IllegalArgumentException e) { }" -> "several exception types",
       "class Local<T> { }" -> "Generic classes are not supported"
     ).map((statement, reason) => program(statement) -> reason).pipe(assertUnsupported)
@@ -93,16 +94,16 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     Seq(
       "boolean b = args instanceof Object;" -> "instanceof is not supported",
       "boolean b = args instanceof Object o && o != null;" -> "instanceof is not supported",
-      "Object c = String.class;" -> "Class literals are not supported",
+      "Object c = String.class;" -> ".class is not supported",
       "Object l = java.util.Collections.<String>emptyList();" -> "Explicit type arguments are not supported",
       "Object m = new java.util.TreeMap<String, Integer>();" -> "Constructing generic types",
       "Runnable r = new Runnable() { public void run() { } };" -> "Anonymous classes are not supported",
-      "int shifted = -8 >>> 1;" -> "unsigned right shift",
+      "int shifted = -8 >>> 1;" -> "The operator >>> is not supported",
       "int day = 1;\nint size = switch (day) { case Integer i when i > 0 -> 1; default -> 0; };" -> "switch (...) { ... }"
     ).map((statement, reason) => program(statement) -> reason).pipe(assertUnsupported)
     assertUnsupported(Seq(
       s"class Walker {\n    Walker() { super(); }\n}\n${program("")}" -> "super is not supported",
-      s"class Walker {\n    Walker() { this(1); }\n}\n${program("")}" -> "Calling another constructor"))
+      s"class Walker {\n    Walker() { this(1); }\n}\n${program("")}" -> "this(...) is not supported"))
   }
 
   test("broken Java stays unparsable") {
@@ -130,13 +131,13 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       assert(!compound.toJavaCode.contains(s"$operator="), compound.toJavaCode)
     }
     val shifted = unsupported(program("int x = -8;\nx >>>= 1;"))
-    assert(shifted.exists(_.reason.contains("unsigned right shift")), shifted.toString)
+    assert(shifted.exists(_.reason.english.contains("The operator >>> is not supported")), shifted.toString)
   }
 
   test("a static member without a shared form of an entry class stays a located placeholder in global code") {
     val java = program("", "    static synchronized void step() { }")
     val parsed = ReadText.javaProgram(java, KnownDependencies.libraries)
     val found = parsed.expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
-    assert(found.exists(value => value.originalSource.contains("static synchronized void step()") && value.reason.contains("synchronized")), found.toString)
+    assert(found.exists(value => value.originalSource.contains("static synchronized void step()") && value.reason.english.contains("synchronized")), found.toString)
   }
 }

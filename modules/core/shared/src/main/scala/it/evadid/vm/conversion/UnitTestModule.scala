@@ -16,7 +16,7 @@ import it.evadid.vm.naming.BeEntityName
 private[evadid] object UnitTestModule {
   /** `expression` printed as Python as it is, within the subset tests run. */
   def printed(expression: BeExpression): Either[String, String] =
-    SnapExpressionSupport.validateSubset(expression).map(_ => WritingSteps.pythonForExecution(expression).orThrow)
+    SnapExpressionSupport.validateSubset(expression).left.map(_.text.technical).map(_ => WritingSteps.pythonForExecution(expression).orThrow)
 
   /** `expression` as the shared module: its functions at module level and its startup as a function of its own, so
     * that tests call functions by the names they have there. The module's source, its startup function's name and the

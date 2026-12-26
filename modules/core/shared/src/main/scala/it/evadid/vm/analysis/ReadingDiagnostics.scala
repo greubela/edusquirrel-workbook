@@ -5,7 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
-import it.evadid.vm.diagnostics.{Diagnostic, TextRange}
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The diagnostics of a Java or Python module's text, as the conversion API reads it: uses of unknown names, unreadable
@@ -22,7 +22,7 @@ object ReadingDiagnostics {
   def of(module: SingleModule, paths: Set[Seq[String]]): Seq[Diagnostic] = {
     val (state, text) = (module.state, module.text)
 
-    def at(span: SourceSpan) = TextRange.of(text, span)
+    def at(span: SourceSpan) = Some(CodeLocation(module.module.id, span))
 
     val uses = ProgrammingStateConverter.uses(state, paths).map((path, span) => span -> Diagnostic.unknownName(path.mkString("."), at(span)))
     val redefined = ProgrammingStateConverter.redefinedFunctions(state).map((name, span) => span -> Diagnostic.redefined(name, at(span)))
@@ -37,18 +37,18 @@ object ReadingDiagnostics {
     }
     syntax.fold(Nil) { found =>
       val known = (found ++ ProgrammingStateConverter.unsupported(state)).distinct
-      known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))
+      known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(read.sourceOrigins, known))
     }
   }
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
     * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped.
     */
-  private def bound(source: String, origins: Map[SourceIdentity[BeExpression], SourceSpan], known: Seq[Diagnostic]): Seq[Diagnostic] = {
-    val marked = known.map(_.location).toSet
-    origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[BeExpressionUnsupported] =>
+  private def bound(origins: Map[SourceIdentity[BeExpression], CodeLocation], known: Seq[Diagnostic]): Seq[Diagnostic] = {
+    val marked = known.flatMap(_.location).toSet
+    origins.toSeq.collect { case (identity, location) if identity.value.isInstanceOf[BeExpressionUnsupported] && !marked(location) =>
       val unsupported = identity.value.asInstanceOf[BeExpressionUnsupported]
-      Diagnostic.unsupported(unsupported.originalSource, TextRange.of(source, span), unsupported.reason)
-    }.filterNot(found => marked(found.location)).sortBy(found => (found.location.startLine, found.location.startColumn))
+      Diagnostic.unsupported(unsupported.originalSource, Some(location), unsupported.reason)
+    }.sortBy(_.location.map(_.span.start))
   }
 }

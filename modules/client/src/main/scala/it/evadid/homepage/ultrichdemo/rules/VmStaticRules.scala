@@ -11,7 +11,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.naming.NamingStyle
-import it.evadid.vm.types.{BeChildInfo, BeInfo, BeUseValueReference}
+import it.evadid.vm.types.{BeChildInfo, BeUseValueReference}
 
 /**
   * Static rules executed on the VM model (BeExpression).
@@ -33,40 +33,7 @@ object VmStaticRules {
     (checkEmptyProgram(root, humanLanguage) ++
       Seq(checkMaxNesting(root, humanLanguage, maxDepthAllowed = 8)) ++
       checkUnusedVariables(allExprs, humanLanguage) ++
-      checkUnreachableAfterReturn(allExprs, humanLanguage) ++
-      checkSyntaxErrors(root, humanLanguage)).toList
-  }
-
-  private def checkSyntaxErrors(root: BeExpression, humanLanguage: HumanLanguage): Seq[RuleResult] = {
-    val errors = root.staticInformationSubtree.syntaxErrors
-    if errors.isEmpty then
-      Seq(RuleResult(
-        id = "VM_NO_SYNTAX_ERRORS",
-        category = "VM_TYPES",
-        severity = RuleSeverity.Info,
-        passed = true,
-        message = t(humanLanguage)(
-          "Es wurden keine Typ-Inkonsistenzen oder nicht-parsbare Blöcke gefunden.",
-          "No type inconsistencies or unparsable blocks were found."
-        ),
-        details = None
-      ))
-    else
-      errors.map { info =>
-        val msg = info.message.getInLanguage(humanLanguage)
-        val (id, cat) = info.infoType match {
-          case BeInfo.SyntaxError.UnparsableBlock => ("VM_UNPARSABLE_BLOCK", "VM_ERRORS")
-          case BeInfo.SyntaxError.UnsupportedBlock => ("VM_UNSUPPORTED_BLOCK", "VM_ERRORS")
-          case BeInfo.SyntaxError.TypeMismatch => ("VM_TYPE_MISMATCH", "VM_TYPES")
-          case BeInfo.SyntaxError.StructureMismatch => ("VM_STRUCTURE_MISMATCH", "VM_ERRORS")
-          case BeInfo.SyntaxError.MissingValue => ("VM_MISSING_VALUE", "VM_ERRORS")
-          case _ => ("VM_SYNTAX_ERROR", "VM_ERRORS")
-        }
-        RuleResult(
-          id = id, category = cat, severity = RuleSeverity.Warning, passed = false,
-          message = msg, details = Some(info.infoType.toString)
-        )
-      }
+      checkUnreachableAfterReturn(allExprs, humanLanguage)).toList
   }
 
   private def directChildrenWithPos(expr: BeExpression): Seq[(BeChildInfo, BeExpression)] =

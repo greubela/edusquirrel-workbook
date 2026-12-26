@@ -1,5 +1,6 @@
 package it.evadid.homepage.ultrichdemo.ui
 
+import it.evadid.vm.diagnostics.Severity
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.codeMirrorConfigVar
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
@@ -61,7 +62,7 @@ object FeedbackDemoElement:
           val line = value.line.asInstanceOf[Double]
           val message = value.message.asInstanceOf[String]
           if line >= 1 && line <= lineCount && line == math.floor(line) && message.trim.nonEmpty then
-            Some(CodeMirrorEditor.Diagnostic(line = line.toInt, message = message, severity = "error"))
+            Some(CodeMirrorEditor.Diagnostic(line = line.toInt, message = message, severity = Severity.Error))
           else None
       }.take(1).toSeq
 

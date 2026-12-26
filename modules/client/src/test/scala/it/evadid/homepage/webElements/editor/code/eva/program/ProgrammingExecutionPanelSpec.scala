@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
 
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
@@ -22,7 +23,7 @@ import it.evadid.core.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructurePath}
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
@@ -335,7 +336,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** What running changes: one change saying `message`. */
   private def changes(message: String): Consequence = Consequence.Changes(Vector(ConversionChange(PipelineLayer.Normalized,
-    PipelineStepId("spec"), PipelineDiagnosticKind.Message, MessageText.Untranslated(message))))
+    PipelineStepId("spec"), Diagnostic.notice(MessageText.Untranslated(message)))))
 
   test("while running would commit relevant changes, Run warns of them and still runs") {
     val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))

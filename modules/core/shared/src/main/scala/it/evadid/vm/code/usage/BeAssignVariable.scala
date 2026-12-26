@@ -29,8 +29,6 @@ case class BeAssignVariable(target: BeDefineVariable, value: BeExpression) exten
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
 
-    override def syntaxErrors: Seq[BeInfo] = BeInfo.typeMismatchInfo("value " + value + " for assigning", target.staticInformationExpression.staticType, value.staticInformationExpression.staticType).toList
-
     override def hasSideEffects: Boolean = true
   }
 

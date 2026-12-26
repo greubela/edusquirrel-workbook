@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.snap.SnapScalaModel.SnapElement
 import it.evadid.vm.state.snap.SnapNodes.{element, emptyElement, text}
@@ -44,7 +45,7 @@ object BeToSnap {
   def document(program: ProgrammingStateBeExpression,
       humanLanguage: AppLanguage.HumanLanguage = AppLanguage.English)
   : (SnapScalaModel.Document, SnapStateMetaInformation) = {
-    SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
+    SnapExpressionSupport.validateSubset(program.expression).left.foreach(reason => throw ProgrammingConversionException.unsupported(reason))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
     (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
       dependencies = program.availableDependencies, humanLanguage = humanLanguage))),
@@ -338,8 +339,7 @@ object BeToSnap {
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
         val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map(context.spelling.variable).map { name =>
           if plan.slotNames.contains(name) then
-            throw ProgrammingConversionException.unsupported(
-              s"Snap cannot preserve the local variable '$name' in '${plan.pythonName}'.")
+            throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapLocalVariable(name, plan.pythonName))
           literal(name)
         }.toVector))).toVector
         plan.definition(declarations ++ renderScriptBody(defn.body)(using context.forDefinition(plan)),

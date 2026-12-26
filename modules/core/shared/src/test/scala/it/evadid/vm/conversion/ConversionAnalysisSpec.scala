@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
-import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLayer, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
@@ -82,19 +82,19 @@ class ConversionAnalysisSpec extends FunSuite {
 
   test("reading changes are located by the innermost definition holding them, with their span and layer") {
     val changes = ProgrammingStateConverter.conversionAnalysis(java, Nil).reading
-    val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("java-compound-assignment"), relevant = true))
+    val compound = changes.filter(_.kind == DiagnosticKind.AppliedPattern(PatternId("java-compound-assignment"), relevant = true))
     assertEquals(compound.map(_.path), Vector(Some(path(cls("Main"), function("draw", "int")))))
     assertEquals(compound.map(_.layer), Vector(PipelineLayer.Normalized))
     assertEquals(compound.flatMap(_.location).map(location => java.moduleTexts.head.substring(location.span.start, location.span.end)), Vector("size += 2;"))
     val pythonPaths = ProgrammingStateConverter.conversionAnalysis(python, Nil).reading
-      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-augmented-assignment"), relevant = true)).flatMap(_.path)
+      .filter(_.kind == DiagnosticKind.AppliedPattern(PatternId("python-augmented-assignment"), relevant = true)).flatMap(_.path)
     assertEquals(pythonPaths.toSet, Set(path(cls("Walker"), pythonFunction("step")), StructurePath.moduleCode / pythonFunction("turn"),
       StructurePath.moduleCode))
   }
 
   test("a class name the writers write with capital initials is a located reading change naming both spellings") {
     def renamed(text: String, language: ProgrammingLanguage) = ProgrammingStateConverter.conversionAnalysis(state(text, language), Nil).reading
-      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("class-name-capitalized"), relevant = true))
+      .filter(_.kind == DiagnosticKind.AppliedPattern(PatternId("class-name-capitalized"), relevant = true))
 
     val python = renamed("class math:\n    @staticmethod\n    def pow(a: float, b: float) -> float:\n        return a * b\n\nprint(math.pow(3, 3))\n", Python)
     assertEquals(python.flatMap(_.location).map(_.span.startLine), Vector(1))
@@ -118,11 +118,11 @@ class ConversionAnalysisSpec extends FunSuite {
     assertEquals(analysis.reading, Vector.empty)
     assertEquals(analysis.targets(Java), Consequence.Unchanged)
     analysis.targets(Python) match {
-      case Consequence.Changes(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
+      case Consequence.Changes(changes) => assert(!changes.exists(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern]), changes)
       case other => assertEquals(other, Consequence.Unchanged)
     }
     val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.moduleTexts.head.replace("count = count + 1;", "count++;"), Java), Nil).reading
-    assertEquals(relevant.map(_.kind), Vector(PipelineDiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
+    assertEquals(relevant.map(_.kind), Vector(DiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
     assertEquals(relevant.flatMap(_.path), Vector(path(cls("Main"), function("step"))))
   }
 
@@ -143,7 +143,7 @@ class ConversionAnalysisSpec extends FunSuite {
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
       case Consequence.Blocked(errors) =>
         // The program's own error blocks it, where it is.
-        assertEquals(errors.map(error => (error.kind, error.location.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
+        assertEquals(errors.map(error => (error.kind, error.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
     val plain = state("forward(10)\n", Python)

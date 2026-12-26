@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.vm.conversion.layer.*
@@ -166,7 +167,7 @@ private[conversion] object Pipelines {
 
         def read(text: String) = frontend.parse(Vector(module.copy(text = text)))
 
-        def failed(message: MessageText) = PipelineResult.Failed(formatInfo, PipelineDiagnostic(message))
+        def failed(message: MessageText) = PipelineResult.Failed(formatInfo, Diagnostic.failure(DiagnosticKind.Notice, message))
 
         def same(before: SourceProgram[frontend.Node[Parsed]], after: SourceProgram[frontend.Node[Parsed]], text: String) =
           SourceLayout.sameTokens(SourceLayout.Tokens(module.text, frontend.tokens(module.text)), SourceLayout.Tokens(text, frontend.tokens(text))) &&
@@ -232,7 +233,7 @@ private[conversion] object Pipelines {
           .map(view => MemberCompletion.Reach(reading.frontend.language, view.declarations, reading.scopes))
 
         state.modules.find(_.id == id).flatMap(module => textReading(module.format.kind.language).map(module -> _)) match {
-          case None => PipelineResult.Failed(completionInfo, PipelineDiagnostic(Messages("NoSuchTextModule")))
+          case None => PipelineResult.Failed(completionInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoSuchTextModule")))
           case Some((module, reading)) =>
             val at = offset.max(0).min(module.text.length)
             val before = module.text.substring(0, at)
@@ -276,7 +277,7 @@ private[conversion] object Pipelines {
     * libraries the program calls ([[ReadProgram.calledLibraries]]).
     */
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
-    case Vector() => StepResult.Failed(PipelineDiagnostic(Messages("NoModules")))
+    case Vector() => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModules")))
     case parts =>
       val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
         read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
@@ -288,7 +289,7 @@ private[conversion] object Pipelines {
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
-        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(Messages("UndefinedCall", Messages.code(name)))))
+        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => Diagnostic.notice(Messages("UndefinedCall", Messages.code(name)))))
   })
 
   /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after
@@ -360,7 +361,7 @@ private[conversion] object Pipelines {
       val reader = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind)))
       val groups = raw.modules.zip(reader).groupMap(_._2)(_._1)
       groups.get(-1) match {
-        case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(Messages("NoReader", Messages.code(unread.map(_.format.kind.persistedName).distinct.mkString(", ")))))
+        case Some(unread) => PipelineResult.Failed(mergeInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoReader", Messages.code(unread.map(_.format.kind.persistedName).distinct.mkString(", ")))))
         case None =>
           reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
@@ -390,7 +391,7 @@ private[conversion] object Pipelines {
   /** The reading of a program in one text language with its modules, or why it is not one. */
   private def textModules(raw: RawProgram): StepResult[(TextReading[?, ?], Vector[TextBasedProgramModule])] =
     textReadings.find(reading => raw.modules.nonEmpty && raw.modules.forall(module => reading.frontend.kinds(module.format.kind)))
-      .fold(StepResult.Failed(PipelineDiagnostic(Messages("NoTextLayer"))))(reading => StepResult.Succeeded(reading -> raw.modules))
+      .fold(StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoTextLayer"))))(reading => StepResult.Succeeded(reading -> raw.modules))
 
   /** A program of one text language read by its reading's `route` ([[textModules]] picks the reading), listing every
     * reading's steps.

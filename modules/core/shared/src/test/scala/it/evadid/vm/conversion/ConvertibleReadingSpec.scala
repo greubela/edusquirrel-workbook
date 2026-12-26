@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -8,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, StructurePath}
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.naming.BeEntityName
@@ -117,7 +118,7 @@ class ConvertibleReadingSpec extends FunSuite {
     val broken = CodeComponentEditorState.of(committed).withText(javaMain.replace("Turtle.forward(10);", "Turtle.forward(10"))
     val result = PseudoProgrammingState.of(broken).converted
     assertEquals(result.orThrow.state.associatedLanguage, Java)
-    assert(result.diagnostics.exists(_.kind == PipelineDiagnosticKind.Loss) || result.orThrow.state != committed, result.diagnostics.toString)
+    assert(result.diagnostics.exists(_.kind == DiagnosticKind.Loss) || result.orThrow.state != committed, result.diagnostics.toString)
     // A pseudo editor state settles to its conversion as the latest answer is committed.
     assertEquals(ProgrammingState.settled(PseudoProgrammingState.of(clean)), converted.state)
   }

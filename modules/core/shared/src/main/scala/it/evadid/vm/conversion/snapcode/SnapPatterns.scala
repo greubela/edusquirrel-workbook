@@ -1,10 +1,11 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, Messages, SameTypePattern}
+import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, Messages, SameTypePattern}
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.snapcode.TurtleStitchProgramModel.*
 
@@ -45,7 +46,7 @@ private[snapcode] object SnapPatterns {
     override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
       in.withProject(everyBlock(in.project)(block => replaced(block).fold(block)(_._1)))
 
-    override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] =
+    override def applications(ast: SnapProgram[Normalized]): Seq[Diagnostic] =
       ast.project.allBlocks.flatMap(replaced).map((_, message) => AppliedPattern.unlocated(info, message))
   }
 
@@ -127,7 +128,7 @@ private[snapcode] object SnapPatterns {
     override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
       in.withProject(SnapUnsupported.withoutIntrinsicHelpers(in.project))
 
-    override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] = helpers(ast.project).map(helper =>
+    override def applications(ast: SnapProgram[Normalized]): Seq[Diagnostic] = helpers(ast.project).map(helper =>
       AppliedPattern.unlocated(info, Messages("SnapHelperDropped", Messages.code(helper.spec))))
   }
 
@@ -143,6 +144,6 @@ private[snapcode] object SnapPatterns {
   val greenFlagScriptsInOrder: PatternInfo = PatternInfo("snap-green-flag-scripts-in-order", relevant = true)
 
   /** [[greenFlagScriptsInOrder]] applied to a project with `scripts` green-flag scripts, if several. */
-  def greenFlagScriptsRunInOrder(scripts: Int): Option[PipelineDiagnostic] = Option.when(scripts > 1)(AppliedPattern.unlocated(greenFlagScriptsInOrder,
+  def greenFlagScriptsRunInOrder(scripts: Int): Option[Diagnostic] = Option.when(scripts > 1)(AppliedPattern.unlocated(greenFlagScriptsInOrder,
     Messages("SnapGreenFlagScriptsInOrder", Messages.number(scripts))))
 }

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.SyntaxShape
 import munit.FunSuite
 
@@ -149,7 +150,7 @@ class PythonGrammarSpec extends FunSuite {
     val parsed = module(source).statements
     assertEquals(parsed.map(_.getClass.getSimpleName),
       Vector("PythonAssignment", "PythonUnparsable", "PythonUnparsable", "PythonWith", "PythonAssignment", "PythonExpressionStatement"))
-    assertEquals(parsed(1).asInstanceOf[PythonUnparsable[?]].reason, "If statements must end with ':'")
+    assertEquals(parsed(1).asInstanceOf[PythonUnparsable[?]].reason, UnsupportedReason.ColonMissing("if"))
     assertEquals(parsed(3).span.text(source), "with open(f) as file:\n    go()")
     val conditional = parsed(4).asInstanceOf[PythonAssignment[?]].value.get.asInstanceOf[PythonConditional[?]]
     assertEquals((conditional.span.text(source), conditional.span.startLine), ("a if b else c", 6))

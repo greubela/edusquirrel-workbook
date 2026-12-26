@@ -1,10 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
@@ -21,11 +22,7 @@ private[conversion] object StateConversion {
     * the tree.
     */
   final case class Read(program: ProgrammingStateBeExpression, reading: Option[ReadProgram] = None,
-      source: Option[ProgrammingStateTextBased] = None) {
-    /** The text of `module`, or of the first module where no module is named; empty for a state without text. */
-    def text(module: Option[project.ModuleId]): String = source.fold("")(state =>
-      module.flatMap(id => state.modules.find(_.id == id)).getOrElse(state.modules.head).text)
-  }
+      source: Option[ProgrammingStateTextBased] = None)
 
   private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression)
 
@@ -35,9 +32,8 @@ private[conversion] object StateConversion {
     */
   private val libraryClasses: SyncPipeline[Read, Read] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: Read) =>
     read.program.libraryClassConflict.fold[StepResult[Read]](StepResult.Succeeded(read)) { (owner, library) =>
-      StepResult.Failed(PipelineDiagnostic(Messages("LibraryClassConflict", Messages.code(owner.name.spelling(English)),
-        Messages.code(library.structureName.spelling(English))),
-        conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
+      StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("LibraryClassConflict", Messages.code(owner.name.spelling(English)),
+        Messages.code(library.structureName.spelling(English)))))
     }
   }
 
@@ -90,7 +86,7 @@ private[conversion] object StateConversion {
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(Messages("NotConvertible", Messages.code(other.toString)))))
+    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NotConvertible", Messages.code(other.toString)))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its
@@ -98,26 +94,20 @@ private[conversion] object StateConversion {
     * why, at the part or at the member that made it unsupported (an overloaded method of a class), that report's message
     * in each language and its place describe the failure.
     */
-  private def withoutForm(read: Read, target: ProgrammingLanguage): Option[PipelineDiagnostic] = {
+  private def withoutForm(read: Read, target: ProgrammingLanguage): Option[Diagnostic] = {
     def firstLine(fragment: String) = fragment.trim.linesIterator.nextOption().getOrElse("").trim
 
     read.program.expression.subtree.collectFirst {
       case value@BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
-        (value, ProgrammingConversionKind.Unparsable, reason, Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)),
-          Messages.code(firstLine(fragment))))
+        (value, DiagnosticKind.Unreadable, Messages("ReasonAt", Messages.text(reason.text), Messages.code(firstLine(fragment))))
       case value@BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
-        (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
-          if reason.nonEmpty then Messages("ReasonAt", Messages.text(UnsupportedReason.text(reason)), Messages.code(firstLine(fragment)))
-          else Messages("NoFormIn", Messages.code(firstLine(fragment)), Messages.code(target.toString)))
-    }.map { (value, kind, reason, message) =>
+        (value, DiagnosticKind.Unsupported(reason), Messages("ReasonAt", Messages.text(reason.text), Messages.code(firstLine(fragment))))
+    }.map { (value, kind, message) =>
       val span = read.reading.flatMap(_.sourceOrigins.get(SourceIdentity[BeExpression](value)))
       // The unsupported part's own report, at the part or at the member that made it unsupported.
-      val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied => reason.nonEmpty &&
-        Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found.span))))
-      val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
-      val lines = SourceLines(read.text(location.flatMap(_.module)))
-      PipelineDiagnostic(reported.fold(message)(_.description), location, conversion = Some(
-        ProgrammingConversionError(kind, location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location.map(_.span))))
+      val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied =>
+        Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found))))
+      Diagnostic.failure(kind, reported.fold(message)(_.description), reported.flatMap(_.location).orElse(span))
     }
   }
 

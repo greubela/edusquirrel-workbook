@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeDefineFunction
@@ -31,10 +32,10 @@ private[vm] object IntrinsicSpellings {
     "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
 
   /** Standard calls known to have no shared semantics. User declarations take precedence in the front ends. */
-  def unsupportedCall(language: ProgrammingLanguage, path: Seq[String]): Option[String] =
+  def unsupportedCall(language: ProgrammingLanguage, path: Seq[String]): Option[UnsupportedReason] =
     Option.when(language == AppLanguage.Python && (path.size == 1 && unsupportedPython(path.head) ||
       path.headOption.exists(unsupportedPythonModules) && of(language, path).isEmpty) ||
-      language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
+      language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(UnsupportedReason.NoSharedCall(path.mkString(".")))
 
   /** The methods a value of type `receiver` has in `language`, as the binder reads their calls by the themes' [[IntrinsicTheme.methods]]
     * (`CallBinding.instanceCall`): each name with its signature ([[IntrinsicTheme.signature]]), by name.

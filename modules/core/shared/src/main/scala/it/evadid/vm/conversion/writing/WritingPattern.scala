@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -9,7 +10,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.{
-  AppliedPattern, LayerPatterns, Messages, PatternId, PatternInfo, Pipeline, PipelineDiagnostic, PipelineLayer,
+  AppliedPattern, LayerPatterns, Messages, PatternId, PatternInfo, Pipeline, PipelineLayer,
   PipelineResult, PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline
 }
 import it.evadid.vm.state.ProgrammingStateBeExpression
@@ -36,7 +37,7 @@ private[conversion] trait WritingPattern {
   final def info: PatternInfo = PatternInfo(PatternId(id), patternDescription, relevant)
 
   /** One application, reported unlocated (the shared tree has no places), with its `message`. */
-  final def applied(message: MessageText): PipelineDiagnostic = AppliedPattern.unlocated(info, message)
+  final def applied(message: MessageText): Diagnostic = AppliedPattern.unlocated(info, message)
 }
 
 /** A [[WritingPattern]] that changes the shared tree before the writer writes: its own step of the writer's pipeline

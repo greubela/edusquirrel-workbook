@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.javacode.{JavaMethodDef, JavaToNeutral, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.conversion.printing.EntryFunction
@@ -99,7 +100,7 @@ object MainEntry {
       override def apply(input: (ProgrammingStateTextBased, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
         val (state, main) = input
         Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
-          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(Messages("NoMainMethod", Messages.code(main.label)))))(StepResult.Succeeded(_))))(index =>
+          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("NoMainMethod", Messages.code(main.label)))))(StepResult.Succeeded(_))))(index =>
           StateConversion.reading(state).map(_.program).map(program => program.expression match {
             case start: BeStartProgram =>
               val started = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),

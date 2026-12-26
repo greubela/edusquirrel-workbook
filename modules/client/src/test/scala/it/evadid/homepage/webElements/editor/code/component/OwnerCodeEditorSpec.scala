@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.vm.diagnostics.Severity
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -179,11 +180,11 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
     val answer = state()
     val owned = OwnerText(main)
     val line = "  static void main(String[] args) { forward(10); }"
-    val call = Diagnostic(7, Some(7), Some(line.indexOf("forward")), Some(line.indexOf("(10)")), "unknown", "warning")
+    val call = Diagnostic(7, Some(7), Some(line.indexOf("forward")), Some(line.indexOf("(10)")), "unknown", Severity.Warning)
     assertEquals(owned.localize(answer.now(), call), Some(call.copy(line = 3, endLine = Some(3))))
-    assertEquals(owned.localize(answer.now(), Diagnostic(7, None, None, None, "error", "error")),
-      Some(Diagnostic(3, Some(3), None, None, "error", "error")), "a whole-line mark stays whole")
-    assertEquals(owned.localize(answer.now(), Diagnostic(2, Some(2), Some(2), Some(6), "unknown", "warning")), None, "in another owner")
+    assertEquals(owned.localize(answer.now(), Diagnostic(7, None, None, None, "error", Severity.Error)),
+      Some(Diagnostic(3, Some(3), None, None, "error", Severity.Error)), "a whole-line mark stays whole")
+    assertEquals(owned.localize(answer.now(), Diagnostic(2, Some(2), Some(2), Some(6), "unknown", Severity.Warning)), None, "in another owner")
     assertEquals(Seq(2, 4).map(at => owned.localize(answer.now(), Diagnostic(at))), Seq(None, None),
       "a whole-line mark before the owner")
   }
@@ -220,7 +221,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
       val at = sample.text.indexOf(sample.before, sample.text.indexOf(sample.fragment))
       val local = stored.indexOf(sample.before, stored.indexOf(sample.fragment))
       val diagnostic = Diagnostic(lineOf(sample.text, at), Some(lineOf(sample.text, at)), Some(columnOf(sample.text, at)),
-        Some(columnOf(sample.text, at) + sample.before.length), "unknown", "warning")
+        Some(columnOf(sample.text, at) + sample.before.length), "unknown", Severity.Warning)
       assertEquals(owned.localize(state, diagnostic).map(found => (found.line, found.fromCh)),
         Some((lineOf(stored, local), Some(columnOf(stored, local)))), sample.text)
       assertEquals(owned.localize(state, Diagnostic(sample.elsewhere)), None, "another owner's line")
@@ -231,7 +232,7 @@ class OwnerCodeEditorSpec extends EditorDomSuite {
 
       val draft = stored.replace(sample.before, sample.after)
       val (next, drafted) = owned.replace(state, draft).getOrElse(fail("the draft is written"))
-      val changes = UncommittedChanges.of(sample.language, next.focused.text, sources.sources(next), next.written)
+      val changes = UncommittedChanges.of(sample.language, next.focus, next.focused.text, sources.sources(next), next.written)
       assertEquals(changes.spans.map(_.shown.start.line), Vector(lineOf(sample.text, at)), "the full source marks the draft's line")
       assertEquals(drafted.changeMarks(next, changes).map(mark => draft.substring(mark.from, mark.to)), Seq(sample.marked), sample.text)
       assertEquals(drafted.firstLineNumber(next), first)

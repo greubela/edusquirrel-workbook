@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionError, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.layer.*
@@ -44,12 +45,12 @@ private[conversion] object ModuleConversion {
 
       override def apply(input: (ProgrammingStateTextBased, ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, id, language) = input
-        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(Messages("NoModule", Messages.code(id.name))))) { module =>
+        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoModule", Messages.code(id.name))))) { module =>
           Pipeline.continue(ConvertibleReading.converting((module, language, state.availableDependencies))) { converted =>
-            written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, PipelineDiagnostic(noTextModule(language), None))) { replaced =>
+            written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, Diagnostic.failure(DiagnosticKind.Notice, noTextModule(language), None))) { replaced =>
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
                 availableDependencies = state.availableDependencies ++ converted.dependencies)
-              PipelineResult.of(moduleInfo, Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
+              PipelineResult.of(moduleInfo, Try(result.raw).fold(error => StepResult.Failed(StepFailure.of(error)),
                 _ => StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies))))
             }
           }
@@ -74,8 +75,7 @@ private[conversion] object ModuleConversion {
       override def apply(input: (ProgrammingStateTextBased, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, language) = input
 
-        def failed(message: MessageText) = PipelineResult.Failed(mergeInfo, PipelineDiagnostic(message,
-          conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
+        def failed(message: MessageText) = PipelineResult.Failed(mergeInfo, Diagnostic.failure(DiagnosticKind.Notice, message))
 
         if !Pipelines.textLanguages.contains(language) then failed(noTextModule(language))
         else if state.modules.size == 1 && state.associatedLanguage == language then
@@ -96,7 +96,7 @@ private[conversion] object ModuleConversion {
               written(converted, kind => target.fold(state.modules.head.id.withKind(kind))(_.id)).fold(failed(noTextModule(language))) { into =>
                 val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ converted.availableDependencies)
                 val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
-                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(PipelineDiagnostic({
+                PipelineResult.of(mergeInfo, StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies), Vector(Diagnostic.notice({
                   val args = Seq(Messages.code(merged), Messages.code(into.id.name), Messages.code(language.toString))
                   if target.isEmpty then Messages("ModulesWrittenAs", args *) else Messages("ModulesMergedInto", args *)
                 }))))

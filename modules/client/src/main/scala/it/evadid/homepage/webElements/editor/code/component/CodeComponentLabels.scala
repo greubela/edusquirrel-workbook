@@ -51,8 +51,6 @@ object CodeComponentLabels {
     case ChooseEntry extends Key(InteractionEditorLabel.CodeComponentEditor("ChooseEntry"))
     case ChooseEntryHint extends Key(InteractionEditorLabel.CodeComponentEditor("ChooseEntryHint"))
     case DraftWarning extends Key(InteractionEditorLabel.CodeComponentEditor("DraftWarning"))
-    case Unreadable extends Key(InteractionEditorLabel.CodeComponentEditor("Unreadable"))
-    case ClassNameTaken extends Key(InteractionEditorLabel.CodeComponentEditor("ClassNameTaken"))
     case Intrinsics extends Key(InteractionEditorLabel.CodeComponentEditor("Intrinsics"))
     case Commit extends Key(InteractionEditorLabel.CodeComponentEditor("Commit"))
     case CommitHint extends Key(InteractionEditorLabel.CodeComponentEditor("CommitHint"))

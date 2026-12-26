@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.conversion.layer.{Messages, PipelineDiagnostic}
+import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
@@ -20,7 +21,7 @@ private[conversion] abstract class NamesKeptApart(language: ProgrammingLanguage,
   /** One message per name of `expression`'s classes, functions and variables that is kept apart, in the order they
     * appear; `spelled` gives a function's or variable's name as the writer spells it before keeping it apart.
     */
-  def messages(expression: BeExpression, spelled: BeEntityName => String): Vector[PipelineDiagnostic] = {
+  def messages(expression: BeExpression, spelled: BeEntityName => String): Vector[Diagnostic] = {
     val defined = expression.subtree.toVector.flatMap {
       case owner: BeDefineClass => BeDataType.ClassType(owner.name).capitalized +:
         ((owner.attributes ++ owner.staticAttributes).map(attribute => spelled(attribute.name)) ++
