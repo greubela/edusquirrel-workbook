@@ -90,7 +90,7 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   protected final def readable[S](strategy: EventSyncStrategy, stored: Seq[(SyncContext, S)])(decode: S => InteractionHistoryJson)
   : Map[SyncContext, InteractionHistoryJson] =
     InteractionHistoryJson.readable(stored)(decode, strategy,
-      (key, error) => logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))
+      (key, error) => logger.logExceptionWarn(s"Left out unreadable data of the history of ${key.keyForSerialisation}", error))
 
   protected final def transaction[A](run: => A): A = Database.transaction(connection)(run)
 }

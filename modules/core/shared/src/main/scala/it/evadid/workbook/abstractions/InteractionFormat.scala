@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions
 
-import it.evadid.core.util.io.JsonText
+import it.evadid.core.util.io.{JsonText, ParsingContext}
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
@@ -40,6 +40,7 @@ import it.evadid.core.util.logging.derived.ConsoleLogger
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
+import scala.util.{Failure, Success, Try}
 
 /** A workbook-independent, finite association of saved state, feedback and their codecs. */
 sealed trait InteractionFormat {
@@ -161,13 +162,23 @@ object InteractionFormat {
         event
       })
 
-    private given eventsRW: ReadWriter[InteractionEvents[F]] = readwriter[ujson.Value].bimap[InteractionEvents[F]](
-      events => ujson.Obj("values" -> writeJs(events.values)), json => InteractionEvents(JsonText.read[Set[InteractionEvent[F]]](json("values"))))
-
-    /** A saved history holds only its events; the format is the envelope's. */
+    /** A saved history holds only its events; the format is the envelope's. Reads follow [[readHistory]] and leave
+      * unreadable events out; [[it.evadid.workbook.sync.model.InteractionHistoryJson]] reports them.
+      */
     given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
-      history => historyJson(history, _ => None),
-      json => InteractionHistory(format, JsonText.read[InteractionEvents[F]](json("events"))))
+      history => historyJson(history, _ => None), json => readHistory(json).history)
+
+    /** The one rule for reading a history's JSON, step by step: its structure, an array of events under
+      * `events.values`, fails the whole history; then each event is read on its own, and one that cannot be read is
+      * left out with its error. Readable events that share an ID with other content fail the whole history
+      * ([[InteractionEvents]]).
+      */
+    def readHistory(json: ujson.Value): ReadHistory[F] = {
+      val written = json("events")("values").arr.toSeq
+      val read = written.map(event => Try(ParsingContext("interaction event", JsonText.render(event))(JsonText.read[InteractionEvent[F]](event))))
+      ReadHistory(InteractionHistory(format, InteractionEvents(read.collect { case Success(event) => event }.toSet)),
+        read.collect { case Failure(error) => error })
+    }
 
     /** The JSON [[historyReadWriter]] writes for `history`, with an event's JSON taken from `written` where it has it:
       * JSON this codec wrote for that event, as [[eventsOf]] finds it in a history it wrote.
@@ -197,6 +208,9 @@ object InteractionFormat {
     val eventSerializer: Serializer[InteractionEvent[F]] = Serializer.fromUpickleJson
     val historySerializer: Serializer[InteractionHistory[F]] = Serializer.fromUpickleJson
   }
+
+  /** A history read by [[Codecs.readHistory]], with the errors of the events it left out. */
+  final case class ReadHistory[F <: InteractionFormat](history: InteractionHistory[F], unreadable: Seq[Throwable])
 
   /** Rejects an annotation event of a format that `format` does not list. */
   def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {

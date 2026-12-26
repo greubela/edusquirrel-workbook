@@ -105,7 +105,8 @@ is graded only if its factory names a [ReviewScheme](../../modules/core/shared/s
 - Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
   again with current graders, queued while further files are read (`ReviewScheme.regrade`); a check that ends in an
   error leaves its criterion open (`ReviewFacts.passedAgain`). An unreadable history's latest answer is shown as saved
-  (`AnswerText.saved`), and the criteria showing it stay open (`ReviewedSubmission.automatic`). A scheme may regrade
+  (`AnswerText.saved`); a history counts as unreadable here also where reading left out an answer
+  (`SubmittedInteraction.history`), so that no earlier answer is reviewed in its place, and the criteria showing it stay open (`ReviewedSubmission.automatic`). A scheme may regrade
   with checks of its own that learners never meet (`ReviewRegrade.checks`; `ReviewChecks`: a method draws nothing,
   draws only through recursion, or the program's start makes given calls). The others stay open for the reviewer, who steps through submissions and
   criteria or jumps to the next open one (also after each mark, if chosen) and marks them met or not ("Automatisch"
