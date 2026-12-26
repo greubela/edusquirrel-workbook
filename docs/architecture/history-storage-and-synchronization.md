@@ -63,7 +63,29 @@ reloaded or closed no longer runs, so until it commits its events are also kept 
 (`EvaDidInteractionDB.unconfirmed…`, one item per record); the next opening writes them first. The editors commit
 their drafts when the page is hidden, and the page runs its pending stores then (`FullInfo`), so what was typed last
 survives. Writes follow the [format rule](#format-and-conflict-rule) like every store. Malformed local records are
-excluded individually; malformed backend requests fail explicitly.
+excluded individually ([reading histories](#reading-histories)); malformed backend requests fail explicitly.
+
+### Reading histories
+
+Every history is read by one rule, step by step
+([`InteractionFormat.Codecs.readHistory`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionFormat.scala)),
+whether a store keeps it whole (blob, localStorage), as one record per event (IndexedDB, relational) or it travels
+between server and browser:
+
+- First the structure, the array of events under `events.values`. If it cannot be read, the whole history is
+  unreadable: a read leaves it out, a write replaces it ([format rule](#format-and-conflict-rule)).
+- Then each event on its own. An event that cannot be read (unknown type, missing field, an answer of another type,
+  data of a withdrawn schema) is left out and reported as a warning; all other events load. Readable events that
+  share an ID with other content still fail the whole history.
+- A history sent to be stored must read completely (`InteractionHistoryJson.requireReadable`): a malformed request
+  fails explicitly instead of storing less than was sent.
+- Unreadable events are not sent and are not known events of any destination. A store that rewrites the whole history
+  (blob, localStorage) drops them with its next write; stores with one record per event leave their records, and a
+  sent event of the same ID takes its place. Data worth keeping across a schema change is migrated deliberately
+  ([no legacy data](state-and-serialization.md#rules-for-persisted-data)).
+- The envelope keeps the errors (`InteractionHistoryJson.unreadableEvents`, also of envelopes derived from it); the
+  reader of a record reports them: the storage read rule (`readable`), the write rule (`Storing.report`), the
+  destination adapter (`FormattedSyncDestination`) and the restore (`InteractionController.restoreHistories`).
 
 ### Format and conflict rule
 
@@ -74,8 +96,9 @@ Rules:
 - The format of the workbook element, which the sent history carries, decides; a context's format never changes.
   Stores that do not need the format to store (the blob) store with the format given.
 - A stored record that cannot be read in that format (it names another format, e.g. an exercise ID that now names an
-  exercise of another kind after a workbook gained an element with automatic IDs, or it is malformed) is replaced by
-  the sent history and reported as a warning. Records are not read again in another format: formats with identical
+  exercise of another kind after a workbook gained an element with automatic IDs, or its structure is malformed) is
+  replaced by the sent history and reported as a warning. A single unreadable stored event is left out instead
+  ([reading histories](#reading-histories)). Records are not read again in another format: formats with identical
   payloads (text and SQL) must stay apart.
 - Events are immutable: where a sent ID names other stored content, the store changes nothing, reports a warning and
   confirms none of the sent events (a no-op, not an error; the server does not roll the batch back). The check is
