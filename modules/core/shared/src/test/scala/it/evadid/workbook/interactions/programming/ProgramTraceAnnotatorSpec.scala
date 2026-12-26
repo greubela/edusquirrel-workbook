@@ -4,7 +4,7 @@ import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.clients.{ExecutionClient, RoutedExecutionClient, TimingOutExecutionClient}
+import it.evadid.distribution.clients.{ExecutionClient, TimingOutExecutionClient}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
@@ -30,17 +30,19 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
-  /** A worker of its own: the core analysis, and Python that `python` answers, reporting parts first. */
+  /** A worker of its own: programs prepared as the worker prepares them, their Python answered by `python`, reporting
+    * parts first.
+    */
   private final class Isolated(python: (RunPythonRequest, Seq[ProgramLogEvent] => Unit) => Future[RunPythonResult]) {
     val requests = State(Vector.empty[RunPythonRequest])
     val closed = State(0)
     val timeouts = State(Vector.empty[FiniteDuration])
     private val client = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
-      WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
-        requests.update(_ :+ request)
-        python(request, progress.send(_))
-      })))
+      WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
+        WorkerCommands.runningProgram(request) { job =>
+          requests.update(_ :+ job)
+          python(job, progress.send(_))
+        })))
     val execution: ExecutionContextInformation = new TestExecutionContext() {
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         timeouts.update(_ :+ timeout)
@@ -139,7 +141,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   }
 
   test("the reason of a failure the pool reports is the Python error it keeps as its cause, not the pool's message") {
-    val reported = "ExecutionClientPool: all handlers for command worker.runPython failed! 1 handlers tried; last handler failed because: " +
+    val reported = "ExecutionClientPool: all handlers for command worker.runProgram failed! 1 handlers tried; last handler failed because: " +
       "PythonError: Traceback (most recent call last):   File \"/lib/python314.zip/_pyodide/_base.py\", line 597, in eval_code_async     " +
       "await CodeRunner(     ...<9 lines>... .run_async(globals, locals)   File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async     " +
       "coroutine = eval(self.code, globals, locals)   File \"<exec>\", line 73, in <module>   File \"<exec>\", line 65, in __edusquirrel_run_program   " +
@@ -163,9 +165,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("the run's worker gets the annotator's time limit; a run past it ends as timed out with a reason saying so") {
     import scala.concurrent.duration.DurationInt
-    val analysis = WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main)))
-    val stalled = TimingOutExecutionClient(WorkerCommands.runPython.name, 3.seconds)
-    val client = RoutedExecutionClient(command => if command.name == WorkerCommands.runPython.name then stalled else analysis)
+    val client = TimingOutExecutionClient(WorkerCommands.runProgram.name, 3.seconds)
     val timeouts = State(Vector.empty[FiniteDuration])
     val closed = State(0)
     val execution = new TestExecutionContext() {

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.worker.WorkerCommands
-import it.evadid.vm.worker.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
+import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult, RunPythonRequest}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, ProgramTrace, PythonConsoleProgram, PythonTurtleCalls}
@@ -76,7 +76,7 @@ object ProgramTraceAnnotator {
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator(),
       PyodideStepsAnnotator(maxSteps))
 
-  /** Runs `state`'s Python form ([[ProgramAnalysis.python]]) in Pyodide with traced turtle calls, stepped (at most
+  /** Runs `state`'s Python form ([[RunProgramRequest.python]]) in Pyodide with traced turtle calls, stepped (at most
     * `steps` steps) or not, from where `request` asks ([[AnnotationRequest.programRun]]) on a worker of its own
     * ([[ExecutionContextInformation.isolatedExecution]]), which stopping terminates and which is released before the
     * result is known. The annotation is `of` the run's log, after the notes on its start ([[startNotes]]), where it
@@ -86,12 +86,14 @@ object ProgramTraceAnnotator {
     */
   private[programming] def runInPyodide[A](state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       timeout: FiniteDuration, steps: Option[Int])(of: (Seq[ProgramLogEvent], ProgramEntry, ExecutionOutcome) => A, partial: A => Unit): AnnotationRun[A] =
-    AnnotationRequest.programRun(state, request).map(_.entry) match {
+    AnnotationRequest.programRun(state, request) match {
       case None => AnnotationRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
-      case Some(entry) => execution.isolatedExecution(timeout) match {
+      case Some(runRequest) => execution.isolatedExecution(timeout) match {
         case None => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
         case Some(isolated) =>
           given ExecutionContext = execution.futureExecutionContext
+
+          val entry = runRequest.entry
 
           val main = entry match {
             case ProgramEntry.Startup(main) => main
@@ -101,12 +103,10 @@ object ProgramTraceAnnotator {
           val running = ExecutionOutcome.Cancelled
           // The notes are the first part, so that each part holds only what arrived since the one before.
           if notes.nonEmpty then partial(of(notes, entry, running))
-          val run = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main)).map(_.result.python).flatMap {
-            case Left(reason) => Future.failed(AnnotationRun.Ended(of(Nil, entry, ExecutionOutcome.Unrunnable(reason))))
-            case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client,
-                RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced, steps = steps),
-                progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, entry, running))))
-              .map(reply => of(notes ++ reply.result.log, entry, ExecutionOutcome.Completed))
+          val run = WorkerCommands.runProgram.sendCommandTo(isolated.client, RunProgramRequest(state, runRequest, steps),
+              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, entry, running)))).map(_.result).flatMap {
+            case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, entry, ExecutionOutcome.Unrunnable(reason))))
+            case RunProgramResult.Ran(log) => Future.successful(of(notes ++ log, entry, ExecutionOutcome.Completed))
           }
           val result = run.transform { outcome =>
             // The worker is released before the result is known.

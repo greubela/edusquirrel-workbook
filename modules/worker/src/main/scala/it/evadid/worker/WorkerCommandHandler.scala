@@ -27,6 +27,8 @@ object WorkerCommandHandler {
     conversionAnalysis.toLocalExecutionClient((request, _) =>
       Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
+    runProgram.toReportingLocalExecutionClient((request, logger, progress) =>
+      runningProgram(request)(job => PyodideCommandRuntime.run(job, logger, progress))),
     calculateQrCode.toLocalExecutionClient((request, _) => Future {
       val code = QrCode.fromText(request.text, request.errorCorrection, request.version, request.mask)
       CalculateQrCodeResult(code, code.modules)
