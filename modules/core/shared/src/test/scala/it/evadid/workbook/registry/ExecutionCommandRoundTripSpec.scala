@@ -27,7 +27,8 @@ import it.evadid.workbook.sync.destination.BackendDatabase
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{ProgrammingStateConverter}
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
+import it.evadid.vm.execution.python.PythonTurtleCalls
+import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
@@ -42,7 +43,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.vm.execution.ProgramRunRequest
+import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest}
 import upickle.default.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
@@ -141,7 +142,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
-    Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram, ProgramRunRequest(), steps = Some(10)),
+    Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram,
+      ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = 10), recordSteps = true)),
       WorkerCommands.RunProgramResult.Ran(Seq(ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"))))
   )
 

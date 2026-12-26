@@ -40,9 +40,11 @@ private[conversion] object WritingSteps {
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[BeExpression, String] =
     step("be-to-java-fragment", PipelineLayer.Writing)(BeToJava.fragment(_, humanLanguage))
 
-  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
+  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]), its turtle calls
+    * going to the recording stubs ([[ExecutionRecording]]).
+    */
   val pythonForExecution: SyncPipeline[BeExpression, String] =
-    step("be-to-python-script", PipelineLayer.Writing)(BeToPython.script(_, English))
+    step("be-to-python-script", PipelineLayer.Writing)(BeToPython.script(_, English, Some(ExecutionRecording.module)))
 
   /** One statement or value as Python ([[BeToPython.fragment]]); `withoutUnparsable` leaves unparsable source out. */
   def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[BeExpression, String] =

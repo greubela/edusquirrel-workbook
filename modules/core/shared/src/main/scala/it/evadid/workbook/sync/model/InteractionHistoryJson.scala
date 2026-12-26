@@ -96,7 +96,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   }
 
   /** Every event's [[EventMetadata]]. */
-  def metadata: Seq[EventMetadata] = toTyped.events.values.toSeq.map(EventMetadata.of)
+  def metadata: Seq[EventMetadata] = toTyped.metadata.values.toSeq
 
   def serialized: String = JsonText.write(this)
 
@@ -178,7 +178,9 @@ object InteractionHistoryJson {
     // The format singleton determines the history's type.
     override lazy val toTyped: InteractionHistory[this.format.type] = history.asInstanceOf[InteractionHistory[this.format.type]]
     override private[model] lazy val writtenEvents: Map[EventId, WrittenEvent] = events.toMap
+
     override def unreadableEvents: Seq[Throwable] = unreadable
+
     override lazy val serialized: String = text(format, events.iterator.map(_._2.text))
   }
 
@@ -209,20 +211,6 @@ object InteractionHistoryJson {
     decoded
   }
 
-  /** The latest answer with its feedback ([[InteractionHistory.latestAnswerEvents]]) among the events saved as `texts`
-    * ([[eventTexts]]). Only that answer and the feedback events are decoded: the other answers, which make a long
-    * history slow to read, are found by their metadata ([[InteractionFormat.Codecs.answerMetadataOf]]) and left out.
-    */
-  def latestOfEvents(format: InteractionFormat, texts: Iterable[String]): InteractionHistoryJson = {
-    val codecs = InteractionFormat.codecsFor(format)
-    val events = texts.map(eventJson).toSeq.map(event => event -> Try(codecs.answerMetadataOf(event)))
-    val answers = events.collect { case (event, Success(Some(metadata))) => event -> metadata }
-    val latest = InteractionHistory.latestBy(answers)(_._2).map(_._1)
-    // Events whose metadata cannot be read are decoded with the feedback, so that the read reports them.
-    val decoded = ofEventJson(format, latest.toSeq ++ events.collect { case (event, Success(None) | Failure(_)) => event })
-    decoded.only(decoded.toTyped.latestAnswerEvents.map(_.eventId))
-  }
-
   def deserialize(value: String): InteractionHistoryJson = ParsingContext("interaction history envelope", value) {
     val decoded = JsonText.read[InteractionHistoryJson](value)
     decoded.toTyped // Validate at the storage boundary, including events and feedback.
@@ -244,7 +232,7 @@ object InteractionHistoryJson {
         }, history => {
           history.unreadableEvents.foreach(discarded(key, _))
           Some(key -> (if history.unreadableEvents.isEmpty then history
-            else fromHistory[history.format.type](history.format, history.toTyped, history.writtenEvents, Nil)))
+          else fromHistory[history.format.type](history.format, history.toTyped, history.writtenEvents, Nil)))
         })
     }.toMap
 }

@@ -1,5 +1,10 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, ProgrammingStateConverter}
+import it.evadid.vm.execution.RunnableProgram
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import munit.FunSuite
 
@@ -10,9 +15,11 @@ import java.nio.file.Files
   * the order they happen, between the program's printed lines.
   */
 class PythonConsoleProgramSpec extends FunSuite {
-  private def run(source: String): Seq[String] = {
+  private def run(source: String): Seq[String] = run(ProgrammingStateConverter.executionModule(source).orThrow)
+
+  private def run(module: ExecutionModule): Seq[String] = {
     assume(CPythonRuntime.available, "python3 is not installed")
-    val program = PythonConsoleProgram.wrap(source, PythonTurtleCalls.Traced).linesIterator.map("    " + _).mkString("\n")
+    val program = PythonConsoleProgram.wrap(module.source, module.prelude, PythonTurtleCalls.Traced).linesIterator.map("    " + _).mkString("\n")
     val harness =
       s"""import sys, types, io
 log = []
@@ -23,6 +30,7 @@ class Out(io.TextIOBase):
 sys.stdout = Out()
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, call: log.append("call " + (receiver + " -> " + call if receiver else call))
+console.module = lambda call: log.append("module " + call)
 sys.modules["${PythonConsoleProgram.traceModule}"] = console
 try:
 $program
@@ -40,7 +48,8 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
     } finally Files.deleteIfExists(script)
   }
 
-  test("calls of the program's own functions, methods and constructors are logged in order with their arguments") {
+  test("calls of the program's own functions, methods and constructors are logged in order with their arguments; module calls as their recorded call") {
+    val forward = """module {"call": "forward", "numbers": [100.0], "texts": []}"""
     val log = run(
       """import turtle
         |class Box:
@@ -71,11 +80,23 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
         |""".stripMargin)
     assertEquals(log, Seq(
       "out start", "out \\n",
-      "call square(100)", "call Turtle -> forward(100)", "call Turtle -> forward(100)",
+      "call square(100)", forward, forward,
       "call Box(2)", "call Box -> grow(3, True)",
       "call Box -> unit()", "call Box(1)",
       "call countdown(2)", "call countdown(1)", "call countdown(0)",
       "out end", "out \\n"))
+    assertEquals(PythonModuleStubs.entry(forward.stripPrefix("module ")).kind, it.evadid.vm.execution.ProgramLogKind.Call)
+    assertEquals(PythonModuleStubs.entry(forward.stripPrefix("module ")).message, "Turtle -> forward(100)")
+  }
+
+  test("a converted program's turtle calls go to the recording stubs, written at their call sites") {
+    val java = ProgrammingState.fromRaw(
+      "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }",
+      Java, KnownDependencies.libraries)
+    val module = RunnableProgram.of(java).execution.fold(fail(_), identity)
+    assert(module.source.contains(s"${ExecutionRecording.module}.forward("), module.source)
+    val forward = """module {"call": "forward", "numbers": [10.0], "texts": []}"""
+    assertEquals(run(module), Seq("call main()", forward, forward, """module {"call": "left", "numbers": [90.0], "texts": []}"""))
   }
 
   test("generators, special methods other than constructors, and the wrapper's own helpers are not logged") {
@@ -104,13 +125,15 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
 
   test("the traceback of a failing program, as Python prints it, reduces to the program's frames and its error") {
     assume(CPythonRuntime.available, "python3 is not installed")
-    val program = PythonConsoleProgram.wrap("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n", PythonTurtleCalls.Traced)
+    val module = ProgrammingStateConverter.executionModule("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n").orThrow
+    val program = PythonConsoleProgram.wrap(module.source, module.prelude, PythonTurtleCalls.Traced)
     val script = Files.createTempFile("failing-console-program", ".py")
     try {
       Files.writeString(script,
         s"""import sys, types
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, call: None
+console.module = lambda call: None
 sys.modules["${PythonConsoleProgram.traceModule}"] = console
 $program""")
       val process = new ProcessBuilder("python3", "-I", script.toString).start()

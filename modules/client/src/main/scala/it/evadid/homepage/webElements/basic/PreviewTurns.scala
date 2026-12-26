@@ -85,8 +85,5 @@ object PreviewTurns {
     schedule()
   }
 
-  private def idle(run: () => Unit): Unit =
-    if js.typeOf(js.Dynamic.global.requestIdleCallback) == "function" then
-      js.Dynamic.global.requestIdleCallback((() => run()): js.Function0[Unit])
-    else js.timers.setTimeout(50)(run())
+  private def idle(run: () => Unit): Unit = IdleTask(run)
 }

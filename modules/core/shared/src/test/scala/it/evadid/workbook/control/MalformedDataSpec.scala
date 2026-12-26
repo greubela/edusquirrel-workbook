@@ -8,7 +8,7 @@ import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
@@ -100,7 +100,7 @@ class MalformedDataSpec extends FunSuite {
       assertEquals(answers.info, before)
       // Only a malformed structure fails the whole record; otherwise the event is left out.
       recovered(logger, if malformation == "no history" then "Discarded the stored history of essay_history"
-        else "Left out an unreadable event of the history of essay_history")
+      else "Left out an unreadable event of the history of essay_history")
     }
 
   test("a stored record of another format, a rejected answer or an event ID naming another local event is discarded") {
@@ -195,7 +195,6 @@ class MalformedDataSpec extends FunSuite {
       () => answers.setStateFromUserInteraction(essay, "changed", MAJOR, null),
       () => answers.setStateFromUserInteraction(essay, "changed", null, later),
       () => answers.updateHistory(essay)(_.addState(InteractionState[String](null, MAJOR, later))),
-      () => answers.navigate(essay, _ => Some(AnswerNavigation.Target(None, null)), later),
       () => answers.navigate(essay, _.reset, null)) ++
       incompleteEvents.map(event => () => answers.updateHistory(essay)(_.addEvent(event)))
     changes.foreach(_())
@@ -311,7 +310,8 @@ class MalformedDataSpec extends FunSuite {
   test("unreadable, foreign and malformed records of a destination are discarded and reported; the readable ones arrive") {
     val faults = Seq("not JSON" -> "\"not JSON\"", "no envelope" -> "{\"format\": 3}",
       "an unknown format" -> envelope("NoSuchFormat", malformedTextHistories(0)._2),
-      "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)).serialized) ++
+      "another format" -> InteractionHistoryJson.fromHistory(BinaryPixelInteractionFormat, InteractionHistory.empty(BinaryPixelInteractionFormat)
+        .addEvent(AnswerChangedEvent[BinaryPixelInteractionFormat.type](BinaryPixelImage.blank(2, 2), at, MAJOR))).serialized) ++
       malformedTextHistories.map((name, history) => name -> envelope(TextInteractionFormat.name, history))
     val broken = faults.map((name, _) => TextInteraction(s"broken-${name.replace(' ', '-')}"))
     val readable = TextInteraction("readable")
@@ -325,20 +325,6 @@ class MalformedDataSpec extends FunSuite {
       assertEquals(answers.info.entries.view.mapValues(_.history).toMap - readable.keyForSerialization, before)
       recovered(store.syncLogger, "Discarding malformed interaction history")
       recovered(store.syncLogger, "Discarded the unreadable history of broken-another-format_history")
-    }
-  }
-
-  test("a read event whose ID names a different local event is discarded and reported; the other events arrive") {
-    val essay = TextInteraction("essay")
-    val store = GatedHistoryStore(context)
-    val answers = connected(store.syncLogger, Seq(store.forHistory()), essay)
-    answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
-    val local = answers.currentHistory(essay).answerEvents.find(_.newState == "kept").get
-    store.values.set(Map(raw(essay) -> InteractionHistoryJson.fromHistory(TextInteractionFormat,
-      textHistory("changed", at, local.eventId).mergeWith(textHistory("other", at.plusSeconds(1)))).serialized))
-    answers.sync.fetch(essay, forceFlush = true).map { _ =>
-      assertEquals(answers.currentHistory(essay).answerEvents.map(_.newState), Set("kept", "other"))
-      recovered(store.syncLogger, s"Discarded 1 events of ${context.toSyncContext(essay.keyForSerialization)} received from")
     }
   }
 

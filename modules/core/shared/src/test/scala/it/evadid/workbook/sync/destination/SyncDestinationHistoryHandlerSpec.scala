@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.{EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -21,6 +22,10 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
 
   private val textFormat = InteractionFormat.TextInteractionFormat
+
+  private def metadataOf(event: InteractionEvent[InteractionFormat.TextInteractionFormat.type]): EventMetadata =
+    InteractionHistory.empty(textFormat).addEvent(event).metadata(event.eventId)
+
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
 
@@ -65,13 +70,14 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
-  /** Every event `handler` holds for `keys`: a local store sends all in full. */
+  /** Every event `handler` holds for `keys`: listed, then asked for in full. */
   private def readAll(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
-    handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
-      .map { answer =>
-        assertEquals((answer.historyOnlyLatest, answer.metadataOnly), (Map.empty, Map.empty), "a local store sends everything in full")
-        answer.full
-      }
+    handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
+      val ids = keys.map(key => key -> (listing.metadataOnly.getOrElse(key, Nil).map(_.eventId) ++
+        listing.historyOnlyLatest.get(key).toSeq.flatMap(_.eventIds)).toSet).filter(_._2.nonEmpty).toMap
+      if ids.isEmpty then Future.successful(Map.empty)
+      else handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.Details(ids)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map(_.full)
+    }
 
   test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")
@@ -94,17 +100,17 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
     def ids(history: InteractionHistoryJson) = history.eventIds
 
-    val listing = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key, context.toSyncContext("absent")))), Map.empty), records, inFull = false)
+    val listing = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key, context.toSyncContext("absent")))), Map.empty), records)
     assertEquals(listing.historyOnlyLatest.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId)))
-    assertEquals(listing.metadataOnly, Map(key -> Seq(EventMetadata.of(old))))
+    assertEquals(listing.metadataOnly, Map(key -> Seq(metadataOf(old))))
     assertEquals(listing.cursors.keySet, Set(key), "an absent key is left out")
-    val known = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map(key -> Set(latest.eventId))), records, inFull = false)
-    assertEquals((known.historyOnlyLatest, known.metadataOnly(key).toSet), (Map.empty, Set(EventMetadata.of(old), EventMetadata.of(latest))),
+    val known = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map(key -> Set(latest.eventId))), records)
+    assertEquals((known.historyOnlyLatest, known.metadataOnly(key).toSet), (Map.empty, Set(metadataOf(old), metadataOf(latest))),
       "a latest answer the reader holds is not sent again")
     val grown = HistoryInformation.Stored.byEventTime(Map(key -> InteractionHistoryJson.fromHistory(textFormat,
       InteractionHistory(textFormat, InteractionEvents(Set(old, latest, added))))))
     val polled = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.StoredSince(listing.cursors),
-      HistoryQuery.Details(Map(key -> Set(old.eventId)))), Map.empty), grown, inFull = false)
+      HistoryQuery.Details(Map(key -> Set(old.eventId)))), Map.empty), grown)
     assertEquals(polled.full.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId, added.eventId, old.eventId)),
       "events from the cursor on (inclusive for equal times) and the asked ones arrive in full")
     assert(Ordering[RemoteCursor].gt(polled.cursors(key), listing.cursors(key)))

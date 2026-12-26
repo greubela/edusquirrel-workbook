@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.ProgramRun
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.data.SudokuGrid
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramValue}
 import it.evadid.vm.state.ProgrammingState
@@ -24,7 +24,7 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
     label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
-  private val executions: Signal[Option[Either[String, ProgramRun]]] =
+  private val executions: Signal[Option[Either[String, ProgramRunRecord]]] =
     runs.rendering(state, view.run).result.map(_.map(PreviewRuns.outcome))
 
   private def listView(values: Vector[Double]): Element =
@@ -49,7 +49,7 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
       case Some(Left(message)) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, label))
       case Some(Right(execution)) => div(
         {
-          val after = execution.argumentLists.headOption.getOrElse(Vector.empty)
+          val after = execution.observations.argumentLists.headOption.getOrElse(Vector.empty)
           view match {
             case _: ExerciseDataView.NumberList => listView(after)
             // Givens are the cells the call received filled.

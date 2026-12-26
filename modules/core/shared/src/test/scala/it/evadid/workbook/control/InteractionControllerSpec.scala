@@ -96,7 +96,7 @@ class InteractionControllerSpec extends FunSuite {
     val answers = controllerFor(essay)
     Seq("a", "b", "c").zipWithIndex.foreach((value, second) => answers.setStateFromUserInteraction(essay, value, MINOR, at.plusSeconds(second)))
 
-    def go(choose: AnswerNavigation[String] => Option[AnswerNavigation.Target[String]], second: Int): String = {
+    def go(choose: AnswerNavigation[String] => Option[AnswerNavigation.Target], second: Int): String = {
       answers.navigate(essay, choose, at.plusSeconds(second))
       answers.currentValue(essay)
     }
@@ -106,13 +106,13 @@ class InteractionControllerSpec extends FunSuite {
     assertEquals(answers.navigation(essay).back, None)
     assertEquals(Seq(go(_.forward, 13), go(_.latest, 14), go(_.reset, 15), go(_.latest, 16)), Seq("a", "c", "", "c"))
     assertEquals(answers.navigation(essay).latest, None, "latest names the last written answer, not a restoration")
-    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "b", "c"))
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector(Some("a"), Some("b"), Some("c")))
     val restored = answers.currentHistory(essay).answerEvents.collect { case event: AnswerRestoredEvent[?] => event }
     assertEquals(restored.size, 7)
     assert(restored.forall(_.updateImportance == MINOR))
     assertEquals(go(_.back, 17), "b")
     answers.setStateFromUserInteraction(essay, "d", MINOR, at.plusSeconds(18))
-    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "b", "c", "d"), "writing after a return adds the newest step")
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector(Some("a"), Some("b"), Some("c"), Some("d")), "writing after a return adds the newest step")
   }
 
   test("leaving an uncommitted draft records it first, so that latest returns to it") {
@@ -123,7 +123,7 @@ class InteractionControllerSpec extends FunSuite {
     assertEquals(answers.navigation(essay).draft, Some("typed"))
     answers.navigate(essay, _.back, at.plusSeconds(2))
     assertEquals(answers.currentValue(essay), "a")
-    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "typed"))
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector(Some("a"), Some("typed")))
     answers.navigate(essay, _.latest, at.plusSeconds(3))
     assertEquals(answers.currentValue(essay), "typed")
   }
@@ -138,8 +138,9 @@ class InteractionControllerSpec extends FunSuite {
     val written = history.answerEvents.collectFirst { case event: AnswerChangedEvent[?] if event.newState == "a" => event.eventId }
     assertEquals(history.answerEvents.collectFirst { case event: AnswerRestoredEvent[?] => event.restoredFrom }, Some(written))
     val partial = history.copy(events = InteractionEvents(history.events.values.filterNot(event => written.contains(event.eventId))))
-    val navigation = AnswerNavigation.of(partial, "")
-    assertEquals((navigation.current, navigation.forward.map(_.value)), ("a", Some("b")), "found by its answer instead")
+    val navigation = AnswerNavigation.of(partial, Nil, "")
+    val second = history.answerEvents.collectFirst { case event: AnswerChangedEvent[?] if event.newState == "b" => event.eventId }
+    assertEquals((navigation.current, navigation.forward.flatMap(_.restoredFrom)), ("a", second), "found by its answer instead")
   }
 
   test("user changes select their importance and unchanged answers are ignored") {

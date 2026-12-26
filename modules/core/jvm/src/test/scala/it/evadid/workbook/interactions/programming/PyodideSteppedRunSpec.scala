@@ -3,28 +3,29 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.worker.WorkerCommands
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, StepFrame, StepVariable}
+import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.vm.execution.python.{StepFrame, StepVariable}
+import it.evadid.vm.execution.{ExecutionLimits, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.IsolatedExecution
-import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationRun}
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
 
-/** Steps of Python programs run in a local CPython as the worker runs them ([[CPythonRuntime]]). */
-class PyodideStepsAnnotatorSpec extends FunSuite {
+/** Stepped runs of Python programs ([[ProgramRunRequest.recordSteps]]) in a local CPython as the worker runs them
+  * ([[CPythonRuntime]]).
+  */
+class PyodideSteppedRunSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   override def munitIgnore: Boolean = !CPythonRuntime.available
 
   private val execution = new TestExecutionContext() {
-    // Programs run as the worker's runProgram runs them, their Python in a local CPython.
-    private val client = WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
-      WorkerCommands.runningProgram(request)(job => Future(CPythonRuntime.run(job, progress))))
+    private val client = CPythonRuntime.programClient
 
     override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(IsolatedExecution(client, () => ()))
   }
@@ -32,16 +33,17 @@ class PyodideStepsAnnotatorSpec extends FunSuite {
   /** The steps of `program`, joined from its parts as an answer's annotation joins them (also when it ends as the
     * answer's result, [[AnnotationRun.Ended]]), and the reason it did not complete.
     */
-  private def steps(program: ProgrammingState, maxSteps: Int = ProgramSteps.defaultMaxSteps): Future[(ProgramSteps, Option[String])] = {
-    val parts = State(ProgramStepsFormat.empty(program, AnnotationRequest.OfAnswer))
-    PyodideStepsAnnotator(maxSteps).annotate(program, AnnotationRequest.OfAnswer, execution, part => parts.update(ProgramStepsFormat.append(_, part)))
+  private def steps(program: ProgrammingState, maxSteps: Int = ExecutionLimits.defaultRecordedSteps): Future[(ProgramRunRecord.Stepped, Option[String])] = {
+    val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recordSteps = true))
+    val parts = State(PyodideTraceFormat.empty(program, request))
+    PyodideTraceAnnotator().annotate(program, request, execution, part => parts.update(PyodideTraceFormat.append(_, part)))
       .result.transform(outcome => scala.util.Success(outcome match {
-        case scala.util.Success(steps) => (steps, steps.failure)
-        case scala.util.Failure(AnnotationRun.Ended(part: ProgramSteps)) =>
-          val joined = ProgramStepsFormat.append(parts.now(), part)
+        case scala.util.Success(run) => (run, run.failure)
+        case scala.util.Failure(AnnotationRun.Ended(part: ProgramRunRecord)) =>
+          val joined = PyodideTraceFormat.append(parts.now(), part)
           (joined, joined.failure)
         case scala.util.Failure(failure) => (parts.now(), Some(failure.getMessage))
-      }))
+      }).map((run, failure) => (run.asInstanceOf[ProgramRunRecord.Stepped], failure)))
   }
 
   private def variable(name: String, value: String, parameter: Boolean = false, items: Vector[StepVariable] = Vector.empty) =

@@ -4,10 +4,10 @@ import com.raquo.laminar.api.L.*
 import it.evadid.workbook.session.user.ProgramRunner
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.execution.python.ProgramTrace
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
-import it.evadid.workbook.interactions.programming.{ProgramRunAnnotator, ProgramTraceAnnotator}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.control.InteractionController
 import it.evadid.vm.state.ProgrammingState
 
@@ -42,7 +42,7 @@ object ProgramTraceSource {
     * ([[it.evadid.vm.analysis.ProgramAnalysis.startsAtMain]]), so a run without one says none was found.
     * The feedback control owns the run; the console only shows it.
     */
-  final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[Option[AnnotationState[ProgramTrace]]],
+  final case class Run(format: AnnotationFormat[ProgrammingState, ?], annotation: Signal[Option[AnnotationState[ProgramRunRecord]]],
       run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None),
       startsAtMain: Signal[Boolean] = Val(false)) {
     /** The setting's option running this kind. */
@@ -58,21 +58,15 @@ object ProgramTraceSource {
     (using programs: InteractionFormat.State[F] =:= ProgrammingState): Option[ProgramTraceSource] = {
     val offered: Set[AnnotationFormat[?, ?]] = exercise.annotators.map(annotator => annotator.format: AnnotationFormat[?, ?]).toSet
     val kinds = AnnotationFormat.programRuns.filter(kind => offered.contains(kind))
-    Option.when(kinds.nonEmpty)(ProgramTraceSource(kinds.map {
-      case AnnotationFormat.ProgramRunFormat => runOf(interactions, exercise, AnnotationFormat.ProgramRunFormat, logger)(ProgramRunAnnotator.console)
-      case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) =>
-        ProgramTraceAnnotator.shown(trace))
-      case other => throw IllegalArgumentException(s"${other.name} is not a kind of run")
-    }, runner))
+    Option.when(kinds.nonEmpty)(ProgramTraceSource(kinds.map(runOf(interactions, exercise, _, logger)), runner))
   }
 
-  /** The run of `kind`, whose annotations the console shows as `shown` makes them traces. */
-  private def runOf[F <: InteractionFormat, A](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
-      kind: AnnotationFormat[ProgrammingState, A], logger: Logger)(shown: (ProgrammingState, AnnotationState[A]) => AnnotationState[ProgramTrace])
-    (using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
+  /** The run of `kind`, whose annotations the console shows as failed where the program did not complete
+    * ([[ProgramTraceAnnotator.shown]]).
+    */
+  private def runOf[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
+      kind: AnnotationFormat.ProgramRuns, logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
     val requested = RequestedAnnotation.of(interactions, exercise, kind, logger)
-    val annotation = requested.annotation.combineWith(requested.program)
-      .map((state, answer) => state.zip(answer).map((value, program) => shown(program, value)))
-    Run(kind, annotation, requested.run, requested.stop, requested.requested, requested.program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
+    Run(kind, requested.annotation.map(_.map(ProgramTraceAnnotator.shown)), requested.run, requested.stop, requested.requested, requested.program.map(_.exists(ProgramAnalysis.startsAtMain)).distinct)
   }
 }

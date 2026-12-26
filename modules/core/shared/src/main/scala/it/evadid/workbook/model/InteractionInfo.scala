@@ -55,8 +55,11 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
     * its default where its history cannot be read.
     */
   def navigationOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
-    readable(interaction, "history navigation")(AnswerNavigation.of(historyOf(interaction), interaction.defaultValue))(
-      AnswerNavigation.of(InteractionEntry.defaultHistory(interaction), interaction.defaultValue))
+    readable(interaction, "history navigation")(entryOption(interaction).fold(defaultNavigation(interaction))(_.navigation))(
+      defaultNavigation(interaction))
+
+  private def defaultNavigation[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
+    AnswerNavigation.of(InteractionEntry.defaultHistory(interaction), Nil, interaction.defaultValue)
 
   def currentValueOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionFormat.State[F] =
     currentStateOf(interaction).value

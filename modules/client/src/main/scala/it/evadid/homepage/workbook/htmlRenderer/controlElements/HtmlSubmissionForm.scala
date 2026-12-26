@@ -20,10 +20,10 @@ import scala.util.{Failure, Success, Try}
   * prefill both fields; local accounts start blank. The submitter is a new user that is never registered or
   * stored, and the bound user, its histories and its sync bindings stay untouched.
   *
-  * @param sessionFor the open workbook's current session, handed in by the given submitter
+  * @param sessionFor the open workbook's current session, handed in by the given submitter, once every answer is loaded
   * @param submit     sends the event to the backend
   */
-final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Option[SessionData], currentUser: Signal[Option[AllUserInfo]],
+final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Future[Option[SessionData]], currentUser: Signal[Option[AllUserInfo]],
     submit: SubmitSessionEvent => Future[SubmitSessionResponse], logger: Logger) extends HtmlAppElement {
 
   import HtmlSubmissionForm.*
@@ -34,21 +34,25 @@ final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Optio
   private val mail = Var("")
   private val status = Var[Status](Status.Idle)
 
-  /** The validated session to send, or the message key explaining why it cannot be sent. */
-  private def submission(): Either[String, SessionData] = {
+  /** The validated submitter, or the message key explaining why the session cannot be sent. */
+  private def submitter(): Either[String, User] = {
     val enteredName = name.now().trim
     val enteredMail = mail.now().trim
     if enteredName.isEmpty then Left("login/submissionErrorName")
     else if !User.isEmail(enteredMail) then Left("login/errorEmail")
-    else sessionFor(User.createNewUser(enteredName, enteredMail)).toRight("login/submissionErrorNoWorkbook")
+    else Right(User.createNewUser(enteredName, enteredMail))
   }
 
-  private def send(): Unit = if status.now() != Status.Pending then submission() match {
+  private def send(): Unit = if status.now() != Status.Pending then submitter() match {
     case Left(key) => status.set(Status.Failed(key))
-    case Right(session) =>
+    case Right(user) =>
       status.set(Status.Pending)
-      Try(submit(SubmitSessionEvent(session))).fold(Future.failed, identity).onComplete {
-        case Success(response) => status.set(Status.Submitted(response.confirmationSent))
+      Try(sessionFor(user)).fold(Future.failed, identity).flatMap {
+        case None => Future.successful(None)
+        case Some(session) => submit(SubmitSessionEvent(session)).map(Some(_))
+      }.onComplete {
+        case Success(Some(response)) => status.set(Status.Submitted(response.confirmationSent))
+        case Success(None) => status.set(Status.Failed("login/submissionErrorNoWorkbook"))
         case Failure(error) =>
           logger.logExceptionWarn("The workbook submission failed", error)
           status.set(Status.Failed("login/submissionError"))

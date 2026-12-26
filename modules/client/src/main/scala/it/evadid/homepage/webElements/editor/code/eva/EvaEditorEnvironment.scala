@@ -4,8 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.session.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.EditorMode
-import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramTraceSource, RequestedAnnotation}
-import it.evadid.vm.execution.python.ProgramSteps
+import it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource
+import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
 import it.evadid.core.util.logging.Logger
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import it.evadid.vm.state.ProgrammingState
@@ -30,7 +30,7 @@ import it.evadid.vm.state.ProgrammingState
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
     mode: EditorMode = EditorMode.Standalone(),
     trace: Option[ProgramTraceSource] = None,
-    steps: Option[RequestedAnnotation[ProgramSteps]] = None,
+    steps: Option[SteppedRuns] = None,
     history: Option[AnswerHistory[ProgrammingState]] = None,
     startingAnswer: Option[ProgrammingState] = None,
     partialAnswer: Option[Var[ProgrammingState]] = None,

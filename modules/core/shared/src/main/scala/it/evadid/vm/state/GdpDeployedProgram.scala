@@ -12,13 +12,14 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.*
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramTrace}
+import it.evadid.vm.execution.{ProgramLog, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.snap.{SnapBlockCatalog, SnapScalaModel}
 import it.evadid.vm.types.BeDataType
 import upickle.default.*
 
 import scala.collection.SeqMap
+import java.time.Instant
 import scala.util.Try
 
 /** The programs and runs written by the version deployed for the GdP course, the single exception to the persisted-data
@@ -88,11 +89,13 @@ object GdpDeployedProgram {
     * record ([[it.evadid.workbook.interactions.programming.GdpDeployedData.annotation]] names it), and as completed,
     * since that version recorded how a run ended only in the annotation's status; `None` for any other JSON.
     */
-  def programTrace(json: ujson.Value): Option[ProgramTrace] =
-    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace =>
-      ProgramTrace(trace.entries, trace.omitted, ProgramEntry.start, ExecutionOutcome.Completed))
+  def programTrace(json: ujson.Value): Option[ProgramRunRecord] =
+    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed,
+      ProgramLog(trace.entries.map(event => ProgramLogEvent(event.at, event.kind, event.message)), trace.omitted)))
 
-  private final case class DeployedTrace(entries: Vector[ProgramLogEvent], omitted: Int) derives ReadWriter
+  private final case class DeployedTrace(entries: Vector[DeployedEvent], omitted: Int) derives ReadWriter
+
+  private final case class DeployedEvent(at: Instant, kind: ProgramLogKind, message: String) derives ReadWriter
 
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
   private def payload(json: ujson.Value): Option[Payload] =

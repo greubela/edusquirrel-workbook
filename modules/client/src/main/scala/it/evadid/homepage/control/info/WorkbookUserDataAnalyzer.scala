@@ -7,6 +7,8 @@ import it.evadid.homepage.control.model.*
 import it.evadid.core.util.io.DownloadTo
 import it.evadid.core.util.logging.Logger
 
+import scala.concurrent.{ExecutionContext, Future}
+
 object WorkbookUserDataAnalyzer {
 
 
@@ -14,9 +16,12 @@ object WorkbookUserDataAnalyzer {
 
 case class WorkbookUserDataAnalyzer() {
 
-  def downloadAllData(fullInfo: FullInfo): Unit = {
-    downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger, fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info)
-  }
+  /** Downloads the session once every answer is loaded ([[it.evadid.workbook.control.InteractionSync.loadEverything]]);
+    * completes after the download, so a change of user waits for it before replacing the answers.
+    */
+  def downloadAllData(fullInfo: FullInfo): Future[Unit] =
+    fullInfo.interactions.sync.loadEverything().map(_ => downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger,
+      fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info))(using ExecutionContext.global)
 
   def downloadAllData(logger: Logger, downloadToDisc: DownloadTo, homepageInfo: HomepageInfo, answers: InteractionInfo): Unit = {
     logger.logInfo("WorkbookUserDataAnalyzer: now downloading all session data!")

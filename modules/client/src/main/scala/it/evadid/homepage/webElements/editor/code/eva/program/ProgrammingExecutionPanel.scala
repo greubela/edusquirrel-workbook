@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
-import it.evadid.vm.execution.python.{ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.{ProgramLog, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
 /** Eva's console, shown in its program output side tab: a trace annotation of the current answer
@@ -21,7 +21,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
   * Python); the reason or the changes are its tooltip and description. Every request answers in the status: an
   * unchanged program's completed run is shown again, not run again, and the status says so. The status names the
-  * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
+  * main method the shown run executed ([[ProgramRunRecord.main]]), `Main.main()`; with `reveal`, its class and method are
   * links that select them in the editor. A run of a Java or Python program without one says that no main method was
   * found, so only the code outside functions and classes ran ([[ProgramTraceSource.Run.startsAtMain]]). The action bar
   * holds Run (or Stop) and Debug, which opens the `debug`ger while it is available (otherwise its tooltip says it is
@@ -132,7 +132,7 @@ object ProgrammingExecutionPanel {
   /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
     * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`; also the debugger's output so far.
     */
-  def console(annotation: Signal[Option[AnnotationState[ProgramTrace]]], label: Signal[String],
+  def console(annotation: Signal[Option[AnnotationState[ProgramRunRecord]]], label: Signal[String],
       stoppedAt: Signal[String] = Val(raisedAt)): Element =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
@@ -160,13 +160,13 @@ object ProgrammingExecutionPanel {
   private[program] def lineClass(kind: ProgramLogKind): String = kind match {
     case ProgramLogKind.Output => "program-console__output"
     case ProgramLogKind.Error => "program-console__error"
-    // Steps reach no console: only stepped runs log them, and their steps are read from the log (ProgramSteps.of).
+    // Steps reach no console: a stepped run keeps them apart from its log (ProgramRunRecord.of).
     case ProgramLogKind.Call | ProgramLogKind.Step => "program-console__call"
     case ProgramLogKind.Warning => "program-console__warning"
   }
 
-  /** The trace an annotation shows: running or recorded. */
-  private def traceOf(annotation: AnnotationState[ProgramTrace]): Option[ProgramTrace] = annotation match {
+  /** The run an annotation shows: running or recorded. */
+  private def traceOf(annotation: AnnotationState[ProgramRunRecord]): Option[ProgramRunRecord] = annotation match {
     case AnnotationState.Running(partial, _) => Some(partial)
     case AnnotationState.Generated(_, value, _) => Some(value)
     case AnnotationState.Requested(_) => None
@@ -186,13 +186,13 @@ object ProgrammingExecutionPanel {
     stoppedPrefixes.find(last.startsWith).map(prefix => last.drop(prefix.length))
   }
 
-  /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
+  /** The console of an annotation: a mark for omitted earlier entries, then the log's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
     * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
     * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/architecture/messages.md).
     */
-  private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]], stoppedAt: String = raisedAt): Vector[Line] = {
-    val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
+  private[program] def lines(annotation: Option[AnnotationState[ProgramRunRecord]], stoppedAt: String = raisedAt): Vector[Line] = {
+    val trace = annotation.flatMap(traceOf).fold(ProgramLog.empty)(_.log)
     val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) =>
       stoppedPart(message).fold(message)(part => stoppedAt.filledIn(Seq(part)))
     }

@@ -3,7 +3,10 @@ package it.evadid.vm.execution.unittest
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.{ProgramEntry, RunnableProgram}
+import it.evadid.core.util.error.SerializedException
+import it.evadid.core.util.io.JsonText
+import it.evadid.vm.conversion.ExecutionRecording
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, RunnableProgram}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
 import upickle.implicits.key
@@ -31,7 +34,18 @@ private[evadid] object ProgrammingTestRunner {
       @key("shared_module") sharedModule: Option[HarnessModule],
       @key("collect_drawing") collectDrawing: Boolean,
       @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
-      @key("drawing_owner") drawingOwner: Option[String]) derives ReadWriter
+      @key("drawing_owner") drawingOwner: Option[String],
+      limits: HarnessLimits,
+      mains: Map[String, HarnessMain],
+      prelude: String) derives ReadWriter
+
+  /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
+  private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
+
+  /** The budgets the harness counts down ([[ExecutionLimits]]): executed lines and opcodes, characters written and
+    * turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
+    */
+  private final case class HarnessLimits(steps: Int, output: Int, commands: Int) derives ReadWriter
 
   private object HarnessRequest {
     val contextKey = "_eva_request"
@@ -40,71 +54,98 @@ private[evadid] object ProgrammingTestRunner {
   /** The shared module a test calls into ([[RunnableProgram.SharedModule]]), its functions in order. */
   private final case class HarnessModule(startup: String, functions: Seq[String]) derives ReadWriter
 
-  private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
+  /** Why a run produced no verdict: the execution itself failed, so a forced grading runs it again. */
+  private def executionFailed(message: String): Future[Result] = Future.failed(SerializedException(message))
 
-  /** A run that failed, with its reason: the client's serialized error says what went wrong. */
-  private def failedRun(error: Throwable) =
-    Result(BeTestResult.Error(s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"))
-
-  private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
-  private val turtlePrimitivesByCommand = SnapBlockCatalog.Primitives.map(p => p.command -> p).toMap
-  private val turtlePrimitives = ujson.Obj.from(SnapBlockCatalog.Primitives.flatMap { primitive =>
+  /** The turtle operations a drawing's rows hold, by every name a recording stub reports ([[ExecutionRecording]]). */
+  private val turtleOperations = SnapBlockCatalog.Primitives.filter(_.operation.isDefined)
+  private val turtlePrimitivesByCommand = turtleOperations.map(p => p.command -> p).toMap
+  private val turtlePrimitives = ujson.Obj.from(turtleOperations.flatMap { primitive =>
     primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.command,
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
 
+  /** Runs `tests` against `program` within `limits` ([[HarnessLimits]]). The result is the test's verdict
+    * ([[BeTestResult]]); a run that could not reach one (no Python, an invalid test or harness report) fails with the
+    * reason.
+    */
   def execute(program: RunnableProgram.TestModule, tests: String,
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
-      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
+      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None,
+      limits: ExecutionLimits = ExecutionLimits.unitTest): Future[Result] = {
     val source = program.source
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
-      Future.successful(Result(BeTestResult.Error("The unit-test input is empty or exceeds its limits.")))
+      executionFailed("The unit-test input is empty or exceeds its limits.")
     else {
       val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
-        collectDrawing, checkDrawingUsesRecursion, drawingOwner)
+        collectDrawing, checkDrawingUsesRecursion, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
+        program.mains.view.mapValues(main => HarnessMain(main.source, main.startup)).toMap, program.prelude)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
-      if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then Future.successful(unavailable)
+      if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then executionFailed("Unit-test execution is unavailable.")
       else Try(factory.sendCommandTo(executor, request)).fold(
-        error => Future.successful(failedRun(error)),
-        _.map { reply =>
+        error => executionFailed(failure(error)),
+        _.recoverWith { case NonFatal(error) => Future.failed(SerializedException(failure(error))) }.flatMap { reply =>
           val report = reply.result
-          if report.stdout == "" && report.stderr == "" then
-            decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
-          else invalidResult
-        }.recover { case NonFatal(error) => failedRun(error) })
+          Try(require(report.stdout == "" && report.stderr == "")).flatMap(_ => Try(JsonText.read[HarnessReport](report.value) -> report.value.obj.keySet.toSet))
+            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined))
+            .fold({
+              case reason: SerializedException => Future.failed(reason)
+              case _ => executionFailed("The unit-test service returned an invalid result.")
+            }, Future.successful)
+        })
     }
   }
 
-  private def decode(value: ujson.Value, observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Result = Try {
-    require(value != null)
-    val drawingExpected = collectDrawing && value("status").str == "passed"
-    require(value.obj.contains("drawing") == drawingExpected)
-    require(value.obj.contains("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
-    require(value.obj.contains("drawingOwnerRanges") == (drawingExpected && checkOwner))
-    val keys = value.obj.keySet.toSet -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
-    require(keys == Set("status", "reason") || observeProgram && keys == Set("status", "reason", "programObservation"))
-    val status = value("status").str
-    val reason = value("reason").str
-    val result = (status, reason) match {
-      case ("passed", "") => BeTestResult.Passed
-      case ("failed", "assertion" | "student-syntax" | "student-runtime") => BeTestResult.Failed
-      case ("error", "invalid-tests") => BeTestResult.Error("The unit-test definition is invalid.")
-      case ("error", "execution-limit") => BeTestResult.Error("The unit-test execution exceeded its limits.")
-      case ("error", "test-runtime") => BeTestResult.Error("The unit tests could not be evaluated.")
-      case ("error", "program-execution" | "java-execution") => BeTestResult.Error("The program invocation did not complete.")
-      case _ => throw IllegalArgumentException("Invalid unit-test result.")
+  private def failure(error: Throwable): String =
+    s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"
+
+  /** What the harness script reports ([[script]]): the status and reason of the run, and what it observed. */
+  private final case class HarnessReport(status: String, reason: String, programObservation: ujson.Value = ujson.Null,
+      testInvocation: ujson.Value = ujson.Null, drawing: ujson.Value = ujson.Null,
+      drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null) derives ReadWriter
+
+  /** The verdict of a run that reported `status` and `reason` (decision D6): a failed assertion, or the program's own
+    * outcome (it could not be read, raised an error, or exceeded its limits); `None` where the run reached no verdict.
+    */
+  private def verdict(status: String, reason: String): Option[BeTestResult] = (status, reason) match {
+    case ("passed", "") => Some(BeTestResult.Passed)
+    case ("failed", "assertion") => Some(BeTestResult.Failed(TestFailure.Assertion))
+    case ("failed", "student-syntax") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be read."))))
+    case ("failed", "student-runtime") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed("The program raised an error."))))
+    case ("error", "execution-limit") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)))
+    case ("error", "program-execution" | "java-execution") =>
+      Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+    case _ => None
+  }
+
+  private def decode(report: HarnessReport, fields: Set[String], observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
+      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Try[Result] = Try {
+    val status = report.status
+    val reason = report.reason
+    val result = verdict(status, reason) match {
+      case Some(found) => found
+      case None => (status, reason) match {
+        case ("error", "invalid-tests") => throw SerializedException("The unit-test definition is invalid.")
+        case ("error", "test-runtime") => throw SerializedException("The unit tests could not be evaluated.")
+        case _ => throw IllegalArgumentException("Invalid unit-test result.")
+      }
     }
-    val observation = value.obj.get("programObservation").filter(_ != ujson.Null).map { report =>
+    val drawingExpected = collectDrawing && status == "passed"
+    require(fields("drawing") == drawingExpected)
+    require(fields("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
+    require(fields("drawingOwnerRanges") == (drawingExpected && checkOwner))
+    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
+    require(observed == Set("status", "reason") || observeProgram && observed == Set("status", "reason", "programObservation"))
+    val observation = Option(report.programObservation).filter(_ != ujson.Null).map { found =>
       require(status == "passed" || status == "failed" && reason == "assertion")
-      require(report.obj.keySet.toSet == Set("commandCount", "commands"))
-      val count = report("commandCount").num
+      require(found.obj.keySet.toSet == Set("commandCount", "commands"))
+      val count = found("commandCount").num
       require(count.isValidInt)
-      val rows = report("commands").arr
+      val rows = found("commands").arr
       require(rows.size <= ProgrammingTestProgramObservation.PrefixLength)
       val commands = rows.toList.map { row =>
         require(row.arr.nonEmpty)
@@ -115,7 +156,8 @@ private[evadid] object ProgrammingTestRunner {
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
-      value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
+      Option(report.testInvocation).filter(_ != ujson.Null)
+        .flatMap(found => ProgrammingTestInvocation.fromReport(found, observeComparison, name => program.mains.get(name).map(_.path))).filter { invocation =>
         invocation.entry match {
           case ProgramEntry.Call(function, _) => program.shared.exists(_.functions(function.name))
           case _: ProgramEntry.Startup => true
@@ -123,9 +165,9 @@ private[evadid] object ProgrammingTestRunner {
       }
     }.flatten
 
-    def drawing(rows: ujson.Value): List[TurtleCommand[Double]] = {
-      require(rows.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
-      rows.arr.toList.map { row =>
+    def drawing(rows: Seq[ujson.Value]): List[TurtleCommand[Double]] = {
+      require(rows.size <= ProgrammingTestProgramObservation.MaxCommands)
+      rows.toList.map { row =>
         val values = row.arr.toList
         val name = values.head.str
         val inputs = values.tail
@@ -144,31 +186,29 @@ private[evadid] object ProgrammingTestRunner {
       }
     }
 
-    val drawn = value.obj.get("drawing").map(drawing)
-    val ranges = value.obj.get("drawingOwnerRanges").toList.flatMap { data =>
-      require(data.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
-      val count = drawn.fold(0)(_.size)
-      val intervals = data.arr.toList.map { row =>
-        require(row.arr.size == 2 && row.arr.forall(_.num.isValidInt))
-        val (start, end) = (row(0).num.toInt, row(1).num.toInt)
-        require(0 <= start && start <= end && end <= count)
-        (start, end)
-      }
-      require(intervals.zip(intervals.drop(1)).forall((first, second) => first._2 <= second._1))
-      intervals
-    }
+    val drawn = Option(report.drawing).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq))
+    val ranges = Option(report.drawingOwnerRanges).filter(_ != ujson.Null).toList.flatMap(_.arr.toList.map { row =>
+      require(row.arr.size == 2 && row.arr.forall(_.num.isValidInt))
+      (row(0).num.toInt, row(1).num.toInt)
+    })
+    require(ranges.size <= ProgrammingTestProgramObservation.MaxCommands)
+    require(ranges.forall((start, end) => 0 <= start && start <= end && end <= drawn.fold(0)(_.size)))
+    require(ranges.zip(ranges.drop(1)).forall((first, second) => first._2 <= second._1))
     Result(result, observation, invocation, drawn,
-      value.obj.get("drawingWithoutRecursion").filterNot(_ == ujson.Null).map(drawing), ranges)
-  }.getOrElse(invalidResult)
+      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges)
+  }
 
+  /** The harness: it runs the program from its prelude, defining `_eva_record` ([[ExecutionRecording.record]]), to
+    * which the recording stubs report each call.
+    */
   private val script =
-    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None, limits=None, mains=None, prelude=None):
     import ast
     import math
     import sys
 
     runs = 2 if check_drawing_recursion else 1
-    budget = [250000 * runs, 4096 * runs, 10000]
+    budget = [limits["steps"] * runs, limits["output"] * runs, limits["commands"]]
     shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]
@@ -246,7 +286,7 @@ private[evadid] object ProgrammingTestRunner {
             return {"kind": "double", "value": format(bits | (int(negative) << 63), "016x")}
         raise ValueError("Unsupported invocation scalar")
 
-    def invocation_begin(target, arguments):
+    def invocation_begin(target, arguments, main=None):
         try:
             if invocation_capture["bad"] or invocation_capture["expected"] is None:
                 return None
@@ -259,7 +299,11 @@ private[evadid] object ProgrammingTestRunner {
             if (target is not None and (invocation_type(target) is not str or invocation_len(target) > 256) or
                     invocation_type(arguments) not in invocation_arguments or invocation_len(arguments) > 8):
                 raise ValueError("Unsupported invocation")
+            if main is not None and (invocation_type(main) is not str or invocation_len(main) > 256):
+                raise ValueError("Unsupported invocation")
             packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
+            if main is not None:
+                packet["main"] = main
             invocation_capture["record"] = {"packet": packet, "complete": False}
             return invocation_capture["record"]
         except Exception:
@@ -325,7 +369,7 @@ private[evadid] object ProgrammingTestRunner {
             if invocation_type(command) not in invocation_arguments or not command or invocation_type(command[0]) is not str:
                 return None
             specification = by_command.get(command[0])
-            if (specification is None or specification["command"] == "receive_go" or
+            if (specification is None or
                     any(kind != "Numeric" for kind in specification["inputs"]) or
                     len(command) != specification["arity"] + 1 or
                     any(type(value) not in (int, float) or not math.isfinite(value) or
@@ -368,23 +412,34 @@ private[evadid] object ProgrammingTestRunner {
 
     commands = []
 
-    def primitive(specification):
-        def record(*arguments):
-            if len(arguments) != specification["arity"]:
-                raise TypeError("Wrong number of Turtle arguments.")
-            for kind, value in zip(specification["inputs"], arguments):
-                if kind == "Numeric" and (type(value) not in (int, float) or not math.isfinite(value)):
-                    raise TypeError("Turtle arguments must be finite numbers.")
-                if kind == "Bool" and type(value) is not bool:
-                    raise TypeError("This Turtle argument must be boolean.")
-                if kind == "Color" and type(value) is not str:
-                    raise TypeError("This Turtle argument must be a color string.")
-            if specification["command"] != "receive_go":
-                budget[2] -= 1
-                if budget[2] < 0:
-                    raise BudgetExceeded()
-                commands.append([specification["command"], *arguments])
-        return record
+    def record(name, arguments, keywords):
+        # A call of a recording stub of the program's execution Python (ExecutionRecording), as a drawing's row.
+        specification = turtle_primitives.get(name)
+        if specification is None:
+            raise NameError(name)
+        if keywords:
+            raise TypeError("Turtle arguments are positional.")
+        if len(arguments) != specification["arity"]:
+            raise TypeError("Wrong number of Turtle arguments.")
+        for kind, value in zip(specification["inputs"], arguments):
+            if kind == "Numeric" and (type(value) not in (int, float) or not math.isfinite(value)):
+                raise TypeError("Turtle arguments must be finite numbers.")
+            if kind == "Bool" and type(value) is not bool:
+                raise TypeError("This Turtle argument must be boolean.")
+            if kind == "Color" and type(value) is not str:
+                raise TypeError("This Turtle argument must be a color string.")
+        budget[2] -= 1
+        if budget[2] < 0:
+            raise BudgetExceeded()
+        commands.append([specification["command"], *arguments])
+
+    prelude_code = compile(prelude, "<eva-prelude>", "exec", optimize=0)
+
+    def fresh_module():
+        # The namespace a run of the program starts in: the recording stubs bound by its prelude.
+        namespace = {"__name__": "__main__", "_eva_record": record}
+        exec(prelude_code, namespace, namespace)
+        return namespace
 
     def trace(frame, event, argument):
         if frame.f_code.co_filename in ("<student-source>", "<workbook-tests>"):
@@ -417,15 +472,8 @@ private[evadid] object ProgrammingTestRunner {
     try:
         sys.stdout = Output()
         sys.stderr = Output()
-        primitives = {name: primitive(specification) for name, specification in turtle_primitives.items()}
-        student = dict(primitives)
-        # `import turtle` and `from turtle import *` resolve to the same recorded primitives as bare calls.
-        turtle_module = type(sys)("turtle")
-        turtle_module.__dict__.update(student)
-        turtle_module.__all__ = list(student)
-        sys.modules["turtle"] = turtle_module
+        student = fresh_module()
         sys.settrace(trace)
-        student["__name__"] = "__main__"
         try:
             if not shared:
                 exec(student_code, student, student)
@@ -442,7 +490,7 @@ private[evadid] object ProgrammingTestRunner {
         owner_ranges = None
 
         def initialized_module():
-            namespace = dict(primitives, __name__="__main__")
+            namespace = fresh_module()
             commands.clear()
             exec(student_code, namespace, namespace)
             return namespace
@@ -565,8 +613,27 @@ private[evadid] object ProgrammingTestRunner {
                 raise ProgramExecutionError()
             return shared_call(name, arguments, captured, trace_calls)
 
-        def run_program(*, trace_calls=False):
-            captured_call = invocation_begin(None, ()) if publish_invocation is True else None
+        def started_main(name, captured):
+            if type(name) is not str or name not in mains:
+                raise ProgramExecutionError()
+            main = mains[name]
+            code = compile(main["source"], "<student-source>", "exec", optimize=0)
+            namespace = fresh_module()
+            commands.clear()
+            invocations[0] += 1
+            exec(code, namespace, namespace)
+            if main["startup"] is not None:
+                namespace[main["startup"]]()
+            observe(commands)
+            invocation_complete(captured, commands)
+            return {"status": "Completed", "commands": [list(command) for command in commands]}
+
+        def run_program(main=None, *, trace_calls=False):
+            captured_call = invocation_begin(None, (), main) if publish_invocation is True else None
+            if main is not None:
+                if trace_calls is not False:
+                    raise ProgramExecutionError()
+                return started_main(main, captured_call)
             if shared:
                 return shared_call(None, (), captured_call, trace_calls)
             if trace_calls is not False:

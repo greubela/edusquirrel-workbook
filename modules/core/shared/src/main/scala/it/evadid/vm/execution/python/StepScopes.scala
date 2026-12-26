@@ -1,6 +1,8 @@
 package it.evadid.vm.execution.python
 
-/** The variables of a step of a [[ProgramSteps]] run as the debugger's tree table shows them (design:
+import it.evadid.vm.execution.ProgramRunRecord
+
+/** The variables of a step of a [[it.evadid.vm.execution.ProgramRunRecord.Stepped]] run as the debugger's tree table shows them (design:
   * `docs/lookandfeel/debugger-variables.md`): the module on top, then the
   * calls, each indented under its caller. By default the calls between the module and the call running the line are
   * hidden behind one row until the reader shows them; the module and the running call are open, the calls between
@@ -44,7 +46,7 @@ object StepScopes {
   }
 
   /** The rows of step `index` of `run` in `view`; none for a position without step. */
-  def rows(run: ProgramSteps, index: Int, view: View): Vector[Row] = run.steps.lift(index).fold(Vector.empty) { step =>
+  def rows(run: ProgramRunRecord.Stepped, index: Int, view: View): Vector[Row] = run.steps.lift(index).fold(Vector.empty) { step =>
     val previous = run.steps.lift(index - 1).fold(Vector.empty[StepFrame])(_.frames)
     val frames = step.frames
     val module = frames.headOption.filter(_.function.isEmpty)

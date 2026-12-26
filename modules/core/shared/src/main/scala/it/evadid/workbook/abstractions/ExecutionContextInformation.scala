@@ -6,7 +6,10 @@ import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.distribution.clients.ExecutionClient
 
-import scala.concurrent.ExecutionContext
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.ProgrammingState
+
+import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
 
 trait ExecutionContextInformation {
@@ -34,6 +37,11 @@ trait ExecutionContextInformation {
     * `None` where only shared clients exist.
     */
   def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = None
+
+  /** The analysis of `state` ([[ProgramAnalysis.of]], from its first main method), which carries its startup run: a
+    * client answers from the analyses it shares, so the startup run runs once; computed here by default.
+    */
+  def analysis(state: ProgrammingState): Future[ProgramAnalysis] = Future(ProgramAnalysis.of(state))(using futureExecutionContext)
 
 }
 

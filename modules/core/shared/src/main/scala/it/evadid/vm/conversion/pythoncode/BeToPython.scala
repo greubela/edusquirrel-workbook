@@ -32,12 +32,12 @@ object BeToPython {
     * functions are left out of the module and returned as a text of their own; the module's imports are the whole
     * program's.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false)
+  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, recorded: Option[String] = None)
   : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
     val module = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start)
     }
-    val writer = Writer(module, humanLanguage, withoutUnparsable = false)
+    val writer = Writer(module, humanLanguage, withoutUnparsable = false, recorded)
     val scope = writer.initialScope
     // Each class written apart, the other statements in order: the classes each statement follows.
     val (statements, unusedCode) = module.startSequence.toSeq.flatMap(_.body).partition {
@@ -72,8 +72,8 @@ object BeToPython {
   }
 
   /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`. */
-  def script(expression: BeExpression, humanLanguage: HumanLanguage): String = {
-    val writer = Writer(expression, humanLanguage, withoutUnparsable = false)
+  def script(expression: BeExpression, humanLanguage: HumanLanguage, recorded: Option[String] = None): String = {
+    val writer = Writer(expression, humanLanguage, withoutUnparsable = false, recorded)
     val body = writer.node(expression, writer.initialScope)._1
     writer.withPreamble(body, body)
   }
@@ -137,10 +137,12 @@ object BeToPython {
   }
 
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
-  private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
+  private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean,
+      recorded: Option[String] = None) {
     val names: PythonNames = PythonNames(humanLanguage,
       root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
-      root.subtree.collect { case function: BeDefineFunction => function.functionTypeInfo.isNamed }.flatten.map(_.universalInterpretation()).toSet)
+      root.subtree.collect { case function: BeDefineFunction => function.functionTypeInfo.isNamed }.flatten.map(_.universalInterpretation()).toSet,
+      recorded)
 
     import names.*
 

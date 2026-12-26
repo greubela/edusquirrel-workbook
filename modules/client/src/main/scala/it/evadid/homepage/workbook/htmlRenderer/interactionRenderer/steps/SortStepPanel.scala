@@ -9,7 +9,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.state.ProgrammingState
@@ -28,11 +28,11 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
 
   private val showReads = Var(false)
 
-  private val executions: Signal[Option[Either[String, ProgramRun]]] =
+  private val executions: Signal[Option[Either[String, ProgramRunRecord]]] =
     runs.rendering(state, run).result.map(_.map(PreviewRuns.outcome))
 
   private val replay: Signal[SortStepPanel.Replay] = executions.combineWith(showReads.signal).map { (execution, reads) =>
-    SortStepPanel.Replay(example.toVector, execution.flatMap(_.toOption).fold(Nil)(run => ListCommand.withSwaps(example, run.listCommands)), reads)
+    SortStepPanel.Replay(example.toVector, execution.flatMap(_.toOption).fold(Nil)(run => ListCommand.withSwaps(example, run.observations.listCommands)), reads)
   }.distinct
 
   private val navigator = new StepNavigator(replay.map(_.steps.size), text)
