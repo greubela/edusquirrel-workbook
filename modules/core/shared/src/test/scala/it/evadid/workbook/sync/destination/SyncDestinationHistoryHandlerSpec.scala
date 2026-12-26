@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.{EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -21,6 +22,9 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
 
   private val textFormat = InteractionFormat.TextInteractionFormat
+
+  private def metadataOf(event: InteractionEvent[InteractionFormat.TextInteractionFormat.type]): EventMetadata =
+    InteractionHistory.empty(textFormat).addEvent(event).metadata(event.eventId)
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
 
@@ -96,10 +100,10 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
 
     val listing = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key, context.toSyncContext("absent")))), Map.empty), records, inFull = false)
     assertEquals(listing.historyOnlyLatest.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId)))
-    assertEquals(listing.metadataOnly, Map(key -> Seq(EventMetadata.of(old))))
+    assertEquals(listing.metadataOnly, Map(key -> Seq(metadataOf(old))))
     assertEquals(listing.cursors.keySet, Set(key), "an absent key is left out")
     val known = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map(key -> Set(latest.eventId))), records, inFull = false)
-    assertEquals((known.historyOnlyLatest, known.metadataOnly(key).toSet), (Map.empty, Set(EventMetadata.of(old), EventMetadata.of(latest))),
+    assertEquals((known.historyOnlyLatest, known.metadataOnly(key).toSet), (Map.empty, Set(metadataOf(old), metadataOf(latest))),
       "a latest answer the reader holds is not sent again")
     val grown = HistoryInformation.Stored.byEventTime(Map(key -> InteractionHistoryJson.fromHistory(textFormat,
       InteractionHistory(textFormat, InteractionEvents(Set(old, latest, added))))))

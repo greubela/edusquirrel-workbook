@@ -214,7 +214,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       val keys = received.keySet ++ reported.keySet ++ listed.keySet
       val known = keys.foldLeft(tracked) { (values, key) =>
         val previous = values.getOrElse(key, DestinationKnowledge.empty)
-        val metadata = received.get(key).fold(Nil)(_.events.values.map(EventMetadata.of)) ++ reported.getOrElse(key, Nil)
+        val metadata = received.get(key).fold(Nil)(_.metadata.values) ++ reported.getOrElse(key, Nil)
         values.updated(key, previous.copy(
           known = previous.known ++ metadata.map(event => event.eventId -> event),
           cursor = (previous.cursor.toList ++ cursors.get(key)).maxOption,
@@ -273,7 +273,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
       flushing(cache, cache.writer.flush(syncLogger, forceFlush))
       written.map { success =>
         if InteractionEntry.isMissing(success) then throw IllegalStateException(s"$cache acknowledged no write")
-        state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.values.map(EventMetadata.of)), success.elementsStored)
+        state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.ids.toSeq.flatMap(current.histories(key).metadata.get)), success.elementsStored)
           .withRemoved(cache, removed.keySet, success.elementsRemoved))
       }
     }
@@ -341,13 +341,40 @@ object RemoteHistoryCache {
       histories: Map[K, InteractionHistory[F]],
       discarded: Map[K, Set[EventId]],
       destinations: Map[RW, Map[K, DestinationKnowledge]]) {
-    /** `history` replaces the one of `key`, cleaned; the events it no longer holds count as discarded. */
+    /** `history` replaces the one of `key`, cleaned among every event known of `key` ([[metadataHistory]]); the events
+      * the cleanup drops count as discarded, whether held or only known. Events that are known but not held stay so.
+      */
     def withHistory(key: K, history: InteractionHistory[F]): CacheState[K, F, RW] = {
-      val cleaned = history.cleanedHistory()
-      val dropped = (histories.get(key).fold(Set.empty[EventId])(_.events.ids) ++ history.events.ids) -- cleaned.events.ids
+      val unheld = reported(key) -- history.events.ids
+      val (cleaned, obsolete) = history.cleanedAmong(unheld.values)
+      val dropped = (histories.get(key).fold(Set.empty[EventId])(_.events.ids) ++ history.events.ids) -- cleaned.events.ids ++ obsolete
       copy(histories = histories.updated(key, cleaned),
         discarded = if dropped.isEmpty then discarded else discarded.updated(key, discarded.getOrElse(key, Set.empty) ++ dropped))
     }
+
+    /** `key`'s history without the contents of `released`, which stay known ([[metadataHistory]]) and loadable: only
+      * events a destination is known to hold can be released.
+      */
+    def withReleased(key: K, released: Set[EventId]): CacheState[K, F, RW] = histories.get(key).fold(this) { history =>
+      val releasable = released.intersect(reported(key).keySet)
+      if releasable.isEmpty then this else copy(histories = histories.updated(key, history.copy(events = history.events.selecting(event => !releasable(event.eventId)))))
+    }
+
+    /** What the destinations are known to hold of `key`, without discarded events; where several report an event, the
+      * metadata that names its answer wins.
+      */
+    private def reported(key: K): Map[EventId, EventMetadata] = {
+      val gone = discarded.getOrElse(key, Set.empty)
+      destinations.values.flatMap(_.get(key)).flatMap(_.known.values).filterNot(event => gone(event.eventId)).foldLeft(Map.empty[EventId, EventMetadata]) {
+        (all, event) => if all.get(event.eventId).exists(_.reference.nonEmpty) then all else all.updated(event.eventId, event)
+      }
+    }
+
+    /** Every event known of `key` by its metadata: those held locally and those a destination is known to hold, except
+      * discarded ones. The held ones' metadata names their answers ([[InteractionHistory.metadata]]).
+      */
+    def metadataHistory(key: K): Map[EventId, EventMetadata] =
+      reported(key) ++ histories.get(key).fold(Map.empty[EventId, EventMetadata])(_.metadata)
 
     def withLocalHistories(incoming: Map[K, InteractionHistory[F]]): CacheState[K, F, RW] =
       incoming.foldLeft(this) { case (merged, (key, history)) =>

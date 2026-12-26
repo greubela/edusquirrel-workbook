@@ -72,7 +72,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   }
 
   /** Every event's [[EventMetadata]]. */
-  def metadata: Seq[EventMetadata] = toTyped.events.values.toSeq.map(EventMetadata.of)
+  def metadata: Seq[EventMetadata] = toTyped.metadata.values.toSeq
 
   def serialized: String = JsonText.write(this)
 
