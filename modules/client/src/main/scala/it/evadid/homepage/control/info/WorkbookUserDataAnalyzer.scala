@@ -14,9 +14,10 @@ object WorkbookUserDataAnalyzer {
 
 case class WorkbookUserDataAnalyzer() {
 
-  def downloadAllData(fullInfo: FullInfo): Unit = {
-    downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger, fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info)
-  }
+  /** Downloads the session once every answer is loaded ([[it.evadid.workbook.control.InteractionSync.loadEverything]]). */
+  def downloadAllData(fullInfo: FullInfo): Unit =
+    fullInfo.interactions.sync.loadEverything().foreach(_ => downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger,
+      fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info))(using scala.concurrent.ExecutionContext.global)
 
   def downloadAllData(logger: Logger, downloadToDisc: DownloadTo, homepageInfo: HomepageInfo, answers: InteractionInfo): Unit = {
     logger.logInfo("WorkbookUserDataAnalyzer: now downloading all session data!")

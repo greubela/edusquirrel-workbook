@@ -140,20 +140,27 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
   def hold(keys: Set[K], forceFlush: Boolean = false): Future[Unit] = SyncPhases.attempt {
     keys.foreach(key => if decision(key, state.now()).release.nonEmpty then
       state.update(current => current.withReleased(key, decision(key, current).release)))
-    loadDetails(keys, destinations.toList, forceFlush)
+    loadDetails(keys, destinations.toList, forceFlush, (key, current) => decision(key, current).load)
   }
+
+  /** Loads every content of `keys` known and not held, for readers of all answers (graders that read the history,
+    * submissions, exports); the holding rule releases them again later.
+    */
+  def loadAll(keys: Set[K], forceFlush: Boolean = false): Future[Unit] =
+    SyncPhases.attempt(loadDetails(keys, destinations.toList, forceFlush, (key, current) => current.metadataHistory(key).keySet))
 
   /** Asks each destination in turn for the content of the events `wanted` asks for that it reports and no destination
     * before it delivered, so that every event's content is asked for once, from the first destination that holds it; a
     * destination that fails leaves its events to the next. Events the local history discarded are not asked for again.
     */
-  private def loadDetails(keys: Set[K], remaining: List[RW], forceFlush: Boolean): Future[Unit] = remaining match {
+  private def loadDetails(keys: Set[K], remaining: List[RW], forceFlush: Boolean,
+      wanted: (K, CacheState[K, F, RW]) => Set[EventId]): Future[Unit] = remaining match {
     case Nil => Future.unit
     case cache :: rest =>
       val current = state.now()
-      val wanted = keys.flatMap(key => Some(current.remoteOnly(cache, key).intersect(decision(key, current).load)).filter(_.nonEmpty).map(key -> _)).toMap
-      val loading = if wanted.isEmpty then Future.unit else fetch(cache, Seq(HistoryQuery.Details(wanted)), forceFlush)
-      SyncPhases.inOrder(loading, loadDetails(keys, rest, forceFlush))
+      val asked = keys.flatMap(key => Some(current.remoteOnly(cache, key).intersect(wanted(key, current))).filter(_.nonEmpty).map(key -> _)).toMap
+      val loading = if asked.isEmpty then Future.unit else fetch(cache, Seq(HistoryQuery.Details(asked)), forceFlush)
+      SyncPhases.inOrder(loading, loadDetails(keys, rest, forceFlush, wanted))
   }
 
   private def fetch(cache: RW, queries: Seq[HistoryQuery[K]], forceFlush: Boolean): Future[Unit] = SyncPhases.attempt {

@@ -80,6 +80,23 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
   private[control] def holdNow(key: String): Future[Unit] = onEntry(key, info)(
     [F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) => cache.hold(Set(entry.syncContext)))
 
+  /** Loads every content of the entry under `key` ([[RemoteHistoryCache.loadAll]]); the holding rule releases them
+    * again when `idle` runs.
+    */
+  def loadAll(key: String): Future[Unit] = onEntry(key, info)(
+    [F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) => cache.loadAll(Set(entry.syncContext)))
+    .andThen(_ => idle(() => holdAll()))
+
+  /** Loads every content of every entry, for readers of all answers (a downloaded or submitted session); completes,
+    * also where a destination fails, once every entry was asked.
+    */
+  def loadEverything(): Future[Unit] = {
+    val state = info
+    batch(state, state.entries.keys.toSeq, forceFlush = false)(key => onEntry(key, state)(
+      [F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) => cache.loadAll(Set(entry.syncContext))))
+      .recover { case _ => () }.andThen(_ => idle(() => holdAll()))
+  }
+
   /** Applies the holding rule to every entry of the current state ([[RemoteHistoryCache.hold]]). */
   def holdAll(): Future[Unit] = {
     val state = info

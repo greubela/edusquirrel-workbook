@@ -268,6 +268,8 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       def currentHistory: InteractionHistory[F] =
         if isCurrent then info.historyOf(interaction) else InteractionEntry.defaultHistory(interaction)
 
+      def loadAll(): Future[Unit] = if isCurrent then sync.loadAll(interaction.keyForSerialization) else Future.unit
+
       def execution: ExecutionContextInformation = info.connection.execution
 
       def logger: Logger = info.connection.logger

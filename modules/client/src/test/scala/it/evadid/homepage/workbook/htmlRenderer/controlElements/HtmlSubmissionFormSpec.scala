@@ -32,7 +32,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   _ => Future.successful(SubmitSessionResponse(1, confirmationSent = true))) {
     val currentUser: Var[Option[AllUserInfo]] = Var(user)
     val sent: Var[Seq[SubmitSessionEvent]] = Var(Seq.empty)
-    val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info),
+    val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => Future.successful(fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info)),
       currentUser.signal, event => {
         sent.update(_ :+ event);
         reply(event)
