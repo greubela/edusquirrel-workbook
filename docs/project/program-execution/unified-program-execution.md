@@ -49,7 +49,7 @@ A run is fully described by three orthogonal choices, and all four ways become c
 | Axis | Values | Chosen by |
 | --- | --- | --- |
 | **Engine** | `Static` (BeExpression interpreter), `Pyodide` | the annotation format (one per engine), as today |
-| **Depth** | `Console` (output, errors, calls), `Steps` (plus each line with its variables) | the request |
+| **Steps** | without (output, errors, calls) or with each line and its variables (`recordSteps`) | the request |
 | **Driver** | the program's own entry, or a unit test driving entries | the request (`Run` vs. `RunTest`) |
 
 Besides the three axes, every run records **what it called**: its `ProgramEntry`, either the startup at a named main
@@ -61,7 +61,7 @@ each invocation it made in the same type.
 AnnotationRequest ──► │ RunnableProgram.of(state, │  one preparation, one entry resolution
  Run(request)         │   request)               │
  RunTest(test, limits)└────────────┬─────────────┘
-                                   │ ResolvedRun(entry, limits, depth, form)
+                                   │ ResolvedRun(entry, limits, recordSteps, form)
                    ┌───────────────┴───────────────┐
                    ▼                               ▼
           Static engine                     Pyodide engine (worker `runProgram`)
@@ -79,8 +79,6 @@ AnnotationRequest ──► │ RunnableProgram.of(state, │  one preparation, 
 ### Types
 
 ```scala
-enum TraceDepth { case Console, Steps }
-
 /** All limits of a run, whatever engine runs it; each engine enforces those it can measure. */
 final case class ExecutionLimits(
     maxSteps: Int, maxCommands: Int, maxCallDepth: Int, maxLoopIterations: Int, maxDataCommands: Int,
@@ -88,14 +86,14 @@ final case class ExecutionLimits(
     maxOutput: Int,           // characters written
     time: FiniteDuration)     // wall time (Pyodide)
 
-final case class ProgramRunRequest(entry: ProgramEntry, limits: ExecutionLimits, depth: TraceDepth = TraceDepth.Console)
+final case class ProgramRunRequest(entry: ProgramEntry, limits: ExecutionLimits, recordSteps: Boolean = false)
 
-/** The one record of a run of any engine and depth. */
+/** The one record of a run of any engine, with or without steps. */
 final case class ProgramRunRecord(
     request: ProgramRunRequest,           // resolved: entry names its main, or the function and arguments called
     outcome: ExecutionOutcome,
     log: ProgramLog,                      // typed events, bounded as ProgramTrace is today
-    steps: Vector[ProgramStep],           // empty unless depth = Steps
+    steps: Vector[ProgramStep],           // empty unless recordSteps
     result: Option[CallResult])           // return value and argument lists of a Call entry
 
 enum ProgramLogEvent {                    // typed; console text is derived when shown
@@ -122,9 +120,9 @@ trait ProgramExecutionRecord {            // shared by both record variants (D9)
    is recorded: a startup run always names the main method it ran (`Startup(Some(main))`, `None` only for programs
    without one). Formats' `empty`, `answers` and `canonical`, the console's start notes and the records read it from
    there; `normalized`, `entryOf` and `unrunnable` disappear.
-2. **Steps are a depth, not a format.** The console and the debugger request the same format with different depths;
-   the debugger's request is `Run(request.copy(depth = Steps))`. Depth is part of the request, so a console run never records steps; only the debugger's request pays for them, as today. The format allows runs of different requests side by
-   side (`concurrentRequests`), bounded by `maxConcurrentRuns`. A depth an engine cannot record is `Unrunnable` with a
+2. **Steps are a flag of the request, not a format.** The console and the debugger request the same format;
+   the debugger's request is `Run(request.copy(recordSteps = true))`. The flag is part of the request, so a console run never records steps; only the debugger's request pays for them, as today. The format allows runs of different requests side by
+   side (`concurrentRequests`), bounded by `maxConcurrentRuns`. Steps an engine cannot record is `Unrunnable` with a
    reason (static steps, and Pyodide steps of converted programs, whose lines are not the student's).
 3. **Limits are part of the request.** Annotators lose their `timeout`/`maxSteps` parameters; exercises configure
    limits through the request (`ProgrammingEditorConfig.debugSteps` sets `maxLines` of the steps request). Exceeding
@@ -172,7 +170,7 @@ Each needs approval; the recommendation is marked.
 
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
-| D1 | Steps as own format or as depth of the request? | a) depth (rule 2) · b) keep `ProgramStepsFormat` | **a**: removes a format, its record and its `answers`; static steps can follow without a third format. |
+| D1 | Steps as own format or as a flag of the request? | a) flag `recordSteps` (rule 2; not "trace", which already names the console log) · b) keep `ProgramStepsFormat` | **a**: removes a format, its record and its `answers`; static steps can follow without a third format. |
 | D2 | How is the default main recorded? | **Decided: a)** always explicit (rule 1). | |
 | D3 | One limits type for all engines, in the request? | **Decided: a)** yes (rule 3). | |
 | D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
@@ -180,14 +178,14 @@ Each needs approval; the recommendation is marked.
 | D6 | Program errors and limits in tests: verdict or execution failure? | **Decided: a)** verdict `Failed(outcome)` (rule 6): an error is only what kept the test from a valid result; an endless loop is a fault of the program, not of finding the result. | |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
 | D8 | Saved run records of the old shapes? | a) not read; runs are recomputed · b) migrate on read | **a**: runs are derived annotations; the GdP reader for deployed traces stays. Precondition: every history read skips events it cannot read, event by event. IndexedDB and the relational layout do (one record or row per event); the shared history codec (`InteractionFormat.historyReadWriter`), used by the blob layout, localStorage and transported envelopes, decodes all events at once, so one unreadable event fails the whole history, and the blob layout then replaces it. Making that codec skip unreadable events, while stores that rewrite a whole history keep their JSON, is a design of its own. |
-| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for depth `Steps` · b) `enum ProgramRunRecord { case Console(…); case Traced(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
+| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for `recordSteps` · b) `enum ProgramRunRecord { case Console(…); case Stepped(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
 
 ## Migration (one PR each, after approval)
 
 1. Entry resolution in `RunnableProgram` (D2), runner mapping into core.
 2. Limits in the request (D3); annotator parameters go.
 3. Worker command `runProgram`; Pyodide no longer requests the analysis.
-4. Typed log events and `ProgramRunRecord` (D4, D8); steps as depth (D1).
+4. Typed log events and `ProgramRunRecord` (D4, D8); steps as a request flag (D1).
 5. Execution Python step with recording stubs; shared runtime for console and tests, typed harness report, test verdicts (D5, D6).
 6. Rewrite [execution interface](../../architecture/program-execution-interface.md) and
    [program analysis and execution](../../architecture/program-analysis-and-execution.md) as descriptions; remove this file.
