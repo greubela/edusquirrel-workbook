@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -110,11 +111,11 @@ private[conversion] object StateConversion {
       val span = read.reading.flatMap(_.sourceOrigins.get(SourceIdentity[BeExpression](value)))
       // The unsupported part's own report, at the part or at the member that made it unsupported.
       val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied =>
-        Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found.span))))
-      val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
-      val lines = SourceLines(read.text(location.flatMap(_.module)))
+        Messages.isNotSupported(applied.description) && applied.location.exists(found => span.exists(_.contains(found))))
+      val location = reported.flatMap(_.location).orElse(span)
+      val lines = SourceLines(read.text(location.map(_.module)))
       PipelineDiagnostic(reported.fold(message)(_.description), location, conversion = Some(
-        ProgrammingConversionError(kind, location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location.map(_.span))))
+        ProgrammingConversionError(kind, location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location)))
     }
   }
 

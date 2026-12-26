@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.Origin
 
@@ -13,6 +13,9 @@ private[conversion] trait ParsedAstElement extends GenericAstElement {
 
   /** The characters of the source text this element stands for. */
   final def span: SourceSpan = origin.span
+
+  /** The text this element stands for, in its module. */
+  final def location: CodeLocation = origin.location
 }
 
 /** Text the grammar cannot read; it stays in the tree, so nothing is silently dropped. */

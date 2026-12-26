@@ -13,7 +13,7 @@ class BoundSourceOriginsSpec extends FunSuite {
     val parsed = ReadText.java(text).orThrow
     val placeholders = parsed.program.expression.subtree.collect { case value: BeSourcePlaceholder => value }
     val spans = placeholders.flatMap(value => parsed.sourceOrigins.get(SourceIdentity[BeExpression](value)))
-    assertEquals(spans.map(_.startLine).distinct.sorted, Seq(2, 3))
+    assertEquals(spans.map(_.span.startLine).distinct.sorted, Seq(2, 3))
   }
 
   test("a Python class after module code reports its rejection at its location in the source") {
@@ -22,7 +22,7 @@ class BoundSourceOriginsSpec extends FunSuite {
     val failures = ProgrammingStateConverter.convertToLanguage(state, Java).messages.flatMap(_.conversion)
     val failure = failures.headOption.getOrElse(fail(ProgrammingStateConverter.convertToLanguage(state, Java).messages.toString))
     assertEquals((failure.line, failure.column), (Some(5), Some(16)))
-    assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
+    assertEquals(failure.location.map(_.span.text(text)), Some("\"abc\"[0:1]"))
   }
 
   test("nested class hoisting maps tabs and CRLF to the hoisted body") {
@@ -30,7 +30,7 @@ class BoundSourceOriginsSpec extends FunSuite {
     val text = state.toPythonCode
     val failure = ProgrammingStateConverter.convertToLanguage(state, Java).messages.flatMap(_.conversion).head
     assertEquals(failure.line, Some(text.linesIterator.indexWhere(_.contains("return \"abc\"[0:1]")) + 1))
-    assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
+    assertEquals(failure.location.map(_.span.text(text)), Some("\"abc\"[0:1]"))
   }
 
 }

@@ -153,12 +153,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   private def statement(value: PythonStatement[Adjusted])(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
-      case function: S.FunctionDef => function.copy(origin = Some(value.span))
-      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source(value)) else value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
+      case function: S.FunctionDef => function.copy(origin = Some(value.location))
+      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source(value)) else value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)),
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
-      case loop: S.ForEach => loop.copy(origin = Some(value.span))
-      case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
-      case other => S.located(other, value.span)
+      case loop: S.ForEach => loop.copy(origin = Some(value.location))
+      case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.location))
+      case other => S.located(other, value.location)
     }
 
   private def unsupported(node: PythonAstElement[Adjusted], reason: UnsupportedReason): NeutralStatement = S.Unsupported(text(node), reason, unparsable = false)
@@ -179,7 +179,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
-    case loop@PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(loop.span)))
+    case loop@PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(loop.location)))
     case loop: PythonWhile[Adjusted] => Seq(unsupported(loop, UnsupportedReason.Construct("while ... else")))
     case loop: PythonFor[Adjusted] => forLoop(loop)
     case definition: PythonFunctionDef[Adjusted] =>
@@ -218,7 +218,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       S.AssignIndex(expression(receiver), expression(index), value, fromEnd = true)
     case PythonName(_, name) => S.Assign(name, hint.map(parsedType), value)
     case PythonAttribute(_, receiver, name) => S.AssignMember(expression(receiver), name, value)
-    case other => S.Unsupported(text(other), UnsupportedReason.AssignmentTarget, unparsable = false, Some(other.span))
+    case other => S.Unsupported(text(other), UnsupportedReason.AssignmentTarget, unparsable = false, Some(other.location))
   }
 
   private def parameters(values: Seq[PythonParameter[Adjusted]]): Seq[NeutralParameter] =
@@ -250,7 +250,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     }
     S.Unsupported(s"${turtleObject(value).get}(",
       UnsupportedReason.TurtleObjects,
-      unparsable = false, origin = Some(callee.span))
+      unparsable = false, origin = Some(callee.location))
   }
 
   /** In the shared tree a function assigns module variables, as in Java and Snap. A Python function
@@ -261,7 +261,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     val statements = definition.body.statements
     val hidden = (assignedNames(statements) -- declaredGlobals(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
     hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
-      UnsupportedReason.HiddenModuleVariable(definition.name, name), unparsable = false, origin = Some(definition.span)))
+      UnsupportedReason.HiddenModuleVariable(definition.name, name), unparsable = false, origin = Some(definition.location)))
   }
 
   /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]; `for x in c` over another
@@ -333,12 +333,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
           if !all.headOption.exists(_.name == "self") then
             throw ProgrammingConversionException.unsupported(UnsupportedReason.MethodSelf(s"${definition.name}.${method.name}"))
         val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
-        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.span))
+        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.location))
       }
       val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) =>
         selfAssignments(method.body.statements).collect {
           case assignment@PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
-            S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters), origin = Some(assignment.span))
+            S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters), origin = Some(assignment.location))
         }
       }
       // A class attribute is the class's own (static) variable, read as `Owner.name`, when it is annotated `ClassVar[T]`
@@ -356,18 +356,18 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val earlier = done.filter(_.isStatic).map(_.name).toSet
         val value = field.value.map(expression).map(E.renamed(_) { case name if earlier(name) => E.Member(E.Name(definition.name), name) })
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
-        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.span))
+        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.span))
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.location))
     }
   }
 
   // Expressions
 
   private def expression(value: PythonExpression[Adjusted]): NeutralExpression = expressionValue(value) match {
-    case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
-    case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
-    case operation: E.ListOperation => operation.copy(written = operation.written.orElse(Some(value.span.relativeText(source(value)) -> value.span)))
+    case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)))
+    case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.location)))
+    case operation: E.ListOperation => operation.copy(written = operation.written.orElse(Some(value.span.relativeText(source(value)) -> value.location)))
     case other => other
   }
 

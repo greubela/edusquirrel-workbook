@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.CodeLocation
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.German
@@ -9,12 +10,13 @@ import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionFailure, Eva
 import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, Consequence}
-import it.evadid.vm.diagnostics.{Diagnostic, TextRange}
+import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.conversion.project.ModuleIdPathBased
 import it.evadid.vm.conversion.layer.{
   Messages, PipelineDiagnosticKind, PipelineLayer, PipelineStepId, StructureDefinition, StructurePath,
   StructureType
 }
-import it.evadid.vm.conversion.layer.{PipelineLocation, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceSpan}
 import munit.FunSuite
 import it.evadid.homepage.webElements.editor.code.eva
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -45,8 +47,8 @@ class EvaConversionTextsSpec extends FunSuite {
     assertEquals(german.availability(Status.Ready(Consequence.Unchanged)), Availability.Available)
     assertEquals(german.availability(Status.Failed("no worker")), Availability.Available, "a switch then reports its own failure")
     // Blocked: the errors, each at its line where it has one, in the one list format (docs/lookandfeel/messages.md#wording).
-    val unreadable = Diagnostic.unreadable("x +;", TextRange(4, 5, 4, 9))
-    val unplaced = Diagnostic.unsupported("", TextRange.unplaced, MessageText.Untranslated("hide"))
+    val unreadable = Diagnostic.unreadable("x +;", Some(CodeLocation(ModuleIdPathBased("Main.java"), SourceSpan(30, 34, 4, 4))))
+    val unplaced = Diagnostic.unsupported("", None, MessageText.Untranslated("hide"))
     assertEquals(german.availability(Status.Ready(Consequence.Blocked(Vector(unreadable, unplaced)))), Availability.Disabled(
       "Nicht übertragbar:\n• Zeile 4: " + InteractionEditorTexts.messagesIn(German)(unreadable.message) +
         "\n• " + InteractionEditorTexts.messagesIn(German)(unplaced.message)))
@@ -58,7 +60,7 @@ class EvaConversionTextsSpec extends FunSuite {
       Some("Beim Ausführen wird umgewandelt:\n• Main.draw(int): x += 2 becomes x = x + 2"))
     assertEquals(german.running(Nil), None, "Run warns only where running changes code")
     val located = change("An increment i++ becomes i = i + 1", Some(draw))
-      .copy(location = Some(PipelineLocation(None, SourceSpan(40, 44, 4, 4))))
+      .copy(location = Some(CodeLocation(ModuleIdPathBased("Main.java"), SourceSpan(40, 44, 4, 4))))
     assertEquals(german.running(Seq(located), found => Option.when(found == located)("n++")),
       Some("Beim Ausführen wird umgewandelt:\n• Main.draw(int), Zeile 4: n++ – An increment i++ becomes i = i + 1"),
       "a located change names its line and quotes the code it changes")

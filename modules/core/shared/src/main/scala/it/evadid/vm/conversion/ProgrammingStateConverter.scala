@@ -228,7 +228,7 @@ object ProgrammingStateConverter {
       case _ => None
     }
     ConversionAnalysis.target(result, definitions, single.fold(Vector.empty)(found => UnsupportedCode.kept(found.raw)),
-      single.map(_.modules.head.text))
+      single.fold(Map.empty)(found => found.modules.map(module => module.id -> module.text).toMap))
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as

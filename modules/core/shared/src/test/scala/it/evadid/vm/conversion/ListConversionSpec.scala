@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -117,7 +118,7 @@ class ListConversionSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java, KnownDependencies.libraries)
-    assertEquals(ProgramAnalysis.of(sieve).diagnostics.map(warning => (warning.kind, warning.subject, warning.location.startLine)),
+    assertEquals(ProgramAnalysis.of(sieve).diagnostics.map(warning => (warning.kind, warning.subject, warning.startLine)),
       Seq((DiagnosticKind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
       case ConversionChange(_, _, PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>

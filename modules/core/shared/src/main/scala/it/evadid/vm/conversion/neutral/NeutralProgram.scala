@@ -2,7 +2,8 @@ package it.evadid.vm.conversion.neutral
 
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.{BehaviorDifference, SourceSpan, StructureDefinition}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, StructureDefinition}
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.conversion.layer.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.conversion.javacode.JavaToNeutral]],
@@ -68,7 +69,7 @@ private[conversion] enum NeutralFunctionKind {
 
 private[conversion] final case class NeutralParameter(name: String, typeHint: Option[NeutralType])
 
-/** A statement; one read from a text has an `origin`, the span of the source statement it was lowered from (each
+/** A statement; one read from a text has an `origin`, the location of the source statement it was lowered from (each
   * statement a source statement lowers to has it, a nested statement its own), which the binder records for what it
   * builds ([[it.evadid.vm.conversion.binding.SymbolTable.ParsedSources]]). Origins take part in equality, as spans do
   * elsewhere in the layer.
@@ -76,11 +77,11 @@ private[conversion] final case class NeutralParameter(name: String, typeHint: Op
 private[conversion] sealed trait NeutralStatement extends NeutralElement
 
 private[conversion] object NeutralStatement {
-  /** `statement` located at `span` unless it has an origin already; statements without one (comments, `global`, class
+  /** `statement` located at `location` unless it has an origin already; statements without one (comments, `global`, class
     * definitions) stay as they are, and so does a while loop, whose origin marks a loop written as such.
     */
-  def located(statement: NeutralStatement, span: SourceSpan): NeutralStatement = {
-    val at = Some(span)
+  def located(statement: NeutralStatement, location: CodeLocation): NeutralStatement = {
+    val at = Some(location)
     statement match {
       case value: Declare if value.origin.isEmpty => value.copy(origin = at)
       case value: Assign if value.origin.isEmpty => value.copy(origin = at)
@@ -98,7 +99,7 @@ private[conversion] object NeutralStatement {
   }
 
   /** Where `statement` was read from, if it was. */
-  def originOf(statement: NeutralStatement): Option[SourceSpan] = statement match {
+  def originOf(statement: NeutralStatement): Option[CodeLocation] = statement match {
     case value: Declare => value.origin
     case value: Assign => value.origin
     case value: AssignMember => value.origin
@@ -120,18 +121,18 @@ private[conversion] object NeutralStatement {
     * in a text, where reading knows one (Snap's classes have none).
     */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
-      visibility: BeVisibility = BeVisibility.Package, origin: Option[SourceSpan] = None) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None) extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
     */
   final case class Field(name: String, typeHint: Option[NeutralType], initial: Option[NeutralExpression],
       assigned: Option[(NeutralExpression, Seq[NeutralParameter])] = None, isStatic: Boolean = false,
-      visibility: BeVisibility = BeVisibility.Public, origin: Option[SourceSpan] = None)
+      visibility: BeVisibility = BeVisibility.Public, origin: Option[CodeLocation] = None)
 
   /** `visibility` applies to methods and constructors. */
   final case class FunctionDef(name: String, parameters: Seq[NeutralParameter], returnType: Option[NeutralType],
-      body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[SourceSpan] = None,
+      body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[CodeLocation] = None,
       visibility: BeVisibility = BeVisibility.Public) extends NeutralStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
@@ -140,34 +141,34 @@ private[conversion] object NeutralStatement {
   /** A variable declared in this scope, with its value if it has one; without a type where the source gives none (Snap's
     * untyped variables), which [[it.evadid.vm.conversion.binding.ParsedTypeInference]] then gives it.
     */
-  final case class Declare(name: String, typeHint: Option[NeutralType], initial: Option[NeutralExpression] = None, origin: Option[SourceSpan] = None)
+  final case class Declare(name: String, typeHint: Option[NeutralType], initial: Option[NeutralExpression] = None, origin: Option[CodeLocation] = None)
     extends NeutralStatement
 
-  final case class Assign(name: String, typeHint: Option[NeutralType], value: NeutralExpression, origin: Option[SourceSpan] = None)
+  final case class Assign(name: String, typeHint: Option[NeutralType], value: NeutralExpression, origin: Option[CodeLocation] = None)
     extends NeutralStatement
 
-  final case class AssignMember(receiver: NeutralExpression, member: String, value: NeutralExpression, origin: Option[SourceSpan] = None)
+  final case class AssignMember(receiver: NeutralExpression, member: String, value: NeutralExpression, origin: Option[CodeLocation] = None)
     extends NeutralStatement
 
   /** Python `xs[i] = v` and Java `xs[i] = v`: replaces an item of a list (or puts a dictionary's entry); `fromEnd` as for
     * [[NeutralExpression.Index]].
     */
   final case class AssignIndex(receiver: NeutralExpression, index: NeutralExpression, value: NeutralExpression, fromEnd: Boolean = false,
-      origin: Option[SourceSpan] = None) extends NeutralStatement
+      origin: Option[CodeLocation] = None) extends NeutralStatement
 
   /** Python `del d[k]`: removes a dictionary's entry; `origin` is where it stands in its source. */
-  final case class DeleteIndex(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None) extends NeutralStatement
+  final case class DeleteIndex(receiver: NeutralExpression, index: NeutralExpression, origin: Option[CodeLocation] = None) extends NeutralStatement
 
   final case class If(condition: NeutralExpression, thenBody: Seq[NeutralStatement], elseBody: Seq[NeutralStatement],
-      origin: Option[SourceSpan] = None) extends NeutralStatement
+      origin: Option[CodeLocation] = None) extends NeutralStatement
 
   /** A while loop; `origin` is where a loop written as `while` stands in its source (a lowered `for` loop has none). */
-  final case class While(condition: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None) extends NeutralStatement
+  final case class While(condition: NeutralExpression, body: Seq[NeutralStatement], origin: Option[CodeLocation] = None) extends NeutralStatement
 
   /** A counting loop whose counter is not observable; `times` is any numeric expression. `head` is how the source's
     * counting loop was written, where it had one ([[countingLoop]]).
     */
-  final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None,
+  final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement], origin: Option[CodeLocation] = None,
       head: Option[NeutralCountingHead] = None) extends NeutralStatement
 
   /** A counting loop with an inclusive end that counts by one in its `direction`: `Up` and `Down` make no pass when
@@ -177,7 +178,7 @@ private[conversion] object NeutralStatement {
     * `for (double d = 0; …)`), else with a new `int` one, as Python's `range` counts with whole numbers.
     */
   final case class For(variable: String, start: NeutralExpression, endInclusive: NeutralExpression, body: Seq[NeutralStatement],
-      direction: NeutralCountDirection = NeutralCountDirection.Up, typeHint: Option[NeutralType] = None, origin: Option[SourceSpan] = None,
+      direction: NeutralCountDirection = NeutralCountDirection.Up, typeHint: Option[NeutralType] = None, origin: Option[CodeLocation] = None,
       head: Option[NeutralCountingHead] = None) extends NeutralStatement
 
   /** A loop that runs `update` after each pass, as Java's general `for` and Python's stepped `range`:
@@ -224,19 +225,19 @@ private[conversion] object NeutralStatement {
     * Python `for x in xs:`, Java `for (T x : xs)`, Snap `for each item in list`. The variable is the one of that name of
     * the loop's scope, else a new one of the items' type. `origin` is where the loop stands in its source.
     */
-  final case class ForEach(variable: String, collection: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None)
+  final case class ForEach(variable: String, collection: NeutralExpression, body: Seq[NeutralStatement], origin: Option[CodeLocation] = None)
     extends NeutralStatement
 
-  final case class Return(value: Option[NeutralExpression], origin: Option[SourceSpan] = None) extends NeutralStatement
+  final case class Return(value: Option[NeutralExpression], origin: Option[CodeLocation] = None) extends NeutralStatement
 
-  final case class Evaluate(expression: NeutralExpression, origin: Option[SourceSpan] = None) extends NeutralStatement
+  final case class Evaluate(expression: NeutralExpression, origin: Option[CodeLocation] = None) extends NeutralStatement
 
   final case class Comment(text: String) extends NeutralStatement
 
   case object Pass extends NeutralStatement
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
-  final case class Unsupported(source: String, reason: UnsupportedReason, unparsable: Boolean, origin: Option[SourceSpan] = None,
+  final case class Unsupported(source: String, reason: UnsupportedReason, unparsable: Boolean, origin: Option[CodeLocation] = None,
       definition: Option[StructureDefinition] = None) extends NeutralStatement
 }
 
@@ -274,7 +275,7 @@ private[conversion] object NeutralExpression {
   final case class Differing(value: NeutralExpression, difference: BehaviorDifference) extends NeutralExpression
 
   /** Recognised syntax the shared tree cannot represent, for `reason`. */
-  final case class Unsupported(source: String, origin: Option[SourceSpan] = None,
+  final case class Unsupported(source: String, origin: Option[CodeLocation] = None,
       reason: UnsupportedReason = UnsupportedReason.NoSharedExpression) extends NeutralExpression
 
   /** The default value of the type of the variable it starts (`0`, `""`, `False`; [[it.evadid.vm.conversion.binding.TypeEvidence.defaultLiteral]]),
@@ -294,7 +295,7 @@ private[conversion] object NeutralExpression {
     * a negative whole-number index of a list counts from its end: the binder, which knows the receiver's type, makes
     * `xs[-1]` the item at `len(xs) - 1`, while a dictionary's key stays the key.
     */
-  final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None, fromEnd: Boolean = false)
+  final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[CodeLocation] = None, fromEnd: Boolean = false)
     extends NeutralExpression
 
   /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
@@ -302,7 +303,7 @@ private[conversion] object NeutralExpression {
     * `list` is no list.
     */
   final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression],
-      written: Option[(String, SourceSpan)] = None) extends NeutralExpression
+      written: Option[(String, CodeLocation)] = None) extends NeutralExpression
 
   /** A new set of `items`: Python `{a, b}` and `set()`, Java `new HashSet<>(List.of(a, b))` and `Set.of(a, b)`. */
   final case class SetOf(items: Seq[NeutralExpression], element: Option[NeutralType] = None) extends NeutralExpression

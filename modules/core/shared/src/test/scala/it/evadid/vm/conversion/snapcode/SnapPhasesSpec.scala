@@ -145,7 +145,7 @@ class SnapPhasesSpec extends FunSuite {
       .targets.values.head match {
       case Consequence.Blocked(Vector(error)) =>
         // Snap has no text: the failure is the one error, without a place.
-        assertEquals((error.kind, error.location.placed), (DiagnosticKind.Unsupported, false))
+        assertEquals((error.kind, error.location.isDefined), (DiagnosticKind.Unsupported, false))
         assertEquals(error.message.getInLanguage(AppLanguage.German), "Nicht unterstützte Snap-Blöcke: hide")
       case other => fail(s"hide blocks the conversion: $other")
     }

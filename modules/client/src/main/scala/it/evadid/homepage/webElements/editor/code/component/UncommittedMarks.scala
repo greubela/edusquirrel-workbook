@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -9,7 +10,7 @@ import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLocation, StructurePath}
+import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, StructurePath}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 
@@ -72,7 +73,7 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
         val line = shownLine(module.text, value.shown)
 
         // Only locations in the shown (focused) module.
-        def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
+        def shown(at: CodeLocation) = at.module == module.id
 
         val changes = (analysis.reading ++ analysis.normalization.toVector.flatMap(_.changes))
           .flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> message(change.message))).distinct

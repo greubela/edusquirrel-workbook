@@ -174,7 +174,7 @@ object EvaConversionController {
       * [[quotedLength]] characters; `None` where it is not located in a module of the answer.
       */
     def code(change: ConversionChange): Option[String] =
-      change.location.flatMap(at => at.module.fold(onlyModule)(analysedModule)
+      change.location.flatMap(at => analysedModule(at.module)
           .filter(found => at.span.end <= found.text.length).map(found => at.span.text(found.text)))
         .flatMap(_.linesIterator.map(_.trim).find(_.nonEmpty))
         .map(first => if first.length <= quotedLength then first else first.take(quotedLength - 1) + "…")
@@ -191,12 +191,6 @@ object EvaConversionController {
         })
         case _ => None
       }
-
-    /** The only module of a Java or Python answer. */
-    private def onlyModule: Option[TextBasedProgramModule] = state match {
-      case ProgrammingStateTextBased(Vector(only), _) => Some(only)
-      case _ => None
-    }
   }
 
   /** The most characters of code a listed change quotes ([[Analysed.code]]). */

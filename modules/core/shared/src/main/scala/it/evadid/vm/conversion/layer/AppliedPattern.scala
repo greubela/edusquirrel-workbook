@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -45,20 +46,20 @@ object LayerPatterns {
   * ([[PatternInfo.relevant]]). A step reports them as its diagnostics ([[diagnostic]], [[applied]]); [[from]] reads
   * them back from a reading's diagnostics, so nothing checks the patterns a second time.
   */
-final case class AppliedPattern(patternId: PatternId, description: MessageText, location: Option[PipelineLocation],
+final case class AppliedPattern(patternId: PatternId, description: MessageText, location: Option[CodeLocation],
     relevant: Boolean) {
   def span: Option[SourceSpan] = location.map(_.span)
 }
 
 object AppliedPattern {
   /** The diagnostic reporting that a step applied `pattern` to the element at `location`. */
-  def diagnostic(pattern: PatternInfo, location: PipelineLocation): PipelineDiagnostic =
+  def diagnostic(pattern: PatternInfo, location: CodeLocation): PipelineDiagnostic =
     diagnostic(pattern, pattern.description, location)
 
   /** The diagnostic reporting that a step applied `pattern` to the element at `location`, as `message` says (for
     * example with the reason a part is unsupported).
     */
-  def diagnostic(pattern: PatternInfo, message: MessageText, location: PipelineLocation): PipelineDiagnostic =
+  def diagnostic(pattern: PatternInfo, message: MessageText, location: CodeLocation): PipelineDiagnostic =
     PipelineDiagnostic(message, Some(location), kind = PipelineDiagnosticKind.AppliedPattern(pattern.id, pattern.relevant))
 
   /** The diagnostic reporting that a step applied `pattern` to an element without a place in a text, as `message` says. */

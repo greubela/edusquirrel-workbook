@@ -1,8 +1,7 @@
 package it.evadid.vm.code.errors
 
-import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -22,7 +21,7 @@ final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,
     column: Option[Int] = None,
-    span: Option[SourceSpan] = None,
+    location: Option[CodeLocation] = None,
     reason: Option[UnsupportedReason] = None
 ) derives ReadWriter
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -205,7 +206,7 @@ class OverloadedMethodsSpec extends FunSuite {
     ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(sameArity, Java), Seq(Python)).targets(Python) match {
       case Consequence.Blocked(Vector(error)) =>
         assertEquals(error.kind, DiagnosticKind.Unsupported)
-        assertEquals((error.location.startLine, error.location.startColumn), (2, 3))
+        assertEquals(error.range(sameArity).take(2), (2, 3))
         assertEquals(error.subject, "static double area(int side) {")
         val message = error.message
         assertEquals(message.getInLanguage(English),

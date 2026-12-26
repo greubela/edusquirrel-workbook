@@ -34,8 +34,9 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
       .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
 
   /** Located diagnostics (unknown names, unreadable statements, …), only while the analysis describes the current source. */
-  val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = analysis.combineWith(messages).map {
-    case (Status.Ready(result), message) => result.diagnostics.map(found => CodeMirrorEditor.mark(found, message(found.message)))
+  val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = analysis.combineWith(messages, state.map(current => (current.focus, current.text)).distinct).map {
+    case (Status.Ready(result), message, (focus, text)) =>
+      result.diagnostics.filter(_.location.forall(_.module == focus)).flatMap(found => CodeMirrorEditor.mark(found, text, message(found.message)))
     case _ => Nil
   }
 

@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLocation}
+import it.evadid.vm.conversion.layer.{PatternInfo}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
 
@@ -45,8 +46,8 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
   }
 
   /** The members that become global code. */
-  override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[PipelineLocation] =
-    entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(member => PipelineLocation.of(member.origin)))
+  override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[CodeLocation] =
+    entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(member => member.origin.location))
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)

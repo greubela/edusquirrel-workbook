@@ -145,9 +145,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def construct(code: String): NeutralExpression = E.Unsupported(code, reason = UnsupportedReason.Construct(code))
 
   private def located[A](node: JavaAstElement[Adjusted])(result: => A): A = try result catch {
-    case error: ProgrammingConversionException if error.error.span.isEmpty =>
+    case error: ProgrammingConversionException if error.error.location.isEmpty =>
       val span = node.span
-      throw new ProgrammingConversionException(error.text, error.error.copy(span = Some(span),
+      throw new ProgrammingConversionException(error.text, error.error.copy(location = Some(node.location),
         line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
   }
 
@@ -227,7 +227,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A module variable: a static field of global code, or of loose code. */
   private def moduleField(field: JavaVariableDeclaration[Adjusted], scope: Scope): Seq[NeutralStatement] =
     unsupportedType(field.javaType).fold(Seq[NeutralStatement](S.Declare(field.name, Some(parsedType(field.javaType)), field.value.map(expression(_, scope)),
-      Some(field.span))))(reason =>
+      Some(field.location))))(reason =>
       Seq(S.Unsupported(text(field), reason, unparsable = false)))
 
   /** The static methods of the unused code's classes (`UnusedCode.java`) and its methods outside a class
@@ -238,10 +238,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case owner: JavaClassDef[Adjusted] => owner.members.filterNot(_.isTrivia).map {
       case method: JavaMethodDef[Adjusted] if method.isStatic => located(method)(moduleFunction(method, scope))
       case other => S.Unsupported(other.span.relativeText(source(other)), UnsupportedReason.UnusedCodeStaticOnly, unparsable = false,
-        Some(other.span), other.asDefinition)
+        Some(other.location), other.asDefinition)
     }
     case other => Seq(S.Unsupported(other.span.relativeText(source(other)), UnsupportedReason.UnusedCodeStaticOnly,
-      unparsable = false, Some(other.span), other.asDefinition))
+      unparsable = false, Some(other.location), other.asDefinition))
   }
 
 
@@ -273,7 +273,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     def lowered(member: JavaStatement[Adjusted]): JavaScriptMember = member match {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => undeclared(Seq(S.Unsupported(member.span.relativeText(source(member)),
-        UnsupportedReason.InstanceMembersBesideStatic, unparsable = false, Some(member.span), member.asDefinition)))
+        UnsupportedReason.InstanceMembersBesideStatic, unparsable = false, Some(member.location), member.asDefinition)))
       // Overloads with as many parameters as another are among them (AdjustJavaUnsupported).
       case member: JavaUnsupportedStatement => undeclared(statement(member, scope))
       case field: JavaVariableDeclaration[Adjusted] => declared(field, moduleField(field, scope))
@@ -329,7 +329,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def classDef(definition: JavaClassDef[Adjusted]): NeutralStatement = located(definition) {
     orUnsupported(classDefinition(definition))(reason => S.Unsupported(s"class ${definition.name}", reason, unparsable = false)) match {
-      case value: S.Unsupported => value.copy(source = definition.span.relativeText(source(definition)), origin = Some(definition.span), definition = definition.asDefinition)
+      case value: S.Unsupported => value.copy(source = definition.span.relativeText(source(definition)), origin = Some(definition.location), definition = definition.asDefinition)
       case other => other
     }
   }
@@ -364,8 +364,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
-          visibility = visibility(field.modifiers), origin = Some(field.span)))
-        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.span))
+          visibility = visibility(field.modifiers), origin = Some(field.location)))
+        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.location))
       }
     }
   }
@@ -384,13 +384,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A function of the module, or the method as an unsupported part when its signature has no shared form. */
   private def moduleFunction(method: JavaMethodDef[Adjusted], scope: Scope): NeutralStatement = unsupportedSignature(method).fold[NeutralStatement](
     function(method, NeutralFunctionKind.Function, scope))(reason =>
-    S.Unsupported(method.span.relativeText(source(method)), reason, unparsable = false, Some(method.span), method.asDefinition))
+    S.Unsupported(method.span.relativeText(source(method)), reason, unparsable = false, Some(method.location), method.asDefinition))
 
   private def function(method: JavaMethodDef[Adjusted], kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
     // Unlike Java's methods (JavaLocals.inMethod), a method of loose code also sees the locals of that code (Scope).
     val inner = scope.seeing(JavaLocals.inMethod(method)).copy(reassigned = assigned(bodyOf(method)))
-    S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(bodyOf(method), inner), kind, Some(method.span))
+    S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(bodyOf(method), inner), kind, Some(method.location))
   }
 
   private def block(value: JavaBlock[Adjusted], scope: Scope): Seq[NeutralStatement] = statements(value.statements, scope)
@@ -421,10 +421,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def statement(value: JavaStatement[Adjusted], scope: Scope): Seq[NeutralStatement] = located(value) {
     orUnsupported(statementValue(value, scope))(reason => Seq(S.Unsupported(text(value), reason, unparsable = false))).map {
-      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
+      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)),
         definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != StructureType.Variable)))
-      case loop: S.ForEach => loop.copy(origin = Some(value.span))
-      case other => S.located(other, value.span)
+      case loop: S.ForEach => loop.copy(origin = Some(value.location))
+      case other => S.located(other, value.location)
     }
   }
 
@@ -449,7 +449,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaExpressionStatement(_, expressionValue) => expressionStatement(expressionValue, scope)
     case JavaIf(_, condition, thenBlock, elseBlock) =>
       Seq(S.If(expression(condition, scope), block(thenBlock, scope), elseBlock.toSeq.flatMap(block(_, scope))))
-    case loop@JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.span)))
+    case loop@JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.location)))
     case loop: JavaFor[Adjusted] => forLoop(loop, scope)
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), UnsupportedReason.UnfinishedSyntax, unparsable = true))
@@ -476,13 +476,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def compoundValue(target: JavaExpression[Adjusted], operator: JavaBinaryOperator, value: JavaExpression[Adjusted], scope: Scope): NeutralExpression =
     operator match {
       case JavaBinaryOperator.Remainder if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating =>
-        E.Unsupported("... %= ...", Some(value.span), UnsupportedReason.CompoundRemainder)
+        E.Unsupported("... %= ...", Some(value.location), UnsupportedReason.CompoundRemainder)
       case JavaBinaryOperator.Remainder => remainder(target, value, scope)
       case JavaBinaryOperator.Divide =>
         if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating then
-          E.Unsupported("... /= ...", Some(value.span), UnsupportedReason.CompoundDivision)
+          E.Unsupported("... /= ...", Some(value.location), UnsupportedReason.CompoundDivision)
         else division(target, value, scope) match {
-          case unsupported: E.Unsupported => unsupported.copy(origin = Some(value.span))
+          case unsupported: E.Unsupported => unsupported.copy(origin = Some(value.location))
           case quotient => quotient
         }
       // Normalizing narrows only division and remainder ([[NormalizeJava]]); another operator is its operation.
@@ -563,8 +563,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def expression(value: JavaExpression[Adjusted], scope: Scope): NeutralExpression = located(value) {
     orUnsupported(expressionValue(value, scope))(reason => E.Unsupported(text(value), reason = reason)) match {
-      case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
-      case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
+      case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)))
+      case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.location)))
       case other => other
     }
   }

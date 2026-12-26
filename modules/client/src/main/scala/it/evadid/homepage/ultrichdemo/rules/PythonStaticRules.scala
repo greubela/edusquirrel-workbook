@@ -161,7 +161,7 @@ object PythonStaticRules {
     }
     val severity = if found.severity == Severity.Error then RuleSeverity.Error else RuleSeverity.Warning
     failedRule(id, "PYTHON_SEMANTICS", severity, t(lang)(s"$de: ${found.subject}", s"$en: ${found.subject}"),
-      Option.when(found.location.placed)(found.location.startLine.toString))
+      found.location.map(_.span.startLine.toString))
   }
 
   private def printSpamRule(facts: PythonSourceFacts, lang: HumanLanguage): RuleResult = {

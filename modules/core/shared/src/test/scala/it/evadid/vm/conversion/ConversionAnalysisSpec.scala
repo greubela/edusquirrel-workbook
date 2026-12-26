@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -143,7 +144,7 @@ class ConversionAnalysisSpec extends FunSuite {
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
       case Consequence.Blocked(errors) =>
         // The program's own error blocks it, where it is.
-        assertEquals(errors.map(error => (error.kind, error.location.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
+        assertEquals(errors.map(error => (error.kind, error.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
     val plain = state("forward(10)\n", Python)

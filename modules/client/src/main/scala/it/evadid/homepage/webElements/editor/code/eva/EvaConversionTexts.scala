@@ -50,7 +50,7 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     * `line 4: “int y = = ;” cannot be read: …`.
     */
   def errors(found: Seq[Diagnostic]): Seq[String] = found.map { error =>
-    val at = Option.when(error.location.placed)(line.filledIn(Seq(error.location.startLine.toString)))
+    val at = error.location.map(found => line.filledIn(Seq(found.span.startLine.toString)))
     at.fold("")(_ + ": ") + message(error.message)
   }.distinct
 

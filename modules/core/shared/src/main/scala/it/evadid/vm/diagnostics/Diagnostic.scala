@@ -1,7 +1,7 @@
 package it.evadid.vm.diagnostics
 
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.conversion.layer.{Messages, SourceLines, SourceSpan}
+import it.evadid.vm.conversion.layer.Messages
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -33,29 +33,11 @@ enum DiagnosticKind derives ReadWriter {
   @key("redefined") case Redefined
 }
 
-/** Lines and columns of a program text, 1-based, from `startLine`:`startColumn` to `endLine`:`endColumn` (end
-  * exclusive).
+/** What is true of a program's code at `location` (none where it names no place): `subject` names the code (a statement
+  * by its first line, a call by its dotted path), `message` says it in words ([[MessageText]]), `severity` how much it
+  * matters.
   */
-final case class TextRange(startLine: Int, startColumn: Int, endLine: Int, endColumn: Int) derives ReadWriter {
-  /** Whether the range names a place: [[TextRange.unplaced]] does not. */
-  def placed: Boolean = startLine > 0
-}
-
-object TextRange {
-  /** No place: a failure that names no line (e.g. a conversion of several modules). */
-  val unplaced: TextRange = TextRange(0, 0, 0, 0)
-
-  /** The lines and columns of `span` in `text`. */
-  def of(text: String, span: SourceSpan): TextRange = {
-    val lines = SourceLines(text)
-    TextRange(lines.line(span.start), lines.column(span.start), lines.line(span.end), lines.column(span.end))
-  }
-}
-
-/** What is true of a program's code at `location` of its text: `subject` names the code (a statement by its first line,
-  * a call by its dotted path), `message` says it in words ([[MessageText]]), `severity` how much it matters.
-  */
-final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: String, location: TextRange, message: MessageText)
+final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: String, location: Option[CodeLocation], message: MessageText)
   derives ReadWriter
 
 /** The diagnostics reading finds, each with the severity its kind has (decision D1: unknown names and redeclarations
@@ -63,27 +45,27 @@ final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: S
   */
 object Diagnostic {
   /** `subject`, a statement the grammar cannot read. */
-  def unreadable(subject: String, location: TextRange): Diagnostic =
+  def unreadable(subject: String, location: Option[CodeLocation]): Diagnostic =
     Diagnostic(DiagnosticKind.Unreadable, Severity.Error, subject, location, Messages("Unreadable", Messages.code(subject)))
 
   /** `subject`, code without a shared form, for `reason`. */
-  def unsupported(subject: String, location: TextRange, reason: MessageText): Diagnostic =
+  def unsupported(subject: String, location: Option[CodeLocation], reason: MessageText): Diagnostic =
     Diagnostic(DiagnosticKind.Unsupported, Severity.Error, subject, location,
       Messages("Unsupported", Messages.code(subject), Messages.text(reason)))
 
   /** `subject`, code without a shared form, for `reason`. */
-  def unsupported(subject: String, location: TextRange, reason: UnsupportedReason): Diagnostic =
+  def unsupported(subject: String, location: Option[CodeLocation], reason: UnsupportedReason): Diagnostic =
     unsupported(subject, location, reason.text)
 
   /** `subject`, the dotted path of a call or attribute nothing defines. */
-  def unknownName(subject: String, location: TextRange): Diagnostic =
+  def unknownName(subject: String, location: Option[CodeLocation]): Diagnostic =
     Diagnostic(DiagnosticKind.UnknownName, Severity.Error, subject, location, Messages("UnknownName", Messages.code(subject)))
 
   /** `subject`, a Java local declared again. */
-  def redeclared(subject: String, location: TextRange): Diagnostic =
+  def redeclared(subject: String, location: Option[CodeLocation]): Diagnostic =
     Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("Redeclared", Messages.code(subject), Messages.code(subject)))
 
   /** `subject`, a function or method defined again: the program runs with the later definition. */
-  def redefined(subject: String, location: TextRange): Diagnostic =
+  def redefined(subject: String, location: Option[CodeLocation]): Diagnostic =
     Diagnostic(DiagnosticKind.Redefined, Severity.Warning, subject, location, Messages("Redefined", Messages.code(subject)))
 }

@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
-import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, StructurePath}
 import it.evadid.vm.conversion.views.CodeCompletion
 import it.evadid.vm.editing.commits.SourceDiff
 import org.scalajs.dom
@@ -340,18 +340,21 @@ object CodeMirrorEditor {
     case Shown(code: Signal[String], flowchart: Signal[Boolean])
   }
 
-  /** A located diagnostic of the program analysis, with `message` as its explanation, shown in its severity: an error
-    * red, a warning yellow ([messages](../../../../../../../../../../../docs/architecture/messages.md)).
+  /** A diagnostic of the program analysis located in `text` (the text the analysis read), with `message` as its
+    * explanation, shown in its severity: an error red, a warning yellow
+    * ([messages](../../../../../../../../../../../docs/architecture/messages.md)); none where it names no place there.
     */
-  def mark(found: Found, message: String): Diagnostic = {
-    val at = found.location
-    val severity = found.severity match {
-      case Severity.Error => "error"
-      case Severity.Warning => "warning"
-      case Severity.Info => "info"
+  def mark(found: Found, text: String, message: String): Option[Diagnostic] =
+    found.location.filter(_.span.end <= text.length).map { at =>
+      val lines = SourceLines(text)
+      val severity = found.severity match {
+        case Severity.Error => "error"
+        case Severity.Warning => "warning"
+        case Severity.Info => "info"
+      }
+      Diagnostic(lines.line(at.span.start), Some(lines.line(at.span.end)), Some(lines.column(at.span.start) - 1),
+        Some(lines.column(at.span.end) - 1), message, severity)
     }
-    Diagnostic(at.startLine, Some(at.endLine), Some(at.startColumn - 1), Some(at.endColumn - 1), message, severity)
-  }
 
   /** The error's line and column (if known), with `message` as its explanation. */
   def mark(error: ProgrammingConversionError, message: String): Seq[Diagnostic] =

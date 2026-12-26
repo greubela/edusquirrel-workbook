@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.diagnostics.UnsupportedReason
 
@@ -21,7 +22,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, Messages, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, Messages, SourceIdentity}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
@@ -59,7 +60,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   }
 
   /** `value`, recorded as coming from `origin` in the source. */
-  private def located(value: BeExpression, origin: Option[SourceSpan]): ParseStep[BeExpression] =
+  private def located(value: BeExpression, origin: Option[CodeLocation]): ParseStep[BeExpression] =
     ParseStep(context => (value, origin.fold(context)(span => context.withSources(_.origin(value, span)))))
 
   private def keep(expression: BeExpression): Boolean = expression match {
@@ -741,7 +742,7 @@ private[conversion] object ParsedProgramBuilder {
     * it calls that nothing defines.
     */
   final case class Result(expression: BeSequence, context: ParseContext,
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
+      sourceFunctions: Map[CodeLocation, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
     def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
@@ -752,16 +753,16 @@ private[conversion] object ParsedProgramBuilder {
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
     * became, the libraries it calls without depending on them and the functions it calls that nothing defines.
     */
-  final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
-      applied: Vector[(PatternInfo, Option[SourceSpan])], differences: Vector[(BehaviorDifference, Option[SourceSpan])]) {
+  final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
+      sourceFunctions: Map[CodeLocation, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
+      applied: Vector[(PatternInfo, Option[CodeLocation])], differences: Vector[(BehaviorDifference, Option[CodeLocation])]) {
     /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
     def patternReports: Vector[PipelineDiagnostic] = applied.map((pattern, span) =>
-      span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, PipelineLocation(None, at))))
+      span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, at)))
 
     /** The reports of the behavior differences binding found, at their statements (unlocated where it knows none). */
     def differenceReports: Vector[PipelineDiagnostic] = differences.map((difference, span) =>
-      BehaviorDifference.diagnostic(difference, span.map(PipelineLocation(None, _))))
+      BehaviorDifference.diagnostic(difference, span))
   }
 
   /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and

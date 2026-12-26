@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.layer
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.diagnostics.CodeLocation
 import upickle.default.{ReadWriter, readwriter}
 import upickle.implicits.key
 
@@ -37,16 +37,6 @@ object PipelineLayer {
 /** An atomic step's identity, the layer it produces and its description for the UI. */
 final case class PipelineStepInfo(id: PipelineStepId, layer: PipelineLayer, description: MessageText)
 
-/** Where a diagnostic applies: a span of a module, when the step knows the module (syntax trees do through their nodes'
-  * origins; the neutral layer and the binder only keep spans).
-  */
-final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan) derives ReadWriter
-
-object PipelineLocation {
-  /** The location of the text a node stands for. */
-  def of(origin: Origin): PipelineLocation = PipelineLocation(Some(origin.module), origin.span)
-}
-
 /** What a diagnostic reports. */
 enum PipelineDiagnosticKind derives ReadWriter {
   /** A warning or error. */
@@ -72,7 +62,7 @@ enum PipelineDiagnosticKind derives ReadWriter {
 /** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
   * conversion error.
   */
-final case class PipelineDiagnostic(message: MessageText, location: Option[PipelineLocation] = None,
+final case class PipelineDiagnostic(message: MessageText, location: Option[CodeLocation] = None,
     cause: Option[SerializedException] = None, conversion: Option[ProgrammingConversionError] = None,
     kind: PipelineDiagnosticKind = PipelineDiagnosticKind.Message) {
   /** The message without a language, for logs and technical details ([[MessageText.technical]]). */
@@ -82,7 +72,7 @@ final case class PipelineDiagnostic(message: MessageText, location: Option[Pipel
   def toConversionException: ProgrammingConversionException =
     new ProgrammingConversionException(message,
       conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,
-        location.map(_.span.startLine), None, location.map(_.span))))
+        location.map(_.span.startLine), None, location)))
 }
 
 object PipelineDiagnostic {
@@ -90,7 +80,7 @@ object PipelineDiagnostic {
     val message = MessageText.Untranslated(Option(error.getMessage).getOrElse(error.toString))
     error match {
       case failure: ProgrammingConversionException =>
-        PipelineDiagnostic(failure.text, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
+        PipelineDiagnostic(failure.text, failure.error.location, Some(SerializedException(failure)), Some(failure.error))
       case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
     }
   }

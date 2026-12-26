@@ -1,5 +1,6 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.execution.{ProgramRun, ProgramRunRequest}
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -105,16 +106,16 @@ class ProgramAnalysisSpec extends FunSuite {
       "    Config.screen.limit = 3;\n    helper(2);\n    System.out.println(x);\n  }\n}"
 
     def located(state: ProgrammingState) = ProgramAnalysis.of(state).diagnostics.map(warning =>
-      (warning.subject, warning.location.startLine, warning.location.startColumn, warning.location.endLine, warning.location.endColumn))
+      (warning.subject *: warning.range(source)))
 
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
     assertEquals(located(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), expected)
     assertEquals(located(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)), expected)
-    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).diagnostics.map(w => (w.subject, w.location.startLine, w.location.startColumn, w.location.endColumn)), Seq(("helper", 1, 1, 7)))
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).diagnostics.map(w => w.subject *: w.range("helper(3)")), Seq(("helper", 1, 1, 1, 7)))
     val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
       "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).diagnostics
-    assertEquals(warned.map(warning => (warning.kind, warning.location.startLine)),
+    assertEquals(warned.map(warning => (warning.kind, warning.startLine)),
       Seq((DiagnosticKind.Unreadable, 5), (DiagnosticKind.Unsupported, 4)))
   }
 
