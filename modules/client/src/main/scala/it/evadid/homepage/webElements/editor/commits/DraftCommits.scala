@@ -44,12 +44,6 @@ object DraftCommits {
     */
   val visibilityChange: EventProp[dom.Event] = new EventProp[dom.Event]("visibilitychange")
 
-  /** The page being hidden, before any listener of the document sees it (on the window, capturing). Editors that buffer
-    * typed text outside their drafts write it here, so that leaving the editor commits it whatever order the listeners
-    * were added in: the commits run in Futures, between two listeners of the same event.
-    */
-  def pageHiding: EventStream[dom.Event] = windowEvents(_ => visibilityChange.useCapture).filter(_ => dom.document.hidden)
-
   /** Ctrl+S, or Cmd+S on macOS: editors with drafts commit them. */
   def isSaveShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase == "s"

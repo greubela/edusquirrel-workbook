@@ -162,6 +162,9 @@ final class OwnerCodeEditor(
   /** Whether typed text waits for the typing pause before it reaches `local` ([[CodeMirrorEditor.typing]]). */
   def typing: Boolean = editor.typing
 
+  /** Writes typed text waiting for the typing pause to `local` now. */
+  def flushTyped(): Unit = editor.typedText.foreach(_.flush())
+
   /** Whether any function is folded. */
   val folded: Signal[Boolean] = editor.folded
 

@@ -12,11 +12,12 @@ side panel, history buttons for every editor); every block takes plain signals a
 `webElements/basic`: the text a field shows (`text: Var[String]`), whether it is `invalid`, and the binders for an
 `input`/`textArea`. A valid draft is written at once; an invalid one stays local and never reaches the answer.
 
-**One rule for outside changes (E1):** when the answer changes, what is typed and not yet committed wins; otherwise the
-draft is kept if it already reads as the new value (`parse(text) == Some(new)`, so `0.50` stays for `0.5`), else
-replaced by `show(new)`. An invalid draft is thus replaced by a reset, a history step or another device's change. The
-editor's own writes never reformat what is being typed. The rule is `DraftText` in core: `following` for drafts that
-write valid values at once (they never hold an uncommitted valid draft), `followingText` for text drafts. The QR
+**One rule for outside changes (E1):** when the answer changes, the draft is kept if it already reads as the new value
+(`parse(text) == Some(new)`, so `0.50` stays for `0.5`), else replaced by `show(new)`. An invalid draft and text typed
+but not yet committed are thus replaced by a reset, a history step, a conversion or another device's change; the
+editor's own writes never reformat what is being typed. Code needs this: the code editor's text is re-pointed to
+another class or a converted program, where kept typing would land in the wrong place. The rule is `DraftText` in
+core (`following`, and `followingText` for text that is its own value). The QR
 editor keeps its own state (whether a text fits depends on the other options) but follows the answer through
 `DraftText.following` too. The evacuation floor's scenario text is a load/store buffer, not a draft of the answer, and
 stays as it is.
@@ -32,16 +33,23 @@ per field, `write` updating their part of the answer; Neuron's "safe for every e
 and unmounting (`Explicit`, MAJOR, which also upgrades an automatic commit); the triggers are `DraftCommits`. It
 offers the shown `text`, `pending`, the binders for an `input`/`textArea` and `withUncommittedMark`, the icon over the
 field's corner while the draft is pending. Views that should follow typing at once (Unicode's tables, the hashes)
-read `text`; history, sync and grading follow the answer.
+read `text`; history, sync and grading follow the answer. A commit writes only text typed since the draft last
+followed the answer, so a flush in the same transaction as an outside change never writes the stale draft back.
 
 `TextDraft.ofAnswer(interactions, interaction, get, set)` drafts a text part of an answer: `set` applies the typed
 text to the answer at commit time, so several drafts may edit one answer (one per field, like `ParsedDraft`), and an
 explicit commit upgrades an answer whose latest step is MINOR. `TextDraftEditor` (text answers), the Unicode
 comparison, SHA-256 and the square-middle hash use it. Plain text fields of answers never write per keystroke.
 
-**Open:** CodeMirror's own typing buffer moves onto `TextDraft` (`TextDraft.into` a `Var[String]`, the enclosing
-structure editor flushing it before its own commits). A three-way merge of base, draft and outside change
-(`SourceDiff.hunks`) would let only conflicting lines need a winner.
+`TextDraft.into(target, same, pause)` drafts a `Var[String]` whose owner decides how a change is recorded:
+`CodeMirrorEditor` holds one for every edited answer (SQL, fill-in code, the structure editors' owner text). The
+native editor reports its document with `typed`, shows `text` and binds `commitBinders`; `same` is its `sameSource`.
+An editor that holds another's draft calls `flush` before each of its own commits instead of relying on the order of
+event listeners: the structure editors flush the code editor's typed text before every forced commit
+(`CodeComponentCommits.flushTyped`), and drop an automatic commit while it is `uncommitted` (`typing`).
+
+**Open:** a three-way merge of base, draft and outside change (`SourceDiff.hunks`) would let only conflicting lines
+need a winner.
 
 ### Playback
 

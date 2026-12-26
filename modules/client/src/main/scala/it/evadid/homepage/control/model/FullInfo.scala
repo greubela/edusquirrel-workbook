@@ -94,7 +94,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   /* A hidden page may be closed without running another task: pending stores would never start and buffered
    * destinations never send. So when the page is hidden or left, both happen at once. The listeners sit on the
    * window: `visibilitychange` is fired at the document and bubbles to the window, so in the same dispatch they
-   * follow the editors, which write their typed text ([[DraftCommits.pageHiding]]) and commit it at the document.
+   * follow the editors, which commit their drafts at the document ([[DraftCommits]]).
    */
   windowEvents(_ => DraftCommits.visibilityChange).filter(_ => org.scalajs.dom.document.hidden)
     .foreach(_ => interactions.sync.sendPending())(using owner)

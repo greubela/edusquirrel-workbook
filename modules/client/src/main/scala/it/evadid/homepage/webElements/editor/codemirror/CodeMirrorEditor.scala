@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
-import it.evadid.homepage.webElements.editor.commits.DraftCommits
+import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -94,14 +94,17 @@ case class CodeMirrorEditor(
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
 
-  /** The answer typed text is written to: none for code only shown, which nothing writes. */
-  private val answer: Option[Var[String]] = content match {
-    case Content.Edited(answer, _, _) => Some(answer)
+  /** What is typed, a draft of the answer until it is written ([[TextDraft]]): after a typing pause, on blur, on
+    * Ctrl+S, when the page is hidden, on unmount and when an editor holding this one flushes it; none for code only
+    * shown, which nothing writes. Equivalent documents (`sameSource`) count as written.
+    */
+  val typedText: Option[TextDraft] = content match {
+    case Content.Edited(answer, _, _) => Some(TextDraft.into(answer, sameSource, typingPause))
     case Content.Shown(_, _) => None
   }
 
   private val shownText: Signal[String] = content match {
-    case Content.Edited(answer, _, _) => answer.signal
+    case Content.Edited(answer, _, _) => typedText.fold(answer.signal)(_.text)
     case Content.Shown(code, _) => code
   }
 
@@ -185,28 +188,13 @@ case class CodeMirrorEditor(
 
   private val loadFailed = Var(false)
 
-  /** Typed text not yet in the answer: the answer (history, sync, grading) follows after a typing pause, on blur or on
-    * unmount, so these reactions never delay a keystroke.
-    */
-  private val unwrittenText = Var(Option.empty[String])
-
   /** Whether typed text waits for the typing pause before it reaches the answer. */
-  def typing: Boolean = unwrittenText.now().nonEmpty
-
-  private def writeTypedText(): Unit = unwrittenText.now().foreach { typed =>
-    unwrittenText.set(None)
-    answer.foreach(target => if !sameSource(target.now(), typed) then target.set(typed))
-  }
+  def typing: Boolean = typedText.exists(_.uncommitted)
 
   override def getDomElement(): L.Element = content match {
-    case Content.Edited(answer, loadingLabel, config) => div(
+    case Content.Edited(_, loadingLabel, config) => div(
       cls := "code-mirror-editor-host",
-      onBlur.useCapture --> (_ => writeTypedText()),
-      // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
-      onKeyDown.filter(event => DraftCommits.isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
-      DraftCommits.pageHiding --> (_ => writeTypedText()),
-      unwrittenText.signal.changes.collect { case Some(_) => () }.debounce(typingPause) --> (_ => writeTypedText()),
-      onUnmountCallback(_ => writeTypedText()),
+      typedText.toSeq.flatMap(_.commitBinders),
       child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
         nativeEditor(charted(showFlowchart),
           styleAttr <-- config.signal.map(_.editorFont).map(font =>
@@ -218,11 +206,8 @@ case class CodeMirrorEditor(
           // once loading failed.
           textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
             // Typed text waits for the typing pause here too; an outside change replaces it, as in the native editor.
-            inContext(fallback => answer.signal --> (value => if !sameSource(fallback.ref.value, value) then {
-              unwrittenText.set(None)
-              fallback.ref.value = value
-            })),
-            onInput.mapToValue --> (typed => unwrittenText.set(Option.when(!sameSource(answer.now(), typed))(typed)))))
+            inContext(fallback => shownText --> (value => if !sameSource(fallback.ref.value, value) then fallback.ref.value = value)),
+            onInput.mapToValue --> (typed => typedText.foreach(_.typed(typed)))))
       })
     case Content.Shown(code, flowchartShown) => div(
       cls := "code-mirror-display",
@@ -263,8 +248,7 @@ case class CodeMirrorEditor(
         if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
           // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
           val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
-            value => if !lifetime.isKilled then
-              unwrittenText.set(Some(value)),
+            value => if !lifetime.isKilled then typedText.foreach(_.typed(value)),
             languageToJs(language), flowchart.map(current => (source, heights) =>
               current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
             firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions,
@@ -274,17 +258,13 @@ case class CodeMirrorEditor(
             if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
             else {
               new Subscription(ctx.owner, () => {
-                writeTypedText()
                 native.destroy()
                 handle.update(_.filterNot(_ == native))
               })
               val focused = CodeMirrorFocusing(native)
               // Marks and the focus after the text they belong to: a new text removes the marks of the previous one.
               text.combineWith(statementMarks, executed, focusing).foreach { (value, marks, line, focus) =>
-                if !sameSource(native.getDoc(), value) then {
-                  unwrittenText.set(None)
-                  native.setDoc(value)
-                }
+                if !sameSource(native.getDoc(), value) then native.setDoc(value)
                 marks.foreach(native.setStatementMarks)
                 line.foreach(native.revealLine)
                 focused.show(focus)
@@ -294,7 +274,7 @@ case class CodeMirrorEditor(
               // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
               // editable.
               handle.set(Some(native))
-              handle.signal.map(_.contains(native) && answer.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
+              handle.signal.map(_.contains(native) && typedText.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
               diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
@@ -328,8 +308,8 @@ object CodeMirrorEditor {
 
   /** What the editor shows, and whether the reader changes it. */
   enum Content {
-    /** The answer the reader edits, in `config`'s font and flowchart gutter: typed text reaches it after a typing pause,
-      * on blur, before Ctrl+S or Ctrl+Shift+I, when the page is hidden and on unmount. `loadingLabel` stands above a
+    /** The answer the reader edits, in `config`'s font and flowchart gutter: typed text reaches it as its
+      * [[TextDraft]] commits. `loadingLabel` stands above a
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
     case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig])

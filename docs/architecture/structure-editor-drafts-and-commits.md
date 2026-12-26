@@ -22,7 +22,7 @@ final case class CodeComponentEditorState(
   stays within the method (annotations, decorators, signature included); inserted, renamed or removed members are
   drafts of their owner.
 - The state lives in one `Var` (`CodeComponentEditor.state`). A keystroke only updates `uncommittedChanges` (after
-  CodeMirror's typing buffer). The editors read the owners with drafts in place (`ProgramCommits.shown`) and write
+  the code editor's [`TextDraft`](editor-building-blocks.md#textdraft)). The editors read the owners with drafts in place (`ProgramCommits.shown`) and write
   owners back as drafts (`ProgramCommits.drafts`); the full source is read like raw text (`ProgramCommits.typed`).
   Owners come from the Parsed layer (`ProgramOwners`), methods and spans from `SourceView.definitions`.
 - An outside change of the answer (another tab, reset, reload) replaces `fullProgram`; drafts of untouched definitions

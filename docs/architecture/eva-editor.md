@@ -28,8 +28,9 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
 - **`EditorMode`** (`Standalone`/`InExercise`, `switchLanguageCallback`) is given at construction and holds outward
   requests only; Eva adds its tab switches (`EvaEditorContext.mode`), the page its exercise
   (`EvaEditorEnvironment.mode`).
-- **Typing:** CodeMirror and Snap buffer locally and publish after a pause, focus loss, page hiding or unmount —
-  CodeMirror to the structure editors' [drafts](structure-editor-drafts-and-commits.md), Snap to the answer.
+- **Typing:** CodeMirror (its [`TextDraft`](editor-building-blocks.md#textdraft)) and Snap buffer locally and publish
+  after a pause, focus loss, page hiding or unmount — CodeMirror to the structure editors'
+  [drafts](structure-editor-drafts-and-commits.md), Snap to the answer.
 
 **Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
 writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
