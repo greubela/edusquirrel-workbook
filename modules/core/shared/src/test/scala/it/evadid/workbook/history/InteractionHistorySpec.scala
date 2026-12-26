@@ -258,4 +258,10 @@ class InteractionHistorySpec extends FunSuite {
       assert(once.events.values.subsetOf(sample.events.values), strategy.toString)
     }
   }
+
+  // Pinned, alike on the JVM and in the browser: devices derive the same default answer and must agree on its ID.
+  test("a named event ID is a canonical UUID, the same for the same name on every platform") {
+    assertEquals(EventId.named("essay_history\u0000sha256:ac8d").value, "8dabe394-e48b-8ffd-bec1-a3e209f653ec")
+    assertNotEquals(EventId.named("essay_history\u0000sha256:ac8e"), EventId.named("essay_history\u0000sha256:ac8d"))
+  }
 }

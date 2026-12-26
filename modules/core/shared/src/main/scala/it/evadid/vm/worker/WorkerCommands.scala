@@ -16,6 +16,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.ConversionAnalysis
+import it.evadid.vm.execution.{ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
 object WorkerCommands {
@@ -52,6 +53,23 @@ object WorkerCommands {
     }
   }
 
+  /** A program to run in Pyodide as `run` asks, with traced turtle calls, recording each line it runs up to `steps`
+    * steps when given ([[PythonConsoleProgram.wrap]]).
+    */
+  case class RunProgramRequest(state: ProgrammingState, run: ProgramRunRequest, steps: Option[Int] = None) derives ReadWriter {
+    /** The Python job that runs it: the program prepared from `run`'s entry ([[RunnableProgram.python]]), or why it
+      * cannot run.
+      */
+    def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).python
+      .map(code => RunPythonRequest(code, turtleCalls = PythonTurtleCalls.Traced, steps = steps))
+  }
+
+  /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log`; a program's error fails the command. */
+  enum RunProgramResult derives ReadWriter {
+    case Unrunnable(reason: String)
+    case Ran(log: Seq[ProgramLogEvent])
+  }
+
   /** `log` holds the run's console entries in order: what it printed, its error stream and traced calls. */
   case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent]) derives ReadWriter {
     def stdout: String = ProgramLogEvent.text(log, ProgramLogKind.Output)
@@ -79,6 +97,15 @@ object WorkerCommands {
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
 
+  /** A program run in Pyodide from its state ([[RunProgramRequest]]): prepared and run on the worker in one job. */
+  lazy val runProgram = ExecutionCommandFactory[RunProgramRequest, RunProgramResult]("worker.runProgram")
+
+  /** Runs `request` with `python`, which runs a Python job: the one way a [[runProgram]] job runs. */
+  def runningProgram(request: RunProgramRequest)(python: RunPythonRequest => Future[RunPythonResult])
+      (using ExecutionContext): Future[RunProgramResult] =
+    request.python.fold(reason => Future.successful(RunProgramResult.Unrunnable(reason)),
+      job => python(job).map(result => RunProgramResult.Ran(result.log)))
+
   /** Runs a Python program of one module on the supplied worker client, printing its stdout and stderr on the console;
     * another program fails, as the worker runs one Python text. Turtle operations print their calls; they do not create
     * a drawing window.
@@ -96,5 +123,5 @@ object WorkerCommands {
 
   /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
   lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,
-    runPython)
+    runPython, runProgram)
 }

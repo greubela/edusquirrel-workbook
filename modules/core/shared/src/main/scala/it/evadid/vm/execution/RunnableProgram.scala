@@ -24,6 +24,9 @@ import scala.util.control.NonFatal
   *     ([[TestModule.startup]]), so that a test calls functions by the names they have there.
   */
 final case class RunnableProgram private(state: ProgrammingState, entry: ProgramEntry, main: Option[StructurePath]) {
+  /** The request `request` as a run of this program records it, with the resolved [[entry]]. */
+  def request(request: ProgramRunRequest): ProgramRunRequest = request.copy(entry = entry)
+
   /** The program's one text, if it has exactly one. */
   private def single: Option[ProgrammingStateTextBased.SingleModule] = state match {
     case value: ProgrammingStateTextBased => value.singleModules match {
@@ -77,16 +80,22 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 }
 
 object RunnableProgram {
-  /** `state` (a pseudo answer's conversion) prepared to run from `entry`. */
+  /** `state` (a pseudo answer's conversion) prepared to run from `entry`. The prepared program's [[RunnableProgram.entry]]
+    * is the entry resolved: a startup run names the main method it runs, the program's first by default
+    * ([[ProgramAnalysis.startMain]]), none only for a program without one. The one place that resolves an entry.
+    */
   def of(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): RunnableProgram = {
     val readable = ProgrammingState.readable(state)
-    // A call runs in the program as its start makes it, without running the startup code.
-    val first = ProgramAnalysis.mainsOf(readable).headOption.filterNot(_.called).map(_.path)
-    val main = entry match {
-      case ProgramEntry.Startup(requested) => requested.orElse(first)
-      case _: ProgramEntry.Call => first
+    val first = ProgramAnalysis.mainsOf(readable).headOption
+    // A run from the first main, and a call, run the program as it starts itself: its first main is called only when
+    // the program does not call it.
+    val started = first.filterNot(_.called).map(_.path)
+    val (resolved, main) = entry match {
+      case ProgramEntry.Startup(Some(requested)) if !first.exists(_.path == requested) => (entry, Some(requested))
+      case ProgramEntry.Startup(_) => (ProgramEntry.Startup(first.map(_.path)), started)
+      case call: ProgramEntry.Call => (call, started)
     }
-    RunnableProgram(readable, entry, main)
+    RunnableProgram(readable, resolved, main)
   }
 
   /** The Python a unit test runs against ([[RunnableProgram.testModule]]): `source`, and for the shared module its

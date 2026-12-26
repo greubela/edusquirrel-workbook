@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.worker.WorkerCommands
-import it.evadid.vm.worker.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
+import it.evadid.vm.worker.WorkerCommands.{RunProgramRequest, RunProgramResult, RunPythonRequest}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramSteps, ProgramTrace, PythonConsoleProgram, PythonTurtleCalls}
@@ -27,8 +27,9 @@ import java.time.Instant
   * importance (not while typing); runs of earlier answers continue and are recorded for them. At most
   * `maxConcurrentRuns` programs run at once; another one stops the oldest.
   *
-  * A run starts where the request asks ([[ProgramTraceAnnotator.entryOf]]): at the main method it names, else at the
-  * program's first one; the trace records which one ran.
+  * A run starts where the request asks ([[AnnotationRequest.programRun]]): at the main method it names, else at the
+  * program's first one; the trace records which one ran. A call or a main the program lacks cannot start
+  * ([[it.evadid.vm.execution.RunnableProgram.python]]).
   */
 final case class PyodideTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
@@ -60,7 +61,7 @@ final case class PyodideStepsAnnotator(maxSteps: Int = ProgramSteps.defaultMaxSt
   def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       partial: ProgramSteps => Unit): AnnotationRun[ProgramSteps] =
     if !ProgramTraceAnnotator.runsAsWritten(state) then
-      AnnotationRun.ended(ProgramSteps.of(Nil, ProgramTraceAnnotator.entryOf(state, request).getOrElse(ProgramEntry.start),
+      AnnotationRun.ended(ProgramSteps.of(Nil, ProgramTraceAnnotator.entryOf(state, request),
         ExecutionOutcome.Unrunnable("Only Python programs run line by line.")))
     else ProgramTraceAnnotator.runInPyodide(state, request, execution, timeout, Some(maxSteps))(ProgramSteps.of, partial)
 }
@@ -75,8 +76,8 @@ object ProgramTraceAnnotator {
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR), PyodideTraceAnnotator(),
       PyodideStepsAnnotator(maxSteps))
 
-  /** Runs `state`'s Python form ([[ProgramAnalysis.python]]) in Pyodide with traced turtle calls, stepped (at most
-    * `steps` steps) or not, from where `request` asks ([[entryOf]]) on a worker of its own
+  /** Runs `state`'s Python form ([[RunProgramRequest.python]]) in Pyodide with traced turtle calls, stepped (at most
+    * `steps` steps) or not, from where `request` asks ([[AnnotationRequest.programRun]]) on a worker of its own
     * ([[ExecutionContextInformation.isolatedExecution]]), which stopping terminates and which is released before the
     * result is known. The annotation is `of` the run's log, after the notes on its start ([[startNotes]]), where it
     * started and how it ended; parts of the log go to `partial` as they arrive. A request may take `timeout`. A program
@@ -85,15 +86,14 @@ object ProgramTraceAnnotator {
     */
   private[programming] def runInPyodide[A](state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
       timeout: FiniteDuration, steps: Option[Int])(of: (Seq[ProgramLogEvent], ProgramEntry, ExecutionOutcome) => A, partial: A => Unit): AnnotationRun[A] =
-    entryOf(state, request) match {
-      case None => AnnotationRun(Future.failed(SerializedException("A console run starts at the program's start")), () => ())
-      case Some(entry) => (unrunnable(state, entry), execution.isolatedExecution(timeout)) match {
-        case (_, None) => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
-        case (Some(reason), Some(isolated)) =>
-          isolated.close()
-          AnnotationRun.ended(of(Nil, entry, ExecutionOutcome.Unrunnable(reason)))
-        case (None, Some(isolated)) =>
+    AnnotationRequest.programRun(state, request) match {
+      case None => AnnotationRun(Future.failed(SerializedException("A Pyodide run needs a program run's request")), () => ())
+      case Some(runRequest) => execution.isolatedExecution(timeout) match {
+        case None => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
+        case Some(isolated) =>
           given ExecutionContext = execution.futureExecutionContext
+
+          val entry = runRequest.entry
 
           val main = entry match {
             case ProgramEntry.Startup(main) => main
@@ -103,12 +103,10 @@ object ProgramTraceAnnotator {
           val running = ExecutionOutcome.Cancelled
           // The notes are the first part, so that each part holds only what arrived since the one before.
           if notes.nonEmpty then partial(of(notes, entry, running))
-          val run = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main)).map(_.result.python).flatMap {
-            case Left(reason) => Future.failed(AnnotationRun.Ended(of(Nil, entry, ExecutionOutcome.Unrunnable(reason))))
-            case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client,
-                RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced, steps = steps),
-                progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, entry, running))))
-              .map(reply => of(notes ++ reply.result.log, entry, ExecutionOutcome.Completed))
+          val run = WorkerCommands.runProgram.sendCommandTo(isolated.client, RunProgramRequest(state, runRequest, steps),
+              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, entry, running)))).map(_.result).flatMap {
+            case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, entry, ExecutionOutcome.Unrunnable(reason))))
+            case RunProgramResult.Ran(log) => Future.successful(of(notes ++ log, entry, ExecutionOutcome.Completed))
           }
           val result = run.transform { outcome =>
             // The worker is released before the result is known.
@@ -126,26 +124,11 @@ object ProgramTraceAnnotator {
       }
     }
 
-  /** Where a console run for `request` starts: at the requested main method, else at the program's start
-    * ([[ProgramAnalysis.startMain]]); none for a request that is not a console run's.
+  /** Where a run for `request` starts, resolved ([[AnnotationRequest.programRun]]); the program's start for a request
+    * that is not a program run's.
     */
-  def entryOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramEntry] = request match {
-    case AnnotationRequest.OfAnswer => Some(ProgramEntry.Startup(ProgramAnalysis.startMain(state)))
-    case AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(main), _)) =>
-      Some(ProgramEntry.Startup(main.orElse(ProgramAnalysis.startMain(state))))
-    case AnnotationRequest.Run(ProgramRunRequest(call: ProgramEntry.Call, _)) => Some(call)
-    case _ => None
-  }
-
-  /** Why a console run of `state` cannot start at `entry`: at a main method the program does not have, or at a call,
-    * since a console run starts at the program's start.
-    */
-  private def unrunnable(state: ProgrammingState, entry: ProgramEntry): Option[String] = entry match {
-    case ProgramEntry.Startup(Some(main)) if !ProgramAnalysis.mainsOf(state).exists(_.path == main) =>
-      Some(s"The program has no main method ${main.label}.")
-    case _: ProgramEntry.Startup => None
-    case _: ProgramEntry.Call => Some("A console run starts at the program's start, not at a call.")
-  }
+  private[programming] def entryOf(state: ProgrammingState, request: AnnotationRequest): ProgramEntry =
+    AnnotationRequest.programRun(state, request).fold(ProgramEntry.start)(_.entry)
 
   /** A warning before the output of a program with several main methods (Java classes holding a `main`): only `main`
     * ran.

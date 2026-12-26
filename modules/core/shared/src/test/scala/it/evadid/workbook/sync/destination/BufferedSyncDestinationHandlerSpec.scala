@@ -10,6 +10,7 @@ import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId}
+import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.Flushing
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import java.time.{LocalDateTime, ZoneOffset}
@@ -190,6 +191,20 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     Future.sequence(pending).map { _ =>
       assertEquals(destination.writes.now(), List(Map(key -> (1 to 30).map(index => saved(index.toString)).reduce(_.merge(_)))))
       assertEquals(buffered.timestamps, Set.empty)
+    }
+  }
+
+  test("a buffer that flushes after the task sends what the task queued as one write and one read, without a forced flush") {
+    val destination = new Destination
+    val scheduled = State(List.empty[() => Unit])
+    val buffered = BufferedSyncDestinationHandler(destination, Flushing.AfterTask(run => scheduled.update(_ :+ run)))
+    val pending = (1 to 3).map(index => buffered.storeHistory(key, saved(index.toString)))
+    val reading = read(buffered, key)
+    assertEquals((scheduled.now().size, destination.writes.now()), (1, Nil), "one flush is scheduled; nothing is sent before it")
+    scheduled.now().foreach(_())
+    Future.sequence(pending).zip(reading).map { _ =>
+      assertEquals(destination.writes.now(), List(Map(key -> merged("1", "2", "3"))))
+      assertEquals(destination.reads.now().size, 1)
     }
   }
 

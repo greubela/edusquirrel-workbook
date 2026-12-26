@@ -23,23 +23,17 @@ final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run], runner: V
 
   /** The kind of run the setting chooses, which the console shows. */
   val shownRun: Signal[ProgramTraceSource.Run] =
-    runner.signal.map(chosen => runs.find(_.format == ProgramTraceSource.format(chosen)).getOrElse(runs.head))
+    runner.signal.map(chosen => runs.find(_.format == ProgramRunner.format(chosen)).getOrElse(runs.head))
 
   /** Whether the user can choose how to run: the exercise offers more than one kind. */
   def choosable: Boolean = runs.size > 1
 
   /** Runs the chosen kind of run for `request`. */
   def run(request: AnnotationRequest): Unit =
-    runs.find(_.format == ProgramTraceSource.format(runner.now())).getOrElse(runs.head).run(request)
+    runs.find(_.format == ProgramRunner.format(runner.now())).getOrElse(runs.head).run(request)
 }
 
 object ProgramTraceSource {
-  /** The annotation a `runner` runs the program as. */
-  def format(runner: ProgramRunner): AnnotationFormat[ProgrammingState, ?] = runner match {
-    case ProgramRunner.Static => AnnotationFormat.ProgramRunFormat
-    case ProgramRunner.Pyodide => AnnotationFormat.PyodideTraceFormat
-  }
-
   /** One kind of run, of the annotation `format` ([[RequestedAnnotation]]): Run (`run` with
     * [[AnnotationRequest.OfAnswer]]) or a main method's green flag ([[AnnotationRequest.Run]] from that main), and `stop`;
     * `annotation` is the trace of the answer's run for the latest request, `requested` when `run` was last called (an
@@ -52,7 +46,7 @@ object ProgramTraceSource {
       run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None),
       startsAtMain: Signal[Boolean] = Val(false)) {
     /** The setting's option running this kind. */
-    def runner: ProgramRunner = if format == AnnotationFormat.PyodideTraceFormat then ProgramRunner.Pyodide else ProgramRunner.Static
+    def runner: ProgramRunner = ProgramRunner.of(format).getOrElse(ProgramRunner.Static)
   }
 
   /** The runs of `exercise`, one per kind of run it has an annotator of, in the feedback control of `interactions`'

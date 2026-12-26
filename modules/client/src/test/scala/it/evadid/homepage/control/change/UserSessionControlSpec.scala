@@ -457,7 +457,6 @@ class UserSessionControlSpec extends EditorDomSuite {
         val warnings = loggers.sync.getOut().split("Recovered from exception by: ", -1).drop(1)
         assert(warnings.forall(_.contains("auto-id-5_history")), loggers.sync.getOut())
         assert(warnings.exists(_.contains("History format TextInteractionFormat does not match ChoiceInteractionFormat")), loggers.sync.getOut())
-        assert(warnings.exists(_.startsWith("Replaced the stored history of auto-id-5_history")), "the current format replaces the stored record")
         assertEquals(loggers.sync.getErr() + loggers.content.getErr(), "", "nothing is reported as an error")
       }
     }.transform { result => AirstreamError.unregisterUnhandledErrorCallback(collect); result }

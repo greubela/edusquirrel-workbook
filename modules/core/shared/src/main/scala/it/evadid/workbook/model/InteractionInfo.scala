@@ -35,7 +35,7 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
     */
   def historyOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] =
     entryOption(interaction).fold(InteractionEntry.defaultHistory(interaction))(entry =>
-      readable(interaction, "history")(entry.history)(InteractionEntry.defaultHistory(interaction)))
+      readable(interaction, "history")(entry.historyWithDefault)(InteractionEntry.defaultHistory(interaction)))
 
   /** `read`, or `fallback` where it fails: an exercise whose history a view cannot read (its events are complete,
     * [[it.evadid.workbook.history.events.InteractionEvents]], but not every value nested in an answer is checked) shows
@@ -49,8 +49,7 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
 
   /** The current answer of `interaction`, with its importance and time; its default where none can be read. */
   def currentStateOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionState[InteractionFormat.State[F]] =
-    readable(interaction, "answer")(historyOf(interaction).latestAnswer.get)(
-      InteractionState[InteractionFormat.State[F]](interaction.defaultValue, UpdateImportance.DEFAULT, Instant.MIN))
+    readable(interaction, "answer")(historyOf(interaction).latestAnswer.get)(InteractionEntry.defaultHistory(interaction).latestAnswer.get)
 
   /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]); that of
     * its default where its history cannot be read.

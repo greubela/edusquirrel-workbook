@@ -1,6 +1,5 @@
 package it.evadid.vm.execution
 
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingState
@@ -82,11 +81,8 @@ object ProgramValue {
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits())
   derives ReadWriter {
-  /** This request as a run of `state` records it: a startup run names its main method only when it is not the
-    * program's first, so equal runs have equal requests.
+  /** This request as a run of `state` records it: its entry resolved ([[RunnableProgram.of]]), so that equal runs have
+    * equal requests.
     */
-  def normalized(state: ProgrammingState): ProgramRunRequest = entry match {
-    case ProgramEntry.Startup(main) => copy(entry = ProgramEntry.Startup(main.filterNot(ProgramAnalysis.startMain(state).contains)))
-    case _: ProgramEntry.Call => this
-  }
+  def resolved(state: ProgrammingState): ProgramRunRequest = RunnableProgram.of(state, entry).request(this)
 }

@@ -64,13 +64,16 @@ final case class ProgramRun(
 }
 
 object ProgramRun {
-  /** Runs `state` as `request` asks ([[ProgramRunRequest.normalized]]); `isCancelled` stops the interpreter. */
+  /** Runs `state` as `request` asks, recorded with its entry resolved ([[RunnableProgram.of]]); `isCancelled` stops
+    * the interpreter.
+    */
   def of(state: ProgrammingState, request: ProgramRunRequest = ProgramRunRequest(), isCancelled: () => Boolean = () => false): ProgramRun = {
-    val run = request.normalized(state)
+    val runnable = RunnableProgram.of(state, request.entry)
+    val run = runnable.request(request)
 
     def unrunnable(reason: String) = ProgramRun(run, ExecutionOutcome.Unrunnable(reason))
 
-    RunnableProgram.of(state, run.entry).expression match {
+    runnable.expression match {
       case Left(reason) => unrunnable(reason)
       case Right(program) =>
         try {

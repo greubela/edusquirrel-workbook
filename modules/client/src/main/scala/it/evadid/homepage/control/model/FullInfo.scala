@@ -71,14 +71,17 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   val userSessionControl: UserSessionControl = new UserSessionControl(this)
 
+  /** Runs `run` in a later task, so that what the current task does together is handled together: the answers' stores
+    * and the local store's requests.
+    */
+  val afterCurrentTask: (() => Unit) => Unit = run => {
+    scala.scalajs.js.timers.setTimeout(0)(run());
+    ()
+  }
+
   /** Every change of the answers goes through this control; it starts with the default answers of `defaultInfo`. */
   val interactions: InteractionController = {
-    // Stores run after the current task, so changes made together share one write.
-    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)),
-      run => {
-        scala.scalajs.js.timers.setTimeout(0)(run());
-        ()
-      })
+    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)), afterCurrentTask)
     controller.bind(scopeFor(defaultInfo))
     controller
   }
