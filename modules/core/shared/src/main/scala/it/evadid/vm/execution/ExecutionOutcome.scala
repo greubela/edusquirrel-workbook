@@ -21,10 +21,13 @@ enum ExecutionOutcome derives ReadWriter {
 }
 
 /** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it; each engine
-  * enforces those it can measure. The static interpreter ([[BeProgramInterpreter]]) counts its steps, turtle commands,
-  * call depth, loop iterations and list operations; Pyodide stops a run after `maxSeconds` and a stepped run after
-  * `maxRecordedSteps` steps ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]). Exceeding a count is
-  * [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
+  * enforces those it can measure without slowing the run down. The static interpreter ([[BeProgramInterpreter]]) counts
+  * its steps, turtle commands, call depth, loop iterations and list operations, and measures no time. Pyodide
+  * ([[it.evadid.vm.execution.python.PythonRuntime]]) counts the characters a run writes and the turtle commands it
+  * records, and stops it after `maxSeconds`; a run that traces each line anyway (the debugger's, a unit test's) also
+  * counts its lines against `maxSteps`, and the debugger's records at most `maxRecordedSteps` steps. A unit test runs on
+  * the shared worker, which no time limit may stop, so its lines bound it ([[ExecutionLimits.unitTest]]). Exceeding a
+  * count is [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
   */
 final case class ExecutionLimits(
     maxSteps: Int = 100000,
@@ -34,7 +37,7 @@ final case class ExecutionLimits(
     maxDataCommands: Int = 200000,
     maxRecordedSteps: Int = ExecutionLimits.defaultRecordedSteps,
     maxSeconds: Int = 120,
-    maxOutput: Int = 4096) derives ReadWriter {
+    maxOutput: Int = 65536) derives ReadWriter {
   require(maxSteps > 0 && maxOutput > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0
     && maxRecordedSteps > 0 && maxSeconds > 0, "Execution limits must be positive (the command limits may be zero).")
 }
@@ -46,7 +49,7 @@ object ExecutionLimits {
   val defaultRecordedSteps = 1000
 
   /** The budgets of a unit-test run ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]), per run of the program:
-    * executed lines and opcodes, characters written, turtle commands.
+    * executed lines, characters written, turtle commands.
     */
   val unitTest: ExecutionLimits = ExecutionLimits(maxSteps = 250000, maxOutput = 4096, maxCommands = 10000)
 }

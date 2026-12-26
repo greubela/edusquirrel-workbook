@@ -415,10 +415,18 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         plain <- ProgrammingTestRunner.execute(program, tests, python)
         published <- ProgrammingTestRunner.execute(program, tests, python, observeInvocation = true)
       } yield (plain, published)
-    }.map(_.zip(cases).foreach { case ((plain, published), (_, tests, grade, invocation)) =>
-      assertEquals(plain, ProgrammingTestRunner.Result(grade), tests)
-      assertEquals(published, ProgrammingTestRunner.Result(grade, testInvocation = invocation), tests)
-    })
+    }.map { results =>
+      results.zip(cases).foreach { case ((plain, published), (_, tests, grade, invocation)) =>
+        assertEquals(plain.copy(run = None), ProgrammingTestRunner.Result(grade), tests)
+        assertEquals(published.copy(run = None), ProgrammingTestRunner.Result(grade, testInvocation = invocation), tests)
+        assertEquals(plain.run.isDefined, grade != BeTestResult.Passed, s"a failed test holds the run it called: $tests")
+      }
+      // The record of the run the failed assertion called: where it started, how it ended and what it drew.
+      assertEquals(results.head._1.run.map(run => (run.request.entry, run.outcome, run.turtleCommands)),
+        Some((ProgramEntry.start, ExecutionOutcome.Completed, List(TurtleCommand.Forward(1.0)))))
+      assertEquals(results(1)._1.run.map(run => (run.request.entry, run.outcome)),
+        Some((ProgramEntry.call("draw", ProgramValue.Integer(3)), ExecutionOutcome.Completed)))
+    }
   }
 
   test("the runner compares commands only for a failed comparison of a run with a literal list of numeric commands") {
