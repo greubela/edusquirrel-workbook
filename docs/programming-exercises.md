@@ -110,6 +110,15 @@ the grade is an error. Each limit is its own required grader: turtle limits keep
 identities, others use `CommandUsageGrader`. Control structures are checked by permission and structure graders, not
 usage counts.
 
+## Turtle assessment
+
+[`TurtleGradingLogic`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleGradingLogic.scala)
+(core) holds the limits (comparable command types, tracing and comparison work, display range), the coverage tolerance
+and the verdict: `checked` accepts a drawing or names its `TurtleDrawingProblem`, `assess` compares within the limits,
+and `gradingStatus` is the verdict every grader, hint and preview uses (a drawing beyond the limits is incorrect).
+Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)). The client's
+`TurtleDrawingScenes` only builds the boards' scenes from core's results.
+
 ## State and rendering
 
 Configuration never reinterprets state: the primary constructor keeps the supplied state exactly, convenience factories

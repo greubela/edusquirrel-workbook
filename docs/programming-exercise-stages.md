@@ -1,15 +1,10 @@
 # Programming exercise stages: one program, several tasks
 
-Status: design agreed with Andre on 21.12.2026 (PR #1104) and implemented. Proposed on 21.12.2026 in the project thread
-"Zwischenschritte in Programmier-Aufgaben entwerfen" (see [Decisions](#decisions)). Example: the first section of the
-test workbook (`CreateTestWorkbook.stagedLimits`): `minimum` and `maximum`, then, after a text, `clamp`.
-
-## Goal
-
 A programming exercise that is worked on in stages: one task describes two functions and is solved once the two unit
 tests for them pass; a later task continues **the same program** with a new description for a new function and is
 solved once its tests pass. The staged descriptions support the learner; the learner writes one program throughout:
-there is a single answer state, never a copy handed from one stage to the next.
+there is a single answer state, never a copy handed from one stage to the next. Example: the first section of the test
+workbook (`CreateTestWorkbook.stagedLimits`): `minimum` and `maximum`, then, after a text, `clamp`.
 
 To the learner the stages are ordinary separate tasks: there is no "stage" concept in the UI. Each stage is an
 interaction of its own with its own line, so normal workbook content can stand between two stages, and an author may
@@ -96,23 +91,23 @@ its own: an interaction with all its graders, or a stage with its exercise and t
 | `FeedbackControl.getOrCalculateGradingOf`, `InteractionController.requestGrading` | grading a grader subset |
 | client: `InteractionReporterRegistry.gradingFor`, `GradingReporter`, `HtmlProgrammingExerciseRenderer.Stage` | stage reporters, line and editor |
 
-## Open design questions
+## Open points
 
 - **Hints in stages**: left out, as the history keeps one hint per answer (no obvious design option without hints per
   stage in the history).
-- **Submission review**: it lists the shared exercise once with all its tests, not per stage; to do once a review scheme
+- **Submission review**: it lists the shared exercise once with all its tests, not per stage; open until a review scheme
   needs stages.
 - **Single-exercise links** (`SingleExercise`) are not offered for stages.
 - **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
-  until there is a subtle design for it (no obvious design option). Until then the author says in the stage's text that
+  until there is a subtle design for it (no obvious design option); the author says in the stage's text that
   it continues the program.
 
-## Decisions
+## Rules
 
-1. No name for stages in the UI: to the learner they are separate tasks (Andre, 21.12.2026).
-2. A stage reports the latest answer; an earlier stage broken later shows "versucht" again (Andre, 21.12.2026).
+1. No name for stages in the UI: to the learner they are separate tasks.
+2. A stage reports the latest answer; an earlier stage broken later shows "versucht" again.
 3. All stages are open from the start and can be worked on in any order; the staged descriptions are support, not
-   gates (Andre, 21.12.2026).
-4. No per-stage editor rules (Andre, 21.12.2026).
+   gates.
+4. No per-stage editor rules.
 5. Each stage is an individual interaction with its own line, so normal content can stand between stages and an author
-   may place only some stages of an exercise (Andre, 21.12.2026).
+   may place only some stages of an exercise.

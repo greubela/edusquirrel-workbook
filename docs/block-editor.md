@@ -53,7 +53,7 @@ Both looks edit through the same roles (slots, statements, values, variables).
 - `BlockView` chooses slot display (a bar over the destination gap while dragging, as in Snap!, by default; always or
   never placeholder rows) and whether control flow is drawn (hidden: Snap!-like C-blocks, used by library templates and
   drag previews).
-- Shapes reproduce the former legacy drawings (`BlockShapeFixtureSpec`, `legacy-block-drawings.json`).
+- Shapes match the reference drawings in `legacy-block-drawings.json` (`BlockShapeFixtureSpec`).
 
 ### Flowchart gutter
 
