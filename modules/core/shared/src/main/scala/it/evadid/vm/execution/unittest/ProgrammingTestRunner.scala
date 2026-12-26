@@ -6,7 +6,9 @@ import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.util.error.SerializedException
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramLog, ProgramLogEntry, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonModuleStubs, PythonRuntime}
+import java.time.Instant
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
 import upickle.implicits.key
@@ -19,7 +21,7 @@ private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
       testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
       drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
-      drawingOwnerRanges: Seq[(Int, Int)] = Nil) derives ReadWriter
+      drawingOwnerRanges: Seq[(Int, Int)] = Nil, run: Option[ProgramRunRecord] = None) derives ReadWriter
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -42,8 +44,8 @@ private[evadid] object ProgrammingTestRunner {
   /** The program run from a main method ([[RunnableProgram.TestMain]]), which `run_program(main=name)` starts. */
   private final case class HarnessMain(source: String, startup: Option[String]) derives ReadWriter
 
-  /** The budgets the harness counts down ([[ExecutionLimits]]): executed lines and opcodes, characters written and
-    * turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
+  /** The budgets the harness counts down ([[ExecutionLimits]], [[PythonRuntime]]'s `Budget`): executed lines,
+    * characters written and turtle commands; a run past one is [[ExecutionOutcome.LimitExceeded]].
     */
   private final case class HarnessLimits(steps: Int, output: Int, commands: Int) derives ReadWriter
 
@@ -91,7 +93,7 @@ private[evadid] object ProgrammingTestRunner {
         _.recoverWith { case NonFatal(error) => Future.failed(SerializedException(failure(error))) }.flatMap { reply =>
           val report = reply.result
           Try(require(report.stdout == "" && report.stderr == "")).flatMap(_ => Try(JsonText.read[HarnessReport](report.value) -> report.value.obj.keySet.toSet))
-            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined))
+            .flatMap(decode(_, _, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined, limits))
             .fold({
               case reason: SerializedException => Future.failed(reason)
               case _ => executionFailed("The unit-test service returned an invalid result.")
@@ -106,7 +108,8 @@ private[evadid] object ProgrammingTestRunner {
   /** What the harness script reports ([[script]]): the status and reason of the run, and what it observed. */
   private final case class HarnessReport(status: String, reason: String, programObservation: ujson.Value = ujson.Null,
       testInvocation: ujson.Value = ujson.Null, drawing: ujson.Value = ujson.Null,
-      drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null) derives ReadWriter
+      drawingWithoutRecursion: ujson.Value = ujson.Null, drawingOwnerRanges: ujson.Value = ujson.Null,
+      run: ujson.Value = ujson.Null) derives ReadWriter
 
   /** The verdict of a run that reported `status` and `reason` (decision D6): a failed assertion, or the program's own
     * outcome (it could not be read, raised an error, or exceeded its limits); `None` where the run reached no verdict.
@@ -122,8 +125,34 @@ private[evadid] object ProgrammingTestRunner {
     case _ => None
   }
 
+  /** How the run a failed test reports ended ([[PythonConsoleProgram.outcome]]), its error as far as it concerns the
+    * program ([[PythonConsoleProgram.programError]]: with the frames of its code where those are the student's lines).
+    */
+  private def runOutcome(value: ujson.Value, asWritten: Boolean): ExecutionOutcome = PythonConsoleProgram.outcome(value) match {
+    case ExecutionOutcome.Failed(traceback) =>
+      ExecutionOutcome.Failed(PythonConsoleProgram.programError(traceback, frames = asWritten).filter(_.nonEmpty).getOrElse(traceback))
+    case other => other
+  }
+
+  /** The log the runtime collected of a test's run ([[PythonRuntime.collectedEntries]]). */
+  private def runLog(value: ujson.Value): ProgramLog = {
+    val omitted = value("omitted").num
+    require(omitted.isValidInt && omitted >= 0)
+    val entries = value("entries").arr.toVector.map(entry => entry.arr.toList match {
+      case ujson.Str("Output") :: ujson.Str(text) :: Nil => ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Output, text)
+      case ujson.Str("Error") :: ujson.Str(text) :: Nil => ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Error, text)
+      case ujson.Str("Call") :: ujson.Str(owner) :: ujson.Str(text) :: Nil =>
+        ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Call, ProgramLogEntry.callMessage(owner, text))
+      case ujson.Str("Module") :: ujson.Str(call) :: Nil => ProgramLogEvent(Instant.EPOCH, PythonModuleStubs.entry(call))
+      case other => throw IllegalArgumentException(s"Unknown log entry $other")
+    })
+    require(entries.size <= ProgramLog.maxEntries)
+    ProgramLog(entries, omitted.toInt)
+  }
+
   private def decode(report: HarnessReport, fields: Set[String], observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Try[Result] = Try {
+      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean,
+      limits: ExecutionLimits): Try[Result] = Try {
     val status = report.status
     val reason = report.reason
     val result = verdict(status, reason) match {
@@ -138,7 +167,7 @@ private[evadid] object ProgrammingTestRunner {
     require(fields("drawing") == drawingExpected)
     require(fields("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
     require(fields("drawingOwnerRanges") == (drawingExpected && checkOwner))
-    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
+    val observed = fields -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges", "run")
     require(observed == Set("status", "reason") || observeProgram && observed == Set("status", "reason", "programObservation"))
     val observation = Option(report.programObservation).filter(_ != ujson.Null).map { found =>
       require(status == "passed" || status == "failed" && reason == "assertion")
@@ -194,8 +223,13 @@ private[evadid] object ProgrammingTestRunner {
     require(ranges.size <= ProgrammingTestProgramObservation.MaxCommands)
     require(ranges.forall((start, end) => 0 <= start && start <= end && end <= drawn.fold(0)(_.size)))
     require(ranges.zip(ranges.drop(1)).forall((first, second) => first._2 <= second._1))
+    val run = Option(report.run).filter(_ != ujson.Null).flatMap { found =>
+      require(result != BeTestResult.Passed && found.obj.keySet.toSet == Set("entry", "log", "outcome"))
+      ProgrammingTestInvocation.fromReport(found("entry"), mains = name => program.mains.get(name).map(_.path)).map(invocation =>
+        ProgramRunRecord.Console(ProgramRunRequest(invocation.entry, limits), runOutcome(found("outcome"), program.asWritten), runLog(found("log"))))
+    }
     Result(result, observation, invocation, drawn,
-      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges)
+      Option(report.drawingWithoutRecursion).filter(_ != ujson.Null).map(rows => drawing(rows.arr.toSeq)), ranges, run)
   }
 
   /** The harness: it runs the program from its prelude, defining `_eva_record` ([[ExecutionRecording.record]]), to
@@ -207,8 +241,12 @@ private[evadid] object ProgrammingTestRunner {
     import math
     import sys
 
+RUNTIME
     runs = 2 if check_drawing_recursion else 1
-    budget = [limits["steps"] * runs, limits["output"] * runs, limits["commands"]]
+    budget = runtime.Budget(limits["steps"] * runs, limits["output"] * runs, limits["commands"])
+    collected = runtime.Collected()
+    run = runtime.Run(prelude, budget, collected)
+    last_run = {"started": False, "entry": None, "error": None}
     shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]
@@ -342,9 +380,14 @@ private[evadid] object ProgrammingTestRunner {
             invocation_result[0] = None
 
     def result(status, reason=""):
-        if any(remaining < 0 for remaining in budget):
+        if budget.exceeded():
             status, reason = "error", "execution-limit"
         report = {"status": status, "reason": reason}
+        if last_run["started"] and last_run["entry"] is not None and (
+                status == "failed" and reason in ("assertion", "student-runtime") or reason == "execution-limit"):
+            error = last_run["error"] if reason == "student-runtime" else None
+            report["run"] = {"entry": last_run["entry"], "log": collected.log(),
+                "outcome": runtime.outcome(run, runtime.LimitExceeded() if reason == "execution-limit" else error)}
         if observe_program:
             report["programObservation"] = None
             if observation_allowed[0] and observed[0] is not None and (
@@ -390,27 +433,25 @@ private[evadid] object ProgrammingTestRunner {
             observed[0] = frozen
 
     try:
-        tree = ast.parse(tests, filename="<workbook-tests>", mode="exec")
+        tree = ast.parse(tests, filename=runtime.TESTS, mode="exec")
         if not tree.body or not all(isinstance(node, ast.Assert) for node in tree.body):
             return result("error", "invalid-tests")
-        test_code = compile(tree, "<workbook-tests>", "exec", optimize=0)
+        test_code = compile(tree, runtime.TESTS, "exec", optimize=0)
     except BaseException:
         return result("error", "invalid-tests")
     invocation_name = invocation_candidate() if publish_invocation is True else None
     try:
-        student_code = compile(source, "<student-source>", "exec", optimize=0)
+        student_code = compile(source, runtime.PROGRAM, "exec", optimize=0)
     except SyntaxError:
         return result("failed", "student-syntax")
     except BaseException:
         return result("error", "execution-limit")
 
-    class BudgetExceeded(BaseException):
-        pass
-
     class ProgramExecutionError(BaseException):
         pass
 
     commands = []
+    function_type = type(result)
 
     def record(name, arguments, keywords):
         # A call of a recording stub of the program's execution Python (ExecutionRecording), as a drawing's row.
@@ -428,69 +469,54 @@ private[evadid] object ProgrammingTestRunner {
                 raise TypeError("This Turtle argument must be boolean.")
             if kind == "Color" and type(value) is not str:
                 raise TypeError("This Turtle argument must be a color string.")
-        budget[2] -= 1
-        if budget[2] < 0:
-            raise BudgetExceeded()
         commands.append([specification["command"], *arguments])
 
-    prelude_code = compile(prelude, "<eva-prelude>", "exec", optimize=0)
+    run.recorders.append(record)
 
-    def fresh_module():
-        # The namespace a run of the program starts in: the recording stubs bound by its prelude.
-        namespace = {"__name__": "__main__", "_eva_record": record}
-        exec(prelude_code, namespace, namespace)
-        return namespace
+    def fresh_module(entry):
+        # The namespace a run of the program starts in, from `entry` (a test invocation's packet): the recording stubs
+        # bound by its prelude. The collected log is this run's.
+        collected.clear()
+        last_run.update(started=True, entry=entry, error=None)
+        return run.namespace()
 
-    def trace(frame, event, argument):
-        if frame.f_code.co_filename in ("<student-source>", "<workbook-tests>"):
-            if (observe_program and event == "call" and frame.f_code.co_filename == "<student-source>" and
-                    frame.f_back is not None and frame.f_back.f_code.co_filename == "<workbook-tests>"):
-                suppress_observation()
-            frame.f_trace_opcodes = True
-            if event in ("line", "opcode"):
-                budget[0] -= 1
-                if budget[0] < 0:
-                    raise BudgetExceeded()
-        return trace
+    def entry_of(target, arguments, main=None):
+        try:
+            packet = {"target": target, "arguments": [invocation_scalar(value) for value in arguments]}
+            if main is not None:
+                packet["main"] = main
+            return packet
+        except Exception:
+            return None
 
-    class Output:
-        encoding = "utf-8"
+    def watch_tests(frame, event):
+        if (observe_program and event == "call" and frame.f_back is not None and
+                frame.f_back.f_code.co_filename == runtime.TESTS):
+            suppress_observation()
 
-        def write(self, text):
-            budget[1] -= len(text)
-            if budget[1] < 0:
-                raise BudgetExceeded()
-            return len(text)
+    run.watchers.append(watch_tests)
 
-        def flush(self):
-            pass
-
-        def isatty(self):
-            return False
-
-    previous = (sys.gettrace(), sys.stdout, sys.stderr, sys.modules.get("turtle"))
+    run.__enter__()
     try:
-        sys.stdout = Output()
-        sys.stderr = Output()
-        student = fresh_module()
-        sys.settrace(trace)
+        student = fresh_module(None if shared else entry_of(None, ()))
         try:
             if not shared:
                 exec(student_code, student, student)
-        except (BudgetExceeded, MemoryError, RecursionError):
-            return result("error", "execution-limit")
-        except BaseException:
+        except BaseException as error:
+            if runtime.limited(run, error):
+                return result("error", "execution-limit")
+            last_run["error"] = error
             return result("failed", "student-runtime")
 
-        if any(remaining < 0 for remaining in budget):
+        if budget.exceeded():
             return result("error", "execution-limit")
         snapshot = tuple(tuple(command) for command in commands)
         invocations = [0]
         recursion_probe = None
         owner_ranges = None
 
-        def initialized_module():
-            namespace = fresh_module()
+        def initialized_module(entry):
+            namespace = fresh_module(entry)
             commands.clear()
             exec(student_code, namespace, namespace)
             return namespace
@@ -512,16 +538,16 @@ private[evadid] object ProgrammingTestRunner {
 
             for replacement in (0, 1):
                 try:
-                    namespace = initialized_module()
+                    namespace = initialized_module(entry_of(name, args))
                     commands.clear()
                     active = set()
                     for method in shared_module["functions"]:
                         function = namespace.get(method)
-                        if type(function) is type(trace):
+                        if type(function) is function_type:
                             namespace[method] = restrict(function, active, replacement)
                     namespace[name](*args)
                     return list(commands)
-                except (BudgetExceeded, MemoryError, RecursionError):
+                except (runtime.LimitExceeded, MemoryError, RecursionError):
                     raise
                 except Exception:
                     continue
@@ -529,19 +555,17 @@ private[evadid] object ProgrammingTestRunner {
 
         def traced_call(function, arguments, namespace, only_name=None):
             codes = {namespace[name].__code__: name for name in shared_module["functions"]
-                     if (only_name is None or name == only_name) and type(namespace.get(name)) is type(trace)}
+                     if (only_name is None or name == only_name) and type(namespace.get(name)) is function_type}
             calls, parents = [], []
             depths, recursive_count = {}, 0
 
-            def record(frame, event, argument):
+            def watch_call(frame, event):
                 nonlocal recursive_count
-                base_trace = trace(frame, event, argument)
                 if frame.f_code not in codes:
-                    return base_trace
+                    return
                 if event == "call":
                     if len(calls) >= 4096:
-                        budget[0] = -1
-                        raise BudgetExceeded()
+                        budget.spend(0, budget.left[0] + 1)
                     code = frame.f_code
                     depth = depths.get(code, 0)
                     if depth:
@@ -560,13 +584,12 @@ private[evadid] object ProgrammingTestRunner {
                 elif event == "return":
                     depths[frame.f_code] -= 1
                     calls[parents.pop()]["end"] = len(commands)
-                return record
 
-            sys.settrace(record)
+            run.watchers.append(watch_call)
             try:
                 return function(*arguments), calls, recursive_count
             finally:
-                sys.settrace(trace)
+                run.watchers.remove(watch_call)
 
         def shared_call(name, arguments, captured, trace_calls):
             nonlocal recursion_probe, owner_ranges
@@ -576,7 +599,7 @@ private[evadid] object ProgrammingTestRunner {
                 raise AssertionError()
             if name is not None:
                 suppress_observation()
-            namespace = initialized_module()
+            namespace = initialized_module(entry_of(name, arguments))
             if name is not None:
                 commands.clear()
                 if check_drawing_recursion and all(type(v) in (int, float, bool, str) for v in arguments):
@@ -617,8 +640,8 @@ private[evadid] object ProgrammingTestRunner {
             if type(name) is not str or name not in mains:
                 raise ProgramExecutionError()
             main = mains[name]
-            code = compile(main["source"], "<student-source>", "exec", optimize=0)
-            namespace = fresh_module()
+            code = compile(main["source"], runtime.PROGRAM, "exec", optimize=0)
+            namespace = fresh_module(entry_of(None, (), name))
             commands.clear()
             invocations[0] += 1
             exec(code, namespace, namespace)
@@ -658,7 +681,7 @@ private[evadid] object ProgrammingTestRunner {
                 drawing = list(commands)
                 alternate = drawing_without_recursion(*recursion_probe)
                 commands[:] = drawing
-        except (BudgetExceeded, MemoryError, RecursionError):
+        except (runtime.LimitExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except ProgramExecutionError:
             return result("error", "program-execution")
@@ -669,7 +692,8 @@ private[evadid] object ProgrammingTestRunner {
         except BaseException as error:
             cursor = error.__traceback__
             while cursor is not None:
-                if cursor.tb_frame.f_code.co_filename == "<student-source>":
+                if cursor.tb_frame.f_code.co_filename == runtime.PROGRAM:
+                    last_run["error"] = error
                     return result("failed", "student-runtime")
                 cursor = cursor.tb_next
             return result("error", "test-runtime")
@@ -688,13 +712,8 @@ private[evadid] object ProgrammingTestRunner {
                 report["testInvocation"] = completed_invocation()
         return report
     finally:
-        sys.settrace(previous[0])
-        sys.stdout, sys.stderr = previous[1], previous[2]
-        if previous[3] is None:
-            sys.modules.pop("turtle", None)
-        else:
-            sys.modules["turtle"] = previous[3]
+        run.__exit__(None, None, None)
 
 _eva_evaluate(**_eva_request)
-"""
+""".replace("RUNTIME\n", PythonRuntime.bound("runtime", "    ") + "\n")
 }

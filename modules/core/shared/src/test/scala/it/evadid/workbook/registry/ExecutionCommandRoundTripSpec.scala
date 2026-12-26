@@ -28,7 +28,7 @@ import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.{ProgrammingStateConverter}
 import it.evadid.vm.execution.python.PythonTurtleCalls
-import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLogEvent, ProgramLogKind}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
@@ -144,7 +144,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
     Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram,
       ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = 10), recordSteps = true)),
-      WorkerCommands.RunProgramResult.Ran(Seq(ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"))))
+      WorkerCommands.RunProgramResult.Ran(Seq(ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n")), ExecutionOutcome.LimitExceeded))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

@@ -56,8 +56,8 @@ object ProgramTraceAnnotator {
     * ([[ExecutionContextInformation.isolatedExecution]]) within the request's time limit, which stopping terminates and
     * which is released before the result is known. The record holds the run's log after the notes on its start
     * ([[RunnableProgram.startNotes]]); parts go to `partial` as they arrive. A program that cannot start, raises an
-    * error ([[failed]]) or runs out of time ends the annotation with what it logged so far ([[AnnotationRun.Ended]]);
-    * only a failure of the execution itself fails it.
+    * error ([[failed]]), exceeds its limits or runs out of time ends the annotation with what it logged so far
+    * ([[AnnotationRun.Ended]]), its log as the parts it sent; only a failure of the execution itself fails it.
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
       partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] =
@@ -76,7 +76,10 @@ object ProgramTraceAnnotator {
             RunProgramRequest(state, run),
             progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
           case RunProgramResult.Unrunnable(reason) => Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
-          case RunProgramResult.Ran(log) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
+          case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
+          case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
+            Future.failed(AnnotationRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, runsAsWritten(state)).getOrElse(traceback)))))
+          case RunProgramResult.Ran(_, outcome) => Future.failed(AnnotationRun.Ended(of(Nil, outcome)))
         }
         val result = ran.transform { outcome =>
           // The worker is released before the result is known.
@@ -107,8 +110,11 @@ object ProgramTraceAnnotator {
     * name lines of the code that ran, which are the student's only for a program that runs `asWritten`
     * ([[runsAsWritten]]); for the others the error stands alone.
     */
-  def programError(failure: Throwable, asWritten: Boolean): Option[String] =
-    PythonConsoleProgram.programError(message(failure), frames = asWritten).filter(_.nonEmpty)
+  def programError(failure: Throwable, asWritten: Boolean): Option[String] = programError(message(failure), asWritten)
+
+  /** The program's error in `traceback` as [[programError]] reads it from a failure. */
+  def programError(traceback: String, asWritten: Boolean): Option[String] =
+    PythonConsoleProgram.programError(traceback, frames = asWritten).filter(_.nonEmpty)
 
   private def message(failure: Throwable): String = {
     val underlying = SerializedException.rootCauseOf(failure)

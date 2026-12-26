@@ -21,15 +21,4 @@ object PythonModuleStubs {
 
   /** The log entry of a call a stub reported as `json`. */
   def entry(json: String): ProgramLogEntry = ProgramLogEntry.Module(JsonText.read[Recorded](json).command)
-
-  /** Python that defines `record(name, args)`, which reports a stub's call to `report` as its [[Recorded]] JSON:
-    * numbers are the finite ints and floats among the arguments (not booleans), texts the strings.
-    */
-  def recordFunction(report: String): String =
-    s"""def record(name, args):
-       |    import json as _json
-       |    import math as _math
-       |    numbers = [float(value) for value in args if type(value) in (int, float) and _math.isfinite(value)]
-       |    texts = [value for value in args if type(value) is str]
-       |    $report(_json.dumps({"call": name, "numbers": numbers, "texts": texts}))""".stripMargin
 }

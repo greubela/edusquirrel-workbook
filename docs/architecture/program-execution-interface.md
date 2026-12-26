@@ -25,10 +25,13 @@ Every run also records what it called, as a `ProgramEntry`.
   arity. It is stored as a plain string.
 - **`ProgramValue`**: one value type for arguments, `Bool | Integer | Number | NumberList`. The interpreter gets
   numbers (a Bool becomes 1/0), and the harness reports a failing invocation's values in the same type.
-- **`ExecutionLimits`**: all bounds of a run, whatever engine runs it; each engine enforces those it can measure. The
-  interpreter counts steps, turtle commands, call depth, loop iterations and list operations; Pyodide stops a run after
-  `maxSeconds` and a stepped run after `maxRecordedSteps` steps; the unit-test harness counts executed lines and
-  opcodes (`maxSteps`), characters written (`maxOutput`) and turtle commands (`ExecutionLimits.unitTest`).
+- **`ExecutionLimits`**: all bounds of a run, whatever engine runs it; each engine enforces those it can measure
+  without slowing the run down. The interpreter counts steps, turtle commands, call depth, loop iterations and list
+  operations, and measures no time. Pyodide counts the characters a run writes (`maxOutput`) and the turtle commands
+  it records (`maxCommands`) and stops it after `maxSeconds`; a run that traces each line anyway (the debugger's, a
+  unit test's) also counts executed lines (`maxSteps`), and the debugger's records at most `maxRecordedSteps` steps.
+  A unit test runs on the shared worker, which no time limit may stop, so its lines bound it
+  (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
 - **`ProgramRunRequest(entry, limits, recordSteps)`**: what a run asks for, whichever engine runs it.
   `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have equal
   requests and share one annotation record.
@@ -72,7 +75,7 @@ it runs (the requested one, else the first the program does not call itself). It
 - `expression`: the BeExpression the interpreter runs (`ProgramRun.of`, `ProgramAnalysis.expression`);
 - `python`: the console's Python, as written plus the main's call, or printed from the BeExpression. It is refused for a
   `Call` and for unreadable Python;
-- `testModule(shared)`: the module the unit-test harness imports, as written or printed with its functions at module
+- `testModule(shared)`: the module the unit-test harness runs, as written or printed with its functions at module
   level ([`UnitTestModule`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/UnitTestModule.scala));
 - `startNotes`: the warning naming the main method when the program has several.
 
@@ -93,10 +96,23 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   `_eva_record`. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
-  numbers. `PythonConsoleProgram.wrap` defines `_eva_record` (each call recorded as the `ModuleCommand` the interpreter
-  records for it), traces the program's own calls and, for a stepped run, adds `sys.settrace`.
-  Only Python as written runs stepped, as other languages' lines are not the student's; another stepped request is
-  `Unrunnable`.
+  numbers. Only Python as written runs stepped, as other languages' lines are not the student's; another stepped
+  request is `Unrunnable`.
+
+## One Python runtime
+
+Console, debugger and unit tests run the program through one Python module,
+[`PythonRuntime`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/python/PythonRuntime.scala).
+`PythonConsoleProgram.wrap` and the harness script only choose how it reports and what drives it. A `Run` gives the
+fresh namespace a run starts in (its prelude binds the stubs, whose calls reach `_eva_record`: each counted, then
+reported as the `ModuleCommand` the interpreter records for it), counts what the run writes, and logs each call of a
+function the program defines. Without steps it traces only calls (`sys.setprofile`, nearly free), so a console run
+counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
+line, records it as a step and tells the harness's watchers of the program's calls and returns (recursion checks,
+the calls that drew). A report decides where entries go: streamed to the worker as they happen (console, debugger),
+printed (`Logged`), or collected for a test's record. A run ends with its outcome as the job's value
+(`PythonConsoleProgram.outcome`): `Completed`, `LimitExceeded` (a budget, the recorded steps, memory or the recursion
+depth ran out; also when the program catches the stop) or `Failed` with Python's traceback.
 
 ## Requests
 
@@ -112,7 +128,7 @@ at most `maxConcurrentRuns` at once.
 An outcome is the answer's result, and it completes the annotation in every engine. A program that cannot start
 (`Unrunnable`), raises an error (`Failed`), runs out of time (`TimedOut`) or exceeds a limit (`LimitExceeded`) gives a
 record with that outcome. Pyodide ends the run with `AnnotationRun.ended(part)`, and `FeedbackControl` completes the
-annotation with the parts so far. `ProgramTraceAnnotator.shown` shows a completed record with a failure as failed.
+annotation with the parts so far; a program error keeps the frames of the program's code only for Python as written. `ProgramTraceAnnotator.shown` shows a completed record with a failure as failed.
 Only a failure of the execution itself, such as a missing worker, fails the annotation, and a forced request retries
 it.
 
@@ -124,8 +140,9 @@ A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="G
 resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
 (`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
 the harness is one typed `HarnessRequest` with the test's `ExecutionLimits` and the module's execution Python prelude
-(the harness records the recording stubs' calls as a drawing's rows), passed as the context entry `_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
-chooses the converted program even for Python.
+(the harness records the recording stubs' calls as a drawing's rows), passed as the context entry `_eva_request`; the
+harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram` chooses the
+converted program even for Python.
 
 A test's verdict ([`BeTestResult`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/BeTestResult.scala))
 follows the failure rule: `Passed`, or `Failed(why)`, where `why` is a failed assertion or the program's own outcome.
@@ -133,6 +150,11 @@ A program that cannot be read or started is `Unrunnable`, one that raises is `Fa
 harness's budget (an endless loop) is `LimitExceeded`: each is a fault of the answer, not of finding the result. Only
 a run that reached no verdict (no Python, an invalid test definition, an invalid report) fails, so a forced grading
 runs it again.
+
+A failed test holds the record of the program run it called last (`ProgrammingTestRunner.Result.run`, a `Console`
+`ProgramRunRecord` with that run's entry, outcome and log, without steps), so the recorded test run
+(`ProgramTestRun`) can show what the program did. A run whose entry no `ProgramEntry` describes (arguments that are
+not `ProgramValue`s) has no record. How a failed test shows its run is open.
 
 ## Rules
 
@@ -156,5 +178,12 @@ runs it again.
   step through it. Uses: a data grader that needs Python semantics, or the debugger showing the call a grader failed
   on (would need its own UX design).
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
-- The remaining steps of the [unified program execution](../project/program-execution/unified-program-execution.md)
-  design: one Python runtime for console and tests.
+- **A failed test's run**: how grading feedback shows the run a failed test holds (its UX, and whether hidden tests
+  show it).
+- **Is the static interpreter needed?** Per operation it is far slower than Python (a loop of 100,000 iterations:
+  about 1 s on the JVM, about 12 ms in CPython; Pyodide is a few times slower than CPython but has to load first). It
+  is kept for what Pyodide cannot give: an instant result without a worker (Run, the analysis, turtle previews), runs
+  on the server, in JVM tests and when workbooks are generated, every language on its BeExpression, and the
+  observations data and usage graders and hints rely on (`RunObservations`: argument lists, list operations, return
+  value, call counts). The shared Python runtime could collect those observations by tracing; whether the interpreter
+  then stays only for the server, generated workbooks and the instant start needs its own design.
