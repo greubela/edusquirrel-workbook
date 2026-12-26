@@ -46,7 +46,6 @@ import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.scalajs.js
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import scala.concurrent.duration.FiniteDuration
 
@@ -118,10 +117,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages).copy(execution = labels)
 
+  /** The job's value of a program run that completed ([[it.evadid.vm.execution.python.PythonConsoleProgram.outcome]]). */
+  private val completed = ujson.Obj("outcome" -> "Completed")
+
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
     val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.programExecution
-    RunPythonResult(ujson.Null, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
+    RunPythonResult(completed, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
   }
 
   private def button(root: dom.Element, label: String) = {
@@ -247,19 +249,17 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("a failed run shows what it logged, then the program's frames and error, without the clients that passed it on") {
-    // Pyodide's error as the worker's runtime fails with it; the worker's client pool passes it on as its cause.
-    val pyodideError = js.JavaScriptException(js.Dynamic.literal(toString = (() =>
-      "PythonError: Traceback (most recent call last):\n" +
-        "  File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async\n" +
-        "    coroutine = eval(self.code, globals, locals)\n" +
-        "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
-        "  File \"<workbook>\", line 3, in <module>\n" +
-        "  File \"<workbook>\", line 2, in divide\n" +
-        "ZeroDivisionError: division by zero\n"): js.Function0[String]))
+  test("a failed run shows what it logged, then the program's frames and error, without the runtime's") {
+    // The runtime ends the run with Python's traceback, which names the runtime's frames too.
+    val traceback = "Traceback (most recent call last):\n" +
+      "  File \"<eva-runtime>\", line 370, in main\n" +
+      "    exec(code, namespace, namespace)\n" +
+      "  File \"<workbook>\", line 3, in <module>\n" +
+      "  File \"<workbook>\", line 2, in divide\n" +
+      "ZeroDivisionError: division by zero\n"
     val fixture = Fixture(ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
-      Future.failed(pyodideError)
+      Future.successful(RunPythonResult(ujson.Obj("outcome" -> "Failed", "error" -> traceback), Seq(entry(ProgramLogKind.Output, "partial"))))
     })
     val panel = fixture.panel()
     val close = mount(panel)
@@ -290,7 +290,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(!fixture.runWorkers.created.head.terminated, "the earlier answer's run goes on")
       eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
-      earlier.success(RunPythonResult(ujson.Null, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
+      earlier.success(RunPythonResult(completed, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
       eventually(fixture.history.completedAnnotation(PyodideTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>
