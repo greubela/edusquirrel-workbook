@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.analysis.ReadingDiagnostics
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.conversion.{ExecutionModule, MainEntry, ProgrammingStateConverter, UnitTestModule}
+import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
@@ -135,7 +135,8 @@ object RunnableProgram {
     * startup function and the Python names of its functions, which a test calls; `mains`: the program run from each of
     * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
     */
-  final case class TestModule(source: String, shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty)
+  final case class TestModule(source: String, shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
+      prelude: String = RunnableProgram.writtenPrelude)
 
   /** The program run from main method `path`: its `source`, and for the shared module the startup function that runs it. */
   final case class TestMain(path: StructurePath, source: String, startup: Option[String])
@@ -146,8 +147,15 @@ object RunnableProgram {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  private def printed(expression: BeExpression): Either[String, TestModule] = UnitTestModule.printed(expression).map(TestModule(_))
+  /** The prelude of a test module of Python as written, which calls the stubs as `turtle` and globals. */
+  lazy val writtenPrelude: String = ExecutionRecording.prelude(globals = true)
+
+  /** The prelude of a converted program's test module: its calls go to the stubs already. */
+  private lazy val convertedPrelude = ExecutionRecording.prelude(globals = false)
+
+  private def printed(expression: BeExpression): Either[String, TestModule] =
+    UnitTestModule.printed(expression).map(TestModule(_, prelude = convertedPrelude))
 
   private def sharedModule(expression: BeExpression): Either[String, TestModule] = UnitTestModule.shared(expression)
-    .map((source, startup, functions) => TestModule(source, Some(SharedModule(startup, functions))))
+    .map((source, startup, functions) => TestModule(source, Some(SharedModule(startup, functions)), prelude = convertedPrelude))
 }

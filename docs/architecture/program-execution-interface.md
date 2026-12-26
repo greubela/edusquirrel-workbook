@@ -123,8 +123,8 @@ A unit test is a driver, not an entry. Its `run_program()`, `run_program(main="G
 `ProgrammingTestInvocation(entry: ProgramEntry, …)`. A main method is named as code calls it (`MainEntry.name`) and
 resolved by `RunnableProgram` like any startup entry: the test module carries the program run from each main
 (`TestModule.mains`), and a name the program lacks is `Unrunnable`. The request to
-the harness is one typed `HarnessRequest` with the test's `ExecutionLimits`, passed as the context entry
-`_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
+the harness is one typed `HarnessRequest` with the test's `ExecutionLimits` and the module's execution Python prelude
+(the harness records the recording stubs' calls as a drawing's rows), passed as the context entry `_eva_request`; the harness's report is read as a typed `HarnessReport` through `JsonText`. `ProgramTest.sharedProgram`
 chooses the converted program even for Python.
 
 A test's verdict ([`BeTestResult`](../../modules/core/shared/src/main/scala/it/evadid/vm/execution/unittest/BeTestResult.scala))

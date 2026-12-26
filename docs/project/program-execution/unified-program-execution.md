@@ -6,11 +6,9 @@ module calls, test verdicts) is implemented and described in the
 
 ## One Python runtime for console and tests
 
-The console (`PythonConsoleProgram.wrap`) and the unit-test harness (`ProgrammingTestRunner.script`) each trace calls,
-count work and replace `turtle`:
+Both run the program's execution Python, and the harness records the recording stubs' calls
+(`ProgrammingTestRunner.script`'s `_eva_record`) as a drawing's rows. What remains apart:
 
-- The harness's turtle vocabulary comes from `SnapBlockCatalog.Primitives`; the console runs execution Python, whose
-  recording stubs come from `TurtleOperations` (`ExecutionRecording`). The harness takes the same stubs and records `ModuleCommand`s, so a
-  failed test can hold the program's `ProgramRunRecord` (its outcome and log) and show what the program did.
-- Call tracing, the limit counter and the test driver functions (`run_program`, `run_function`) move into one runtime
-  module that both wrap.
+- Call tracing, the limit counter and the test driver functions (`run_program`, `run_function`) live in the console
+  wrapper (`PythonConsoleProgram.wrap`) and the harness script each; they move into one runtime module that both use.
+- A failed test holds the program's `ProgramRunRecord` (its outcome and log), so it can show what the program did.

@@ -242,7 +242,7 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
     shared_module: {startup: 'start', functions: ['draw']},
     observe_program: true, publish_invocation: true, publish_comparison: true,
     turtle_primitives: {forward: {command: 'forward', arity: 1, inputs: ['Numeric']}},
-    limits: {steps: 250000, output: 4096, commands: 10000}}}});
+    limits: {steps: 250000, output: 4096, commands: 10000}, mains: {}, prelude: stubs}}});
   assert.equal(report.stdout, '');
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});
   assert.deepEqual(report.value.testInvocation, {target: 'draw', arguments: [{kind: 'int', value: '8'}],
