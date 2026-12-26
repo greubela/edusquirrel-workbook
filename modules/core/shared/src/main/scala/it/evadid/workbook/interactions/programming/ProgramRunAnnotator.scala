@@ -1,6 +1,5 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRequest}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
@@ -45,9 +44,7 @@ object ProgramRunAnnotator {
       // The static run's own words for why it did not complete.
       val outcome = value.failure.fold(ExecutionOutcome.Completed)(ExecutionOutcome.Failed(_))
       value.entry match {
-        case ProgramEntry.Startup(chosen) =>
-          val main = chosen.orElse(ProgramAnalysis.startMain(state))
-          ProgramTrace.of(ProgramTraceAnnotator.startNotes(state, main) ++ value.log(at), ProgramEntry.Startup(main), outcome)
+        case ProgramEntry.Startup(main) => ProgramTrace.of(ProgramTraceAnnotator.startNotes(state, main) ++ value.log(at), value.entry, outcome)
         case call: ProgramEntry.Call => ProgramTrace.of(value.log(at), call, outcome)
       }
     }

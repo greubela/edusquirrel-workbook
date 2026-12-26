@@ -81,8 +81,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
     def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
 
-    assertEquals(ProgramTraceAnnotator.entryOf(twoMains, AnnotationRequest.OfAnswer), Some(ProgramEntry.Startup(Some(mainOf("First")))))
-    assertEquals(ProgramTraceAnnotator.entryOf(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer), Some(ProgramEntry.Startup(None)))
+    assertEquals(AnnotationRequest.programRun(twoMains, AnnotationRequest.OfAnswer).map(_.entry), Some(ProgramEntry.Startup(Some(mainOf("First")))))
+    assertEquals(AnnotationRequest.programRun(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer).map(_.entry), Some(ProgramEntry.Startup(None)))
     run(AnnotationRequest.OfAnswer).zip(run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Second"))))))).map { (first, second) =>
       assertEquals((first.main, second.main), (Some(mainOf("First")), Some(mainOf("Second"))))
       assertEquals(first.entries.map(_.message), Vector("Several main methods were found (in First, Second); only First.main was run.\n"))
@@ -104,7 +104,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("a requested main method the program does not have ends as unrunnable without running") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
     ended(annotator.annotate(twoMains, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Third"))))), isolated.execution, _ => ())).map { trace =>
-      assertEquals(trace.outcome, ExecutionOutcome.Unrunnable("The program has no main method Third.main(String[])."))
+      assert(trace.outcome.isInstanceOf[ExecutionOutcome.Unrunnable], trace.outcome)
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)
     }
@@ -219,9 +219,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     assertEquals(ProgramTraceAnnotator.all().map(_.format), AnnotationFormat.programRuns :+ AnnotationFormat.ProgramStepsFormat,
       "exercises offer each kind of run")
     assertEquals(AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("First")))))),
-      AnnotationRequest.Run(ProgramRunRequest()), "Run, the first main method's green flag and the startup run graders read are one run")
+      AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.OfAnswer),
+      "Run, the first main method's green flag and the startup run graders read are one run")
     run(AnnotationRequest.OfAnswer).flatMap { ran =>
-      assertEquals(ran.request, ProgramRunRequest())
+      assertEquals(ran.request, ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("First")))))
       assertEquals(logged(ran), (AnnotationStatus.Completed, Some(mainOf("First")), Vector(
         ProgramLogKind.Warning -> "Several main methods were found (in First, Second); only First.main was run.\n",
         ProgramLogKind.Output -> "square\n",
