@@ -28,8 +28,9 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
   * `temporaryAnswer` where that changes it ([[definitionOrder]]), only with one.
   *
-  * `typing` tells whether the code editor holds typed text it has not written yet: the screen then shows other text than
-  * the drafts.
+  * `typing` tells whether the code editor holds typed text it has not written yet (its `TextDraft`): the screen then
+  * shows other text than the drafts. `flushTyped` writes that text; every commit but the automatic one calls it first,
+  * so what was typed during the last pause is part of it.
   *
   * How committing behaves is one [[CommitPreview]] ([[commitPreview]]): the automatic commits, the commit button
   * ([[status]]) and Eva ([[EvaCommitControls]]) read it. Its [[binders]] bind the commits to the editor's element.
@@ -51,7 +52,8 @@ final class CodeComponentCommits(
     central: Option[CodeComponentEditor.Central] = None,
     normalization: Signal[Option[(ProgrammingState, Normalization)]] = Val(None),
     normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
-    typing: () => Boolean = () => false
+    typing: () => Boolean = () => false,
+    flushTyped: () => Unit = () => ()
 ) extends EvaCommitControls {
 
   import CodeComponentCommits.*
@@ -126,8 +128,13 @@ final class CodeComponentCommits(
     if from.uncommittedChanges.nonEmpty then write(from, from.forcedCommit)
   }
 
-  /** Forces a commit once the code editors have written what they still buffer (they write in a Future). */
-  def forceCommitSoon(): Future[Unit] = Future.unit.flatMap(_ => Future(forceCommit()))
+  /** Forces a commit once the code editors have written what they still buffer: flushed now, their text reaches the
+    * drafts in a Future.
+    */
+  def forceCommitSoon(): Future[Unit] = {
+    flushTyped()
+    Future.unit.flatMap(_ => Future(forceCommit()))
+  }
 
   /** An explicit save: a forced commit, then a pseudo answer still left is written as its conversion. */
   def save(): Future[Unit] = forceCommitSoon().map(_ => central.foreach(found => found.answer.now() match {
@@ -211,7 +218,7 @@ final class CodeComponentCommits(
     * have written what they buffer, unless the editor is mounted again.
     */
   private val draftCommits: DraftCommits[(CodeComponentEditorState, ProgramCommits.Commit)] = DraftCommits(
-    automaticCommits, (from, commit) => write(from, commit), commitRequests, () => forceCommit(), () => save(),
+    automaticCommits, (from, commit) => write(from, commit), commitRequests, () => { flushTyped(); forceCommit() }, () => save(),
     leaving => forceCommitSoon().foreach { _ =>
       keepDrafts()
       if leaving == DraftCommits.Leaving.Unmounted && !draftCommits.mounted then state.set(opened(answer, central))
