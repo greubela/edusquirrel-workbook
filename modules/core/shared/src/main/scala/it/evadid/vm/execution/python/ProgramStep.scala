@@ -1,9 +1,6 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 
-import it.evadid.core.util.io.JsonText
-import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.execution.ProgramLogEvent
 import upickle.default.ReadWriter
 
@@ -29,49 +26,9 @@ final case class StepFrame(function: Option[String] = None, line: Int, variables
 final case class ProgramStep(line: Int, frames: Vector[StepFrame], log: Vector[ProgramLogEvent] = Vector.empty,
     ended: Boolean = false) derives ReadWriter
 
-/** What a stepped run records of a value, and how Pyodide's traced calls read as turtle commands. */
+/** What a stepped run records of a value. */
 object ProgramStep {
   val maxValueLength = 200
   val maxItems = 50
   val maxItemDepth = 3
-
-  private val tracedCall = """(?s)(\w+)\((.*)\)""".r
-  private val keyword = """(?s)\w+=.*""".r
-
-  /** The command of a traced turtle call such as `forward(100)` or `write('Hi')`, whose arguments are Python `repr`s,
-    * decoded as the interpreter decodes such a call in a program: its turtle command by Python name, then its numbers
-    * and its texts. Keyword arguments are left out, as the interpreter leaves them out.
-    */
-  def turtleCommand(call: String): Option[TurtleCommand[Double]] = call match {
-    case tracedCall(python, arguments) =>
-      val values = reprs(arguments).filterNot(keyword.matches)
-      val texts = values.collect { case text if text.startsWith("'") || text.startsWith("\"") => unquoted(text) }
-      val name = TurtleOperations.named(python).fold(python)(_.python)
-      Some(TurtleCommand.fromCall(BeEntityName.fromCodeString(name), values.flatMap(_.toDoubleOption), texts))
-    case _ => None
-  }
-
-  /** The comma-separated `repr`s of `arguments`, split outside quotes and brackets. */
-  private def reprs(arguments: String): Vector[String] = {
-    val (parts, last, _, _, _) = arguments.foldLeft((Vector.empty[String], "", Option.empty[Char], false, 0)) {
-      case ((parts, current, Some(quote), escaped, depth), char) =>
-        (parts, current + char, Option.when(escaped || char != quote)(quote), !escaped && char == '\\', depth)
-      case ((parts, current, None, _, depth), char) => char match {
-        case '\'' | '"' => (parts, current + char, Some(char), false, depth)
-        case '(' | '[' | '{' => (parts, current + char, None, false, depth + 1)
-        case ')' | ']' | '}' => (parts, current + char, None, false, depth - 1)
-        case ',' if depth == 0 => (parts :+ current.trim, "", None, false, depth)
-        case _ => (parts, current + char, None, false, depth)
-      }
-    }
-    (parts :+ last.trim).filter(_.nonEmpty)
-  }
-
-  /** The text a Python string `repr` shows. */
-  private def unquoted(repr: String): String =
-    """\\(.)""".r.replaceAllIn(repr.drop(1).dropRight(1), found => java.util.regex.Matcher.quoteReplacement(found.group(1) match {
-      case "n" => "\n"
-      case "t" => "\t"
-      case other => other
-    }))
 }

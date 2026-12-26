@@ -104,7 +104,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
       Vector(ProgramLogEvent(time, ProgramLogKind.Warning, "Note\n")),
       Vector(ProgramStep(2, Vector(StepFrame(None, 5, Vector(StepVariable("total", "0"))), StepFrame(Some("square"), 2,
         Vector(StepVariable("size", "'10'")))), Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
-        ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(10)"), ProgramLogEvent(time, ProgramLogKind.Call, "square(10)"),
+        ProgramLogEvent(time, ProgramLogEntry.Module(ModuleCommand.Turtle(TurtleCommand.Forward(10)))), ProgramLogEvent(time, ProgramLogKind.Call, "square(10)"),
         ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")))))
     case AnnotationFormat.ProgramRunFormat => ProgramRunRecord.Console(
       ProgramRunRequest(ProgramEntry.Call(FunctionReference("sort"), Seq(ProgramValue.NumberList(Seq(2, 1))))),

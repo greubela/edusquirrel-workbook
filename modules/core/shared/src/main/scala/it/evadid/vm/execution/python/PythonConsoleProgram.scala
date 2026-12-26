@@ -1,23 +1,21 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.state.snap.SnapBlockCatalog
 
 /** Runs a Python file with console-only turtle methods, restoring the interpreter's module afterward. */
 object PythonConsoleProgram {
   /** The JavaScript module through which [[PythonTurtleCalls.Traced]] calls reach the run's log: its
-    * `call(receiver, call)` records `receiver -> call`, or only `call` without a receiver; `step(json)` records a
-    * [[ProgramLogKind.Step]] of a stepped run.
+    * `call(receiver, call)` records `receiver -> call` of the program's own code, or only `call` without a receiver;
+    * `module(json)` records a call of a module's recording stub ([[PythonModuleStubs.Recorded]]); `step(json)` records
+    * a [[it.evadid.vm.execution.ProgramLogKind.Step]] of a stepped run.
     */
   val traceModule = "_edusquirrel_console"
-
-  /** The receiver named in traced turtle calls. */
-  val turtleReceiver = "Turtle"
 
   /** The file name the program runs as: a traceback names it in the frames of the program's code. */
   val programFile = "<workbook>"
 
-  /** `source` with a stub `turtle` module whose calls print themselves ([[PythonTurtleCalls.Logged]]) or enter the
-    * run's log through [[traceModule]] ([[PythonTurtleCalls.Traced]]). Traced runs also log each call of a function
+  /** `source` with the stub module `turtle` ([[PythonModuleStubs]]) whose calls print themselves
+    * ([[PythonTurtleCalls.Logged]]) or enter the run's log as typed module calls through [[traceModule]]
+    * ([[PythonTurtleCalls.Traced]]); its functions are also bound as the program's globals. Traced runs also log each call of a function
     * the program defines, with its arguments: `square(100)`, a method as `Box -> size(2)` (without `self`), a
     * constructor as `Box(1)`. Special methods other than constructors, generators, coroutines, lambdas and
     * comprehensions are not logged. A stepped run (traced only, at most `steps` steps) also logs each line of the program before it runs as a
@@ -33,9 +31,9 @@ object PythonConsoleProgram {
     val traced = if calls == PythonTurtleCalls.Traced then "True" else "False"
     val stepped = if steps.isDefined then "True" else "False"
     val maxSteps = steps.getOrElse(0)
-    val names = ujson.Arr.from(SnapBlockCatalog.AllowedPythonNames.toSeq.sorted).render()
+    val names = ujson.Arr.from(PythonModuleStubs.turtleNames).render()
     val literal = ujson.Str(source).render()
-    val receiver = ujson.Str(turtleReceiver).render()
+    val record = PythonModuleStubs.recordFunction("console.module").linesIterator.map("    " + _).mkString("\n")
     val file = ujson.Str(programFile).render()
     s"""def __edusquirrel_run_program():
        |    import sys
@@ -154,19 +152,19 @@ object PythonConsoleProgram {
        |        sys.stdout.flush()
        |        sys.stderr.flush()
        |        console.step(json.dumps({"line": last_line[0], "frames": frames, "ended": True}))
+       |$record
        |    turtle = types.ModuleType("turtle")
        |    def logged_call(name):
        |        def call(*args, **kwargs):
-       |            values = [builtins.repr(value) for value in args]
-       |            values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
-       |            text = name + "(" + ", ".join(values) + ")"
        |            if $traced:
        |                # Streams are line-buffered: text printed before the call enters the log first.
        |                sys.stdout.flush()
        |                sys.stderr.flush()
-       |                console.call($receiver, text)
+       |                record(name, args)
        |            else:
-       |                builtins.print(text)
+       |                values = [builtins.repr(value) for value in args]
+       |                values.extend(key + "=" + builtins.repr(value) for key, value in kwargs.items())
+       |                builtins.print(name + "(" + ", ".join(values) + ")")
        |        return call
        |    turtle.__all__ = $names
        |    for name in turtle.__all__:

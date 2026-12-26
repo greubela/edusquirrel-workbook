@@ -2,6 +2,7 @@ package it.evadid.worker
 
 import it.evadid.facades.PyodideRuntime
 import it.evadid.vm.execution.{ProgramLogEntry, ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.python.PythonModuleStubs
 import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Success
@@ -22,8 +23,8 @@ private[worker] final case class PyodideRuntimeState(runtime: Option[PyodideRunt
 private[worker] object PyodideRuntimeState {
   val initial: PyodideRuntimeState = PyodideRuntimeState(None, Future.successful(()))
 
-  /** The console log recorded by one Python job, in arrival order. Traced calls stop entering the log
-    * after [[JobOutput.maxCalls]], marked by one final call entry, so an endless loop cannot exhaust the page.
+  /** The console log recorded by one Python job, in arrival order. Traced calls, the program's own and those of module
+    * stubs, stop entering the log after [[JobOutput.maxCalls]], marked by one final call entry, so an endless loop cannot exhaust the page.
     * `reported` entries of the log were already sent as progress, `sentInWindow` of these reports in the
     * [[JobOutput.reportWindow]] starting at `window`.
     */
@@ -33,8 +34,13 @@ private[worker] object PyodideRuntimeState {
     def withStderr(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Error, text)
 
     def withCall(at: Instant, receiver: String, call: String): JobOutput =
-      if calls < JobOutput.maxCalls then
-        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEntry.callMessage(receiver, call)), calls = calls + 1)
+      withCalled(at, ProgramLogEvent(at, ProgramLogEntry.Call(ProgramLogEntry.callMessage(receiver, call))))
+
+    /** A call of a module's recording stub, reported as its JSON ([[PythonModuleStubs.Recorded]]). */
+    def withModule(at: Instant, json: String): JobOutput = withCalled(at, ProgramLogEvent(at, PythonModuleStubs.entry(json)))
+
+    private def withCalled(at: Instant, event: => ProgramLogEvent): JobOutput =
+      if calls < JobOutput.maxCalls then copy(log = log :+ event, calls = calls + 1)
       else if calls == JobOutput.maxCalls then
         copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, JobOutput.callsOmitted), calls = calls + 1)
       else this

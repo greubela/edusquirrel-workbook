@@ -4,7 +4,7 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult, runPython}
-import it.evadid.vm.execution.python.PythonConsoleProgram
+import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonModuleStubs}
 import it.evadid.vm.execution.{ProgramLogEntry, ProgramLogEvent, ProgramLogKind}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
@@ -14,7 +14,7 @@ import scala.util.Try
 
 /** Runs worker Python requests in a local CPython, as the Pyodide worker does: the request context becomes
   * the globals, the value of a final expression is the result, and the program ([[RunPythonRequest.program]]) logs
-  * its output, errors, traced calls and steps in order through the module the worker provides
+  * its output, errors, traced calls, module calls and steps in order through the module the worker provides
   * ([[PythonConsoleProgram.traceModule]]). As in the worker, a failed run sends its log as progress before it fails
   * with the Python traceback. Packages are not supported.
   */
@@ -35,6 +35,7 @@ class Stream(io.TextIOBase):
         return len(text)
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, text: events.append(["Call", receiver, text])
+console.module = lambda call: events.append(["Module", call])
 console.step = lambda state: events.append(["Step", state])
 sys.modules[console.__name__] = console
 output = sys.stdout
@@ -73,6 +74,7 @@ output.write(json.dumps({"value": value, "events": events, "error": error}, allo
         case ujson.Str("Error") :: ujson.Str(text) :: Nil => Option.when(request.captureStderr)(ProgramLogEvent(at, ProgramLogKind.Error, text))
         case ujson.Str("Call") :: ujson.Str(receiver) :: ujson.Str(text) :: Nil =>
           Some(ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEntry.callMessage(receiver, text)))
+        case ujson.Str("Module") :: ujson.Str(call) :: Nil => Some(ProgramLogEvent(at, PythonModuleStubs.entry(call)))
         case ujson.Str("Step") :: ujson.Str(state) :: Nil => Some(ProgramLogEvent(at, ProgramLogKind.Step, state))
         case other => throw IllegalStateException(s"Unknown log entry $other")
       })

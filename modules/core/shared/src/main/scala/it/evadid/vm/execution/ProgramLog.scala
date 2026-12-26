@@ -2,7 +2,7 @@ package it.evadid.vm.execution
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.vm.execution.python.{ProgramStep, PythonConsoleProgram}
+import it.evadid.vm.execution.python.ProgramStep
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import upickle.default.*
 import upickle.implicits.key
@@ -54,8 +54,7 @@ enum ProgramLogEntry {
   /** The entry as a console shows it: text as written, a call on one line, e.g. `Turtle -> forward(100)`. */
   def message: String = this match {
     case Module(ModuleCommand.System(command)) => command.text
-    case Module(ModuleCommand.Turtle(command)) =>
-      ProgramLogEntry.callMessage(PythonConsoleProgram.turtleReceiver, ProgramRun.call(command))
+    case Module(ModuleCommand.Turtle(command)) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
     case Call(text) => text
     case Warning(text) => text
     case Step(step) => JsonText.write(step)
@@ -66,18 +65,15 @@ object ProgramLogEntry {
   /** The message of a call on `receiver`, e.g. `Turtle -> forward(100)`, or of `call` alone without a receiver. */
   def callMessage(receiver: String, call: String): String = if receiver.isEmpty then call else s"$receiver -> $call"
 
-  /** The entry a console reported as `message` of `kind`: text of the streams, a note, a step's JSON, or a call; a call
-    * on the turtle, e.g. `Turtle -> forward(100)`, is its turtle command ([[ProgramStep.turtleCommand]]).
+  /** The entry a console reported as `message` of `kind`: text of the streams, a note, a step's JSON, or a call of the
+    * program's own code.
     */
   def of(kind: ProgramLogKind, message: String): ProgramLogEntry = kind match {
     case ProgramLogKind.Output => Module(ModuleCommand.System(SystemCommand.PrintToOut(message)))
     case ProgramLogKind.Error => Module(ModuleCommand.System(SystemCommand.PrintToErr(message)))
     case ProgramLogKind.Warning => Warning(message)
     case ProgramLogKind.Step => Step(JsonText.read[ProgramStep](message))
-    case ProgramLogKind.Call =>
-      val turtle = callMessage(PythonConsoleProgram.turtleReceiver, "")
-      Option.when(message.startsWith(turtle))(message.drop(turtle.length)).flatMap(ProgramStep.turtleCommand)
-        .fold(Call(message))(command => Module(ModuleCommand.Turtle(command)))
+    case ProgramLogKind.Call => Call(message)
   }
 
   /** A module call is saved as its command's compact form ([[ModuleCommand]]'s codec, e.g. `["Forward", 100]`), as a
