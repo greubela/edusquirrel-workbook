@@ -15,7 +15,7 @@ import scala.util.Try
 /** Runs worker Python requests in a local CPython, as the Pyodide worker does: the request context becomes
   * the globals, the value of a final expression is the result, and the program ([[RunPythonRequest.program]]) logs
   * its output, errors, traced calls, module calls and steps in order through the module the worker provides
-  * ([[PythonConsoleProgram.traceModule]]). As in the worker, a failed run sends its log as progress before it fails
+  * ([[PythonConsoleProgram.traceModule]]). As in the worker, a run sends its log as progress before it ends, a failed one
   * with the Python traceback. Packages are not supported.
   */
 object CPythonRuntime {
@@ -78,10 +78,9 @@ output.write(json.dumps({"value": value, "events": events, "error": error}, allo
         case ujson.Str("Step") :: ujson.Str(state) :: Nil => Some(ProgramLogEvent(at, ProgramLogKind.Step, state))
         case other => throw IllegalStateException(s"Unknown log entry $other")
       })
+      progress.send(log)
       reply("error").strOpt match {
-        case Some(traceback) =>
-          progress.send(log)
-          throw IllegalStateException(traceback)
+        case Some(traceback) => throw IllegalStateException(traceback)
         case None => RunPythonResult(reply("value"), log)
       }
     } finally Files.deleteIfExists(script)

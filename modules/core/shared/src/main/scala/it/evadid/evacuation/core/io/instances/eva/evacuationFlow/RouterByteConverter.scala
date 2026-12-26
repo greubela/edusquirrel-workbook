@@ -8,7 +8,6 @@ import scala.collection.mutable.ListBuffer
 
 object RouterByteConverter extends ByteIO[Router] {
 
-
   val BYTES_PER_NODE = 9
 
   override def decode(out: Array[Byte]): Router = {
@@ -42,17 +41,4 @@ object RouterByteConverter extends ByteIO[Router] {
     buf.toArray
   }
 
-  def main(args: Array[String]): Unit = {
-    val router = Router.at(Short.MinValue, -1)
-    val bytes = encode(router)
-
-    println("encoded: " + bytes.mkString(","))
-
-    val convBytes = encode(decode(bytes))
-    println(bytes.mkString + " --> " + convBytes.mkString)
-
-    val convRouter = decode(encode(router))
-
-    println(String.valueOf(router) + " --> " + convRouter)
-  }
 }

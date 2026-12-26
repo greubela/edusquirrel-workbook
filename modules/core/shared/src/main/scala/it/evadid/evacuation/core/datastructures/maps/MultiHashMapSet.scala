@@ -75,15 +75,6 @@ class MultiHashMapSet[K, V] {
 
   private def bucket(key: K): mutable.HashSet[V] = map.getOrElseUpdate(key, mutable.HashSet.empty[V])
 
-  def print(): Unit = {
-    keys().foreach(key => {
-      println("key \"" + key + "\":")
-      this (key).foreach(value => {
-        println("    " + value)
-      })
-    })
-  }
-
   override def hashCode(): Int = map.hashCode()
 
   override def equals(obj: Any): Boolean = obj match {

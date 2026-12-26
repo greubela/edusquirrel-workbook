@@ -34,16 +34,6 @@ class EvacuationFlowSimulation(states: List[EvacuationState]) {
 object EvacuationFlowSimulation {
 
 
-  def main(args: Array[String]): Unit = {
-
-    val graph = EvaGraphModel.createSportsHall()
-
-    val res: EvacuationFlowSimulation = simulateEvacuation(graph, ClosestGoalStrategy)
-    println("finished with " + res.getStates().size + " states, times: " + res.getStates().map(_.currenTimestamp).distinct)
-
-  }
-
-
   def simulateEvacuation(graph: EvaGraph, flowStrategy: FlowStrategy): EvacuationFlowSimulation =
     new EvacuationFlowSimulation(collectStates(getInitialState(graph), flowStrategy))
 

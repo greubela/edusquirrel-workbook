@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.converted
+import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -30,7 +30,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   private def commands(state: ProgrammingState) =
-    state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(command => command.getClass.getSimpleName.stripSuffix("$") -> command.args)
+    drawing(state).map(command => command.getClass.getSimpleName.stripSuffix("$") -> command.args)
 
   private def through(state: ProgrammingState, target: ProgrammingLanguage, origin: ProgrammingLanguage): ProgrammingState =
     converted(converted(state.toBeExpression, target).toBeExpression, origin)

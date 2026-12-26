@@ -192,11 +192,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
 
   test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
     val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python, KnownDependencies.libraries)
-    Seq(Java, SnapLanguage).foreach { target =>
-      val result = ProgrammingStateConverter.convertToLanguage(hinted, target)
-      assert(result.toOption.nonEmpty, result.messages.toString)
-      assert(!result.losesFunctionality, s"$target: ${result.messages}")
-    }
+    Seq(Java, SnapLanguage).foreach(target => ProgramFixtures.converted(hinted, target))
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
     val viaSnap = hinted.toSnapStructured.toPythonState.toString
     assert(viaSnap.contains("def side(length: int) -> int:"), viaSnap)

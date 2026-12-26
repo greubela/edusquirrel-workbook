@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.drawing
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.snapcode.SourceParsing
@@ -35,17 +35,14 @@ class ReturningFunctionConversionSpec extends FunSuite {
     "a reporter calling a reporter and recursion" -> List(Forward(12.0)),
     "a Java method returning a value" -> List(Forward(20.0)))
 
-  private def convert(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"No $language for:\n$state"))
-
   programs.foreach { (label, program) =>
     test(s"$label draws the same in every language and after converting back") {
       val expected = drawing(program)
       assertEquals(expected, drawings(label), "the source program itself draws the expected path")
       List(Python, Java, SnapLanguage).filterNot(_ == program.associatedLanguage).foreach { language =>
-        val converted = convert(program, language)
+        val converted = convertedAllowingLoss(program, language)
         assertEquals(drawing(converted), expected, s"$label in $language")
-        assertEquals(drawing(convert(converted, program.associatedLanguage)), expected, s"$label back from $language")
+        assertEquals(drawing(convertedAllowingLoss(converted, program.associatedLanguage)), expected, s"$label back from $language")
       }
     }
   }
@@ -62,29 +59,29 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("signatures survive Snap: result types are inferred from what a reporter reports") {
-    val python = (program: ProgrammingState) => convert(convert(program, SnapLanguage), Python).toString
+    val python = (program: ProgrammingState) => convertedAllowingLoss(convertedAllowingLoss(program, SnapLanguage), Python).toString
     assert(python(programs.head._2).contains("def double(x: float) -> float:"), python(programs.head._2))
     assert(python(programs(1)._2).contains("def big(n: float) -> bool:"), python(programs(1)._2))
     assert(python(programs(2)._2).contains("def size(n: float) -> float:"), python(programs(2)._2))
-    val java = convert(convert(programs(4)._2, SnapLanguage), Java).toString
+    val java = convertedAllowingLoss(convertedAllowingLoss(programs(4)._2, SnapLanguage), Java).toString
     assert(java.contains("static double half(double v)"), java)
   }
 
   test("a command's early return uses stop this block and returns to its caller") {
     val program = ProgrammingStateTextBased.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n", Python, KnownDependencies.libraries)
-    val snap = convert(program, SnapLanguage)
+    val snap = convertedAllowingLoss(program, SnapLanguage)
     assert(snap.toSnapXml.contains("<option>this block</option>"))
     assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
-    assertEquals(drawing(convert(snap, Python)), drawing(program))
-    assertEquals(drawing(convert(snap, Java)), drawing(program))
+    assertEquals(drawing(convertedAllowingLoss(snap, Python)), drawing(program))
+    assertEquals(drawing(convertedAllowingLoss(snap, Java)), drawing(program))
   }
 
   test("an early return inside a loop exits the function rather than only the loop") {
     val program = ProgrammingStateTextBased.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n", Python, KnownDependencies.libraries)
-    val snap = convert(program, SnapLanguage)
+    val snap = convertedAllowingLoss(program, SnapLanguage)
     assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
-    assertEquals(drawing(convert(snap, Java)), drawing(program))
-    assertEquals(drawing(convert(snap, Python)), drawing(program))
+    assertEquals(drawing(convertedAllowingLoss(snap, Java)), drawing(program))
+    assertEquals(drawing(convertedAllowingLoss(snap, Python)), drawing(program))
   }
 
   test("other stop choices cannot silently become a function return") {

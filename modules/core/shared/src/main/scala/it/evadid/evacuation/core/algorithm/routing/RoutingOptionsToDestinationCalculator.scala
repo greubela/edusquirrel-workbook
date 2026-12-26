@@ -53,35 +53,3 @@ class RoutingOptionsToDestinationCalculator {
   }
 
 }
-
-object RoutingOptionsToDestinationCalculator {
-
-
-  def main(args: Array[String]): Unit = {
-
-    val wg = new WeightedNeighbourStructure[String, Double, Edge[String, Double]]() {
-      override def getDistFromEdge(edge: Edge[String, Double]): Double = edge.content
-
-      val edges1: List[Edge[String, Double]] = List(Edge("1", "2", 2), Edge("1", "3", 3.5))
-      val edges2: List[Edge[String, Double]] = List(Edge("2", "4", 4), Edge("2", "1", 2), Edge("2", "3", 1))
-      val edges3: List[Edge[String, Double]] = List(Edge("3", "1", 3.5), Edge("3", "4", 5), Edge("3", "2", 1))
-      val edges4: List[Edge[String, Double]] = List(Edge("4", "2", 4), Edge("4", "3", 5))
-
-      override def getNeighbours(n: String): List[Edge[String, Double]] = {
-
-        if (n == "1") edges1
-        else if (n == "2") edges2
-        else if (n == "3") edges3
-        else if (n == "4") edges4
-        else null
-      }
-
-    }
-
-    val calculator = new RoutingOptionsToDestinationCalculator()
-    val res = calculator.routingOptionsMap(wg, "1")
-    res.print()
-
-  }
-
-}

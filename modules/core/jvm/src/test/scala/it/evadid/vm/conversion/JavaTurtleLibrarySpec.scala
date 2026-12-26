@@ -18,13 +18,13 @@ class JavaTurtleLibrarySpec extends FunSuite {
 
   /** Pen-down movements of the shared simulation, one segment per command, with Python's initial heading 0. */
   private def simulatedSegments(python: String): Vector[Vector[Double]] = {
-    segmentsOf(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    segmentsOf(ProgramFixtures.drawing(ProgramFixtures.python(python)))
   }
 
   /** The simulation's arcs as their individual chords: an arc command is replayed step by step. */
   private def simulatedArcSegments(python: String): Vector[Vector[Double]] = {
     import it.evadid.vm.execution.turtle.TurtleCommand.*
-    val commands = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
+    val commands = ProgramFixtures.drawing(ProgramFixtures.python(python)).flatMap {
       case arc@(_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
         val (radius, extent, left, steps) = arc match {
           case ArcLeft(radius, extent) => (radius, extent, true, None)

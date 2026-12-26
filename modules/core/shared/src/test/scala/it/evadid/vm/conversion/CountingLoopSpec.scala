@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.python
+import it.evadid.vm.state.ProgramFixtures.{python, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -34,7 +34,7 @@ class CountingLoopSpec extends FunSuite {
   }
 
   private def distances(state: ProgrammingState): Seq[Double] =
-    state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+    drawing(state).flatMap(_.args)
 
   private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java, KnownDependencies.libraries)
 

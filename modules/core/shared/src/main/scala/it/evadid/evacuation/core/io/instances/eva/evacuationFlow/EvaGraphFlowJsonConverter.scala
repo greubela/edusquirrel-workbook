@@ -6,8 +6,6 @@ import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import upickle.default.{ReadWriter => RW, _}
 
-import scala.io.{BufferedSource, Source}
-
 object EvaGraphFlowJsonConverter extends IO[EvaGraphModel, String] {
 
   case class SimpleEdge(start: Router, dest: Router, content: ConnectionInfo) derives RW
@@ -42,23 +40,6 @@ object EvaGraphFlowJsonConverter extends IO[EvaGraphModel, String] {
     val res = decodeSimple(out)
     val edges = res.edges.map(e => new PositionableEdge(e.start, e.dest, e.content))
     EvaGraphModel(res.nodes, edges)
-  }
-
-  def main(args: Array[String]): Unit = {
-    val graph: EvaGraphModel = EvaGraphModel.createQuickTest()
-
-    val encoded = encode(graph)
-    println("encoded: " + encoded)
-    val r = encode(decode(encoded))
-    val s = decode(encode(graph))
-    println(String.valueOf(graph) + " --> " + s)
-    println(encoded + " --> " + r)
-
-    val fileSource: String = "E:\\Nextcloud\\Andre Home\\Arbeit\\Dr\\Projects\\Evakuierung\\Git Programmier Projekt\\EvaProject\\dist\\material\\alltest.evaG"
-    val input: BufferedSource = Source.fromFile(fileSource)
-    val inputStr: String = input.mkString
-    val res = decode(inputStr)
-    println("res: " + res)
   }
 
 }

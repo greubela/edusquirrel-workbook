@@ -212,7 +212,10 @@ Syntax trees hold the program as written, including what has no shared form; onl
 reason). Node families are typed by layer ([`Phase`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Phase.scala)),
 each layer change a total `PhaseRewrite`: Normalizing removes shorthand (`x op= y`, `++`, `a < b < c`) and lifts a Java
 method declared inside a method to `outer_inner` (`LiftNestedMethods`); Adjusting removes what never has a shared form
-(`JavaUnsupported`, `PythonUnsupported`). Readable code never fails reading: what cannot be represented becomes an
+(`JavaUnsupported`, `PythonUnsupported`). A `PhaseRewrite` handles only the nodes it changes or the target layer drops
+and carries every other node over with a `JavaPhaseChange` or `PythonPhaseChange`, whose one structural map
+(`JavaAstRewrite`, `PythonAstRewrite`) also serves rewrites within a layer; the node markers `…InEveryPhase` and
+`…UpToNormalizedNode` let the compiler check which node may reach which layer. Readable code never fails reading: what cannot be represented becomes an
 unsupported part at the smallest statement or expression; converting fails at the first one with its location, drawing
 stops at placeholders (`UnsupportedPartsSpec`, `IncompleteSourceConversionSpec`).
 

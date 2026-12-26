@@ -74,11 +74,11 @@ which the Pyodide format runs as any request and records as `ProgramRunRecord.St
 (`ProgramTraceAnnotator.runsAsWritten`): other languages run as printed Python, whose lines are not the student's. Run
 never records steps, and stepping (about four times slower than a traced run) happens only when the debugger asks.
 
-- `PythonConsoleProgram.wrap` adds `sys.settrace` to the traced run: before each line of the program it logs a step
-  (the line, the program's calls, outermost first, with their variables as `repr`, module level without definitions
-  and modules) into the same ordered log as output, errors and module calls. After the request's
-  `ExecutionLimits.maxRecordedSteps` (`ProgrammingEditorConfig.debugSteps`, default 1000) the program stops with an
-  error. When the run ends, also by an error, it logs its final state as a last step (`ProgramStep.ended`): at the line
+- The [Python runtime](program-execution-interface.md#one-python-runtime) traces each line of a stepped run: before
+  each line of the program it logs a step (the line, the program's calls, outermost first, with their variables as
+  `repr`, module level without definitions and modules) into the same ordered log as output, errors and module calls.
+  After the request's `ExecutionLimits.maxRecordedSteps` (`ProgrammingEditorConfig.debugSteps`, default 1000) the
+  program stops as `LimitExceeded`. When the run ends, also by an error, it logs its final state as a last step (`ProgramStep.ended`): at the line
   of the step before it, with the calls the error left or the module's variables.
 - Each step holds what running its line logged, so nothing is recorded twice; the state before a step derives from
   the steps before it (`logBefore`, `turtleCommandsBefore`). A failed run keeps its steps up to the error (the

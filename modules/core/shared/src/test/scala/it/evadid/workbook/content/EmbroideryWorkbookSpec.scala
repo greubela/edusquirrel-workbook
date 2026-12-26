@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -85,7 +86,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   private def shownDrawings(matching: MatchingInteraction) =
     matching.right.collect { case WorkbookContent.DerivedContent(_, ContentView.Drawing(DrawingSource.Fixed(graphic), _)) => graphic }
 
-  private def drawingOf(state: ProgrammingState) = TurtleGraphic(state.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+  private def drawingOf(state: ProgrammingState) = TurtleGraphic(drawing(state))
 
   test("each matching expects the drawing each of its programs draws") {
     val matchings = Seq("embroidery-polygon-loops", "embroidery-tower-spacing", "embroidery-tower-rotation").map(matchingTask)
@@ -178,7 +179,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
       val exercise = task(id)
       val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
-      assert(TurtleGraphic(source.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.nonEmpty)
+      assert(TurtleGraphic(drawing(source)).renderLines.nonEmpty)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
           Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
@@ -196,7 +197,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
   /** A solution for each shape of the optional deepening after the flower, written with repetitions only. */
   private val deepeningSolutions = {
     def loop(times: Int, body: String*) = s"for _ in range($times):\n" + body.flatMap(_.linesIterator).map("    " + _ + "\n").mkString
+
     def polygon(corners: Int, side: Int) = loop(corners, s"forward($side)", s"left(${360 / corners})")
+
     val tooth = "left(90)\nforward(20)\nright(90)\nforward(20)\nright(90)\nforward(20)\nleft(90)\nforward(20)"
     // The meander's border lines drawn last and right to left, its keys with the pen lifted back to the base.
     val key = Seq("forward(50)", "penup()", "forward(-40)", "pendown()", "left(90)", "forward(40)", "right(90)", "forward(30)",
@@ -212,9 +215,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
       "pentagonRosette" -> loop(10, polygon(5, 70), "left(36)"),
       "octagonRosette" -> loop(8, polygon(8, 45), "left(45)"),
       "gear" -> loop(10, tooth, "left(36)"),
-      "meander" -> (loop(7, key*) + borders),
+      "meander" -> (loop(7, key *) + borders),
       "starWreath" -> loop(10, loop(5, "forward(70)", "right(144)"), "penup()", "forward(70)", "pendown()", "right(36)"),
-      "iceCrystal" -> loop(6, loop(3, ("forward(40)" +: twig)*), "forward(30)", "forward(-150)", "left(60)"))
+      "iceCrystal" -> loop(6, loop(3, ("forward(40)" +: twig) *), "forward(30)", "forward(-150)", "left(60)"))
   }
 
   deepeningSolutions.foreach { (name, solution) =>
@@ -260,6 +263,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val lines = python.text.linesIterator.toVector
 
     def line(statement: String) = lines.indexWhere(_.trim == statement) + 1
+
     assertEquals(python.drawing(task.lineIndex), Some(line("forward(side * 0.7)")))
     assert(task.gradingElements.head.isCorrect(FindLineAnswer(Some(ChosenStatement(Python, line("forward(side * 0.7)"))))))
   }

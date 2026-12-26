@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.convertedAllowingLoss
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -172,7 +172,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("loop counters compile in Java with their type, also when declared before or read after the loop, and round-trip") {
-    def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    def drawn(state: ProgrammingState) = drawing(state).map(_.args.head)
 
     counterRoutes.foreach { (source, route) =>
       assertEquals(lengths(counterName(source, route)), drawn(source).map(math.round), counterName(source, route))

@@ -14,8 +14,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
 
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
 
-  private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"image-$key")))
+  private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "image", keys)
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
     section("image-introduction", "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
@@ -104,15 +103,12 @@ object CreateImageRecognitionWorkbook {
     presets = List(PixelPreset(id("originalOne"), digitImages(1)), PixelPreset(id("missingPixelOne"), oneWithoutFeature),
       PixelPreset(id("invertedOne"), invertedOne)) ++ digitImages.zipWithIndex.map((image, digit) => PixelPreset(id(s"pixelDigit$digit"), image)))
 
-  private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction.editable(elementId, id(title), rows.map(id), columns.map(id))
-
-  val robustnessObservations = reflectionTable("image-robustness-observations", "robustnessTable",
+  val robustnessObservations = AnswerTableInteraction.editable("image-robustness-observations", "digitalWorkbooks", "robustnessTable",
     List("originalOne", "missingPixelOne", "invertedOne"), List("humanInterpretation", "detectorOutput", "robustnessReason"))
-  val chatbotResearch = reflectionTable("image-chatbot-research", "chatbotResearchTitle",
+  val chatbotResearch = AnswerTableInteraction.editable("image-chatbot-research", "digitalWorkbooks", "chatbotResearchTitle",
     List("transformerDefinition", "transformerStructure", "transformerInputOutput", "transformerGeneration", "transformerProblems"),
     List("researchFinding", "researchSource"))
-  val chatbotAssessment = reflectionTable("image-chatbot-assessment", "chatbotAssessmentTitle",
+  val chatbotAssessment = AnswerTableInteraction.editable("image-chatbot-assessment", "digitalWorkbooks", "chatbotAssessmentTitle",
     List("schoolHomework", "schoolExamPreparation", "schoolLessonPlanning", "schoolAssessment"),
     List("schoolBenefit", "schoolRisk", "schoolCondition"))
 }

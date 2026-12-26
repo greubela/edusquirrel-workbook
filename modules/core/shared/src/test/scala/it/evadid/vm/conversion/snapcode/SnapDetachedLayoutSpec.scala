@@ -4,6 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import it.evadid.vm.conversion.snapcode.SnapModelToXml.toXml
 import munit.FunSuite
@@ -21,8 +22,7 @@ class SnapDetachedLayoutSpec extends FunSuite {
     val xml = BeToSnap.project(program.expression, canvasLayout = layout).toXml
     val parsed = read(xml)
     assertEquals(parsed.canvasLayout, layout)
-    assertEquals(ProgrammingState.fromRaw(xml, AppLanguage.SnapLanguage, KnownDependencies.libraries)
-      .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(1.0))
+    assertEquals(drawing(ProgrammingState.fromRaw(xml, AppLanguage.SnapLanguage, KnownDependencies.libraries)).map(_.args.head), List(1.0))
   }
 
   test("inconsistent saved layouts are replaced with non-overlapping detached stacks") {

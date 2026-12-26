@@ -11,8 +11,7 @@ import it.evadid.workbook.elements.structure.Workbook
 case class CreatePhishingWorkbook() extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
 
-  private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
+  private def reflections(keys: String*) = reflectionPrompts("digitalWorkbooks", "phishing", keys)
 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
     section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
@@ -47,10 +46,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
 object CreatePhishingWorkbook {
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
 
-  private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
-    AnswerTableInteraction.editable(elementId, id(title), rows.map(id), columns.map(id))
-
-  val warningEvidence = reflectionTable("phishing-warning-evidence", "phishingWarningTable",
+  val warningEvidence = AnswerTableInteraction.editable("phishing-warning-evidence", "digitalWorkbooks", "phishingWarningTable",
     List("phishingAppearance", "phishingDisplayName", "phishingLink", "phishingDomain"),
     List("phishingObservation", "phishingRequestedAction", "phishingCheck"))
   // These three source examples use simple suffixes; this is not a public-suffix resolver.
@@ -60,7 +56,7 @@ object CreatePhishingWorkbook {
     List(("www.planetarium.berlin", "planetarium.berlin"), ("www.dfb.fanshop.io", "fanshop.io"),
       ("www.sparkasse.de.suport.ru", "suport.ru")).map((host, domain) =>
       List(EditableTableCell(Some(List(host))), EditableTableCell(Some(List(domain))))))
-  val domainJudgments = reflectionTable("phishing-domain-judgments", "phishingJudgmentTable",
+  val domainJudgments = AnswerTableInteraction.editable("phishing-domain-judgments", "digitalWorkbooks", "phishingJudgmentTable",
     List("phishingGoogleSpoof", "phishingApple", "phishingYoutubeSpoof", "phishingPaypal", "phishingInstagramSpoof"),
     List("phishingJudgment", "phishingEvidence"))
   val unicodeComparison = UnicodeComparisonInteraction("phishing-unicode", id("phishingUnicodeTitle"),
@@ -68,13 +64,13 @@ object CreatePhishingWorkbook {
   val unicodeCodes = AnswerTableInteraction("phishing-unicode-codes", id("phishingCodeTable"),
     List("phishingCodeA", "phishingCodeLowerA", "phishingCodeEszett", "phishingCodeNet", "phishingCodeEmoji").map(id),
     List(id("phishingCodeSequence")), List("65", "97", "223", "1053 1077 1090", "127757").map(code => List(EditableTableCell(Some(List(code))))))
-  val attachmentRisk = reflectionTable("phishing-attachment-risk", "phishingAttachmentTable",
+  val attachmentRisk = AnswerTableInteraction.editable("phishing-attachment-risk", "digitalWorkbooks", "phishingAttachmentTable",
     List("phishingFileJpg", "phishingFileExe", "phishingFileZip", "phishingFileDocx", "phishingFileDocm", "phishingFilePdf"),
     List("phishingExtension", "phishingPossibleRisk", "phishingEvidence"))
   val malwareTypes = AnswerTableInteraction("phishing-malware-types", id("phishingMalwareTable"),
     List("phishingAdwareObservation", "phishingRansomObservation", "phishingSpyObservation").map(id),
     List(id("phishingMalwareType")), List("Adware", "Ransomware", "Spyware").map(kind =>
       List(EditableTableCell(Some(List(kind)), List("Adware", "Keylogger", "Spyware", "Ransomware")))))
-  val checklist = reflectionTable("phishing-final-checklist", "phishingChecklistTable",
+  val checklist = AnswerTableInteraction.editable("phishing-final-checklist", "digitalWorkbooks", "phishingChecklistTable",
     (1 to 5).map(i => s"phishingMeasure$i").toList, List("phishingMeasure", "phishingDescription", "phishingReason"))
 }

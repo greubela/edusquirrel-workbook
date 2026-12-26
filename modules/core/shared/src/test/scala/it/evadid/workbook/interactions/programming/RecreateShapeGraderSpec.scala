@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.support.OfflineController
@@ -25,7 +26,7 @@ class RecreateShapeGraderSpec extends FunSuite {
   test("the reported Python staircase grades correctly in every supported source representation") {
     val state = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
     val target = TurtleGraphic.TurtleGraphicSvgString("M 0 0 L 100 0 L 100 100 L 200 100")
-    val commands = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+    val commands = drawing(state)
     assertEquals(commands.size, 5, clues(commands))
     Future.traverse(List(state, state.toSnapStructured, state.toJavaState)) { source =>
       RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST).gradeStateSafe(source, true, MAJOR, TestExecutionContext()).map { result =>

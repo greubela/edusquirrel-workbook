@@ -352,8 +352,11 @@ object BeDataType {
     str => false,
     Set(String))
 
+  /** The type of what has none: an unparsable or unsupported expression, a literal no type accepts, a rejected
+    * assignment. No literal is valid for it and it converts to no other type; type inference reads it as unknown.
+    */
   val Error = BeDataTypeAtomic(LanguageMap.universalMap("Error"),
-    str => LanguageMap.universalMap(str.toString), str => false, Set()) // todo
+    str => LanguageMap.universalMap(str.toString), str => false, Set())
 
 }
 

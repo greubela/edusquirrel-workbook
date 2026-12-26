@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.evacuation.grid.control.floorMaps
 import it.evadid.evacuation.core.datastructures.matrix.{Matrix, PositionInMatrix}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.{OverlaySprite, Sprite}
-import it.evadid.evacuation.core.utility.Timer
 import it.evadid.evacuation.evacuationGrid.configuration.ui.PersonDrawingInformation
 import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.TileMapController
 import it.evadid.homepage.webElements.editor.evacuation.grid.graphic.ImageConfigFactory
@@ -35,31 +34,11 @@ class ControllableHtmlFloorMap(spriteMap: SpriteMap, matrix: Matrix[Sprite], pTi
   }
 
   override def redraw(overlays: List[(PositionInMatrix, OverlaySprite)], persons: Set[Person], drawingInfo: Map[Int, PersonDrawingInformation]): Unit = {
-
-    val t = new Timer()
-
     HtmlHelper.clearChildrenFromElement(floorMapElement)
-    t.addPoint("cleared children")
-
-    val tiles = createContentTiles(overlays)
-    t.addPoint("created content tiles")
-
     val contentTable = createContentTable
-    t.addPoint("created content table")
-
-    tiles.foreach(tile => contentTable.appendChild(tile))
-    t.addPoint("appended tiles")
-
+    createContentTiles(overlays).foreach(tile => contentTable.appendChild(tile))
     floorMapElement.appendChild(contentTable)
-    t.addPoint("appended content table")
-
-
-    if (persons.nonEmpty) {
-      //  ToDo: Draw Persons
-      println("[WARN] ControllableHtmlFloorMap: not drawing persons!")
-      ???
-    }
-
+    if (persons.nonEmpty) throw UnsupportedOperationException("ControllableHtmlFloorMap does not draw persons")
   }
 
   redraw(List(), Set(), Map())

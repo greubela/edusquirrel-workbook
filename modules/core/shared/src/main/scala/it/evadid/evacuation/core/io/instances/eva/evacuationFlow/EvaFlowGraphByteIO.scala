@@ -6,7 +6,6 @@ import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 
 import scala.collection.mutable.ListBuffer
 
-
 object EvaFlowGraphByteIO extends ByteIO[EvaGraphModel] {
 
   def decode(out: Array[Byte]): EvaGraphModel = {
@@ -38,25 +37,6 @@ object EvaFlowGraphByteIO extends ByteIO[EvaGraphModel] {
     in.edges.foreach(edge => buf addAll conv.encode(edge))
 
     buf.toArray
-
-  }
-
-
-  def main(args: Array[String]): Unit = {
-
-    val graph = EvaGraphModel.createQuickTest()
-    val bytes = encode(graph)
-
-    println("graph: " + graph + ", bytes: " + bytes.mkString(","))
-
-    val graphR = decode(encode(graph))
-
-    println(String.valueOf(graph) + " --> " + graphR)
-
-    val bytesR = encode(decode(bytes))
-
-    println(bytes.mkString(",") + " --> " + bytesR.mkString(","))
-
 
   }
 

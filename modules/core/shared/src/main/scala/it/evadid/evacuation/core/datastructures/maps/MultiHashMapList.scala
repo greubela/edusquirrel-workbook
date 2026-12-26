@@ -98,10 +98,6 @@ class MultiHashMapList[K, V] {
     case _ => false
   }
 
-  def print(): Unit = {
-    println(toString())
-  }
-
   override def toString(): String =
     snapshot.map { (key, values) =>
       s"    key \"$key\":\n" + values.map(value => s"        $value\n").mkString
