@@ -27,9 +27,8 @@ class GeneratedSourceConversionSpec extends FunSuite {
           assert(result.toOption.nonEmpty || result.losesFunctionality, clues(text, language, target))
           if target == language then assert(result.toOption.nonEmpty, clues(text, result.messages))
           if placeholders && target != language then assertEquals(result.toOption, None, clues(text, language, target))
-          result.messages.flatMap(_.conversion).foreach { error =>
-            assert(error.line.forall(_ >= 1), clues(text, error))
-            assert(error.column.forall(_ >= 1), clues(text, error))
+          result.messages.foreach { error =>
+            assert(error.location.forall(_.span.startLine >= 1), clues(text, error))
           }
           assertEquals(ProgrammingState.serializer.serialize(state), before, clues(text, target))
         }

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.snapOf
 import it.evadid.vm.conversion.ReadText
 
@@ -13,7 +14,7 @@ import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
-import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.ProgrammingConversionException
 
 class SnapReadingSpec extends FunSuite {
 
@@ -52,7 +53,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
       .foreach { truncated =>
         val error = intercept[ProgrammingConversionException](parse(truncated).expression)
-        assertEquals(error.error.kind, ProgrammingConversionKind.Unparsable)
+        assertEquals(error.diagnostic.kind, DiagnosticKind.Unreadable)
       }
   }
 

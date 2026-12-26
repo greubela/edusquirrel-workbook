@@ -115,7 +115,7 @@ private[conversion] object Pipeline {
 
     override def apply(input: I): PipelineResult[O] =
       PipelineResult.of(info, try function(input) catch {
-        case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error))
+        case NonFatal(error) => StepResult.Failed(StepFailure.of(error))
       })
   }
 
@@ -126,7 +126,7 @@ private[conversion] object Pipeline {
 
       override def apply(input: I): Future[PipelineResult[O]] =
         Future.fromTry(Try(function(input))).flatten
-          .recover { case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) }
+          .recover { case NonFatal(error) => StepResult.Failed(StepFailure.of(error)) }
           .map(PipelineResult.of(info, _))
     }
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
@@ -10,7 +11,7 @@ import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
 }
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, Messages, PipelineResult, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineLayer, Messages, PipelineResult, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.state.{
   ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured
@@ -66,7 +67,7 @@ private[conversion] object ProjectLayout {
     Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
       try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
       catch {
-        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = Messages("ProjectNotPacked", Messages.code(error.message))))
+        case error: ProjectError => StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, Messages("ProjectNotPacked", Messages.code(error.message))))
       }
     }
 
@@ -136,10 +137,10 @@ private[conversion] object ProjectLayout {
 
   private def writer(kind: SourceKind): LanguageWriter = LanguageWriter.forKind(kind).get
 
-  private def failed(message: MessageText): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(message))
+  private def failed(message: MessageText): StepResult.Failed = StepResult.Failed(Diagnostic.failure(DiagnosticKind.Notice, message))
 
-  private def unwritable(kind: SourceKind): PipelineDiagnostic =
-    PipelineDiagnostic(Messages("NoWriter", Messages.code(kind.persistedName)))
+  private def unwritable(kind: SourceKind): Diagnostic =
+    Diagnostic.failure(DiagnosticKind.Notice, Messages("NoWriter", Messages.code(kind.persistedName)))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapcode.SnapMetaHeader]]), Eva's state in its JSON.
@@ -154,7 +155,7 @@ private[conversion] object ProjectLayout {
     if module.format.encoding == ModuleEncoding.Annotated then StepResult.Succeeded(raw)
     else {
       val lostDependencies = if keepsDependencies(module.format.kind) then Set.empty else raw.dependencies
-      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(Messages("LibrariesLost", Messages.code(names(lostDependencies))))).toVector
+      val warnings = Option.when(lostDependencies.nonEmpty)(Diagnostic.notice(Messages("LibrariesLost", Messages.code(names(lostDependencies))))).toVector
       StepResult.Succeeded(RawProgram.of(module), warnings)
     }
   }
@@ -179,8 +180,8 @@ private[conversion] object ProjectLayout {
         val reference = written.byKind(layout.classes.kind)
         val unknown = layout.classOverrides.keySet -- reference.classNames
         val unwritten = layout.unusedCode.isEmpty && written.byKind.values.exists(_.unusedCode.nonEmpty)
-        val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(Messages("NoClassToWrite", Messages.code(unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", "))))).toVector ++
-          Option.when(unwritten)(PipelineDiagnostic(Messages("DetachedScriptsLeftOut")))
+        val warnings = Option.when(unknown.nonEmpty)(Diagnostic.notice(Messages("NoClassToWrite", Messages.code(unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", "))))).toVector ++
+          Option.when(unwritten)(Diagnostic.notice(Messages("DetachedScriptsLeftOut")))
         val classes = reference.classNames.map { name =>
           val format = layout.classOverrides.getOrElse(name, layout.classes)
           format -> written.byKind(format.kind).parts.find(_.role == PartRole.ClassDefinition(name)).get

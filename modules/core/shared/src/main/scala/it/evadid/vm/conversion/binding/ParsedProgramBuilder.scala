@@ -1,8 +1,7 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.diagnostics.CodeLocation
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, UnsupportedReason}
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
-import it.evadid.vm.diagnostics.UnsupportedReason
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
@@ -22,7 +21,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, Messages, SourceIdentity}
+import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, Messages, SourceIdentity}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
@@ -757,11 +756,11 @@ private[conversion] object ParsedProgramBuilder {
       sourceFunctions: Map[CodeLocation, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
       applied: Vector[(PatternInfo, Option[CodeLocation])], differences: Vector[(BehaviorDifference, Option[CodeLocation])]) {
     /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
-    def patternReports: Vector[PipelineDiagnostic] = applied.map((pattern, span) =>
+    def patternReports: Vector[Diagnostic] = applied.map((pattern, span) =>
       span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, at)))
 
     /** The reports of the behavior differences binding found, at their statements (unlocated where it knows none). */
-    def differenceReports: Vector[PipelineDiagnostic] = differences.map((difference, span) =>
+    def differenceReports: Vector[Diagnostic] = differences.map((difference, span) =>
       BehaviorDifference.diagnostic(difference, span))
   }
 

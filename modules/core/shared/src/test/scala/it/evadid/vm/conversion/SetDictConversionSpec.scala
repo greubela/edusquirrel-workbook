@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -324,13 +324,13 @@ class SetDictConversionSpec extends FunSuite {
     assertEquals(python(ProgrammingState.fromRaw(back.toBeExpression.toSnapXml, SnapLanguage, KnownDependencies.libraries).toPythonCode).toBeExpression.toPythonCode,
       back.toBeExpression.toPythonCode)
     val failure = intercept[ProgrammingConversionException](python("s = {1}\nfor x in s:\n    forward(x)\n").toBeExpression.toSnapXml)
-    assertEquals(failure.error.reason, Some(UnsupportedReason.SnapCollections))
+    assertEquals(failure.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.SnapCollections))
   }
 
   test("Snap has no sets or dictionaries: converting to Snap fails with a reason") {
     Seq(pythonSets, pythonDicts).foreach { state =>
       val failure = intercept[ProgrammingConversionException](state.toBeExpression.toSnapXml)
-      assertEquals(failure.error.reason, Some(UnsupportedReason.SnapCollections))
+      assertEquals(failure.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.SnapCollections))
     }
   }
 }

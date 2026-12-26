@@ -184,9 +184,11 @@ object ProgramCommits {
     def within(state: SingleModule) = ProgrammingStateConverter.conversionAnalysis(state.state, Nil).reading
       .filter(_.path.forall(at => at.startsWith(path) || (at.isProgram && !ofMethod)))
 
-    val known = within(program).map(_.copy(location = None)).groupBy(identity).view.mapValues(_.size).toMap
-    within(candidate).groupBy(_.copy(location = None)).toVector.flatMap((change, found) => found.drop(known.getOrElse(change, 0)))
+    val known = within(program).map(unlocated).groupBy(identity).view.mapValues(_.size).toMap
+    within(candidate).groupBy(unlocated).toVector.flatMap((change, found) => found.drop(known.getOrElse(change, 0)))
   }
+
+  private def unlocated(change: ConversionChange): ConversionChange = change.copy(diagnostic = change.diagnostic.copy(location = None))
 
   /** The drafts of `before` that remain valid in `after` after an outside change of the answer (another tab, a reload,
     * a reset): those whose definition reads the same in both; the others are dropped.

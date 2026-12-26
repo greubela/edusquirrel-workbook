@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.Pipelines
-import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind}
+import it.evadid.vm.conversion.layer.PatternId
 import it.evadid.vm.conversion.javacode.{JavaAssignment, JavaClassDef, JavaFrontend, JavaMethodDef}
 import it.evadid.vm.conversion.layer.AppliedPattern
 import munit.FunSuite
@@ -27,6 +28,6 @@ class OriginSpec extends FunSuite {
     val result = Pipelines.java.normalized(JavaFrontend.single(text))
     val applied = AppliedPattern.from(result.warnings).filter(_.patternId == PatternId("java-compound-assignment"))
     assertEquals(applied.map(pattern => (pattern.location.map(_.module), pattern.span.map(_.text(text)))), Vector((Some(JavaFrontend.module), Some("x += 2;"))))
-    assert(result.warnings.flatMap(_.diagnostics).forall(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]))
+    assert(result.warnings.flatMap(_.diagnostics).forall(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern]))
   }
 }

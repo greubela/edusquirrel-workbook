@@ -5,10 +5,10 @@ import it.evadid.vm.state.ProgramFixtures.converted
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
-import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLayer}
 import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
@@ -21,7 +21,7 @@ import it.evadid.core.datastructures.language.MapTexts.english
   * Overloads with as many parameters, and constructor overloads, have no shared form.
   */
 class OverloadedMethodsSpec extends FunSuite {
-  private val unsupportedStatement = PipelineDiagnosticKind.AppliedPattern(PatternId("java-unsupported-statement"), relevant = true)
+  private val unsupportedStatement = DiagnosticKind.AppliedPattern(PatternId("java-unsupported-statement"), relevant = true)
 
   private def state(text: String, language: ProgrammingLanguage = Java) = ProgrammingState.fromRaw(text, language, KnownDependencies.libraries)
 
@@ -131,7 +131,7 @@ class OverloadedMethodsSpec extends FunSuite {
           "Python defines one function per name: the overload area(a, b) is written as area_2 and stays so."))
         assertEquals(renamed.head.message.getInLanguage(German),
           "Python definiert eine Funktion je Namen: die Überladung draw(size) wird als draw_1 geschrieben und bleibt es.")
-        assert(renamed.forall(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-overloads-renamed"), relevant = true)), renamed)
+        assert(renamed.forall(_.kind == DiagnosticKind.AppliedPattern(PatternId("python-overloads-renamed"), relevant = true)), renamed)
         assert(renamed.forall(_.step.value == "python-overloads-renamed"), renamed)
       case other => fail(s"Python converts with its names: $other")
     }
@@ -205,7 +205,7 @@ class OverloadedMethodsSpec extends FunSuite {
   test("a conversion blocked by an overload with as many parameters names it where it is declared, in each language") {
     ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(sameArity, Java), Seq(Python)).targets(Python) match {
       case Consequence.Blocked(Vector(error)) =>
-        assertEquals(error.kind, DiagnosticKind.Unsupported)
+        assert(error.kind.isUnsupported, error.kind)
         assertEquals(error.range(sameArity).take(2), (2, 3))
         assertEquals(error.subject, "static double area(int side) {")
         val message = error.message
@@ -221,7 +221,7 @@ class OverloadedMethodsSpec extends FunSuite {
     val text = "def f(a):\n    return a\n\ndef f(a, b):\n    return a + b\n\nprint(f(1, 2))\n"
     val read = ProgrammingStateTextBased.fromRaw(text, Python)
     val adjusted = ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
-      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
+      .filter(_.kind == DiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
     assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.english), Vector(
       "def f(a, b):\n    return a + b" -> ("Not supported: Python replaces the function f defined before by this one; the shared form keeps " +
         "functions of one name and other numbers of parameters as overloads.")))

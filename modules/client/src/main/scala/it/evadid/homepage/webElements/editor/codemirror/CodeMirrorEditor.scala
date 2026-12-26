@@ -13,7 +13,6 @@ import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan, StructurePath}
 import it.evadid.vm.conversion.views.CodeCompletion
 import it.evadid.vm.editing.commits.SourceDiff
@@ -355,10 +354,6 @@ object CodeMirrorEditor {
       Diagnostic(lines.line(at.span.start), Some(lines.line(at.span.end)), Some(lines.column(at.span.start) - 1),
         Some(lines.column(at.span.end) - 1), message, severity)
     }
-
-  /** The error's line and column (if known), with `message` as its explanation. */
-  def mark(error: ProgrammingConversionError, message: String): Seq[Diagnostic] =
-    error.line.toSeq.map(line => Diagnostic(line, fromCh = error.column.map(_ - 1), toCh = error.column, message = message, severity = "error"))
 
   /** A name `[from, to)` of the document under the pointer. */
   private final case class Link(from: Int, to: Int, name: String)

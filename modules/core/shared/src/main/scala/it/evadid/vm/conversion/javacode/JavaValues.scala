@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -12,7 +12,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
-import it.evadid.vm.conversion.layer.PipelineDiagnostic
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 /** What the writer knows where it writes: names declared so far, whether it writes `Main`'s members, the class being
@@ -21,10 +20,10 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * ([[JavaWritingPatterns]]).
   */
 private[javacode] final case class JavaScope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
-    repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None, reported: Vector[PipelineDiagnostic] = Vector.empty) {
+    repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None, reported: Vector[Diagnostic] = Vector.empty) {
   def declaring(name: String): JavaScope = copy(declared = declared + name)
 
-  def reporting(change: PipelineDiagnostic): JavaScope = copy(reported = reported :+ change)
+  def reporting(change: Diagnostic): JavaScope = copy(reported = reported :+ change)
 
   /** This scope with what `written`, a scope written from it, reported since. */
   def reportedIn(written: JavaScope): JavaScope = copy(reported = written.reported)

@@ -23,9 +23,9 @@ class ReadingDiagnosticsSpec extends FunSuite {
     val bad = ProgramAnalysis.of(ProgrammingState.fromRaw("def f():\n    broken =\n    broken =\n", Python))
     assertEquals(bad.diagnostics.filter(_.kind == DiagnosticKind.Unreadable).map(_.startLine), Seq(2, 3))
     val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0:1]\nb = values[0:1]\n", Python))
-    assertEquals(unsupported.diagnostics.filter(_.kind == DiagnosticKind.Unsupported).map(_.startLine), Seq(2, 3))
+    assertEquals(unsupported.diagnostics.filter(_.kind.isUnsupported).map(_.startLine), Seq(2, 3))
     // Each unsupported part says why it has no shared form.
-    assert(unsupported.diagnostics.filter(_.kind == DiagnosticKind.Unsupported).forall(_.message.getInLanguage(English).contains("slices")), unsupported.diagnostics)
+    assert(unsupported.diagnostics.filter(_.kind.isUnsupported).forall(_.message.getInLanguage(English).contains("slices")), unsupported.diagnostics)
   }
 
   test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
@@ -42,7 +42,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
       "Object items = (int[]) value;", "char letter = (char) 65;", "apply(System.out::println);", "apply(this::tick);",
       "apply(int[]::new);", "int size = switch (day) { case 1, 2 -> 5; default -> { yield 3; } };",
       "int size = switch (day) { case 1: yield 5; default: yield 3; };").foreach { statement =>
-      assertEquals(kinds(statement), Seq(DiagnosticKind.Unsupported), statement)
+      assertEquals(kinds(statement).map(_.isUnsupported), Seq(true), statement)
     }
     Seq("int[[]] values;", "int value = ;", "int value = 1 +* 2;", "int[] values = new int[3] {1};", "switch (day) { case: tick(); }", "task -> tick();", "int value = (int) ;", "apply(System.out::);",
       "int size = switch (day) { case 1 -> ; };").foreach { statement =>
@@ -53,7 +53,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("Java adapter rejections carry the exact class span, including repeated class headers") {
     val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Good { }\n", Java)
     val result = ProgramAnalysis.of(state)
-    val warning = result.diagnostics.find(_.kind == DiagnosticKind.Unsupported).get
+    val warning = result.diagnostics.find(_.kind.isUnsupported).get
     val (startLine, startColumn, _, endColumn) = warning.range(state.toJavaCode)
     assertEquals((startLine, startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
     assertEquals(endColumn, "class Bad extends Good { }".length + 1)
@@ -63,7 +63,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("Java the lowering cannot represent is an unsupported warning where it is used") {
     // Program arguments have no shared form; the rest of the program converts.
     val text = "class Main {\n    public static void main(String[] args) {\n        System.out.println(args);\n    }\n}\n"
-    val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).diagnostics.filter(_.kind == DiagnosticKind.Unsupported)
+    val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).diagnostics.filter(_.kind.isUnsupported)
     assertEquals(warnings.map(_.range(text).take(2)), Seq((3, 28)))
   }
 

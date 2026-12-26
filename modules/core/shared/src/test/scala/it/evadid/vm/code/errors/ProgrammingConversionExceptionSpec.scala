@@ -8,7 +8,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.Cpp
 import it.evadid.vm.state.ProgrammingState
 
-class ProgrammingConversionErrorSpec extends FunSuite {
+class ProgrammingConversionExceptionSpec extends FunSuite {
   test("parser failures and java diagnostics report a 1-based position") {
     val java = ProgrammingStateConverter.source("}", Java).unreadable.headOption.getOrElse(fail("expected a java parse failure"))
     assertEquals((java.startLine, java.start), (1, 0))

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.editing.commits.CodeComponentEditorState
@@ -10,7 +11,7 @@ import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, StructurePath}
+import it.evadid.vm.conversion.layer.{StructurePath}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 
@@ -123,7 +124,7 @@ object UncommittedMarks {
 
   /** Whether `change` is a silent behavior difference ([[it.evadid.vm.conversion.layer.BehaviorDifference.silent]]). */
   private def silent(change: ConversionChange): Boolean = change.kind match {
-    case PipelineDiagnosticKind.Differs(_, silent) => silent
+    case DiagnosticKind.BehaviorDifference(_, silent) => silent
     case _ => false
   }
 

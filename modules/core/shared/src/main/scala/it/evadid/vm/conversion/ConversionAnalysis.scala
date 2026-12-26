@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicUse}
 import it.evadid.vm.conversion.layer.*
@@ -16,14 +15,19 @@ import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** One change converting a program makes: the layer and step reporting it, its kind (a relevant applied pattern, a loss
-  * or a message) and description, and where it applies: the innermost definition holding it (`path`, [[StructurePath]])
-  * and its span in the module text that was read (`location`). Steps that know no place (writing, Snap's reading) leave
-  * both out.
+/** One change converting a program makes: the layer and step reporting it, what it reports (`diagnostic`: a relevant
+  * applied pattern, a loss or a notice, located in the module text that was read where the step knows the place) and
+  * the innermost definition holding it (`path`, [[StructurePath]]). Steps that know no place (writing, Snap's reading)
+  * leave both out.
   */
-final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, kind: PipelineDiagnosticKind,
-    message: MessageText, path: Option[StructurePath] = None, location: Option[CodeLocation] = None)
-  derives ReadWriter
+final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, diagnostic: Diagnostic, path: Option[StructurePath] = None)
+  derives ReadWriter {
+  def kind: DiagnosticKind = diagnostic.kind
+
+  def message: MessageText = diagnostic.message
+
+  def location: Option[CodeLocation] = diagnostic.location
+}
 
 /** What an action on a program would do ([messages](../../../../../../../../docs/architecture/messages.md#model)), e.g. converting it
   * to one language: views show it at the action, in its dialog and, once done, in the notices row.
@@ -69,21 +73,21 @@ object ConversionAnalysis {
     */
   private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
     located(diagnostics, definitions)(_.kind match {
-      case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant
-      case _: PipelineDiagnosticKind.Differs => false
+      case DiagnosticKind.AppliedPattern(_, relevant) => relevant
+      case _: DiagnosticKind.BehaviorDifference => false
       case _ => true
     })
 
   /** The behavior differences among `diagnostics`, silent ones included, located as [[changes]] are. */
   private[conversion] def differences(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
-    located(diagnostics, definitions)(_.kind.isInstanceOf[PipelineDiagnosticKind.Differs])
+    located(diagnostics, definitions)(_.kind.isInstanceOf[DiagnosticKind.BehaviorDifference])
 
-  private def located(diagnostics: Vector[StepDiagnostics], definitions: Definitions)(kept: PipelineDiagnostic => Boolean): Vector[ConversionChange] = {
+  private def located(diagnostics: Vector[StepDiagnostics], definitions: Definitions)(kept: Diagnostic => Boolean): Vector[ConversionChange] = {
     diagnostics.flatMap(step => step.diagnostics.filter(kept).map { diagnostic =>
       val location = diagnostic.location
       val path = location.flatMap(found => definitions.get(found.module).map((kind, defined) =>
         StructurePath.at(defined, kind, found.span.start)))
-      ConversionChange(step.step.layer, step.step.id, diagnostic.kind, diagnostic.message, path, location)
+      ConversionChange(step.step.layer, step.step.id, diagnostic, path)
     })
   }
 
@@ -110,27 +114,14 @@ object ConversionAnalysis {
   private def holds(outer: CodeLocation, inner: CodeLocation): Boolean =
     outer.module == inner.module && outer.span.start <= inner.span.start && inner.span.start <= outer.span.end
 
-  /** `failure` as the error it reports: unreadable or unsupported, at its location in `texts`, or at its line and column
-    * of the only text where it names no more, the code there as its subject.
+  /** `failure` as the error it reports, at its location in `texts` (none where it lies in none of them), the code there
+    * as its subject.
     */
-  private def error(failure: PipelineDiagnostic, texts: Map[ModuleId, String]): Diagnostic = {
-    val error = failure.conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))
-    val atLine = for {
-      line <- error.line
-      (module, source) <- Option.when(texts.size == 1)(texts.head)
-    } yield {
-      val offset = SourceLines(source).offset(line, error.column.getOrElse(1))
-      CodeLocation(module, SourceSpan(offset, offset, line, line))
-    }
-    val location = error.location.orElse(failure.location).filter(found => texts.get(found.module).exists(found.span.end <= _.length))
-      .orElse(atLine)
+  private def error(failure: Diagnostic, texts: Map[ModuleId, String]): Diagnostic = {
+    val location = failure.location.filter(found => texts.get(found.module).exists(found.span.end <= _.length))
     val subject = location.flatMap(found => texts.get(found.module).map(found.span.text(_).trim.linesIterator.nextOption().getOrElse("")))
       .getOrElse("")
-    val kind = error.kind match {
-      case ProgrammingConversionKind.Unparsable => DiagnosticKind.Unreadable
-      case ProgrammingConversionKind.UnsupportedConstruct => DiagnosticKind.Unsupported
-    }
-    Diagnostic(kind, Severity.Error, subject, location, failure.message)
+    failure.copy(severity = Severity.Error, subject = subject, location = location)
   }
 
   /** The calls of shared built-ins in `read`, a program of one text module, per line of that module: each statement and field value binding records ([[ReadProgram.sourceOrigins]]) with the

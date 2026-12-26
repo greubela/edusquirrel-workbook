@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
+import it.evadid.vm.conversion.layer.PipelineLayer
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
@@ -22,7 +23,7 @@ class WritingPatternsSpec extends FunSuite {
 
   private def applied(state: ProgrammingState, language: ProgrammingLanguage): Vector[String] =
     converted(state, language).stepDiagnostics.filter(_.step.layer == PipelineLayer.Writing).flatMap(_.diagnostics).collect {
-      case diagnostic if diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern] => diagnostic.message.getInLanguage(English)
+      case diagnostic if diagnostic.kind.isInstanceOf[DiagnosticKind.AppliedPattern] => diagnostic.message.getInLanguage(English)
     }
 
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
@@ -90,7 +91,7 @@ class WritingPatternsSpec extends FunSuite {
 
     val result = rewritten(source)
     val reported = result.diagnostics.collect {
-      case diagnostic if diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern] =>
+      case diagnostic if diagnostic.kind.isInstanceOf[DiagnosticKind.AppliedPattern] =>
         (diagnostic.location.map(_.span.startLine), diagnostic.message.getInLanguage(English))
     }
     assertEquals(reported, Vector(
@@ -104,7 +105,7 @@ class WritingPatternsSpec extends FunSuite {
         "are written there. The module variables they assign are declared above it: d: Dog.")))
     val written = result.orThrow.toString
     assert(written.contains("def main():\n    global d\n    d = Dog(\"a\")\n    print(twice(3))\nmain()"), written)
-    assertEquals(rewritten(written).diagnostics.filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), Vector.empty,
+    assertEquals(rewritten(written).diagnostics.filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern]), Vector.empty,
       "written back, the program holds its types and its main")
   }
 
@@ -161,7 +162,7 @@ class WritingPatternsSpec extends FunSuite {
     val java = converted(python, Java)
     assert(java.appliedPatterns.exists(_.patternId.value == "python-augmented-assignment"), java.appliedPatterns)
     assertEquals(java.notices.flatMap(_.kind match {
-      case PipelineDiagnosticKind.AppliedPattern(pattern, _) => Some(pattern.value)
+      case DiagnosticKind.AppliedPattern(pattern, _) => Some(pattern.value)
       case _ => None
     }), Vector("java-printed-values-joined"))
   }

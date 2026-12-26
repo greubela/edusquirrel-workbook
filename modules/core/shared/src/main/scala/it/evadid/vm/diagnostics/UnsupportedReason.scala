@@ -231,6 +231,10 @@ enum UnsupportedReason derives ReadWriter {
   case TextBlockOpen
   case UnexpectedIndentation
   case IndentationMismatch
+  /** Snap blocks without a shared form, by their selectors. */
+  case SnapBlocks(blocks: String)
+  /** Code a parser cannot read, with the parser's own words and where it stopped. */
+  case ParserFailureAt(detail: String, line: Int, column: Int)
 
   def id: String = productPrefix
 

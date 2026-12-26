@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralProgram, NeutralStatement}
 import it.evadid.vm.conversion.project.RawProgram
-import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
 
 /** The parts of a Java or Python text that reading keeps without a shared form
   * ([[ProgrammingStateConverter.unsupported]]), as diagnostics: an unreadable statement by its first line, code without
@@ -15,8 +15,13 @@ private[conversion] object UnsupportedCode {
   def of(raw: RawProgram): Vector[Diagnostic] = Pipelines.parse(raw).toOption.fold(Vector.empty) { parsed =>
     val texts = parsed.source.texts
     Pipelines.textToNeutral(raw).toEither.fold(
-      error => error.error.location.toVector.flatMap(location => texts.get(location.module).map(text =>
-        Diagnostic.unsupported(firstLine(location.span.text(text)), Some(location), error.text))),
+      error => error.diagnostic.location.toVector.flatMap(location => texts.get(location.module).map { text =>
+        val subject = firstLine(location.span.text(text))
+        error.diagnostic.kind match {
+          case DiagnosticKind.Unsupported(reason) => Diagnostic.unsupported(subject, Some(location), reason)
+          case _ => error.diagnostic.copy(severity = Severity.Error, subject = subject)
+        }
+      }),
       in(_))
   }
 

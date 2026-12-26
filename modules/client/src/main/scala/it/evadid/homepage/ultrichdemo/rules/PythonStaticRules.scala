@@ -154,7 +154,7 @@ object PythonStaticRules {
   private def diagnosticRule(found: Diagnostic, lang: HumanLanguage): RuleResult = {
     val (id, de, en) = found.kind match {
       case DiagnosticKind.Unreadable => ("PY_UNREADABLE", "Nicht lesbarer Code", "Unreadable code")
-      case DiagnosticKind.Unsupported => ("PY_UNSUPPORTED", "Nicht unterstützter Code", "Unsupported code")
+      case DiagnosticKind.Unsupported(_) => ("PY_UNSUPPORTED", "Nicht unterstützter Code", "Unsupported code")
       case DiagnosticKind.UnknownName => ("PY_UNKNOWN_NAME", "Unbekannter Name", "Unknown name")
       case DiagnosticKind.Redeclared => ("PY_REDECLARED", "Erneut deklariert", "Declared again")
       case DiagnosticKind.Redefined => ("PY_REDEFINED", "Erneut definiert", "Defined again")

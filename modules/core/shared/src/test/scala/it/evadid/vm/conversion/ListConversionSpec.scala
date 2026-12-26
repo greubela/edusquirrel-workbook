@@ -3,10 +3,9 @@ package it.evadid.vm.conversion
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
@@ -121,7 +120,7 @@ class ListConversionSpec extends FunSuite {
     assertEquals(ProgramAnalysis.of(sieve).diagnostics.map(warning => (warning.kind, warning.subject, warning.startLine)),
       Seq((DiagnosticKind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
-      case ConversionChange(_, _, PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
+      case ConversionChange(_, _, Diagnostic(DiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at), _), _) =>
         pattern.value -> at.span.startLine
     }
     assertEquals(notices, Vector("java-array-brackets-after-name" -> 5, "java-increment" -> 6, "java-increment" -> 9,

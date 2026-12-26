@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.MapTexts.english
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.ProgramFixtures.python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -142,6 +142,6 @@ class SetAlgebraConversionSpec extends FunSuite {
 
   test("Snap has no sets: writing set algebra fails with a reason") {
     val failure = intercept[ProgrammingConversionException](python("a = {1}\nb = a | {2}\nforward(len(b))\n").toBeExpression.toSnapXml)
-    assertEquals(failure.error.reason, Some(UnsupportedReason.SnapCollections))
+    assertEquals(failure.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.SnapCollections))
   }
 }

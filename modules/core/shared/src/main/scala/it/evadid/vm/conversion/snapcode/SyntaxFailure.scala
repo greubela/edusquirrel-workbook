@@ -7,5 +7,5 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 final case class SyntaxFailure(message: String, offset: Int, line: Int, column: Int) {
   /** The same failure as an unparsable-source conversion error at its position. */
   def unparsable(summary: String = message): ProgrammingConversionException =
-    ProgrammingConversionException.unparsable(UnsupportedReason.ParserFailure(summary), Some(line), Some(column))
+    ProgrammingConversionException.unparsable(UnsupportedReason.ParserFailureAt(summary, line, column))
 }

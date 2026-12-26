@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.Diagnostic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
@@ -66,12 +67,12 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   val lastOutcome: Signal[Option[Outcome]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
-  val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(failure))
+  val marker: Signal[Option[Diagnostic]] = lastSwitch.signal.map(_.flatMap(failure))
 
-  def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(failure)
+  def error: Option[Diagnostic] = lastSwitch.now().flatMap(failure)
 
-  private def failure(outcome: Outcome): Option[EvaConversionFailure] = outcome match {
-    case switched: Switched => EvaConversionFailure.of(switched.result)
+  private def failure(outcome: Outcome): Option[Diagnostic] = outcome match {
+    case switched: Switched => switched.result.failure
     case _: Normalized => None
   }
 

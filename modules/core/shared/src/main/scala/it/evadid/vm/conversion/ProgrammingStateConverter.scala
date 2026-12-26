@@ -1,14 +1,15 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{
-  LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, Messages, PipelineResult,
+  LayerPatterns, Pipeline, PipelineLayer, Messages, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath, StructureType
 }
 import it.evadid.vm.conversion.printing.EntryFunction
@@ -16,7 +17,6 @@ import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
-import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.state.{
@@ -97,7 +97,7 @@ object ProgrammingStateConverter {
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
-    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NoProgrammingState", Messages.code(other.toString))))
+    case other => PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(other.toString))))
   }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -168,7 +168,7 @@ object ProgrammingStateConverter {
   def formatted(module: ProgrammingStateTextBased.SingleModule, at: StructurePath = StructurePath.program)
   : PipelineResult[ProgrammingStateTextBased.SingleModule] =
     Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
-      PipelineResult.Failed(stateInfo, PipelineDiagnostic(Messages("NotFormattable", Messages.code(module.associatedLanguage.toString)))))(
+      PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NotFormattable", Messages.code(module.associatedLanguage.toString)))))(
       _.formatting((module.module, at)).map(module.withModuleText))
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one
@@ -202,7 +202,7 @@ object ProgrammingStateConverter {
     val definitions = ConversionAnalysis.definitionsOf(text)
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
-      .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
+      .filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern])),
       targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
@@ -256,7 +256,7 @@ object ProgrammingStateConverter {
       withoutUnparsable: Boolean = false): String = language match {
     case AppLanguage.Java => WritingSteps.javaFragment(humanLanguage)(expression).orThrow
     case AppLanguage.Python => WritingSteps.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
-    case other => throw new ProgrammingConversionException(s"$other has no fragments.", ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))
+    case other => throw ProgrammingConversionException.technical(s"$other has no fragments.")
   }
 
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
@@ -295,7 +295,7 @@ object ProgrammingStateConverter {
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
   def source(text: String, language: ProgrammingLanguage): SourceView = Pipelines.textReading(language)
-    .fold(throw new ProgrammingConversionException(s"$language texts have no source view.", ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)))(_.sourceView(text).orThrow)
+    .fold(throw ProgrammingConversionException.technical(s"$language texts have no source view."))(_.sourceView(text).orThrow)
 
   /** The statements of a Java or Python text as written, nested as they run, each on its line with its code
     * ([[FlowStatement]]), as control-flow charts draw them; `None` while the text holds other control flow (`break`,

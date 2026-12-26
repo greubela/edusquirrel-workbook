@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.writing.{PartRole, WritingPattern, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
+import it.evadid.vm.conversion.layer.{LayoutStyle}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.core.util.text.CodeStringBuilderMutable
@@ -43,7 +43,7 @@ private[vm] object BeToJava {
     * Also the changes written as Java writes them ([[JavaWritingPatterns]]), in writing order.
     */
   def program(program: BeExpression, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
-      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
+      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart], Vector[Diagnostic]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
@@ -112,7 +112,7 @@ private[vm] object BeToJava {
     // Programs
 
     /** Object classes, then `public class Main` (global code is public) with static fields and methods and the `main` entry point. */
-    def classes(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = EntryFunction.entryClass(whole) match {
+    def classes(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[Diagnostic]) = EntryFunction.entryClass(whole) match {
       case entry@Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
       case None => moduleClass(whole, unusedCodeApart)
     }
@@ -147,7 +147,7 @@ private[vm] object BeToJava {
     /** A program of classes only; `withEntryCall` keeps its last statement (which then is no start). Comments stay with
       * the class after them; comments after the last class stay with that class.
       */
-    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
+    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): (Vector[WrittenPart], Vector[Diagnostic]) = {
       val body = whole.startSequence.toSeq.flatMap(_.body)
       val items = (if withEntryCall then body else body.dropRight(1)).map(item => node(item, scope) -> item)
       val (grouped, trailing) = items.foldLeft((Vector.empty[WrittenPart], Vector.empty[String])) {
@@ -158,7 +158,7 @@ private[vm] object BeToJava {
       else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n")), items.flatMap(_._1._2.reported).toVector)
     }
 
-    private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
+    private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[Diagnostic]) = {
       // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
       val (program, entryBody) = EntryFunction.split(whole)
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
@@ -184,7 +184,7 @@ private[vm] object BeToJava {
           case variable: BeDefineVariable => javaName(variable)
         }.toSet)
         final case class Parts(classes: Vector[WrittenPart] = Vector.empty, members: Vector[(Boolean, String)] = Vector.empty,
-            unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty, reported: Vector[PipelineDiagnostic] = Vector.empty) {
+            unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty, reported: Vector[Diagnostic] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
 
           /** `item` written in `itemScope`, its reports added. */

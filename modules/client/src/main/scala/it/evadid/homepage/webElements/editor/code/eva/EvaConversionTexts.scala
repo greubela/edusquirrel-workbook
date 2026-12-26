@@ -5,9 +5,8 @@ import com.raquo.laminar.api.L.Signal
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
-import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.{ConversionChange, Consequence}
-import it.evadid.vm.diagnostics.Diagnostic
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** The localized conversion texts of one display language, resolved together ([[EvaConversionTexts.fromContent]]):
@@ -21,12 +20,9 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
     changes: String, runChanges: String, message: MessageText => String, blocked: String = "", switched: String = "", normalized: String = "") {
   /** E.g. "This construct cannot be converted (line 3): while-else", with the converter's message. */
-  def describe(failure: EvaConversionFailure): String = {
-    val summary = failure.error.kind match {
-      case ProgrammingConversionKind.Unparsable => unparsable
-      case ProgrammingConversionKind.UnsupportedConstruct => unsupported
-    }
-    val located = failure.error.line.fold(summary)(number => s"$summary (${line.filledIn(Seq(number.toString))})")
+  def describe(failure: Diagnostic): String = {
+    val summary = if failure.kind == DiagnosticKind.Unreadable then unparsable else unsupported
+    val located = failure.location.fold(summary)(at => s"$summary (${line.filledIn(Seq(at.span.startLine.toString))})")
     val detail = message(failure.message)
     if detail.isEmpty then located else s"$located: $detail"
   }

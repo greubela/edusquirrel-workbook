@@ -1,16 +1,15 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
-import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.state.*
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.vm.conversion.javacode.JavaNumberModel
-import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind}
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.core.datastructures.language.MapTexts.english
 
@@ -61,7 +60,7 @@ class SemanticConsistencySpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(source, Java)
     val error = result.messages.head
     assert(error.english.contains("assigning size makes it a local variable that hides the module variable"), error.english)
-    assertEquals(error.conversion.map(e => (e.kind, e.line)), Some((ProgrammingConversionKind.UnsupportedConstruct, Some(2))))
+    assertEquals((error.kind.isUnsupported, error.startLine), (true, 2))
   }
 
   test("text is compared by content in Java and read back as equality") {
@@ -198,7 +197,7 @@ class SemanticConsistencySpec extends FunSuite {
   /** The behavior differences reading `source` reports, by id, with the lines they are reported at. */
   private def differences(source: ProgrammingStateTextBased): Vector[(String, Option[Int])] =
     ProgrammingStateConverter.read(source).warnings.flatMap(_.diagnostics).collect {
-      case PipelineDiagnostic(_, location, _, _, PipelineDiagnosticKind.Differs(id, _)) => id.value -> location.map(_.span.startLine)
+      case Diagnostic(DiagnosticKind.BehaviorDifference(id, _), _, _, location, _) => id.value -> location.map(_.span.startLine)
     }
 
   test("Java integer division of two unknown ints computes as Python's, a silent difference at its line") {
@@ -211,7 +210,7 @@ class SemanticConsistencySpec extends FunSuite {
       assert(JavaNumberModel.intQuotientOverflow.description.getInLanguage(German).contains("analog zu Python"))
       val analysis = ProgrammingStateConverter.conversionAnalysis(source, Seq(Python))
       assertEquals(analysis.reading, Vector.empty, member)
-      assertEquals(analysis.differences.map(_.kind), Vector(PipelineDiagnosticKind.Differs(JavaNumberModel.intQuotientOverflow.id, silent = true)))
+      assertEquals(analysis.differences.map(_.kind), Vector(DiagnosticKind.BehaviorDifference(JavaNumberModel.intQuotientOverflow.id, silent = true)))
       assertEquals(analysis.targets(Python), Consequence.Unchanged, member)
       Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
         assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
@@ -254,7 +253,7 @@ class SemanticConsistencySpec extends FunSuite {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)
-      assertEquals(result.messages.flatMap(_.conversion.flatMap(_.line)), Seq(2), member)
+      assertEquals(result.messages.filter(_.severity == Severity.Error).map(_.startLine), Seq(2), member)
     }
   }
 

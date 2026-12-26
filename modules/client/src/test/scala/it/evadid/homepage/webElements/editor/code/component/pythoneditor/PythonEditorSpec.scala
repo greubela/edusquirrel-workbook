@@ -12,7 +12,9 @@ import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, UnsupportedReason}
+import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.project.ModuleIdPathBased
 import it.evadid.vm.state.*
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -279,15 +281,17 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("conversion errors mark their line and column in the native editor, explained in the page language") {
-    val marker = Var(Option.empty[ProgrammingConversionError])
-    val fixture = Fixture("for", diagnostics = marker.signal.map(_.toSeq.flatMap(CodeMirrorEditor.mark(_, "cannot convert"))))
+    val marker = Var(Option.empty[Diagnostic])
+    val text = "for\nfor x"
+    val fixture = Fixture("for", diagnostics = marker.signal.map(_.toSeq.flatMap(CodeMirrorEditor.mark(_, text, "cannot convert"))))
+    def failure(location: Option[CodeLocation]) = Diagnostic.unsupported("x", location, UnsupportedReason.NoSharedStatement)
     finish(fixture.close) {
       fixture.nativeLoaded().map { _ =>
-        marker.set(Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct, Some(2), Some(4))))
+        marker.set(Some(failure(Some(CodeLocation(ModuleIdPathBased("main.py"), SourceSpan(7, 8, 2, 2))))))
         val marked = fixture.native.diagnostics.now()
         assertEquals(marked.map(d => (d.line.asInstanceOf[Int], d.fromCh.asInstanceOf[Int], d.toCh.asInstanceOf[Int],
           d.severity.asInstanceOf[String], d.message.asInstanceOf[String])), Vector((2, 3, 4, "error", "cannot convert")))
-        marker.set(Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)))
+        marker.set(Some(failure(None)))
         assertEquals(fixture.native.diagnostics.now(), Vector.empty[js.Dynamic], "an error without a position marks nothing")
         marker.set(None)
         assertEquals(fixture.native.diagnostics.now(), Vector.empty[js.Dynamic])

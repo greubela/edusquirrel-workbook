@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import com.raquo.laminar.api.L.*
@@ -50,7 +51,7 @@ final class CodeComponentEditor(
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
-    diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
+    conversionFailure: Signal[Option[(Diagnostic, String)]] = Val(None),
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
 
     /** The latest conversion analysis of what a forced commit writes: what reading it into the shared tree changes. */
@@ -147,7 +148,8 @@ final class CodeComponentEditor(
   }
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(
-    diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable, marking.clashing).map(_ ++ _ ++ _ ++ _),
+    diagnostics = analysis.marked(conversionFailure.map(_.toSeq)).combineWith(analysis.warnings, marking.unreadable, marking.clashing)
+      .map(_ ++ _ ++ _ ++ _),
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar

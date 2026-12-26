@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{SourceLines, StructureType}
@@ -137,18 +137,16 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * smallest expression, statement or class around that part becomes unsupported, readable Java never fails.
     */
   private def orUnsupported[A](result: => A)(unsupported: UnsupportedReason => A): A = try result catch {
-    case error: ProgrammingConversionException if error.error.kind == ProgrammingConversionKind.UnsupportedConstruct =>
-      unsupported(error.error.reason.getOrElse(UnsupportedReason.NoSharedStatement))
+    case error: ProgrammingConversionException if error.diagnostic.kind.isInstanceOf[DiagnosticKind.Unsupported] =>
+      unsupported(error.diagnostic.kind.asInstanceOf[DiagnosticKind.Unsupported].reason)
   }
 
   /** `code`, a construct without a shared form named by its code. */
   private def construct(code: String): NeutralExpression = E.Unsupported(code, reason = UnsupportedReason.Construct(code))
 
   private def located[A](node: JavaAstElement[Adjusted])(result: => A): A = try result catch {
-    case error: ProgrammingConversionException if error.error.location.isEmpty =>
-      val span = node.span
-      throw new ProgrammingConversionException(error.text, error.error.copy(location = Some(node.location),
-        line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
+    case error: ProgrammingConversionException if error.diagnostic.location.isEmpty =>
+      throw ProgrammingConversionException(error.diagnostic.copy(location = Some(node.location)))
   }
 
   /** A class being read: its fields, and whether each of its methods is static, by name and number of parameters. */

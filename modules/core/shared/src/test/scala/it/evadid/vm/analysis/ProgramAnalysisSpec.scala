@@ -10,7 +10,7 @@ import it.evadid.vm.state.*
 import munit.FunSuite
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.execution.ExecutionOutcome
-import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
@@ -116,7 +116,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
       "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).diagnostics
     assertEquals(warned.map(warning => (warning.kind, warning.startLine)),
-      Seq((DiagnosticKind.Unreadable, 5), (DiagnosticKind.Unsupported, 4)))
+      Seq((DiagnosticKind.Unreadable, 5), (DiagnosticKind.Unsupported(UnsupportedReason.Construct("assert")), 4)))
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {

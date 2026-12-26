@@ -1,9 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.Diagnostic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.editor.code.EditorMode
-import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.execution.python.ProgramSteps
@@ -28,7 +28,7 @@ import it.evadid.vm.conversion.layer.StructurePath
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
     appearance: EditorAppearance,
-    conversionMarker: Signal[Option[EvaConversionFailure]],
+    conversionMarker: Signal[Option[Diagnostic]],
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     commitRequests: EventStream[Unit] = EventStream.empty,
     runMain: Option[StructurePath => Unit] = None,
@@ -48,10 +48,9 @@ final case class EvaEditorContext(
 
   def loading: Signal[String] = labels.loading
 
-  /** The failed conversion's location in a source editor, explained in the page language. */
-  def conversionDiagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversionMarker.combineWith(labels.conversion).map((failure, texts) =>
-      failure.toSeq.flatMap(value => CodeMirrorEditor.mark(value.error, texts.describe(value))))
+  /** Why the last conversion failed, explained in the page language, for a source editor to mark where it names a place. */
+  def conversionFailure: Signal[Option[(Diagnostic, String)]] =
+    conversionMarker.combineWith(labels.conversion).map((failure, texts) => failure.map(found => found -> texts.describe(found)))
 }
 
 object EvaEditorContext {

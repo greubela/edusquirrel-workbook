@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.vm.diagnostics.CodeLocation
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -29,6 +29,6 @@ object BehaviorDifference {
   def apply(id: String, silent: Boolean): BehaviorDifference = BehaviorDifference(BehaviorDifferenceId(id), Messages.difference(id), silent)
 
   /** The diagnostic reporting `difference` at `location`, unlocated where reading knows none. */
-  def diagnostic(difference: BehaviorDifference, location: Option[CodeLocation]): PipelineDiagnostic =
-    PipelineDiagnostic(difference.description, location, kind = PipelineDiagnosticKind.Differs(difference.id, difference.silent))
+  def diagnostic(difference: BehaviorDifference, location: Option[CodeLocation]): Diagnostic =
+    Diagnostic.behaviorDifference(difference.id, difference.silent, location, difference.description)
 }
