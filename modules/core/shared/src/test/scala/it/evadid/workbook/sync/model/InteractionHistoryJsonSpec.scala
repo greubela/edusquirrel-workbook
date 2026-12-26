@@ -187,14 +187,42 @@ class InteractionHistoryJsonSpec extends FunSuite {
     assert(replaced.replaced.nonEmpty)
     assert(InteractionHistoryJson.storing(sent)(throw IllegalStateException("unreadable")).get.replaced.nonEmpty)
 
+    val sentId = sent.eventIds.head
+    val withUnreadable = InteractionHistoryJson(TextInteractionFormat, InteractionFormat.codecsFor(TextInteractionFormat)
+      .historyOf(storedJson.historyJson("events")("values").arr :+ ujson.Obj("eventId" -> sentId.value)))
+    val skipping = InteractionHistoryJson.storing(sent)(Some(withUnreadable)).get
+    assertEquals(skipping.record.typedAs(TextInteractionFormat), merged.record.typedAs(TextInteractionFormat),
+      "the sent event takes the place of an unreadable stored one of its ID")
+    assertEquals((skipping.kept, skipping.replaced, skipping.skipped.size), (stored.events.ids, None, 1))
+    intercept[IllegalArgumentException](InteractionHistoryJson.storing(withUnreadable)(None))
+
     val storedId = stored.events.ids.head
     assert(InteractionHistoryJson.storing(InteractionHistoryJson.fromHistory(TextInteractionFormat, text("other", storedId)))(Some(storedJson)).isFailure)
   }
 
-  test("validated deserialization rejects corrupt inner JSON and state data incompatible with its format") {
-    val valid = InteractionHistoryJson.fromHistory(TextInputWithLlmGradingAndScaffoldingFormat, feedbackHistory)
+  test("reading is step by step: a malformed structure fails the history, an unreadable event is left out and not rewritten") {
+    val valid = InteractionHistoryJson.fromHistory(feedbackFormat, feedbackHistory)
     intercept[Exception](InteractionHistoryJson.deserialize(InteractionHistoryJson(valid.format, "not JSON").serialized))
-    intercept[Exception](InteractionHistoryJson.deserialize(valid.copy(format = LabeledCheckboxInteractionFormat).serialized))
     intercept[Exception](InteractionHistoryJson.deserialize("""{"format":"unknown-format","historyJson":"{}"}"""))
+    intercept[Exception](InteractionHistoryJson.deserialize(InteractionHistoryJson(valid.format, ujson.Obj("events" -> ujson.Obj("values" -> ujson.Obj()))).serialized))
+
+    val broken = Seq(ujson.Obj("eventId" -> EventId.random().value, "$type" -> "unknown"), ujson.Str("not an event"))
+    val values = valid.historyJson("events")("values").arr.toSeq ++ broken
+    val read = InteractionHistoryJson.deserialize(InteractionHistoryJson(feedbackFormat, InteractionFormat.codecsFor(feedbackFormat).historyOf(values)).serialized)
+    assertEquals(read.typedAs(feedbackFormat), feedbackHistory)
+    assertEquals(read.unreadableEvents.size, 2)
+    val rewritten = read.selected(it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
+    assertEquals(rewritten.unreadableEvents.size, 2, "a derived envelope reports what its record left out")
+    assertEquals(ujson.read(rewritten.serialized)("historyJson")("events")("values").arr.size, feedbackHistory.size, "rewriting drops them")
+    assertEquals(read.eventTexts.size, feedbackHistory.size)
+
+    val texts = valid.eventTexts.map(_._2) :+ "{not json"
+    val ofEvents = InteractionHistoryJson.ofEvents(feedbackFormat, texts)
+    assertEquals((ofEvents.typedAs(feedbackFormat), ofEvents.unreadableEvents.size), (feedbackHistory, 1))
+    assertEquals(InteractionHistoryJson.latestOfEvents(feedbackFormat, texts).unreadableEvents.size, 1)
+
+    val otherFormat = InteractionHistoryJson.deserialize(valid.copy(format = LabeledCheckboxInteractionFormat).serialized)
+    assert(otherFormat.toTyped.answerEvents.isEmpty && otherFormat.unreadableEvents.nonEmpty,
+      "answers incompatible with the format are unreadable events")
   }
 }

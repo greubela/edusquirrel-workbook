@@ -75,7 +75,7 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     }
   }
 
-  test("an owner-controlled selection disables pending and blocked tabs with their reason and marks warned ones; disabled tabs cannot be chosen") {
+  test("an owner-controlled selection disables pending and blocked tabs with their reason and marks warned ones; disabled tabs cannot be chosen, a click on a pending one waits for it") {
     import HtmlTabbedElement.Availability
     val created = Var(Vector.empty[String])
     val mountedTabs = Var(Set.empty[String])
@@ -113,9 +113,19 @@ class HtmlTabbedElementSpec extends UiDomSuite {
       click(ready)
       assertEquals(created.now(), Vector("warned", "ready"))
       blockedState.set(Availability.Available)
+      assertEquals(requested.now(), Vector("warned", "ready"), "a click while pending is dropped once the tab is disabled")
+      // A click while pending selects the tab once it is selectable, unless another tab was clicked meanwhile.
+      blockedState.set(Availability.Pending("Checking"))
       click(blocked)
+      assertEquals(requested.now(), Vector("warned", "ready"), "a pending tab is not selected yet")
+      blockedState.set(Availability.Available)
       assertEquals(requested.now(), Vector("warned", "ready", "blocked"))
       assert(root.querySelector(".spec-placeholder") == null)
+      blockedState.set(Availability.Pending("Checking"))
+      click(blocked)
+      click(ready)
+      blockedState.set(Availability.Available)
+      assertEquals(requested.now(), Vector("warned", "ready", "blocked", "ready"))
     }
   }
 }

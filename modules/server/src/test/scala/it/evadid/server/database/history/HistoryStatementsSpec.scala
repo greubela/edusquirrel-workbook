@@ -224,6 +224,33 @@ class HistoryStatementsSpec extends FunSuite {
     assertEquals(fresh.matching("INSERT INTO grading_event").size, 2)
   }
 
+  test("an unreadable stored event is left out and reported in both layouts; the sent event of its ID takes its place") {
+    val stored = history()
+    val answer = stored.answerEvents.head
+    val broken = ujson.Obj("eventId" -> answer.eventId.value, "$type" -> "NoSuchEvent")
+    val blobJson = ujson.read(historyJson(format, stored))
+    blobJson("events")("values") = ujson.Arr.from(blobJson("events")("values").arr.map(event =>
+      if event("eventId").str == answer.eventId.value then broken else event))
+    val relational = relationalStored(format, stored)
+    Seq(Scripted(relationalContext().orElse {
+      case (sql, Seq(_, eventId)) if sql.startsWith("SELECT serialized_data FROM answer_event") && eventId == answer.eventId.value => Seq(Seq("serialized_data" -> broken.render()))
+    }.orElse(relational)) -> RelationalFormat, Scripted(blobStored(blobJson.render())) -> BlobFormat).foreach { (db, layout) =>
+      val logger = BasicLogger()
+      val result = storage(layout, db, logger).store(StoreToDbRequest(sync, encoded(stored), BackendDatabase, layout))
+      assertEquals((result.elementsAdded, result.elementsUnchanged), (Set(answer.eventId), stored.events.ids - answer.eventId), layout.toString)
+      assert(logger.getOut().contains("Left out an unreadable event of the history of"), logger.getOut())
+      layout match {
+        case RelationalFormat =>
+          assertEquals(db.matching("DELETE FROM answer_event").map(_.values), Vector(Seq(7L, answer.eventId.value)))
+          assertEquals(db.matching("INSERT INTO answer_event").map(_.values.take(2)), Vector(Seq(7L, answer.eventId.value)))
+          assertEquals(db.statements.filter(_.sql.matches("INSERT INTO (grading|scaffolding)_event .*")), Vector.empty)
+        case BlobFormat =>
+          val written = db.matching("UPDATE blob_history").map(_.values(1).toString)
+          assertEquals(written.map(json => InteractionHistoryJson(format, json).typedAs(format)), Vector(stored))
+      }
+    }
+  }
+
   test("different content under a stored event ID leaves the stored history unchanged and is reported in both layouts") {
     val stored = history()
     val answer = stored.answerEvents.collectFirst { case event: AnswerChangedEvent[format.type] => event }.get

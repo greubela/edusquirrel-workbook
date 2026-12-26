@@ -33,7 +33,6 @@ import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.serialization.WorkbookElementReference
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Promise}
-import scala.util.Try
 
 /** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
   * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
@@ -92,8 +91,11 @@ class GdpDeployedDataSpec extends FunSuite {
     }.toMap
   }
 
-  test("deployed evacuation floors are rejected, so that storage discards them") {
-    discarded.foreach(name => assert(Try(InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))).isFailure, name))
+  test("deployed evacuation floors are unreadable answers, so that storage leaves them out") {
+    discarded.foreach { name =>
+      val read = InteractionHistoryJson.deserialize(GdpDeployedFixtures.read(s"persisted-histories/$name.json"))
+      assert(read.toTyped.answerEvents.isEmpty && read.unreadableEvents.nonEmpty, name)
+    }
   }
 
   test("every deployed history is read with all its events, and written again in the current format") {
