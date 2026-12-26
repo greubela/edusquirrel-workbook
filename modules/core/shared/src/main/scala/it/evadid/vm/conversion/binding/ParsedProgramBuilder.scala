@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, UnsupportedReason}
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
-import it.evadid.vm.conversion.UnsupportedReason
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
@@ -21,7 +21,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInsta
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, PipelineDiagnostic, PipelineLocation, Messages, SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, Messages, SourceIdentity}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
@@ -59,7 +59,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   }
 
   /** `value`, recorded as coming from `origin` in the source. */
-  private def located(value: BeExpression, origin: Option[SourceSpan]): ParseStep[BeExpression] =
+  private def located(value: BeExpression, origin: Option[CodeLocation]): ParseStep[BeExpression] =
     ParseStep(context => (value, origin.fold(context)(span => context.withSources(_.origin(value, span)))))
 
   private def keep(expression: BeExpression): Boolean = expression match {
@@ -131,7 +131,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           case NeutralOperator.BitOr => SetFunctionality.bound(BeIntrinsic.SetAddAll, first, List(second))
           case NeutralOperator.BitAnd => SetFunctionality.bound(BeIntrinsic.SetRetainAll, first, List(second))
           case NeutralOperator.Minus => SetFunctionality.bound(BeIntrinsic.SetRemoveAll, first, List(second))
-          case _ => Left(SetFunctionality.symmetricDifferenceReason)
+          case _ => Left(UnsupportedReason.SymmetricDifference)
         }).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
         case _ => binary(operator, first, second).flatMap(assigned(name, _))
       }
@@ -157,7 +157,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       key <- expression(index)
       built <- dict.staticInformationExpression.staticType match {
         case _: DictType => ParseStep.pure(DictFunctionality.call(BeIntrinsic.DictRemove, dict, List(key)))
-        case _ => located(BeExpressionUnsupported(s"del ${describe(receiver)}[...]", Some(language), "Only dictionary entries can be deleted."), origin)
+        case _ => located(BeExpressionUnsupported(s"del ${describe(receiver)}[...]", Some(language), UnsupportedReason.DeleteDictEntries), origin)
       }
     } yield built
     case S.If(condition, thenBody, elseBody, _) => for {
@@ -203,7 +203,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         } yield BeForEach(item, items, repeated)
         case None => located(BeExpressionUnsupported(
           if language == Java then s"for (... $variable : ${describe(collection)})"
-          else s"for $variable in ${describe(collection)}:", Some(language), "Only lists, sets and dictionaries can be iterated."), origin)
+          else s"for $variable in ${describe(collection)}:", Some(language), UnsupportedReason.IterateCollections), origin)
       }
     }
     case S.Return(value, _) => for {
@@ -239,7 +239,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
       !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
       !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), UnsupportedReason.VariableTypeChanged.english)))
+      ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), UnsupportedReason.VariableTypeChanged)))
     else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
   }
 
@@ -469,7 +469,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   /** `intrinsic` on a value that is a list, or the unsupported `source` when it is not known to be one. */
   private def listOperation(list: BeExpression, intrinsic: BeIntrinsic, arguments: List[BeExpression], source: String,
-      reason: String = "Only values known to be lists can be indexed."): BeExpression =
+      reason: UnsupportedReason = UnsupportedReason.IndexLists): BeExpression =
     list.staticInformationExpression.staticType match {
       case _: ListType => ListFunctionality.call(intrinsic, list, arguments)
       case _ => BeExpressionUnsupported(source, Some(language), reason)
@@ -506,15 +506,16 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case _: ListType => ListFunctionality.call(BeIntrinsic.ListContains, collection, List(item))
       case _: SetType => SetFunctionality.call(BeIntrinsic.SetContains, collection, List(item))
       case _: DictType => DictFunctionality.call(BeIntrinsic.DictContainsKey, collection, List(item))
-      case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists, sets or dictionaries can contain items.")
+      case _ => BeExpressionUnsupported(source, Some(language), UnsupportedReason.ContainsCollections)
     }
 
   /** A new collection of `source`'s items or entries: a list or set of a list's or set's items (a dictionary's keys),
     * a dictionary of a dictionary's entries.
     */
   private def copied(operation: NeutralCollectionOperation, source: BeExpression, receiver: NeutralExpression): BeExpression = {
-    def unsupported(kind: String) = BeExpressionUnsupported(s"${operation.toString.stripPrefix("To").toLowerCase}(${written(source)})", Some(language),
-      s"Only $kind can be copied into a new ${operation.toString.stripPrefix("To").toLowerCase}.")
+    val target = operation.toString.stripPrefix("To").toLowerCase
+
+    def unsupported(reason: UnsupportedReason) = BeExpressionUnsupported(s"$target(${written(source)})", Some(language), reason)
 
     (operation, source.staticInformationExpression.staticType) match {
       case (NeutralCollectionOperation.ToList, _: DictType) => DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil)
@@ -522,8 +523,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case (NeutralCollectionOperation.ToSet, _: DictType) => SetFunctionality.from(DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil))
       case (NeutralCollectionOperation.ToSet, _: ListType | _: SetType) => SetFunctionality.from(source)
       case (NeutralCollectionOperation.ToDict, _: DictType) => DictFunctionality.from(source)
-      case (NeutralCollectionOperation.ToDict, _) => unsupported("dictionaries")
-      case _ => unsupported("lists, sets and dictionaries")
+      case (NeutralCollectionOperation.ToDict, _) => unsupported(UnsupportedReason.CopiedDict)
+      case _ => unsupported(UnsupportedReason.CopiedCollection(target))
     }
   }
 
@@ -541,7 +542,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case E.CollectionOperation(operation@(NeutralCollectionOperation.ToList | NeutralCollectionOperation.ToSet |
                                           NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
-      ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), s"$operation takes other values, not ${values.size}."))
+      ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), UnsupportedReason.OperationValues(operation.toString, values.size)))
     case E.ListOf(items, element) => arguments(items).map(built =>
       ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
     case E.ListFilled(length, value, element) => for {
@@ -572,7 +573,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     // The start of a variable whose type is not known: Snap's `0`.
     case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
     case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.name))
-      .getOrElse(BeExpressionUnsupported(selfKeyword, Some(language))))
+      .getOrElse(BeExpressionUnsupported(selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
     case E.Unary(operator, operand) => for {
@@ -606,7 +607,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       from <- indexOf(list, receiver, start, fromEnd = language == Python)
       to <- indexOf(list, receiver, end, fromEnd = language == Python)
       built <- listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
-        "Only values known to be lists have parts (slices).") match {
+        UnsupportedReason.SliceLists) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
         case call => ParseStep.pure(call)
       }
@@ -641,7 +642,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     * values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
     */
   private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
-    def unsupported(reason: String) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
+    def unsupported(reason: UnsupportedReason) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
 
     // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
     val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
@@ -649,11 +650,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     if sets && (setOperators.contains(operator) || operator == NeutralOperator.LessEqual || operator == NeutralOperator.BitXor) then
       ParseStep.pure((operator match {
         case NeutralOperator.LessEqual => SetFunctionality.contained(first, second)
-        case NeutralOperator.BitXor => Left(SetFunctionality.symmetricDifferenceReason)
+        case NeutralOperator.BitXor => Left(UnsupportedReason.SymmetricDifference)
         case other => SetFunctionality.bound(setOperators(other), first, List(second))
       }).fold(unsupported, identity))
     else if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
-      ParseStep.pure(unsupported(s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
+      ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
     else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
   }
 
@@ -667,7 +668,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     */
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
     BeExpressionUnsupported(s"$target = ${written(value)}${if language == Java then ";" else ""}", Some(language),
-      s"Cannot resolve the member assignment to '$target'.")
+      UnsupportedReason.UnknownMember(target))
   }
 
   private def describe(parsed: NeutralExpression): String = parsed match {
@@ -740,7 +741,7 @@ private[conversion] object ParsedProgramBuilder {
     * it calls that nothing defines.
     */
   final case class Result(expression: BeSequence, context: ParseContext,
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
+      sourceFunctions: Map[CodeLocation, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
     def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
@@ -751,16 +752,16 @@ private[conversion] object ParsedProgramBuilder {
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
     * became, the libraries it calls without depending on them and the functions it calls that nothing defines.
     */
-  final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
-      applied: Vector[(PatternInfo, Option[SourceSpan])], differences: Vector[(BehaviorDifference, Option[SourceSpan])]) {
+  final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], CodeLocation],
+      sourceFunctions: Map[CodeLocation, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
+      applied: Vector[(PatternInfo, Option[CodeLocation])], differences: Vector[(BehaviorDifference, Option[CodeLocation])]) {
     /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
-    def patternReports: Vector[PipelineDiagnostic] = applied.map((pattern, span) =>
-      span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, PipelineLocation(None, at))))
+    def patternReports: Vector[Diagnostic] = applied.map((pattern, span) =>
+      span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, at)))
 
     /** The reports of the behavior differences binding found, at their statements (unlocated where it knows none). */
-    def differenceReports: Vector[PipelineDiagnostic] = differences.map((difference, span) =>
-      BehaviorDifference.diagnostic(difference, span.map(PipelineLocation(None, _))))
+    def differenceReports: Vector[Diagnostic] = differences.map((difference, span) =>
+      BehaviorDifference.diagnostic(difference, span))
   }
 
   /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and

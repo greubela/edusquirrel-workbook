@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
@@ -32,9 +32,9 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
 
   override def rewrite(read: SourceProgram[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
     StepResult.Succeeded(read.program.map(module), read.program.subtree.toVector.collect {
-      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedAssignment, PipelineLocation.of(node.origin))
-      case node: PythonComparison => AppliedPattern.diagnostic(comparisonChain, PipelineLocation.of(node.origin))
-      case node: PythonFormattedText => AppliedPattern.diagnostic(formattedText, PipelineLocation.of(node.origin))
+      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedAssignment, node.origin.location)
+      case node: PythonComparison => AppliedPattern.diagnostic(comparisonChain, node.origin.location)
+      case node: PythonFormattedText => AppliedPattern.diagnostic(formattedText, node.origin.location)
     })
 
   def module(value: PythonModule[Parsed]): PythonModule[Normalized] = PythonModule(value.origin, value.statements.map(statement))

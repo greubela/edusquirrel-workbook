@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.BeDefineVariable
@@ -24,7 +25,7 @@ class SnapControlFlowValidationSpec extends FunSuite {
     assertEquals(describe(BeRepeatNr.times(2, body(unsupported))), Some("print(x)"))
     assertEquals(describe(BeFor(counter, BeSequence.optionalBody(Nil), literal("3"), body())), Some("for range"))
     assertEquals(describe(BeFor(counter, literal("1"), literal("3"), body())), None)
-    assertEquals(describe(BeSequence.optionalBody(List(body(), BeExpressionUnparsable("x ==", "bad")))), Some("x =="))
+    assertEquals(describe(BeSequence.optionalBody(List(body(), BeExpressionUnparsable("x ==", UnsupportedReason.Unreadable)))), Some("x =="))
     assertEquals(describe(BeSingleLineComment(LanguageMap.universalMap("note"))), None)
     assertEquals(describe(BeDefineVariable(BeEntityName.fromLiteral("v"), BeDataType.AnyType, Some(literal("1")))), None)
     assertEquals(describe(BeDefineVariable(BeEntityName.fromLiteral("v"), BeDataType.AnyType, Some(body()))), Some("v = ..."))

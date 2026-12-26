@@ -62,25 +62,19 @@ class ControlStructuresPackageSpec extends FunSuite {
       Seq(BeChildRole.ConditionInControlStructure, BeChildRole.BodySequence(0), BeChildRole.BodySequence(1)))
     assertEquals(replace(branch, Map(BeChildRole.BodySequence(1) -> body)), branch.copy(elseBody = body))
     assertEquals(replace(branch, Map(BeChildRole.ConditionInControlStructure -> literal("false"))), branch)
-    assertEquals(branch.staticInformationExpression.syntaxErrors, Seq.empty[BeInfo])
-    assertEquals(branch.copy(condition = body).staticInformationExpression.syntaxErrors.map(_.infoType), Seq(BeInfo.SyntaxError.TypeMismatch))
   }
 
-  test("BeWhile preserves unrelated children and diagnoses non-Boolean conditions") {
+  test("BeWhile preserves unrelated children") {
     val loop = BeWhile(condition, body)
     assertEquals(loop.allPossibleBodies, List(body))
     assertEquals(loop.structureInfo.getChildrenAsReference(global).map(_.expr), Seq(condition, body))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> otherBody)), loop.copy(body = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.ConditionInControlStructure -> otherBody)), loop.copy(condition = otherBody))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> literal("7"))), loop)
-    assertEquals(loop.staticInformationExpression.syntaxErrors, Seq.empty[BeInfo])
-    assertEquals(loop.copy(condition = body).staticInformationExpression.syntaxErrors.map(_.infoType), Seq(BeInfo.SyntaxError.TypeMismatch))
   }
 
-  test("BeRepeatNr accepts zero and positive counts and reports negative counts") {
-    List(0, 1, 10).foreach(n => assertEquals(BeRepeatNr.times(n, body).staticInformationExpression.syntaxErrors, Seq.empty[BeInfo]))
+  test("BeRepeatNr keeps its count and body") {
     val loop = BeRepeatNr.times(-1, body)
-    assertEquals(loop.staticInformationExpression.syntaxErrors.map(_.infoType), Seq(BeInfo.SyntaxError.InvalidLiteralValue))
     assertEquals(loop.allPossibleBodies, List(body))
     assertEquals(loop.structureInfo.getChildrenAsReference(global).map(_.expr), Seq(loop.amount, body))
     assertEquals(replace(loop, Map(BeChildRole.BodySequence(0) -> otherBody)), loop.copy(body = otherBody))

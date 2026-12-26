@@ -1,11 +1,13 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.NumericLiteral
 import scala.util.Try
 
 /** Java spellings become ordinary decimal literals before binding; declared variable widths stay in the syntax. */
 private[javacode] object JavaNumberLiteral {
-  def read(source: String): Either[String, (JavaLiteralKind, String)] = Try {
+  /** The kind and decimal text of the literal `source`, or why it has no shared value: beyond the finite or exact range. */
+  def read(source: String): Either[UnsupportedReason, (JavaLiteralKind, String)] = Try {
     val plain = source.replace("_", "")
     val radix = if plain.startsWith("0x") || plain.startsWith("0X") then 16
     else if plain.startsWith("0b") || plain.startsWith("0B") then 2 else 10
@@ -25,5 +27,5 @@ private[javacode] object JavaNumberLiteral {
       require(value.abs <= BigInt("9007199254740991"), "The number exceeds the exact shared numeric range.")
       JavaLiteralKind.Integer -> value.toString
     }
-  }.toEither.left.map(error => s"Cannot read Java number $source: ${error.getMessage}")
+  }.toEither.left.map(_ => UnsupportedReason.NumberOutOfRange(source))
 }

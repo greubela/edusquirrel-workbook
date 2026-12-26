@@ -1,10 +1,13 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.state.*
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -20,11 +23,23 @@ import scala.util.Try
 class IncompleteSourceConversionSpec extends FunSuite {
   private val languages = Seq(Python, Java, SnapLanguage)
 
-  private final case class Case(label: String, state: ProgrammingState, fragment: String, kind: ProgrammingConversionKind,
+  private final case class Case(label: String, state: ProgrammingState, fragment: String, kind: Kind,
       line: Int, column: Int, message: String = "")
 
-  private val unparsable = ProgrammingConversionKind.Unparsable
-  private val unsupported = ProgrammingConversionKind.UnsupportedConstruct
+  /** Whether the code is unreadable or unsupported, whatever the reason. */
+  private enum Kind { case Unreadable, Unsupported }
+
+  private def kindOf(kind: DiagnosticKind): Option[Kind] = kind match {
+    case DiagnosticKind.Unreadable => Some(Kind.Unreadable)
+    case DiagnosticKind.Unsupported(_) => Some(Kind.Unsupported)
+    case _ => None
+  }
+
+  private val unparsable = Kind.Unreadable
+  private val unsupported = Kind.Unsupported
+
+  private def text(state: ProgrammingState): String =
+    if state.associatedLanguage == Python then state.toPythonCode else state.toJavaCode
 
   private def java(body: String) = s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
 
@@ -53,12 +68,12 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java, KnownDependencies.libraries),
       "Turtle.forward(10);", unparsable, 1, 1))
 
-  private def error(result: PipelineResult[ProgrammingState]): ProgrammingConversionError = {
+  private def error(result: PipelineResult[ProgrammingState]): Diagnostic = {
     assertEquals(result.toOption, None, "no partial program is produced")
     assert(result.losesFunctionality)
     val info = result.failure.getOrElse(fail("the failure is reported"))
     assert(!info.text.contains("requirement failed"), info.text)
-    info.conversion.getOrElse(fail(s"the failure has a kind: ${info.text}"))
+    info
   }
 
   cases.foreach { example =>
@@ -73,8 +88,9 @@ class IncompleteSourceConversionSpec extends FunSuite {
           assert(kept.contains(example.fragment), s"$target dropped `${example.fragment}`:\n$kept")
         } else {
           val problem = error(result)
-          assertEquals((problem.kind, problem.line, problem.column), (example.kind, Some(example.line), Some(example.column)), s"$origin -> $target")
-          assert(result.messages.head.text.contains(example.message), result.messages.head.text)
+          val (line, column, _, _) = problem.range(text(example.state))
+          assertEquals((kindOf(problem.kind), line, column), (Some(example.kind), example.line, example.column), s"$origin -> $target")
+          assert(result.messages.head.english.contains(example.message), result.messages.head.english)
         }
       }
       assertEquals(ProgrammingState.serializer.serialize(example.state), before, "the source state is unchanged")
@@ -84,7 +100,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
   test("malformed Snap XML is unparsable instead of an empty program") {
     val failure = intercept[ProgrammingConversionException](ProgrammingState.fromRaw(
       "<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>", SnapLanguage, KnownDependencies.libraries))
-    assertEquals(failure.error.kind, unparsable)
+    assertEquals(failure.diagnostic.kind, DiagnosticKind.Unreadable)
     assert(failure.getMessage.contains("closing tag"), failure.getMessage)
   }
 
@@ -93,7 +109,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
       .replace("Turtle.forward(10);", "Turtle.forward(10)")
     assert(java.contains("class Turtle {"), java)
     val problem = error(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries), Python))
-    assertEquals((problem.kind, problem.line), (unparsable, Some(java.linesIterator.indexWhere(_.contains("Turtle.forward(10)")) + 1)))
+    assertEquals((kindOf(problem.kind), problem.startLine), (Some(unparsable), java.linesIterator.indexWhere(_.contains("Turtle.forward(10)")) + 1))
   }
 
   test("a function header without a body reads as an empty function, as students type it") {

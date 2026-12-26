@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
 
 /** The input limits that keep the Java grammar's recursion and work bounded ([[JavaProgramParser]]): length, tokens,
@@ -8,7 +9,7 @@ import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
   * ([[JavaLexer]]): the grammar lexes inline, and the input must be bounded before any grammar rule runs.
   */
 private[conversion] object JavaInputLimits {
-  final case class Limit(message: String, offset: Int)
+  final case class Limit(reason: UnsupportedReason, offset: Int)
 
   val MaxSourceCharacters = 32768
   val MaxTokens = 8192
@@ -24,7 +25,7 @@ private[conversion] object JavaInputLimits {
 
   /** The first limit `source` exceeds, in source order; comments do not count. */
   def check(source: String): Either[Limit, Unit] =
-    if source.length > MaxSourceCharacters then Left(Limit(s"Keep the program within $MaxSourceCharacters characters.", MaxSourceCharacters))
+    if source.length > MaxSourceCharacters then Left(Limit(UnsupportedReason.ProgramLength(MaxSourceCharacters), MaxSourceCharacters))
     else {
       val (tokens, unclosed) = JavaTokens.scan(source)
       tokens.filter(_.kind != TokenKind.Comment).foldLeft[Either[Limit, Counts]](Right(Counts()))((counts, token) =>
@@ -39,12 +40,12 @@ private[conversion] object JavaInputLimits {
     else if counts.open.headOption.exists(closers(_) == char) then counts.open.tail else counts.open
     val next = Counts(counts.tokens + 1, counts.segmentTokens + 1, ifStatements, open)
     if token.kind != TokenKind.Literal && token.end - token.start > MaxTokenCharacters then
-      Left(Limit(s"Keep each name or number within $MaxTokenCharacters characters.", token.start))
-    else if next.tokens > MaxTokens then Left(Limit(s"Use at most $MaxTokens tokens in a program.", token.start))
+      Left(Limit(UnsupportedReason.TokenLength(MaxTokenCharacters), token.start))
+    else if next.tokens > MaxTokens then Left(Limit(UnsupportedReason.TokenCount(MaxTokens), token.start))
     else if next.segmentTokens > MaxSegmentTokens then
-      Left(Limit(s"Split this section into smaller statements (at most $MaxSegmentTokens tokens).", token.start))
-    else if next.ifStatements > MaxIfStatements then Left(Limit(s"Use at most $MaxIfStatements if statements in a program.", token.start))
-    else if next.open.size > MaxNesting then Left(Limit(s"Use at most $MaxNesting nested delimiters.", token.start))
+      Left(Limit(UnsupportedReason.SegmentLength(MaxSegmentTokens), token.start))
+    else if next.ifStatements > MaxIfStatements then Left(Limit(UnsupportedReason.IfCount(MaxIfStatements), token.start))
+    else if next.open.size > MaxNesting then Left(Limit(UnsupportedReason.NestingDepth(MaxNesting), token.start))
     // These boundaries end parser recursion; commas and comments do not.
     else Right(if char == ';' || char == '{' || char == '}' then next.copy(segmentTokens = 0) else next)
   }

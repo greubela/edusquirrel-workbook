@@ -1,8 +1,8 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.core.datastructures.language.MessageText
 
-import it.evadid.vm.conversion.layer.PipelineLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
@@ -38,12 +38,12 @@ private[conversion] trait ReplacementPattern[I <: GenericAstElement, O <: Generi
   /** Where the elements this pattern replaces in `ast` stand in their source, to show what reading changes (the reading
     * routes report them as their pattern steps' diagnostics); empty when the pattern does not know.
     */
-  def replacedLocations(ast: I): Seq[PipelineLocation] = Nil
+  def replacedLocations(ast: I): Seq[CodeLocation] = Nil
 
   /** The diagnostics reporting this pattern's application to `ast` ([[AppliedPattern]]): one per replaced element at
     * its [[replacedLocations]]. A pattern on trees without places (Snap's blocks) reports its elements unlocated.
     */
-  def applications(ast: I): Seq[PipelineDiagnostic] = replacedLocations(ast).map(AppliedPattern.diagnostic(info, _))
+  def applications(ast: I): Seq[Diagnostic] = replacedLocations(ast).map(AppliedPattern.diagnostic(info, _))
 
   /** The replacement of `ast`, if the pattern matches it. */
   final def calcReplacementInfo(ast: I): Option[ReplacementInfo[I, O]] =

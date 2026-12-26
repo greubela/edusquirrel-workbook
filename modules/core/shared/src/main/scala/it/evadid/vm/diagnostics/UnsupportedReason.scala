@@ -1,0 +1,246 @@
+package it.evadid.vm.diagnostics
+
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.Messages
+import upickle.default.ReadWriter
+
+/** Why code has no shared form ([messages](../../../../../../../../../../docs/architecture/messages.md#translations)): the one
+  * register of reasons, chosen where reading or writing finds the code and carried as this type through the syntax trees,
+  * the neutral tree and the shared tree. Each is translated in the editor's language maps under `Message-Reason<id>`
+  * ([[text]]), `id` being the case's name, with its parameters filling the entry's places in order. Transported between
+  * worker and page, never persisted.
+  */
+enum UnsupportedReason derives ReadWriter {
+  /** A class deriving from another. */
+  case Inheritance
+  /** Python's special methods other than `__init__`. */
+  case SpecialMethods
+  /** Java's `toString`, `equals` or `hashCode` overridden. */
+  case ObjectMethods
+  /** A constructor `__init__` without `self`. */
+  case ConstructorSelf
+  /** Other statements than methods and attributes in a Python class body. */
+  case PythonClassBody
+  /** Other members than fields, constructors and methods in a Java class body. */
+  case JavaClassBody
+  /** Another kind of class member. */
+  case ClassMember
+  case AbstractClass
+  case ClassDecorators
+  /** Decorators outside classes. */
+  case FunctionDecorators
+  case NestedFunctions
+  /** A statement without a more specific reason. */
+  case NoSharedStatement
+  /** An expression without a more specific reason. */
+  case NoSharedExpression
+  /** A variable given a value of another type than it has ([type inference](../../../../../../../../../docs/architecture/type-inference.md)). */
+  case VariableTypeChanged
+  /** A variable declared as a whole number given a value that need not be whole. */
+  case WholeNumberVariable
+  /** A construct of the language without a shared form, named by its code (`with`, `x if c else y`). */
+  case Construct(code: String)
+  /** A Java modifier without a shared meaning (`synchronized`, `default`, `sealed`, …). */
+  case Modifier(modifier: String)
+  /** An operator without a shared form. */
+  case Operator(symbol: String)
+  /** A standard call known to have no shared semantics. */
+  case NoSharedCall(call: String)
+  case Annotations
+  case SeveralVariables
+  case Interfaces
+  case Enums
+  case Records
+  case AnnotationTypes
+  case GenericClasses
+  case SealedClasses
+  /** A generic type other than the collections'. */
+  case GenericType(spelling: String)
+  case GenericMethods
+  case ThrowsClauses
+  case VariableArguments
+  case CompactConstructors
+  case MethodsWithoutBody
+  case WildcardTypes
+  case CharType
+  case ByteType
+  case VarDeclarations
+  /** A constructor overloading another: a class of the shared form has one constructor, as in Python. */
+  case OverloadedConstructor(signature: String)
+  /** A method overloading another with as many parameters: the shared form tells overloads apart by their number of parameters alone. */
+  case OverloadedMethod(signature: String)
+  /** A Java local named like a module field. */
+  case LocalHidesField(name: String)
+  case UnusedCodeStaticOnly
+  case ProgramArguments
+  case InstanceMembersBesideStatic
+  case StaticMemberInSeveralMains
+  case ForUpdate
+  case TextBuilders
+  case StringArrayItems
+  /** A Java number literal beyond the exact shared numeric range. */
+  case NumberOutOfRange(literal: String)
+  case StaticInitializers
+  case NestedBlocks
+  case LabeledStatements
+  case LabeledJumps
+  case MultiCatch
+  case ExplicitTypeArguments
+  case AnonymousClasses
+  case GenericConstruction
+  case SwitchPatterns
+  case CalledValue
+  case NestedIncrement
+  case InstanceMethodNeedsObject(name: String)
+  case StaticMethodOnClass(name: String)
+  /** Arguments of a standard call without a shared form. */
+  case SharedArguments
+  case AssignmentTarget
+  /** Code the grammar reads only in part. */
+  case UnfinishedSyntax
+  /** Code a parser cannot read at all, with the parser's own words. */
+  case ParserFailure(detail: String)
+  case TypeAliases
+  case ImportForm
+  case Imports
+  case DeleteOneEntry
+  case ChainedAssignments
+  case TypeAnnotation
+  case UnpackingAssignments
+  case DecoratorArguments
+  case SpecialParameters
+  case TypeHints
+  case ConditionalExpressions
+  case Comprehensions
+  case Lambdas
+  case SliceStep
+  case Slices
+  case Ellipsis
+  case ComplexNumbers
+  case FStringFormat
+  case StringPrefixes
+  case AdjacentStrings
+  case UnpackingEntries
+  case UnpackingItems
+  case UnpackingArguments
+  case SeveralLoopVariables
+  case DefaultParameters(function: String)
+  case TurtleObjects
+  /** A Python function assigning a module variable's name without `global`. */
+  case HiddenModuleVariable(function: String, name: String)
+  case LoopCounterAssigned(name: String)
+  case RangeBoundAssigned(name: String)
+  case RangeStep
+  case LoopVariable
+  case TextFormatting
+  case TwoNumericArguments
+  case PrintEnd
+  case ArgumentCount(call: String, expected: Int, received: Int)
+  case NoMethod(owner: String, method: String)
+  /** A method of a value whose type has none of that name. */
+  case ReceiverType
+  case UnknownClass(name: String)
+  /** An assignment to an attribute nothing defines. */
+  case UnknownMember(target: String)
+  /** An attribute nothing defines. */
+  case UnknownAttribute
+  case SetMethod(method: String, count: Int)
+  case DictMethod(method: String, count: Int)
+  case DeleteDictEntries
+  case IndexLists
+  case IterateCollections
+  case ContainsCollections
+  /** A new list or set of a value that is no collection. */
+  case CopiedCollection(target: String)
+  case OperationValues(operation: String, count: Int)
+  case CollectionOperator(symbol: String)
+  case SelfOutsideClass
+  case SetArgument(method: String)
+  case SetItems(method: String)
+  /** Set algebra that Java cannot write as a copy and an in-place change. */
+  case SetAlgebraPlacement
+  case SymmetricDifference
+  case TruncationNumber
+  case SignedRemainderDividend
+  case CommandValue
+  case ScriptValue
+  case ScriptVariableName
+  case ScriptVariableTwice
+  case AmbiguousScriptVariable(name: String)
+  case SnapBlockInputs(block: String, count: Int)
+  case SnapListPosition(position: String)
+  case StopThisBlockOnly
+  case SnapFunctionReporter(functions: String)
+  case TextAttribute
+  case ListAttributeLength
+  case SnapRandomBounds
+  case BlockSelector
+  case TurtleClassConflict
+  case DuplicateJavaFunction(name: String)
+  case MainClassBesideModule
+  case JavaValueCount(name: String)
+  case NoJavaForm(call: String)
+  case JavaTruthValue
+  case NullStringItems
+  case ArrayItemsNeeded
+  case SnapLocalVariable(name: String, block: String)
+  case SnapRemainder(left: String, right: String)
+  case SnapOneProject(count: Int)
+  case SnapSavedValue(variable: String)
+  case SnapCollections
+  case SnapBlockNames(names: String)
+  /** Statements the Snap writer has no blocks for, by their code. */
+  case SnapStatements(statements: String)
+  /** A statement or line the grammar cannot read. */
+  case Unreadable
+  /** A Python block header without its colon. */
+  case ColonMissing(keyword: String)
+  /** A Python `for` line the grammar cannot read. */
+  case ForRange
+  case ProgramLength(limit: Int)
+  case TokenLength(limit: Int)
+  case TokenCount(limit: Int)
+  case SegmentLength(limit: Int)
+  case IfCount(limit: Int)
+  case NestingDepth(limit: Int)
+  /** A Python function defined again with another number of parameters: Python replaces the earlier one, the shared form keeps both as overloads. */
+  case RedefinedWithOtherParameters(function: String)
+  /** Java's `%` of an operand whose number type is not known. */
+  case UnknownNumberRemainder
+  /** Java's `/` of an operand whose number type is not known. */
+  case UnknownNumberDivision
+  /** Java's `%=` of a whole number by a floating-point divisor. */
+  case CompoundRemainder
+  /** Java's `/=` of a whole number by a floating-point or unknown divisor. */
+  case CompoundDivision
+  /** A Python loop over a text. */
+  case CollectionsOnly
+  case NotSnapProject(tag: String)
+  /** A Python method without `self`. */
+  case MethodSelf(method: String)
+  case SubsetSets
+  /** A subset test of values with effects, which Java's `containsAll` evaluates in the other order. */
+  case SubsetOrder
+  case SliceLists
+  /** A new dictionary of a value that is none. */
+  case CopiedDict
+  case SnapBlockNeedsInputs(block: String)
+  case BlockCommentOpen
+  case LiteralOpen
+  case LiteralLineBreak
+  case TextBlockOpen
+  case UnexpectedIndentation
+  case IndentationMismatch
+  /** Snap blocks without a shared form, by their selectors. */
+  case SnapBlocks(blocks: String)
+  /** Code a parser cannot read, with the parser's own words and where it stopped. */
+  case ParserFailureAt(detail: String, line: Int, column: Int)
+
+  def id: String = productPrefix
+
+  /** Its text, the entry `Message-Reason<id>` with the parameters: numbers as numbers, everything else as code. */
+  def text: MessageText = Messages(s"Reason$id", productIterator.map {
+    case value: Int => Messages.number(value)
+    case value => Messages.code(value.toString)
+  }.toSeq*)
+}

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.core.datastructures.language.MapTexts.english
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.SourceLines
@@ -58,12 +60,12 @@ class SnapSourceSpec extends FunSuite {
     val source = SourceParsing.snap("<project>\n<scenes>")
     assertEquals(source.syntax.swap.toOption.map(_.line), Some(2))
     assert(source.project.isLeft && source.unsupportedSelectors.isLeft)
-    assertEquals(source.project.swap.toOption.flatMap(_.error.line), Some(2))
+    assert(source.project.swap.toOption.exists(_.english.contains("line 2")), source.project)
     val state = ProgrammingStateConverter.readState("<project>\n<scenes>", SnapLanguage)
     val module = ProgrammingStateConverter.convert(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject), SnapLanguage, Set.empty)
     for result <- Seq(state, module) do {
       assertEquals(result.stepDiagnostics.lastOption.map(_.step.id.value), Some("snap-state"))
-      assertEquals(result.failure.flatMap(_.conversion).flatMap(_.line), Some(2))
+      assert(result.failure.exists(failure => failure.kind == DiagnosticKind.Unreadable && failure.english.contains("line 2")), result.failure)
     }
     assertEquals(SourceParsing.snap("").unsupportedSelectors, Right(Nil))
   }

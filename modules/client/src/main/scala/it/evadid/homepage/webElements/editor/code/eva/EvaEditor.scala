@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.vm.state.GdpDeployedProgram
@@ -155,7 +156,7 @@ final case class EvaEditor(
       if !answer.now().associatedLanguages(language) then conversion.switchTo(tab)
     }
 
-  def error: Option[EvaConversionFailure] = conversion.error
+  def error: Option[Diagnostic] = conversion.error
 
   /** Convert the bound answer; its resulting representation determines the active editor. */
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
@@ -228,7 +229,7 @@ final case class EvaEditor(
     */
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(switched: EvaConversionController.Switched), prefix, texts) => EvaConversionFailure.of(switched.result) match {
+      case (Some(switched: EvaConversionController.Switched), prefix, texts) => switched.result.failure match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
           span(s"$prefix: ${texts.describe(failure)}")))
         case None => switched.consequence match {

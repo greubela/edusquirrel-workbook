@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PipelineDiagnostic, Messages}
+import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern}
 
@@ -18,7 +19,7 @@ private[conversion] object JavaWritingPatterns {
     override val relevant = true
 
     /** A print of `count` values, joined. */
-    def joined(count: Int): PipelineDiagnostic = applied(Messages("PrintedValuesJoined", Messages.number(count)))
+    def joined(count: Int): Diagnostic = applied(Messages("PrintedValuesJoined", Messages.number(count)))
   }
 
   /** Java's loop variable exists only in its loop, while the shared tree (as Python) keeps it: a loop whose variable is
@@ -31,7 +32,7 @@ private[conversion] object JavaWritingPatterns {
     override val relevant = true
 
     /** The loop over `name` counting with `counter`. */
-    def counted(name: String, counter: String): PipelineDiagnostic = applied(Messages("LoopVariableKept", Messages.code(name), Messages.code(counter)))
+    def counted(name: String, counter: String): Diagnostic = applied(Messages("LoopVariableKept", Messages.code(name), Messages.code(counter)))
   }
 
   /** A parameter or result whose values agree on no type ([type inference](../../../../../../../../../docs/architecture/type-inference.md),
@@ -42,7 +43,7 @@ private[conversion] object JavaWritingPatterns {
     override val relevant = true
 
     /** The parameter or result `name` (a result as `f()`), written as `Object`. */
-    def written(name: String): PipelineDiagnostic = applied(Messages("UntypedAsObject", Messages.code(name)))
+    def written(name: String): Diagnostic = applied(Messages("UntypedAsObject", Messages.code(name)))
   }
 
   /** Java's keywords and library names among the program's names ([[NamesKeptApart]]): a class `math` is `Math_`. */

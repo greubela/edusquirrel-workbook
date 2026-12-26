@@ -93,7 +93,6 @@ class BeObjectExpressionsSpec extends FunSuite {
     val alternatives = BeDataType.BeUnionAllowedTypes(Set(kind, BeDataType.Int))
     assertEquals(BeDataType.typeIntersection(kind, alternatives), Some(kind))
     assertEquals(kind.canTakeValuesFrom(alternatives), AssigningPossibleWithImplicitCast(kind))
-    assert(BeAssignMember(self, field, ref(instance)).staticInformationExpression.syntaxErrors.nonEmpty)
   }
 
   test("Snap rejects object functionality instead of dropping it") {

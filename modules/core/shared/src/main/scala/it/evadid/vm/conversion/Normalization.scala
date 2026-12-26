@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineLocation, Messages, PipelineStepId, SourceLines, SourceSpan, StructurePath}
+import it.evadid.vm.conversion.layer.{PipelineLayer, Messages, PipelineStepId, SourceLines, SourceSpan, StructurePath}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
 
@@ -28,10 +29,10 @@ object Normalization {
           val definitions = ConversionAnalysis.definitionsOf(Some(state))
           val reported = ConversionAnalysis.changes(result.stepDiagnostics, definitions)
           Normalization(state.withModule(laidOut), reported ++ passages(module.text, laidOut.text, reported.flatMap(_.location)
-            .filter(_.module.forall(_ == module.module.id)).map(_.span.startLine).toSet).map { (span, message) =>
-            val location = PipelineLocation(Some(module.module.id), span)
-            ConversionChange(PipelineLayer.Writing, textStep, PipelineDiagnosticKind.Message, message,
-              definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)), Some(location))
+            .filter(_.module == module.module.id).map(_.span.startLine).toSet).map { (span, message) =>
+            val location = CodeLocation(module.module.id, span)
+            ConversionChange(PipelineLayer.Writing, textStep, Diagnostic.notice(message, Some(location)),
+              definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)))
           })
         }
       }

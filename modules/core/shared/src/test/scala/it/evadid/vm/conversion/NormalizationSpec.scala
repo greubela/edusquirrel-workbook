@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
-import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
@@ -20,7 +20,7 @@ class NormalizationSpec extends FunSuite {
     val classes = ProgrammingStateTextBased.fromRaw("class Box:\n    def size(self):\n        return 1\n", Python)
     assert(ProgrammingStateConverter.normalization(classes).forall(!_.state.moduleTexts.head.contains("def main")))
     // The pattern reading applied, at the method.
-    val pattern = normalized.changes.find(_.kind == PipelineDiagnosticKind.AppliedPattern(layer.PatternId("python-method-without-self-is-static"), true))
+    val pattern = normalized.changes.find(_.kind == DiagnosticKind.AppliedPattern(layer.PatternId("python-method-without-self-is-static"), true))
     assertEquals(pattern.flatMap(_.location).map(_.span.startLine), Some(3), normalized.changes)
     val passages = normalized.changes.filter(_.step == Normalization.textStep)
     assert(passages.nonEmpty && passages.forall(_.location.nonEmpty), normalized.changes)

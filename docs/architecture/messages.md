@@ -17,17 +17,30 @@ Two kinds of messages, kept apart because they answer different questions:
 ```scala
 // core: it.evadid.vm.diagnostics
 enum Severity { case Error, Warning, Info }   // Error: stops a run where reached, does not convert; Warning: runs, matters; Info: neither
-enum DiagnosticKind { case Unreadable, Unsupported, UnknownName, Redeclared, Redefined }   // literal persisted names
-final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: String, location: TextRange,
+enum DiagnosticKind {                          // literal persisted names
+  case Unreadable, UnknownName, Redeclared, Redefined, Loss, Notice
+  case Unsupported(reason: UnsupportedReason)
+  case AppliedPattern(pattern: PatternId, relevant: Boolean)
+  case BehaviorDifference(difference: BehaviorDifferenceId, silent: Boolean)
+}
+final case class CodeLocation(module: ModuleId, span: SourceSpan)
+final case class Diagnostic(kind: DiagnosticKind, severity: Severity, subject: String, location: Option[CodeLocation],
     message: MessageText)
 
 // core: it.evadid.vm.conversion.ConversionAnalysis
+final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, diagnostic: Diagnostic, path: Option[StructurePath])
 enum Consequence { case Blocked(errors: Vector[Diagnostic]); case Unchanged; case Changes(changes: Vector[ConversionChange]) }
 ```
 
-`location` is lines and columns of the module's text (`TextRange`; `TextRange.unplaced` where a failure names no place,
-e.g. Snap). Reading changes (`i++` → `i = i + 1`), behavior differences (with `BehaviorDifference.silent`) and
-intrinsics come from `ConversionAnalysis`.
+Every message about code is a `Diagnostic`: what reading finds (`ProgramAnalysis`), what each pipeline step reports or
+fails with (`StepResult`, `PipelineResult`; `ProgrammingConversionException` wraps the diagnostic for the readers that
+throw), the changes `ConversionAnalysis` lists (`ConversionChange` adds step, layer and definition path) and the errors
+of an editor's drafts (`UncommittedChanges`). The constructors on `Diagnostic` (`unreadable`, `unsupported`,
+`appliedPattern`, `loss`, `failure`, …) give each kind its severity. `location` is an offset span of the module text
+that was read; lines and columns are derived where they are shown (`SourceLines`). A diagnostic of no place (Snap, a
+failure of several modules) has none. An unsupported construct's `UnsupportedReason` is typed from where it arises, in
+the syntax trees, the neutral tree and `BeExpressionUnsupported`. Intrinsics come from `ConversionAnalysis` as
+information.
 
 - **Severity is decided where the fact arises** (reader, converter, run), never by a view:
 
@@ -93,9 +106,9 @@ texts.map(found => (message: MessageText) => message.in(found))   // fills the `
   client calls it, with the current language's texts (`EvaEditorLabels.messages`, the same language-map lookup and
   fallback as every other label), so missing translations fall back like any label, and texts can be changed in the
   JSON maps without touching Scala.
-- `PipelineDiagnostic`, `PipelineStepInfo`, `BehaviorDifference`, `ConversionChange` and `Consequence.Blocked` carry
-  `MessageText`. `PipelineDiagnostic.text` (for logs and exceptions) is the language-free `MessageText.technical`: the
-  entry's id with its arguments, so core reads no map.
+- `Diagnostic`, `PipelineStepInfo` and `BehaviorDifference` carry `MessageText`. `Diagnostic.text` (for logs and
+  exceptions) is the language-free `MessageText.technical`: the entry's id with its arguments, so core reads no map.
+  Only genuine technical failures (an exception of a parser or of the platform) are `MessageText.Untranslated`.
 - A client spec checks that every `MessageText` id core can produce has an English entry, extending the existing label
   check (ids are named literally so that it finds them).
 
@@ -114,14 +127,15 @@ the green flags bind.
 
 - Core computes diagnostics with the analysis the worker already runs (`ProgramAnalysis` and `ConversionAnalysis` share
   reading); `ConversionAnalysis` holds consequences (`targets`, `normalization`, run changes).
-- The editors read `ProgramAnalysis.diagnostics` directly, add unreadable drafts as `Unreadable` errors from
-  `UncommittedChanges`, and map `Severity` to one CodeMirror severity and gutter icon.
+- The editors read `ProgramAnalysis.diagnostics` directly, add the errors of their drafts from `UncommittedChanges`
+  (unreadable code, a class named like another) and a failed language switch, and map each diagnostic with the text it
+  is located in to a CodeMirror mark by one function (`CodeMirrorEditor.mark`), its `Severity` to one CodeMirror
+  severity and gutter icon.
 - Core specs check kind, severity and line of the diagnostics of the ~15-line conversion programs; wording and
   placement are product rules, documented in [look and feel](../lookandfeel/messages.md), not tested.
 
 ## Open
 
-- A run's runtime error, reading changes, behavior differences and intrinsics are not yet `Diagnostic` kinds; they
-  keep their own types in `ConversionAnalysis` and the latest result.
+- A run's runtime error (`ExecutionOutcome.Failed`) and intrinsics are not yet `Diagnostic`s.
 - Snap and the block editor do not yet show diagnostics on blocks.
 - One diagnostics list with `LatestResult` in the result views is step 4 of [latest results](../project/latest-results-while-typing.md#plan).

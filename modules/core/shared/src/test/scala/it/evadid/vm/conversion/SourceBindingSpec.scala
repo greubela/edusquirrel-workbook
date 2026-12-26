@@ -18,7 +18,7 @@ class SourceBindingSpec extends FunSuite {
     val methods = javaMethods(text)
     assertEquals(methods.map(_.parameters.head.name), Vector("n", "text"))
     val functions = ReadText.java(text).orThrow.sourceFunctions
-    assert(methods.forall(method => !functions.contains(method.span)), "overloads have no shared dispatch")
+    assert(methods.forall(method => !functions.contains(method.location)), "overloads have no shared dispatch")
   }
 
   test("nested Python functions retain source identities without claiming a shared binding") {
@@ -26,13 +26,13 @@ class SourceBindingSpec extends FunSuite {
     val functions = pythonFunctions(text)
     val bound = ReadText.python(text).orThrow.sourceFunctions
     assertEquals(functions.map(_.parameters.head.name), Vector("outer", "inner"))
-    assertEquals(functions.map(function => bound.get(function.span).map(_.inputs.head.name.spelling())), Vector(Some("outer"), None))
+    assertEquals(functions.map(function => bound.get(function.location).map(_.inputs.head.name.spelling())), Vector(Some("outer"), None))
   }
 
   test("the entry function main is associated with its definition in the final tree, an empty one with none") {
     def definitions(text: String) = {
       val bound = ReadText.python(text).orThrow.sourceFunctions
-      pythonFunctions(text).map(function => bound.get(function.span))
+      pythonFunctions(text).map(function => bound.get(function.location))
     }
 
     assertEquals(definitions("def main():\n    forward(10)\nmain()\n").map(_.map(_.universalName)),

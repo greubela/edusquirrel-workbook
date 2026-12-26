@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
@@ -44,8 +45,8 @@ class SnapUnsupportedStructureSpec extends FunSuite {
   }
 
   test("unsupported source diagnostics use bounded previews while preserving short text") {
-    assertEquals(SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable(" bad ", "error")), Some("bad"))
-    val preview = SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable("x" * 100, "error")).get
+    assertEquals(SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable(" bad ", UnsupportedReason.Unreadable)), Some("bad"))
+    val preview = SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable("x" * 100, UnsupportedReason.Unreadable)).get
     assertEquals(preview, "x" * 37 + "...")
   }
 }

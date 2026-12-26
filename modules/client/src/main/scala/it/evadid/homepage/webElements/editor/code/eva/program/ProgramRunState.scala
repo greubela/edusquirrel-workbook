@@ -100,7 +100,7 @@ object ProgramRunState {
       case (Status.Failed(reason), _, _) => Blocked(Why.Unavailable(reason))
       case (Status.Ready(analysis), _, changes) => analysis.python.fold(
         reason => {
-          val errors = of(analysis, Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported))
+          val errors = of(analysis, kind => kind == DiagnosticKind.Unreadable || kind.isUnsupported)
           Blocked(if errors.isEmpty then Why.Unavailable(reason) else Why.Errors(errors))
         },
         _ => Runnable(of(analysis, stopping), changes))
@@ -136,7 +136,8 @@ object ProgramRunState {
     if found.isEmpty then Consequence.Unchanged else Consequence.Changes(found)
 
   /** The errors a run stops at where it reaches them: source it cannot read or run, and names nothing defines. */
-  private val stopping: Set[DiagnosticKind] = Set(DiagnosticKind.Unreadable, DiagnosticKind.Unsupported, DiagnosticKind.UnknownName)
+  private val stopping: DiagnosticKind => Boolean =
+    kind => kind == DiagnosticKind.Unreadable || kind.isUnsupported || kind == DiagnosticKind.UnknownName
 
   /** `heading` with one line per item. */
   private def listed(heading: String, items: Seq[String]): String = (heading +: items.map("• " + _)).mkString("\n")
@@ -146,6 +147,6 @@ object ProgramRunState {
     if path.label.nonEmpty then path.label else path.definitions.lastOption.fold("")(_.label)
 
   /** The diagnostics of `kinds` an analysis found, which keep a program from running or stop it. */
-  private def of(analysis: ProgramAnalysis, kinds: Set[DiagnosticKind]): Vector[Diagnostic] =
+  private def of(analysis: ProgramAnalysis, kinds: DiagnosticKind => Boolean): Vector[Diagnostic] =
     analysis.diagnostics.filter(diagnostic => kinds(diagnostic.kind)).toVector
 }

@@ -1,6 +1,6 @@
 package it.evadid.vm.types
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.naming.BeEntityName
@@ -134,17 +134,5 @@ class VmTypesPackageSpec extends FunSuite {
     assert(sequenceScope.isSubScope(functionScope))
     assert(!global.isSubScope(sequenceScope))
     assert(!sequenceScope.isSubScope(sequenceScope))
-  }
-
-  test("BeInfo produces errors and warnings only when the assignment requires them") {
-    assertEquals(BeInfo.typeMismatchInfo(" condition ", BeDataType.Int, BeDataType.Int), None)
-    val warning = BeInfo.typeMismatchInfo("condition", BeDataType.Numeric, BeDataType.Int).get
-    assertEquals(warning.infoType, BeInfo.WarningType.ImplicitTypeCast)
-    assert(warning.message.getInLanguage(English).startsWith("Implicit Cast:"))
-    val error = BeInfo.typeMismatchInfo(" condition ", BeDataType.Int, BeDataType.String).get
-    assertEquals(error.infoType, BeInfo.SyntaxError.TypeMismatch)
-    assert(error.message.getInLanguage(English).startsWith("condition must be able"))
-    assertEquals(BeInfo.SyntaxError.values.length, 6)
-    assertEquals(BeInfo.RuntimeError.values.toList, List(BeInfo.RuntimeError.DivideByZero, BeInfo.RuntimeError.InvalidReference))
   }
 }

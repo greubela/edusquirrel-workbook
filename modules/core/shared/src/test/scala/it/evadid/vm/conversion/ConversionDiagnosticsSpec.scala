@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.state.*
-import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.PipelineLayer
 import munit.FunSuite
 
@@ -15,8 +15,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(result.toOption, None)
     assert(result.losesFunctionality)
     val error = result.failure.getOrElse(fail("the failure is reported"))
-    assertEquals(error.conversion.get.kind, ProgrammingConversionKind.Unparsable)
-    assert(error.conversion.get.line.nonEmpty)
+    assertEquals(error.kind, DiagnosticKind.Unreadable)
+    assert(error.location.nonEmpty)
   }
 
   test("a class defined again replaces the earlier definition, as in Python, when raw source is read") {
