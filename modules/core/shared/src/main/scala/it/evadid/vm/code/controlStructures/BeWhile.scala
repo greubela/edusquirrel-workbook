@@ -15,10 +15,6 @@ case class BeWhile(
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
 
-  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
-    override def syntaxErrors: Seq[BeInfo] = BeInfo.typeMismatchInfo("while condition", BeDataType.Boolean, condition.staticInformationExpression.staticType).toList
-  }
-
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeWhile](this) {
     override def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): BeWhile = {
       val newCondition = newChildren.get(ConditionInControlStructure).collect { case sequence: BeSequence => sequence }.getOrElse(condition)

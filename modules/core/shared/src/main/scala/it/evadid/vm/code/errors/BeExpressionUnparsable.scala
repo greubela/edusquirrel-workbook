@@ -13,8 +13,6 @@ case class BeExpressionUnparsable(originalSource: String, message: String, parse
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 
     override def staticType: BeDataType = BeDataType.Error
-
-    override def syntaxErrors: Seq[BeInfo] = List(BeInfo(LanguageMap.universalMap(message), BeInfo.SyntaxError.UnparsableBlock))
   }
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeExpressionUnparsable](this) {

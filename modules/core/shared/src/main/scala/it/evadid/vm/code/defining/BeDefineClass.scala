@@ -30,15 +30,6 @@ case class BeDefineClass(
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 
-    override def syntaxErrors: Seq[BeInfo] = methods.flatMap(curMethod => {
-      val inClass = curMethod.functionTypeInfo.isMethodInClass
-      if (inClass.isEmpty)
-        Some(BeInfo(LanguageMap.universalMap("Method must have an object it´s called on!"), BeInfo.SyntaxError.StructureMismatch))
-      else if (inClass.get.name.universalInterpretation() != BeDefineClass.this.name.universalInterpretation())
-        Some(BeInfo(LanguageMap.universalMap("Method must live in the class its defined in!"), BeInfo.SyntaxError.StructureMismatch))
-      else None
-    })
-
     override def hasSideEffects: Boolean = true
 
   }

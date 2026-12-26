@@ -17,9 +17,6 @@ case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: O
 
     override def staticType: BeDataType = BeDataType.Error
 
-    override def syntaxErrors: Seq[BeInfo] =
-      List(BeInfo(LanguageMap.universalMap(s"Unsupported structure: $originalSource"), BeInfo.SyntaxError.UnsupportedBlock))
-
   }
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeExpressionUnsupported](this) {

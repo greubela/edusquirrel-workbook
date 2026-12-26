@@ -67,8 +67,6 @@ case class BeAssignMember(receiver: BeExpression, member: BeDefineVariable, valu
     receiver = children.getOrElse(BeChildRole.Receiver, receiver), value = children.getOrElse(BeChildRole.ValueInAssignment, value))
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
-    override def syntaxErrors: Seq[BeInfo] = BeInfo.typeMismatchInfo("member assignment", member.variableType, value.staticInformationExpression.staticType).toList
-
     override def hasSideEffects: Boolean = true
   }
 }
