@@ -1,6 +1,6 @@
 # Unified program execution
 
-Status: **design**, open for approval. Nothing here is implemented.
+Status: **design**, open for approval. Nothing here is implemented. The three axes are approved.
 
 The workbook runs a student's program in four ways. The [execution interface](../../architecture/program-execution-interface.md)
 gives them shared types for the entry, the request and the outcome, but each way still resolves its entry, applies its
@@ -52,6 +52,10 @@ A run is fully described by three orthogonal choices, and all four ways become c
 | **Depth** | `Console` (output, errors, calls), `Steps` (plus each line with its variables) | the request |
 | **Driver** | the program's own entry, or a unit test driving entries | the request (`Run` vs. `RunTest`) |
 
+Besides the three axes, every run records **what it called**: its `ProgramEntry`, either the startup at a named main
+method or the call of a function with its arguments (`Call(function, arguments)`). A unit test records the entry of
+each invocation it made in the same type.
+
 ```
                       ┌──────────────────────────┐
 AnnotationRequest ──► │ RunnableProgram.of(state, │  one preparation, one entry resolution
@@ -87,7 +91,7 @@ final case class ProgramRunRequest(entry: ProgramEntry, limits: ExecutionLimits,
 
 /** The one record of a run of any engine and depth. */
 final case class ProgramRunRecord(
-    request: ProgramRunRequest,           // resolved: entry names its main explicitly
+    request: ProgramRunRequest,           // resolved: entry names its main, or the function and arguments called
     outcome: ExecutionOutcome,
     log: ProgramLog,                      // typed events, bounded as ProgramTrace is today
     steps: Vector[ProgramStep],           // empty unless depth = Steps
@@ -143,9 +147,10 @@ Each needs approval; the recommendation is marked.
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
 | D1 | Steps as own format or as depth of the request? | a) depth (rule 2) · b) keep `ProgramStepsFormat` | **a**: removes a format, its record and its `answers`; static steps can follow without a third format. |
-| D2 | How is the default main recorded? | a) always explicit (rule 1) · b) `None` for the first main (today's static rule) | **a**: the console shows the main anyway, and equal runs still have equal requests because resolution happens once. Changes a rule of the execution interface. |
+| D2 | How is the default main recorded? | **Decided: a)** always explicit (rule 1). | |
 | D3 | One limits type for all engines, in the request? | a) yes (rule 3) · b) keep engine-specific limits | **a**: answers the open point "limits"; runs with different limits become different annotations. |
-| D4 | One record type? | a) `ProgramRunRecord` with typed log · b) keep three records under the shared trait, only type the log | **a**: one console renderer, no conversion from static runs to traces; b is the smaller step if a is too large. |
+| D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
+| D9 | One record or two variants, by whether the steps were requested? | a) one case class, `steps: Option[Vector[ProgramStep]]`, `Some` exactly for depth `Steps` · b) `enum ProgramRunRecord { case Console(…); case Traced(…, steps) }` | **b**: a reader that needs steps (the debugger) gets them from the type, not from an invariant between two fields; both cases share entry, outcome and log, so the console renders either. |
 | D5 | One Python runtime for console, steps and tests? | a) yes (rule 4) · b) keep the harness separate, only type its report | **a**: removes the second turtle stub and budget; tests gain the console's limits and log. |
 | D6 | Program errors and limits in tests: verdict or execution failure? | a) verdict `Failed(outcome)` (rule 6) · b) keep `Error` | **a**: an endless loop in a test is then a failed test that is not rerun on every grading. **Changes grading behaviour.** |
 | D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
