@@ -198,23 +198,22 @@ source for implementation details rather than listing classes and methods.
 - [Email simulator](docs/email-simulator.md): state, grading, content handling and verification.
 - [SQL editor](docs/sql-editor.md): SQL exercises, their database references and execution.
 - [QR interaction](docs/qr-code-interaction.md): encoding model, requirements, region colors and reference tests.
-- [Plant workshop](docs/plant-workshop-workbook.md): sections, code tasks and the retired standalone page.
+- [Plant workshop](docs/plant-workshop-workbook.md): sections and code tasks.
 - [Programming exercises](docs/programming-exercises.md): the shared exercise model, permissions, usage limits and previews; [find the statement that draws a line](docs/find-line-exercise.md) and the [embroidery preview edition](docs/embroidery-preview-workbook.md).
-- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) with its [project model](docs/snap-scala-model.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md); open [editor follow-ups](docs/editor-todos.md).
+- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) with its [project model](docs/snap-scala-model.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md).
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
-- [Messages: diagnostics and consequences](docs/messages.md) (design): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
-- [Type inference on the neutral layer](docs/type-inference.md) (design): one inference with one rule set for untyped Python and Snap, and how what it cannot decide is reported.
+- [Messages: diagnostics and consequences](docs/messages.md): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
+- [Type inference on the neutral layer](docs/type-inference.md): one inference with one rule set for untyped Python and Snap, and how what it cannot decide is reported.
 - [Turtle operations](docs/turtle-operations.md): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
-- [Language-map texts](docs/language-map-texts.md) (design, approved): one way to resolve a text and one argument syntax for all language-map entries.
-- [Shared editor building blocks](docs/editor-building-blocks.md) (design, approved): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
+- [Language-map texts](docs/language-map-texts.md): one way to resolve a text and one argument syntax for all language-map entries.
+- [Shared editor building blocks](docs/editor-building-blocks.md): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
 - [Editor architecture](docs/editor-architecture.md): one editor contract with a configurable tier, and one shell with task and editor tabs and the answer's history.
-- [Structure edits](docs/structure-edits.md) (design, approved): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
-- [Immediate verdicts as graders](docs/immediate-verdict-graders.md) (design, approved): interactions that judge an answer at once report it through a grader like every other task.
-- [Deferred previews](docs/deferred-previews.md) (design, approved): previews of a section draw near the view, one per browser task, through one scheduler.
-- [Native dependency loading](docs/native-dependency-loading.md) (design, approved): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
+- [Structure edits](docs/structure-edits.md): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
+- [Immediate verdicts as graders](docs/immediate-verdict-graders.md): interactions that judge an answer at once report it through a grader like every other task.
+- [Deferred previews](docs/deferred-previews.md): previews of a section draw near the view, one per browser task, through one scheduler.
+- [Native dependency loading](docs/native-dependency-loading.md): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
 - [Package structure](docs/package-structure.md): package roots, dependency direction, where an interaction's parts and commands go, and the outlook for large per-interaction areas.
-- [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
 - [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
 - [Serialization boundaries](docs/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.

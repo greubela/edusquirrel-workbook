@@ -1,5 +1,7 @@
 # Latest results and diagnostics while typing
 
+Status: **design**, not implemented yet.
+
 While a student types, most intermediate program texts cannot be read, run or drawn. Views that show a result of the
 program (console run, debugger steps, turtle preview, analysis notes) therefore show **the latest result of an earlier
 state, marked as outdated with the reason**, instead of blanking or flashing an error. One abstraction decides this

@@ -2,7 +2,7 @@
 
 Keep tests beside the matching production package under `modules/core/shared/src/test/scala`; use
 `modules/core/js`/`core/jvm` for platform boundaries and the client, worker and server suites for their adapters.
-What a test checks and where it belongs: [AGENTS.md](../AGENTS.md#where-tests-belong). Inventory:
+What a test checks and where it belongs: [AGENTS.md](../AGENTS.md#tests). Inventory:
 `rg --files modules | rg '(Spec|Test)\.scala$'` (a parent package's spec may cover subpackages).
 
 ## Run tests

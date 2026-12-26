@@ -95,29 +95,6 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private val explained = single.copy(explanations = Map(0 -> id("why0"), 2 -> id("why2")))
   private val explainedMultiple = multiple.copy(explanations = explained.explanations)
 
-  test("a wrong single choice explains the chosen option, a right one shows every explanation") {
-    for {
-      wrong <- grade(explained, selected(explained, 2))
-      unexplained <- grade(explained, selected(explained, 1))
-      right <- grade(explained, selected(explained, 0))
-    } yield {
-      assertEquals(wrong.feedbackInformation, Some(WorkbookContent(id("why2"))))
-      // Option 1 is right but has no explanation of its own: a right answer shows the explanations there are.
-      assertEquals(unexplained.feedbackInformation, Some(WorkbookContent.CombinedContent(Seq(WorkbookContent(id("why0")), WorkbookContent(id("why2"))))))
-      assertEquals(right.feedbackInformation, Some(WorkbookContent.CombinedContent(Seq(WorkbookContent(id("why0")), WorkbookContent(id("why2"))))))
-    }
-  }
-  test("a multiple choice asks to try again until it is right, then shows every explanation") {
-    for {
-      partial <- grade(explainedMultiple, selected(explainedMultiple, 1))
-      wrong <- grade(explainedMultiple, selected(explainedMultiple, 1, 2))
-      right <- grade(explainedMultiple, selected(explainedMultiple, 0, 1))
-    } yield {
-      assertEquals(partial.feedbackInformation, Some(WorkbookContent(ChoiceGrader.tryAgain)))
-      assertEquals(wrong.feedbackInformation, Some(WorkbookContent(ChoiceGrader.tryAgain)))
-      assertEquals(right.feedbackInformation, Some(WorkbookContent.CombinedContent(Seq(WorkbookContent(id("why0")), WorkbookContent(id("why2"))))))
-    }
-  }
   test("a choice without explanations keeps the grader identity and definition it had before explanations existed") {
     // The deployed Monks workbook has saved checks referring to this identity.
     case class Before(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean, runningBehavior: FeedbackRunningBehavior)

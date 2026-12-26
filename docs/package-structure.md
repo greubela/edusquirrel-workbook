@@ -33,8 +33,11 @@ documented and reviewed, not checked by tests.
 ## Engines
 
 An engine is a large domain model with its own algorithms that serves interactions but needs nothing of workbooks:
-`vm` (programs) and `evacuation` (the evacuation simulation). Engines stay packages of the one `core` module; the
-form and why it is not an sbt module of its own are in [engines for large interactions](interaction-engines.md).
+`vm` (programs) and `evacuation` (the evacuation simulation). Engines stay packages of the one `core` module, not sbt
+modules of their own: `InteractionFormat` is sealed and the client is one Scala.js application, so a module per engine
+would buy only compiler-checked imports, with no measured build gain, at the cost of more cross projects and moved
+tests; a slice module per area would unseal `InteractionFormat`. Reconsider a module if imports against the direction
+keep slipping through review.
 
 - Code gets an engine root `it.evadid.<engine>` when it is large (several thousand lines), has its own model and
   algorithms and needs no workbook type. Below that it stays in `workbook.interactions.<kind>`.
@@ -46,7 +49,9 @@ form and why it is not an sbt module of its own are in [engines for large intera
   `editor.evacuation.grid`); an engine serving several interactions has a shared editor part (`vm`: Eva in
   `editor.code`).
 - Code about programs that needs no workbook type and serves more than one interaction goes to `vm`; code for one
-  interaction stays with it. Graders stay with their interaction.
+  interaction stays with it. Graders stay with their interaction. `ProgrammingState` is both the program state and the
+  saved answer, so its codec, including the reader of deployed GdP programs (`vm.state.GdpDeployedProgram`), lives in
+  `vm`; texts core names are `MessageText`, not workbook labels.
 
 ## Naming
 
