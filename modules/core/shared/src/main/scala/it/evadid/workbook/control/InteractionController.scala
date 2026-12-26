@@ -212,10 +212,6 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         case _ => last.value
       }, UpdateImportance.MAJOR, Instant.now()))))
 
-  /** Back to the default answer; the session and its completed feedback computations stay. */
-  def resetLocalHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
-    updateHistory(interaction)(_ => InteractionEntry.defaultHistory(interaction))
-
   /** Storage boundary for a stored record: it is merged unless it cannot be read as the interaction's format or
     * holds an answer the exercise rejects. Such a record is reported and discarded; the current history stays.
     */

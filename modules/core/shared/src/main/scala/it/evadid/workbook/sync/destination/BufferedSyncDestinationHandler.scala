@@ -14,7 +14,11 @@ import java.time.temporal.ChronoUnit
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.{Success, Try}
 
-case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHandler) extends SyncDestinationHistoryHandler {
+/** Collects the requests to `underlying` and sends them together: those of one flush as one read per strategy and one
+  * write. `flushing` decides when a flush comes on its own ([[Flushing]]); a forced flush sends at once.
+  */
+case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHandler, flushing: Flushing = Flushing.AfterTimeOrCount)
+  extends SyncDestinationHistoryHandler {
   override def syncLogger: SyncLogger = underlying.syncLogger
 
   override def definition: SyncDestinationDefinition = underlying.definition
@@ -23,6 +27,7 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
   private val cachedReads = State(Vector.empty[CachedReadRequest])
   // Batches are queued only here, where all requests are already registered and can be flushed together.
   private val lastFlush = State(Future.unit)
+  private val flushScheduled = State(false)
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -34,7 +39,7 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
     if request.keys.isEmpty then Future.successful(HistoryInformation.empty) else {
       val promise = Promise[HistoryInformation]()
       cachedReads.update(_ :+ CachedReadRequest(Instant.now(), request, strategy, promise))
-      flush(false)
+      registered()
       promise.future
     }
   }
@@ -46,9 +51,23 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
       Try(values.values.flatMap(_.eventIds).toSet ++ removed.values.flatten).fold(Future.failed, affected => {
         val promise = Promise[SyncSuccess[EventId]]()
         cachedStores.update(_ :+ CachedStoreRequest(Instant.now(), values, removed, affected, promise))
-        flush(false)
+        registered()
         promise.future
       })
+  }
+
+  /** After a request was queued: flushes when due, or schedules one flush after the current task for all requests
+    * queued until then.
+    */
+  private def registered(): Unit = flushing match {
+    case Flushing.AfterTimeOrCount => flush(false)
+    case Flushing.AfterTask(schedule) => if !flushScheduled.now() then {
+      flushScheduled.set(true)
+      schedule(() => {
+        flushScheduled.set(false)
+        flush(true)
+      })
+    }
   }
 
   def timestamps: Set[Instant] = synchronized {
@@ -139,6 +158,18 @@ object BufferedSyncDestinationHandler {
         Success(())
       }
     }
+  }
+
+  /** When queued requests are sent without a forced flush. */
+  enum Flushing {
+    /** Once the oldest is 30 s old or 30 are queued, e.g. for a server, so that typing sends no request per commit. */
+    case AfterTimeOrCount
+
+    /** In a task that `schedule` runs after the current one, together with all requests queued until then, e.g. for a
+      * local store: a page that opens queues one request per exercise, and a change must not wait long, since only the
+      * store's write protects it against closing the page.
+      */
+    case AfterTask(schedule: (() => Unit) => Unit)
   }
 
   private sealed trait CachedRequest {

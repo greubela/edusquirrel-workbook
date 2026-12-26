@@ -43,11 +43,13 @@ class InteractionControllerSpec extends FunSuite {
     controller
   }
 
-  test("a bound interaction holds its default answer under a stable storage key") {
+  test("a bound interaction derives its default answer without recording it, the same event every time, under a stable storage key") {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     assertEquals(answers.currentValue(essay), "")
     assertEquals(answers.currentHistory(essay).answerEvents.map(_.updateImportance), Set(DEFAULT))
+    assertEquals(answers.info.entryOption(essay).map(_.history.events.values), Some(Set.empty), "nothing is recorded, so nothing is stored")
+    assertEquals(controllerFor(essay).currentHistory(essay), answers.currentHistory(essay))
     assertEquals(answers.info.entryOption(essay).map(_.syncContext), Some(context.toSyncContext("essay_history")))
   }
 
@@ -204,9 +206,9 @@ class InteractionControllerSpec extends FunSuite {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
-    answers.resetLocalHistory(essay)
+    answers.resetAllToDefaults(at.plusSeconds(1))
     assertEquals(answers.currentValue(essay), "")
-    answers.setStateFromUserInteraction(essay, "mine", MAJOR, at)
+    answers.setStateFromUserInteraction(essay, "mine", MAJOR, at.plusSeconds(2))
     val retired = answers.bind(InteractionScope(context.copy(userId = "next"), Seq(essay), SyncConnection.offline))
     assertEquals(answers.currentValue(essay), "")
     assertNotEquals(answers.info.session, retired.session)
