@@ -13,7 +13,9 @@ import com.raquo.airstream.ownership.{Owner, Subscription}
   *
   * The owner decides what is selected: `selected` may follow authoritative state (Eva derives it from the answer) and
   * `select` may complete asynchronously. Each tab's [[HtmlTabbedElement.Availability]] comes from the owner: a disabled
-  * tab is marked so, cannot be selected and explains why; a warned one shows a warning sign at its corner and lists
+  * tab is marked so, cannot be selected and explains why; a click on a pending one is kept and selects it once it
+  * becomes selectable (a click on another tab, or the tab becoming disabled, drops it), so a click that itself starts
+  * what the tab waits for (e.g. leaving an editor writes typed text, which Eva then analyses) is not lost; a warned one shows a warning sign at its corner and lists
   * the warnings in a box below it while hovered or focused ([[AvailabilityMarks]]). [[HtmlTabbedElement.selectable]] keeps the selection itself.
   */
 final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
@@ -28,6 +30,8 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
   private val listId = s"tabs-${UUID.randomUUID()}"
   private val panelId = s"$listId-panel"
   private val focused = Var(Option.empty[String])
+  /** The tab clicked while pending, selected once it becomes selectable. */
+  private val awaited = Var(Option.empty[String])
   private val current = selected.distinct
 
   /** The selected tab's content, created once per selection and shared by the panel and any other observer. */
@@ -71,7 +75,19 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
           case _ => ()
         }
       },
-      onClick.compose(_.sample(state).filterNot(_.disabled)) --> (_ => select(tab)))
+      onClick.compose(_.sample(state)) --> {
+        case HtmlTabbedElement.Availability.Pending(_) => awaited.set(Some(tab.tabKey))
+        case availability if !availability.disabled =>
+          awaited.set(None)
+          select(tab)
+        case _ => awaited.set(None)
+      },
+      state.changes.filter(_ => awaited.now().contains(tab.tabKey)) --> {
+        case HtmlTabbedElement.Availability.Pending(_) => ()
+        case availability =>
+          awaited.set(None)
+          if !availability.disabled then select(tab)
+      })
   }
 
   /** The width the tab list needs with every caption, measured while it was too narrow for them; `None` while they fit. */
