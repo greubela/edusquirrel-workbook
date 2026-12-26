@@ -11,14 +11,16 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecut
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
-import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace, StepScopes}
+import it.evadid.vm.execution.python.StepScopes
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLog, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 
 import java.time.Instant
 
-/** Steps through the answer as the workbook ran it line by line, the answer's [[ProgramSteps]] annotation
-  * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramStepsFormat]]): step k shows the state after k
+/** Steps through the answer as the workbook ran it line by line, its stepped run ([[ProgramRunRecord.Stepped]], the
+  * [[it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat]] annotation for the request of
+  * `steps`, [[SteppedRuns]]): step k shows the state after k
   * lines ran, the code that ran (its [[it.evadid.vm.analysis.ProgramAnalysis.python]]) with the line that runs next
   * marked, the program's calls with their variables as a tree table ([[StepScopes]]; picking a call marks its line), what it printed so far and, for a drawing program,
   * its drawing so far, decoded from the traced turtle calls; the last step is the end of the run (its final state, with
@@ -26,24 +28,26 @@ import java.time.Instant
   * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
   * an unchanged answer; it never runs the program itself. Its toolbar line is `toolbar` ([[EvaToolbarControls]]).
   */
-final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: ProgramAnalyzer, labels: ProgramDebuggerLabels,
+final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, labels: ProgramDebuggerLabels,
     execution: ProgrammingExecutionLabels, flowchart: Signal[Boolean], toolbar: => Element) extends HtmlAppElement with EvaToolbarControls {
 
   override lazy val toolbarControls: Element = toolbar
 
   /** The recorded run, none while it is recorded. */
-  private val recorded: Signal[Option[(AnnotationStatus, ProgramSteps)]] =
-    steps.annotation.map(_.map(ProgramTraceAnnotator.shown).collect { case AnnotationState.Generated(status, value, _) => status -> value }).distinct
-  private val run: Signal[ProgramSteps] = recorded.map(_.fold(ProgramSteps.empty)(_._2))
+  private val recorded: Signal[Option[(AnnotationStatus, ProgramRunRecord.Stepped)]] =
+    steps.annotation.annotation.map(_.map(ProgramTraceAnnotator.shown).collect {
+      case AnnotationState.Generated(status, value: ProgramRunRecord.Stepped, _) => status -> value
+    }).distinct
+  private val run: Signal[ProgramRunRecord.Stepped] = recorded.map(_.fold(ProgramRunRecord.Stepped(steps.request))(_._2))
   /** The last position is the run's end: its final state ([[it.evadid.vm.execution.python.ProgramStep.ended]]), else,
     * for a run stopped before it ended, the position after its last step.
     */
   private val navigator = StepNavigator(run.map(value => if value.steps.lastOption.exists(_.ended) then value.steps.size - 1 else value.steps.size)
     .distinct, labels.text)
-  private val position: Signal[(ProgramSteps, Int)] = run.combineWith(navigator.step)
+  private val position: Signal[(ProgramRunRecord.Stepped, Int)] = run.combineWith(navigator.step)
 
   /** The code the recorded run ran, or why it cannot be shown. */
-  private val source: Signal[Either[String, String]] = steps.program.flatMapSwitch(_.fold(Val(Right(""): Either[String, String]))(program =>
+  private val source: Signal[Either[String, String]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(""): Either[String, String]))(program =>
     analyzer.statusOf(Val(program)).map {
       case ProgramAnalyzer.Status.Ready(analysis) => analysis.python
       case ProgramAnalyzer.Status.Failed(reason) => Left(reason)
@@ -51,11 +55,11 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
     })).distinct
 
   /** Whether position `step` of `value` is the run's end. */
-  private def ends(value: ProgramSteps, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
+  private def ends(value: ProgramRunRecord.Stepped, step: Int): Boolean = value.steps.lift(step).forall(_.ended)
 
   /** What the line that runs next and the end of the run say. */
-  private val status: Signal[String] = steps.annotation.combineWith(navigator.step).flatMapSwitch {
-    case (Some(AnnotationState.Generated(_, value, _)), step) if !ends(value, step) =>
+  private val status: Signal[String] = steps.annotation.annotation.combineWith(navigator.step).flatMapSwitch {
+    case (Some(AnnotationState.Generated(_, value: ProgramRunRecord.Stepped, _)), step) if !ends(value, step) =>
       labels.next.map(_.filledIn(Seq(value.steps(step).line.toString)))
     case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _) => execution.stopped
     case (Some(AnnotationState.Generated(_, _, _)), _) => labels.end
@@ -63,10 +67,10 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   }
 
   /** The output so far, and at the end what a failed run gives as its reason. */
-  private val output: Signal[Option[AnnotationState[ProgramTrace]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
+  private val output: Signal[Option[AnnotationState[ProgramRunRecord]]] = recorded.combineWith(navigator.step).map((found, step) => found.map { (status, value) =>
     val end = ends(value, step)
     AnnotationState.Generated(if end then status else AnnotationStatus.Completed,
-      ProgramTrace.of(value.logBefore(if end then value.steps.size else step), value.entry), Instant.EPOCH)
+      ProgramRunRecord.Console(value.request, if end then value.outcome else ExecutionOutcome.Completed, ProgramLog(value.logBefore(if end then value.steps.size else step))), Instant.EPOCH)
   })
 
   /** The drawing commands of the whole run and how many of them ran so far; none for a run that does not draw. */
@@ -135,7 +139,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
   override def getDomElement(): Element =
     div(cls := "program-debugger",
       // Recorded steps of the answer shown, also after the console's history restores another one.
-      steps.program.distinct --> (_ => steps.run(AnnotationRequest.OfAnswer)),
+      steps.annotation.program.distinct --> (_ => steps.annotation.run(AnnotationRequest.Run(steps.request))),
       div(cls := "program-debugger__navigation",
         navigator.element,
         p(cls := "program-debugger__status", role := "status", aria.live := "polite", child.text <-- status)),
@@ -144,7 +148,7 @@ final class ProgramDebugger(steps: RequestedAnnotation[ProgramSteps], analyzer: 
           child.maybe <-- source.map(_.left.toOption).distinct.map(_.map(reason =>
             p(cls := "program-debugger__problem", child.text <-- labels.unavailable.map(prefix => s"$prefix $reason")))),
           CodeMirrorEditor(CodeMirrorEditor.Content.Shown(source.map(_.getOrElse("")), flowchart), Python,
-            dependencies = steps.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
+            dependencies = steps.annotation.program.map(_.fold(Set.empty)(_.availableDependencies)).distinct,
             executedLine = Some(position.map((value, step) => value.steps.lift(step).map(_.line)).distinct),
             calledLine = calledLine).getDomElement()),
         div(cls := "program-debugger__state",

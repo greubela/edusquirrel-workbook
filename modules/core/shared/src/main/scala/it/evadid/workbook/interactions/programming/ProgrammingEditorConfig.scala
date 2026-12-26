@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.modules.SystemFunctionality
 
-import it.evadid.vm.execution.python.ProgramSteps
+import it.evadid.vm.execution.ExecutionLimits
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -35,7 +35,7 @@ enum ProgramStructure derives ReadWriter {
   * `newStructures` mark what the exercise introduces: the block palette labels the blocks they offer as new (a small,
   * quiet „neu“ beside the block); they allow nothing by themselves.
   * `debugSteps` is how many lines Eva's debugger records of a run at most
-  * ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]).
+  * ([[it.evadid.vm.execution.ExecutionLimits.maxRecordedSteps]]).
   */
 final case class ProgrammingEditorConfig(
     allowedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java),
@@ -51,7 +51,7 @@ final case class ProgrammingEditorConfig(
     keepGivenFunctions: Boolean = true,
     newCommands: Set[BeCallableReference] = Set.empty,
     newStructures: Set[ProgramStructure] = Set.empty,
-    debugSteps: Int = ProgramSteps.defaultMaxSteps
+    debugSteps: Int = ExecutionLimits.defaultRecordedSteps
 ) derives ReadWriter {
   require(debugSteps > 0, "The debugger records at least one step.")
   require(allowedLanguages.nonEmpty && allowedLanguages.distinct.size == allowedLanguages.size,

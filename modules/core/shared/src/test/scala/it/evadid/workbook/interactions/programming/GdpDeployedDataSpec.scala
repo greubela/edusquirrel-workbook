@@ -14,7 +14,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.execution.python.ProgramTrace
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{
   AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
@@ -130,7 +130,7 @@ class GdpDeployedDataSpec extends FunSuite {
             // A block program's tree converts to Java as well.
             assertEquals(trace.main.isDefined, name.startsWith("java") || name.startsWith("blocks"),
               s"$format $name: a Java program has a main method")
-            assert(trace.entries.nonEmpty, s"$format $name: run log")
+            assert(trace.log.entries.nonEmpty, s"$format $name: run log")
             assert(status == AnnotationStatus.Completed || status.isInstanceOf[AnnotationStatus.Failed], status.toString)
           case other => fail(s"$format $name: run $other")
         }
@@ -166,13 +166,13 @@ class GdpDeployedDataSpec extends FunSuite {
     val java = saved("java")._1.newState
     val main = ProgramAnalysis.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
     val runs = State(0)
-    val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
-      val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.PyodideTraceFormat
+    val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
+      val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = AnnotationFormat.PyodideTraceFormat
 
       def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-          partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+          partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = {
         runs.update(_ + 1)
-        AnnotationRun(Promise[ProgramTrace]().future, () => ())
+        AnnotationRun(Promise[ProgramRunRecord]().future, () => ())
       }
     }
     val interaction: WorkbookInteractionElement[Program] = new WorkbookInteractionElement[Program] {
@@ -193,7 +193,7 @@ class GdpDeployedDataSpec extends FunSuite {
       feedback.getOrCalculateAnnotation(AnnotationFormat.PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)))))).map { (plain, chosen) =>
       assertEquals(runs.now(), 0, "the deployed run is reused")
       assertEquals(plain.value.main, Some(main))
-      assert(plain.value.entries.nonEmpty, "the deployed run's log")
+      assert(plain.value.log.entries.nonEmpty, "the deployed run's log")
       assertEquals(chosen, plain)
     }
   }
@@ -206,7 +206,7 @@ class GdpDeployedDataSpec extends FunSuite {
     val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
 
     def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.PyodideTraceFormat,
-      AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, ProgramEntry.Startup(main)), time)
+      AnnotationStatus.Stopped, ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(main))), time)
 
     // That version did not record the main method; its run started at the program's start.
     val started = stopped(ProgramAnalysis.startMain(event.newState))

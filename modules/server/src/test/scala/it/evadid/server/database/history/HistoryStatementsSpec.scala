@@ -25,8 +25,7 @@ import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ProgramLog, ProgramLogEvent, ProgramLogKind, ProgramRunRecord, ProgramRunRequest}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.sql.{Connection, PreparedStatement}
 import java.time.{Instant, LocalDateTime, ZoneOffset}
@@ -300,7 +299,7 @@ class HistoryStatementsSpec extends FunSuite {
   test("annotation requests and results are written with their annotation format") {
     val programs = InteractionFormat.ProgrammingExerciseFormat
     val program = ProgrammingState.fromRaw("print('学校')\n", Python)
-    val trace = ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n")), 1, ProgramEntry.start)
+    val trace = ProgramRunRecord.Console(ProgramRunRequest(), log = ProgramLog(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n")), 1))
     val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
       .addAnnotationRequest(program, PyodideTraceFormat, time.plusSeconds(1))
       .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), PyodideTraceFormat,

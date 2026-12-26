@@ -14,7 +14,7 @@ class PythonProgramExecutionSpec extends FunSuite {
 
   test("Python state sends its complete source to the worker and returns captured console output") {
     val state = ProgrammingStateTextBased.fromRaw("from turtle import *\nforward(100)\nprintln(\"hai\")\n", Python)
-    val expected = RunPythonResult(ujson.Null, it.evadid.vm.execution.python.ProgramLogEvent.printed(Instant.EPOCH, "forward(100)\nhai\n", ""))
+    val expected = RunPythonResult(ujson.Null, it.evadid.vm.execution.ProgramLogEvent.printed(Instant.EPOCH, "forward(100)\nhai\n", ""))
 
     given ExecutionClient = runPython.toLocalExecutionClient((request, _) => {
       assertEquals(request.code, state.toString)

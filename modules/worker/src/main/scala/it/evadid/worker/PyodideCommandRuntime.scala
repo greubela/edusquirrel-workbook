@@ -6,7 +6,8 @@ import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.core.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
-import it.evadid.vm.execution.python.{ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.ProgramLogKind
 import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.JobOutput
 import scala.concurrent.{ExecutionContext, Future}

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, French, Germ
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.data.{ListCommand, SudokuGrid}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEntry, ProgramExecutionRecord, ProgramRun, ProgramRunRequest, ProgramValue, FunctionReference}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -110,7 +110,7 @@ case class ProgramDataTestGrader(
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = evaluate(ProgramRun.of(state, run))
 
   /** Status plus an optional explanation of this test's run `recorded`. */
-  def evaluate(recorded: ProgramRun): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
+  def evaluate(recorded: ProgramExecutionRecord): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
     recorded.outcome match {
       case ExecutionOutcome.Unrunnable(problem) =>
@@ -131,16 +131,16 @@ case class ProgramDataTestGrader(
     }
   }
 
-  private def check(run: ProgramRun, expectation: DataExpectation): Option[LanguageMap[HumanLanguage]] = {
+  private def check(run: ProgramExecutionRecord, expectation: DataExpectation): Option[LanguageMap[HumanLanguage]] = {
     import DataExpectation.*
     import ProgramDataTestGrader.text
     def list(values: Seq[Int]) = values.mkString("[", ", ", "]")
 
     val initial = arguments.collectFirst { case ProgramValue.NumberList(values) => values }.getOrElse(Nil)
-    val after = run.argumentLists.headOption.getOrElse(Vector.empty).map(value => if value.isWhole then value.toInt else Int.MinValue)
-    val commands = ListCommand.withSwaps(initial, run.listCommands)
+    val after = run.observations.argumentLists.headOption.getOrElse(Vector.empty).map(value => if value.isWhole then value.toInt else Int.MinValue)
+    val commands = ListCommand.withSwaps(initial, run.observations.listCommands)
     val swaps = commands.collect { case swap: ListCommand.Swap => swap }
-    val used = run.listCommands.flatMap(ListOperation.of).toSet
+    val used = run.observations.listCommands.flatMap(ListOperation.of).toSet
 
     def sudoku(cells: Seq[Int]) = SudokuGrid.of(cells.padTo(81, 0).take(81))
 
@@ -158,9 +158,9 @@ case class ProgramDataTestGrader(
       case SudokuUnchanged => Option.when(after != initial.toVector)(text(
         "Für dieses unlösbare Sudoku müssen am Ende alle eingetragenen Zahlen wieder entfernt sein.",
         "For this unsolvable sudoku, every number you placed must be removed again at the end.", "Pour ce sudoku insoluble, chaque nombre que tu as placé doit être retiré à la fin."))
-      case Returns(value) => Option.when(run.returnValue.map(_ != 0.0) != Some(value))(text(
-        s"Erwartet war der Rückgabewert $value, erhalten: ${run.returnValue.fold("kein Wert")(v => (v != 0.0).toString)}.",
-        s"Expected the return value $value, got ${run.returnValue.fold("no value")(v => (v != 0.0).toString)}.", s"Valeur de retour attendue : $value, obtenue : ${run.returnValue.fold("aucune valeur")(v => (v != 0.0).toString)}."))
+      case Returns(value) => Option.when(run.observations.returnValue.map(_ != 0.0) != Some(value))(text(
+        s"Erwartet war der Rückgabewert $value, erhalten: ${run.observations.returnValue.fold("kein Wert")(v => (v != 0.0).toString)}.",
+        s"Expected the return value $value, got ${run.observations.returnValue.fold("no value")(v => (v != 0.0).toString)}.", s"Valeur de retour attendue : $value, obtenue : ${run.observations.returnValue.fold("aucune valeur")(v => (v != 0.0).toString)}."))
       case UsesListOperation(operation) => Option.when(!used(operation))(text(
         s"Nutze hier die Operation ${ProgramDataTestGrader.name(operation)}.", s"Use the operation ${ProgramDataTestGrader.name(operation)} here.", s"Utilise ici l’opération ${ProgramDataTestGrader.name(operation)}."))
       case AvoidsListOperation(operation) => Option.when(used(operation))(text(

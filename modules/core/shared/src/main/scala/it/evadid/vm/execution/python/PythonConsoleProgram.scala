@@ -80,16 +80,16 @@ object PythonConsoleProgram {
        |    StepLimitReached.__qualname__ = "StepLimitReached"
        |    def parts(value, depth, seen):
        |        # What a reader can unfold: elements, entries, an object's data attributes; not a value inside itself.
-       |        if depth >= ${ProgramSteps.maxItemDepth} or builtins.id(value) in seen:
+       |        if depth >= ${ProgramStep.maxItemDepth} or builtins.id(value) in seen:
        |            return []
        |        try:
        |            if builtins.isinstance(value, (builtins.list, builtins.tuple)):
-       |                pairs = [("[" + builtins.str(index) + "]", item) for index, item in builtins.enumerate(value[:${ProgramSteps.maxItems}])]
+       |                pairs = [("[" + builtins.str(index) + "]", item) for index, item in builtins.enumerate(value[:${ProgramStep.maxItems}])]
        |            elif builtins.isinstance(value, builtins.dict):
-       |                pairs = [(shown(key), item) for key, item in builtins.list(value.items())[:${ProgramSteps.maxItems}]]
+       |                pairs = [(shown(key), item) for key, item in builtins.list(value.items())[:${ProgramStep.maxItems}]]
        |            elif builtins.hasattr(value, "__dict__") and not builtins.isinstance(value, (builtins.type, types.ModuleType)) and not builtins.callable(value):
        |                pairs = [(key, item) for key, item in builtins.list(builtins.vars(value).items())
-       |                         if not key.startswith("__") and not builtins.callable(item)][:${ProgramSteps.maxItems}]
+       |                         if not key.startswith("__") and not builtins.callable(item)][:${ProgramStep.maxItems}]
        |            else:
        |                return []
        |        except Exception:
@@ -97,7 +97,7 @@ object PythonConsoleProgram {
        |        inside = seen | {builtins.id(value)}
        |        return [described(key, item, False, depth + 1, inside) for key, item in pairs]
        |    def described(name, value, parameter, depth, seen):
-       |        entry = {"name": name, "value": shown(value)[:${ProgramSteps.maxValueLength}]}
+       |        entry = {"name": name, "value": shown(value)[:${ProgramStep.maxValueLength}]}
        |        if parameter:
        |            entry["parameter"] = True
        |        items = parts(value, depth, seen)

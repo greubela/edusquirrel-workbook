@@ -10,7 +10,7 @@ import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue, RunnableProgram}
-import it.evadid.vm.execution.python.ProgramLogEvent
+import it.evadid.vm.execution.ProgramLogEvent
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
 import it.evadid.vm.state.ProgrammingState
 import java.time.Instant

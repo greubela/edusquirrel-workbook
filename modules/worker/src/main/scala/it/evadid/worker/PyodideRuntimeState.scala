@@ -1,7 +1,7 @@
 package it.evadid.worker
 
 import it.evadid.facades.PyodideRuntime
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind}
+import it.evadid.vm.execution.{ProgramLogEntry, ProgramLogEvent, ProgramLogKind}
 import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Success
@@ -34,7 +34,7 @@ private[worker] object PyodideRuntimeState {
 
     def withCall(at: Instant, receiver: String, call: String): JobOutput =
       if calls < JobOutput.maxCalls then
-        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEvent.callMessage(receiver, call)), calls = calls + 1)
+        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEntry.callMessage(receiver, call)), calls = calls + 1)
       else if calls == JobOutput.maxCalls then
         copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, JobOutput.callsOmitted), calls = calls + 1)
       else this

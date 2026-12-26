@@ -2,8 +2,10 @@ package it.evadid.vm.execution.unittest
 
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
+import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult, runPython}
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, PythonConsoleProgram}
+import it.evadid.vm.execution.python.PythonConsoleProgram
+import it.evadid.vm.execution.{ProgramLogEntry, ProgramLogEvent, ProgramLogKind}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.time.Instant
@@ -70,7 +72,7 @@ output.write(json.dumps({"value": value, "events": events, "error": error}, allo
         case ujson.Str("Output") :: ujson.Str(text) :: Nil => Option.when(request.captureStdout)(ProgramLogEvent(at, ProgramLogKind.Output, text))
         case ujson.Str("Error") :: ujson.Str(text) :: Nil => Option.when(request.captureStderr)(ProgramLogEvent(at, ProgramLogKind.Error, text))
         case ujson.Str("Call") :: ujson.Str(receiver) :: ujson.Str(text) :: Nil =>
-          Some(ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEvent.callMessage(receiver, text)))
+          Some(ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEntry.callMessage(receiver, text)))
         case ujson.Str("Step") :: ujson.Str(state) :: Nil => Some(ProgramLogEvent(at, ProgramLogKind.Step, state))
         case other => throw IllegalStateException(s"Unknown log entry $other")
       })
@@ -85,4 +87,9 @@ output.write(json.dumps({"value": value, "events": events, "error": error}, allo
 
   def client(using ExecutionContext): ExecutionClient =
     runPython.toReportingLocalExecutionClient((request, _, progress) => Future(run(request, progress)))
+
+  /** Runs programs as the worker's [[WorkerCommands.runProgram]] runs them, their Python in this CPython. */
+  def programClient(using ExecutionContext): ExecutionClient =
+    WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
+      WorkerCommands.runningProgram(request)(job => Future(run(job, progress))))
 }

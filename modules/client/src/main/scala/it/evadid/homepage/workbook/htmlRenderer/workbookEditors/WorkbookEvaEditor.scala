@@ -16,6 +16,9 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
+import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
+import it.evadid.vm.execution.ExecutionLimits
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 /** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
   * exercise's id, which names project downloads, and the user's structure editor configuration.
@@ -33,8 +36,12 @@ object WorkbookEvaEditor {
       EditorMode.InExercise(exercise),
       ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
         fullInfo.homepage.structureEditorConfig.runnerVar),
-      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramStepsFormat))(
-        RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramStepsFormat, fullInfo.loggerSystemInfo.uiAndDomLogger)),
+      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.PyodideTraceFormat))(SteppedRuns(
+        RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.PyodideTraceFormat, fullInfo.loggerSystemInfo.uiAndDomLogger),
+        exercise match {
+          case programming: ProgrammingExercise => programming.editorConfig.debugSteps
+          case _ => ExecutionLimits.defaultRecordedSteps
+        })),
       Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),

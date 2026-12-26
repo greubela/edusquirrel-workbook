@@ -4,7 +4,7 @@ import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.State
-import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.PyodideTraceFormat
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
@@ -35,15 +35,16 @@ class FeedbackAnnotationSpec extends FunSuite {
 
   private def entry(message: String) = ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Output, message)
 
-  private def trace(messages: String*) = ProgramTrace.of(messages.map(entry))
+  /** A completed run of `first` (and of `second`: both start at their module code) that logged `messages`. */
+  private def trace(messages: String*) = ProgramRunRecord.of(ProgramRunRequest().resolved(first), messages.map(entry))
 
   /** An annotator whose runs the test drives: it reports parts and completes, fails or observes cancellation. */
   private final class DrivenTrace(throwing: Boolean = false,
       override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
       override val maxConcurrentRuns: Int = Int.MaxValue)
-    extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
-    final class Run(val state: ProgrammingState, val request: AnnotationRequest, val partial: ProgramTrace => Unit) {
-      val result = Promise[ProgramTrace]()
+    extends WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
+    final class Run(val state: ProgrammingState, val request: AnnotationRequest, val partial: ProgramRunRecord => Unit) {
+      val result = Promise[ProgramRunRecord]()
       val cancelled = State(false)
     }
 
@@ -51,10 +52,10 @@ class FeedbackAnnotationSpec extends FunSuite {
 
     def last: Run = runs.now().last
 
-    val format: AnnotationFormat[ProgrammingState, ProgramTrace] = PyodideTraceFormat
+    val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = PyodideTraceFormat
 
     def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
-        partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+        partial: ProgramRunRecord => Unit): AnnotationRun[ProgramRunRecord] = {
       if throwing then throw IllegalStateException("no worker")
       val run = Run(state, request, partial)
       runs.update(_ :+ run)
@@ -161,12 +162,12 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("a request for another main method stops the running one; a recorded run answers requests of the main it ran") {
+  test("runs of different main methods run side by side; a recorded run answers requests of the main it ran") {
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
 
-    def ran(main: StructurePath, messages: String*) = ProgramTrace.of(messages.map(entry), ProgramEntry.Startup(Some(main)))
+    def ran(main: StructurePath, messages: String*) = ProgramRunRecord.of(ProgramRunRequest(ProgramEntry.Startup(Some(main))), messages.map(entry))
 
     val annotator = DrivenTrace()
     val value = exercise(annotator)
@@ -174,26 +175,27 @@ class FeedbackAnnotationSpec extends FunSuite {
       "class Second {\n    public static void main(String[] args) {\n    }\n}", AppLanguage.Java))
     val pending = value.control.getOrCalculateAnnotation(PyodideTraceFormat)
     val first = annotator.last
-    assertEquals(first.request, AnnotationRequest.OfAnswer)
+    assertEquals(first.request, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("First"))))), "the request names the main it starts at")
     first.partial(ran(main("First"), "1"))
     val chosen = value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
-    assert(first.cancelled.now(), "the answer shows one run")
+    assert(!first.cancelled.now(), "a run of another main leaves it running")
     assertEquals(annotator.last.request, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     annotator.last.result.success(ran(main("Second"), "2"))
-    pending.zip(chosen).flatMap { (stopped, completed) =>
-      assertEquals((stopped.status, stopped.value.main), (AnnotationStatus.Stopped, Some(main("First"))))
+    first.result.success(ran(main("First"), "1"))
+    pending.zip(chosen).flatMap { (firstRun, completed) =>
+      assertEquals((firstRun.status, firstRun.value.main), (AnnotationStatus.Completed, Some(main("First"))))
       assertEquals((completed.status, completed.value.main), (AnnotationStatus.Completed, Some(main("Second"))))
       assertEquals(value.history.annotationEvents.count(_.isInstanceOf[AnnotationGeneratedEvent[?]]), 2,
-        "the completed run of Second supersedes no run of First")
+        "each main's run is recorded")
       value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main("Second"))))))
     }.flatMap { reused =>
       assertEquals(annotator.runs.now().size, 2, "the recorded run of the requested main is reused")
       assertEquals(reused.value, ran(main("Second"), "2"))
-      val again = value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true)
-      assertEquals(annotator.runs.now().size, 3, "the answer's own run starts at its first main again")
-      annotator.last.result.success(ran(main("First"), "1"))
-      again
-    }.map(record => assertEquals(record.value.main, Some(main("First"))))
+      value.control.getOrCalculateAnnotation(PyodideTraceFormat)
+    }.map { record =>
+      assertEquals(annotator.runs.now().size, 2, "the answer's own run is the recorded run of its first main")
+      assertEquals(record.value.main, Some(main("First")))
+    }
   }
 
   test("a plain Run records the main method it starts at from its start; its record is found by that main once saved") {
@@ -245,7 +247,7 @@ class FeedbackAnnotationSpec extends FunSuite {
       val forced = value.control.getOrCalculateAnnotation(PyodideTraceFormat, force = true)
       assertEquals(annotator.runs.now().size, 2)
       value.state() match {
-        case Some(AnnotationState.Running(partial, _)) => assertEquals(partial, ProgramTrace.empty, "the new run, not the old result")
+        case Some(AnnotationState.Running(partial, _)) => assertEquals(partial, ProgramRunRecord.empty(ProgramRunRequest().resolved(first)), "the new run, not the old result")
         case other => fail(s"expected the new run, got $other")
       }
       annotator.last.result.success(trace("2"))
@@ -286,7 +288,7 @@ class FeedbackAnnotationSpec extends FunSuite {
       assertEquals(failed.status, AnnotationStatus.Failed("ZeroDivisionError"))
       assertEquals(failed.value, trace("before"))
       assertEquals(thrown.status, AnnotationStatus.Failed("no worker"))
-      assertEquals(thrown.value, ProgramTrace.empty)
+      assertEquals(thrown.value, ProgramRunRecord.empty(ProgramRunRequest().resolved(first)))
       assertEquals(throwing.state().map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true))
     }
   }
@@ -333,17 +335,15 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("a request recorded elsewhere shows as requested until its result arrives; a result wins a timestamp tie") {
+  test("a request recorded elsewhere names no run, so its result shows once it arrives; equal results are recorded once") {
     val value = exercise(DrivenTrace())
     val at = Instant.parse("2026-11-29T12:00:00Z")
     value.controller.updateHistory(value.interaction)(_.addAnnotationRequest(first, PyodideTraceFormat, at))
-    assertEquals(value.state(), Some(AnnotationState.Requested(at)))
+    assertEquals(value.state(), None, "runs of different requests run side by side; a request does not say which run it asked for")
     val record = AnnotationRecord(value.history.referenceOf(first), PyodideTraceFormat, AnnotationStatus.Completed, trace("x"), at)
     value.controller.updateHistory(value.interaction)(_.addAnnotation(record).addAnnotation(record))
     assertEquals(value.history.annotationEvents.size, 2, "an equal record is recorded once")
     assertEquals(value.state(), Some(AnnotationState.Generated(AnnotationStatus.Completed, trace("x"), at)))
-    value.controller.updateHistory(value.interaction)(_.addAnnotationRequest(first, PyodideTraceFormat, at.plusSeconds(1)))
-    assertEquals(value.state(), Some(AnnotationState.Requested(at.plusSeconds(1))), "a later request supersedes the result")
     assertEquals(value.state(second), None, "annotations belong to their answer")
   }
 
@@ -430,7 +430,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     annotator.last.partial(trace("a"))
     annotator.last.partial(null)
     value.state() match {
-      case Some(AnnotationState.Running(partial, _)) => assertEquals(partial.entries, trace("a").entries)
+      case Some(AnnotationState.Running(partial, _)) => assertEquals(partial.log, trace("a").log)
       case other => fail(s"expected the running parts, got $other")
     }
     assert(value.logger.getOut().contains("Recovered from exception by: Ignored a malformed part of the ProgramTrace annotation of program_history"),

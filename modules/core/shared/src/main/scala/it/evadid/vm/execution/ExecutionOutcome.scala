@@ -20,15 +20,27 @@ enum ExecutionOutcome derives ReadWriter {
   @key("Cancelled") case Cancelled
 }
 
-/** The bounds of a static run on the shared interpreter ([[BeProgramInterpreter]]), part of what a run request asks
-  * ([[ProgramRunRequest]]).
+/** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it; each engine
+  * enforces those it can measure. The static interpreter ([[BeProgramInterpreter]]) counts its steps, turtle commands,
+  * call depth, loop iterations and list operations; Pyodide stops a run after `maxSeconds` and a stepped run after
+  * `maxRecordedSteps` steps ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]). Exceeding a count is
+  * [[ExecutionOutcome.LimitExceeded]], the time [[ExecutionOutcome.TimedOut]].
   */
 final case class ExecutionLimits(
     maxSteps: Int = 100000,
     maxCommands: Int = 10000,
     maxCallDepth: Int = 64,
     maxLoopIterations: Int = 10000,
-    maxDataCommands: Int = 200000) derives ReadWriter {
-  require(maxSteps > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0,
-    "Execution limits must be positive (the command limits may be zero).")
+    maxDataCommands: Int = 200000,
+    maxRecordedSteps: Int = ExecutionLimits.defaultRecordedSteps,
+    maxSeconds: Int = 120) derives ReadWriter {
+  require(maxSteps > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0
+    && maxRecordedSteps > 0 && maxSeconds > 0, "Execution limits must be positive (the command limits may be zero).")
+}
+
+object ExecutionLimits {
+  /** How many steps a stepped run records unless its exercise says otherwise
+    * ([[it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.debugSteps]]).
+    */
+  val defaultRecordedSteps = 1000
 }

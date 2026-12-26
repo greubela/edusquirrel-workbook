@@ -43,7 +43,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.vm.execution.python.ProgramTrace
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** The UML diagram of a Java answer selects the class, focused on a function, that the class editor below it shows. */
@@ -764,7 +764,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
     val state = Var[ProgrammingState](read(mainClass))
     val main = ProgrammingStateConverter.mainEntries(read(mainClass)).orThrow.head.path
-    val annotation = Var(Option.empty[AnnotationState[ProgramTrace]])
+    val annotation = Var(Option.empty[AnnotationState[ProgramRunRecord]])
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
       AnnotationFormat.PyodideTraceFormat, annotation.signal, request => requests.update(_ :+ request), () => ())))
@@ -790,7 +790,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(sideTabs.now(), Vector(it.evadid.homepage.webElements.editor.code.eva.EditorProgramOutputSideTab.key),
         "running a main shows the program output")
       annotation.set(Some(AnnotationState.Generated(AnnotationStatus.Completed,
-        ProgramTrace(Vector.empty, 0, ProgramEntry.Startup(Some(main)), ExecutionOutcome.Completed), Instant.EPOCH)))
+        ProgramRunRecord.Console(ProgramRunRequest(ProgramEntry.Startup(Some(main))), ExecutionOutcome.Completed), Instant.EPOCH)))
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
       val Seq(classLink, methodLink) = all(dom.document.body, ".programming-execution__main button"): @unchecked
       click(classLink)
