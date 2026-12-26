@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
-import it.evadid.homepage.webElements.editor.commits.{DraftCommits, TextDraft}
+import it.evadid.homepage.webElements.editor.commits.TextDraft
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -37,14 +37,6 @@ case class CodeMirrorEditor(
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     createEditor: EditorConfig => Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
-
-    /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
-    sameSource: (String, String) => Boolean = _ == _,
-
-    /** The pause in typing after which typed text is written to the answer: the one pause before anything follows
-      * typing (commits, history, sync, grading).
-      */
-    typingPause: Int = CodeMirrorEditor.typingWriteDelayMillis,
 
     /** The flowchart gutter of each language, shown when the content enables it ([[CodeMirrorEditor.Content]]). */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
@@ -94,17 +86,14 @@ case class CodeMirrorEditor(
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
 
-  /** What is typed, a draft of the answer until it is written ([[TextDraft]]): after a typing pause, on blur, on
-    * Ctrl+S, when the page is hidden, on unmount and when an editor holding this one flushes it; none for code only
-    * shown, which nothing writes. Equivalent documents (`sameSource`) count as written.
-    */
-  val typedText: Option[TextDraft] = content match {
-    case Content.Edited(answer, _, _) => Some(TextDraft.into(answer, sameSource, typingPause))
+  /** What is typed, the draft of the edited content ([[TextDraft]]); none for code only shown, which nothing writes. */
+  val typedText: Option[TextDraft[?]] = content match {
+    case Content.Edited(draft, _, _) => Some(draft)
     case Content.Shown(_, _) => None
   }
 
   private val shownText: Signal[String] = content match {
-    case Content.Edited(answer, _, _) => typedText.fold(answer.signal)(_.text)
+    case Content.Edited(draft, _, _) => draft.text
     case Content.Shown(code, _) => code
   }
 
@@ -206,7 +195,7 @@ case class CodeMirrorEditor(
           // once loading failed.
           textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
             // Typed text waits for the typing pause here too; an outside change replaces it, as in the native editor.
-            inContext(fallback => shownText --> (value => if !sameSource(fallback.ref.value, value) then fallback.ref.value = value)),
+            inContext(fallback => shownText --> (value => if fallback.ref.value != value then fallback.ref.value = value)),
             onInput.mapToValue --> (typed => typedText.foreach(_.typed(typed)))))
       })
     case Content.Shown(code, flowchartShown) => div(
@@ -264,7 +253,7 @@ case class CodeMirrorEditor(
               val focused = CodeMirrorFocusing(native)
               // Marks and the focus after the text they belong to: a new text removes the marks of the previous one.
               text.combineWith(statementMarks, executed, focusing).foreach { (value, marks, line, focus) =>
-                if !sameSource(native.getDoc(), value) then native.setDoc(value)
+                if native.getDoc() != value then native.setDoc(value)
                 marks.foreach(native.setStatementMarks)
                 line.foreach(native.revealLine)
                 focused.show(focus)
@@ -296,9 +285,6 @@ case class CodeMirrorEditor(
 }
 
 object CodeMirrorEditor {
-  /** The pause in typing after which typed text is written, by default ([[DraftCommits.commitDelayMillis]]). */
-  val typingWriteDelayMillis: Int = DraftCommits.commitDelayMillis
-
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
@@ -308,11 +294,11 @@ object CodeMirrorEditor {
 
   /** What the editor shows, and whether the reader changes it. */
   enum Content {
-    /** The answer the reader edits, in `config`'s font and flowchart gutter: typed text reaches it as its
-      * [[TextDraft]] commits. `loadingLabel` stands above a
+    /** The text the reader edits, in `config`'s font and flowchart gutter: typed text reaches its place as the
+      * `draft` commits. `loadingLabel` stands above a
       * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
       */
-    case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig])
+    case Edited(draft: TextDraft[?], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig])
     /** `code` shown read-only and never written, as plain text until the native editor has loaded; with the flowchart
       * gutter while `flowchart` holds.
       */

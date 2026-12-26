@@ -11,10 +11,18 @@ class DraftTextSpec extends FunSuite {
     assertEquals(follow("abc", 1.0), "1.0", "a reset replaces an invalid draft")
   }
 
-  test("a text draft follows an outside change; an equivalent text keeps how it was typed") {
-    assertEquals(DraftText.followingText("mein Entwurf", "von außen"), "von außen", "also a draft not yet committed")
-    assertEquals(DraftText.followingText("getippt", "getippt"), "getippt", "the editor's own commit")
+  test("typed text merges with an outside change: both sides' lines are kept, typed lines win where both changed") {
+    val base = "class Konto {\n  int stand = 0;\n\n  void einzahlen(int betrag) {\n    stand += betrag;\n  }\n\n  int abfragen() {\n    return stand;\n  }\n}\n"
+    val typed = base.replace("int stand = 0;", "int stand = 10;")
+    val outside = base.replace("return stand;", "return stand * 2;")
+    assertEquals(DraftText.followingText(typed, base, outside),
+      base.replace("int stand = 0;", "int stand = 10;").replace("return stand;", "return stand * 2;"), "two places of one text")
+    assertEquals(DraftText.followingText(typed, base, base.replace("int stand = 0;", "int stand = 5;")), typed,
+      "the same line: typed wins")
+    assertEquals(DraftText.followingText(base, base, outside), outside, "nothing typed: the field follows")
+    assertEquals(DraftText.followingText(typed, base, typed), typed, "the editor's own commit")
+    assertEquals(DraftText.followingText("Entwurf", "alt", "von außen"), "Entwurf", "one line changed on both sides")
     val sameLines: (String, String) => Boolean = (a, b) => a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
-    assertEquals(DraftText.followingText("x\r\ny", "x\ny", sameLines), "x\r\ny")
+    assertEquals(DraftText.followingText("x\r\ny", "alt", "x\ny", sameLines), "x\r\ny", "an equivalent text keeps how it was typed")
   }
 }

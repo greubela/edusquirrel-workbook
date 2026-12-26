@@ -18,7 +18,7 @@ class TextDraftEditorSpec extends UiDomSuite {
     waited.future
   }
 
-  test("typing stays a draft until a pause commits it as a step; leaving the field, a commit request and unmounting commit a MAJOR answer; outside changes replace the draft") {
+  test("typing stays a draft until a pause commits it as a step; leaving the field, a commit request and unmounting commit a MAJOR answer; typed text wins over an outside change of its line") {
     val essay = TextInteraction("draft-essay")
     inOpenWorkbookAsync(essay) {
       val answers = pageInfo.interactions
@@ -41,7 +41,9 @@ class TextDraftEditorSpec extends UiDomSuite {
       }.flatMap(_ => nextMillisecond()).map { _ =>
         typeInto(area, "Entwurf")
         answers.setStateFromUserInteraction(essay, "von außen", MAJOR)
-        assertEquals(area.value, "von außen", "an outside change replaces a draft not yet committed")
+        assertEquals(area.value, "Entwurf", "typed text wins over an outside change of the same line")
+        dispatch(area, "blur")
+        assertEquals(answer.value, "Entwurf")
         answers.setStateFromUserInteraction(essay, "noch einmal", MAJOR)
         assertEquals(area.value, "noch einmal", "without a draft the field follows the answer")
       }.flatMap(_ => nextMillisecond()).map { _ =>
