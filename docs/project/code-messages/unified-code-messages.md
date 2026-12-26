@@ -1,6 +1,6 @@
 # Unified messages about code
 
-Status: **design**, open for approval. Nothing here is implemented.
+Status: **design**, approved (D1a, D2a, D3a, D4a); being implemented.
 
 [Messages](../../architecture/messages.md) defines one model for what is said about code (`Diagnostic`) and one
 translation mechanism (`MessageText`). Three parts of the code base do not follow it yet: messages have four models,
@@ -109,17 +109,13 @@ enum UnsupportedReason {                                          // the one reg
 
 ## Decisions
 
-Open: D1 to D4 below, each with a recommendation.
-
-- **D1 – Scope of `Diagnostic`.** (a) every message of a step is a `Diagnostic` (recommended); (b) keep
-  `PipelineDiagnostic` as the steps' internal log and convert it to `Diagnostic` in one function at the analysis
-  boundary.
-- **D2 – Place.** (a) `CodeLocation(module, span)` with a required module, the neutral tree and the binder carrying it
-  (recommended); (b) the same with `module: Option[ModuleId]`, as `PipelineLocation` today.
-- **D3 – Reasons.** (a) typed `UnsupportedReason` with parameterized cases (recommended); (b) each reason a `MessageText`
-  made where it arises, no enum.
-- **D4 – `BeInfo`.** (a) remove it, the feedback demo uses `ProgramAnalysis.diagnostics` (recommended); (b) turn its
-  checks into `Diagnostic` kinds shown in the editors.
+- **D1 – Scope of `Diagnostic`:** every message of a step is a `Diagnostic`; no second, step-internal message type.
+- **D2 – Place:** `CodeLocation(module, span)` with a required module; the neutral tree and the binder carry it, so
+  programs of several modules are located without assuming a single text module.
+- **D3 – Reasons:** a typed `UnsupportedReason` register with parameterized cases, carried from where a reason arises;
+  code and tests match on the case, the language-map check finds every entry.
+- **D4 – `BeInfo`:** removed with `syntaxErrors`; the feedback demo checks the program with the reading diagnostics.
+  Its type checks are not carried over: Python accepts such code, so an error would contradict the language's behavior.
 
 ## Plan
 
