@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.state.ProgrammingState
 
 /** The programs both embroidery workbooks explore, without stitches (they come in the chapter on stitching), and the
-  * two exercises made of them (docs/embroidery-turtlestitch-tasks.md): a program to explore is a find-line
+  * two exercises made of them (docs/lookandfeel/workbooks/embroidery.md): a program to explore is a find-line
   * exercise; a change to it is a recreation task that starts from the program and whose target is the drawing of the
   * changed program. The TurtleStitch projects they come from stay in `existingProjects/` for the stitching chapter.
   */

@@ -10,7 +10,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
 
-/** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
+/** Edits keep a state's libraries and Snap's meta information (see `docs/architecture/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def module(java: ProgrammingStateTextBased) = java
 

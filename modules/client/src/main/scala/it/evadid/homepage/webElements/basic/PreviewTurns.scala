@@ -8,7 +8,7 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 
 /** Turns for drawing previews (turtle boards, Snap images), so that a section full of them neither blocks the page
-  * nor waits for previews far below ([design](../../../../../../../../../docs/deferred-previews.md)): one preview draws
+  * nor waits for previews far below ([design](../../../../../../../../../docs/architecture/deferred-previews.md)): one preview draws
   * per browser task, those near the visible area first, the others in idle time afterwards, so that the page ends up
   * complete for printing and the browser's find.
   *

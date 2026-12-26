@@ -24,7 +24,7 @@ final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, ki
     message: MessageText, path: Option[StructurePath] = None, location: Option[PipelineLocation] = None)
   derives ReadWriter
 
-/** What an action on a program would do ([messages](../../../../../../../../docs/messages.md#model)), e.g. converting it
+/** What an action on a program would do ([messages](../../../../../../../../docs/architecture/messages.md#model)), e.g. converting it
   * to one language: views show it at the action, in its dialog and, once done, in the notices row.
   */
 enum Consequence derives ReadWriter {

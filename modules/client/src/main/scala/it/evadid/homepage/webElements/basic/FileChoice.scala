@@ -7,7 +7,7 @@ import org.scalajs.dom
 /** Choosing files: a file `input` (visible with a label, or `hidden` and opened by the owner's button through
   * [[open]]) and an optional drop zone. `chosen` gets the files in their order, never none; the input is cleared after
   * each choice, so choosing the same file again chooses it again. Read the files with `BrowserFiles`. See
-  * `docs/editor-building-blocks.md` (FileChoice).
+  * `docs/architecture/editor-building-blocks.md` (FileChoice).
   */
 final class FileChoice(accept: String, multiple: Boolean, chosen: Seq[dom.File] => Unit, hidden: Boolean = false) {
   private val over = Var(false)

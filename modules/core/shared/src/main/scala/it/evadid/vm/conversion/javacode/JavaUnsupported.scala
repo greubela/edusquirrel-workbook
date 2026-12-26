@@ -159,7 +159,7 @@ private[conversion] object JavaUnsupported {
 
   private def overloaded(method: JavaMethodDef[?]): Overload = {
     val stated = Messages.code(signature(method))
-    // The English reason is what the unsupported statement keeps until reasons are texts too (docs/messages.md, step 1b).
+    // The English reason is what the unsupported statement keeps until reasons are texts too (docs/architecture/messages.md, step 1b).
     if method.isConstructor then Overload(method,
       s"The constructor ${signature(method)} is overloaded; a class of the shared form has one constructor, as in Python.",
       Messages("OverloadedConstructor", stated))

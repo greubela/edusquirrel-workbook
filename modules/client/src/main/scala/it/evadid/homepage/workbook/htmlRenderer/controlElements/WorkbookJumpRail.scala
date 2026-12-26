@@ -16,7 +16,7 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** The rail beside the workbook (docs/workbook-navigation-rail.md). It starts with the menus for the human language
+/** The rail beside the workbook (docs/lookandfeel/workbook-navigation.md). It starts with the menus for the human language
   * and the programming language ([[RailMenu]]); after a gap follow the section menu ([[SectionMenu]]) and two buttons
   * that step to the previous and the following interaction in reading order across all sections, also with Alt+↑ and Alt+↓
   * ([[WorkbookJumpRail.Direction.shortcutOf]]); the last jumps to the first interaction that is not

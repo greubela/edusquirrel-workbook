@@ -52,7 +52,7 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
 
   /** The loaded language maps for the current languages: the one lookup of language-map texts, which every other
-    * accessor here reads ([language-map texts](../../../../../../../../docs/language-map-texts.md)).
+    * accessor here reads ([language-map texts](../../../../../../../../docs/architecture/language-map-texts.md)).
     */
   lazy val texts: StrictSignal[LanguageTexts] =
     baseSignal.mapLazy(info => new LanguageTexts(info.languageMapStore.languageMaps.get, info.languageSelection))

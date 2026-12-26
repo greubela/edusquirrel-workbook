@@ -7,7 +7,7 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** How much a [[Diagnostic]] matters, decided where it arises, never by a view
-  * ([messages](../../../../../../../../../docs/messages.md#model)).
+  * ([messages](../../../../../../../../../docs/architecture/messages.md#model)).
   */
 enum Severity derives ReadWriter {
   /** The code does not run and does not convert. */

@@ -7,7 +7,7 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** Formatting ([[ProgrammingStateConverter.formatted]]) lays out the whitespace between tokens and nothing else; the
-  * style itself is documented (docs/programming-conversions.md#formatting), and the writers follow it.
+  * style itself is documented (docs/architecture/programming-conversions.md#formatting), and the writers follow it.
   */
 class FormattingSpec extends munit.FunSuite {
   private def formatting(text: String, language: ProgrammingLanguage, at: StructurePath = StructurePath.program): PipelineResult[String] =

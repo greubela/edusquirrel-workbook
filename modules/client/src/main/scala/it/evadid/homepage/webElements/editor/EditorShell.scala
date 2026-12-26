@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.code.eva.EditorAppearance
 
-/** A fullscreen editor beside one column of side tabs from two sources ([[docs/editor-architecture.md]]): first
+/** A fullscreen editor beside one column of side tabs from two sources ([[docs/architecture/editor-architecture.md]]): first
   * the task's (`taskTabs`, such as a workbook's grading tab with instruction, previews, hints and checks), then the
   * editor's own ([[Editor.sideTabs]], e.g. Eva's console). It knows no workbook:
   * without a task it shows only the editor's tabs, without any tab the editor alone. The first tab is selected

@@ -9,7 +9,7 @@ import upickle.default.*
 import upickle.implicits.key
 
 /** Snap's meta information ([[SnapStateMetaInformation]]), persisted under its `$type` tag. Java and Python states have
-  * none: their text is their central form (see `docs/programming-conversions.md`).
+  * none: their text is their central form (see `docs/architecture/programming-conversions.md`).
   */
 sealed trait ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage

@@ -110,7 +110,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       sideCards = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews))
   }
 
-  /** A stage of a shared exercise (docs/programming-exercise-stages.md): the exercise's line with the stage's text,
+  /** A stage of a shared exercise (docs/architecture/programming-exercise-stages.md): the exercise's line with the stage's text,
     * checking the stage's tests; every stage edits the one shared answer.
     */
   object Stage extends LineBasedRenderingFactory[ProgrammingExerciseStage] {

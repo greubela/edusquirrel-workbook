@@ -42,7 +42,7 @@ object ElementTemplate {
     }
 
   /** The offered templates, in the dialog's order. The first version covers display elements and programming
-    * exercises; other element types load, move and keep their configuration (design W4).
+    * exercises; other element types load, move and keep their configuration.
     */
   val all: Seq[ElementTemplate] = Seq(
     ElementTemplate(BoxKey, TemplateCategory.Structure, draft => {

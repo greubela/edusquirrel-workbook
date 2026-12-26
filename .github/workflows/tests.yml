@@ -72,15 +72,15 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           # Old names of renamed files count too, so renaming code to .md is not taken for a docs change. Nothing
-          # reads docs/agentproject (agent notes, screenshots, scratch scripts); other files in docs/ may be read by tests.
+          # reads docs/project (open-work notes, sketches, mirrored project files); other files in docs/ may be read by tests.
           files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
             --jq '.[] | .filename, (.previous_filename // empty)')"
           printf '%s\n' "$files"
           # Extensions no build, test or check reads (case ignored). Data the code loads (.json, .csv, .svg, …) is not
-          # among them. docs/agentproject holds only notes and scratch files. Under modules/ every file counts as code:
+          # among them. docs/project holds only notes and mirrored project files. Under modules/ every file counts as code:
           # tests read reference files there (e.g. monks-workbook-ids.txt).
           non_code='md|markdown|txt|rtf|pdf|doc|docx|odt|ppt|pptx|odp|xls|xlsx|ods|zip|7z|rar|tar|gz|tgz|bz2|xz|png|jpg|jpeg|gif|webp|bmp|ico|tif|tiff|heic|mp3|wav|ogg|m4a|mp4|mov|webm|avi|mkv'
-          code_files="$( { grep -vE '^docs/agentproject/' <<<"$files" | grep -viE "\.($non_code)\$" || true; } ; \
+          code_files="$( { grep -vE '^docs/project/' <<<"$files" | grep -viE "\.($non_code)\$" || true; } ; \
             { grep -E '^modules/' <<<"$files" || true; } )"
           if [[ -n "$files" && -z "$code_files" ]]; then
             echo "Only non-code files changed: skipping the test suites."

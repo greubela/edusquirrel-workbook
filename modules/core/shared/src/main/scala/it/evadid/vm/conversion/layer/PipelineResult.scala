@@ -14,7 +14,7 @@ object PipelineStepId {
   given ReadWriter[PipelineStepId] = readwriter[String].bimap(_.value, PipelineStepId(_))
 }
 
-/** The layer a step's output belongs to, in pipeline order ([programming conversions](../../../../../../../../../../docs/programming-conversions.md));
+/** The layer a step's output belongs to, in pipeline order ([programming conversions](../../../../../../../../../../docs/architecture/programming-conversions.md));
   * results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
   * the layout-free comparison) belongs to the layer it reads; writing a BeExpression in a language is [[Writing]].
   */
@@ -207,7 +207,7 @@ object PipelineStepInfo {
 }
 
 /** The texts core names ([[MessageText]]): entries `Message-<key>` ([[MessageText.entryId]]), with the
-  * values of their places in order ([docs/messages.md](../../../../../../../../../../docs/messages.md#translations)).
+  * values of their places in order ([docs/architecture/messages.md](../../../../../../../../../../docs/architecture/messages.md#translations)).
   */
 object Messages {
   /** The entry `Message-<key>` with `args`, one for each place in order. */

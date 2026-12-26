@@ -6,7 +6,7 @@ import java.time.Instant
 import scala.concurrent.Future
 
 /** A required check that judges the answer alone, right or wrong, on every change of the answer, so the learner sees
-  * the verdict while trying (hash and pixel tasks, see docs/immediate-verdict-graders.md). The rule is [[isCorrect]].
+  * the verdict while trying (hash and pixel tasks, see docs/architecture/immediate-verdict-graders.md). The rule is [[isCorrect]].
   */
 trait ImmediateVerdictGrader[T] extends WorkbookInteractionGrader[T, Unit] {
   /** Whether `answer` solves the task. */

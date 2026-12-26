@@ -9,7 +9,7 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** The one way to show content large (see docs/content-frame.md): every shown content except running text (a drawing, a
+/** The one way to show content large (see docs/lookandfeel/content-frame.md): every shown content except running text (a drawing, a
   * program, a comparison, a console, code, an image) lies in a frame, wherever it is embedded (an overview card, the
   * editor's side panel, a matching or sorting item, a choice option). The frame brings the enlarge button; cards, lines,
   * tabs and interactions have none of their own.

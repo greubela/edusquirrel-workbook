@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 /** The loaded language maps (`maps` finds one by id) read for one [[LanguageSelection]]: the one lookup of language-map texts. The client's
   * views read it as a signal (`HomepageSignalInfo.texts`), core through
   * [[it.evadid.workbook.abstractions.ExecutionContextInformation.languageTexts]], which is that signal
-  * ([language-map texts](../../../../../../../../../../docs/language-map-texts.md)).
+  * ([language-map texts](../../../../../../../../../../docs/architecture/language-map-texts.md)).
   */
 final class LanguageTexts(maps: LanguageMapContentId => Option[LanguageMap[HumanAndProgrammingLanguage]], val selection: LanguageSelection) {
 

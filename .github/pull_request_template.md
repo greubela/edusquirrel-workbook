@@ -7,7 +7,7 @@
 <!--
 Required when the PR changes what users see (pages, editors, dialogs, styles, texts): before → after,
 or at least after. Delete this section for changes without visible effect.
-How to take and embed them (also without drag and drop): AGENTS.md, "Screenshots for UI changes".
+How to take and embed them (also without drag and drop): docs/workflow/pull-requests.md, "Screenshots for UI changes".
 -->
 
 | Before | After |

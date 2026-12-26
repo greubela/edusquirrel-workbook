@@ -20,7 +20,7 @@ import munit.FunSuite
 import java.time.Instant
 import scala.util.Try
 
-/** Stages of one programming exercise (docs/programming-exercise-stages.md): several tasks over one answer. */
+/** Stages of one programming exercise (docs/architecture/programming-exercise-stages.md): several tasks over one answer. */
 class ProgrammingExerciseStageSpec extends FunSuite {
   private def text(id: String) = LanguageMapContentId(s"ui/$id")
 

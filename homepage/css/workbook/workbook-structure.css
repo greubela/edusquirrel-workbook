@@ -788,7 +788,7 @@ dialog {
     border-bottom-color: var(--color-background-neutral-accented);
 }
 
-/* EXERCISE SELECTION (HtmlExerciseSelectionRenderer, docs/exercise-selection.md): a goal line and a gallery of cards,
+/* EXERCISE SELECTION (HtmlExerciseSelectionRenderer, docs/architecture/exercise-selection.md): a goal line and a gallery of cards,
    each opening its exercise. Solved cards take the progress colour as their frame; hovering changes only backgrounds. */
 .exercise-selection__goal {
     display: flex;

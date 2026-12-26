@@ -45,7 +45,7 @@ final case class ProgrammingExecutionLabels(
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String],
 
-    /** Before the errors a run stops at when it reaches them, beside Run (decision D7 of docs/messages.md). */
+    /** Before the errors a run stops at when it reaches them, beside Run (decision D7 of docs/architecture/messages.md). */
     stopsAt: Signal[String],
 
     /** The console's line for a run stopped at code that cannot run (unsupported or unreadable), `_` its first line. */

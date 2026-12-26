@@ -19,7 +19,7 @@ import scala.util.control.NonFatal
   * called function received as they are afterwards, the operations on the first one, the return value, how often each
   * callable ran and the calls of predefined modules in program order (what it printed and drew). A program that cannot
   * be read or starts at a main method it does not have is [[ExecutionOutcome.Unrunnable]]. Unsupported and unfinished
-  * source stop a run where it reaches them (decision D7 of docs/messages.md). A run is an annotation of the answer
+  * source stop a run where it reaches them (decision D7 of docs/architecture/messages.md). A run is an annotation of the answer
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat]]): Eva's static Run requests the
   * startup run, graders the runs they judge, so all that ask for the same run share it.
   */

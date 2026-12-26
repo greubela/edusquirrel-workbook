@@ -13,12 +13,12 @@ import it.evadid.vm.conversion.writing.ProjectLayout
 import java.nio.file.{Files, Path}
 import java.time.Instant
 
-/** The pipeline overview (`docs/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
+/** The pipeline overview (`docs/architecture/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
   * at its layer, and exactly the reading and writing patterns with their relevance; each step is defined by one of its pipelines,
   * and each pipeline named after its code (`code`) holds, with the pipelines it includes, exactly that code's steps.
   */
 class PipelineOverviewSpec extends munit.FunSuite {
-  private val page = Files.readString(Path.of(sys.props("user.dir"), "docs", "programming-pipeline-overview.html"))
+  private val page = Files.readString(Path.of(sys.props("user.dir"), "docs", "architecture", "programming-pipeline-overview.html"))
 
   private def block(id: String): Vector[ujson.Value] =
     s"""(?s)<script type="application/json" id="$id">(.*?)</script>""".r

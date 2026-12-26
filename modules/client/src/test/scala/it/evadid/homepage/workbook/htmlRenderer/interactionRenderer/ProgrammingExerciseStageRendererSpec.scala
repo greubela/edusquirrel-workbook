@@ -18,7 +18,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import scala.concurrent.ExecutionContext
 
-/** Stages of one programming exercise (docs/programming-exercise-stages.md) render as lines of their own over one answer. */
+/** Stages of one programming exercise (docs/architecture/programming-exercise-stages.md) render as lines of their own over one answer. */
 class ProgrammingExerciseStageRendererSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
 

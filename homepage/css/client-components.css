@@ -3,7 +3,7 @@
 
 /* Shared client presentation. Keep geometry and runtime state in Scala. */
 
-/* Turtle drawings, scheme B (docs/derived-content.md#drawing): the colours of every layer, in one place. A comparison
+/* Turtle drawings (docs/lookandfeel/turtle-drawings.md): the colours of every layer, in one place. A comparison
    colours its lines by result (green correct, red not in the target, orange drawn twice); a missing line is the
    dashed centre of the empty template band. The steps draw what is done in the step navigator's colour. */
 :root, .editor-appearance {

@@ -44,7 +44,7 @@ class EvaConversionTextsSpec extends FunSuite {
     assertEquals(german.availability(Status.Pending), Availability.Pending("Wird geprüft …"))
     assertEquals(german.availability(Status.Ready(Consequence.Unchanged)), Availability.Available)
     assertEquals(german.availability(Status.Failed("no worker")), Availability.Available, "a switch then reports its own failure")
-    // Blocked: the errors, each at its line where it has one, in the one list format (docs/messages.md#wording).
+    // Blocked: the errors, each at its line where it has one, in the one list format (docs/lookandfeel/messages.md#wording).
     val unreadable = Diagnostic.unreadable("x +;", TextRange(4, 5, 4, 9))
     val unplaced = Diagnostic.unsupported("", TextRange.unplaced, MessageText.Untranslated("hide"))
     assertEquals(german.availability(Status.Ready(Consequence.Blocked(Vector(unreadable, unplaced)))), Availability.Disabled(

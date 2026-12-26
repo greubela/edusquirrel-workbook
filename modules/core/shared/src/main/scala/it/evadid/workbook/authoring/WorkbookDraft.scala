@@ -9,7 +9,7 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import upickle.default.*
 
 /** What an author edits in the workbook editor: the workbook and its texts, the entries of its language-map group
-  * `textGroup` (see `docs/language-maps.md`). The workbook is the source of truth for structure and ids; the texts are
+  * `textGroup` (see `docs/architecture/language-maps.md`). The workbook is the source of truth for structure and ids; the texts are
   * what its ids show. Changed only through [[WorkbookEdits]].
   */
 final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGroup: String) derives ReadWriter {

@@ -1,0 +1,54 @@
+# Workbook editor: model, edits and archive
+
+The workbook editor (`homepage/editor/workbook`) lets authors build a workbook without writing Scala. All rules live in
+core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
+(`homepage/webElements/workbookEditor`) only renders and binds. What the page looks like:
+[workbook editor look](../lookandfeel/workbook-editor.md). Open work:
+[workbook editor open work](../project/workbook-editor/open-work.md).
+
+## One format, one rendering, one text lookup
+
+- **Saved format.** The editor's workbook file is exactly what `write[Workbook]` writes and `read[Workbook]` parses
+  through `WorkbookElementFactory` ([session data serialization](session-data-serialization.md)); the editor has no
+  format of its own.
+- **Rendering.** The preview is the page's loaded workbook, rendered by `HtmlRenderFactory` as in the workbook
+  (numbers, boxes, previews, feedback panels). The editor keeps the loaded workbook equal to the draft's.
+- **Texts.** The draft's texts lie over the loaded language maps (`languageStorage.showUnsavedGroup`), so the page reads
+  them through the usual lookup ([language-map texts](language-map-texts.md)).
+
+## Model
+
+- **`WorkbookDraft(workbook, texts, textGroup)`** is the one editor state: the typed `Workbook` is the source of truth
+  for structure and ids, and `texts` are the entries of the workbook's language-map group
+  ([language maps](language-maps.md)). Authored texts live in the language maps, never inline in the workbook.
+- **`DraftHistory`** keeps the drafts before and after the present one for undo and redo; recording a change forgets
+  the redo steps, and the number of steps kept is bounded.
+- **`WorkbookEdits`**: pure transitions from a draft to the changed draft, or the reason the change is refused. Every
+  change of the workbook goes through `changed`, which builds the workbook anew (its constructor checks references) and
+  saves it (rejecting two elements with one id); a refused change leaves nothing half applied. Texts and code cannot be
+  refused.
+- **`WorkbookStructure`** is the one place that knows which elements hold children and how to copy them with other
+  children: a section takes boxes, a box takes no boxes. Insert, move and remove use only it.
+- **`InsertionSlot(parentId, index)`** names an "add" field.
+- **`ElementTemplate`**: one per offered kind of element (box, collapsible instruction, text, image, code display,
+  programming exercise), listed in `ElementTemplate.all` in the dialog's order. Its label and description are
+  `workbookEditor/Template-<key>` and `…-<key>Info`; `create` makes a new element with fresh ids and placeholder texts
+  in every workbook language. Other element types load, move and keep their configuration but show only their id.
+- **`AuthoringField`**: one setting of an element bound to it (`Text`, `Code`, `Program`, `Languages`). Each kind has
+  one control in the client (`FieldEditors`), used for every element.
+- **Ids.** New ids are generated from the workbook id and a stem, can be edited and are checked for uniqueness.
+  Renaming an element updates every reference; answers are stored by element id, so renaming an element of a used
+  workbook loses its answers.
+
+## Draft, download and opening
+
+- The draft is kept in the browser and restored on reload (`WorkbookEditorState.start`).
+- **Download** (`WorkbookArchive`): a ZIP holding `<workbook id>.evaworkbook` and the workbook's language maps as
+  `languageMaps/<group>/map-<language>.json` in the authored vocabulary (`map-universal.json` for entries of all
+  languages). Texts the workbook no longer uses are left out.
+- **Open**: a new empty workbook, such a ZIP or a bare `.evaworkbook` file, or a copy of a catalogue workbook with its
+  loaded texts.
+
+## Tests
+
+`WorkbookEditsSpec` covers the edits and the archive; see the [test guide](../workflow/tests.md) for commands.

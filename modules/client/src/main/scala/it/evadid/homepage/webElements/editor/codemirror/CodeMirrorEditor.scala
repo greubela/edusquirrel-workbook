@@ -341,7 +341,7 @@ object CodeMirrorEditor {
   }
 
   /** A located diagnostic of the program analysis, with `message` as its explanation, shown in its severity: an error
-    * red, a warning yellow ([messages](../../../../../../../../../../../docs/messages.md)).
+    * red, a warning yellow ([messages](../../../../../../../../../../../docs/architecture/messages.md)).
     */
   def mark(found: Found, message: String): Diagnostic = {
     val at = found.location

@@ -7,7 +7,7 @@ import org.scalajs.dom
   * locked meanwhile ([[PageScrollLock]]). Escape (the dialog's `cancel` event) does not close it natively but asks
   * `close`, the owner's transition that unmounts it, in every dialog. A click beside the dialog (on its backdrop) asks
   * `close` only where the owner opts in with `dismissOnOutsideClick`, never for a dialog with input. See
-  * `docs/editor-building-blocks.md` (E3).
+  * `docs/architecture/editor-building-blocks.md` (E3).
   */
 object ModalDialog {
   def whileMounted(close: () => Unit, dismissOnOutsideClick: Boolean = false): Modifier[HtmlElement] = Seq(

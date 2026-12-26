@@ -12,7 +12,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 /** A task that is a stage of a programming exercise shared with other stages: its own line with its own task text,
   * solved once the tests it checks pass. It has no answer of its own: every stage of `exercise` shows and edits the
   * exercise's one program, so a later stage continues what an earlier one started. To the learner each stage is an
-  * ordinary task. See [the design](docs/programming-exercise-stages.md).
+  * ordinary task. See [the design](docs/architecture/programming-exercise-stages.md).
   *
   * The shared exercise holds the tests of all its stages and is not placed in the workbook itself; it carries no task
   * text and no hints of its own (the stages carry the texts).

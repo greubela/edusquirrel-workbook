@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Serves the repository's pages at http://localhost:PORT for local testing (see docs/deployment.md#local-backend).
+# Serves the repository's pages at http://localhost:PORT for local testing (see docs/workflow/deployment.md#local-backend).
 #
 #   locally-test-server.sh                 Serve the pages; they use the production backend
 #   locally-test-server.sh --with-backend  Also run artifacts/newest/server.jar on port 9000 with the

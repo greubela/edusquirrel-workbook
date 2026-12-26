@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlTabElement
 
 /** An editor of an answer of type `T`, bound to `answer` (an `InteractionSignals` Var view in a workbook) and complete
-  * on its own: it needs no exercise and no side panel ([[docs/editor-architecture.md]]). What the task shows beside it
+  * on its own: it needs no exercise and no side panel ([[docs/architecture/editor-architecture.md]]). What the task shows beside it
   * (instruction, previews, hints, checks) comes from its owner, never from the editor.
   */
 trait Editor[T] extends HtmlAppElement {

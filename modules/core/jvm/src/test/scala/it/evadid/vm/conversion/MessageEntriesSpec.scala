@@ -7,7 +7,7 @@ import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
 /** Every text core names has an English entry in the language maps
-  * ([messages](../../../../../../../../../docs/messages.md#translations)). Entries are named literally where they arise,
+  * ([messages](../../../../../../../../../docs/architecture/messages.md#translations)). Entries are named literally where they arise,
   * so that the sources show them: `Messages("Key", …)`, the ids of steps, patterns and behavior differences, the keys of
   * the built-ins' meanings and the Snap blocks of timed speech; the reasons of unsupported code are an enum. Steps and
   * patterns of the pipelines are also checked as reported ([[PipelineOverviewSpec]]).

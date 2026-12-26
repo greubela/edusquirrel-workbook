@@ -10,7 +10,7 @@ import it.evadid.workbook.history.AnswerNavigation
 
 /** Where an answer stands in its history ([[AnswerNavigation]]), and the request to restore where a choice leads. Its
   * [[buttons]] are the one history group of every editor: Eva shows it in its toolbar, [[EditorShell]] beside the side
-  * tabs of every other editor ([[docs/editor-architecture.md]]).
+  * tabs of every other editor ([[docs/architecture/editor-architecture.md]]).
   */
 final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
     navigate: (AnswerNavigation[S] => Option[AnswerNavigation.Target[S]]) => Unit) {
