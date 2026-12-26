@@ -53,7 +53,8 @@ function namedMessages(code) {
     ...[...matches(code, /BehaviorDifference\("([\w-]+)"/g), ...matches(code, /Messages\.difference\("([\w-]+)"/g)].map(id => `Difference-${id}`),
     ...matches(code, /\bat\(T\.\w+, "(\w+)"\)/g).map(key => `Intrinsic-${key}`),
     ...matches(code, /untimed = Map\(([^)]*)\)/g).flatMap(pairs => matches(pairs, /"(\w+)"/g)).map(block => `SnapBlock-${block}`),
-    ...matches(code, /case (\w+) extends UnsupportedReason\(/g).map(reason => `Reason${reason}`)
+    ...matches(code, /enum UnsupportedReason[^{]*\{([\s\S]*?)\n {2}def /g).flatMap(body => matches(body, /^ {2}case ([A-Z]\w*)/gm))
+      .map(reason => `Reason${reason}`)
   ].map(key => `Message-${key}`);
 }
 

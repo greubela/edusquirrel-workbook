@@ -671,7 +671,6 @@
   "Message-ModulesMergedInto": {"template": "_ is merged into _ by the _ writer."},
   "Message-ModulesWrittenAs": {"template": "_ is written as _ by the _ writer."},
   "Message-NoClassToWrite": {"template": "The program has no class _ to write in another format."},
-  "Message-NoFormIn": {"template": "_ has no form in _."},
   "Message-NoJavaClassToExport": "The program has no Java class to export.",
   "Message-NoMainMethod": {"template": "The program has no main method _."},
   "Message-TurtleDrawingTooLarge": "Your drawing is too large to compare. Check the distances in your program.",

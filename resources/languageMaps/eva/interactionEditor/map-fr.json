@@ -660,7 +660,6 @@
   "Message-ModulesMergedInto": {"template": "_ est fusionné dans _ par l’écrivain _."},
   "Message-ModulesWrittenAs": {"template": "_ est écrit comme _ par l’écrivain _."},
   "Message-NoClassToWrite": {"template": "Le programme n’a pas de classe _ à écrire dans un autre format."},
-  "Message-NoFormIn": {"template": "_ n’a pas de forme en _."},
   "Message-NoJavaClassToExport": "Le programme n’a pas de classe Java à exporter.",
   "Message-NoMainMethod": {"template": "Le programme n’a pas de méthode main _."},
   "Message-TurtleDrawingTooLarge": "Ton dessin est trop grand pour être comparé. Vérifie les distances dans ton programme.",
