@@ -45,6 +45,9 @@ class MessageEntriesSpec extends munit.FunSuite {
     val blocks = found("""untimed = Map\(([^)]*)\)""").flatMap(""""(\w+)"""".r.findAllMatchIn(_).map(_.group(1)))
     assertEquals(blocks.size, 4)
     assertEquals(missing(meanings.map("Intrinsic-" + _) ++ blocks.map("SnapBlock-" + _)), Nil)
-    assertEquals(UnsupportedReason.values.toSeq.flatMap(reason => MapTexts.missing(reason.text)), Nil)
+    val enumSource = sources.collectFirst { case (file, text) if file.endsWith("diagnostics/UnsupportedReason.scala") => text }.get
+    val cases = """(?m)^\s+case ([A-Z]\w*)""".r.findAllMatchIn(enumSource).map(_.group(1)).toSeq
+    assert(cases.size > 100, cases)
+    assertEquals(missing(cases.map("Reason" + _)), Nil)
   }
 }

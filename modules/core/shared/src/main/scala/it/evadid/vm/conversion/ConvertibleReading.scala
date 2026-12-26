@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -39,7 +40,7 @@ private[conversion] object ConvertibleReading {
   private val editorInfo = PipelineStepInfo("convertible-editor-commit", PipelineLayer.Raw)
   private val dependenciesInfo = PipelineStepInfo("convertible-dependencies", PipelineLayer.BeExpression)
 
-  private def failed(message: MessageText): PipelineResult.Failed = PipelineResult.Failed(rawInfo, PipelineDiagnostic(message))
+  private def failed(message: MessageText): PipelineResult.Failed = PipelineResult.Failed(rawInfo, Diagnostic.failure(DiagnosticKind.Notice, message))
 
   /** The kinds converter 1 reads as a program's only module; loose Java statements (`.jsh`) stay as written. */
   private val singlyRead: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule)
@@ -80,7 +81,7 @@ private[conversion] object ConvertibleReading {
           }
         } else RawProgram.fromModules(read, libraries ++ held).fold[PipelineResult[ProgrammingState]](failed(Messages("TextWithoutProgram"))) { program =>
           Pipelines.rawToBe(program).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
-            Vector(PipelineDiagnostic(Messages("SnapAmongModules"))))))
+            Vector(Diagnostic.notice(Messages("SnapAmongModules"))))))
         }
       }
     }
@@ -117,7 +118,7 @@ private[conversion] object ConvertibleReading {
     (legacy.source match {
       case LegacySource.Text(text, language) => ProgrammingStateConverter.readState(text, language, dependencies)
       case LegacySource.Tree(expression) => PipelineResult.Succeeded(ProgrammingStateBeExpression.of(expression, dependencies))
-    }).afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(PipelineDiagnostic(Messages("SavedByEarlierVersion"))))))
+    }).afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(Diagnostic.notice(Messages("SavedByEarlierVersion"))))))
 
   /** An editor's state: its drafts committed as a forced commit commits them ([[ProgramCommits.forced]]); what reading
     * them rewrites is reported, drafts that cannot commit are dropped with a warning.
@@ -125,10 +126,9 @@ private[conversion] object ConvertibleReading {
   private def editor(state: CodeEditorState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = state match {
     case editor: CodeComponentEditorState =>
       val commit = editor.forcedCommit
-      val rewritten = commit.rewritten.toVector.flatMap((path, changes) => changes.map(change =>
-        PipelineDiagnostic(change.message, change.location, kind = change.kind)))
+      val rewritten = commit.rewritten.toVector.flatMap((path, changes) => changes.map(_.diagnostic))
       val dropped = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toVector.sortBy(_.label)
-      val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(Messages("DroppedChanges", Messages.code(dropped.map(_.label).mkString(", "))), kind = PipelineDiagnosticKind.Loss))
+      val lost = Option.when(dropped.nonEmpty)(Diagnostic.loss(Messages("DroppedChanges", Messages.code(dropped.map(_.label).mkString(", ")))))
       // The focused module is written back among the others.
       PipelineResult.of(editorInfo, StepResult.Succeeded(editor.committed(commit).fullProgram.updateDependencies(_ => dependencies), rewritten ++ lost))
   }

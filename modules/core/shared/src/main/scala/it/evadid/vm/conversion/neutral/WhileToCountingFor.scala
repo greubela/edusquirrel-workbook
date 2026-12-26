@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.neutral
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.vm.conversion.layer.{PipelineLocation, Messages}
+import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -37,12 +38,11 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
 
   /** The while loops written as such that become counting loops. */
 
-  /** The neutral layer keeps only spans, not their modules. */
-  override def replacedLocations(ast: NeutralProgram): Seq[PipelineLocation] = {
+  override def replacedLocations(ast: NeutralProgram): Seq[CodeLocation] = {
     def origins(program: NeutralProgram) = program.subtree.collect { case S.While(_, _, Some(origin)) => origin }.toSeq
 
     val remaining = origins(replaced(ast)).toSet
-    origins(ast).filterNot(remaining).map(PipelineLocation(None, _))
+    origins(ast).filterNot(remaining)
   }
 
 

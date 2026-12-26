@@ -1,8 +1,9 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
-import it.evadid.vm.conversion.layer.PipelineDiagnostic
+import it.evadid.vm.code.errors.ProgrammingConversionException
 
 import java.nio.file.{Files, Path}
 
@@ -41,8 +42,18 @@ object MapTexts {
     def getInLanguage(human: HumanLanguage): String = message.in(text(human))
   }
 
-  extension (diagnostic: PipelineDiagnostic) {
+  extension (diagnostic: Diagnostic) {
     /** The diagnostic's message as a student reading English sees it (`text` is its language-free form). */
     def english: String = diagnostic.message.getInLanguage(English)
+  }
+
+  extension (reason: UnsupportedReason) {
+    /** Why code has no shared form, as a student reading English reads it. */
+    def english: String = reason.text.getInLanguage(English)
+  }
+
+  extension (failure: ProgrammingConversionException) {
+    /** What the failure says, as a student reading English reads it (its message is the language-free form). */
+    def english: String = failure.text.getInLanguage(English)
   }
 }

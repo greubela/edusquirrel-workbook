@@ -1,11 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.core.datastructures.language.MessageText
-
-import it.evadid.vm.conversion.UnsupportedReason
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
+import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -36,13 +32,12 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
     val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary, elsewhere).map(overload => overload.method.origin -> overload).toMap
     val adjusted = read.program.map(Adjusting(overloads).unit)
 
-    def reported(pattern: PatternInfo, origin: Origin, reason: MessageText) =
-      AppliedPattern.diagnostic(pattern, Messages.notSupported(reason), PipelineLocation.of(origin))
+    def reported(pattern: PatternInfo, origin: Origin, reason: UnsupportedReason) =
+      AppliedPattern.diagnostic(pattern, Messages.notSupported(reason.text), origin.location)
 
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, UnsupportedReason.text(node.reason)))(
-        overload => reported(unsupportedStatement, node.origin, overload.text))
-      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, UnsupportedReason.text(node.reason))
+      case node: JavaUnsupportedStatement => reported(unsupportedStatement, node.origin, node.reason)
+      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason)
     })
   }
 
@@ -54,7 +49,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
   private final case class Adjusting(overloads: Map[Origin, JavaUnsupported.Overload]) extends JavaPhaseChange[Normalized, Adjusted] {
     def unit(value: JavaCompilationUnit[Normalized]): JavaCompilationUnit[Adjusted] = carried(value)
 
-    private def reason(value: JavaStatement[Normalized]): Option[String] = JavaUnsupported.statement(value).orElse(overloads.get(value.origin).map(_.english))
+    private def reason(value: JavaStatement[Normalized]): Option[UnsupportedReason] = JavaUnsupported.statement(value).orElse(overloads.get(value.origin).map(_.reason))
 
     override def statement(value: JavaStatement[Normalized]): JavaStatement[Adjusted] = reason(value) match {
       case Some(reason) => JavaUnsupportedStatement(value.origin.replacedBy(unsupportedStatement.id), reason, value)
@@ -62,7 +57,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         case shared: JavaInEveryPhase[Normalized @unchecked] => carriedStatement(shared)
         // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
         case other: JavaUpToNormalizedNode[?] =>
-          JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement.english, other)
+          JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement, other)
       }
     }
 
@@ -73,7 +68,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         case shared: JavaInEveryPhase[Normalized @unchecked] => carriedExpression(shared)
         // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
         case other: JavaUpToNormalizedNode[?] =>
-          JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), UnsupportedReason.NoSharedExpression.english, other)
+          JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), UnsupportedReason.NoSharedExpression, other)
       }
     }
   }

@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.ProgrammingStateBeExpression
@@ -88,11 +89,11 @@ object ExecutionRecording {
   }
 
   /** The report of the recording stubs a converted `expression` calls: one, where it calls the turtle at all. */
-  private[conversion] def recordedCalls(expression: BeExpression): Vector[PipelineDiagnostic] =
+  private[conversion] def recordedCalls(expression: BeExpression): Vector[Diagnostic] =
     Option.when(expression.subtree.exists {
       case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.funcDef)
       case _ => false
     })(applied).toVector
 
-  private def applied: PipelineDiagnostic = AppliedPattern.unlocated(info, info.description)
+  private def applied: Diagnostic = AppliedPattern.unlocated(info, info.description)
 }

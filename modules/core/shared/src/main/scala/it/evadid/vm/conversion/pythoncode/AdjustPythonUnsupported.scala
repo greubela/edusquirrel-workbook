@@ -1,9 +1,7 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.UnsupportedReason
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, PipelineLocation, Messages, StepResult}
+import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLayer, Messages, StepResult}
 import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -34,8 +32,8 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
   override def rewrite(read: SourceProgram[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
     val adjusted = read.program.map(module)
 
-    def reported(pattern: PatternInfo, origin: Origin, reason: String) =
-      AppliedPattern.diagnostic(pattern, Messages.notSupported(UnsupportedReason.text(reason)), PipelineLocation.of(origin))
+    def reported(pattern: PatternInfo, origin: Origin, reason: UnsupportedReason) =
+      AppliedPattern.diagnostic(pattern, Messages.notSupported(reason.text), origin.location)
 
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
       case node: PythonUnsupportedStatement => reported(unsupportedStatement, node.origin, node.reason)
@@ -64,16 +62,15 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       case earlier: PythonFunctionDef[Normalized] => earlier.name == definition.name && earlier.parameters.size != definition.parameters.size
       case _ => false
     } => PythonUnsupportedStatement(definition.origin.replacedBy(unsupportedStatement.id),
-      s"Python replaces the function ${definition.name} defined before by this one; the shared form keeps functions of one name " +
-        "and other numbers of parameters as overloads.", definition)
+      UnsupportedReason.RedefinedWithOtherParameters(definition.name), definition)
     case (other, _) => statement(other)
   }
 
-  private def unsupported(value: PythonExpression[Normalized], reason: String): PythonExpression[Adjusted] =
+  private def unsupported(value: PythonExpression[Normalized], reason: UnsupportedReason): PythonExpression[Adjusted] =
     PythonUnsupportedExpression(value.origin.replacedBy(unsupportedExpression.id), reason, value)
 
   /** Items of a call or display, each unpacked one an unsupported part. */
-  private def items(values: Vector[PythonExpression[Normalized]], reason: String): Vector[PythonExpression[Adjusted]] = values.map {
+  private def items(values: Vector[PythonExpression[Normalized]], reason: UnsupportedReason): Vector[PythonExpression[Adjusted]] = values.map {
     case starred: PythonStarred[Normalized] => unsupported(starred, reason)
     case other => expression(other)
   }
@@ -82,28 +79,28 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
     case Some(reason) => PythonUnsupportedStatement(value.origin.replacedBy(unsupportedStatement.id), reason, value)
     case None => value match {
       case loop: PythonFor[Normalized] => Adjusting.carried(loop).copy(target = loop.target match {
-        case several: PythonTuple[Normalized] => unsupported(several, PythonUnsupported.severalLoopVariables)
+        case several: PythonTuple[Normalized] => unsupported(several, UnsupportedReason.SeveralLoopVariables)
         case one => expression(one)
       })
       case shared: PythonInEveryPhase[Normalized @unchecked] => Adjusting.carriedStatement(shared)
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other: PythonUpToNormalizedNode[?] =>
-        PythonUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement.english, other)
+        PythonUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), UnsupportedReason.NoSharedStatement, other)
     }
   }
 
   def expression(value: PythonExpression[Normalized]): PythonExpression[Adjusted] = PythonUnsupported.expression(value) match {
     case Some(reason) => unsupported(value, reason)
     case None => value match {
-      case PythonList(span, values) => PythonList(span, items(values, PythonUnsupported.unpackingItems))
-      case PythonTuple(span, values) => PythonTuple(span, items(values, PythonUnsupported.unpackingItems))
+      case PythonList(span, values) => PythonList(span, items(values, UnsupportedReason.UnpackingItems))
+      case PythonTuple(span, values) => PythonTuple(span, items(values, UnsupportedReason.UnpackingItems))
       case PythonParenthesized(_, inner) => expression(inner)
-      case PythonSet(span, values) => PythonSet(span, items(values, PythonUnsupported.unpackingItems))
-      case PythonCall(span, callee, arguments) => PythonCall(span, expression(callee), items(arguments, PythonUnsupported.unpackingArguments))
+      case PythonSet(span, values) => PythonSet(span, items(values, UnsupportedReason.UnpackingItems))
+      case PythonCall(span, callee, arguments) => PythonCall(span, expression(callee), items(arguments, UnsupportedReason.UnpackingArguments))
       // A slice is the one index of a list (`items[a:b]`); PythonUnsupported rejects steps and slices among several indices.
       case shared: PythonInEveryPhase[Normalized @unchecked] => Adjusting.carriedExpression(shared)
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
-      case other: PythonUpToNormalizedNode[?] => unsupported(other, UnsupportedReason.NoSharedExpression.english)
+      case other: PythonUpToNormalizedNode[?] => unsupported(other, UnsupportedReason.NoSharedExpression)
     }
   }
 }

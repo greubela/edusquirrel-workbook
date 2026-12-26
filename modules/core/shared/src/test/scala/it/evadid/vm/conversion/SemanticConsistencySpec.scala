@@ -1,16 +1,15 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, Severity}
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
-import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{German, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.state.*
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.vm.conversion.javacode.JavaNumberModel
-import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind}
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.core.datastructures.language.MapTexts.english
 
@@ -60,8 +59,8 @@ class SemanticConsistencySpec extends FunSuite {
     val source = ProgrammingState.fromRaw("size = 100\ndef draw():\n    size = 10\n    forward(size)\ndraw()\nforward(size)\n", Python, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(source, Java)
     val error = result.messages.head
-    assert(error.text.contains("hides the module variable size"), error.text)
-    assertEquals(error.conversion.map(e => (e.kind, e.line)), Some((ProgrammingConversionKind.UnsupportedConstruct, Some(2))))
+    assert(error.english.contains("assigning size makes it a local variable that hides the module variable"), error.english)
+    assertEquals((error.kind.isUnsupported, error.startLine), (true, 2))
   }
 
   test("text is compared by content in Java and read back as equality") {
@@ -121,7 +120,7 @@ class SemanticConsistencySpec extends FunSuite {
     val source = ProgrammingState.fromRaw("forward(1.0 % 100000000000000000000.0)\n", Python, KnownDependencies.libraries)
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage)
     assertEquals(snap.toOption, None)
-    assert(snap.messages.exists(_.text.contains("cannot represent the remainder")), snap.toString)
+    assert(snap.messages.exists(_.english.contains("cannot represent the remainder")), snap.toString)
     assertEquals(distances(convertedAllowingLoss(source, Java)), List(1.0))
   }
 
@@ -198,7 +197,7 @@ class SemanticConsistencySpec extends FunSuite {
   /** The behavior differences reading `source` reports, by id, with the lines they are reported at. */
   private def differences(source: ProgrammingStateTextBased): Vector[(String, Option[Int])] =
     ProgrammingStateConverter.read(source).warnings.flatMap(_.diagnostics).collect {
-      case PipelineDiagnostic(_, location, _, _, PipelineDiagnosticKind.Differs(id, _)) => id.value -> location.map(_.span.startLine)
+      case Diagnostic(DiagnosticKind.BehaviorDifference(id, _), _, _, location, _) => id.value -> location.map(_.span.startLine)
     }
 
   test("Java integer division of two unknown ints computes as Python's, a silent difference at its line") {
@@ -211,7 +210,7 @@ class SemanticConsistencySpec extends FunSuite {
       assert(JavaNumberModel.intQuotientOverflow.description.getInLanguage(German).contains("analog zu Python"))
       val analysis = ProgrammingStateConverter.conversionAnalysis(source, Seq(Python))
       assertEquals(analysis.reading, Vector.empty, member)
-      assertEquals(analysis.differences.map(_.kind), Vector(PipelineDiagnosticKind.Differs(JavaNumberModel.intQuotientOverflow.id, silent = true)))
+      assertEquals(analysis.differences.map(_.kind), Vector(DiagnosticKind.BehaviorDifference(JavaNumberModel.intQuotientOverflow.id, silent = true)))
       assertEquals(analysis.targets(Python), Consequence.Unchanged, member)
       Seq(source, convertedAllowingLoss(source, Python)).foreach { form =>
         assertEquals(distances(form), if member.contains("-1") then List(7.0, -7.0) else List(-3.0, 3.0), form.toString)
@@ -254,7 +253,7 @@ class SemanticConsistencySpec extends FunSuite {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)
-      assertEquals(result.messages.flatMap(_.conversion.flatMap(_.line)), Seq(2), member)
+      assertEquals(result.messages.filter(_.severity == Severity.Error).map(_.startLine), Seq(2), member)
     }
   }
 
@@ -272,7 +271,7 @@ class SemanticConsistencySpec extends FunSuite {
     assertEquals(distances(convertedAllowingLoss(source, Python)), List(2.5, 3.0, 3.0, 3.5))
     val hidden = ProgrammingStateConverter.convertToLanguage(java("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);"), Python)
     assertEquals(hidden.toOption, None)
-    assert(hidden.messages.exists(_.text.contains("hides a module field")), hidden.messages.toString)
+    assert(hidden.messages.exists(_.english.contains("hides a module field")), hidden.messages.toString)
   }
 
   test("the drawing simulation computes with text, floor division and powers instead of reading them as 0") {

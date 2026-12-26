@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -23,7 +24,7 @@ class TurtleStitchInputValidationSpec extends FunSuite {
       """<block s="reportMonadic"/>""" -> "chosen function")
     cases.foreach { (block, message) =>
       val error = intercept[ProgrammingConversionException](parse(project(block)))
-      assert(error.getMessage.contains(message), error.getMessage)
+      assert(error.english.contains(message), error.english)
     }
     assert(python("""<block s="doStopThis"><l>this block</l></block>""").contains("return"))
   }
@@ -36,7 +37,7 @@ class TurtleStitchInputValidationSpec extends FunSuite {
       """<block s="doDeclareVariables"><list><l>not a name</l></list></block>""" -> "unambiguously")
     cases.foreach { (declaration, message) =>
       val error = intercept[ProgrammingConversionException](parse(project("", definition(declaration))))
-      assert(error.getMessage.contains(message), error.getMessage)
+      assert(error.english.contains(message), error.english)
     }
   }
 

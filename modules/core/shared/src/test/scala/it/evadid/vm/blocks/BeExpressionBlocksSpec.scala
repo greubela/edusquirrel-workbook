@@ -1,5 +1,6 @@
 package it.evadid.vm.blocks
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.ReadText
 
 
@@ -165,7 +166,7 @@ class BeExpressionBlocksSpec extends FunSuite {
     val references = List(BeDataType.String, BeDataType.Boolean, BeDataType.Date, BeDataType.Unit, BeDataType.AnyType)
       .map(kind => BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString("value"), kind)), None))
     val statements = references ++ List(BeUseValue(BeDataValueUnit(), None),
-      BeExpressionUnparsable("unfinished(", "missing input"), BeExpressionUnsupported("unknown construct"))
+      BeExpressionUnparsable("unfinished(", UnsupportedReason.Unreadable), BeExpressionUnsupported("unknown construct"))
     val rendered = BlockElements.layout(BeExpressionBlocks.program(
       BeProgram(BeStartProgram(Some(BeSequence.optionalBody(statements)))), BlockView()))
     assert(rendered.outerBounds.width > 0 && rendered.outerBounds.height > 0)

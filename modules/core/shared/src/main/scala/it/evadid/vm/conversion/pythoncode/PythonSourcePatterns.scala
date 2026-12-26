@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, Messages}
+import it.evadid.vm.conversion.layer.{PatternId, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -28,8 +29,8 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
   override protected def astWithReplacement(in: Program[PythonModule[Normalized]]): Program[PythonModule[Normalized]] =
     in.map(module => PythonAstRewrite[Normalized, PythonModule[Normalized]](module)(rewrite))
 
-  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
-    ast.subtree.collect { case node: PythonAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[CodeLocation] =
+    ast.subtree.collect { case node: PythonAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => node.origin.location }.toSeq
 
 }
 
@@ -45,8 +46,8 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
   }
 
   /** The guard itself, not the whole module it is rewritten in. */
-  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
-    ast.globalCode.flatMap(_.statements.filter(guarded(_).nonEmpty).map(statement => PipelineLocation.of(statement.origin)))
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[CodeLocation] =
+    ast.globalCode.flatMap(_.statements.filter(guarded(_).nonEmpty).map(statement => statement.origin.location))
 
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case module: PythonModule[Normalized] if module.statements.exists(guarded(_).nonEmpty) =>
@@ -124,9 +125,9 @@ private[conversion] object MethodWithoutSelfIsStatic extends PythonTreePattern("
   }
 
   /** The methods, not the whole class. */
-  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[CodeLocation] =
     ast.subtree.collect { case owner: PythonClassDef[Normalized] @unchecked => owner.members.filter(withoutSelf) }.flatten
-      .map(method => PipelineLocation.of(method.origin)).toSeq
+      .map(method => method.origin.location).toSeq
 
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case owner: PythonClassDef[Normalized] if owner.members.exists(withoutSelf) =>

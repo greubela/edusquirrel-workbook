@@ -74,7 +74,7 @@ object CodeComponentEvaTab {
       val context = binding.context
       val environment = context.environment
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
-        appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
+        appearance = Some(context.appearance), config = binding.fractionalConfig, conversionFailure = context.conversionFailure,
         analyzer = context.analyzer, conversion = context.conversion,
         humanLanguage = environment.humanLanguage,
         partialAnswer = environment.partialAnswer.map(view), temporaryAnswer = environment.temporaryAnswer.map(view),

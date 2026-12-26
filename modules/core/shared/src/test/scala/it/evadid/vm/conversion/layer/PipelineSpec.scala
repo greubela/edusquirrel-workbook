@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 import munit.FunSuite
 
@@ -11,7 +12,7 @@ class PipelineSpec extends FunSuite {
 
   private def info(id: String) = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Raw, MessageText.Untranslated(id))
 
-  private def warning(text: String) = PipelineDiagnostic(MessageText.Untranslated(text))
+  private def warning(text: String) = Diagnostic.notice(MessageText.Untranslated(text))
 
   private val length = Pipeline.syncFromFunction(info("length"))((text: String) =>
     StepResult.Succeeded(text.length, Vector(warning("counted"))))
@@ -36,7 +37,7 @@ class PipelineSpec extends FunSuite {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step, info("throwing"))
         assertEquals(error.message, MessageText.Untranslated("broken"))
-        assert(error.cause.nonEmpty)
+        assertEquals(error.kind, DiagnosticKind.Notice)
       case other => fail(s"expected a failure, got $other")
     }
   }

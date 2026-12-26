@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.errors.BeExpressionUnsupported
@@ -67,7 +68,7 @@ class InlinePrintingSpec extends FunSuite {
 
   test("an end other than a text literal and sep= have no shared form") {
     val variable = python("ending = \";\"\nprint(1, end=ending)\n")
-    assertEquals(unsupported(variable).map(_.reason), Seq("Only a text literal as print's end has a shared form."))
+    assertEquals(unsupported(variable).map(_.reason), Seq(UnsupportedReason.PrintEnd))
     assertEquals(unsupported(python("print(1, 2, sep=\",\", end=\"\")\n")).size, 1)
   }
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
@@ -51,12 +52,12 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
       }
       members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
         .map(member => BeMemberAccess(instance, member))
-    }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
+    }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language), UnsupportedReason.UnknownAttribute)))
 
   /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
   private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): ParseStep[BeExpression] =
     if arguments.size != target.definition.inputs.size then
-      ParseStep.pure(unbound(name, arguments, s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}."))
+      ParseStep.pure(unbound(name, arguments, UnsupportedReason.ArgumentCount(name, target.definition.inputs.size, arguments.size)))
     else passed(target.definition, arguments).map(BeFunctionCall(target, _))
 
   /** `arguments` as `definition`'s inputs: a program's own function's take its parameters' types ([[coerced]]). */
@@ -65,11 +66,11 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
       (if definition.intrinsic.nonEmpty then ParseStep.pure(argument) else coerced(argument, parameter.variableType)).map(parameter -> _)).map(_.toMap)
 
   /** A call the binder cannot bind, kept as written: `callee(arguments)`. */
-  private def unbound(callee: String, arguments: Seq[BeExpression], reason: String): BeExpressionUnsupported =
+  private def unbound(callee: String, arguments: Seq[BeExpression], reason: UnsupportedReason): BeExpressionUnsupported =
     BeExpressionUnsupported(s"$callee(${arguments.map(written).mkString(", ")})", Some(language), reason)
 
-  private def noMethod(owner: BeDefineClass, sourceName: String): String =
-    s"Class '${owner.name.spelling()}' has no method '$sourceName'."
+  private def noMethod(owner: BeDefineClass, sourceName: String): UnsupportedReason =
+    UnsupportedReason.NoMethod(owner.name.spelling(), sourceName)
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
     owner.methods.find(_.functionTypeInfo.funcType == Constructor).getOrElse(
@@ -102,7 +103,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
           case Some(owner) => findMethod(owner, methodName, arguments.size) match {
             case None => ParseStep.pure(unbound(name, arguments, noMethod(owner, methodName)))
             case Some(method) if method.functionTypeInfo.funcType != StaticMethod =>
-              ParseStep.pure(unbound(name, arguments, s"Instance method '$name' needs an object."))
+              ParseStep.pure(unbound(name, arguments, UnsupportedReason.InstanceMethodNeedsObject(name)))
             case Some(method) => bind(name, BeCallTarget.StaticMethod(method), arguments)
           }
           case None if isSelf(path.head) ||
@@ -121,7 +122,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
 
   private def unsupportedMethod(instance: BeExpression, method: String, arguments: Seq[BeExpression]): BeExpressionUnsupported = {
     BeExpressionUnsupported(s"${written(instance)}.$method(${arguments.map(written).mkString(", ")})", Some(language),
-      s"This method has no shared form for the receiver's type.")
+      UnsupportedReason.ReceiverType)
   }
 
   /** Python's `xs.remove(v)` and `xs.pop()` on a list ([[ListFunctionality.Removal]]), whose receiver is written as a
@@ -143,7 +144,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(_.lookupClass(className)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
       s"${if language == Java then "new " else ""}$className(${arguments.map(written).mkString(", ")})", Some(language),
-      s"The class '$className' has no shared definition.")))(known => bind(className, BeCallTarget.Constructor(constructor(known)), arguments)))
+      UnsupportedReason.UnknownClass(className))))(known => bind(className, BeCallTarget.Constructor(constructor(known)), arguments)))
 
   /** A method of the receiver's static type: text's, a list's, set's or dictionary's operation, or a class's method. */
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): ParseStep[BeExpression] =
@@ -175,11 +176,11 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
         val bound = SetIntrinsics.method(language, methodName, arguments.size).map(SetFunctionality.bound(_, instance, arguments)).orElse(
           Option.when(language == Python && methodName == "issubset" && arguments.size == 1)(SetFunctionality.contained(instance, arguments.head)))
         bound.fold[BeExpression](BeExpressionUnsupported(name, Some(language),
-          if methodName.startsWith("symmetric_difference") then SetFunctionality.symmetricDifferenceReason
-          else s"Sets have no method '$methodName' with ${arguments.size} arguments."))(
+          if methodName.startsWith("symmetric_difference") then UnsupportedReason.SymmetricDifference
+          else UnsupportedReason.SetMethod(methodName, arguments.size)))(
           _.fold(BeExpressionUnsupported(name, Some(language), _), identity))
       case _: DictType => collectionCall(DictIntrinsics, DictFunctionality.call, instance, methodName, arguments,
-        BeExpressionUnsupported(name, Some(language), s"Dictionaries have no method '$methodName' with ${arguments.size} arguments."))
+        BeExpressionUnsupported(name, Some(language), UnsupportedReason.DictMethod(methodName, arguments.size)))
       case _ => unsupportedMethod(instance, methodName, arguments)
     }
 
@@ -196,7 +197,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
         findMethod(owner, methodName, arguments.size) match {
           case None => ParseStep.pure(unbound(callee, arguments, noMethod(owner, methodName)))
           case Some(method) if method.functionTypeInfo.funcType != Method =>
-            ParseStep.pure(unbound(callee, arguments, s"Static method '$name' must be called on its class."))
+            ParseStep.pure(unbound(callee, arguments, UnsupportedReason.StaticMethodOnClass(name)))
           case Some(method) => bind(callee, BeCallTarget.InstanceMethod(instance, method), arguments)
         }
     }

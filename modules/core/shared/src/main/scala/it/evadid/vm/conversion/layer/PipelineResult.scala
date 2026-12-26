@@ -1,11 +1,9 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
-import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import upickle.default.{ReadWriter, readwriter}
-import upickle.implicits.key
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
 final case class PipelineStepId(value: String)
@@ -37,67 +35,18 @@ object PipelineLayer {
 /** An atomic step's identity, the layer it produces and its description for the UI. */
 final case class PipelineStepInfo(id: PipelineStepId, layer: PipelineLayer, description: MessageText)
 
-/** Where a diagnostic applies: a span of a module, when the step knows the module (syntax trees do through their nodes'
-  * origins; the neutral layer and the binder only keep spans).
+/** How a step's failure is reported: a [[ProgrammingConversionException]] as the diagnostic it carries, any other
+  * error as a notice in its own (English) words.
   */
-final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan) derives ReadWriter
-
-object PipelineLocation {
-  /** The location of the text a node stands for. */
-  def of(origin: Origin): PipelineLocation = PipelineLocation(Some(origin.module), origin.span)
-}
-
-/** What a diagnostic reports. */
-enum PipelineDiagnosticKind derives ReadWriter {
-  /** A warning or error. */
-  @key("message")
-  case Message
-  /** Something of the input the step's output cannot hold (what a written language cannot express): the output
-    * behaves differently ([[PipelineResult.losesFunctionality]]).
-    */
-  @key("loss")
-  case Loss
-  /** An automatic transformation: the step applied the pattern `pattern`, whose change is `relevant` or not
-    * ([[PatternInfo.relevant]], [[it.evadid.vm.conversion.layer.AppliedPattern]]).
-    */
-  @key("applied-pattern")
-  case AppliedPattern(pattern: PatternId, relevant: Boolean)
-  /** A supported construct that computes otherwise than the language as written ([[BehaviorDifference]]), `silent` or
-    * not. Editors show it as a warning; it is no change of the program, no message and no loss.
-    */
-  @key("behavior-difference")
-  case Differs(difference: BehaviorDifferenceId, silent: Boolean)
-}
-
-/** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
-  * conversion error.
-  */
-final case class PipelineDiagnostic(message: MessageText, location: Option[PipelineLocation] = None,
-    cause: Option[SerializedException] = None, conversion: Option[ProgrammingConversionError] = None,
-    kind: PipelineDiagnosticKind = PipelineDiagnosticKind.Message) {
-  /** The message without a language, for logs and technical details ([[MessageText.technical]]). */
-  def text: String = message.technical
-
-  /** This diagnostic as the conversion error callers of converters expect. */
-  def toConversionException: ProgrammingConversionException =
-    new ProgrammingConversionException(message,
-      conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,
-        location.map(_.span.startLine), None, location.map(_.span))))
-}
-
-object PipelineDiagnostic {
-  def fromException(error: Throwable): PipelineDiagnostic = {
-    val message = MessageText.Untranslated(Option(error.getMessage).getOrElse(error.toString))
-    error match {
-      case failure: ProgrammingConversionException =>
-        PipelineDiagnostic(failure.text, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
-      case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
-    }
+object StepFailure {
+  def of(error: Throwable): Diagnostic = error match {
+    case failure: ProgrammingConversionException => failure.diagnostic
+    case other => Diagnostic.failure(DiagnosticKind.Notice, MessageText.Untranslated(Option(other.getMessage).getOrElse(other.toString)))
   }
 }
 
 /** The warnings of one step. */
-final case class StepDiagnostics(step: PipelineStepInfo, diagnostics: Vector[PipelineDiagnostic])
+final case class StepDiagnostics(step: PipelineStepInfo, diagnostics: Vector[Diagnostic])
 
 /** What an atomic step's function returns; the pipeline attributes its diagnostics to the step. Unfinished input
   * usually succeeds, with placeholders in the output and warnings.
@@ -105,9 +54,9 @@ final case class StepDiagnostics(step: PipelineStepInfo, diagnostics: Vector[Pip
 sealed trait StepResult[+O]
 
 object StepResult {
-  final case class Succeeded[+O](output: O, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[O]
+  final case class Succeeded[+O](output: O, warnings: Vector[Diagnostic] = Vector.empty) extends StepResult[O]
 
-  final case class Failed(error: PipelineDiagnostic, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[Nothing]
+  final case class Failed(error: Diagnostic, warnings: Vector[Diagnostic] = Vector.empty) extends StepResult[Nothing]
 }
 
 /** A pipeline's outcome with every step's warnings in step order; a failure names the step that failed. The warnings
@@ -125,14 +74,14 @@ sealed trait PipelineResult[+O] {
   /** The output, or the failure as the conversion error it names. */
   def toEither: Either[ProgrammingConversionException, O] = this match {
     case PipelineResult.Succeeded(output, _) => Right(output)
-    case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)
+    case PipelineResult.Failed(_, error, _) => Left(ProgrammingConversionException(error))
   }
 
   /** The output; a failure is thrown as the conversion error it names. */
   def orThrow: O = toEither.fold(error => throw error, identity)
 
   /** Why the pipeline failed, if it did. */
-  def failure: Option[PipelineDiagnostic] = this match {
+  def failure: Option[Diagnostic] = this match {
     case PipelineResult.Failed(_, error, _) => Some(error)
     case _ => None
   }
@@ -144,20 +93,20 @@ sealed trait PipelineResult[+O] {
   }
 
   /** Every diagnostic in step order, a failure included. */
-  def diagnostics: Vector[PipelineDiagnostic] = stepDiagnostics.flatMap(_.diagnostics)
+  def diagnostics: Vector[Diagnostic] = stepDiagnostics.flatMap(_.diagnostics)
 
   /** The messages, losses and failure, without the patterns the steps applied and the behavior differences they found. */
-  def messages: Vector[PipelineDiagnostic] = diagnostics.filter(_.kind match {
-    case _: PipelineDiagnosticKind.AppliedPattern | _: PipelineDiagnosticKind.Differs => false
+  def messages: Vector[Diagnostic] = diagnostics.filter(_.kind match {
+    case _: DiagnosticKind.AppliedPattern | _: DiagnosticKind.BehaviorDifference => false
     case _ => true
   })
 
   /** What students are told about a conversion: the [[messages]] and the relevant changes of the writing patterns
     * (what the target language changes or leaves out, [[it.evadid.vm.conversion.writing.WritingPattern]]), in step order.
     */
-  def notices: Vector[PipelineDiagnostic] = stepDiagnostics.flatMap(step => step.diagnostics.filter(_.kind match {
-    case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant && step.step.layer == PipelineLayer.Writing
-    case _: PipelineDiagnosticKind.Differs => false
+  def notices: Vector[Diagnostic] = stepDiagnostics.flatMap(step => step.diagnostics.filter(_.kind match {
+    case DiagnosticKind.AppliedPattern(_, relevant) => relevant && step.step.layer == PipelineLayer.Writing
+    case _: DiagnosticKind.BehaviorDifference => false
     case _ => true
   }))
 
@@ -165,7 +114,7 @@ sealed trait PipelineResult[+O] {
   def appliedPatterns: Vector[AppliedPattern] = AppliedPattern.from(warnings)
 
   /** Whether the output behaves differently from the input: the pipeline failed, or a step reported a loss. */
-  def losesFunctionality: Boolean = failure.nonEmpty || diagnostics.exists(_.kind == PipelineDiagnosticKind.Loss)
+  def losesFunctionality: Boolean = failure.nonEmpty || diagnostics.exists(_.kind == DiagnosticKind.Loss)
 
   /** The diagnostics grouped by layer, the layers in pipeline order, each layer's steps in step order. */
   def byLayer: Vector[(PipelineLayer, Vector[StepDiagnostics])] =
@@ -187,12 +136,12 @@ sealed trait PipelineResult[+O] {
 object PipelineResult {
   final case class Succeeded[+O](output: O, warnings: Vector[StepDiagnostics] = Vector.empty) extends PipelineResult[O]
 
-  final case class Failed(step: PipelineStepInfo, error: PipelineDiagnostic, warnings: Vector[StepDiagnostics] = Vector.empty)
+  final case class Failed(step: PipelineStepInfo, error: Diagnostic, warnings: Vector[StepDiagnostics] = Vector.empty)
     extends PipelineResult[Nothing]
 
   /** `result` of the step `step`. */
   def of[O](step: PipelineStepInfo, result: StepResult[O]): PipelineResult[O] = {
-    def attributed(warnings: Vector[PipelineDiagnostic]) = Option.when(warnings.nonEmpty)(StepDiagnostics(step, warnings)).toVector
+    def attributed(warnings: Vector[Diagnostic]) = Option.when(warnings.nonEmpty)(StepDiagnostics(step, warnings)).toVector
 
     result match {
       case StepResult.Succeeded(output, warnings) => Succeeded(output, attributed(warnings))

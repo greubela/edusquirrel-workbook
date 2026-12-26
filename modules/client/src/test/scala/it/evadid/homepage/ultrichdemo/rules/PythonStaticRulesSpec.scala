@@ -96,4 +96,11 @@ final class PythonStaticRulesSpec extends FunSuite {
     assert(Set("PY_INPUT_USAGE", "PY_WHILE_TRUE", "PY_SLEEP_USAGE", "PY_RANDOM_USAGE").intersect(quiet).isEmpty, quiet.toString)
     assertEquals(rule("# print(1)\ntext = 'print(2)'\n", "PY_PRINT_SPAM").details, Some("0"))
   }
+
+  test("what reading finds is one rule each, by its kind and line; readable code passes") {
+    assert(rule("x = 1\nprint(x)\n", "PY_DIAGNOSTICS").passed)
+    val unsupported = rule("x = 1\nwith open('a') as file:\n    print(x)\n", "PY_UNSUPPORTED")
+    assert(!unsupported.passed)
+    assertEquals(unsupported.details, Some("2"))
+  }
 }

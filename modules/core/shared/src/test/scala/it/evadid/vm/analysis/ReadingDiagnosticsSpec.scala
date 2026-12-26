@@ -1,6 +1,7 @@
 package it.evadid.vm.analysis
 
-import it.evadid.vm.conversion.UnsupportedReason
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.vm.conversion.layer.Messages
@@ -13,17 +14,18 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("identical unknown calls in nested Python blocks have distinct original positions") {
     val text = "\r\n\tdef f():\r\n\t\tmissing(1)\r\n\t\tmissing(1)\r\n"
     // Positions are in the state's text, which is trimmed.
-    val warnings = ReadingDiagnostics.of(ProgrammingStateTextBased.readModule(text, Python), Set(Seq("missing")))
-    assertEquals(warnings.map(w => (w.location.startLine, w.location.startColumn, w.location.endColumn)), Seq((2, 3, 10), (3, 3, 10)))
+    val module = ProgrammingStateTextBased.readModule(text, Python)
+    val warnings = ReadingDiagnostics.of(module, Set(Seq("missing")))
+    assertEquals(warnings.map(_.range(module.text)), Seq((2, 3, 2, 10), (3, 3, 3, 10)))
   }
 
   test("unreadable Python and adapter-unsupported expressions are marked at their occurrences") {
     val bad = ProgramAnalysis.of(ProgrammingState.fromRaw("def f():\n    broken =\n    broken =\n", Python))
-    assertEquals(bad.diagnostics.filter(_.kind == DiagnosticKind.Unreadable).map(_.location.startLine), Seq(2, 3))
+    assertEquals(bad.diagnostics.filter(_.kind == DiagnosticKind.Unreadable).map(_.startLine), Seq(2, 3))
     val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0:1]\nb = values[0:1]\n", Python))
-    assertEquals(unsupported.diagnostics.filter(_.kind == DiagnosticKind.Unsupported).map(_.location.startLine), Seq(2, 3))
+    assertEquals(unsupported.diagnostics.filter(_.kind.isUnsupported).map(_.startLine), Seq(2, 3))
     // Each unsupported part says why it has no shared form.
-    assert(unsupported.diagnostics.filter(_.kind == DiagnosticKind.Unsupported).forall(_.message.getInLanguage(English).contains("slices")), unsupported.diagnostics)
+    assert(unsupported.diagnostics.filter(_.kind.isUnsupported).forall(_.message.getInLanguage(English).contains("slices")), unsupported.diagnostics)
   }
 
   test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
@@ -40,7 +42,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
       "Object items = (int[]) value;", "char letter = (char) 65;", "apply(System.out::println);", "apply(this::tick);",
       "apply(int[]::new);", "int size = switch (day) { case 1, 2 -> 5; default -> { yield 3; } };",
       "int size = switch (day) { case 1: yield 5; default: yield 3; };").foreach { statement =>
-      assertEquals(kinds(statement), Seq(DiagnosticKind.Unsupported), statement)
+      assertEquals(kinds(statement).map(_.isUnsupported), Seq(true), statement)
     }
     Seq("int[[]] values;", "int value = ;", "int value = 1 +* 2;", "int[] values = new int[3] {1};", "switch (day) { case: tick(); }", "task -> tick();", "int value = (int) ;", "apply(System.out::);",
       "int size = switch (day) { case 1 -> ; };").foreach { statement =>
@@ -51,23 +53,28 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("Java adapter rejections carry the exact class span, including repeated class headers") {
     val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Good { }\n", Java)
     val result = ProgramAnalysis.of(state)
-    val warning = result.diagnostics.find(_.kind == DiagnosticKind.Unsupported).get
-    assertEquals((warning.location.startLine, warning.location.startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
-    assertEquals(warning.location.endColumn, "class Bad extends Good { }".length + 1)
+    val warning = result.diagnostics.find(_.kind.isUnsupported).get
+    val (startLine, startColumn, _, endColumn) = warning.range(state.toJavaCode)
+    assertEquals((startLine, startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
+    assertEquals(endColumn, "class Bad extends Good { }".length + 1)
     assertEquals(warning.message, Messages("Unsupported", Messages.code(warning.subject), Messages.text(UnsupportedReason.Inheritance.text)))
   }
 
   test("Java the lowering cannot represent is an unsupported warning where it is used") {
     // Program arguments have no shared form; the rest of the program converts.
     val text = "class Main {\n    public static void main(String[] args) {\n        System.out.println(args);\n    }\n}\n"
-    val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).diagnostics.filter(_.kind == DiagnosticKind.Unsupported)
-    assertEquals(warnings.map(warning => (warning.location.startLine, warning.location.startColumn)), Seq((3, 28)))
+    val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).diagnostics.filter(_.kind.isUnsupported)
+    assertEquals(warnings.map(_.range(text).take(2)), Seq((3, 28)))
   }
 
   /** The redeclared locals of the Java `body` of `main` in a class with a field `count`: name, line and columns. */
-  private def redeclared(body: String, members: String = ""): Seq[(String, Int, Int, Int)] =
-    ProgramAnalysis.of(ProgrammingState.fromRaw(s"class Main {\n    static int count = 0;\n$members    public static void main(String[] args) {\n$body    }\n}\n",
-      Java)).diagnostics.filter(_.kind == DiagnosticKind.Redeclared).map(warning => (warning.subject, warning.location.startLine, warning.location.startColumn, warning.location.endColumn))
+  private def redeclared(body: String, members: String = ""): Seq[(String, Int, Int, Int)] = {
+    val text = s"class Main {\n    static int count = 0;\n$members    public static void main(String[] args) {\n$body    }\n}\n"
+    ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).diagnostics.filter(_.kind == DiagnosticKind.Redeclared).map { warning =>
+      val (line, start, _, end) = warning.range(text)
+      (warning.subject, line, start, end)
+    }
+  }
 
   test("a Java local declared again while in scope is a warning at its name; reading keeps it") {
     // The sieve: the loop's `p` is read as assigning the earlier `p`.
@@ -94,7 +101,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("a function or method defined again is a warning at the later definition's first line; the program still reads") {
     def redefined(text: String, language: ProgrammingLanguage) =
       ProgramAnalysis.of(ProgrammingState.fromRaw(text, language)).diagnostics.filter(_.kind == DiagnosticKind.Redefined)
-        .map(found => (found.subject, found.location.startLine, found.location.endLine))
+        .map(found => (found.subject, found.startLine, found.location.fold(0)(_.span.endLine)))
 
     val python = "def square(size):\n    forward(size)\n\ndef square(size):\n    forward(size * 2)\n\nclass Box:\n" +
       "    @staticmethod\n    def area(a):\n        return a\n\n    @staticmethod\n    def area(a, b):\n        return a * b\n\nsquare(3)\n"

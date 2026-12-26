@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.javacode.JavaLexer.*
 
 import fastparse.*
@@ -18,7 +19,7 @@ import it.evadid.vm.types.StringLiteral
 private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
   private val lines = SourceLines(source)
   private val maxBodyDepth = 32
-  private val unreadable = JavaProgramParser.unreadableStatement
+  private val unreadable = UnsupportedReason.Unreadable
 
   private def span(start: Int, end: Int): SourceSpan = lines.span(start, end)
 

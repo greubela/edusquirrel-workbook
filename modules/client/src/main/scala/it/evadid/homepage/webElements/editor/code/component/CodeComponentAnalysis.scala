@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.control.analysis.ProgramAnalyzer.Status
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
@@ -33,11 +33,19 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
       .combineWith(analysis.map(_ == Status.Pending))
       .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
 
+  private val focused = state.map(current => (current.focus, current.text)).distinct
+
   /** Located diagnostics (unknown names, unreadable statements, …), only while the analysis describes the current source. */
-  val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = analysis.combineWith(messages).map {
-    case (Status.Ready(result), message) => result.diagnostics.map(found => CodeMirrorEditor.mark(found, message(found.message)))
+  val warnings: Signal[Seq[CodeMirrorEditor.Diagnostic]] = marked(analysis.combineWith(messages).map {
+    case (Status.Ready(result), message) => result.diagnostics.map(found => found -> message(found.message))
     case _ => Nil
-  }
+  })
+
+  /** The diagnostics of `found` located in the focused module, each with its explanation, as the editor marks them. */
+  def marked(found: Signal[Seq[(Diagnostic, String)]]): Signal[Seq[CodeMirrorEditor.Diagnostic]] =
+    found.combineWith(focused).map((diagnostics, focus, text) => diagnostics.collect {
+      case (diagnostic, explanation) if diagnostic.location.forall(_.module == focus) => CodeMirrorEditor.mark(diagnostic, text, explanation)
+    }.flatten)
 
   /** Whether the last analysis found statements it cannot read: it stays while the next is analysed. */
   val unreadable: Signal[Boolean] = ProgramAnalyzer.latest(analysis, false)(_.diagnostics.exists(_.kind == DiagnosticKind.Unreadable)).distinct

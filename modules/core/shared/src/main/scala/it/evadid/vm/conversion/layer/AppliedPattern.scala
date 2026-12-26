@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.layer
 
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -45,25 +46,25 @@ object LayerPatterns {
   * ([[PatternInfo.relevant]]). A step reports them as its diagnostics ([[diagnostic]], [[applied]]); [[from]] reads
   * them back from a reading's diagnostics, so nothing checks the patterns a second time.
   */
-final case class AppliedPattern(patternId: PatternId, description: MessageText, location: Option[PipelineLocation],
+final case class AppliedPattern(patternId: PatternId, description: MessageText, location: Option[CodeLocation],
     relevant: Boolean) {
   def span: Option[SourceSpan] = location.map(_.span)
 }
 
 object AppliedPattern {
   /** The diagnostic reporting that a step applied `pattern` to the element at `location`. */
-  def diagnostic(pattern: PatternInfo, location: PipelineLocation): PipelineDiagnostic =
+  def diagnostic(pattern: PatternInfo, location: CodeLocation): Diagnostic =
     diagnostic(pattern, pattern.description, location)
 
   /** The diagnostic reporting that a step applied `pattern` to the element at `location`, as `message` says (for
     * example with the reason a part is unsupported).
     */
-  def diagnostic(pattern: PatternInfo, message: MessageText, location: PipelineLocation): PipelineDiagnostic =
-    PipelineDiagnostic(message, Some(location), kind = PipelineDiagnosticKind.AppliedPattern(pattern.id, pattern.relevant))
+  def diagnostic(pattern: PatternInfo, message: MessageText, location: CodeLocation): Diagnostic =
+    Diagnostic.appliedPattern(pattern.id, pattern.relevant, Some(location), message)
 
   /** The diagnostic reporting that a step applied `pattern` to an element without a place in a text, as `message` says. */
-  def unlocated(pattern: PatternInfo, message: MessageText): PipelineDiagnostic =
-    PipelineDiagnostic(message, None, kind = PipelineDiagnosticKind.AppliedPattern(pattern.id, pattern.relevant))
+  def unlocated(pattern: PatternInfo, message: MessageText): Diagnostic =
+    Diagnostic.appliedPattern(pattern.id, pattern.relevant, None, message)
 
   /** `tree` with `replacement` applied, as a step result reporting each application ([[ReplacementPattern.applications]]). */
   def applied[T <: GenericAstElement](replacement: SameTypePattern[T], tree: T): StepResult[T] = {
@@ -74,7 +75,7 @@ object AppliedPattern {
   /** The patterns a reading applied, in order, from its steps' diagnostics. */
   def from(warnings: Seq[StepDiagnostics]): Vector[AppliedPattern] =
     warnings.toVector.flatMap(_.diagnostics.collect {
-      case PipelineDiagnostic(description, location, _, _, PipelineDiagnosticKind.AppliedPattern(pattern, relevant)) =>
+      case Diagnostic(DiagnosticKind.AppliedPattern(pattern, relevant), _, _, location, description) =>
         AppliedPattern(pattern, description, location, relevant)
     })
 }

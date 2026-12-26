@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -13,9 +14,6 @@ import it.evadid.vm.conversion.layer.ProgramParser
   * the text as written. A text the grammar cannot read as a whole is one unparsable statement.
   */
 private[conversion] object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
-  /** The reason of lines the grammar cannot read, unless a common mistake explains them. */
-  val unreadableLine = "Python source cannot be read"
-
   override val language: ProgrammingLanguage = AppLanguage.Python
 
   override protected val moduleStepInfo: PipelineStepInfo =
@@ -27,7 +25,7 @@ private[conversion] object PythonProgramParser extends ProgramParser[PythonModul
     fastparse.parse(input.text, context => PythonGrammar(text, input, module).module(using context)) match {
       case Parsed.Success(statements, _) => PythonModule(whole, statements)
       case failure: Parsed.Failure =>
-        PythonModule(whole, Vector(PythonUnparsable(whole, s"Python Parsing Error: ${failure.trace().longAggregateMsg}")))
+        PythonModule(whole, Vector(PythonUnparsable(whole, UnsupportedReason.ParserFailure(failure.trace().longAggregateMsg))))
     }
   }
 }

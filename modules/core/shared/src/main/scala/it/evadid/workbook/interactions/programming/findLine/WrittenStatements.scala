@@ -54,9 +54,9 @@ object WrittenStatements {
 
   private def source(written: ProgrammingStateTextBased): Either[String, Source] =
     ProgrammingStateConverter.read(written).toOption.toRight(s"The ${written.associatedLanguage.name} program cannot be read.").map { read =>
-      def origin(call: BeExpression) = read.sourceOrigins.get(SourceIdentity(call)).map(_.startLine)
+      def origin(call: BeExpression) = read.sourceOrigins.get(SourceIdentity(call)).map(_.span.startLine)
 
-      Source(written.associatedLanguage, written.toString, read.sourceOrigins.values.toVector.distinct.sortBy(span => (span.start, -span.end)),
+      Source(written.associatedLanguage, written.toString, read.sourceOrigins.values.toVector.map(_.span).distinct.sortBy(span => (span.start, -span.end)),
         drawnBy(read.program.programExecution, origin))
     }
 
