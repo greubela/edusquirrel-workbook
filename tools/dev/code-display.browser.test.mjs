@@ -46,9 +46,19 @@ after(async () => {
 test("switching a preview further down to blocks, and focusing Morphic's keyboard, keep the page in place", async () => {
   // Safari and Firefox autofocus Morphic's keyboard textarea when a clicked button keeps no focus; Morphic parked it
   // where the first block preview was drawn.
+  // Settled: no code view still shows its plain-text fallback, and the views' places and the page's height stay the same
+  // across an idle period. Previews far from the viewport draw in idle time, which a busy machine reaches late; a place
+  // taken before they are drawn moves once they are, as the browser's scroll anchoring keeps the visible part in place.
+  const layout = () => page.evaluate(() => JSON.stringify([document.documentElement.scrollHeight,
+    document.querySelectorAll('.workbook-body .code-mirror-display__fallback:not([hidden])').length,
+    [...document.querySelectorAll('.workbook-body .code-view')].map(view => {
+      const box = view.getBoundingClientRect();
+      return [Math.round(box.top + window.scrollY), Math.round(box.height)];
+    })]));
+  const idle = () => page.evaluate(() => new Promise(resolve => requestIdleCallback(() => setTimeout(resolve, 400))));
   const settled = async () => {
-    for (let previous = -1, height; (height = await page.evaluate(() => document.documentElement.scrollHeight)) !== previous;
-      previous = height) await page.waitForTimeout(400);
+    for (let previous = '', current; (current = await layout()) !== previous || JSON.parse(current)[1] > 0;
+      previous = current) await idle();
   };
   await (await humanLanguageFlag(page, 'English')).evaluate(flag => flag.click());
   await chooseSection(page, sections => sections.first());

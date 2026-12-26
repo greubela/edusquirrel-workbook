@@ -24,33 +24,36 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
 
   /** Follows [[InteractionHistoryJson.storing]]: where the context is stored under the sent format, only the stored
     * events of the sent IDs are read. A history that conflicts with them is not stored (reported, none confirmed);
-    * events of another format, or unreadable ones among those read, are deleted and the context takes the sent format.
+    * events of another format are deleted and the context takes the sent format. An unreadable row among those read is
+    * replaced by the sent event of its ID.
     */
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
-    val sent = request.history
+    val sent = request.history.requireReadable()
     val format = sent.format
     val history = sent.typedAs[format.type](format)
     val key = request.syncContext.keyForSerialisation
     val (sync, storedFormat) = lockedContextRow(request.syncContext, format, Nil)(row => row.getLong("id") -> row.getString("format"))
     val codec = InteractionFormat.codecsFor[format.type](format).eventSerializer
     // Read before the rule, so that a database failure fails the request instead of counting as unreadable.
-    val stored = if storedFormat == format.name then
-      history.events.values.toSeq.flatMap(event => statements.query(EventTable.of(event).selectEvent, sync, event.eventId.value)(_.getString(1)))
+    val found = if storedFormat == format.name then
+      history.events.values.toSeq.flatMap(event => statements.query(EventTable.of(event).selectEvent, sync, event.eventId.value)(_.getString(1))
+        .map(event.eventId -> _))
+    else Nil
+    val stored = if storedFormat == format.name then found.map(_._2)
     else EventTable.values.toSeq.flatMap(table => statements.query(table.selectAll, sync)(_.getString("serialized_data")))
     InteractionHistoryJson.storing(sent) {
-      Option.when(stored.nonEmpty)(if storedFormat == format.name then InteractionHistoryJson.fromHistory(format,
-        InteractionHistory[format.type](format, InteractionEvents(stored.map(codec.deserialize).toSet)))
+      Option.when(stored.nonEmpty)(if storedFormat == format.name then InteractionHistoryJson.ofEvents(format, stored)
       else InteractionHistoryJson(InteractionFormat.fromName(storedFormat), InteractionFormat.codecsFor(format).historyOf(stored.map(JsonText.parse))))
     }.fold(error => {
       logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
       SyncSuccess.emptyNow[EventId]()
     }, storing => {
-      storing.replaced.foreach { error =>
-        logger.logExceptionWarn(s"Replaced the stored history of $key", error)
-        EventTable.values.foreach(table => statements.update(table.deleteAll, sync))
-      }
+      storing.report(key, logger.logExceptionWarn)
+      if storing.replaced.isDefined then EventTable.values.foreach(table => statements.update(table.deleteAll, sync))
       if storedFormat != format.name then statements.update(updateFormat, format.name, sync)
       val added = history.events.values.toList.filterNot(event => storing.kept(event.eventId))
+      val unreadable = found.map(_._1).toSet -- storing.kept
+      added.filter(event => unreadable(event.eventId)).foreach(event => statements.update(EventTable.of(event).deleteEvent, sync, event.eventId.value))
       added.foreach(event => statements.update(EventTable.of(event).insertEvent,
         (Seq[SqlStatements.Value](sync, event.eventId.value, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event)) *))
       SyncSuccess.immutable(history.events.ids, storing.kept, storing.kept ++ added.map(_.eventId))

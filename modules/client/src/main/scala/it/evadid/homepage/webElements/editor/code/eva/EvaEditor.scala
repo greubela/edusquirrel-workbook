@@ -40,8 +40,8 @@ import scala.concurrent.Future
   * other answer in another language than the workbook's is converted to it at once where that changes nothing;
   * otherwise Eva asks whether to convert it, listing every change, or to choose the answer's language for the
   * workbook ([[languageDialog]]). The other tabs
-  * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
-  * does, at first and on every change, then follow that analysis: a blocked
+  * are disabled while `analyzer` analyses what converting the answer (as that commit writes it)
+  * does, at first and on every change (a click meanwhile converts once it arrives), then follow that analysis: a blocked
   * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
   * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
   * stay behind or it cannot run, warned with what running changes ([[EvaConversionController.Analysed.running]]).

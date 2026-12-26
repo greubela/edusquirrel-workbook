@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import java.time.Instant
 
 /** A stored history with an incomplete event does not stop the page: its exercise shows its default answer, the
-  * others their restored ones, and the record is reported.
+  * others their restored ones, and the event is reported.
   */
 class MalformedHistoryRenderingSpec extends UiDomSuite {
   private type Text = TextInteractionFormat.type
@@ -39,7 +39,7 @@ class MalformedHistoryRenderingSpec extends UiDomSuite {
         mounted(div(HtmlRenderFactory.render(pageInfo, essay).getDomElement(), HtmlRenderFactory.render(pageInfo, note).getDomElement())) { root =>
           assertEquals(all(root, "textarea").map(valueOf), List(essay.defaultValue, "restored"))
           assertEquals(interactions.navigation(essay).current, essay.defaultValue)
-          assertEquals(logger.getOut().split("Recovered from exception by: Discarded the stored history of broken-essay_history").length - 1, 1)
+          assertEquals(logger.getOut().split("Recovered from exception by: Left out an unreadable event of the history of broken-essay_history").length - 1, 1)
         }
       }
     }

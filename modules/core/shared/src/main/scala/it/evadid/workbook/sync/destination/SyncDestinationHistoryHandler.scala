@@ -110,7 +110,7 @@ object SyncDestinationHistoryHandler {
               syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
               kept.fold(previous.getOrElse(sent.serialized))(_.serialized) -> SyncSuccess.removed(gone)
             }, storing => {
-              storing.replaced.foreach(syncLogger.logExceptionWarn(s"Replaced the stored history of ${context.keyForSerialisation}", _))
+              storing.report(context.keyForSerialisation, syncLogger.logExceptionWarn)
               val merged = storing.record.cleaned
               merged.serialized -> SyncSuccess.immutable(sent.eventIds, storing.kept, merged.eventIds)
                 .combine(SyncSuccess.removed(gone ++ storing.replaced.fold(Set.empty)(_ => kept.fold(Set.empty[EventId])(_.eventIds))))
@@ -130,7 +130,7 @@ object SyncDestinationHistoryHandler {
         (using ExecutionContext): Future[HistoryInformation] =
         readRecords(request.keys.toSeq).map(found => HistoryInformation.answer(request,
           HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(found)(identity, strategy,
-            (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))))
+            (key, error) => syncLogger.logExceptionWarn(s"Left out unreadable data of the history of ${key.keyForSerialisation}", error)))))
     }
   }
 

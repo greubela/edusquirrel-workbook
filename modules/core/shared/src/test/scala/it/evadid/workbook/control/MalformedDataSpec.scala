@@ -89,7 +89,7 @@ class MalformedDataSpec extends FunSuite {
   // STORED RECORDS
 
   for (malformation, json) <- malformedTextHistories do
-    test(s"a stored record with $malformation is discarded and reported; the answers stay unchanged") {
+    test(s"a stored record with $malformation is left out and reported; the answers stay unchanged") {
       val essay = TextInteraction("essay")
       val note = TextInteraction("note")
       val logger = BasicLogger()
@@ -98,7 +98,9 @@ class MalformedDataSpec extends FunSuite {
       val before = answers.info
       answers.restoreHistory(logger, essay, InteractionHistoryJson(TextInteractionFormat, json))
       assertEquals(answers.info, before)
-      recovered(logger, "Discarded the stored history of essay_history")
+      // Only a malformed structure fails the whole record; otherwise the event is left out.
+      recovered(logger, if malformation == "no history" then "Discarded the stored history of essay_history"
+      else "Left out an unreadable event of the history of essay_history")
     }
 
   test("a stored record of another format, a rejected answer or an event ID naming another local event is discarded") {
@@ -125,7 +127,7 @@ class MalformedDataSpec extends FunSuite {
     val answers = offline(SyncLogger(BasicLogger()), essay, note)
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
     answers.restoreHistories(logger, Map(
-      context.toSyncContext(essay.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(1)._2),
+      context.toSyncContext(essay.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2),
       context.toSyncContext(note.keyForSerialization) -> InteractionHistoryJson.fromHistory(TextInteractionFormat, textHistory("restored", later)),
       context.toSyncContext("unknown_history") -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2),
       context.copy(scenarioId = "other").toSyncContext(note.keyForSerialization) -> InteractionHistoryJson(TextInteractionFormat, malformedTextHistories(0)._2)))
@@ -244,12 +246,12 @@ class MalformedDataSpec extends FunSuite {
     val before = answers.info
     answers.restoreHistory(logger, exercise, history)
     assertEquals(answers.info, before)
-    recovered(logger, "Discarded the stored history of choice_history")
+    recovered(logger, "Left out an unreadable event of the history of choice_history")
     store.values.set(Map(raw(exercise) -> history.serialized))
     answers.sync.fetch(exercise, forceFlush = true).map { _ =>
       assertEquals(answers.currentValue(exercise), ChoiceState(Nil))
       assertEquals(answers.currentValue(exercise).selectionEvents, Nil)
-      recovered(store.syncLogger, "Discarding malformed interaction history")
+      recovered(store.syncLogger, "Left out unreadable data of the history of choice_history")
     }
   }
 

@@ -91,25 +91,24 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
     sent.fold(removal) { written =>
       val live = stored.filterNot(description => removed(description.eventId))
       val history = written.history
-      InteractionHistoryJson.storing(history)(contents.headOption.map(first => InteractionHistoryJson(InteractionFormat.fromName(first.format),
-        InteractionFormat.codecsFor(history.format).historyOf(contents.map(row => JsonText.parse(row.event)))))) match {
+      InteractionHistoryJson.storing(history)(contents.headOption.map(first =>
+        InteractionHistoryJson.ofEvents(InteractionFormat.fromName(first.format), contents.map(_.event)))) match {
         case Failure(error) =>
           syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
           removal
         case Success(storing) =>
-          val replaced = storing.replaced.fold(Seq.empty[Description]) { error =>
-            syncLogger.logExceptionWarn(s"Replaced the stored history of ${key.keyForSerialisation}", error)
-            live
-          }
+          storing.report(key.keyForSerialisation, syncLogger.logExceptionWarn)
+          val replaced = if storing.replaced.isDefined then live else Nil
           replaced.foreach(delete)
           val keptIds = live.filterNot(replaced.contains).map(_.eventId).toSet
-          val added = written.rows(key).zip(written.descriptions(key)).filterNot((row, _) => keptIds(row.eventId))
+          // A sent event takes the place of an unreadable stored one of its ID (the puts replace its records).
+          val added = written.rows(key).zip(written.descriptions(key)).filterNot((row, _) => storing.kept(row.eventId))
           added.foreach { (row, description) =>
             events.put(row.toJs)
             metadata.put(description.toJs)
           }
           removal.combine(SyncSuccess.removed(replaced.map(_.eventId).toSet))
-            .combine(SyncSuccess.immutable(written.ids, keptIds, keptIds ++ added.map(_._1.eventId)))
+            .combine(SyncSuccess.immutable(written.ids, storing.kept, keptIds ++ added.map(_._1.eventId)))
       }
     }
   }
@@ -127,14 +126,18 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
         val metadata = transaction.objectStore(metadataStore)
         Future.sequence(keys.map(key => IndexedDbAccess.onResult(metadata.getAll(rangeOf(key)))(found => readDescriptions(found)).flatMap { stored =>
           readable(key, stored).fold(Future.successful(Option.empty[(SyncContext, HistoryInformation.Stored)])) { (format, described) =>
-            val listed = HistoryInformation.Stored.byEventTimeOf(described.map(_.metadata), InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)))
-            val needed = HistoryInformation.contentsNeeded(request, Map(key -> listed)).getOrElse(key, Set.empty)
+            val listed = described.map(_.metadata)
+            val empty = HistoryInformation.Stored.byEventTimeOf(listed, InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)))
+            val needed = HistoryInformation.contentsNeeded(request, Map(key -> empty)).getOrElse(key, Set.empty)
             Future.sequence(described.filter(description => needed(description.eventId)).map(description =>
               IndexedDbAccess.onResult(events.get(description.id))(found => Row.of(found.asInstanceOf[js.Any]).toOption))).map { rows =>
-              Try(listed.copy(contents = InteractionHistoryJson.ofEvents(format, rows.flatten.map(_.event)))).fold(error => {
-                syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)
-                None
-              }, record => Some(key -> record))
+              InteractionHistoryJson.readable(Seq(key -> rows.flatten))(found => InteractionHistoryJson.ofEvents(format, found.map(_.event)), strategy,
+                  (key, error) => syncLogger.logExceptionWarn(s"Left out unreadable data of the history of ${key.keyForSerialisation}", error))
+                .get(key).map { contents =>
+                  // An event whose content cannot be read is not listed either, so that it is not asked for again.
+                  val unreadable = needed -- contents.eventIds
+                  key -> HistoryInformation.Stored.byEventTimeOf(listed.filterNot(event => unreadable(event.eventId)), contents)
+                }
             }
           }
         }))
@@ -197,15 +200,14 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
   private def openDatabase()(using ExecutionContext): Future[IDBDatabase] = {
     val unconfirmed = Unconfirmed.takeOverEarlier(syncLogger)
     if unconfirmed.isEmpty then openConnection() else {
+      // Unreadable events are reported and not written; every item is removed once the others are written.
       val sent = unconfirmed.groupBy(row => (row.context, row.format)).toSeq.flatMap { case ((context, format), rows) =>
-        Try {
-          val key = SyncContext.serializer.tryDeserialize(context).toOption.getOrElse(throw IllegalArgumentException(s"Unreadable context $context"))
-          key -> Sent(InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), rows.map(_.event)))
-        }.fold(error => {
+        SyncContext.serializer.tryDeserialize(context).fold(error => {
           syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error)
-          Unconfirmed.remove(rows)
           None
-        }, Some(_))
+        }, key => InteractionHistoryJson.readable(Seq(key -> rows))(of => InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), of.map(_.event)),
+            EventSyncStrategy.SYNC_EVERYTHING, (_, error) => syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error))
+          .get(key).map(history => key -> Sent(history)))
       }.toMap
       writeAll(openConnection(), sent.keySet, sent, Map.empty).transformWith { outcome =>
         outcome.fold(syncLogger.logExceptionWarn("Could not write the unconfirmed events of an earlier page; they are kept for the next page", _),

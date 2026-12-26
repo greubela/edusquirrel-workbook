@@ -23,7 +23,7 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     * confirmed).
     */
   def store(request: StoreToDbRequest): SyncSuccess[EventId] = transaction {
-    val sent = request.history
+    val sent = request.history.requireReadable()
     val format = sent.format
     val incoming = sent.typedAs[format.type](format)
     val codec = InteractionFormat.codecsFor[format.type](format).historySerializer
@@ -35,7 +35,7 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
       logger.logExceptionWarn(s"Kept the stored history of $key: it conflicts with the events to store", error)
       SyncSuccess.emptyNow[EventId]()
     }, storing => {
-      storing.replaced.foreach(logger.logExceptionWarn(s"Replaced the stored history of $key", _))
+      storing.report(key, logger.logExceptionWarn)
       val merged = storing.record.typedAs[format.type](format)
       statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext)) *)
       SyncSuccess.immutable(incoming.events.ids, storing.kept, merged.events.ids)

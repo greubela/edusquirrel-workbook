@@ -55,13 +55,14 @@ handles malformed records.
 What reaches the answers from outside is ignored piece by piece: nothing throws, the rest stays, and the logger in
 charge reports it (`logExceptionWarn`: the connection's `SyncLogger` or `restoreHistory`'s `Logger`). A piece is a
 restored or read history per key (`InteractionEntry.validate` rejects answers the exercise does not accept), a read
-event that is incomplete or whose ID names other content, one key of a write (a stored record conflicting with the sent
+event that cannot be read ([reading histories](history-storage-and-synchronization.md#reading-histories)), is
+incomplete or whose ID names other content, one key of a write (a stored record conflicting with the sent
 events is kept and nothing counts as stored), a destination's flush, a grader's result (its `TestError`), an annotation
 part or result (`Failed`) and a reaction to a change.
 
 `InteractionEvents` is the one guard of events: it holds only complete ones (`InteractionEvents.missingField`: no
 `null`/`undefined` in the event, its fields or its answer or record), so the decoder discards an incomplete event's
-record, a read drops the event and a transition adding one is ignored, each with a warning. Received values are checked
+record, so a read leaves the event out, and a transition adding one is ignored, each with a warning. Received values are checked
 with `InteractionEntry.isMissing` before being read, since a development Scala.js build makes reading through
 `null`/`undefined` a fatal error no `Try` catches. `InteractionInfo` shows an exercise whose history still cannot be read
 with its default and a warning, so the rest of the page renders
