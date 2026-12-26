@@ -18,6 +18,18 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
   [`LocalIndexedDbEventStore`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/syncDestination/LocalIndexedDbEventStore.scala)
   answers everything in full (`inFull = true`), so after a reload every history is complete in memory.
 
+## Two layers
+
+- **Metadata history:** every known event of an entry as `EventMetadata` (ID, time, kind, importance, state reference,
+  for a restoration the restored event's ID). Always complete, in memory, synchronous. It alone decides the order, which
+  answer is current and the navigation steps.
+- **Contents:** the held events' contents, a subset. An event ID names one content forever, so a content is either held
+  or loadable, never stale.
+- **Shown state:** the content of the current answer by the metadata history when it is held; otherwise the last
+  shown state stays (the default before any), and the missing content is a load request of the holding function, served
+  at once rather than in idle time. Every view listens to this state, which always exists, and redraws when the content
+  arrives.
+
 ## Rules
 
 1. **A history holds a subset; the entry knows every event by metadata (D1).** `InteractionHistory` stays "the events
@@ -41,10 +53,12 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
 4. **Compare answers by reference (D2).** Each answer event's metadata carries its state reference (fingerprint). The
    feedback lookup (`FeedbackControl`), the cleanup (`InteractionHistory.retained`) and `EventSyncStrategy` compare
    references instead of values, so they need no released content.
-5. **Asynchronous only where old contents are read.** Answer navigation loads its target before recording the
-   restoration (`InteractionController.navigate`); graders that see all given answers (`GradingEvidence`) and
-   submissions and exports load what they need first. The current answer stays synchronous, read through `State` and
-   derived signals.
+5. **Navigation records at once (D5).** Going back records the restoration immediately in the metadata history, with
+   the restored event's ID and its state reference (from its metadata, D2), so the comparisons and the navigation see
+   it at once. Its content is the restored event's content; until that is loaded, the shown state stays and the
+   restoration counts as unconfirmed, so it reaches the stores (whose event format carries the content) once the
+   content is there. A change the user makes meanwhile is simply a newer answer. Graders that see all given answers
+   (`GradingEvidence`), submissions and exports load what they need before they run.
 6. **The local store lists like a server.** It answers listings with the latest answer and its feedback in full and
    the rest as metadata, and details by ID, by `HistoryInformation.answer` (one rule for all destinations). A row stores
    its metadata in its own fields (event ID, timestamp, kind, importance, state reference) next to the unchanged event
@@ -67,10 +81,11 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
   kept, reduction above 200 in view and above 50 out of view, applied in idle time. The numbers are defaults in one
   place and get checked by the measurement below.
 
+- **D5: Navigation never waits:** it records the restoration at once, the view keeps the last shown state until the
+  content arrives (rule 5). With the thresholds of D4 the content is usually held anyway.
+
 ## Open
 
-- **D5: What answer navigation shows while its target loads** (only for a released answer, e.g. in the middle of a
-  long history).
 - Align with the history codec change that reads events one by one (separate work).
 - Measure the cost per change of the history rules over long histories before and after.
 
@@ -78,7 +93,7 @@ Wanted: all event metadata stays in memory; contents only where they are needed.
 
 - core: `InteractionHistory` and `EventMetadata` (reference), `RemoteHistoryCache` (`CacheState` released vs
   discarded, `loadDetails` by the holding function), the holding function next to `InteractionSync`, `InteractionController` (view,
-  `navigate` asynchronous), `AnswerNavigation` (steps from metadata), `FeedbackControl`, `EventSyncStrategy`,
+  `navigate` recording before the content), `AnswerNavigation` (steps from metadata), `FeedbackControl`, `EventSyncStrategy`,
   `GradingEvidence`, `HistoryInformation`.
 - client: `LocalIndexedDbEventStore` (row fields, upgrade, listing by metadata), the section view telling the controller
   what is in view, `InteractionSignals` unchanged.
