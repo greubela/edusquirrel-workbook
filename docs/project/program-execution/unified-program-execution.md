@@ -185,7 +185,7 @@ Each needs approval; the recommendation is marked.
 | D4 | One record type? | **Decided: a)** `ProgramRunRecord` with typed log. | |
 | D5 | How does Pyodide record module calls? | **Decided: a)** execution Python as a pipeline step with recording stubs, a generated prelude for Python as written (rule 4). | |
 | D6 | Program errors and limits in tests: verdict or execution failure? | **Decided: a)** verdict `Failed(outcome)` (rule 6): an error is only what kept the test from a valid result; an endless loop is a fault of the program, not of finding the result. | |
-| D7 | Calls in Pyodide (`ProgramEntry.Call`)? | a) support, the runtime has `run_function` anyway · b) leave unrunnable until a caller needs it | **b**: no consumer yet (*clear behavior*); the runtime makes it a small step later. |
+| D7 | Calls in Pyodide (`ProgramEntry.Call`)? | **Decided: b)** unrunnable with a reason until a caller needs it; recorded as a possible extension under [Open](#open). | |
 | D8 | Saved run records of the old shapes? | **Decided: a)** the record format may change; old records are not read and runs are recomputed, as annotations are derived. The GdP reader for deployed traces stays. Histories skip unreadable events one by one (history codec, separate work). | |
 | D9 | One record or two variants, by whether the steps were requested? | **Decided: b)** `enum ProgramRunRecord { case Console(…); case Stepped(…, steps) }` with the shared trait. | |
 
@@ -200,5 +200,10 @@ Each needs approval; the recommendation is marked.
    [program analysis and execution](../../architecture/program-analysis-and-execution.md) as descriptions; remove this file.
 
 ## Open
+
+- **Calls in Pyodide** (possible extension): a `Call` run in Pyodide would write the execution Python without the
+  startup call, call the function with the arguments as Python literals of their `ProgramValue`s and return the
+  `CallResult`; with `recordSteps` the debugger could step through it. Uses: a data grader that needs Python semantics,
+  or the debugger showing the call a grader failed on (would need its own UX design).
 
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers; rule 2 leaves room for it.
