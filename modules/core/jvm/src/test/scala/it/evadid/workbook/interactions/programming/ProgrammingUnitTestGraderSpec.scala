@@ -5,8 +5,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
-import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
+import it.evadid.vm.execution.{ExecutionOutcome, FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
+import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner, TestFailure}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.state.*
@@ -93,13 +93,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
-  test("a student's syntax or runtime error fails the test; a runaway program is a limit error") {
+  test("a student's syntax or runtime error fails the test, and so does a runaway program") {
     val cases = List("forward(" -> GradingStatus.Incorrect, "forward(1)\nx = 1 / 0\n" -> GradingStatus.Incorrect,
       "forward(1)\nundefined_name()\n" -> GradingStatus.Incorrect)
     Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
       status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python, KnownDependencies.libraries))
-    }.map(result => assertEquals(errorMessage(result), "The unit-test execution exceeded its limits."))
+    }.map(result => assertEquals(result, GradingStatus.Incorrect))
   }
 
   test("tests that are not plain assertions are reported as an invalid definition") {
@@ -174,12 +174,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         observeInvocation = true, observeComparison = true)
     } yield {
       assertEquals(named.result, BeTestResult.Passed)
-      assertEquals(startup.result, BeTestResult.Error("The unit-test execution exceeded its limits."))
-      assertEquals(missing.result, BeTestResult.Failed)
-      assertEquals(arity.result, BeTestResult.Failed)
+      assertEquals(startup.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)))
+      assertEquals(missing.result, BeTestResult.Failed(TestFailure.Assertion))
+      assertEquals(arity.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(missing.testInvocation.orElse(arity.testInvocation), None)
-      assertEquals(invalid.result, BeTestResult.Error("The program invocation did not complete."))
-      assertEquals(different.result, BeTestResult.Failed)
+      assertEquals(invalid.result, BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+      assertEquals(different.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(different.testInvocation.map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
       assertEquals(different.testInvocation.flatMap(_.commandComparison).flatMap(_.actual), Some(TurtleCommand.Right(60.0)))
     }
@@ -368,15 +368,15 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("the runner publishes the invocation of a failed single-call assertion without changing the grade") {
     val cases: List[(RunnableProgram.TestModule, String, BeTestResult, Option[ProgrammingTestInvocation])] = List(
-      (runnerProgram("forward(1)"), "assert run_program()['commands'] == []", BeTestResult.Failed,
+      (runnerProgram("forward(1)"), "assert run_program()['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.start))),
-      (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [3])['commands'] == []", BeTestResult.Failed,
+      (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [3])['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Integer(3))))),
-      (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [-0.0])['commands'] == []", BeTestResult.Failed,
+      (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [-0.0])['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Number(-0.0))))),
       // An assertion message, or several calls, leave the invocation unpublished.
-      (runnerProgram("forward(1)"), "assert run_program()['commands'] == [], 'private message'", BeTestResult.Failed, None),
-      (runnerProgram("forward(1)"), "assert run_program() == run_program() == {}", BeTestResult.Failed, None),
+      (runnerProgram("forward(1)"), "assert run_program()['commands'] == [], 'private message'", BeTestResult.Failed(TestFailure.Assertion), None),
+      (runnerProgram("forward(1)"), "assert run_program() == run_program() == {}", BeTestResult.Failed(TestFailure.Assertion), None),
       (runnerProgram("def f(): return 1"), "assert f() == 1", BeTestResult.Passed, None),
       // A program replacing what the runner itself uses does not change how it grades.
       (runnerProgram("import ast\ntouched=False\ndef poisoned_walk(node):\n    global touched\n    touched=True\n    return ()\n" +
@@ -401,20 +401,20 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       Some(ProgrammingTestCommandComparison(counts._1, counts._2, 0, actual.map(TurtleCommand.Forward(_)), expected.map(TurtleCommand.Forward(_))))
 
     val cases: List[(RunnableProgram.TestModule, String, BeTestResult, Option[ProgrammingTestCommandComparison])] = List(
-      (forward8, "assert run_program()['commands'] == [['forward',10]]", BeTestResult.Failed, compared(Some(8), Some(10), (1, 1))),
-      (forward8, "assert [['forward',10]] == run_program()['commands']", BeTestResult.Failed, compared(Some(8), Some(10), (1, 1))),
-      (runnerProgram("pass"), "assert run_program()['commands'] == [['forward',8]]", BeTestResult.Failed, compared(None, Some(8), (0, 1))),
-      (forward8, "assert run_program()['commands'] == []", BeTestResult.Failed, compared(Some(8), None, (1, 0))),
+      (forward8, "assert run_program()['commands'] == [['forward',10]]", BeTestResult.Failed(TestFailure.Assertion), compared(Some(8), Some(10), (1, 1))),
+      (forward8, "assert [['forward',10]] == run_program()['commands']", BeTestResult.Failed(TestFailure.Assertion), compared(Some(8), Some(10), (1, 1))),
+      (runnerProgram("pass"), "assert run_program()['commands'] == [['forward',8]]", BeTestResult.Failed(TestFailure.Assertion), compared(None, Some(8), (0, 1))),
+      (forward8, "assert run_program()['commands'] == []", BeTestResult.Failed(TestFailure.Assertion), compared(Some(8), None, (1, 0))),
       (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [8])['commands'] == [['forward',10]]",
-        BeTestResult.Failed, compared(Some(8), Some(10), (1, 1))),
+        BeTestResult.Failed(TestFailure.Assertion), compared(Some(8), Some(10), (1, 1))),
       (forward8, "assert run_program()['commands'] == [['forward',8]]", BeTestResult.Passed, None),
-      (forward8, "assert run_program()['commands'] == [['forward',True]]", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] == [['forward',1e309]]", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] != [['forward',8]]", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] == [], 'private'", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] + run_program()['commands'] == []", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] == [['forward',2+8]]", BeTestResult.Failed, None),
-      (forward8, "assert run_program()['commands'] == " + List.fill(129)("['forward',1]").mkString("[", ",", "]"), BeTestResult.Failed, None))
+      (forward8, "assert run_program()['commands'] == [['forward',True]]", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] == [['forward',1e309]]", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] != [['forward',8]]", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] == [], 'private'", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] + run_program()['commands'] == []", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] == [['forward',2+8]]", BeTestResult.Failed(TestFailure.Assertion), None),
+      (forward8, "assert run_program()['commands'] == " + List.fill(129)("['forward',1]").mkString("[", ",", "]"), BeTestResult.Failed(TestFailure.Assertion), None))
     Future.traverse(cases) { (program, tests, _, _) =>
       for {
         plain <- ProgrammingTestRunner.execute(program, tests, python, observeProgram = true, observeInvocation = true)

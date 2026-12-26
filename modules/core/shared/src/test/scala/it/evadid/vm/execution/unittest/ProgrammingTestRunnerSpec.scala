@@ -9,7 +9,7 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.execution.{ProgramEntry, ProgramValue, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.ProgramLogEvent
 import it.evadid.vm.execution.unittest.ProgrammingTestInvocation
 import it.evadid.vm.state.ProgrammingState
@@ -43,18 +43,26 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =
     ProgrammingTestRunner.execute(program, tests, client, observeProgram, observeInvocation, observeComparison = true)
 
-  test("worker reports map to passed, failed and explained error results") {
-    val cases = Seq(
-      ("passed", "") -> BeTestResult.Passed,
-      ("failed", "assertion") -> BeTestResult.Failed,
-      ("failed", "student-runtime") -> BeTestResult.Failed,
-      ("error", "invalid-tests") -> BeTestResult.Error("The unit-test definition is invalid."),
-      ("error", "execution-limit") -> BeTestResult.Error("The unit-test execution exceeded its limits."),
-      ("error", "test-runtime") -> BeTestResult.Error("The unit tests could not be evaluated."),
-      ("error", "java-execution") -> BeTestResult.Error("The program invocation did not complete."),
-      ("passed", "assertion") -> BeTestResult.Error("The unit-test service returned an invalid result."))
+  /** The verdict of `run`, or why it reached none. */
+  private def verdict(run: Future[ProgrammingTestRunner.Result]): Future[Either[String, BeTestResult]] =
+    run.map(result => Right(result.result)).recover { case error => Left(error.getMessage) }
+
+  private val invalid = Left("The unit-test service returned an invalid result.")
+  private def fault(outcome: ExecutionOutcome) = Right(BeTestResult.Failed(TestFailure.Program(outcome)))
+
+  test("faults of the program are failed tests; only a run that reached no verdict fails") {
+    val cases = Seq[((String, String), Either[String, BeTestResult])](
+      ("passed", "") -> Right(BeTestResult.Passed),
+      ("failed", "assertion") -> Right(BeTestResult.Failed(TestFailure.Assertion)),
+      ("failed", "student-syntax") -> fault(ExecutionOutcome.Unrunnable("The program cannot be read.")),
+      ("failed", "student-runtime") -> fault(ExecutionOutcome.Failed("The program raised an error.")),
+      ("error", "execution-limit") -> fault(ExecutionOutcome.LimitExceeded),
+      ("error", "java-execution") -> fault(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it.")),
+      ("error", "invalid-tests") -> Left("The unit-test definition is invalid."),
+      ("error", "test-runtime") -> Left("The unit tests could not be evaluated."),
+      ("passed", "assertion") -> invalid)
     Future.traverse(cases) { case ((status, reason), expected) =>
-      run(worker(report(status, reason))).map(result => assertEquals(result.result, expected, s"$status/$reason"))
+      verdict(run(worker(report(status, reason)))).map(result => assertEquals(result, expected, s"$status/$reason"))
     }.map(_ => ())
   }
 
@@ -70,6 +78,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       assertEquals(harness("observe_program"), ujson.Bool(true))
       assertEquals(harness("publish_comparison"), ujson.Bool(false))
       assert(harness("turtle_primitives").obj.nonEmpty)
+      assertEquals(harness("limits"), ujson.Obj("steps" -> 250000, "output" -> 4096, "commands" -> 10000))
       assert(!request.captureStdout && !request.captureStderr)
       assert(request.code.contains("def _eva_evaluate"))
     }
@@ -79,19 +88,19 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     val observation = ujson.Obj("commandCount" -> 2, "commands" -> ujson.Arr(ujson.Arr("forward", 10), ujson.Arr("right", 90)))
     for {
       accepted <- run(worker(report("passed", "", "programObservation" -> observation)), observeProgram = true)
-      unexpected <- run(worker(report("passed", "", "programObservation" -> observation)))
-      badArity <- run(worker(report("passed", "", "programObservation" ->
-        ujson.Obj("commandCount" -> 1, "commands" -> ujson.Arr(ujson.Arr("forward"))))), observeProgram = true)
-      onError <- run(worker(report("error", "test-runtime", "programObservation" -> observation)), observeProgram = true)
+      unexpected <- verdict(run(worker(report("passed", "", "programObservation" -> observation))))
+      badArity <- verdict(run(worker(report("passed", "", "programObservation" ->
+        ujson.Obj("commandCount" -> 1, "commands" -> ujson.Arr(ujson.Arr("forward"))))), observeProgram = true))
+      onError <- verdict(run(worker(report("failed", "student-runtime", "programObservation" -> observation)), observeProgram = true))
       nullObservation <- run(worker(report("passed", "", "programObservation" -> ujson.Null)), observeProgram = true)
     } yield {
       assertEquals(accepted.result, BeTestResult.Passed)
       assertEquals(accepted.programObservation.map(_.commandCount), Some(2))
       assertEquals(accepted.programObservation.map(_.commands.map(_.name.universalInterpretation())), Some(List("forward", "right")))
       assertEquals(accepted.programObservation.map(_.commands.head.args), Some(List(10.0)))
-      assertEquals(unexpected.result, BeTestResult.Error("The unit-test service returned an invalid result."))
-      assertEquals(badArity.result, BeTestResult.Error("The unit-test service returned an invalid result."))
-      assertEquals(onError.result, BeTestResult.Error("The unit-test service returned an invalid result."))
+      assertEquals(unexpected, invalid)
+      assertEquals(badArity, invalid)
+      assertEquals(onError, invalid)
       assertEquals(nullObservation.programObservation, None)
     }
   }
@@ -99,25 +108,25 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   test("failed assertions may publish the invocation of a defined entry point") {
     val invocation = ujson.Obj("target" -> ujson.Null, "arguments" -> ujson.Arr())
     run(worker(report("failed", "assertion", "testInvocation" -> invocation)), observeInvocation = true).map { result =>
-      assertEquals(result.result, BeTestResult.Failed)
+      assertEquals(result.result, BeTestResult.Failed(TestFailure.Assertion))
       assertEquals(result.testInvocation, Some(ProgrammingTestInvocation(ProgramEntry.start)))
     }
   }
 
   test("missing workers are unavailable, failing ones report why; polluted output and oversized inputs are rejected") {
-    val unavailable = BeTestResult.Error("Unit-test execution is unavailable.")
+    val tooLarge = Left("The unit-test input is empty or exceeds its limits.")
     for {
-      none <- ProgrammingTestRunner.execute(program, "assert True", ExecutionClient(Nil))
-      failing <- run(new Worker(_ => Future.failed(IllegalStateException("offline"))))
-      printed <- run(worker(report("passed", ""), stdout = "debug"))
-      emptyTests <- run(worker(report("passed", "")), tests = "   ")
-      longTests <- run(worker(report("passed", "")), tests = "x" * 8193)
+      none <- verdict(ProgrammingTestRunner.execute(program, "assert True", ExecutionClient(Nil)))
+      failing <- verdict(run(new Worker(_ => Future.failed(IllegalStateException("offline")))))
+      printed <- verdict(run(worker(report("passed", ""), stdout = "debug")))
+      emptyTests <- verdict(run(worker(report("passed", "")), tests = "   "))
+      longTests <- verdict(run(worker(report("passed", "")), tests = "x" * 8193))
     } yield {
-      assertEquals(none.result, unavailable)
-      assertEquals(failing.result, BeTestResult.Error("Unit-test execution failed: offline"))
-      assertEquals(printed.result, BeTestResult.Error("The unit-test service returned an invalid result."))
-      assertEquals(emptyTests.result, BeTestResult.Error("The unit-test input is empty or exceeds its limits."))
-      assertEquals(longTests.result, BeTestResult.Error("The unit-test input is empty or exceeds its limits."))
+      assertEquals(none, Left("Unit-test execution is unavailable."))
+      assertEquals(failing, Left("Unit-test execution failed: offline"))
+      assertEquals(printed, invalid)
+      assertEquals(emptyTests, tooLarge)
+      assertEquals(longTests, tooLarge)
     }
   }
 

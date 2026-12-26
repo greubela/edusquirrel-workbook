@@ -33,8 +33,9 @@ final case class ExecutionLimits(
     maxLoopIterations: Int = 10000,
     maxDataCommands: Int = 200000,
     maxRecordedSteps: Int = ExecutionLimits.defaultRecordedSteps,
-    maxSeconds: Int = 120) derives ReadWriter {
-  require(maxSteps > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0
+    maxSeconds: Int = 120,
+    maxOutput: Int = 4096) derives ReadWriter {
+  require(maxSteps > 0 && maxOutput > 0 && maxCommands >= 0 && maxCallDepth > 0 && maxLoopIterations > 0 && maxDataCommands >= 0
     && maxRecordedSteps > 0 && maxSeconds > 0, "Execution limits must be positive (the command limits may be zero).")
 }
 
@@ -43,4 +44,9 @@ object ExecutionLimits {
     * ([[it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.debugSteps]]).
     */
   val defaultRecordedSteps = 1000
+
+  /** The budgets of a unit-test run ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]), per run of the program:
+    * executed lines and opcodes, characters written, turtle commands.
+    */
+  val unitTest: ExecutionLimits = ExecutionLimits(maxSteps = 250000, maxOutput = 4096, maxCommands = 10000)
 }
