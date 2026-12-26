@@ -37,7 +37,9 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
     Option(histories).getOrElse(Map.empty).flatMap { (key, history) =>
       Try {
         require(!InteractionEntry.isMissing(history), "The history is missing")
-        history.typedAs(format).events.values.toList
+        val events = history.typedAs(format).events.values.toList
+        history.reportUnreadable(key.keyForSerialisation, logger.logExceptionWarn)
+        events
       }.fold(
         error => {
           logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error);

@@ -231,7 +231,9 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
                                                   received: InteractionHistoryJson): InteractionInfo =
     Try {
       require(!InteractionEntry.isMissing(received), "The record is missing")
-      received.typedAs(interaction.interactionFormat)
+      val history = received.typedAs(interaction.interactionFormat)
+      received.reportUnreadable(interaction.keyForSerialization, logger.logExceptionWarn)
+      history
     }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
       logger.logExceptionWarn(s"Discarded the stored history of ${interaction.keyForSerialization}", error)
       state
