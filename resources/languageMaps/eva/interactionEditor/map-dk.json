@@ -485,6 +485,8 @@
   "Message-ReasonTextBlockOpen": "Luk denne Java-tekstblok med \"\"\".",
   "Message-ReasonUnexpectedIndentation": "Uventet indrykning.",
   "Message-ReasonIndentationMismatch": "Indrykningen passer ikke til nogen omsluttende blok.",
+  "Message-ReasonSnapBlocks": {"template": "Disse Snap-blokke har ingen fælles form: _"},
+  "Message-ReasonParserFailureAt": {"template": "_ (linje _, kolonne _)"},
   "JavaEditor-AddAttribute": "Tilføj attribut",
   "JavaEditor-EditAttribute": "Rediger attribut",
   "JavaEditor-AddConstructor": "Tilføj konstruktør",

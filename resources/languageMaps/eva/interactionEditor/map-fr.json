@@ -475,6 +475,8 @@
   "Message-ReasonTextBlockOpen": "Ferme ce bloc de texte Java avec \"\"\".",
   "Message-ReasonUnexpectedIndentation": "Indentation inattendue.",
   "Message-ReasonIndentationMismatch": "L'indentation ne correspond à aucun bloc englobant.",
+  "Message-ReasonSnapBlocks": {"template": "Ces blocs Snap n'ont pas de forme commune : _"},
+  "Message-ReasonParserFailureAt": {"template": "_ (ligne _, colonne _)"},
   "JavaEditor-AddAttribute": "Nouvel attribut",
   "JavaEditor-EditAttribute": "Modifier l’attribut",
   "JavaEditor-AddConstructor": "Nouveau constructeur",

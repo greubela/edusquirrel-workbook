@@ -484,6 +484,8 @@
   "Message-ReasonTextBlockOpen": "Schließe diesen Java-Textblock mit \"\"\".",
   "Message-ReasonUnexpectedIndentation": "Unerwartete Einrückung.",
   "Message-ReasonIndentationMismatch": "Die Einrückung passt zu keinem umgebenden Block.",
+  "Message-ReasonSnapBlocks": {"template": "Diese Snap-Blöcke haben keine gemeinsame Form: _"},
+  "Message-ReasonParserFailureAt": {"template": "_ (Zeile _, Spalte _)"},
   "JavaEditor-AddAttribute": "Neues Attribut",
   "JavaEditor-EditAttribute": "Attribut bearbeiten",
   "JavaEditor-AddConstructor": "Neuer Konstruktor",

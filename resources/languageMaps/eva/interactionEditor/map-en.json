@@ -485,6 +485,8 @@
   "Message-ReasonTextBlockOpen": "Close this Java text block with \"\"\".",
   "Message-ReasonUnexpectedIndentation": "Unexpected indentation.",
   "Message-ReasonIndentationMismatch": "The indentation matches no enclosing block.",
+  "Message-ReasonSnapBlocks": {"template": "These Snap blocks have no shared form: _"},
+  "Message-ReasonParserFailureAt": {"template": "_ (line _, column _)"},
   "JavaEditor-AddAttribute": "New attribute",
   "JavaEditor-EditAttribute": "Edit attribute",
   "JavaEditor-AddConstructor": "New constructor",
