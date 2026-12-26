@@ -161,19 +161,6 @@ object InteractionHistoryJson {
     decoded
   }
 
-  /** The latest answer with its feedback ([[InteractionHistory.latestAnswerEvents]]) among the events saved as `texts`
-    * ([[eventTexts]]). Only that answer and the feedback events are decoded: the other answers, which make a long
-    * history slow to read, are found by their metadata ([[InteractionFormat.Codecs.answerMetadataOf]]) and left out.
-    */
-  def latestOfEvents(format: InteractionFormat, texts: Iterable[String]): InteractionHistoryJson = {
-    val codecs = InteractionFormat.codecsFor(format)
-    val events = texts.map(JsonText.parse).toSeq.map(event => event -> codecs.answerMetadataOf(event))
-    val answers = events.collect { case (event, Some(metadata)) => event -> metadata }
-    val latest = InteractionHistory.latestBy(answers)(_._2).map(_._1)
-    val decoded = ofEventJson(format, latest.toSeq ++ events.collect { case (event, None) => event })
-    decoded.only(decoded.toTyped.latestAnswerEvents.map(_.eventId))
-  }
-
   def deserialize(value: String): InteractionHistoryJson = ParsingContext("interaction history envelope", value) {
     val decoded = JsonText.read[InteractionHistoryJson](value)
     decoded.toTyped // Validate at the storage boundary, including events and feedback.

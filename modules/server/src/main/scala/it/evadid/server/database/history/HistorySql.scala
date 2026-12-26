@@ -32,7 +32,7 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     * new and requested events; the others only as metadata.
     */
   final def fetch(request: FetchHistoryInformationRequest): HistoryInformation = transaction {
-    HistoryInformation.answer(request.request, stored(request.request.keys, request.strategy), inFull = false)
+    HistoryInformation.answer(request.request, stored(request.request.keys, request.strategy))
   }
 
   /** Deletes events by ID; their context keeps its format until it holds no events. */

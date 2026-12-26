@@ -130,8 +130,7 @@ object SyncDestinationHistoryHandler {
         (using ExecutionContext): Future[HistoryInformation] =
         readRecords(request.keys.toSeq).map(found => HistoryInformation.answer(request,
           HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(found)(identity, strategy,
-            (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),
-          inFull = true))
+            (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))))
     }
   }
 

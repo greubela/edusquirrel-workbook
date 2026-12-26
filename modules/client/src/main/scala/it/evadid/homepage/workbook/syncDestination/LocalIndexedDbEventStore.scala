@@ -4,7 +4,8 @@ import it.evadid.workbook.sync.remote.HistoryRequest
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.history.events.EventId
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.events.{EventId, EventMetadata}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalIndexedDbSyncDefinition
 import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
@@ -44,93 +45,122 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
     val keys = histories.keySet ++ removed.filter(_._2.nonEmpty).keySet
     if keys.isEmpty then Future.successful(SyncSuccess.emptyNow()) else
       // The events are written before the transaction starts, so that a history that cannot be written fails alone.
-      val sent = histories.flatMap((key, history) => Try(history.eventTexts).fold(error => {
+      val sent = histories.flatMap((key, history) => Try(Sent(history)).fold(error => {
         syncLogger.logExceptionWarn(s"Could not store the history of ${key.keyForSerialisation}; the others were stored", error)
         None
-      }, texts => Some(key -> (history -> texts))))
+      }, written => Some(key -> written)))
       val database = openDatabase()
       // Openings write only earlier pages' unconfirmed events; this write keeps its own only now and removes them once committed.
-      val unconfirmed = sent.toSeq.flatMap((key, written) => written._2.map((id, text) => Row(key, id, written._1.format.name, text)))
+      val unconfirmed = sent.toSeq.flatMap((key, written) => written.rows(key))
       Unconfirmed.add(unconfirmed, syncLogger)
       writeAll(database, keys, sent, removed).andThen { case Success(_) => Unconfirmed.remove(unconfirmed) }
   }
 
-  /** Writes `sent` and removes `removed` for each of `keys` in one transaction. */
-  private def writeAll(database: Future[IDBDatabase], keys: Set[SyncContext], sent: Map[SyncContext, (InteractionHistoryJson, Seq[(EventId, String)])],
+  /** Writes `sent` and removes `removed` for each of `keys` in one transaction. Each context's metadata records name
+    * what it holds; only the stored events the sent history names are read, unless the context holds events of
+    * another format, whose records the write replaces.
+    */
+  private def writeAll(database: Future[IDBDatabase], keys: Set[SyncContext], sent: Map[SyncContext, Sent],
       removed: Map[SyncContext, Set[EventId]])(using ExecutionContext): Future[SyncSuccess[EventId]] =
-    IndexedDbAccess.inTransaction(database, storeName, IDBTransactionMode.readwrite, "IndexedDB event store transaction aborted") { (_, store) =>
-      Future.sequence(keys.toSeq.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key))) { found =>
-        write(store, key, readRows(found), sent.get(key), removed.getOrElse(key, Set.empty))
+    IndexedDbAccess.inTransaction(database, stores, IDBTransactionMode.readwrite, "IndexedDB event store transaction aborted") { transaction =>
+      val events = transaction.objectStore(storeName)
+      val metadata = transaction.objectStore(metadataStore)
+      Future.sequence(keys.toSeq.map(key => IndexedDbAccess.onResult(metadata.getAll(rangeOf(key)))(found => readDescriptions(found)).flatMap { stored =>
+        val live = stored.filterNot(description => removed.getOrElse(key, Set.empty)(description.eventId))
+        val sentIds = sent.get(key).fold(Set.empty[EventId])(_.ids)
+        val needed = sent.get(key).fold(Seq.empty[Description])(written =>
+          if live.exists(_.format != written.history.format.name) then live else live.filter(description => sentIds(description.eventId)))
+        Future.sequence(needed.map(description => IndexedDbAccess.onResult(events.get(description.id))(found => Row.of(found.asInstanceOf[js.Any]).toOption)))
+          .map(rows => write(events, metadata, key, stored, rows.flatten, sent.get(key), removed.getOrElse(key, Set.empty)))
       })).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
     }
 
-  /** Writes one context's events in the transaction of `store`, with `stored` its records. */
-  private def write(store: IDBObjectStore, key: SyncContext, stored: Seq[Row], sent: Option[(InteractionHistoryJson, Seq[(EventId, String)])],
-      removed: Set[EventId]): SyncSuccess[EventId] = {
-    val gone = stored.filter(row => removed(row.eventId))
-    gone.foreach(row => store.delete(row.id))
+  /** Writes one context's events in the transaction of `events` and `metadata`, with `stored` its metadata records and
+    * `contents` the stored events the write reads.
+    */
+  private def write(events: IDBObjectStore, metadata: IDBObjectStore, key: SyncContext, stored: Seq[Description], contents: Seq[Row],
+      sent: Option[Sent], removed: Set[EventId]): SyncSuccess[EventId] = {
+    def delete(description: Description): Unit = {
+      events.delete(description.id)
+      metadata.delete(description.id)
+    }
+
+    val gone = stored.filter(description => removed(description.eventId))
+    gone.foreach(delete)
     val removal = SyncSuccess.removed(gone.map(_.eventId).toSet)
-    sent.fold(removal) { (history, texts) =>
-      val live = stored.filterNot(row => removed(row.eventId))
-      val sentIds = texts.map(_._1).toSet
-      // The store keeps one record per event: where they are stored under the sent format, the rule needs only those
-      // the sent history names; records of another format make the stored history unreadable in it.
-      val needed = live.find(_.format != history.format.name).fold(live.filter(row => sentIds(row.eventId)).map(history.format.name -> _))(
-        foreign => live.map(foreign.format -> _))
-      InteractionHistoryJson.storing(history)(needed.headOption.map((format, _) => InteractionHistoryJson(InteractionFormat.fromName(format),
-        InteractionFormat.codecsFor(history.format).historyOf(needed.map((_, row) => JsonText.parse(row.event)))))) match {
+    sent.fold(removal) { written =>
+      val live = stored.filterNot(description => removed(description.eventId))
+      val history = written.history
+      InteractionHistoryJson.storing(history)(contents.headOption.map(first => InteractionHistoryJson(InteractionFormat.fromName(first.format),
+        InteractionFormat.codecsFor(history.format).historyOf(contents.map(row => JsonText.parse(row.event)))))) match {
         case Failure(error) =>
           syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
           removal
         case Success(storing) =>
-          val replaced = storing.replaced.fold(Seq.empty[Row]) { error =>
+          val replaced = storing.replaced.fold(Seq.empty[Description]) { error =>
             syncLogger.logExceptionWarn(s"Replaced the stored history of ${key.keyForSerialisation}", error)
             live
           }
-          replaced.foreach(row => store.delete(row.id))
-          val kept = live.filterNot(replaced.contains)
-          val keptIds = kept.map(_.eventId).toSet
-          val added = texts.filterNot((id, _) => keptIds(id))
-          added.foreach((id, text) => store.put(Row(key, id, history.format.name, text).toJs))
+          replaced.foreach(delete)
+          val keptIds = live.filterNot(replaced.contains).map(_.eventId).toSet
+          val added = written.rows(key).zip(written.descriptions(key)).filterNot((row, _) => keptIds(row.eventId))
+          added.foreach { (row, description) =>
+            events.put(row.toJs)
+            metadata.put(description.toJs)
+          }
           removal.combine(SyncSuccess.removed(replaced.map(_.eventId).toSet))
-            .combine(SyncSuccess.immutable(sentIds, keptIds, keptIds ++ added.map(_._1)))
+            .combine(SyncSuccess.immutable(written.ids, keptIds, keptIds ++ added.map(_._1.eventId)))
       }
     }
   }
 
+  /** Answers by [[HistoryInformation.answer]] from the contexts' metadata records; only the events the answer sends in
+    * full are read ([[HistoryInformation.contentsNeeded]]). The store keeps only what its synchronization selects, so
+    * it reports all it holds.
+    */
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
     (using ExecutionContext): Future[HistoryInformation] = {
     val keys = request.keys.toSeq
-    // Keys asked only for their latest answer decode only that answer and its feedback, not the whole history.
-    val beyondLatest = request.keysBeyondLatest
     if keys.isEmpty then Future.successful(HistoryInformation.empty) else
-      inTransaction(IDBTransactionMode.readonly, "IndexedDB event read aborted") { (_, store) =>
-        Future.sequence(keys.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key)))(found => key -> readRows(found))))
-      }.map { found =>
-        val stored = found.filter(_._2.nonEmpty).toMap
-        val reading = stored.map((key, rows) => key -> (rows, if beyondLatest(key) then InteractionHistoryJson.ofEvents else InteractionHistoryJson.latestOfEvents))
-        HistoryInformation.answer(request, HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(reading)({ case (rows, read) => history(rows, read) }, strategy,
-          (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),
-          inFull = true)
-      }
+      inTransaction(IDBTransactionMode.readonly, "IndexedDB event read aborted") { transaction =>
+        val events = transaction.objectStore(storeName)
+        val metadata = transaction.objectStore(metadataStore)
+        Future.sequence(keys.map(key => IndexedDbAccess.onResult(metadata.getAll(rangeOf(key)))(found => readDescriptions(found)).flatMap { stored =>
+          readable(key, stored).fold(Future.successful(Option.empty[(SyncContext, HistoryInformation.Stored)])) { (format, described) =>
+            val listed = HistoryInformation.Stored.byEventTimeOf(described.map(_.metadata), InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)))
+            val needed = HistoryInformation.contentsNeeded(request, Map(key -> listed)).getOrElse(key, Set.empty)
+            Future.sequence(described.filter(description => needed(description.eventId)).map(description =>
+              IndexedDbAccess.onResult(events.get(description.id))(found => Row.of(found.asInstanceOf[js.Any]).toOption))).map { rows =>
+              Try(listed.copy(contents = InteractionHistoryJson.ofEvents(format, rows.flatten.map(_.event)))).fold(error => {
+                syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)
+                None
+              }, record => Some(key -> record))
+            }
+          }
+        }))
+      }.map(found => HistoryInformation.answer(request, found.flatten.toMap))
   }
 
-  /** A context's history of its records, read by `read`; records of another format than the first are ignored with a
-    * warning.
+  /** A context's format and its records of that format; records of another format than the first are ignored with a
+    * warning. None for a context without records.
     */
-  private def history(rows: Seq[Row], read: (InteractionFormat, Iterable[String]) => InteractionHistoryJson): InteractionHistoryJson = {
-    val format = rows.head.format
-    val (same, other) = rows.partition(_.format == format)
-    if other.nonEmpty then syncLogger.logExceptionWarn(s"Ignored ${other.size} stored events of another format",
-      IllegalStateException(s"The context ${rows.head.context} holds events of $format and ${other.map(_.format).distinct.mkString(", ")}"))
-    read(InteractionFormat.fromName(format), same.map(_.event))
-  }
+  private def readable(key: SyncContext, stored: Seq[Description]): Option[(InteractionFormat, Seq[Description])] =
+    stored.headOption.flatMap { first =>
+      val (same, other) = stored.partition(_.format == first.format)
+      if other.nonEmpty then syncLogger.logExceptionWarn(s"Ignored ${other.size} stored events of another format",
+        IllegalStateException(s"The context ${first.context} holds events of ${first.format} and ${other.map(_.format).distinct.mkString(", ")}"))
+      Try(InteractionFormat.fromName(first.format)).fold(error => {
+        syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)
+        None
+      }, format => Some(format -> same))
+    }
 
-  /** The records of `found`; one of another layout is left out with a warning, so that it cannot hide the others. */
-  private def readRows(found: js.Array[dom.IDBValue]): Seq[Row] = found.toSeq.flatMap(record => Row.of(record.asInstanceOf[js.Any]).fold(error => {
-    syncLogger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
-    None
-  }, Some(_)))
+  /** The metadata records of `found`; one of another layout is left out with a warning, so that it cannot hide the others. */
+  private def readDescriptions(found: js.Array[dom.IDBValue]): Seq[Description] = found.toSeq.flatMap(record =>
+    Description.of(record.asInstanceOf[js.Any]).fold(error => {
+      syncLogger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
+      None
+    }, Some(_)))
 
   override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
     clear(Some(rangeOf(context)), Function.const(true))
@@ -143,17 +173,21 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
 
   /** Deletes the records in `range` (all where None) whose context `matches`; the result names those contexts. */
   private def clear(range: Option[dom.IDBKeyRange], matches: SyncContext => Boolean)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
-    inTransaction(IDBTransactionMode.readwrite, "IndexedDB event clear aborted") { (_, store) =>
-      IndexedDbAccess.onResult(range.fold(store.getAll())(store.getAll(_))) { found =>
-        val rows = readRows(found).flatMap(row => SyncContext.serializer.tryDeserialize(row.context).toOption.filter(matches).map(_ -> row))
-        rows.foreach((_, row) => store.delete(row.id))
-        SyncSuccess.removed(rows.map(_._1).toSet)
+    inTransaction(IDBTransactionMode.readwrite, "IndexedDB event clear aborted") { transaction =>
+      val metadata = transaction.objectStore(metadataStore)
+      IndexedDbAccess.onResult(range.fold(metadata.getAll())(metadata.getAll(_))) { found =>
+        val described = readDescriptions(found).flatMap(description =>
+          SyncContext.serializer.tryDeserialize(description.context).toOption.filter(matches).map(_ -> description))
+        described.foreach { (_, description) =>
+          transaction.objectStore(storeName).delete(description.id)
+          metadata.delete(description.id)
+        }
+        SyncSuccess.removed(described.map(_._1).toSet)
       }
     }
 
-  private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(
-      start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
-    IndexedDbAccess.inTransaction(openDatabase(), storeName, mode, abortMessage)(start)
+  private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(start: IDBTransaction => Future[A])(using ExecutionContext): Future[A] =
+    IndexedDbAccess.inTransaction(openDatabase(), stores, mode, abortMessage)(start)
 
   /** Opens the database once the [[Unconfirmed]] events of earlier pages are written, so that every read and write
     * sees them. This page's own unconfirmed events belong to writes still under way and are left to them. The first
@@ -166,13 +200,13 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
       val sent = unconfirmed.groupBy(row => (row.context, row.format)).toSeq.flatMap { case ((context, format), rows) =>
         Try {
           val key = SyncContext.serializer.tryDeserialize(context).toOption.getOrElse(throw IllegalArgumentException(s"Unreadable context $context"))
-          key -> InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), rows.map(_.event))
+          key -> Sent(InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), rows.map(_.event)))
         }.fold(error => {
           syncLogger.logExceptionWarn(s"Dropped unreadable unconfirmed events of $context", error)
           Unconfirmed.remove(rows)
           None
-        }, (key, history) => Some(key -> (history -> rows.map(row => row.eventId -> row.event))))
-      }.toMap[SyncContext, (InteractionHistoryJson, Seq[(EventId, String)])]
+        }, Some(_))
+      }.toMap
       writeAll(openConnection(), sent.keySet, sent, Map.empty).transformWith { outcome =>
         outcome.fold(syncLogger.logExceptionWarn("Could not write the unconfirmed events of an earlier page; they are kept for the next page", _),
           _ => Unconfirmed.remove(unconfirmed))
@@ -184,24 +218,55 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
   private def openConnection(): Future[IDBDatabase] =
     IndexedDbAccess.open(dbName, dbVersion) { (db, upgrade, _) =>
       if !db.objectStoreNames.contains(storeName) then db.createObjectStore(storeName, IndexedDbAccess.keyPath("id"))
+      if !db.objectStoreNames.contains(metadataStore) then {
+        db.createObjectStore(metadataStore, IndexedDbAccess.keyPath("id"))
+        describeStored(upgrade)
+      }
       if db.objectStoreNames.contains(previousStore) then importPrevious(db, upgrade)
     }
 
-  /** Splits every readable record of [[previousStore]] into its events, then deletes that store; a record that cannot
-    * be read is dropped with a warning.
+  /** Adds the metadata records of the events stored before the store kept them. A context's events are read together,
+    * so that its feedback names the answers its history resolves; where they cannot be, each event is read alone, and
+    * one that cannot be read is dropped with a warning.
+    */
+  private def describeStored(upgrade: IDBTransaction): Unit = {
+    val events = upgrade.objectStore(storeName)
+    val request = events.getAll()
+    request.onsuccess = (_: dom.Event) => readRows(request.result).groupBy(row => (row.context, row.format)).foreach { case ((_, format), rows) =>
+      def described(of: Seq[Row]): Map[EventId, EventMetadata] =
+        InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), of.map(_.event)).toTyped.metadata
+
+      val together = Try(described(rows)).toOption
+      rows.foreach(row => together.flatMap(_.get(row.eventId)).orElse(Try(described(Seq(row))(row.eventId)).toOption).fold {
+        syncLogger.logExceptionWarn("Dropped an unreadable stored event", IllegalArgumentException(s"The event ${row.eventId.value} of ${row.context} cannot be read"))
+        events.delete(row.id)
+      }(metadata => upgrade.objectStore(metadataStore).put(Description(row.context, row.format, metadata).toJs)))
+    }
+  }
+
+  /** The records of `found`; one of another layout is left out with a warning, so that it cannot hide the others. */
+  private def readRows(found: js.Array[dom.IDBValue]): Seq[Row] = found.toSeq.flatMap(record => Row.of(record.asInstanceOf[js.Any]).fold(error => {
+    syncLogger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
+    None
+  }, Some(_)))
+
+  /** Splits every readable record of [[previousStore]] into its events with their metadata, then deletes that store; a
+    * record that cannot be read is dropped with a warning.
     */
   private def importPrevious(db: IDBDatabase, upgrade: IDBTransaction): Unit = {
-    val events = upgrade.objectStore(storeName)
     val request = upgrade.objectStore(previousStore).getAll()
     request.onsuccess = (_: dom.Event) => {
       val imported = request.result.toSeq.map(record => Try {
         val stored = fields(record.asInstanceOf[js.Any])
-        val context = text(stored.id, "id")
-        val history = InteractionHistoryJson.deserialize(text(stored.value, "value"))
-        history.eventTexts.map((id, text) => Row(context, id, history.format.name, text))
+        val context = SyncContext.serializer.tryDeserialize(text(stored.id, "id")).fold(error => throw error, identity)
+        val written = Sent(InteractionHistoryJson.deserialize(text(stored.value, "value")))
+        written.rows(context).zip(written.descriptions(context))
       })
       imported.foreach(_.fold(error => syncLogger.logExceptionWarn("Dropped an unreadable history of the previous browser store", error),
-        _.foreach(row => events.put(row.toJs))))
+        _.foreach { (row, description) =>
+          upgrade.objectStore(storeName).put(row.toJs)
+          upgrade.objectStore(metadataStore).put(description.toJs)
+        }))
       db.deleteObjectStore(previousStore)
     }
   }
@@ -209,9 +274,12 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
 
 object LocalIndexedDbEventStore {
   private val dbName = "EvaDidInteractionDB"
-  /** Version 2 holds [[storeName]] instead of [[previousStore]]. */
-  private val dbVersion = 2
+  /** Version 2 holds [[storeName]] instead of [[previousStore]]; version 3 adds [[metadataStore]]. */
+  private val dbVersion = 3
   private val storeName = "events"
+  /** One record per event of [[storeName]], under the same key: the event's metadata, so that a listing reads no content. */
+  private val metadataStore = "metadata"
+  private val stores = Seq(storeName, metadataStore)
   /** The store of earlier versions: one record per context, holding its whole history. */
   private[syncDestination] val previousStore = "variableHistoryStore"
 
@@ -271,6 +339,37 @@ object LocalIndexedDbEventStore {
   private[syncDestination] val page: String = UUID.randomUUID().toString
 
   private val unconfirmedPrefix = s"$dbName.unconfirmed$separator"
+
+  /** A sent history with its events' texts and metadata, derived before the transaction starts. */
+  private final case class Sent(history: InteractionHistoryJson) {
+    private val texts = history.eventTexts
+    private val described = history.toTyped.metadata
+
+    def ids: Set[EventId] = texts.map(_._1).toSet
+
+    def rows(key: SyncContext): Seq[Row] = texts.map((id, text) => Row(key, id, history.format.name, text))
+
+    /** In the order of [[rows]]. */
+    def descriptions(key: SyncContext): Seq[Description] =
+      texts.map((id, _) => Description(SyncContext.serializer.serialize(key), history.format.name, described(id)))
+  }
+
+  /** A record of [[metadataStore]]: an event's metadata, written as JSON text. */
+  private final case class Description(context: String, format: String, metadata: EventMetadata) {
+    def eventId: EventId = metadata.eventId
+
+    def id: String = context + separator + eventId.value
+
+    def toJs: js.Dynamic = js.Dynamic.literal(id = id, context = context, format = format, metadata = JsonText.write(metadata))
+  }
+
+  private object Description {
+    /** A record this store wrote. */
+    def of(stored: js.Any): Try[Description] = Try {
+      val record = fields(stored)
+      Description(text(record.context, "context"), text(record.format, "format"), JsonText.read[EventMetadata](text(record.metadata, "metadata")))
+    }
+  }
 
   private final case class Row(context: String, eventId: EventId, format: String, event: String) {
     def id: String = context + separator + eventId.value

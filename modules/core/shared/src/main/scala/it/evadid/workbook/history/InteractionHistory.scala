@@ -99,7 +99,10 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val scaffoldingRecords: Map[StateReference, ScaffoldingRecord[InteractionFormat.Scaffolding[F]]] =
     scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.reduce(_.merge(_))).toMap
-  /** Confirmation requires the latest answer and every feedback event for it. */
+  /** Confirmation requires the latest answer and every feedback event for it. Stores that list by metadata apply the
+    * same rule to metadata ([[it.evadid.workbook.sync.model.HistoryInformation.answer]]); here it reads contents, so
+    * that only the latest answer is fingerprinted.
+    */
   lazy val latestAnswerEvents: Set[InteractionEvent[F]] = {
     val answers = InteractionHistory.latest(cleanedHistory().answerEvents).toSet
     val states = answers.map(stateOf)

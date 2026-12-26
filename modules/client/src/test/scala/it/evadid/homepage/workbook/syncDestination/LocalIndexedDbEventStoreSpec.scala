@@ -37,10 +37,15 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
 
   private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events *))
 
-  /** Every stored event of `keys`, by context. */
+  /** Every stored event of `keys`, by context: listed, then asked for in full. */
   private def stored(store: LocalIndexedDbEventStore, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
-    store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
-      .map(answer => answer.full.filter(_._2.eventIds.nonEmpty))
+    store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
+      val ids = keys.map(key => key -> (listing.metadataOnly.getOrElse(key, Nil).map(_.eventId) ++
+        listing.historyOnlyLatest.get(key).toSeq.flatMap(_.eventIds)).toSet).filter(_._2.nonEmpty).toMap
+      if ids.isEmpty then Future.successful(Map.empty)
+      else store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.Details(ids)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+        .map(answer => answer.full.filter(_._2.eventIds.nonEmpty))
+    }
 
   private def values(history: InteractionHistoryJson): Seq[String] =
     history.typedAs(text).answerEvents.toSeq.sortBy(_.timestamp).map(_.newState)
