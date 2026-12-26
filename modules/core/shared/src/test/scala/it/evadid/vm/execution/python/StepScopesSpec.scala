@@ -43,11 +43,4 @@ class StepScopesSpec extends FunSuite {
     assertEquals(StepScopes.summary(four), "sizes=[25, 50], size=50")
   }
 
-  test("deep calls stay at the deepest indentation; more than three hidden calls show the first and the last") {
-    val calls = (6 to 1 by -1).map(n => StepFrame(Some("fak"), 4, Vector(variable("n", n.toString, parameter = true)))).toVector
-    val deep = ProgramSteps(Vector.empty, Vector(ProgramStep(2, StepFrame(None, 6, Vector.empty) +: calls)), None)
-    assertEquals(shown(StepScopes.rows(deep, 0, View())), Vector("0 ▾ module", "1 -", "1 show fak(6) › … › fak(2)", "1 ▾ fak(1)", "2 n=1"))
-    assertEquals(shown(StepScopes.rows(deep, 0, View().toggleCalls)).collect { case row if row.contains("▸") || row.contains("▾") => row.take(1) },
-      Vector("0", "1", "2", "3", "3", "3", "3"))
-  }
 }

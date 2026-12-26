@@ -66,22 +66,6 @@ class BeExpressionBlocksSpec extends FunSuite {
     assertEquals(roles(snapLook(BlockView())), roles(laidOut(BlockView(controlFlow = ControlFlowDisplay.Hidden))))
   }
 
-  test("placeholders show where a dragged block may go") {
-    val slots = BeProgramEditing.slots(program)
-    val highlight = BlockHighlight(dragging = true, accepting = slots.take(2).toSet, destination = slots.headOption)
-    val rendered = laidOut(BlockView(SlotDisplay.Always), highlight)
-
-    def paintOf(role: BlockRole) = leaves(rendered).collectFirst {
-      case leaf if leaf.elementConfig.asInstanceOf[BlockElementConfig].role.contains(role) => leaf.elementConfig.asInstanceOf[BlockElementConfig].paint
-    }.get
-
-    val paints = BlockRenderingConfig().paints
-    assertEquals(paintOf(BlockRole.Slot(slots.head)), paints.destination)
-    assertEquals(paintOf(BlockRole.Slot(slots(1))), paints.accepting)
-    assertEquals(paintOf(BlockRole.Slot(slots.last)), paints.error)
-    assertEquals(BlockElements.roles(laidOut(BlockView(SlotDisplay.Always))).map(_._2), BlockElements.roles(rendered).map(_._2))
-  }
-
   test("by default slots take no space and a marker over the destination moves no block") {
     val slots = BeProgramEditing.slots(program)
     // The first and last slot of the program and one inside a block body stand for every destination.

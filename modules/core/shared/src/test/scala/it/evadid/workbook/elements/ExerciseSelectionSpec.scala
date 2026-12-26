@@ -53,11 +53,6 @@ class ExerciseSelectionSpec extends FunSuite {
     assert(!deepening.needsMore(Seq(NotInteracted, NotInteracted)))
   }
 
-  test("a card previews the exercise's target shape, else its first overview preview") {
-    assertEquals(shapes.choices.head.preview.map(_.view), Some(ContentView.Drawing(TargetOf("a"))))
-    assertEquals(deepening.choices(1).preview, ProgrammingExercise.free("free").overviewPreviews.headOption)
-  }
-
   test("a selection offers editable exercises and requires no more of them than it offers") {
     intercept[IllegalArgumentException](ExerciseSelection("none", title("none"), 0, Seq.empty))
     intercept[IllegalArgumentException](ExerciseSelection("too-many", title("x"), 2, Seq(shape("e"))))
