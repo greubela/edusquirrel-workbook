@@ -17,7 +17,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `artifacts/` | Generated bundles and server assemblies; ignored by Git |
 | `project/` | sbt build definitions, plugins and artifact tasks |
 | `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all, `dev.sh` builds and runs a local stack with a disposable database |
-| `docs/` | Maintained architecture, migration status, authoring and development guides |
+| `docs/` | Guides: `architecture/` (technical design), `lookandfeel/` (looks, behavior, wording, workbook content), `workflow/` (instructions), `project/` (open work) |
 | `.github/` | CI workflows and repository tooling instructions |
 | `target/` | Generated Scala build output and reports; ignored by Git |
 | `node_modules/` | Installed Node development dependencies; generated and ignored by Git |
@@ -42,10 +42,10 @@ Site assembly excludes `tmp/`.
 | Images, datasets and other published workbook assets | `resources/workbookresources/<workbook>/` |
 | Bundled standalone teaching programs and libraries | `resources/programs/` |
 | Browser/asset checks, importers and repeatable development utilities | `tools/dev/` |
-| Architecture, migration decisions and maintained task inventories | `docs/`; link relevant guides from this README |
+| Guides, design documents and open-work inventories | The matching directory under `docs/` ([documentation](docs/workflow/documentation.md)) |
 | Original workbook materials used as migration sources | The published ZIP/PDF in `resources/workbookpdfs/`, or `resources/workbookresources/<workbook>/` when the site uses them; extract into ignored `tmp/work/<subject>/` |
 | Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | Ignored `tmp/work/<subject>/`; `integration/` for cross-workbook checks, `tooling/` for temporary dependencies |
-| Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](AGENTS.md#screenshots-for-ui-changes)) |
+| Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](docs/workflow/pull-requests.md#screenshots-for-ui-changes)) |
 
 Reuse these locations and existing subject/package directories. A new root directory needs a strong architectural or tooling necessity, stated in this guide. Agent instructions are in [AGENTS.md](AGENTS.md).
 
@@ -108,7 +108,7 @@ See [catalogue and cache startup](docs/architecture/workbook-catalog-and-languag
 
 Default language maps live under `resources/languageMaps/eva/<group>/map-<language>.json`, with `map-universal.json` for language-independent entries. IDs such as `PlantWorkshop/workbookTitle` are resolved through the language sources; each entry declares whether it is plain text, Markdown, HTML, a template or code per programming language (see the [language-map guide](docs/architecture/language-maps.md)). [LanguageMapStorageControl.scala](modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala) registers the default EVA directories and Snap locale sources. Add a new default group there; adding translations to an existing group uses its existing source registration.
 
-Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every workbook page and editor page loads `workbook/workbook.css` (`SitePages`), which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`, `workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and interaction files); keep page-level and interaction-specific rules in separate files. Workbook-specific sheets such as `monks-workbook.css` follow it. Canvas rendering reads styles at the DOM boundary; computed drawing geometry and self-contained SVG/image exports still require values in code. UML classes have square corners; rounded corners are for object cards only.
+Styles live in dedicated files under `homepage/css/` with shared color and dimension tokens ([CSS styles](docs/architecture/css-styles.md)).
 
 ## Build and local preview
 
@@ -180,43 +180,10 @@ The feedback demo asks the backend for LLM completions (`feedback-llm-request`, 
 ## Documentation
 
 Guides state architectural decisions, contracts and key code locations, with a few examples; they link to the
-source for implementation details rather than listing classes and methods.
-
-- [Browser startup](docs/architecture/browser-startup-loading.md): dependency facades, nonblocking startup, preheating and client configuration.
-- [Authentication](docs/architecture/authentication.md) and [backend server](docs/architecture/backend-server.md): login, server packages, configuration, command access and SQL contracts.
-- [Database](docs/architecture/database-setup-and-connections.md): the authoritative setup script, schema inspection, connections and logging.
-- [Deployment](docs/workflow/deployment.md): one-click server, database and webspace deployment, secrets and incremental uploads.
-- [Digital workbook migration](docs/project/digital-workbook-migration.md): analysis of linked PDF/ZIP exercises, missing editors and the Blockchain, image-recognition and Phishing adaptations.
-- [Interaction architecture](docs/architecture/workbook-interaction-architecture.md): module and editor boundaries, element types, grading/scaffolding, localization and dependency loading.
-- [Interaction formats](docs/architecture/interaction-formats-and-histories.md): singleton types, event semantics and self-describing history exchange.
-- [History synchronization](docs/architecture/history-storage-and-synchronization.md): binding ownership, class responsibilities, per-context batching and storage trade-offs.
-- [Session export](docs/architecture/session-data-serialization.md): workbook graphs, public session snapshots and import validation.
-- [State and serialization](docs/architecture/state-and-serialization.md): source-of-truth bindings, update importance, history and default uPickle codecs with examples.
-- [Execution clients](docs/architecture/execution-clients.md): local, HTTP and implemented worker backends; typed command definitions and calls.
-- [Worker execution](docs/architecture/worker-execution-backend.md): supported jobs, transport/lifecycle and browser verification.
-- [Native compression workbook](docs/architecture/workbooks/compression.md): complete seven-chapter native copy, saved interactions and the retained standalone version.
-- [Email simulator](docs/architecture/email-simulator.md): state, grading, content handling and verification.
-- [SQL editor](docs/architecture/sql-editor.md): SQL exercises, their database references and execution.
-- [QR interaction](docs/architecture/qr-code-interaction.md): encoding model, requirements, region colors and reference tests.
-- [Plant workshop](docs/lookandfeel/workbooks/plant-workshop.md): sections and code tasks.
-- [Programming exercises](docs/architecture/programming-exercises.md): the shared exercise model, permissions, usage limits and previews; [find the statement that draws a line](docs/architecture/find-line-exercise.md) and the [embroidery preview edition](docs/architecture/workbooks/embroidery.md).
-- [Eva programming state](docs/architecture/eva-editor.md), [Snap editor](docs/architecture/snap-editor.md) with its [project model](docs/architecture/snap-project-model.md) and [block editor](docs/architecture/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/architecture/structure-editor-drafts-and-commits.md).
-- [Program analysis and execution](docs/architecture/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
-- [Program execution interface](docs/architecture/program-execution-interface.md): the shared request, entry and result types of every program run, and the one preparation of runnable code.
-- [Latest results and diagnostics while typing](docs/project/latest-results-while-typing.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
-- [Messages: diagnostics and consequences](docs/architecture/messages.md): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
-- [Type inference on the neutral layer](docs/architecture/type-inference.md): one inference with one rule set for untyped Python and Snap, and how what it cannot decide is reported.
-- [Turtle operations](docs/architecture/turtle-operations.md): one record per turtle operation, from which names, aliases, the Java library, recorded commands and Snap blocks follow.
-- [Language-map texts](docs/architecture/language-map-texts.md): one way to resolve a text and one argument syntax for all language-map entries.
-- [Shared editor building blocks](docs/architecture/editor-building-blocks.md): one parsed draft, one playback loop, resets through the answer's history, one file choice, one modal dialog and one icon system for all editors.
-- [Editor architecture](docs/architecture/editor-architecture.md): one editor contract with a configurable tier, and one shell with task and editor tabs and the answer's history.
-- [Structure edits](docs/architecture/structure-edits.md): adding and removing classes, functions and attributes as text edits in core, by `StructurePath`, with a writer per language.
-- [Immediate verdicts as graders](docs/architecture/immediate-verdict-graders.md): interactions that judge an answer at once report it through a grader like every other task.
-- [Deferred previews](docs/architecture/deferred-previews.md): previews of a section draw near the view, one per browser task, through one scheduler.
-- [Native dependency loading](docs/architecture/native-dependency-loading.md): Snap and CodeMirror load their native runtimes through one path, `FetchFromRemote.getAsResource`.
-- [Package structure](docs/architecture/package-structure.md): package roots, dependency direction, where an interaction's parts and commands go, and the outlook for large per-interaction areas.
-- [Programming conversions](docs/architecture/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/architecture/programming-state-meta-information.md) and [project formats](docs/architecture/programming-project-formats.md) (Layer 0, downloads and imports).
-- [Core test guide](docs/workflow/tests.md): test locations, behavioral expectations and verification commands.
-- [Serialization boundaries](docs/architecture/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.
+source for implementation details rather than listing classes and methods. They are sorted by kind:
+[architecture](docs/architecture/) (technical design), [look and feel](docs/lookandfeel/) (looks, behavior, wording,
+workbook content), [workflow](docs/workflow/) (instructions such as [tests](docs/workflow/tests.md) and
+[deployment](docs/workflow/deployment.md)) and [project](docs/project/) (open work); [AGENTS.md](AGENTS.md#documentation-structure)
+explains the structure.
 
 Markdown under bundled third-party libraries documents those distributions. Imported teaching projects retain their conceptual and historical documents; their upstream setup/team instructions do not describe the EduSquirrel repository workflow. MathWorld's README and deployment guide explain its integration here.

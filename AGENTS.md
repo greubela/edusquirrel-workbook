@@ -57,115 +57,40 @@ Commands, locations and suite structure: [test guide](docs/workflow/tests.md).
 
 Always keep in mind that compiling, building, and running the tests currently already takes a long time (several minutes). Try to implement tests in a way not adding to this time or re-writing existing tests in a way that does reduce these times.
 
-## Area rules
+## Documentation structure
 
-(a future revision of this document should consider moving those to are-specific documents and linking them from here)
+Guides live in four directories under `docs/`; each guide covers one topic and its file name says which:
 
-### Programming states and conversions (hard rule)
+- **`docs/project/`**: open work: design documents with their approaches, open decisions and to-dos, and the files
+  Claude projects mirror for it. Finished modules are not described here.
+- **`docs/architecture/`**: technical design: contracts, data structures, packages, key code locations and the rules of
+  each area (`workbooks/` for single workbooks).
+- **`docs/lookandfeel/`**: non-technical design: looks, behavior a user sees, wording, workbook content and didactics
+  (`workbooks/` for single workbooks).
+- **`docs/workflow/`**: instructions: pull requests, tests, code conventions, documentation, deployment and how agents
+  work with the user.
 
-There are only three converter kinds, with exactly one implementation each per language: raw text → language state
-(`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` → language state (the language's writer). Never add direct language-to-language converters. `BeExpression` is the single source of truth: what it cannot represent is unsupported; a round trip keeps everything it holds, or the target's writer
-changes it through an explicit writing pattern and warns. A Java or Python state's text is its source of truth: internal
-forms derive from it and add nothing; the one exception is Snap's `SnapStateMetaInformation`. Anything that is not yet a
-state becomes one only through `ProgrammingStateConverter.convert`; deployed GdP answers and an editor state Eva was
-opened with convert only on the student's request (Convert in Eva's dialog, or saving). Details, states and
-dependencies: [programming conversions](docs/architecture/programming-conversions.md).
+Only documents that cannot realistically be split live directly in `docs/`. This file does not list every guide: list
+the directories (`find docs -type f`) and read the guides relevant to the task at hand.
 
-### Workbook elements and editors
+### Read before every task
 
-- Follow the element/interaction → renderer → optional editor structure of the
+- [Working with the user and other agents](docs/workflow/agent-collaboration.md)
+- [Pull requests](docs/workflow/pull-requests.md), [code and file conventions](docs/workflow/code-and-file-conventions.md)
+  and [tests](docs/workflow/tests.md)
+- [Writing and placing documentation](docs/workflow/documentation.md)
+- [Package structure](docs/architecture/package-structure.md)
+
+### Area rules
+
+Read the rules of every area a task touches:
+
+- **Programming states and conversions** (hard rule: three converters, one implementation each):
+  [programming conversions](docs/architecture/programming-conversions.md#hard-rule-three-converters-one-implementation-each).
+- **Workbook elements and editors**: [editor architecture](docs/architecture/editor-architecture.md#rules) and
   [interaction architecture](docs/architecture/workbook-interaction-architecture.md).
-- Create only the selected editor, bind it to the central answer state (through an `InteractionSignals` Var view) and
-  release it on unmount; no retained hidden editors and no fullscreen lifecycle interfaces. Observe Var signals instead
-  of editor-listener callbacks (an `EditorMode` may hold outward requests such as `switchLanguageCallback`; nothing
-  reports back through them); treat all changes alike, without edit/restoration channels or synchronization baselines.
-  Panels receive the answer state and task configuration; Eva does not bind or activate them. Run long computations in
-  Futures, in workers where supported. Derive UI flags from authoritative state instead of storing copies
-  ([editor architecture](docs/architecture/editor-architecture.md)).
-
-### Persisted data and serialization
-
-- **No legacy data.** When a saved schema changes, existing records are removed and only the current format is written and read: no migration readers, adapters for earlier formats, old field/tag aliases or backward-compatible payloads. The one exception is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version, read by `GdpDeployedProgram` and `GdpDeployedData` only after the current reader fails and written again in the current format; add no such readers for other schemas ([details](docs/architecture/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
-- Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class  names. `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` pin the saved formats.
-- Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC, also in
-  database columns); convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`) or zone-less boundaries
-  such as ZIP entries. Browser code names no time zones, so no time zone database is bundled.
-- Catch malformed or unsupported data at storage boundaries and discard the affected record without crashing or clearing
-  unrelated data.
-- History APIs carry `[F <: InteractionFormat]`; formats are sealed singletons serialized by a stable name, independent
-  of workbook definitions and element IDs, and own the state, feedback, event and history codecs. Use
-  `InteractionFormat.State[F]`, `Grading[F]`, `Scaffolding[F]`, not generic projections such as
-  `F#InteractionStateType`. Exercise-specific constraints belong in `WorkbookInteractionElement.validateState`, not the
-  codec. Transport and persisted histories use `InteractionHistoryJson(format, historyJson)`; never infer a format from
-  an element ID or rebuild histories from raw JSON ([interaction formats](docs/architecture/interaction-formats-and-histories.md)).
-- History reads use only `fetch-history-information-request` (`HistoryRequest`, answered by `HistoryInformation.answer`),
-  with no second command or fallback. The database has one setup script, `deployment/database/setup.sql`, which rejects
-  nonempty databases ([history synchronization](docs/architecture/history-storage-and-synchronization.md)).
-
-### Styles
-
-- **Avoid `:has()`** wherever a class can say the same: set the class where the DOM is rendered. Chrome re-checks a
-  `:has()` rule on every DOM change below its subject, which above an editor means every keystroke. Use it only on small
-  subtrees that hold no editor, never on `html`, `body`, dialogs or editor containers, and state the reason next to it.
-
-## Files, code style and pull requests
-
-### Where files go
-
-Place new files by the [layout guide](README.md#repository-layout): reuse existing root, module, package and subject
-directories; add a root directory only out of strong architectural or tooling necessity, stated in the guide. Temporary
-material goes to ignored `tmp/work/<subject>/`, never loose in `tmp/work/` or in root scratch directories.
-
-### Code style
-
-Format before every commit with `tools/dev/format-scala.sh`, which formats the Scala and sbt files changed against the
-base branch like IntelliJ's Reformat Code with the repository's [.editorconfig](.editorconfig) (pass files to format
-others; the first run downloads IntelliJ into ignored `tmp/work/tooling/`). Commit the formatted files, not a separate
-formatting commit.
-
-Refer to classes and objects through imports, not fully qualified names (`Instant.parse(…)` after
-`import java.time.Instant`). Keep a name qualified only where an import would clash (such as `java.util.List`) and in
-`derives` clauses; one-segment library prefixes (`ujson.Obj`) stay.
-
-### Pull requests
-
-- **Up to date first.** Before working on a branch, fetch it and its base (`git fetch origin <branch> <base>`) and merge what you lack (the base too, before opening or updating a pull request).
-- **One merge brings everything in.** Work that builds on an unmerged pull request branches from it, targets the base branch, and closes the earlier pull request with a link to the new one; leave no pull requests that must be merged in order. Never push to a merged pull request's branch for new work: open a new pull request.
-- **Local tests: only the affected ones.** An up-to-date branch's tests are assumed to pass. Run locally only the tests dedicated to your change, building only the half it needs: shared core on the JVM (`coreJVM/test`); `coreJS` and `client` only for client, facade and browser-platform code. CI runs the full suites.
-- **Finish on green CI.** Push the final state, get notified when CI completes (in cloud sessions
-  `subscribe_pr_activity`, elsewhere a scheduled check-in), and fix what fails until CI is green on the head.
-- Fill in the [pull request template](.github/pull_request_template.md).
-- Related functionality should get their own commits, but land in the same PR for a review that analzes all of them.
-
-### Screenshots for UI changes
-
-A pull request that changes what users see (pages, editors, dialogs, styles, texts) shows screenshots in its
-description: before → after, or at least after. Take them with Playwright at `deviceScaleFactor: 2`, cropped to the
-changed area (`locator.screenshot()`); take "before" from a build of the base branch.
-
-GitHub has no API for uploading images into a description, so agents that cannot drag and drop publish them through the
-branch:
-
-1. Commit the PNGs (small, cropped) to `tmp/pr-screenshots/<branch-topic>/` and push.
-2. Embed them by the commit's SHA, which keeps the link stable after the files are gone:
-   `![after](https://raw.githubusercontent.com/greubela/edusquirrel-workbook/<sha>/tmp/pr-screenshots/<branch-topic>/after.png)`.
-   Where embedded images arrive as plain text (cloud sessions), list the same URLs bare, one per line; if even those
-   arrive as code, name the commit's SHA.
-3. Delete the directory in the next commit, so the merged tree holds no screenshots; the pull request keeps the commit
-   reachable.
-
-### Browser tests in agent containers
-
-`npm run test:workbooks` launches Chromium with its sandbox, which fails as root in agent containers. Do not disable the
-sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox`
-(`/usr/local/bin/chromium-nosandbox` where the setup script installed it; otherwise create it):
-
-```bash
-mkdir -p tmp/work/tooling
-printf '#!/bin/sh\nexec /opt/pw-browsers/chromium --no-sandbox "$@"\n' > tmp/work/tooling/chrome-nosandbox
-chmod +x tmp/work/tooling/chrome-nosandbox
-CHROMIUM_PATH=$PWD/tmp/work/tooling/chrome-nosandbox npm run test:workbooks -- <file-name-filter>
-```
-
-The tests need `artifacts/newest/client.js` and `worker.js`: build them with `sbt -batch buildClientDev buildWorkerDev`,
-or, when only tests changed, unpack the `browser-bundles-*` artifact of a CI run on the same client code.
+- **Persisted data and serialization**:
+  [state and serialization](docs/architecture/state-and-serialization.md#rules-for-persisted-data).
+- **Styles**: [CSS styles](docs/architecture/css-styles.md#rules).
+- **UI changes**: the [look and feel](docs/lookandfeel/) guides of the area, and screenshots in the pull request
+  ([how](docs/workflow/pull-requests.md#screenshots-for-ui-changes)).
