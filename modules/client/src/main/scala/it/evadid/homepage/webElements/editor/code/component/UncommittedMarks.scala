@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
-import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.diagnostics.{DiagnosticKind, Severity}
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.editing.commits.CodeComponentEditorState
@@ -33,8 +33,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * flags: [[shownLines]]); diagram entries are found by definition path ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
-    messages: Signal[MessageText => String], unreadableText: Signal[String], clashingText: Signal[String],
-    intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
+    messages: Signal[MessageText => String], intrinsicsText: Signal[String], showSilentWarnings: Signal[Boolean] = Val(false))
   (using sources: OwnerSources) {
 
   import UncommittedMarks.*
@@ -45,28 +44,24 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
 
   private def settledOf(value: CodeComponentEditorState): Settled = {
     val written = value.written
-    Settled(UncommittedChanges.of(sources.language, value.focused.text, sources.sources(value), written), written.text, value.focus)
+    Settled(UncommittedChanges.of(sources.language, value.focus, value.focused.text, sources.sources(value), written), written.text, value.focus)
   }
 
   /** The uncommitted changes. */
   val changes: Signal[UncommittedChanges] = settled.map(_.changes)
 
-  /** Unreadable code among the uncommitted changes, underlined. */
-  val unreadable: Signal[Seq[CodeMirrorEditor.Diagnostic]] = changes.combineWith(unreadableText).map((found, text) =>
-    found.unreadable.map(region => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
-      Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
-
-  /** The headers of classes named like another class, whose draft stays uncommitted until renamed, as errors. */
-  val clashing: Signal[Seq[CodeMirrorEditor.Diagnostic]] = changes.combineWith(clashingText).map((found, text) =>
-    found.clashing.map((region, name) => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
-      Some(region.start.column - 1), Some(region.end.column - 1), text.filledIn(Seq(name)), "error")))
+  /** The errors among the uncommitted changes, underlined: unreadable code, and the headers of classes named like another
+    * class, whose draft stays uncommitted until renamed.
+    */
+  val errors: Signal[Seq[CodeMirrorEditor.Diagnostic]] = settled.combineWith(messages).map((value, message) =>
+    (value.changes.unreadable ++ value.changes.clashing).flatMap(found => CodeMirrorEditor.mark(found, value.shown, message(found.message))))
 
   /** What switching editors or languages and normalizing change, as gutter notes on the first shown line of each
     * changed element: the located reading changes and the located changes of normalizing (which the commit button
     * offers, [[CodeComponentCommits.Status.Normalize]]), each on the shown line of its first line in the analysed text.
     * With them, as warnings, the
     * located behavior differences (silent ones while `showSilentWarnings`), and as information (severity
-    * [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
+    * [[Severity.Info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
     conversion.combineWith(settled, messages, intrinsicsText, showSilentWarnings).map { (found, value, message, information, silentShown) =>
@@ -83,7 +78,7 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
           change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = message(change.message))))
         changes ++ differences.distinct ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
           message = meaningsText(information, found.uses.map(use => message(use.meaning))),
-          severity = CodeMirrorEditor.Diagnostic.info))
+          severity = Severity.Info))
       }
     }.distinct
 

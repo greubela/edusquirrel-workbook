@@ -122,7 +122,7 @@ final class CodeComponentEditor(
   private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
-    labels(Key.Unreadable), labels(Key.ClassNameTaken), labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
+    labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)
   /** The green flags on the first shown line of each main method in the shown program, none without `runMain`. */
   private[code] val printedFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] =
     if runMain.isEmpty then Val(Nil)
@@ -148,8 +148,7 @@ final class CodeComponentEditor(
   }
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(
-    diagnostics = analysis.marked(conversionFailure.map(_.toSeq)).combineWith(analysis.warnings, marking.unreadable, marking.clashing)
-      .map(_ ++ _ ++ _ ++ _),
+    diagnostics = analysis.marked(conversionFailure.map(_.toSeq)).combineWith(analysis.warnings, marking.errors).map(_ ++ _ ++ _),
     changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
     locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar

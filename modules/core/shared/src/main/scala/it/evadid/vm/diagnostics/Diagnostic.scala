@@ -25,7 +25,9 @@ enum DiagnosticKind derives ReadWriter {
   @key("unsupported") case Unsupported(reason: UnsupportedReason)
   /** A call or attribute that neither the program nor a known dependency defines. */
   @key("unknown-name") case UnknownName
-  /** A Java local declared again while one of its name is in scope, which Java rejects. */
+  /** A name declared again while one of its name is in scope: a Java local, which Java rejects, or a class a draft names
+    * like another class, which holds the draft back.
+    */
   @key("redeclared") case Redeclared
   /** A function or method defined again under its name (with the same parameter types, where those tell overloads
     * apart): the later definition replaces the earlier one.
@@ -85,6 +87,16 @@ object Diagnostic {
   /** `subject`, a Java local declared again. */
   def redeclared(subject: String, location: Option[CodeLocation]): Diagnostic =
     Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("Redeclared", Messages.code(subject), Messages.code(subject)))
+
+  /** `subject`, a statement of an editor's draft the grammar cannot read: the draft stays uncommitted. */
+  def unreadableDraft(subject: String, location: Option[CodeLocation]): Diagnostic =
+    Diagnostic(DiagnosticKind.Unreadable, Severity.Error, subject, location, Messages("DraftUnreadable"))
+
+  /** `subject`, the name of a class a draft defines beside another class of that name: the draft stays uncommitted until
+    * the class is renamed.
+    */
+  def classNameTaken(subject: String, location: Option[CodeLocation]): Diagnostic =
+    Diagnostic(DiagnosticKind.Redeclared, Severity.Error, subject, location, Messages("ClassNameTaken", Messages.code(subject)))
 
   /** `subject`, a function or method defined again: the program runs with the later definition. */
   def redefined(subject: String, location: Option[CodeLocation]): Diagnostic =

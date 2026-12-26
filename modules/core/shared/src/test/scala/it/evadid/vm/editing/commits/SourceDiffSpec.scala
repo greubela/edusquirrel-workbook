@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.vm.conversion.project.ModuleIdPathBased
+import it.evadid.vm.diagnostics.DiagnosticPlaces.*
 import it.evadid.vm.editing.commits.SourceDiff.{Kind, Position, Region, Span}
 import munit.FunSuite
 
@@ -38,21 +40,21 @@ class UncommittedChangesSpec extends FunSuite {
   private def changes(committed: String)(edit: String => String) = {
     val program = ProgrammingStateTextBased.readModule(committed, Java)
     val shown = program.owners.map((owner, source) => owner -> edit(source))
-    UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown, program.holdsModuleCode))
+    UncommittedChanges.of(Java, ModuleIdPathBased("Main.java"), committed, shown, ProgramOwners.written(program.parsed, committed, shown, program.holdsModuleCode))
   }
 
   test("unreadable code is reported only where it was changed") {
     val committed = "class Main {\n  void a() {\n    int x = 1;\n  }\n}"
     val found = changes(committed)(_.replace("int x = 1;", "int x = = 1;"))
     assertEquals(found.spans.map(_.kind), Vector(SourceDiff.Kind.Added))
-    assertEquals(found.unreadable.map(_.start.line), Vector(3))
+    assertEquals(found.unreadable.map(_.startLine), Vector(3))
     assertEquals(changes(committed)(identity), UncommittedChanges.none)
   }
 
   test("unreadable code is placed on the line of the program text as written, not as its owners would be joined") {
     val committed = "class A {\n}\n\n\n\nclass Main {\n  void a() {\n    int x = 1;\n  }\n}"
     val found = changes(committed)(_.replace("int x = 1;", "int x = = 1;"))
-    assertEquals(found.unreadable.map(_.start.line), Vector(8))
+    assertEquals(found.unreadable.map(_.startLine), Vector(8))
     assertEquals(found.spans.map(_.shown.start.line), Vector(8))
   }
 }

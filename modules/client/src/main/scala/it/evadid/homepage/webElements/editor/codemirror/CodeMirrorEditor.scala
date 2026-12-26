@@ -62,7 +62,7 @@ case class CodeMirrorEditor(
     lockedRanges: Signal[Seq[(Int, Int)]] = Val(Nil),
 
     /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
-      * [[CodeMirrorEditor.Diagnostic.info]] share an information sign, the others a warning sign.
+      * [[Severity.Info]] share an information sign, the others a warning sign.
       */
     lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
 
@@ -346,13 +346,8 @@ object CodeMirrorEditor {
   def mark(found: Found, text: String, message: String): Option[Diagnostic] =
     found.location.filter(_.span.end <= text.length).map { at =>
       val lines = SourceLines(text)
-      val severity = found.severity match {
-        case Severity.Error => "error"
-        case Severity.Warning => "warning"
-        case Severity.Info => "info"
-      }
       Diagnostic(lines.line(at.span.start), Some(lines.line(at.span.end)), Some(lines.column(at.span.start) - 1),
-        Some(lines.column(at.span.end) - 1), message, severity)
+        Some(lines.column(at.span.end) - 1), message, found.severity)
     }
 
   /** A name `[from, to)` of the document under the pointer. */
@@ -379,20 +374,22 @@ object CodeMirrorEditor {
       disabled = !run.runnable).asInstanceOf[js.Object]
   }
 
-  object Diagnostic {
-    /** The severity of information that is no warning: a gutter note's neutral sign. */
-    val info: String = "info"
-  }
-
+  /** A mark CodeMirror shows: lines and characters (0-based) of the shown text, its explanation and severity. */
   final case class Diagnostic(line: Int, endLine: Option[Int] = None, fromCh: Option[Int] = None, toCh: Option[Int] = None,
-      message: String = "", severity: String = "warning") {
+      message: String = "", severity: Severity = Severity.Warning) {
+    private def severityName: String = severity match {
+      case Severity.Error => "error"
+      case Severity.Warning => "warning"
+      case Severity.Info => "info"
+    }
+
     def toJs: js.Object = js.Dynamic.literal(line = line, endLine = endLine.getOrElse(line),
       fromCh = fromCh.fold[js.Any](js.undefined)(identity), toCh = toCh.fold[js.Any](js.undefined)(identity),
-      message = message, severity = severity).asInstanceOf[js.Object]
+      message = message, severity = severityName).asInstanceOf[js.Object]
 
     /** As a line gutter note: its line, message and severity, and its sign's icon (information or warning). */
-    def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severity,
-      icon = if severity == Diagnostic.info then UiIcon.Info.url else UiIcon.Warning.url).asInstanceOf[js.Object]
+    def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severityName,
+      icon = if severity == Severity.Info then UiIcon.Info.url else UiIcon.Warning.url).asInstanceOf[js.Object]
   }
 
 }
