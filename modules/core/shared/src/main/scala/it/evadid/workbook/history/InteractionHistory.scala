@@ -91,8 +91,6 @@ case class InteractionHistory[F <: InteractionFormat](
   def latestGiven: Option[InteractionState[InteractionFormat.State[F]]] =
     latestAnswer.filter(answer => InteractionHistory.isGiven(answer.updateImportance))
 
-  /** Where the answer stands among the written ones ([[AnswerNavigation.of]]). */
-  private[history] lazy val answerPlaces: AnswerNavigation.Places[InteractionFormat.State[F]] = AnswerNavigation.placesOf(this)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
     gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view

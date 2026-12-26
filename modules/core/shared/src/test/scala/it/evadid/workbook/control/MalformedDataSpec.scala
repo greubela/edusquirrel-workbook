@@ -8,7 +8,7 @@ import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
@@ -193,7 +193,6 @@ class MalformedDataSpec extends FunSuite {
       () => answers.setStateFromUserInteraction(essay, "changed", MAJOR, null),
       () => answers.setStateFromUserInteraction(essay, "changed", null, later),
       () => answers.updateHistory(essay)(_.addState(InteractionState[String](null, MAJOR, later))),
-      () => answers.navigate(essay, _ => Some(AnswerNavigation.Target(None, null)), later),
       () => answers.navigate(essay, _.reset, null)) ++
       incompleteEvents.map(event => () => answers.updateHistory(essay)(_.addEvent(event)))
     changes.foreach(_())

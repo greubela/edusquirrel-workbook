@@ -6,7 +6,7 @@ import it.evadid.workbook.sync.remote.RemoteHistoryCache.*
 import it.evadid.core.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
-import it.evadid.workbook.history.{HistoryHolding, InteractionHistory}
+import it.evadid.workbook.history.{AnswerNavigation, HistoryHolding, InteractionHistory}
 import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.control.SyncPhases
 import it.evadid.core.util.concurrent.NextTask
@@ -363,22 +363,31 @@ object RemoteHistoryCache {
   }
 
   /** `discarded` names, per key, the events the local history dropped ([[InteractionHistory.cleanedHistory]] or a
-    * replacing transition), which a refresh does not load again.
+    * replacing transition), which a refresh does not load again. `pending` holds, per key, a restoration whose answer is
+    * not held yet ([[AnswerNavigation.PendingRestoration]]); it is recorded once a history holds that answer.
     */
   case class CacheState[K, F <: InteractionFormat, RW](
       histories: Map[K, InteractionHistory[F]],
       discarded: Map[K, Set[EventId]],
-      destinations: Map[RW, Map[K, DestinationKnowledge]]) {
+      destinations: Map[RW, Map[K, DestinationKnowledge]],
+      pending: Map[K, AnswerNavigation.PendingRestoration] = Map.empty[K, AnswerNavigation.PendingRestoration]) {
     /** `history` replaces the one of `key`, cleaned among every event known of `key` ([[metadataHistory]]); the events
       * the cleanup drops count as discarded, whether held or only known. Events that are known but not held stay so.
       */
     def withHistory(key: K, history: InteractionHistory[F]): CacheState[K, F, RW] = {
-      val unheld = reported(key) -- history.events.ids
-      val (cleaned, obsolete) = history.cleanedAmong(unheld.values)
+      val restored = pending.get(key).flatMap(_.resolvedIn(history))
+      val resolved = restored.fold(history)(history.addEvent)
+      val unheld = reported(key) -- resolved.events.ids
+      val (cleaned, obsolete) = resolved.cleanedAmong(unheld.values)
       val dropped = (histories.get(key).fold(Set.empty[EventId])(_.events.ids) ++ history.events.ids) -- cleaned.events.ids ++ obsolete
       copy(histories = histories.updated(key, cleaned),
-        discarded = if dropped.isEmpty then discarded else discarded.updated(key, discarded.getOrElse(key, Set.empty) ++ dropped))
+        discarded = if dropped.isEmpty then discarded else discarded.updated(key, discarded.getOrElse(key, Set.empty) ++ dropped),
+        pending = if restored.isEmpty then pending else pending - key)
     }
+
+    /** `key`'s restoration that waits for its answer's content, replacing an earlier one. */
+    def withPending(key: K, restoration: AnswerNavigation.PendingRestoration): CacheState[K, F, RW] =
+      copy(pending = pending.updated(key, restoration))
 
     /** `key`'s history without the contents of `released`, which stay known ([[metadataHistory]]) and loadable: only
       * events a destination is known to hold can be released.
@@ -399,10 +408,14 @@ object RemoteHistoryCache {
     }
 
     /** Every event known of `key` by its metadata: those held locally and those a destination is known to hold, except
-      * discarded ones. The held ones' metadata names their answers ([[InteractionHistory.metadata]]).
+      * discarded ones, and a pending restoration. The held ones' metadata names their answers
+      * ([[InteractionHistory.metadata]]).
       */
-    def metadataHistory(key: K): Map[EventId, EventMetadata] =
-      reported(key) ++ histories.get(key).fold(Map.empty[EventId, EventMetadata])(_.metadata)
+    def metadataHistory(key: K): Map[EventId, EventMetadata] = {
+      val known = reported(key) ++ histories.get(key).fold(Map.empty[EventId, EventMetadata])(_.metadata)
+      pending.get(key).fold(known)(restoration =>
+        known.updated(restoration.eventId, restoration.metadata(known.get(restoration.restoredFrom).flatMap(_.reference))))
+    }
 
     def withLocalHistories(incoming: Map[K, InteractionHistory[F]]): CacheState[K, F, RW] =
       incoming.foldLeft(this) { case (merged, (key, history)) =>

@@ -5,8 +5,8 @@ import it.evadid.workbook.sync.remote.RemoteHistoryCache.CacheState
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}
-import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, EventId, InteractionEvent}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, EventId, EventKind, EventMetadata, InteractionEvent}
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
@@ -25,6 +25,26 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
   def history: InteractionHistory[F] = cache.histories(syncContext)
 
   lazy val historyWithDefault: InteractionHistory[F] = InteractionEntry.withDefault(interaction, history)
+
+  /** Every event known by its metadata ([[CacheState.metadataHistory]]), with the default answer while none is known. */
+  lazy val metadataHistory: Map[EventId, EventMetadata] = {
+    val known = cache.metadataHistory(syncContext)
+    if known.values.exists(_.kind == EventKind.Answer) then known else known ++ historyWithDefault.metadata
+  }
+
+  /** Where the answer stands among every answer known and where the history buttons lead. */
+  def navigation: AnswerNavigation[InteractionFormat.State[F]] =
+    AnswerNavigation.of(historyWithDefault, metadataHistory.values, interaction.defaultValue)
+
+  /** Restores the answer to where `choose` leads ([[AnswerNavigation.restoring]]); a written answer whose content is
+    * not held waits as the pending restoration until it is loaded. Also tells whether it waits.
+    */
+  def restoring(choose: AnswerNavigation[InteractionFormat.State[F]] => Option[AnswerNavigation.Target],
+      timestamp: Instant): Try[(InteractionEntry[F], Boolean)] =
+    Try(AnswerNavigation.restoring(historyWithDefault, metadataHistory.values, interaction.defaultValue, choose, timestamp)).flatMap {
+      (next, waiting) => withHistory(_ => next).map(entry =>
+        waiting.fold((entry, false))(restoration => (entry.copy(cache = entry.cache.withPending(syncContext, restoration)), true)))
+    }
 
   /** The current answer: the default one until another is recorded. */
   def currentState: InteractionState[InteractionFormat.State[F]] = historyWithDefault.latestAnswer.get

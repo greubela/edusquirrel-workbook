@@ -76,6 +76,10 @@ final class InteractionSync private[control](store: State[InteractionInfo], sche
     idle(() => holdAll())
   }
 
+  /** Applies the holding rule to the entry under `key` at once, e.g. to load the answer a restoration waits for. */
+  private[control] def holdNow(key: String): Future[Unit] = onEntry(key, info)(
+    [F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) => cache.hold(Set(entry.syncContext)))
+
   /** Applies the holding rule to every entry of the current state ([[RemoteHistoryCache.hold]]). */
   def holdAll(): Future[Unit] = {
     val state = info
