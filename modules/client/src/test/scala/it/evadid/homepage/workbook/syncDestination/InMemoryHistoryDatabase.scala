@@ -52,7 +52,7 @@ final class InMemoryHistoryDatabase {
   def fetch(request: FetchHistoryInformationRequest): HistoryInformation = HistoryInformation.answer(request.request,
     HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(rows.now().collect {
       case ((format, key), value) if format == request.databaseFormat && request.request.keys(key) => key -> value
-    })(identity, request.strategy, (_, _) => ())), inFull = false)
+    })(identity, request.strategy, (_, _) => ())))
 
   def delete(request: DeleteInDbRequest): SyncSuccess[SyncContext] = {
     val context = request.usageContext

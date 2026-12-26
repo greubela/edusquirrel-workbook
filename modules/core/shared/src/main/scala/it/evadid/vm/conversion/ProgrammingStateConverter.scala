@@ -267,11 +267,24 @@ object ProgrammingStateConverter {
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
   : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)
 
-  /** `program` written as one Python module that runs as far as it can: as [[writtenModule]], each part Python cannot
-    * run (source of another language) raising where a run reaches it ([[RunnableSource]]).
+  /** `program` written as one Python module that runs as far as it can, as students see it run: as [[writtenModule]],
+    * each part Python cannot run (source of another language) raising where a run reaches it ([[RunnableSource]]).
+    * What runs is its [[executionModule]].
     */
   def runnableModule(program: ProgrammingStateBeExpression): PipelineResult[String] =
     writtenModule(program.copy(expression = RunnableSource.raising(program.expression)), AppLanguage.Python).map(RunnableSource.withDefinition)
+
+  /** `program` as execution Python ([[ExecutionRecording.converted]]): one Python module that runs as far as it can,
+    * each part Python cannot run (source of another language) raising where a run reaches it ([[RunnableSource]]),
+    * its module calls going to the recording stubs.
+    */
+  def executionModule(program: ProgrammingStateBeExpression): PipelineResult[ExecutionModule] =
+    ExecutionRecording.converted(program)(())
+
+  /** Python as written, `text`, as execution Python ([[ExecutionRecording.written]]): its text after the prelude that
+    * binds the recording stubs.
+    */
+  def executionModule(text: String): PipelineResult[ExecutionModule] = ExecutionRecording.written(text)
 
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
     * the Snap writer's document step ([[SnapWriter.document]]).

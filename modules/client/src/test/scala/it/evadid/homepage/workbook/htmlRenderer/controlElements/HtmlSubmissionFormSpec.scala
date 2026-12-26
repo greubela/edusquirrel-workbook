@@ -32,7 +32,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   _ => Future.successful(SubmitSessionResponse(1, confirmationSent = true))) {
     val currentUser: Var[Option[AllUserInfo]] = Var(user)
     val sent: Var[Seq[SubmitSessionEvent]] = Var(Seq.empty)
-    val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info),
+    val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => Future.successful(fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info)),
       currentUser.signal, event => {
         sent.update(_ :+ event);
         reply(event)
@@ -58,7 +58,13 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   private def submitButton(root: dom.Element) = buttonNamed(root, loadingText("login/buttonSubmit"))
 
   /** Lets the submission future and the status update complete. */
-  private def settled: Future[Unit] = Future.unit.flatMap(_ => Future.unit)
+
+  /** Once the answers' loading, the backend's reply and the status they lead to are through. */
+  private def settled: Future[Unit] = {
+    val done = Promise[Unit]()
+    scala.scalajs.js.timers.setTimeout(0)(done.success(()))
+    done.future
+  }
 
   test("online accounts prefill name and address; local accounts and later sign-outs leave them blank") {
     val fixture = Fixture(Some(online))
@@ -131,9 +137,11 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
         click(submitButton(root))
         assert(isDisabled(submitButton(root)))
         click(submitButton(root))
-        assertEquals(fixture.sent.now().size, 1, "a pending submission is not sent twice")
-        pending.failure(IllegalStateException("backend unavailable"))
         settled.flatMap { _ =>
+          assertEquals(fixture.sent.now().size, 1, "a pending submission is not sent twice")
+          pending.failure(IllegalStateException("backend unavailable"))
+          settled
+        }.flatMap { _ =>
           assert(!isDisabled(submitButton(root)))
           assert(status(root).contains(loadingText("login/submissionError")), status(root))
           click(submitButton(root))

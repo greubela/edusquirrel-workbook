@@ -21,6 +21,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
 
   private type Event = InteractionEvent[TextInteractionFormat.type]
   private type History = InteractionHistory[TextInteractionFormat.type]
+
+  private def metadataOf(event: Event): EventMetadata = InteractionHistory.empty(TextInteractionFormat).addEvent(event).metadata(event.eventId)
+
   private type Cache = RemoteHistoryCache[SyncContext, TextInteractionFormat.type, Destination]
   private val logger = SyncLogger(Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing))
   private val time = LocalDateTime.of(2026, 11, 16, 12, 0).toInstant(ZoneOffset.UTC)
@@ -215,7 +218,8 @@ class RemoteHistoryCacheSpec extends FunSuite {
         sizes.update(_ :+ state.now().histories.view.mapValues(_.size).toMap)
       }
     }
-    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording)
+    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording,
+      RemoteHistoryCache.holdingAll)
     readAll(control, key, otherKey).map { _ =>
       assertEquals(sizes.now().head, Map(key -> 1, otherKey -> 1), "the latest answers arrive at once")
       assertEquals(sizes.now().map(_(key)), List(1, 201, 401, 451), "the others in chunks")
@@ -255,7 +259,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     Seq(first, second).foreach(destination => destination.readOperation.set(read => Future.successful {
       val answered = destination.answer(read)
       if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then answered
-      else answered.copy(full = Map.empty, metadataOnly = answered.full.map((key, events) => key -> events.map(EventMetadata.of)))
+      else answered.copy(full = Map.empty, metadataOnly = answered.full.map((key, events) => key -> events.map(metadataOf)))
     }))
     val control = cache(first -> EventSyncStrategy.SYNC_EVERYTHING, second -> EventSyncStrategy.SYNC_EVERYTHING)
     control.mergeLocal(Map(key -> history(mine)))
@@ -278,7 +282,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val shared = event(1, 1)
     Seq(failing, healthy).foreach(_.persisted.set(Map(key -> history(shared))))
     // Both only list the event; its content has to be asked for.
-    val listing = Future.successful(HistoryResponse[SyncContext, TextInteractionFormat.type](Map.empty, Map.empty, Map(key -> Seq(EventMetadata.of(shared))), Map.empty))
+    val listing = Future.successful(HistoryResponse[SyncContext, TextInteractionFormat.type](Map.empty, Map.empty, Map(key -> Seq(metadataOf(shared))), Map.empty))
     failing.readOperation.set(read =>
       if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then Future.failed(IllegalStateException("offline")) else listing)
     healthy.readOperation.set(read =>

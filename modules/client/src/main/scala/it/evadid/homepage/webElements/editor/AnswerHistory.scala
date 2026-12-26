@@ -13,13 +13,13 @@ import it.evadid.workbook.history.AnswerNavigation
   * tabs of every other editor ([[docs/architecture/editor-architecture.md]]).
   */
 final case class AnswerHistory[S](navigation: Signal[AnswerNavigation[S]],
-    navigate: (AnswerNavigation[S] => Option[AnswerNavigation.Target[S]]) => Unit) {
+    navigate: (AnswerNavigation[S] => Option[AnswerNavigation.Target]) => Unit) {
 
   /** Reset, back, forward and latest as icons named by their titles; each restores an earlier answer with the feedback
     * it had and is disabled where it has nowhere to go.
     */
   def buttons(labels: AnswerHistory.Labels): Element = {
-    type Choice = AnswerNavigation[S] => Option[AnswerNavigation.Target[S]]
+    type Choice = AnswerNavigation[S] => Option[AnswerNavigation.Target]
 
     def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
       button(typ := "button", title <-- label, aria.label <-- label, icon.element,

@@ -22,8 +22,13 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 
+import scala.util.control.NonFatal
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
+import it.evadid.homepage.webElements.basic.IdleTask
 import scala.concurrent.duration.FiniteDuration
 
 
@@ -81,7 +86,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   /** Every change of the answers goes through this control; it starts with the default answers of `defaultInfo`. */
   val interactions: InteractionController = {
-    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)), afterCurrentTask)
+    val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)), afterCurrentTask, IdleTask(_))
     controller.bind(scopeFor(defaultInfo))
     controller
   }
@@ -97,6 +102,10 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   /** Changes of user, credentials and workbook, which concern both the page and its answers. */
   val state: HomepageState = HomepageState(homepage, interactions, scopeFor)
+
+  // The exercises of the shown section are in view: their histories keep more of their contents (HistoryHolding).
+  signals.activeSection.foreach(section =>
+    interactions.sync.showing(section.toSeq.flatMap(_.allInteractionsInThisInstance).map(_.keyForSerialization).toSet))(using owner)
 
   val reporters: InteractionReporterRegistry = InteractionReporterRegistry(signals.workbook, interactions, owner)
 
@@ -126,6 +135,12 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       /** A new workbook worker whose requests may take `timeout`. */
       override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = Some(workers.isolated(timeout))
+
+      /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
+        * answers (no `Worker` in the environment, a failed worker), as the result is the same.
+        */
+      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] =
+        ProgramAnalyzer.shared.analyse(state).recoverWith { case NonFatal(_) => super.analysis(state) }(using futureExecutionContext)
     }
   }
 }

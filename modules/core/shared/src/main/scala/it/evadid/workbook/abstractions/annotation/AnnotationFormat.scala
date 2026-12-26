@@ -1,7 +1,6 @@
 package it.evadid.workbook.abstractions.annotation
 
-import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace}
-import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramRunRequest}
+import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
@@ -48,47 +47,41 @@ object AnnotationFormat {
     final def codec: ReadWriter[A] = rw
   }
 
-  /** The console log of a run of the program's Python form in Pyodide
-    * ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]): output, errors and traced calls. Parts are
-    * the entries logged since the previous part. Its persisted name stays `ProgramTrace`, which the version deployed for
-    * the GdP course wrote.
+  /** A run of the program, by the engine its format names ([[ProgramRunFormat]], [[PyodideTraceFormat]]), one
+    * annotation per run request ([[AnnotationRequest.programRun]]): Run and the green flags, the debugger's run that
+    * records steps, and the runs graders judge, which run side by side. Parts are what arrived since the previous part
+    * ([[ProgramRunRecord.followedBy]]).
     */
-  case object PyodideTraceFormat extends Typed[ProgrammingState, ProgramTrace]("ProgramTrace") {
-    /** A run names where it starts from its start, so that a run stopped or failed before its first entry also answers
-      * its request.
-      */
-    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
-      ProgramTrace.empty.copy(entry = AnnotationRequest.programRun(state, request).fold(ProgramEntry.start)(_.entry))
+  sealed abstract class ProgramRuns(name: String) extends Typed[ProgrammingState, ProgramRunRecord](name) {
+    /** A run names its request from its start, so that a run stopped or failed before its first part also answers it. */
+    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRunRecord =
+      ProgramRunRecord.empty(AnnotationRequest.programRun(state, request).getOrElse(ProgramRunRequest()))
 
-    def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
+    def append(current: ProgramRunRecord, part: ProgramRunRecord): ProgramRunRecord = current.followedBy(part)
 
-    /** A run answers a request that starts the program where it started ([[AnnotationRequest.programRun]]). */
-    def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
-      AnnotationRequest.programRun(state, request).exists(_.entry == value.entry)
+    def answers(state: ProgrammingState, value: ProgramRunRecord, request: AnnotationRequest): Boolean =
+      AnnotationRequest.programRun(state, request).contains(value.request)
 
-    /** Runs from the same start. */
-    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.entry == second.entry
+    override def sameRequest(first: ProgramRunRecord, second: ProgramRunRecord): Boolean = first.request == second.request
+
+    override def concurrentRequests: Boolean = true
+
+    override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
+      AnnotationRequest.programRun(state, request).fold(request)(AnnotationRequest.Run(_))
   }
 
-  /** A run of a Python program line by line in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]):
-    * each step with the program's calls, their variables and what it logged. Parts are the entries logged since the
-    * previous part, read as steps ([[ProgramSteps.followedBy]]). Requests answer as for [[PyodideTraceFormat]], by
-    * where a run starts.
+  /** A run in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideTraceAnnotator]]). Its persisted name stays
+    * `ProgramTrace`, which the version deployed for the GdP course wrote.
     */
-  case object ProgramStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
-    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramSteps =
-      ProgramSteps.empty.copy(entry = AnnotationRequest.programRun(state, request).fold(ProgramEntry.start)(_.entry))
+  case object PyodideTraceFormat extends ProgramRuns("ProgramTrace")
 
-    def append(current: ProgramSteps, part: ProgramSteps): ProgramSteps = current.followedBy(part)
-
-    def answers(state: ProgrammingState, value: ProgramSteps, request: AnnotationRequest): Boolean =
-      AnnotationRequest.programRun(state, request).exists(_.entry == value.entry)
-
-    override def sameRequest(first: ProgramSteps, second: ProgramSteps): Boolean = first.entry == second.entry
-  }
+  /** A static run on the shared interpreter ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]): Eva's
+    * static Run and the runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
+    */
+  case object ProgramRunFormat extends ProgramRuns("ProgramRun")
 
   /** The ways Eva runs a program with a console, in the order it offers them: statically and in Pyodide. */
-  lazy val programRuns: Seq[AnnotationFormat[ProgrammingState, ?]] = List(ProgramRunFormat, PyodideTraceFormat)
+  lazy val programRuns: Seq[ProgramRuns] = List(ProgramRunFormat, PyodideTraceFormat)
 
   /** How a flow evacuation scenario evacuates with one strategy; each strategy's result is an annotation of its own,
     * which a request for that strategy reuses. The result arrives as one part.
@@ -126,32 +119,7 @@ object AnnotationFormat {
     }
   }
 
-  /** A static run of the program on the shared interpreter
-    * ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), one per run request
-    * ([[AnnotationRequest.Run]]): Eva's static Run (the startup run, from a chosen main method for a green flag) and the
-    * runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
-    */
-  case object ProgramRunFormat extends Typed[ProgrammingState, ProgramRun]("ProgramRun") {
-    def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRun =
-      ProgramRun(runOf(state, request).getOrElse(ProgramRunRequest()))
-
-    def append(current: ProgramRun, part: ProgramRun): ProgramRun = part
-
-    def answers(state: ProgrammingState, value: ProgramRun, request: AnnotationRequest): Boolean =
-      runOf(state, request).contains(value.request)
-
-    override def sameRequest(first: ProgramRun, second: ProgramRun): Boolean = first.request == second.request
-
-    override def concurrentRequests: Boolean = true
-
-    override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
-      runOf(state, request).fold(request)(AnnotationRequest.Run(_))
-
-    /** The run `request` asks for, as `state`'s runs record it ([[AnnotationRequest.programRun]]). */
-    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = AnnotationRequest.programRun(state, request)
-  }
-
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramStepsFormat, ProgramTestRunFormat,
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramRunFormat, PyodideTraceFormat, ProgramTestRunFormat,
     EvacuationFlowResultFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =

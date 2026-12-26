@@ -104,12 +104,12 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("every native export draws the same turtle commands through its Python conversion") {
     def commands(state: ProgrammingState) =
-      ProgramAnalysis.of(state).turtle.map(_.commands)
+      ProgramAnalysis.of(state).run.turtleCommands
 
     native.foreach { case (name, (_, state)) =>
       val analysis = ProgramAnalysis.of(state)
       analysis.python.foreach { code =>
-        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
+        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.run.turtleCommands, s"$name via Python:\n$code")
       }
     }
   }

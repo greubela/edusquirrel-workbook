@@ -72,7 +72,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
         val history = InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(rows.map(_._2).toSet)))
           .selected(strategy)
         val maxima = EventTable.values.toSeq.map(table => rows.collect { case ((`table`, id), _) => id }.maxOption.getOrElse(0L))
-        key -> HistoryInformation.Stored(history, Some(cursorOf(maxima)), from => {
+        key -> HistoryInformation.Stored.complete(history, Some(cursorOf(maxima)), from => {
           val reached = EventTable.values.toSeq.zip(positionsOf(from)).toMap
           rows.collect { case ((table, id), event) if id > reached(table) => event.eventId }.toSet
         })

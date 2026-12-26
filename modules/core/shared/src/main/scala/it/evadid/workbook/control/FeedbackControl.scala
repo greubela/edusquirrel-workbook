@@ -31,6 +31,11 @@ trait FeedbackTarget[F <: InteractionFormat] {
 
   def currentHistory: InteractionHistory[F]
 
+  /** Loads every content of the history, of which [[currentHistory]] may hold only part
+    * ([[it.evadid.workbook.history.HistoryHolding]]).
+    */
+  def loadAll(): Future[Unit]
+
   def execution: ExecutionContextInformation
 
   /** Where failures of feedback that nobody waits for (automatic runs, malformed results) are reported. */
@@ -135,10 +140,18 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     GradedState(forState, reused ++ recorded)
   }
 
-  /** Runs `selected` graders on `state`, each once, with the answers the history recorded and the annotations of `state`
-    * ([[annotationReader]]), and collects their results.
+  /** Runs `selected` graders on `state`, each once, with the answers the history recorded (all of them loaded first where
+    * a grader reads them) and the annotations of `state` ([[annotationReader]]), and collects their results.
     */
   private def grade(selected: Seq[Grader], state: InteractionStateType, forceGrading: Boolean, importance: UpdateImportance): Future[Graded] = {
+    given ExecutionContext = target.execution.futureExecutionContext
+
+    if selected.exists(_.readsHistory) then
+      target.loadAll().recover { case _ => () }.flatMap(_ => gradeLoaded(selected, state, forceGrading, importance))
+    else gradeLoaded(selected, state, forceGrading, importance)
+  }
+
+  private def gradeLoaded(selected: Seq[Grader], state: InteractionStateType, forceGrading: Boolean, importance: UpdateImportance): Future[Graded] = {
     given ExecutionContext = target.execution.futureExecutionContext
 
     val evidence = GradingEvidence.of(history, Some(annotationReader(state)))

@@ -24,15 +24,15 @@ object IndexedDbAccess {
     promise.future
   }
 
-  /** Runs one transaction on `storeName`. `start` issues its requests and yields their outcome, which is reported only
+  /** Runs one transaction on `storeNames`. `start` issues its requests and yields their outcome, which is reported only
     * once the transaction has committed; an abort fails with the outcome's error, else with `abortMessage`.
     */
-  def inTransaction[A](database: Future[IDBDatabase], storeName: String, mode: IDBTransactionMode, abortMessage: => String)(
-      start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
+  def inTransaction[A](database: Future[IDBDatabase], storeNames: Seq[String], mode: IDBTransactionMode, abortMessage: => String)(
+      start: IDBTransaction => Future[A])(using ExecutionContext): Future[A] =
     database.flatMap { db =>
       val committed = Promise[A]()
-      val transaction = db.transaction(js.Array(storeName), mode)
-      val outcome = Try(start(transaction, transaction.objectStore(storeName))).fold(Future.failed, identity)
+      val transaction = db.transaction(js.Array(storeNames *), mode)
+      val outcome = Try(start(transaction)).fold(Future.failed, identity)
       transaction.oncomplete = (_: dom.Event) => {
         db.close()
         committed.tryComplete(outcome.value.getOrElse(Failure(new IllegalStateException(s"$abortMessage: committed without a result"))))

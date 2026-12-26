@@ -2,7 +2,7 @@ package it.evadid.vm.execution.unittest
 
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.vm.execution.RunnableProgram
+import it.evadid.vm.execution.{ExecutionOutcome, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 import upickle.default.*
 
@@ -26,7 +26,8 @@ final case class ProgramTest(code: String, sharedProgram: Boolean = false, obser
         case Right(program) => ProgrammingTestRunner.execute(program, code, executor, observeProgram = observeProgram,
           observeInvocation = observeInvocation, observeComparison = observeComparison, collectDrawing = collectDrawing,
           checkDrawingUsesRecursion = checkDrawingUsesRecursion, drawingOwner = drawingOwner)
-        case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error)))
+        case Left(error) => Future.successful(ProgrammingTestRunner.Result(
+          BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error)))))
       }
 }
 

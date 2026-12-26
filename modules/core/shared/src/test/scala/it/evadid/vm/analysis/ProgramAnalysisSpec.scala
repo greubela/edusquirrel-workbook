@@ -92,11 +92,13 @@ class ProgramAnalysisSpec extends FunSuite {
     assertEquals(unknown.unknownDependency.map(_.definedFunctions.map(_.functionTypeInfo.displayName.spelling())), Some(List("helper")))
   }
 
-  test("the turtle run keeps the commands of an early stop with its status") {
-    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries))
-    val run = analysis.turtle.toOption.get
+  test("the startup run keeps the commands of an early stop with its status") {
+    val state = ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries)
+    val analysis = ProgramAnalysis.of(state)
+    val run = analysis.run
     assertEquals(run.outcome, ExecutionOutcome.LimitExceeded)
-    assertEquals(run.commands.head, TurtleCommand.Forward(10.0))
+    assertEquals(run.turtleCommands.head, TurtleCommand.Forward(10.0))
+    assertEquals(run, ProgramRun.of(state), "the analysis holds the program's one startup run")
     assert(analysis.completedCommands.isLeft)
     assertEquals(upickle.default.read[ProgramAnalysis](upickle.default.write(analysis)), analysis)
   }

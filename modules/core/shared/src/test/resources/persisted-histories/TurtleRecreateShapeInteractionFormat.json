@@ -521,6 +521,7 @@
               "message": "Error"
             },
             "value": {
+              "$type": "Console",
               "request": {
                 "entry": {
                   "$type": "Call",
@@ -537,200 +538,205 @@
                 }
               },
               "outcome": "Completed",
-              "argumentLists": [
-                [
-                  1,
-                  2
-                ]
-              ],
-              "listCommands": [
-                {
-                  "$type": "Get",
-                  "index": 0,
-                  "value": 2
-                },
-                {
-                  "$type": "Set",
-                  "index": 0,
-                  "value": 1
-                }
-              ],
-              "returnValue": 1,
-              "executedCalls": [
-                [
-                  {
-                    "owner": {
-                      "$type": "BeEntityNamePartsBased",
-                      "languageMapWithPartsString": [
-                        [
-                          "AllLanguages",
-                          "turtle"
-                        ]
-                      ]
-                    },
-                    "name": {
-                      "$type": "BeEntityNamePartsBased",
-                      "languageMapWithPartsString": [
-                        [
-                          "AllLanguages",
-                          "forward"
-                        ]
-                      ]
-                    },
-                    "parameterTypes": [
-                      "Numeric"
-                    ],
-                    "intrinsic": "Turtle"
-                  },
-                  1
-                ]
-              ],
-              "recorded": [
-                [
-                  "Out",
-                  "Output\n"
-                ],
-                [
-                  "Err",
-                  "Error\n"
-                ],
-                [
-                  "Forward",
-                  100
-                ],
-                [
-                  "Backward",
-                  1.5
-                ],
-                [
-                  "Left",
-                  90
-                ],
-                [
-                  "Right",
-                  45
-                ],
-                [
-                  "SetHeading",
-                  0
-                ],
-                [
-                  "SetX",
-                  1
-                ],
-                [
-                  "SetY",
-                  2
-                ],
-                [
-                  "Dot",
-                  3
-                ],
-                [
-                  "PenSize",
-                  4
-                ],
-                [
-                  "Speed",
-                  5
-                ],
-                [
-                  "Goto",
-                  1,
-                  2
-                ],
-                [
-                  "Towards",
-                  3,
-                  4
-                ],
-                [
-                  "ArcLeft",
-                  10,
-                  90
-                ],
-                [
-                  "ArcRight",
-                  10,
-                  180
-                ],
-                [
-                  "PenUp"
-                ],
-                [
-                  "PenDown"
-                ],
-                [
-                  "ShowTurtle"
-                ],
-                [
-                  "HideTurtle"
-                ],
-                [
-                  "Home"
-                ],
-                [
-                  "Reset"
-                ],
-                [
-                  "Clear"
-                ],
-                [
-                  "Circle",
-                  50,
-                  null,
-                  null
-                ],
-                [
-                  "Circle",
-                  50,
-                  null,
-                  6
-                ],
-                [
-                  "Circle",
-                  50,
-                  180,
-                  6
-                ],
-                [
-                  "Color",
-                  "red"
-                ],
-                [
-                  "Write",
-                  "Hi 'there'"
-                ],
-                [
-                  "Stitch",
-                  "Satin",
+              "log": {
+                "entries": [
                   [
-                    2,
-                    3
+                    "Out",
+                    "Output\n"
                   ],
                   [
-                    "a"
-                  ]
-                ],
-                [
-                  "Unsupported",
-                  {
-                    "$type": "BeEntityNamePartsBased",
-                    "languageMapWithPartsString": [
-                      [
-                        "AllLanguages",
-                        "wobble"
-                      ]
-                    ]
-                  },
+                    "Err",
+                    "Error\n"
+                  ],
                   [
+                    "Forward",
+                    100
+                  ],
+                  [
+                    "Backward",
+                    1.5
+                  ],
+                  [
+                    "Left",
+                    90
+                  ],
+                  [
+                    "Right",
+                    45
+                  ],
+                  [
+                    "SetHeading",
+                    0
+                  ],
+                  [
+                    "SetX",
                     1
                   ],
                   [
-                    "b"
+                    "SetY",
+                    2
+                  ],
+                  [
+                    "Dot",
+                    3
+                  ],
+                  [
+                    "PenSize",
+                    4
+                  ],
+                  [
+                    "Speed",
+                    5
+                  ],
+                  [
+                    "Goto",
+                    1,
+                    2
+                  ],
+                  [
+                    "Towards",
+                    3,
+                    4
+                  ],
+                  [
+                    "ArcLeft",
+                    10,
+                    90
+                  ],
+                  [
+                    "ArcRight",
+                    10,
+                    180
+                  ],
+                  [
+                    "PenUp"
+                  ],
+                  [
+                    "PenDown"
+                  ],
+                  [
+                    "ShowTurtle"
+                  ],
+                  [
+                    "HideTurtle"
+                  ],
+                  [
+                    "Home"
+                  ],
+                  [
+                    "Reset"
+                  ],
+                  [
+                    "Clear"
+                  ],
+                  [
+                    "Circle",
+                    50,
+                    null,
+                    null
+                  ],
+                  [
+                    "Circle",
+                    50,
+                    null,
+                    6
+                  ],
+                  [
+                    "Circle",
+                    50,
+                    180,
+                    6
+                  ],
+                  [
+                    "Color",
+                    "red"
+                  ],
+                  [
+                    "Write",
+                    "Hi 'there'"
+                  ],
+                  [
+                    "Stitch",
+                    "Satin",
+                    [
+                      2,
+                      3
+                    ],
+                    [
+                      "a"
+                    ]
+                  ],
+                  [
+                    "Unsupported",
+                    {
+                      "$type": "BeEntityNamePartsBased",
+                      "languageMapWithPartsString": [
+                        [
+                          "AllLanguages",
+                          "wobble"
+                        ]
+                      ]
+                    },
+                    [
+                      1
+                    ],
+                    [
+                      "b"
+                    ]
+                  ]
+                ],
+                "omitted": 1
+              },
+              "observations": {
+                "argumentLists": [
+                  [
+                    1,
+                    2
+                  ]
+                ],
+                "listCommands": [
+                  {
+                    "$type": "Get",
+                    "index": 0,
+                    "value": 2
+                  },
+                  {
+                    "$type": "Set",
+                    "index": 0,
+                    "value": 1
+                  }
+                ],
+                "returnValue": 1,
+                "executedCalls": [
+                  [
+                    {
+                      "owner": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "turtle"
+                          ]
+                        ]
+                      },
+                      "name": {
+                        "$type": "BeEntityNamePartsBased",
+                        "languageMapWithPartsString": [
+                          [
+                            "AllLanguages",
+                            "forward"
+                          ]
+                        ]
+                      },
+                      "parameterTypes": [
+                        "Numeric"
+                      ],
+                      "intrinsic": "Turtle"
+                    },
+                    1
                   ]
                 ]
-              ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },
@@ -753,70 +759,41 @@
               "message": "Error"
             },
             "value": {
-              "entries": [
-                {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Output",
-                  "message": "Output\n"
+              "$type": "Stepped",
+              "request": {
+                "entry": {
+                  "$type": "Startup",
+                  "main": {
+                    "definitions": [
+                      {
+                        "typeToDefine": "class",
+                        "identifierGiven": "Main"
+                      },
+                      {
+                        "typeToDefine": "function",
+                        "identifierGiven": "main",
+                        "parameterTypes": [
+                          "String[]"
+                        ]
+                      }
+                    ]
+                  }
                 },
-                {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Call",
-                  "message": "Turtle -> forward(100)"
+                "limits": {
+                  "maxRecordedSteps": 50
                 },
-                {
-                  "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Error",
-                  "message": "Error\n"
-                }
-              ],
-              "omitted": 1,
-              "entry": {
-                "$type": "Startup",
-                "main": {
-                  "definitions": [
-                    {
-                      "typeToDefine": "class",
-                      "identifierGiven": "Main"
-                    },
-                    {
-                      "typeToDefine": "function",
-                      "identifierGiven": "main",
-                      "parameterTypes": [
-                        "String[]"
-                      ]
-                    }
-                  ]
-                }
+                "recordSteps": true
               },
-              "outcome": "Completed"
-            },
-            "time": "2026-11-28T12:00:00.123456794Z"
-          },
-          "eventId": "00000000-0000-4000-8000-000000000008"
-        },
-        {
-          "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-          "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "format": "ProgramSteps",
-          "eventId": "00000000-0000-4000-8000-000000000009"
-        },
-        {
-          "$type": "AnnotationGeneratedEvent",
-          "record": {
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
-            "format": "ProgramSteps",
-            "status": {
-              "$type": "Failed",
-              "message": "Error"
-            },
-            "value": {
+              "outcome": {
+                "$type": "Failed",
+                "message": "Error"
+              },
               "start": [
                 {
                   "at": "2026-11-28T12:00:00.123456789Z",
-                  "kind": "Warning",
-                  "message": "Note\n"
+                  "entry": {
+                    "warning": "Note\n"
+                  }
                 }
               ],
               "steps": [
@@ -846,28 +823,38 @@
                   "log": [
                     {
                       "at": "2026-11-28T12:00:00.123456789Z",
-                      "kind": "Output",
-                      "message": "Output\n"
+                      "entry": [
+                        "Out",
+                        "Output\n"
+                      ]
                     },
                     {
                       "at": "2026-11-28T12:00:00.123456789Z",
-                      "kind": "Call",
-                      "message": "Turtle -> forward(10)"
+                      "entry": [
+                        "Forward",
+                        10
+                      ]
+                    },
+                    {
+                      "at": "2026-11-28T12:00:00.123456789Z",
+                      "entry": {
+                        "call": "square(10)"
+                      }
+                    },
+                    {
+                      "at": "2026-11-28T12:00:00.123456789Z",
+                      "entry": [
+                        "Err",
+                        "Error\n"
+                      ]
                     }
                   ]
                 }
-              ],
-              "entry": {
-                "$type": "Startup"
-              },
-              "outcome": {
-                "$type": "Failed",
-                "message": "Error"
-              }
+              ]
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },
-          "eventId": "00000000-0000-4000-8000-000000000010"
+          "eventId": "00000000-0000-4000-8000-000000000008"
         }
       ]
     }

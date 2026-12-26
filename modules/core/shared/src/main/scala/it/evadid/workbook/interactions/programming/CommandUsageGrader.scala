@@ -63,7 +63,7 @@ final case class CommandUsageGrader(
           case ExecutionOutcome.Unrunnable(reason) => s"Command usage cannot be checked: $reason"
           case other => s"Program execution did not complete: $other."
         })
-        run.executedCalls.getOrElse(command, 0)
+        run.observations.executedCalls.getOrElse(command, 0)
       }
     }
     count.map { count =>

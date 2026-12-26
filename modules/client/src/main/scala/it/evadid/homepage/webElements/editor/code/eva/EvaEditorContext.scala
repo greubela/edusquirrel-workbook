@@ -4,9 +4,9 @@ import it.evadid.vm.diagnostics.Diagnostic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.editor.code.EditorMode
-import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, RequestedAnnotation}
+import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.vm.execution.python.ProgramSteps
+import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.state.ProgrammingState
@@ -60,5 +60,5 @@ object EvaEditorContext {
   final case class ShownIn(language: ProgrammingLanguage, target: StructurePath)
 
   /** Whether the selected tab shows its debugger instead of its editor (`show` switches), and the steps it shows. */
-  final case class Debugger(shown: Signal[Boolean], show: Boolean => Unit, steps: RequestedAnnotation[ProgramSteps])
+  final case class Debugger(shown: Signal[Boolean], show: Boolean => Unit, steps: SteppedRuns)
 }

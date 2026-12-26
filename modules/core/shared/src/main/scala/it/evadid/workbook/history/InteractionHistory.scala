@@ -57,6 +57,9 @@ case class InteractionHistory[F <: InteractionFormat](
     case feedback: FeedbackEvent[F] => answerOf(feedback.state)
   }
 
+  /** The metadata of every held event, with the answer it belongs to ([[EventMetadata.of]]). */
+  lazy val metadata: Map[EventId, EventMetadata] = events.values.map(event => event.eventId -> EventMetadata.of(event, stateOf(event))).toMap
+
   /** The events that set the answer: changes and restorations. */
   lazy val answerEvents: Set[AnswerEvent[F]] = events.values.collect {
     case event: AnswerEvent[F] => event
@@ -88,8 +91,6 @@ case class InteractionHistory[F <: InteractionFormat](
   def latestGiven: Option[InteractionState[InteractionFormat.State[F]]] =
     latestAnswer.filter(answer => InteractionHistory.isGiven(answer.updateImportance))
 
-  /** Where the answer stands among the written ones ([[AnswerNavigation.of]]). */
-  private[history] lazy val answerPlaces: AnswerNavigation.Places[InteractionFormat.State[F]] = AnswerNavigation.placesOf(this)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
     gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
@@ -98,7 +99,10 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val scaffoldingRecords: Map[StateReference, ScaffoldingRecord[InteractionFormat.Scaffolding[F]]] =
     scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.reduce(_.merge(_))).toMap
-  /** Confirmation requires the latest answer and every feedback event for it. */
+  /** Confirmation requires the latest answer and every feedback event for it. Stores that list by metadata apply the
+    * same rule to metadata ([[it.evadid.workbook.sync.model.HistoryInformation.answer]]); here it reads contents, so
+    * that only the latest answer is fingerprinted.
+    */
   lazy val latestAnswerEvents: Set[InteractionEvent[F]] = {
     val answers = InteractionHistory.latest(cleanedHistory().answerEvents).toSet
     val states = answers.map(stateOf)
@@ -186,9 +190,28 @@ case class InteractionHistory[F <: InteractionFormat](
     */
   def cleanedHistory(): InteractionHistory[F] = cleaned
 
-  private lazy val cleaned: InteractionHistory[F] = {
-    val retained = InteractionHistory.retained(answerEvents)
-    val obsolete = answerEvents -- retained
+  /** [[cleanedHistory]] among the events `others` names by their metadata, which are known but not held (released by
+    * the holding rule or only reported by a destination): the answers are ordered and compared among all of them, so
+    * that an answer is never taken for upgraded by one that only follows it among the held ones. Also names the
+    * answers among `others` that the cleanup drops.
+    */
+  def cleanedAmong(others: Iterable[EventMetadata]): (InteractionHistory[F], Set[EventId]) = {
+    val unheld = others.filter(other => other.kind == EventKind.Answer && !events.ids(other.eventId))
+    if unheld.isEmpty then (cleaned, Set.empty) else {
+      val retainedIds = retainedAmong(unheld)
+      (cleanedKeeping(retainedIds), unheld.map(_.eventId).toSet -- retainedIds)
+    }
+  }
+
+  private def retainedAmong(unheld: Iterable[EventMetadata]): Set[EventId] =
+    InteractionHistory.retained(answerEvents.toSeq.map(InteractionHistory.Held(_)) ++ unheld.map(InteractionHistory.Unheld[F](_)),
+      (held: AnswerEvent[F]) => stateOf(held)).map(_.eventId)
+
+  private lazy val cleaned: InteractionHistory[F] = cleanedKeeping(retainedAmong(Nil))
+
+  private def cleanedKeeping(retainedIds: Set[EventId]): InteractionHistory[F] = {
+    val obsolete = answerEvents.filterNot(answer => retainedIds(answer.eventId))
+    val retained = answerEvents -- obsolete
     // Answers compare by value rather than by fingerprint, so that only the few obsolete ones are fingerprinted.
     val obsoleteAnswers = obsolete.filterNot(answer => retained.exists(_.newState == answer.newState)).map(stateOf)
     val generated = annotationEvents.toSeq.collect { case event: AnnotationGeneratedEvent[F] => (event, stateOf(event), annotationRecord(event)) }
@@ -305,27 +328,65 @@ object InteractionHistory {
   /** Orders annotation records by time, a completed one after others of the same time. */
   private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
 
+  /** An answer a cleanup weighs: held with its content, or known by its metadata alone. */
+  private sealed trait Weighed[F <: InteractionFormat] {
+    def eventId: EventId
+
+    def importance: UpdateImportance
+
+    def order: (Instant, Int, String)
+  }
+
+  private final case class Held[F <: InteractionFormat](event: AnswerEvent[F]) extends Weighed[F] {
+    def eventId: EventId = event.eventId
+
+    def importance: UpdateImportance = event.updateImportance
+
+    def order: (Instant, Int, String) = EventMetadata.order(event)
+  }
+
+  private final case class Unheld[F <: InteractionFormat](metadata: EventMetadata) extends Weighed[F] {
+    def eventId: EventId = metadata.eventId
+
+    def importance: UpdateImportance = metadata.importance
+
+    def order: (Instant, Int, String) = EventMetadata.order(metadata)
+  }
+
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
     * they are the latest ([[order]]), and no answer that the next one upgrades (the same answer with a higher
-    * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains.
+    * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains. Held answers
+    * compare by value; an answer known by its metadata alone compares by reference (`referenceOf` a held one), and one
+    * without a reference is the same as no other.
     */
-  private def retained[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
-    val givenAnswers = answers.filter(answer => isGiven(answer.updateImportance))
-    val candidates = if givenAnswers.nonEmpty then givenAnswers else latest(answers).toSet
-    val last = latest(candidates)
-    val kept = candidates.filter(answer => answer.updateImportance != UpdateImportance.TEMPORARY || last.contains(answer))
-    val ordered = kept.toSeq.sortBy(order)
+  private def retained[F <: InteractionFormat](answers: Seq[Weighed[F]], referenceOf: AnswerEvent[F] => StateReference): Set[Weighed[F]] = {
+    val givenAnswers = answers.filter(answer => isGiven(answer.importance))
+    val candidates = if givenAnswers.nonEmpty then givenAnswers else answers.maxByOption(_.order).toSeq
+    val last = candidates.maxByOption(_.order)
+    val kept = candidates.filter(answer => answer.importance != UpdateImportance.TEMPORARY || last.contains(answer))
+    val ordered = kept.sortBy(_.order)
+
+    def reference(answer: Weighed[F]): Option[StateReference] = answer match {
+      case Held(event) => Some(referenceOf(event))
+      case Unheld(metadata) => metadata.reference
+    }
+
+    def same(earlier: Weighed[F], later: Weighed[F]): Boolean = (earlier, later) match {
+      case (Held(first), Held(second)) => first.newState == second.newState
+      case _ => reference(earlier).exists(reference(later).contains)
+    }
+
     val upgraded = ordered.zip(ordered.drop(1)).collect {
-      case (earlier, later) if later.newState == earlier.newState && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
+      case (earlier, later) if later.importance.ordinal > earlier.importance.ordinal && same(earlier, later) => earlier
     }.toSet
-    kept -- upgraded
+    kept.toSet -- upgraded
   }
 
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =
     InteractionFormat.codecsFor(format.value).historyReadWriter
 
   /** Answers in time order ([[EventMetadata.order]]). */
-  def order(answer: AnswerEvent[?]): (Instant, Int, String) = EventMetadata.order(EventMetadata.of(answer))
+  def order(answer: AnswerEvent[?]): (Instant, Int, String) = EventMetadata.order(answer)
 
   /** Whether an answer of `importance` was given by the learner: DEFAULT answers are the exercise's. The one place that
     * decides it.
@@ -333,19 +394,20 @@ object InteractionHistory {
   def isGiven(importance: UpdateImportance): Boolean = importance != UpdateImportance.DEFAULT
 
   /** The answers that count for the latest one: those the learner gave ([[isGiven]]); the default only while none is. */
-  def counted[E <: AnswerEvent[?]](answers: Set[E]): Set[E] = countedBy(answers)(EventMetadata.of)
+  def counted[E <: AnswerEvent[?]](answers: Set[E]): Set[E] = countedBy(answers)(_.updateImportance)
 
-  private def countedBy[E](answers: Set[E])(metadata: E => EventMetadata): Set[E] = {
-    val givenAnswers = answers.filter(answer => isGiven(metadata(answer).importance))
+  private def countedBy[E](answers: Set[E])(importance: E => UpdateImportance): Set[E] = {
+    val givenAnswers = answers.filter(answer => isGiven(importance(answer)))
     if givenAnswers.nonEmpty then givenAnswers else answers
   }
 
   /** The latest of the [[counted]] `answers` by [[order]]: the one place that decides which answer is the latest. */
-  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = latestBy(answers)(EventMetadata.of)
+  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] =
+    countedBy(answers.toSet)(_.updateImportance).maxByOption(EventMetadata.order)
 
-  /** [[latest]] for answers known by their `metadata` alone, such as answers not yet decoded. */
+  /** [[latest]] for answers known by their `metadata` alone, such as answers not yet decoded or not held. */
   def latestBy[E](answers: Iterable[E])(metadata: E => EventMetadata): Option[E] =
-    countedBy(answers.toSet)(metadata).maxByOption(answer => EventMetadata.order(metadata(answer)))
+    countedBy(answers.toSet)(answer => metadata(answer).importance).maxByOption(answer => EventMetadata.order(metadata(answer)))
 
   /** The answer JSON of the latest answer, by [[order]], in a history's JSON that its format cannot read (such as data
     * of a withdrawn schema): answers are left as written, so reviewers still see what was answered

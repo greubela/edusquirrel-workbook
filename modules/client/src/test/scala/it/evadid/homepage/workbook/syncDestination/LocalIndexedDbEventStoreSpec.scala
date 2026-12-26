@@ -37,10 +37,15 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
 
   private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events *))
 
-  /** Every stored event of `keys`, by context. */
+  /** Every stored event of `keys`, by context: listed, then asked for in full. */
   private def stored(store: LocalIndexedDbEventStore, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
-    store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
-      .map(answer => answer.full.filter(_._2.eventIds.nonEmpty))
+    store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).flatMap { listing =>
+      val ids = keys.map(key => key -> (listing.metadataOnly.getOrElse(key, Nil).map(_.eventId) ++
+        listing.historyOnlyLatest.get(key).toSeq.flatMap(_.eventIds)).toSet).filter(_._2.nonEmpty).toMap
+      if ids.isEmpty then Future.successful(Map.empty)
+      else store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.Details(ids)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+        .map(answer => answer.full.filter(_._2.eventIds.nonEmpty))
+    }
 
   private def values(history: InteractionHistoryJson): Seq[String] =
     history.typedAs(text).answerEvents.toSeq.sortBy(_.timestamp).map(_.newState)
@@ -88,6 +93,27 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
         assert(recovered(logger, "Kept the stored history of answer: it conflicts with the events to store"), logger.getOut())
         assertEquals(values(after(key)), Seq("b", "c"))
         assertEquals((after(checkbox).format, values(after(checkbox))), (text, Seq("x")))
+      }
+    }
+  }
+
+  test("events stored before the store kept metadata are described once on opening; a listing then reads only the latest") {
+    InMemoryIndexedDb.installedDuring { db =>
+      val logger = BasicLogger()
+      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
+      val key = usage.toSyncContext("answer")
+      val context = SyncContext.serializer.serialize(key)
+      val events = Seq(answer("a", 1), answer("b", 2), answer("c", 3))
+      (json(events *).eventTexts :+ (EventId(new UUID(0L, 9L).toString) -> "{not an event}")).foreach((id, event) =>
+        db.put("EvaDidInteractionDB", "events", context + "\u0000" + id.value,
+          js.Dynamic.literal(id = context + "\u0000" + id.value, context = context, eventId = id.value, format = text.name, event = event)))
+      store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map { listing =>
+        assertEquals(listing.historyOnlyLatest(key).eventIds, Set(answer("c", 3).eventId), "only the latest answer is sent in full")
+        assertEquals(listing.metadataOnly(key).map(_.eventId).toSet, Set(answer("a", 1).eventId, answer("b", 2).eventId))
+        assert(listing.metadataOnly(key).forall(_.reference.nonEmpty), "the metadata names the answers")
+        assertEquals((db.records("EvaDidInteractionDB", "events").size, db.records("EvaDidInteractionDB", "metadata").size), (3, 3),
+          "an unreadable event is dropped")
+        assert(recovered(logger, "Dropped an unreadable stored event"), logger.getOut())
       }
     }
   }

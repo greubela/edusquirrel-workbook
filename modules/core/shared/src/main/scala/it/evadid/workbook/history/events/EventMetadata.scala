@@ -1,23 +1,37 @@
 package it.evadid.workbook.history.events
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.sync.UpdateImportance
 import upickle.default.ReadWriter
 
 import java.time.Instant
 
-/** What an event is without its content: enough to order answers ([[EventMetadata.order]]), to pick the latest one
-  * and to decide what to load, for events whose content is not (yet) held, e.g. those a destination only reports.
+/** What an event is without its content: enough to order answers ([[EventMetadata.order]]), to pick the latest one,
+  * to place it in the answer navigation and to decide what to load, for events whose content is not (yet) held, e.g.
+  * those a destination only reports or the holding rule released.
+  *
+  * `reference` names the answer the event belongs to (an answer's own, the one feedback refers to), so that answers
+  * compare without their content; `restoredFrom` is set for a restoration ([[AnswerRestoredEvent]]). Both are None
+  * where the writer did not derive them (a reader that does not decode the event, a destination of an earlier version).
   */
-final case class EventMetadata(eventId: EventId, timestamp: Instant, kind: EventKind, importance: UpdateImportance)
-  derives ReadWriter
+final case class EventMetadata(eventId: EventId, timestamp: Instant, kind: EventKind, importance: UpdateImportance,
+    reference: Option[StateReference] = None, restoredFrom: Option[Restoration] = None) derives ReadWriter
+
+/** What a restoration returns to: a written answer, or the exercise's default (`None`). */
+final case class Restoration(eventId: Option[EventId]) derives ReadWriter
 
 enum EventKind derives ReadWriter {
   case Answer, Grading, Scaffolding, Annotation
 }
 
 object EventMetadata {
-  def of(event: InteractionEvent[?]): EventMetadata = EventMetadata(event.eventId, event.timestamp, kindOf(event), event.updateImportance)
+  /** The metadata of `event`, which belongs to the answer `reference` names ([[it.evadid.workbook.history.InteractionHistory.stateOf]]). */
+  def of(event: InteractionEvent[?], reference: StateReference): EventMetadata =
+    EventMetadata(event.eventId, event.timestamp, kindOf(event), event.updateImportance, Some(reference), event match {
+      case restored: AnswerRestoredEvent[?] => Some(Restoration(restored.restoredFrom))
+      case _ => None
+    })
 
   private def kindOf(event: InteractionEvent[?]): EventKind = event match {
     case _: AnswerEvent[?] => EventKind.Answer
@@ -32,6 +46,8 @@ object EventMetadata {
     * place that orders answers; [[it.evadid.workbook.history.InteractionHistory.latest]] applies it to events.
     */
   def order(metadata: EventMetadata): (Instant, Int, String) = order(metadata.timestamp, metadata.importance, metadata.eventId.value)
+
+  def order(event: InteractionEvent[?]): (Instant, Int, String) = order(event.timestamp, event.updateImportance, event.eventId.value)
 
   def order(timestamp: Instant, importance: UpdateImportance, eventId: String): (Instant, Int, String) =
     (timestamp, importance.ordinal, eventId)

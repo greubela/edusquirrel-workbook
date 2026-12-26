@@ -6,7 +6,8 @@ import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.core.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
-import it.evadid.vm.execution.python.{ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.execution.ProgramLogKind
 import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.JobOutput
 import scala.concurrent.{ExecutionContext, Future}
@@ -92,15 +93,16 @@ object PyodideCommandRuntime {
       bytes.length
     }): js.Function1[js.typedarray.Uint8Array, Int])
 
-  /** The module [[PythonConsoleProgram]] traces turtle calls through; each call enters this job's log and progress.
+  /** The module [[PythonConsoleProgram]] traces calls through; each call enters this job's log and progress.
     * Python caches imported modules, so the previous job's module is dropped first: its function reports to that
     * job's request.
     */
   private def registerTraceModule(pyodide: PyodideRuntime, record: (JobOutput => JobOutput) => Unit): Unit = {
     val call: js.Function2[String, String, Unit] = (receiver, text) => record(_.withCall(Instant.now(), receiver, text))
+    val module: js.Function1[String, Unit] = json => record(_.withModule(Instant.now(), json))
     val step: js.Function1[String, Unit] = state => record(_.withStep(Instant.now(), state))
     pyodide.runPython(s"import sys; sys.modules.pop('${PythonConsoleProgram.traceModule}', None)")
-    pyodide.registerJsModule(PythonConsoleProgram.traceModule, js.Dictionary[js.Any]("call" -> call, "step" -> step))
+    pyodide.registerJsModule(PythonConsoleProgram.traceModule, js.Dictionary[js.Any]("call" -> call, "module" -> module, "step" -> step))
   }
 
   /** Fresh globals holding the request's context; the job destroys them when it ends. */

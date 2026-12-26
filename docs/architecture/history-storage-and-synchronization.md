@@ -55,10 +55,14 @@ never asked to remove anything automatically; `delete-history-events-request` de
 
 The browser's IndexedDB store
 ([`LocalIndexedDbEventStore`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/syncDestination/LocalIndexedDbEventStore.scala),
-`EvaDidInteractionDB` version 2, store `events`) holds one record per event (context, event ID, format, event JSON), so
-a write adds or deletes only the events it names, in one transaction. Opening it imports the per-context records of
-the earlier store `variableHistoryStore` event by event (their JSON is unchanged) and deletes that store; unreadable
-records are dropped with a warning. A write takes several tasks (opening, reading, writing), which a page that is
+`EvaDidInteractionDB` version 3) holds one record per event in `events` (context, event ID, format, event JSON) and its
+`EventMetadata` under the same key in `metadata`, so a write adds or deletes only the events it names, in one
+transaction, and reads only the stored events the sent ones name; a read lists a context by its metadata records and
+reads only the contents the answer sends in full (`HistoryInformation.contentsNeeded`); an event whose content it
+reads and cannot read is left out of the listing too, so that it is not asked for again. Opening a database without
+`metadata` describes every stored event once (its JSON is unchanged; an event that cannot be read is dropped with a
+warning). Opening it imports the per-context records of the earlier store `variableHistoryStore` event by event and
+deletes that store; unreadable records are dropped with a warning. A write takes several tasks (opening, reading, writing), which a page that is
 reloaded or closed no longer runs, so until it commits its events are also kept synchronously in `localStorage`
 (`EvaDidInteractionDB.unconfirmed…`, one item per record); the next opening writes them first. The editors commit
 their drafts when the page is hidden, and the page runs its pending stores then (`FullInfo`), so what was typed last
@@ -108,7 +112,8 @@ Rules:
 
 ### Known events, reads and cost
 
-- A destination is tracked by the events it is known to hold, as `EventMetadata` (ID, time, kind, importance): those
+- A destination is tracked by the events it is known to hold, as `EventMetadata` (ID, time, kind, importance, the
+  reference of the answer the event belongs to, the answer a restoration returns to): those
   a read reported or returned, and those a committed write acknowledged
   ([`SyncSuccess[T]`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/SyncSuccess.scala) names added,
   changed, unchanged and removed elements; a requested write alone is no evidence). Per destination, an event is
@@ -119,8 +124,9 @@ Rules:
   parallel: `AllKnown` when the destination's last full comparison is older than the bound (five minutes for a poll),
   else `StoredSince` its `RemoteCursor`. The `HistoryResponse` carries content (`historyOnlyLatest`, `full`), events
   known only by `metadataOnly`, and new cursors; the destination decides how much content it sends. Content of events
-  that are only reported is then asked for with `Details`, once, from the first destination in configuration order
-  that reports them; a destination that fails leaves them to the next. A read phase (`InteractionSync`) first asks, in one batch, only
+  that are only reported is then asked for with `Details` where the [holding rule](#contents-in-memory) wants it, once,
+  from the first destination in configuration order that reports them; a destination that fails leaves them to the
+  next. A read phase (`InteractionSync`) first asks, in one batch, only
   for the latest answers with their feedback of keys never listed (`RemoteHistoryCache.readLatest`, `Latest`), which a
   store of one row per event decodes alone; the listing follows in a second batch. Events the local history discarded (cleaned
   TEMPORARY or default answers) are not asked for again. A read's latest answers with their feedback are merged at
@@ -134,6 +140,29 @@ Rules:
   envelopes, which render only new events; the IndexedDB store writes only new events. A localStorage record
   (`SyncDestinationHistoryHandler.fromBasic`) read in the deployed GdP schema is rewritten in the current format by its
   first store. `cleanedHistory()` and `mergeWith` return the history itself when unchanged.
+
+### Contents in memory
+
+Every event of an entry is known by its metadata
+(`CacheState.metadataHistory`: the held events and those a destination is known to hold, without discarded ones);
+only part of the contents is held. Which part is the one rule
+[`HistoryHolding`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/HistoryHolding.scala):
+
+- Always held: the latest answer and every event a destination still misses (`RemoteHistoryCache.unconfirmed`), so
+  that nothing unsent is ever released.
+- Wanted besides: the first 2 and the last 20 answers and, where the current answer is a restoration, the 20 steps up
+  to the one it restored and the step after it, each with its feedback, so that back and forward find their targets at
+  once (without a restoration, back's target is among the last answers). Answers known without a reference (a server of an earlier version)
+  are loaded once.
+- Released only above 200 held answers for an exercise of the shown section (`InteractionSync.showing`), else above
+  50, so that switching sections back and forth reloads nothing. A 300-line program is about 16 KB per answer.
+- Applied after every read (`RemoteHistoryCache.hold`), and in idle time (`requestIdleCallback`) after a store and
+  after the shown section changes. Released events stay known, so the cleanup and the navigation weigh them
+  (`InteractionHistory.cleanedAmong`, `AnswerNavigation.of`); they are not discarded and are loaded again on demand.
+- Reading old contents is asynchronous only where all answers are read: graders that read the history
+  (`FeedbackTarget.loadAll`), the submitted and the downloaded session (`InteractionSync.loadEverything`). Going back
+  to a released answer records the restoration at once by its metadata (`AnswerNavigation.PendingRestoration`) and
+  loads its content at once; the shown answer stays until it arrives, and the restoration is stored only then.
 
 ## Storage layouts
 
@@ -184,7 +213,7 @@ def storePair(backend: ExecutionClient, context: UsageContext,
 The sole read command is `fetch-history-information-request`: a `HistoryRequest` (`AllKnown`, `StoredSince` a cursor,
 `Details` by ID, `Latest` answer with its feedback, plus the latest events the reader holds) and a strategy, answered by `HistoryInformation.answer`, the
 one rule of all destinations: listings send the latest answer with its feedback in full and the other events as
-metadata (local stores send everything in full), polls and details send their events in full. Buffered reads of one
+metadata, polls and details send their events in full. Buffered reads of one
 strategy share one request; each caller receives the part for its keys.
 
 `/executeCommand` accepts JSON or gzip up to a decoded body of 100 MiB (`HttpApi.maxCommandBodyBytes`); CORS allows
