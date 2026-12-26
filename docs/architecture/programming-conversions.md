@@ -269,7 +269,7 @@ Python start from it.
 ## Applied patterns and diagnostics
 
 Every conversion returns a [`PipelineResult`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/PipelineResult.scala):
-the output or the failing step, with each step's diagnostics (`Message`, `Loss`, `AppliedPattern`) in order, by
+the output or the failing step, with each step's [diagnostics](messages.md#model) (`Notice`, `Loss`, `AppliedPattern`) in order, by
 `PipelineLayer` (`byLayer`); `notices` is what the editor shows after a language switch. Patterns have stable
 `PatternId`s and no inverse (writers write the form they produce); every Java and Python node has an
 [`Origin`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala) (`Source(module, span)` or
@@ -310,7 +310,7 @@ What computes otherwise than the language as written, but needs no rewriting, is
 [`BehaviorDifference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
 rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
 value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
-`PipelineDiagnosticKind.Differs` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
+`DiagnosticKind.BehaviorDifference` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
 them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
 only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`):
 
@@ -428,7 +428,7 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
 `ProgrammingStateConverter.conversionAnalysis(state, targets)`
 ([`ConversionAnalysis`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)) tells
 editors what converting does: `reading` (relevant reading patterns) and per target `Blocked(error, message)`, `Lossless`
-or `WithChanges`. Each `ConversionChange` keeps layer, step, kind, message, `location` and the innermost definition's
+or `WithChanges`. Each `ConversionChange` keeps layer, step, the `Diagnostic` (kind, message, location) and the innermost definition's
 path; `intrinsics` are information only. It is serializable and runs in the analysis worker
 (`WorkerCommands.conversionAnalysis`).
 
