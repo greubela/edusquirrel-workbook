@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -43,16 +44,16 @@ class ConversionDiagnosticsSpec extends FunSuite {
   test("Java Main preserves initialization order relative to other module statements") {
     val source = ProgrammingState.fromRaw("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n", Python, KnownDependencies.libraries)
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
-    val expected = source.toBeExpression.turtleCommandExecutionInfo.completedCommands
-    assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
-    assertEquals(java.toPythonState.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
+    val expected = drawing(source)
+    assertEquals(drawing(java), expected)
+    assertEquals(drawing(java.toPythonState), expected)
   }
 
   test("module helpers observe global assignments in source order") {
     val source = ProgrammingState.fromRaw("x = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n", Python, KnownDependencies.libraries)
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
-    assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands,
-      source.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    assertEquals(drawing(java),
+      drawing(source))
   }
 
   test("a conversion reports reading's patterns by layer, each with its pattern id, and no loss for Java's integers") {

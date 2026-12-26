@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -44,7 +45,7 @@ class DependencySpec extends FunSuite {
     val backToPython = fromJava.toPythonCode
     assert(backToPython.startsWith("import turtle\n"), backToPython)
     assert(!backToPython.contains("class Turtle"), backToPython)
-    assertEquals(fromJava.toBeExpression.turtleCommandExecutionInfo.completedCommands, python.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    assertEquals(drawing(fromJava), drawing(python))
   }
 
   test("Java -> Snap -> Java keeps the turtle a dependency, out of the program's classes and source") {

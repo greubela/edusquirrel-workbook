@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances}
+import it.evadid.vm.state.ProgramFixtures.{convertedAllowingLoss, distances, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -73,7 +73,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
           val clue = s"raw $origin -> $first -> $second -> $third, at $language"
           assertEmptyIn(state, language, clue)
           assert(isEmpty(state), s"$clue: ${state.toBeExpression}")
-          assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands, Nil, clue)
+          assertEquals(drawing(state), Nil, clue)
         }
       }
     }

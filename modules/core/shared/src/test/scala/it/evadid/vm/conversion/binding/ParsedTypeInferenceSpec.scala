@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
@@ -62,7 +63,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
     val python = "def side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
     val source = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)
     val converted = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
-    assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands,
-      source.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    assertEquals(drawing(converted),
+      drawing(source))
   }
 }

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures.python
+import it.evadid.vm.state.ProgramFixtures.{python, drawing}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -317,7 +317,7 @@ class SetDictConversionSpec extends FunSuite {
     assert(xml.contains("<block s=\"doForEach\"><l>x</l>"), xml)
     val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
     assertEquals(unsupported(snap), Vector.empty)
-    assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args), Seq(Seq(3.0), Seq(4.0)))
+    assertEquals(drawing(snap).map(_.args), Seq(Seq(3.0), Seq(4.0)))
     val back = python(snap.toPythonCode)
     assert(back.toBeExpression.toPythonCode.contains("for x in xs:"), back.toBeExpression.toPythonCode)
     assertEquals(python(ProgrammingState.fromRaw(back.toBeExpression.toSnapXml, SnapLanguage, KnownDependencies.libraries).toPythonCode).toBeExpression.toPythonCode,

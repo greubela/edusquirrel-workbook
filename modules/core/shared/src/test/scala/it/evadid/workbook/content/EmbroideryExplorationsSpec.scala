@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.content.test.CreateEmbroideryPreviewWorkbook
@@ -28,7 +29,7 @@ class EmbroideryExplorationsSpec extends FunSuite {
     val explored = workbooks.flatMap(_.allInteractionsInThisInstance).collect { case exercise: FindLineProgrammingExercise => exercise }
     assert(explored.nonEmpty)
     explored.foreach(exercise => assert(exercise.lineIndex <
-      TurtleGraphic(exercise.program.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.size, exercise.elementId))
+      TurtleGraphic(drawing(exercise.program)).renderLines.size, exercise.elementId))
   }
 
   test("each change accepts the changed program in Python and Snap and rejects the program it starts from") {
