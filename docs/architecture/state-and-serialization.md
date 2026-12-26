@@ -108,6 +108,17 @@ per interaction its `InteractionHistory[F]` and what each destination is known t
 (destinations, credentials, execution context) and a session identity. An interaction belongs to it by serialization
 key and instance; another instance under the same key reads its default answer and its writes are ignored.
 
+- **Recorded history and history with default.** An entry
+  ([`InteractionEntry`](../../modules/core/shared/src/main/scala/it/evadid/workbook/model/InteractionEntry.scala)) holds
+  only recorded events (`history`); synchronization reads and writes it. `historyWithDefault` derives from it the
+  exercise's default answer while it holds no answer, so rendering, navigation and feedback always have a current
+  answer, also before the stores have answered; `InteractionInfo.historyOf` and `InteractionSignals` serve it.
+  Transitions run on the history with default and record what they add without the derived default, so a page that
+  loads stores nothing. `InteractionEntry.defaultEvent` is the one default answer: `DEFAULT`, at the epoch, with an ID
+  named by the interaction and its default value (`EventId.named`), so deriving it again yields the same event and a
+  changed default another one. `DEFAULT` marks only this generated start value; a reset the learner asks for is an
+  explicit `AnswerRestoredEvent` ([resetting answers](history-storage-and-synchronization.md#resetting-answers)).
+
 - [`InteractionController`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/InteractionController.scala)
   makes every change as a pure transition of its core `State` and owns the session's feedback computations; its
   [`sync`](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/InteractionSync.scala) owns the sync phases
