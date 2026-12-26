@@ -65,7 +65,7 @@ val local = counting.toReportingLocalExecutionClient((to, _, progress) => {
   (1 to to).foreach(progress.send(_))
   Future.successful(to)
 })
-counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](../println)) // prints 1, 2, 3
+counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](println)) // prints 1, 2, 3
 ```
 
 Declaring a factory registers no remote handler: add it to `Commands.backend` or `Commands.worker`, server handlers to

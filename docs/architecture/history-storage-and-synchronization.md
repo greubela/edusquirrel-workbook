@@ -69,7 +69,7 @@ excluded individually; malformed backend requests fail explicitly.
 
 Every store (localStorage, IndexedDB, blob and relational layouts) keeps a sent history by one core rule,
 [`InteractionHistoryJson.storing`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/model/InteractionHistoryJson.scala).
-Decisions (architecture review D1, agreed with the user):
+Rules:
 
 - The format of the workbook element, which the sent history carries, decides; a context's format never changes.
   Stores that do not need the format to store (the blob) store with the format given.

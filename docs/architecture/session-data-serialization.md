@@ -19,8 +19,8 @@ the root kind.
 import it.evadid.workbook.elements.structure.Workbook
 import upickle.default.*
 
-def workbookToString(workbook: Workbook): String = write[Workbook](../workbook)
-def workbookFromString(json: String): Workbook = read[Workbook](../json)
+def workbookToString(workbook: Workbook): String = write[Workbook](workbook)
+def workbookFromString(json: String): Workbook = read[Workbook](json)
 ```
 
 A generic root uses `write[WorkbookElement]`/`read[WorkbookElement]`. This is the **definition** only; answers and
