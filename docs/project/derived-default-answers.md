@@ -1,6 +1,6 @@
 # Default answers derived, not stored on every load
 
-Status: **design**, open decisions below.
+Status: **design**, decisions recorded below.
 
 Every history starts with the exercise's default answer (`UpdateImportance.DEFAULT`), so that rendering, navigation
 and everything else that expects a current answer always has one, also before the stores have answered. Today
@@ -37,20 +37,13 @@ workbook, about 0.5–1 s of main thread), and each history gains one more defau
 6. **No new format.** Stored records keep their format; random-ID defaults already saved stay as they are (no
    migration) and are ordinary recorded events.
 
-## Open decisions
+## Decisions
 
-- **D1: Recording the first opening.** With rules 1–2 the default is not stored, so the time of the first opening is
-  not recorded either.
-  - (a) Not recorded; the derived default carries a fixed time (`Instant.MIN`, as the fallback today), so the history
-    with default never changes on its own.
-  - (b) Recorded once: after the stores have answered and no default event with the fixed ID was loaded, the default
-    event is added to the recorded history with the current time and stored once. Two devices opening first record
-    the same ID with two times. Merging two default events is allowed, but today's cleanup
-    (`InteractionHistory.retained`, run by `InteractionHistoryJson.merge`) keeps the *latest* default, which would lose
-    the first opening, and events with one ID and two times are rejected before the cleanup
-    ([`InteractionEvents`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/InteractionEvents.scala));
-    both would change to keep the earliest default.
-  - (c) Recorded as its own information (e.g. an "opened" record of the session), not as an answer; a separate design.
+- **D1: The first opening is not recorded separately.** A current answer must exist from the moment the workbook is
+  open (rendering and other listeners rely on it); the history with default guarantees that. That a stored default
+  showed the first opening was a side effect, not a requirement, so the derived default carries a fixed time
+  (`Instant.MIN`, as the fallback today) and the history with default never changes on its own. Recording visits
+  (e.g. a workbook-level history of "opened" events) would be a separate design.
 
 ## What it touches
 
