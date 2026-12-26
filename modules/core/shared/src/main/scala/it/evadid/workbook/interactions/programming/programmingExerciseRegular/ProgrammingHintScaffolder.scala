@@ -28,7 +28,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramValue}
 
 final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exercise, publicTaskId: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {
@@ -107,7 +107,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     exercise.graders.collect {
       case grader: RecreateShapeGrader if grader.importance != GradingImportance.HIDDEN_TEST => grader
     }.distinct.flatMap { grader =>
-      Try(ProgramRun.of(state, ProgramRunConfig())).toOption.flatMap { run =>
+      Try(ProgramRun.of(state)).toOption.flatMap { run =>
         TurtleGradingLogic.assess(TurtleGraphic(run.completedTurtleCommands), grader.desiredResult, grader.comparisonPolicy)
           .toOption.map(comparison => grader -> DrawingComparison.of(comparison))
       }
@@ -203,13 +203,15 @@ object ProgrammingHintScaffolder {
   }
 
   private def callJson(call: ProgrammingTestInvocation): ujson.Value = {
-    import ProgrammingTestInvocation.Scalar
-    val args = call.arguments.map {
-      case Scalar.Bool(value) => ujson.Obj("type" -> "boolean", "value" -> value)
-      case Scalar.Integer(value) => ujson.Obj("type" -> "integer", "value" -> value)
-      case Scalar.Float64(bits) =>
-        val value = java.lang.Double.longBitsToDouble(java.lang.Long.parseUnsignedLong(bits, 16))
-        ujson.Obj("type" -> "double", "value" -> (if bits == "8000000000000000" then "-0.0" else value.toString))
+    val (method, arguments) = call.entry match {
+      case ProgramEntry.Call(function, values) => (ujson.Str(function.name), values)
+      case _: ProgramEntry.Startup => (ujson.Null, Nil)
+    }
+    val args = arguments.map {
+      case ProgramValue.Bool(value) => ujson.Obj("type" -> "boolean", "value" -> value)
+      case ProgramValue.Integer(value) => ujson.Obj("type" -> "integer", "value" -> value.toString)
+      case ProgramValue.Number(value) => ujson.Obj("type" -> "double", "value" -> value.toString)
+      case ProgramValue.NumberList(values) => ujson.Obj("type" -> "list", "value" -> ujson.Arr.from(values.map(ujson.Num(_))))
     }
 
     def command(value: TurtleCommand[Double]): ujson.Value =
@@ -221,8 +223,7 @@ object ProgrammingHintScaffolder {
         "actual" -> diff.actual.fold[ujson.Value](ujson.Null)(command),
         "expected" -> diff.expected.fold[ujson.Value](ujson.Null)(command))
     }
-    ujson.Obj.from(Seq("method" -> call.target.fold[ujson.Value](ujson.Null)(ujson.Str(_)),
-      "arguments" -> ujson.Arr.from(args)) ++ difference)
+    ujson.Obj.from(Seq("method" -> method, "arguments" -> ujson.Arr.from(args)) ++ difference)
   }
 
   /** How a drawing compares with its target, in canonical pieces of lines ([[TurtleGradingLogic.TurtleGraphicComparison]]):

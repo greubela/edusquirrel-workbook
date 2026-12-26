@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+
 import it.evadid.vm.state.GdpDeployedProgram
 
 import com.raquo.laminar.api.L.*
@@ -258,7 +260,7 @@ final case class EvaEditor(
       conversion.binders,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
-          trace.run(AnnotationRequest.RunMain(main))
+          trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)))))
           mainRuns.emit(main)
       }),
       language.map(_.chosen.signal.distinct --> (follow(_))),

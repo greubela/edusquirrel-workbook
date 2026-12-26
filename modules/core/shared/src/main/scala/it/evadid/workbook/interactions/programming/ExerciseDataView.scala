@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
-import it.evadid.vm.execution.data.ProgramArgument
+import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramRunRequest, ProgramValue}
 import upickle.default.*
 import upickle.implicits.key
 
@@ -9,14 +8,14 @@ import upickle.implicits.key
   * first list argument shown as a list or as a sudoku of 81 cells.
   */
 enum ExerciseDataView derives ReadWriter {
-  @key("NumberList") case NumberList(function: String, arguments: Seq[ProgramArgument])
-  @key("Sudoku") case Sudoku(function: String, arguments: Seq[ProgramArgument])
+  @key("NumberList") case NumberList(function: String, arguments: Seq[ProgramValue])
+  @key("Sudoku") case Sudoku(function: String, arguments: Seq[ProgramValue])
 
   def call: ProgramEntry.Call = this match {
-    case NumberList(function, arguments) => ProgramEntry.Call(function, arguments)
-    case Sudoku(function, arguments) => ProgramEntry.Call(function, arguments)
+    case NumberList(function, arguments) => ProgramEntry.Call(FunctionReference(function), arguments)
+    case Sudoku(function, arguments) => ProgramEntry.Call(FunctionReference(function), arguments)
   }
 
   /** The static run of [[call]] that previews show. */
-  def run: ProgramRunConfig = ProgramRunConfig(call)
+  def run: ProgramRunRequest = ProgramRunRequest(call)
 }

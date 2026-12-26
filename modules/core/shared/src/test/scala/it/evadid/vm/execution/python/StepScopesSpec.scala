@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.python
 
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.execution.python.StepScopes.{Row, View}
 import munit.FunSuite
 
@@ -17,7 +18,7 @@ class StepScopesSpec extends FunSuite {
   /** Lines 5 and 6 of square(50), in its second and third turn. */
   private val run = ProgramSteps(Vector.empty, Vector(
     ProgramStep(5, Vector(module, main, four, square("1"))),
-    ProgramStep(5, Vector(module, main, four, square("2")))), None)
+    ProgramStep(5, Vector(module, main, four, square("2")))), ProgramEntry.start)
 
   /** What a row shows: a call by title (the module as `module`), the hidden calls as their path. */
   private def shown(rows: Vector[Row]): Vector[String] = rows.map {

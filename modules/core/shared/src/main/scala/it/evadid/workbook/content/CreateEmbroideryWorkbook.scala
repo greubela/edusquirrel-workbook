@@ -5,6 +5,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
@@ -90,7 +91,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     }
     val shownDrawings = drawings.zip(Seq("A", "B", "C")).map { (code, letter) =>
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
-        DrawingSource.Fixed(TurtleGraphic(state(code).toBeExpression.turtleCommandExecutionInfo.completedCommands))))
+        DrawingSource.Fixed(TurtleGraphic(ProgramRun.of(state(code)).completedTurtleCommands))))
     }
     MatchingInteraction(id, Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
@@ -155,7 +156,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def outlineExercise: ProgrammingExercise = {
     val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
     val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
-    val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
     ProgrammingExercise.recreateTurtleShape("embroidery-tower-outline",
       pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, target,
       editorConfig = diagonalTowerRules(Set.empty), graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
@@ -272,7 +273,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeCallableReference.turtle),
       newStructures = newStructures)
-    val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    val target = TurtleGraphic(ProgramRun.of(pythonTurtle(solution)).completedTurtleCommands)
     ProgrammingExercise.recreateTurtleShape(id, pythonTurtle(start).toSnapStructured, target,
       editorConfig = rules, graders = ProgrammingGraders(sampleSolution = Some(pythonTurtle(solution))),
       instructionText = Some(key(task)))

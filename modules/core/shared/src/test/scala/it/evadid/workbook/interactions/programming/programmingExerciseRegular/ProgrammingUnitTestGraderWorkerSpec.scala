@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.vm.execution.ProgramEntry
+
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.TestLanguageMaps
 import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
@@ -111,7 +113,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       assertEquals(info.humanReadableTestExecutionDescription.contentIn(German).map(_.asString), Some("Prüft die Fläche."))
       assertEquals(info.programObservation.map(_.commandCount), Some(1))
       assert(info.testInvocation.nonEmpty)
-      assertEquals(worker.requests.now().head.context("_eva_observe_program"), ujson.Bool(true))
+      assertEquals(worker.requests.now().head.context("_eva_request")("observe_program"), ujson.Bool(true))
       assertEquals(secret.gradingStatus, GradingStatus.Incorrect)
       assertEquals(secret.additionalData, None)
     }
@@ -185,7 +187,10 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val state = exercise.defaultValue
     grader.gradeStateSafe(state, forceGrading = true, UpdateImportance.MAJOR, context).flatMap { result =>
       assertEquals(result.gradingStatus, GradingStatus.Incorrect)
-      assert(result.additionalData.flatMap(_.testInvocation).exists(_.target.contains("area")))
+      assert(result.additionalData.flatMap(_.testInvocation).exists(_.entry match {
+        case ProgramEntry.Call(function, _) => function.name == "area"
+        case _ => false
+      }))
       val answers = OfflineController.of(exercise)
       answers.updateHistory(exercise)(_.addGrading(result))
       exercise.scaffoldingElement.get.handleFeedbackGeneration(state, answers.feedback(exercise).evidenceFor(state), context).map { _ =>

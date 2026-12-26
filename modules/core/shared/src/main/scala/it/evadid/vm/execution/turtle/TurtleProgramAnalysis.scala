@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.turtle
 
+import it.evadid.vm.execution.ExecutionLimits
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.execution.turtle.TurtlePathBuilder
 import it.evadid.vm.BeProgram
@@ -14,7 +15,7 @@ import it.evadid.vm.execution.BeProgramInterpreter
   */
 object TurtleProgramAnalysis {
 
-  def apply(expression: BeExpression, limits: TurtleExecutionLimits = TurtleExecutionLimits(),
+  def apply(expression: BeExpression, limits: ExecutionLimits = ExecutionLimits(),
       isCancelled: () => Boolean = () => false): TurtleCommandExecutionInfo[Double] = {
     val execution = BeProgramInterpreter.run(expression, limits = limits, isCancelled = isCancelled)
     TurtleCommandExecutionInfo(execution.moduleCommands(BeModules.Turtle), commandSites(expression), execution.status)

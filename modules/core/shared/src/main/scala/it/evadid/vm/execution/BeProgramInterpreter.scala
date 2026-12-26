@@ -16,8 +16,8 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
-import it.evadid.vm.execution.data.{ListCommand, ProgramArgument}
-import it.evadid.vm.execution.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
+import it.evadid.vm.execution.data.ListCommand
+import it.evadid.vm.execution.turtle.TurtleCommandSites
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, NumericLiteral, StringLiteral}
 import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 
@@ -28,13 +28,6 @@ import java.util.regex.Pattern
 import scala.util.Try
 import upickle.default.ReadWriter
 import upickle.implicits.key
-
-/** Where execution starts: the program's startup code, or one function called with numbers and new lists. */
-enum ProgramEntry derives ReadWriter {
-  @key("Startup") case Startup
-  @key("Call")
-  case Call(function: String, arguments: Seq[ProgramArgument] = Nil)
-}
 
 /**
   * Commands of one execution in order, plus the lists a called function received, as they are afterwards. As for
@@ -50,14 +43,14 @@ final case class ProgramExecution(
     argumentLists: Vector[Vector[Double]],
     listCommands: List[ListCommand],
     returnValue: Option[Double],
-    status: TurtleExecutionStatus,
+    status: ExecutionOutcome,
     executedCalls: Map[BeCallableReference, Int] = Map.empty,
     turtleCalls: List[BeExpression] = Nil) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
 
   def stderr: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToErr(text) => text }.mkString
 
-  def completed: Boolean = status == TurtleExecutionStatus.Completed
+  def completed: Boolean = status == ExecutionOutcome.Completed
 
   /** The calls of `module`'s functions in program order, typed as that module's commands. */
   def moduleCommands[C](module: BeModule[C]): List[C] = recorded.flatMap(module.command)
@@ -80,15 +73,17 @@ object BeProgramInterpreter {
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
-
-  def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.Startup,
-      limits: TurtleExecutionLimits = TurtleExecutionLimits(), isCancelled: () => Boolean = () => false): ProgramExecution = {
+  /** Runs `expression` from `entry`. A startup run executes `expression` as it is: the main method it starts at is
+    * already part of it ([[RunnableProgram]]).
+    */
+  def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
+      limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false): ProgramExecution = {
     val initial = State.initial(expression)
     val run = Run(limits, isCancelled)
     val finished = guarded(initial) {
       entry match {
-        case ProgramEntry.Startup => run.interpret(expression, initial)
-        case ProgramEntry.Call(name, arguments) => run.callEntry(name, arguments, initial)
+        case _: ProgramEntry.Startup => run.interpret(expression, initial)
+        case ProgramEntry.Call(function, arguments) => run.callEntry(function, arguments, initial)
       }
     }
     val argumentLists = finished.arguments.map(ref => finished.collections(ref) match {
@@ -168,7 +163,7 @@ object BeProgramInterpreter {
       turtleCount: Int = 0,
       steps: Int = 0,
       callDepth: Int = 0,
-      status: TurtleExecutionStatus = TurtleExecutionStatus.Completed,
+      status: ExecutionOutcome = ExecutionOutcome.Completed,
 
       /** Set by `return`: the rest of the function does not run, and its call produces this value. */
       returned: Option[Value] = None,
@@ -191,7 +186,7 @@ object BeProgramInterpreter {
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
     }
 
-    def running: Boolean = status == TurtleExecutionStatus.Completed && returned.isEmpty
+    def running: Boolean = status == ExecutionOutcome.Completed && returned.isEmpty
 
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: Value): State =
@@ -224,14 +219,15 @@ object BeProgramInterpreter {
 
   private def guarded(state: State)(body: => State): State =
     try body catch {
-      case NonFatal(error) => state.copy(status = TurtleExecutionStatus.Failed(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)))
+      case NonFatal(error) => state.copy(status = ExecutionOutcome.Failed(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)))
     }
 
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
-  private final class Run(limits: TurtleExecutionLimits, isCancelled: () => Boolean) {
+  private final class Run(limits: ExecutionLimits, isCancelled: () => Boolean) {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
-    def callEntry(name: String, arguments: Seq[ProgramArgument], initial: State): State = {
-      val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
+    def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
+      val name = function.name
+      val wanted = function.universalName
       // Of overloads, the one of as many parameters as the test passes values.
       val named = initial.defs.values.filter(_.universalName == wanted)
       val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
@@ -240,8 +236,10 @@ object BeProgramInterpreter {
         throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
       // Each list argument is a new list of the run, which the call can change.
       val (values, prepared) = arguments.foldLeft((Vector.empty[Value], initial)) {
-        case ((done, state), ProgramArgument.Number(value)) => (done :+ Value.Num(value), state)
-        case ((done, state), ProgramArgument.NumberList(items)) =>
+        case ((done, state), ProgramValue.Number(value)) => (done :+ Value.Num(value), state)
+        case ((done, state), ProgramValue.Integer(value)) => (done :+ Value.Num(value.toDouble), state)
+        case ((done, state), ProgramValue.Bool(value)) => (done :+ Value.Num(if value then 1 else 0), state)
+        case ((done, state), ProgramValue.NumberList(items)) =>
           (done :+ Value.Ref(state.collections.size), state.copy(
             collections = state.collections :+ Stored.ListItems(items.toVector.map(item => Value.Num(item.toDouble))),
             arguments = state.arguments :+ state.collections.size))
@@ -252,8 +250,8 @@ object BeProgramInterpreter {
 
     def interpret(expression: BeExpression, state: State): State =
       if !state.running then state
-      else if isCancelled() then state.copy(status = TurtleExecutionStatus.Cancelled)
-      else if state.steps >= limits.maxSteps then state.copy(status = TurtleExecutionStatus.LimitExceeded)
+      else if isCancelled() then state.copy(status = ExecutionOutcome.Cancelled)
+      else if state.steps >= limits.maxSteps then state.copy(status = ExecutionOutcome.LimitExceeded)
       else guarded(state)(interpretNode(expression, state.copy(steps = state.steps + 1)))
 
     private def interpretNode(expression: BeExpression, state: State): State =
@@ -342,7 +340,7 @@ object BeProgramInterpreter {
       else {
         val stored = state.collections(reference)
         // The run stops here, keeping what the passes before recorded.
-        if stored.size != size then state.copy(status = TurtleExecutionStatus.Failed("The collection changed its size while a loop iterated it."))
+        if stored.size != size then state.copy(status = ExecutionOutcome.Failed("The collection changed its size while a loop iterated it."))
         else if position >= size then state
         else {
           val item = stored match {
@@ -359,7 +357,7 @@ object BeProgramInterpreter {
       else {
         val (condition, evaluated) = resolveCalls(loop.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("False"), None)), state)
         if !evaluated.running || !evalBool(condition, evaluated) then evaluated
-        else if iterations >= limits.maxLoopIterations then evaluated.copy(status = TurtleExecutionStatus.LimitExceeded)
+        else if iterations >= limits.maxLoopIterations then evaluated.copy(status = ExecutionOutcome.LimitExceeded)
         else whileBody(loop, iterations + 1, interpret(loop.body, evaluated))
       }
 
@@ -430,7 +428,7 @@ object BeProgramInterpreter {
 
         def total = evaluated.collections.map(_.size).sum
 
-        def limited = (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
+        def limited = (Value.Num(0.0), evaluated.copy(status = ExecutionOutcome.LimitExceeded))
 
         def created(content: Stored): (Value, State) =
           if total + content.size > maxListItems then limited
@@ -526,7 +524,7 @@ object BeProgramInterpreter {
           case BeIntrinsic.ListLength => Some(ListCommand.Length(size))
           case _ => None
         }
-        if command.nonEmpty && after.listCommands.size >= limits.maxDataCommands then (value, after.copy(status = TurtleExecutionStatus.LimitExceeded))
+        if command.nonEmpty && after.listCommands.size >= limits.maxDataCommands then (value, after.copy(status = ExecutionOutcome.LimitExceeded))
         else (value, after.copy(listCommands = after.listCommands ++ command))
       case _ => outcome
     }
@@ -554,8 +552,8 @@ object BeProgramInterpreter {
       val name = TurtleOperations.named(python).fold(python)(_.python)
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
-      if !command.args.forall(_.isFinite) then state.copy(status = TurtleExecutionStatus.Failed("A drawing command needs finite numbers."))
-      else if state.turtleCount >= limits.maxCommands then state.copy(status = TurtleExecutionStatus.LimitExceeded)
+      if !command.args.forall(_.isFinite) then state.copy(status = ExecutionOutcome.Failed("A drawing command needs finite numbers."))
+      else if state.turtleCount >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
         turtleCalls = state.turtleCalls :+ origin)
     }
@@ -571,7 +569,7 @@ object BeProgramInterpreter {
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
     private def invoke(definition: BeDefineFunction, arguments: List[Value], state: State): (Value, State) =
-      if state.callDepth >= limits.maxCallDepth then (Value.Num(0.0), state.copy(status = TurtleExecutionStatus.LimitExceeded))
+      if state.callDepth >= limits.maxCallDepth then (Value.Num(0.0), state.copy(status = ExecutionOutcome.LimitExceeded))
       else {
         val bound = definition.inputs.zip(arguments).map((parameter, value) => SnapControlFlow.variableName(parameter) -> value).toMap
         val child = state.copy(env = state.env ++ bound, callDepth = state.callDepth + 1)
@@ -586,7 +584,7 @@ object BeProgramInterpreter {
       * data operations they perform happen before the expression's own statement. `and`/`or` stop once decided.
       */
     private def resolveCalls(expression: BeExpression, state: State): (BeExpression, State) =
-      if state.status != TurtleExecutionStatus.Completed then (expression, state)
+      if state.status != ExecutionOutcome.Completed then (expression, state)
       else expression match {
         case call: BeFunctionCall if call.arguments.size == 2 && call.operatorSymbol.exists(Set("and", "or")) =>
           val isAnd = call.operatorSymbol.contains("and")

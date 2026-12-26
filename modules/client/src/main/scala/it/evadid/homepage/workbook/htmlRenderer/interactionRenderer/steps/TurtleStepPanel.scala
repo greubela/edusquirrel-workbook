@@ -14,7 +14,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 
@@ -60,9 +60,9 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     }),
     child.maybe <-- executions.map {
       case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), message, text)))
-      case Some(Right(run)) => run.status match {
-        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
-        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
+      case Some(Right(run)) => run.outcome match {
+        case ExecutionOutcome.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
+        case ExecutionOutcome.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }
       case None => None

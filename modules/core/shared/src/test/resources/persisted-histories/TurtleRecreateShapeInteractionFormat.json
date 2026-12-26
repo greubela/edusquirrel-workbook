@@ -521,7 +521,7 @@
               "message": "Error"
             },
             "value": {
-              "run": {
+              "request": {
                 "entry": {
                   "$type": "Call",
                   "function": "sort",
@@ -536,7 +536,7 @@
                   ]
                 }
               },
-              "status": "Completed",
+              "outcome": "Completed",
               "argumentLists": [
                 [
                   1,
@@ -771,21 +771,25 @@
                 }
               ],
               "omitted": 1,
-              "main": {
-                "definitions": [
-                  {
-                    "typeToDefine": "class",
-                    "identifierGiven": "Main"
-                  },
-                  {
-                    "typeToDefine": "function",
-                    "identifierGiven": "main",
-                    "parameterTypes": [
-                      "String[]"
-                    ]
-                  }
-                ]
-              }
+              "entry": {
+                "$type": "Startup",
+                "main": {
+                  "definitions": [
+                    {
+                      "typeToDefine": "class",
+                      "identifierGiven": "Main"
+                    },
+                    {
+                      "typeToDefine": "function",
+                      "identifierGiven": "main",
+                      "parameterTypes": [
+                        "String[]"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "outcome": "Completed"
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },
@@ -853,7 +857,13 @@
                   ]
                 }
               ],
-              "main": null
+              "entry": {
+                "$type": "Startup"
+              },
+              "outcome": {
+                "$type": "Failed",
+                "message": "Error"
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },

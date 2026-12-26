@@ -1,5 +1,7 @@
 package it.evadid.vm.execution.data
 
+import it.evadid.vm.execution.{FunctionReference, ProgramValue}
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.state.ProgrammingState
@@ -15,7 +17,7 @@ class ProgramArgumentsSpec extends FunSuite {
       "    liste[0] = liste[0]\n", Python).toBeExpression
 
   test("a called function receives a new list, whose operations and final items the run records") {
-    val run = swapping.execute(ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(Seq(3, 1, 2)))))
+    val run = swapping.execute(ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(Seq(3, 1, 2)))))
     assert(run.completed, run.status.toString)
     assertEquals(run.argumentLists, Vector(Vector(1.0, 2.0, 3.0)))
     assertEquals(run.listCommands.take(4), List(ListCommand.Length(3), ListCommand.Get(0, 3), ListCommand.Get(1, 1), ListCommand.Get(0, 3)))
@@ -23,7 +25,7 @@ class ProgramArgumentsSpec extends FunSuite {
   }
 
   test("two changes in a row that exchange two values are one swap; other changes stay changes") {
-    val run = swapping.execute(ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(Seq(3, 1, 2)))))
+    val run = swapping.execute(ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(Seq(3, 1, 2)))))
     val commands = ListCommand.withSwaps(Seq(3, 1, 2), run.listCommands)
     assertEquals(commands.collect { case swap: ListCommand.Swap => swap }, List(ListCommand.Swap(0, 1), ListCommand.Swap(1, 2)))
     assertEquals(commands.collect { case set: ListCommand.Set => set }, List(ListCommand.Set(0, 1)), "the closing assignment is no swap")

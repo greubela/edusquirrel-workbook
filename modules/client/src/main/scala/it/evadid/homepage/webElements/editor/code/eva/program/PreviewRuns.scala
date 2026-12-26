@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.basic.DeferredRendering
-import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest}
@@ -16,16 +16,16 @@ import scala.concurrent.duration.FiniteDuration
 import scala.util.Try
 
 /** How previews run a program: as a static run of the answer they show ([[AnnotationFormat.ProgramRunFormat]],
-  * [[AnnotationRequest.RunProgram]]), the one way Eva's Run and the graders run it too, so equal runs are shared and an
+  * [[AnnotationRequest.Run]]), the one way Eva's Run and the graders run it too, so equal runs are shared and an
   * answer's runs are recorded in its history. `reader` reads the annotations of a state.
   */
 final case class PreviewRuns(reader: ProgrammingState => AnnotationReader[ProgrammingState]) {
   /** The run `run` of `state`; fails with the reason when the annotation does not complete. */
-  def run(state: ProgrammingState, run: ProgramRunConfig): Future[ProgramRun] =
-    reader(state).annotation(AnnotationFormat.ProgramRunFormat, AnnotationRequest.RunProgram(run), force = true)
+  def run(state: ProgrammingState, run: ProgramRunRequest): Future[ProgramRun] =
+    reader(state).annotation(AnnotationFormat.ProgramRunFormat, AnnotationRequest.Run(run), force = true)
 
   /** The run `run` of `source`'s state once it has rested ([[DeferredRendering]]), so typing stays responsive. */
-  def rendering(source: Signal[ProgrammingState], run: ProgramRunConfig, delay: FiniteDuration = DeferredRendering.defaultDelay)
+  def rendering(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = DeferredRendering.defaultDelay)
     (using ExecutionContext): DeferredRendering[ProgrammingState, ProgramRun] =
     new DeferredRendering[ProgrammingState, ProgramRun](source, this.run(_, run), delay)
 }
@@ -47,7 +47,10 @@ object PreviewRuns {
     */
   def outcome(prepared: Try[ProgramRun]): Either[String, ProgramRun] =
     prepared.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
-      .flatMap(run => run.unrunnable.toLeft(run))
+      .flatMap(run => run.outcome match {
+        case ExecutionOutcome.Unrunnable(reason) => Left(reason)
+        case _ => Right(run)
+      })
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words
     * it (`ProgramExecution-StoppedAt`, decision D7 of docs/messages.md), any other `message` after the `heading`

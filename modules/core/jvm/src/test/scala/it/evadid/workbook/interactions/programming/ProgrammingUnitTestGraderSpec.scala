@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
+import it.evadid.vm.execution.{FunctionReference, ProgramEntry, ProgramValue, RunnableProgram}
 import it.evadid.vm.execution.unittest.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
@@ -111,7 +111,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   test("a Java answer's methods can be invoked by name with arguments") {
     val java = ProgrammingState.fromRaw("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
       "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java, KnownDependencies.libraries)
-    val functions = ProgramForUnitTestExecution.fromState(java).toOption.flatMap(_.sharedModule).map(_.functions)
+    val functions = RunnableProgram.of(java).testModule(shared = false).toOption.flatMap(_.shared).map(_.functions)
     assertEquals(functions, Some(Set("side")), "main is the whole program, not a function target")
     val sideTest = """assert run_function("side", [20])["commands"] == [["forward", 20], ["right", 90]]"""
     for {
@@ -139,8 +139,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |assert run_program()["commands"] == [["forward", 20]]
         |assert run_function("draw_side", [5])["commands"] == [["forward", 10]]""".stripMargin
     Future.traverse(answers) { answer =>
-      val program = ProgramForUnitTestExecution.fromSharedExpression(answer)
-        .fold(error => fail(error.message), identity)
+      val program = RunnableProgram.of(answer).testModule(shared = true)
+        .fold(error => fail(error), identity)
       ProgrammingTestRunner.execute(program, tests, python)
     }.map(results => assertEquals(results.map(_.result), List.fill(answers.size)(BeTestResult.Passed)))
   }
@@ -158,8 +158,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |        while (true) { Turtle.turnRight(1.0); }
         |    }
         |}""".stripMargin, Java, KnownDependencies.libraries)
-    val program = ProgramForUnitTestExecution.fromSharedExpression(java)
-      .fold(error => fail(error.message), identity)
+    val program = RunnableProgram.of(java).testModule(shared = true)
+      .fold(error => fail(error), identity)
     val tests = """assert run_function("side", [25])["commands"] == [["forward", 25], ["right", 60]]"""
     val wrong = tests.replace("60", "90")
     for {
@@ -180,7 +180,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(missing.testInvocation.orElse(arity.testInvocation), None)
       assertEquals(invalid.result, BeTestResult.Error("The program invocation did not complete."))
       assertEquals(different.result, BeTestResult.Failed)
-      assertEquals(different.testInvocation.flatMap(_.target), Some("side"))
+      assertEquals(different.testInvocation.map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
       assertEquals(different.testInvocation.flatMap(_.commandComparison).flatMap(_.actual), Some(TurtleCommand.Right(60.0)))
     }
   }
@@ -224,7 +224,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(correct.gradingStatus, GradingStatus.Correct)
       assertEquals(correct.additionalData, None)
       assert(!wrong.gradingStatus.isCorrect && !wrong.gradingStatus.isError)
-      assertEquals(wrong.additionalData.flatMap(_.testInvocation).flatMap(_.target), Some("side"))
+      assertEquals(wrong.additionalData.flatMap(_.testInvocation).map(_.entry).collect { case ProgramEntry.Call(function, _) => function.name }, Some("side"))
       assert(twice.gradingStatus.isError)
     }
   }
@@ -288,8 +288,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |    static int side_length() { return 2; }
         |    public static void main(String[] args) { }
         |}""".stripMargin, Java, KnownDependencies.libraries)
-    val program = ProgramForUnitTestExecution.fromSharedExpression(java)
-    assertEquals(program.left.toOption.map(_.message), Some("Two functions have the same name after conversion to Python."))
+    val program = RunnableProgram.of(java).testModule(shared = true)
+    assertEquals(program.left.toOption, Some("Two functions have the same name after conversion to Python."))
   }
 
   test("Snap answers run as their reading to the shared tree, as every language, loops included") {
@@ -350,7 +350,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, invocation = true, comparison = true).gradeState(wrong, python)
     } yield {
       val invocation = detailed.additionalData.flatMap(_.testInvocation).getOrElse(fail("no invocation"))
-      assertEquals(invocation.target, None, "the whole program ran")
+      assertEquals(invocation.entry, ProgramEntry.start, "the whole program ran")
       val difference = invocation.commandComparison.getOrElse(fail("no comparison"))
       assertEquals((difference.actualCount, difference.expectedCount, difference.commandIndex), (2, 8, 1))
       assertEquals(difference.actual.map(_.args), Some(List(45.0)))
@@ -361,20 +361,19 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   /** A runner fixture: a raw Python program, optionally shared with its startup and callable functions. */
-  private def runnerProgram(source: String, shared: Boolean = false) = ProgramForUnitTestExecution(source,
-    Option.when(shared)(ProgramForUnitTestExecution.SharedModule("start", Set("draw"))))
+  private def runnerProgram(source: String, shared: Boolean = false) = RunnableProgram.TestModule(source,
+    Option.when(shared)(RunnableProgram.SharedModule("start", Set("draw"))))
 
   private val sharedSource = "def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n"
 
   test("the runner publishes the invocation of a failed single-call assertion without changing the grade") {
-    import ProgrammingTestInvocation.Scalar
-    val cases: List[(ProgramForUnitTestExecution, String, BeTestResult, Option[ProgrammingTestInvocation])] = List(
+    val cases: List[(RunnableProgram.TestModule, String, BeTestResult, Option[ProgrammingTestInvocation])] = List(
       (runnerProgram("forward(1)"), "assert run_program()['commands'] == []", BeTestResult.Failed,
-        Some(ProgrammingTestInvocation(None, Vector.empty))),
+        Some(ProgrammingTestInvocation(ProgramEntry.start))),
       (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [3])['commands'] == []", BeTestResult.Failed,
-        Some(ProgrammingTestInvocation(Some("draw"), Vector(Scalar.Integer("3"))))),
+        Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Integer(3))))),
       (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [-0.0])['commands'] == []", BeTestResult.Failed,
-        Some(ProgrammingTestInvocation(Some("draw"), Vector(Scalar.Float64("8000000000000000"))))),
+        Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Number(-0.0))))),
       // An assertion message, or several calls, leave the invocation unpublished.
       (runnerProgram("forward(1)"), "assert run_program()['commands'] == [], 'private message'", BeTestResult.Failed, None),
       (runnerProgram("forward(1)"), "assert run_program() == run_program() == {}", BeTestResult.Failed, None),
@@ -401,7 +400,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     def compared(actual: Option[Double], expected: Option[Double], counts: (Int, Int)) =
       Some(ProgrammingTestCommandComparison(counts._1, counts._2, 0, actual.map(TurtleCommand.Forward(_)), expected.map(TurtleCommand.Forward(_))))
 
-    val cases: List[(ProgramForUnitTestExecution, String, BeTestResult, Option[ProgrammingTestCommandComparison])] = List(
+    val cases: List[(RunnableProgram.TestModule, String, BeTestResult, Option[ProgrammingTestCommandComparison])] = List(
       (forward8, "assert run_program()['commands'] == [['forward',10]]", BeTestResult.Failed, compared(Some(8), Some(10), (1, 1))),
       (forward8, "assert [['forward',10]] == run_program()['commands']", BeTestResult.Failed, compared(Some(8), Some(10), (1, 1))),
       (runnerProgram("pass"), "assert run_program()['commands'] == [['forward',8]]", BeTestResult.Failed, compared(None, Some(8), (0, 1))),

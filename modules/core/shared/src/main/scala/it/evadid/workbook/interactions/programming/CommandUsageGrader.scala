@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEnt
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.ProgramRunConfig
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRequest}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
@@ -58,9 +58,11 @@ final case class CommandUsageGrader(
           case _ => false
         }
       }
-      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunConfig()).map { run =>
-        require(run.unrunnable.isEmpty, s"Command usage cannot be checked: ${run.unrunnable.getOrElse("")}")
-        require(run.completed, s"Program execution did not complete: ${run.status}.")
+      case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest()).map { run =>
+        require(run.completed, run.outcome match {
+          case ExecutionOutcome.Unrunnable(reason) => s"Command usage cannot be checked: $reason"
+          case other => s"Program execution did not complete: $other."
+        })
         run.executedCalls.getOrElse(command, 0)
       }
     }

@@ -10,8 +10,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.vm.execution.ProgramRun
-import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.data.SudokuGrid
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramValue}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
@@ -54,16 +54,16 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
             case _: ExerciseDataView.NumberList => listView(after)
             // Givens are the cells the call received filled.
             case ExerciseDataView.Sudoku(_, arguments) =>
-              val puzzle = arguments.collectFirst { case ProgramArgument.NumberList(cells) => cells }.getOrElse(Nil)
+              val puzzle = arguments.collectFirst { case ProgramValue.NumberList(cells) => cells }.getOrElse(Nil)
               sudokuView(SudokuGrid(after.map(value => if value.isWhole && value >= 0 && value <= 9 then value.toInt else 0).padTo(81, 0).take(81),
                 puzzle.indices.filter(puzzle(_) != 0).toSet))
           }
         },
-        execution.status match {
-          case TurtleExecutionStatus.Completed => emptyNode
-          case TurtleExecutionStatus.Failed(message) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, label))
-          case TurtleExecutionStatus.LimitExceeded => problem(label(InteractionEditorLabel.ProgramData("Limit")))
-          case TurtleExecutionStatus.Cancelled => emptyNode
+        execution.outcome match {
+          case ExecutionOutcome.Failed(message) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, label))
+          case ExecutionOutcome.LimitExceeded => problem(label(InteractionEditorLabel.ProgramData("Limit")))
+          // A run that cannot start shows as unavailable ([[PreviewRuns.outcome]]); a static run has no time limit.
+          case _ => emptyNode
         })
     })
 }

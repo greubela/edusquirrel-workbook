@@ -1,13 +1,15 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.{FunctionReference, ProgramValue}
+
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.vm.execution.ProgramEntry
-import it.evadid.vm.execution.data.{ProgramArgument, SudokuGrid}
-import it.evadid.vm.execution.turtle.TurtleExecutionLimits
+import it.evadid.vm.execution.data.SudokuGrid
+import it.evadid.vm.execution.ExecutionLimits
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
@@ -27,7 +29,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
 
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
 
-  private def grader(function: String, argument: ProgramArgument, expectations: DataExpectation*) =
+  private def grader(function: String, argument: ProgramValue, expectations: DataExpectation*) =
     ProgramDataTestGrader("data-test", description, function, Seq(argument), expectations)
 
   private def german(result: (GradingStatus, Option[LanguageMap[AppLanguage.HumanLanguage]])) =
@@ -54,8 +56,8 @@ class ProgramDataTestGraderSpec extends FunSuite {
       |            tausche(liste, i, k)
       |""".stripMargin)
   private val values = Seq(5, 1, 4, 2, 8)
-  private val list = ProgramArgument.NumberList(values)
-  private val puzzle = ProgramArgument.NumberList(SudokuGrid.default.cells)
+  private val list = ProgramValue.NumberList(values)
+  private val puzzle = ProgramValue.NumberList(SudokuGrid.default.cells)
 
   test("list expectations accept the right result and explain a wrong one") {
     assertEquals(grader("sortiere", list, ListEquals(Seq(1, 2, 4, 5, 8))).evaluate(bubble)._1, GradingStatus.Correct)
@@ -109,7 +111,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     val outside = grader("f", list, ListEquals(Nil)).evaluate(python("def f(liste: list[int]):\n    print(liste[99])\n"))
     assert(german(outside).startsWith("Beim Ausführen trat ein Fehler auf"))
     val endless = ProgramDataTestGrader("loop", description, "f", Seq(list), Seq(ListEquals(Nil)),
-      limits = TurtleExecutionLimits(maxLoopIterations = 20)).evaluate(python("def f(liste: list[int]):\n    while True:\n        print(len(liste))\n"))
+      limits = ExecutionLimits(maxLoopIterations = 20)).evaluate(python("def f(liste: list[int]):\n    while True:\n        print(len(liste))\n"))
     assert(german(endless).contains("Endlosschleife"))
   }
 
@@ -124,7 +126,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
 
   test("graders round-trip through the programming-test codec, including description arguments") {
     val original = ProgramDataTestGrader("sort-0", InteractionEditorLabel.SortSteps("TestList"), "sortiere",
-      Seq(ProgramArgument.NumberList(Seq(3, 1)), ProgramArgument.Number(2)), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
+      Seq(ProgramValue.NumberList(Seq(3, 1)), ProgramValue.Number(2)), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
       publicDescriptionArguments = Map("list" -> "[3, 1]"))
     assertEquals(read[ProgrammingTestGrader](write[ProgrammingTestGrader](original)), original)
     assertEquals(readBinary[ProgrammingTestGrader](writeBinary[ProgrammingTestGrader](original)), original)
@@ -141,7 +143,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     assertEquals(exercise.methodExpectations(Seq(2, 1)), Seq(OnlyAdjacentSwaps, SwapCount(1)))
     assertEquals(exercise.copy(method = SortingMethod.SwapsOnly).methodExpectations(Seq(2, 1)), Seq(OnlySwapChanges))
     assertEquals(exercise.copy(method = SortingMethod.AnyMethod).methodExpectations(Seq(2, 1)), Nil)
-    assertEquals(exercise.exampleRun.entry, ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(SortListExercise.defaultExample))))
+    assertEquals(exercise.exampleRun.entry, ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(SortListExercise.defaultExample))))
     assertEquals(exercise.interactionFormat, InteractionFormat.SortListExerciseFormat)
     assertEquals(InteractionFormat.fromName(InteractionFormat.SortListExerciseFormat.name), InteractionFormat.SortListExerciseFormat)
   }

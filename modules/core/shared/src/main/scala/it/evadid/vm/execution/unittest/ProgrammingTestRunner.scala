@@ -3,9 +3,10 @@ package it.evadid.vm.execution.unittest
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
+import it.evadid.vm.execution.{ProgramEntry, RunnableProgram}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import upickle.default.*
+import upickle.implicits.key
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
@@ -18,6 +19,26 @@ private[evadid] object ProgrammingTestRunner {
       drawingOwnerRanges: Seq[(Int, Int)] = Nil) derives ReadWriter
 
   private given ExecutionContext = ExecutionContext.global
+
+  /** What the harness script evaluates ([[script]]): one context entry, its fields named as the parameters of
+    * `_eva_evaluate`, which receives them as keyword arguments.
+    */
+  private final case class HarnessRequest(source: String, tests: String,
+      @key("turtle_primitives") turtlePrimitives: ujson.Value,
+      @key("observe_program") observeProgram: Boolean,
+      @key("publish_invocation") publishInvocation: Boolean,
+      @key("publish_comparison") publishComparison: Boolean,
+      @key("shared_module") sharedModule: Option[HarnessModule],
+      @key("collect_drawing") collectDrawing: Boolean,
+      @key("check_drawing_recursion") checkDrawingRecursion: Boolean,
+      @key("drawing_owner") drawingOwner: Option[String]) derives ReadWriter
+
+  private object HarnessRequest {
+    val contextKey = "_eva_request"
+  }
+
+  /** The shared module a test calls into ([[RunnableProgram.SharedModule]]), its functions in order. */
+  private final case class HarnessModule(startup: String, functions: Seq[String]) derives ReadWriter
 
   private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
 
@@ -32,23 +53,18 @@ private[evadid] object ProgrammingTestRunner {
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
 
-  def execute(program: ProgramForUnitTestExecution, tests: String,
+  def execute(program: RunnableProgram.TestModule, tests: String,
       executor: ExecutionClient, observeProgram: Boolean = false, observeInvocation: Boolean = false,
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
       checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
-    val source = program.pythonSource
+    val source = program.source
     if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       Future.successful(Result(BeTestResult.Error("The unit-test input is empty or exceeds its limits.")))
     else {
-      val request = WorkerCommands.RunPythonRequest(script, context = Map(
-        "_eva_source" -> ujson.Str(source), "_eva_tests" -> ujson.Str(tests),
-        "_eva_observe_program" -> ujson.Bool(observeProgram),
-        "_eva_publish_invocation" -> ujson.Bool(observeInvocation),
-        "_eva_publish_command_comparison" -> ujson.Bool(observeComparison && observeInvocation),
-        "_eva_turtle_primitives" -> turtlePrimitives) ++ Option.when(collectDrawing)("_eva_collect_drawing" -> ujson.True) ++
-        Option.when(checkDrawingUsesRecursion)("_eva_check_drawing_recursion" -> ujson.True) ++
-        drawingOwner.map(name => "_eva_drawing_owner" -> ujson.Str(name)) ++ program.sharedModule.map(module =>
-        "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
+      val harness = HarnessRequest(source, tests, turtlePrimitives, observeProgram, observeInvocation,
+        observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
+        collectDrawing, checkDrawingUsesRecursion, drawingOwner)
+      val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
       if !Try(factory.isHandledBy(executor, request)).getOrElse(false) then Future.successful(unavailable)
@@ -64,7 +80,7 @@ private[evadid] object ProgrammingTestRunner {
   }
 
   private def decode(value: ujson.Value, observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: ProgramForUnitTestExecution, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Result = Try {
+      program: RunnableProgram.TestModule, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Result = Try {
     require(value != null)
     val drawingExpected = collectDrawing && value("status").str == "passed"
     require(value.obj.contains("drawing") == drawingExpected)
@@ -100,7 +116,10 @@ private[evadid] object ProgrammingTestRunner {
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
       value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
-        invocation.target.forall(name => program.sharedModule.exists(_.functions(name)))
+        invocation.entry match {
+          case ProgramEntry.Call(function, _) => program.shared.exists(_.functions(function.name))
+          case _: ProgramEntry.Startup => true
+        }
       }
     }.flatten
 
@@ -609,6 +628,6 @@ private[evadid] object ProgrammingTestRunner {
         else:
             sys.modules["turtle"] = previous[3]
 
-_eva_evaluate(_eva_source, _eva_tests, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False), globals().get("_eva_shared_module"), globals().get("_eva_collect_drawing", False), globals().get("_eva_check_drawing_recursion", False), globals().get("_eva_drawing_owner"))
+_eva_evaluate(**_eva_request)
 """
 }

@@ -1,5 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.component.javaeditor
 
+import it.evadid.vm.execution.ExecutionOutcome
+
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -782,11 +786,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         "the flag runs once analysed", attempts = 1000)
     }.map { _ =>
       click(flag)
-      assertEquals(requests.now(), Vector(AnnotationRequest.RunMain(main)))
+      assertEquals(requests.now(), Vector(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main))))))
       assertEquals(sideTabs.now(), Vector(it.evadid.homepage.webElements.editor.code.eva.EditorProgramOutputSideTab.key),
         "running a main shows the program output")
       annotation.set(Some(AnnotationState.Generated(AnnotationStatus.Completed,
-        ProgramTrace(Vector.empty, 0, Some(main)), Instant.EPOCH)))
+        ProgramTrace(Vector.empty, 0, ProgramEntry.Startup(Some(main)), ExecutionOutcome.Completed), Instant.EPOCH)))
       click(one(dom.document.body, "[role=tab][aria-label='Output']"))
       val Seq(classLink, methodLink) = all(dom.document.body, ".programming-execution__main button"): @unchecked
       click(classLink)

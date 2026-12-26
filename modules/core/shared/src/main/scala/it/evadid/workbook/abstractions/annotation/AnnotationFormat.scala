@@ -1,7 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.vm.execution.python.{ProgramSteps, ProgramTrace}
-import it.evadid.vm.execution.{ProgramRun, ProgramRunConfig}
+import it.evadid.vm.execution.{ProgramEntry, ProgramRun, ProgramRunRequest}
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.state.ProgrammingState
@@ -55,39 +55,39 @@ object AnnotationFormat {
     * the GdP course wrote.
     */
   case object PyodideTraceFormat extends Typed[ProgrammingState, ProgramTrace]("ProgramTrace") {
-    /** A run names the main method it starts at from its start, so that a run stopped or failed before its first entry
-      * also answers its request; none where it cannot start at the requested one.
+    /** A run names where it starts from its start, so that a run stopped or failed before its first entry also answers
+      * its request.
       */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
-      ProgramTrace.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
+      ProgramTrace.empty.copy(entry = ProgramTraceAnnotator.entryOf(state, request).getOrElse(ProgramEntry.start))
 
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
-    /** A run answers a request that starts the program at the main method it ran
-      * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun]]).
+    /** A run answers a request that starts the program where it started
+      * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.entryOf]]).
       */
     def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
-      ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
+      ProgramTraceAnnotator.entryOf(state, request).contains(value.entry)
 
-    /** Runs of the same main method. */
-    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
+    /** Runs from the same start. */
+    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.entry == second.entry
   }
 
   /** A run of a Python program line by line in Pyodide ([[it.evadid.workbook.interactions.programming.PyodideStepsAnnotator]]):
     * each step with the program's calls, their variables and what it logged. Parts are the entries logged since the
-    * previous part, read as steps ([[ProgramSteps.followedBy]]). Requests answer as for [[PyodideTraceFormat]], by the
-    * main method a run starts at.
+    * previous part, read as steps ([[ProgramSteps.followedBy]]). Requests answer as for [[PyodideTraceFormat]], by
+    * where a run starts.
     */
   case object ProgramStepsFormat extends Typed[ProgrammingState, ProgramSteps]("ProgramSteps") {
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramSteps =
-      ProgramSteps.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
+      ProgramSteps.empty.copy(entry = ProgramTraceAnnotator.entryOf(state, request).getOrElse(ProgramEntry.start))
 
     def append(current: ProgramSteps, part: ProgramSteps): ProgramSteps = current.followedBy(part)
 
     def answers(state: ProgrammingState, value: ProgramSteps, request: AnnotationRequest): Boolean =
-      ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
+      ProgramTraceAnnotator.entryOf(state, request).contains(value.entry)
 
-    override def sameRequest(first: ProgramSteps, second: ProgramSteps): Boolean = first.main == second.main
+    override def sameRequest(first: ProgramSteps, second: ProgramSteps): Boolean = first.entry == second.entry
   }
 
   /** The ways Eva runs a program with a console, in the order it offers them: statically and in Pyodide. */
@@ -130,34 +130,33 @@ object AnnotationFormat {
   }
 
   /** A static run of the program on the shared interpreter
-    * ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), one per run configuration
-    * ([[AnnotationRequest.RunProgram]]): Eva's static Run (the startup run, from a chosen main method for a green flag)
-    * and the runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
+    * ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), one per run request
+    * ([[AnnotationRequest.Run]]): Eva's static Run (the startup run, from a chosen main method for a green flag) and the
+    * runs graders judge, e.g. a call's result, the calls or the drawing. A run arrives at once.
     */
   case object ProgramRunFormat extends Typed[ProgrammingState, ProgramRun]("ProgramRun") {
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRun =
-      ProgramRun(runOf(state, request).getOrElse(ProgramRunConfig()))
+      ProgramRun(runOf(state, request).getOrElse(ProgramRunRequest()))
 
     def append(current: ProgramRun, part: ProgramRun): ProgramRun = part
 
     def answers(state: ProgrammingState, value: ProgramRun, request: AnnotationRequest): Boolean =
-      runOf(state, request).contains(value.run)
+      runOf(state, request).contains(value.request)
 
-    override def sameRequest(first: ProgramRun, second: ProgramRun): Boolean = first.run == second.run
+    override def sameRequest(first: ProgramRun, second: ProgramRun): Boolean = first.request == second.request
 
     override def concurrentRequests: Boolean = true
 
     override def canonical(state: ProgrammingState, request: AnnotationRequest): AnnotationRequest =
-      runOf(state, request).fold(request)(AnnotationRequest.RunProgram(_))
+      runOf(state, request).fold(request)(AnnotationRequest.Run(_))
 
-    /** The run `request` asks for, as `state`'s runs record it ([[ProgramRunConfig.normalized]]): the startup run for the
-      * answer (Run) or from a chosen main method (a green flag), else the configured one; none for a unit test.
+    /** The run `request` asks for, as `state`'s runs record it ([[ProgramRunRequest.normalized]]): the startup run for
+      * the answer (Run), else the requested one; none for another request.
       */
-    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunConfig] = (request match {
-      case AnnotationRequest.OfAnswer => Some(ProgramRunConfig())
-      case AnnotationRequest.RunMain(main) => Some(ProgramRunConfig(main = Some(main)))
-      case AnnotationRequest.RunProgram(run) => Some(run)
-      case AnnotationRequest.RunTest(_) => None
+    def runOf(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] = (request match {
+      case AnnotationRequest.OfAnswer => Some(ProgramRunRequest())
+      case AnnotationRequest.Run(run) => Some(run)
+      case _ => None
     }).map(_.normalized(state))
   }
 

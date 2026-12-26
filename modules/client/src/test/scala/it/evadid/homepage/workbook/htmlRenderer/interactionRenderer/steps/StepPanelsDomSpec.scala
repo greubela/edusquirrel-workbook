@@ -1,13 +1,14 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.vm.execution.{FunctionReference, ProgramValue}
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.{ProgramEntry, ProgramRunConfig}
-import it.evadid.vm.execution.data.ProgramArgument
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import org.scalajs.dom
@@ -26,7 +27,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
 
-  private def sortRun(example: Seq[Int]) = ProgramRunConfig(ProgramEntry.Call("sortiere", Seq(ProgramArgument.NumberList(example))))
+  private def sortRun(example: Seq[Int]) = ProgramRunRequest(ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(example))))
 
   private def text(id: LanguageMapContentId): Signal[String] = Val(templates.getOrElse(id.entryKey, id.entryKey))
 

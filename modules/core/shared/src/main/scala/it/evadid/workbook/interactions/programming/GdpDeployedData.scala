@@ -5,6 +5,7 @@ import it.evadid.vm.state.*
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.gpt.chat.ChatParticipant
 import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.vm.execution.ProgramEntry
 import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
@@ -68,7 +69,7 @@ object GdpDeployedData {
     // Later runs of the same (unconverted) answer name their main method; a run without one is the deployed one's, or
     // one of a program without main methods, for which the start is none as well.
     case (trace: ProgramTrace, state: PseudoProgrammingState) if GdpDeployedProgram.isDeployed(state) && trace.main.isEmpty =>
-      record.copy(value = trace.copy(main = starts.tryLoadingSync(state)(using ExecutionContext.global).get).asInstanceOf[A])
+      record.copy(value = trace.copy(entry = ProgramEntry.Startup(starts.tryLoadingSync(state)(using ExecutionContext.global).get)).asInstanceOf[A])
     case _ => record
   }
 

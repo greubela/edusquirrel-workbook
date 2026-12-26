@@ -7,7 +7,7 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.python.ProgramTrace
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationState}
-import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.workbook.interactions.programming.{ProgramRunAnnotator, ProgramTraceAnnotator}
 import it.evadid.workbook.control.InteractionController
 import it.evadid.vm.state.ProgrammingState
 
@@ -41,7 +41,7 @@ object ProgramTraceSource {
   }
 
   /** One kind of run, of the annotation `format` ([[RequestedAnnotation]]): Run (`run` with
-    * [[AnnotationRequest.OfAnswer]]) or a main method's green flag ([[AnnotationRequest.RunMain]]), and `stop`;
+    * [[AnnotationRequest.OfAnswer]]) or a main method's green flag ([[AnnotationRequest.Run]] from that main), and `stop`;
     * `annotation` is the trace of the answer's run for the latest request, `requested` when `run` was last called (an
     * unchanged answer's completed run is not run again, so a run recorded before it answered that request).
     * `startsAtMain` is whether the answer's runs start at a main method
@@ -66,7 +66,8 @@ object ProgramTraceSource {
     val kinds = AnnotationFormat.programRuns.filter(kind => offered.contains(kind))
     Option.when(kinds.nonEmpty)(ProgramTraceSource(kinds.map {
       case AnnotationFormat.ProgramRunFormat => runOf(interactions, exercise, AnnotationFormat.ProgramRunFormat, logger)(ProgramRunAnnotator.console)
-      case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) => trace)
+      case AnnotationFormat.PyodideTraceFormat => runOf(interactions, exercise, AnnotationFormat.PyodideTraceFormat, logger)((_, trace) =>
+        ProgramTraceAnnotator.shown(trace))
       case other => throw IllegalArgumentException(s"${other.name} is not a kind of run")
     }, runner))
   }

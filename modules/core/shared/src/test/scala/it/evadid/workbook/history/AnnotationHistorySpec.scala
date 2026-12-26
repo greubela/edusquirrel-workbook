@@ -1,5 +1,7 @@
 package it.evadid.workbook.history
 
+import it.evadid.vm.execution.ProgramEntry
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
@@ -28,7 +30,7 @@ class AnnotationHistorySpec extends FunSuite {
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
 
   private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
-    AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 3, None), time)
+    AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 3, ProgramEntry.start), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
     val requested = AnnotationRequestedEvent[F](ref(program), at, PyodideTraceFormat)
@@ -91,7 +93,7 @@ class AnnotationHistorySpec extends FunSuite {
       .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
       .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
       .addAnnotationRequest(program, PyodideTraceFormat, at.plusSeconds(4))
-      .addAnnotation(AnnotationRecord(ref(typed), PyodideTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, None), at.plusSeconds(5)))
+      .addAnnotation(AnnotationRecord(ref(typed), PyodideTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, ProgramEntry.start), at.plusSeconds(5)))
       .cleanedHistory()
     assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
     assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
@@ -105,7 +107,7 @@ class AnnotationHistorySpec extends FunSuite {
       StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
 
     def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
-      AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
+      AnnotationRecord(ref(program), PyodideTraceFormat, status, ProgramTrace(log, 0, ProgramEntry.Startup(main)), at.plusSeconds(seconds))
 
     def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
       case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramTrace].main
@@ -121,7 +123,7 @@ class AnnotationHistorySpec extends FunSuite {
       AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
     assertEquals(cleaned.completedAnnotation(PyodideTraceFormat, program).map(_.value.main), Some(main("Second")))
     assertEquals(cleaned.annotationForState(PyodideTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
-      ProgramTrace(log, 0, main("Second")), at.plusSeconds(2))))
+      ProgramTrace(log, 0, ProgramEntry.Startup(main("Second"))), at.plusSeconds(2))))
     val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
     assertEquals(runs(completedFirst), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Completed -> main("First"),
       AnnotationStatus.Completed -> main("Second")), "First's completed run supersedes its stop")
@@ -135,13 +137,13 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(trace.entries.head.message, "8\n")
     val parts = PyodideTraceFormat.append(PyodideTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
     assertEquals(parts, trace)
-    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
+    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, ProgramEntry.start))
     // Parts name the main method their run started at; the trace keeps it.
     val main = StructurePath.moduleCode / StructureDefinition(
       StructureType.Function, "main")
-    val started = PyodideTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
-    assertEquals(PyodideTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
-    assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))
+    val started = PyodideTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), ProgramEntry.Startup(Some(main))))
+    assertEquals(PyodideTraceFormat.append(started, ProgramTrace.of(many.drop(5), ProgramEntry.Startup(Some(main)))), trace.copy(entry = ProgramEntry.Startup(Some(main))))
+    assertEquals(read[ProgramTrace](write(trace.copy(entry = ProgramEntry.Startup(Some(main))))).main, Some(main))
   }
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {

@@ -23,7 +23,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.modules.BeModules
 import java.time.Instant
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.ProgramExecution
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 
@@ -236,7 +236,7 @@ class MonksWorkbookSpec extends FunSuite {
         |runter();""".stripMargin
     val source = read(CreateMonksWorkbook.EditorCode("e5").replace("// TODO", body))
     val execution = checked(source.toString)
-    assertEquals(execution.status, TurtleExecutionStatus.Completed)
+    assertEquals(execution.status, ExecutionOutcome.Completed)
     val expected = CreateMonksWorkbook.editorTarget("e5").toTurtleProgram
     assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for the pyramid"))
@@ -281,7 +281,7 @@ class MonksWorkbookSpec extends FunSuite {
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {
       val code = snowflake(kochBody, snowflakeMain)
       val execution = checked(code)
-      assertEquals(execution.status, TurtleExecutionStatus.Completed)
+      assertEquals(execution.status, ExecutionOutcome.Completed)
       val expected = CreateMonksWorkbook.editorTarget(id).toTurtleProgram
       assertEquals(execution.moduleCommands(BeModules.Turtle).toSeq, expected)
       val snap = ProgrammingStateConverter.convertToLanguage(read(code), SnapLanguage).toOption

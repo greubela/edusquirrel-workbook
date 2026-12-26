@@ -1,5 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry}
+
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
+
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
@@ -312,7 +316,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val revealed = Var(Vector.empty[StructurePath])
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
-    fixture.trace.run(AnnotationRequest.RunMain(second))
+    fixture.trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(second)))))
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
@@ -426,7 +430,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("console lines: calls end the line before them, omitted entries are marked, a failure follows the entries") {
     import ProgrammingExecutionPanel.{Line, lines}
     val trace = ProgramTrace(Vector(entry(ProgramLogKind.Output, "a"), entry(ProgramLogKind.Call, "Turtle -> left(90)"),
-      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7, None)
+      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7, ProgramEntry.start, ExecutionOutcome.Completed)
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("boom"), trace, Instant.EPOCH))), Vector(
       Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
       Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),

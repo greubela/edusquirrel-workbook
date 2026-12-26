@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
-import it.evadid.vm.execution.turtle.TurtleExecutionStatus
+import it.evadid.vm.execution.ExecutionOutcome
 
 class IntrinsicFeaturesSpec extends FunSuite {
   private def check(source: String, expected: String, snap: Boolean = true): Unit = {
@@ -72,7 +72,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
         |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
         |} }""".stripMargin, Java, KnownDependencies.libraries).toBeExpression
     val result = program.programExecution
-    assertEquals(result.status, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(result.status, ExecutionOutcome.LimitExceeded)
   }
 
 }

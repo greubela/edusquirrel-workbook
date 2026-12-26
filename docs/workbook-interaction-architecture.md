@@ -132,8 +132,8 @@ read (`FeedbackControl`). Runs a grader judges are annotations of the answer, wh
 `GradingEvidence.annotations` (`AnnotationReader.annotation(format, request, force)`): a recorded one that answers the
 request, else one generated now and recorded. A unit-test grader requests its test's run (`ProgramTestRunFormat`,
 `AnnotationRequest.RunTest(grader.test)`) and grades its result; graders judging a static run (data tests, command
-limits during execution, shape comparisons) request it as `ProgramRunFormat` (`AnnotationRequest.RunProgram`, a
-`ProgramRunConfig` of entry and limits), so graders asking for the same run share one record. Previews showing a run (the data view, the sort replay) request it the same way through `PreviewRuns` (client), from
+limits during execution, shape comparisons) request it as `ProgramRunFormat` (`AnnotationRequest.Run`, a
+`ProgramRunRequest` of entry and limits, [execution interface](program-execution-interface.md)), so graders asking for the same run share one record. Previews showing a run (the data view, the sort replay) request it the same way through `PreviewRuns` (client), from
 `FeedbackControl.annotationReader`; a program outside an exercise runs unrecorded. Graders name the annotators of what they read
 (`WorkbookInteractionGrader.annotators`); an interaction holds them beside its own (`WorkbookInteractionElement.annotators`),
 and grading outside a session (a review) generates them unrecorded. A slideshow's answer is the shown slide; `SlideshowGrader` checks that each slide was shown

@@ -202,6 +202,7 @@ source for implementation details rather than listing classes and methods.
 - [Programming exercises](docs/programming-exercises.md): the shared exercise model, permissions, usage limits and previews; [find the statement that draws a line](docs/find-line-exercise.md) and the [embroidery preview edition](docs/embroidery-preview-workbook.md).
 - [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) with its [project model](docs/snap-scala-model.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md).
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
+- [Program execution interface](docs/program-execution-interface.md): the shared request, entry and result types of every program run, and the one preparation of runnable code.
 - [Latest results and diagnostics while typing](docs/latest-results.md) (design): outdated results stay visible with their reason; errors and warnings as one diagnostics list.
 - [Messages: diagnostics and consequences](docs/messages.md): one model for errors, warnings, "not supported" and what an action changes, and where each appears.
 - [Type inference on the neutral layer](docs/type-inference.md): one inference with one rule set for untyped Python and Snap, and how what it cannot decide is reported.

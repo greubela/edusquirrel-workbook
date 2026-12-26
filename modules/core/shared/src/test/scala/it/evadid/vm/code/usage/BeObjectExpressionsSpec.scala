@@ -17,7 +17,8 @@ import munit.FunSuite
 import upickle.default.*
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
-import it.evadid.vm.execution.turtle.{TurtleExecutionStatus, TurtleProgramAnalysis}
+import it.evadid.vm.execution.turtle.TurtleProgramAnalysis
+import it.evadid.vm.execution.ExecutionOutcome
 
 class BeObjectExpressionsSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromUniversalNameInParts(value)
@@ -114,7 +115,7 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   test("the drawing simulator reports unsupported object execution") {
     val execution = TurtleProgramAnalysis(program)
-    assert(execution.executionStatus.isInstanceOf[TurtleExecutionStatus.Failed], execution)
+    assert(execution.executionStatus.isInstanceOf[ExecutionOutcome.Failed], execution)
   }
 
 }
